@@ -31778,7 +31778,7 @@ memperlihatkan apa pun.
 | Merah A, C dan E sering membeli di candle yang sama | batas jumlah trade terbuka dan angka "If all stops hit" menghitung semuanya |
 | Beta sering di-deploy ulang | worker terpisah dari beta; sinyal selama edge-bff berhenti masuk saat menyala lagi, bertanda `late` bila lewat 10 menit |
 | Harga TradingView berhenti | sambungan yang putus tidak dihitung; halaman dan Telegram menyebut candle terakhir |
-| Biaya | satu layanan kecil yang selalu menyala; memorinya diukur di S3 dan dilaporkan |
+| Biaya | perkiraan 2026-12-27 dengan tarif Railway (RAM $10 per GB dan CPU $20 per vCPU per bulan, docs.railway.com/pricing/plans): HYPE saja sekitar $2 sampai $5 per bulan, hampir seluruhnya memori. Terukur: satu bacaan 60 hari candle, 4 strategi, 87 ms CPU dan 203 MB; pembanding alert-worker rata-rata 516 MB dan 0,0005 vCPU (25-27 Desember). Memori worker dibatasi dan diukur lagi di S3 |
 
 ### Catatan yang ikut diperbarui saat dibangun
 
