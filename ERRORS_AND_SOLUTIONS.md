@@ -25641,6 +25641,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
+### M1501 — The AI Screener: the question's field was written larger than everything around it on a phone and in a narrow window (found 2026-12-27 by the user on the beta; fixed on the branch in `d197dfee5`, not deployed)
+
+- **Symptom:** "font size itu harus konsisten satu dengan yang lain. Saya cek di ask in your own words, itu tulisannya masih gede sendiri." "Search history", built the same day, was so too.
+- **Verified root cause:** the page's sheet gave both fields 16 px in every window of 760 px and less, beside 13 px of the conversation. The size is there for the iPhone alone, which zooms a page into a field whose letters are under 16 px; the rule asked for the width of the window, not for the iPhone.
+- **General class:** a size set for one device's sake on every narrow window, against the text beside it.
+- **Solution (permanent):** 13 px everywhere; on an iPhone (`@supports(-webkit-touch-callout:none)`) the letters stay 16 px and the field is drawn at 13/16 of its size. `styles.test.mjs` holds every field of the page's sheet to 13 px.
+- **Not covered:** a real iPhone (the block was tried in Chromium, put in by hand); the fields of other pages that are 16 px under a finger (UD944).
+- **Status:** on the branch; tested by its author only: 13.0 px in both fields at 1440, 700 and 390 px and with the iPhone's block, pills on their letters, nothing beyond the field.
+- **Lesson:** measure the letters of a field against the text beside it, at every width.
+
 ### M1500 — The AI Screener: a whole question asked after another screen took 8 to 60 seconds, once without an answer, and sometimes kept a condition nobody had asked for (found 2026-12-27 by the user on the beta, pictures: "Saham yang net buy oleh @RX selama 5 hari"; fixed in `ec3582ac6`, on the beta since 2026-12-27, `screener-table-beta` `6a0e0104`)
 
 - **Symptom:** "Reading your question… 44 s", then "The AI took too long" at 60 s (13:06 UTC); asked again 26 s and 5,442 words of the model for one condition (13:07). The same question on an empty page: 1.4 to 3.6 s, 277 to 941 words, 12 of 12 right.

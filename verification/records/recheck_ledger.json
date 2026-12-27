@@ -62171,7 +62171,7 @@
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "fix_commits": [
-    "e908aa683"
+    "ec3582ac6"
    ],
    "from": "fix",
    "key": "errors/M1500",
@@ -62210,6 +62210,31 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d197dfee5"
+   ],
+   "from": "fix",
+   "key": "errors/M1501",
+   "finding_id": "M1501",
+   "title": "The AI Screener: a field's letters larger than the text around it on a phone",
+   "errors": [
+    "M1501"
+   ],
+   "finding": "ERRORS M1501 symptom, the user's words.",
+   "fix_note": "apps/edge-bff/ai_screener (page.css, page.ts typed)",
+   "author_test": "By its author only: styles.test.mjs, a browser at 1440, 700 and 390 px.",
+   "recheck_action": "The computed size of every field and its placeholder beside its text at every width; on a real iPhone: no zoom on focus, the pills on their letters, the caret where one types.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1501"
   }
  ]
 }
