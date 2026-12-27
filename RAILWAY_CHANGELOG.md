@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-27 — ERRORS M1464: the relays' walk knows the routes of Market temperature; the beta (`edge-bff`) on `9980620c0`
+
+- **The user's words (2026-12-27):** "Kirim ke main", to "Boleh saya kirim perbaikan tes ini ke main sekarang?", asked with what it does: `main`'s backend tests were red on two tests; the beta is deployed again with the same content.
+- **Sync:** `origin/main` was still `bbbea72cc`, the commit the beta ran; nothing WAITING or BUILDING.
+- **`main` `bbbea72cc` → `9980620c0`** (fast-forward, 05:06 UTC): **`edge-bff` (the beta) `88e4a449`** SUCCESS (`/version` `9980620c0`, `/ready` 200). One test and records: no product code; the Terminal's and the Backtest's scripts have the names they had. Every other service SKIPPED. No variable, no migration. Rollback: redeploy `bf1cf5f0`.
+- **What the live site sees:** nothing (`6c739f7fc`).
+
 ## 2026-12-26 — EXEC-REFINE-23DEC UD666 (ERRORS M1463, M1464): EDGE Volatile by its public face in the Screener, the Backtest and Alerts; backtest-worker `87cc524d`, the beta (`edge-bff`) on `bbbea72cc`
 
 - **The user's words (2026-12-26):** "ya", to "Boleh saya pasang ke beta sekarang, termasuk layanan Screener dan Backtest?", asked with what it reaches (the beta's page, the two workers the live site shares).
