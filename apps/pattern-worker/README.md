@@ -154,6 +154,9 @@ version is the same in the repository and in the image. It runs as the image's `
 
 ## Deploy
 
+**From the lock on (LIVE_PROMOTION.md section 1b; `python3 scripts/engine_lock.py` says whether it holds) this engine serves the live site and is deployed from branch `live` only: never `railway up` to it. A change
+is tried on a copy, `pattern-worker-beta`, uploaded as below under that name.**
+
 Created by the user on 2026-12-18 (service `e4ded0c1-51d3-4fc6-a753-a272ad47a79a`, environment dev; RAILWAY_CHANGELOG.md
 2026-12-18): `.railway/railway.ts` declares it (`patternWorker`: private, sleeps when idle (Serverless), healthcheck
 `/ready` 300 s, restart ALWAYS, 4 GB and 20 vCPU, its watch paths every path its image copies), from GitHub (repository

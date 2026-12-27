@@ -98,6 +98,7 @@ import secrets
 import time
 import zlib
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 import psycopg
@@ -437,11 +438,26 @@ CANDLE_TICKER = re.compile(r'[A-Z0-9][A-Z0-9.-]{0,19}')
 RESULT_FIELDS = 'result_id, timeframe, profile, data_version, source, site, finished_at, engine, published_at, as_of, stocks, scanned, patterns, bytes'
 
 
-class PatternStore:
-    """edge_bff.pattern_scan_results and pattern_scan_events; shared by every site (the results are the publication's)."""
+def lane_of(url, site):
+    """What marks the results of a worker of one site's own ('beta:' for pattern-worker-beta, a copy a new engine is tried on), '' for the shared
+    pattern-worker, whose results every site reads. Without it the copy's scan, the newest stored one, would be the live site's page (EXEC-LIVE-PARITY
+    stage 4: what is tried on the beta is not felt on the live site)."""
+    return f'{site}:' if (urlsplit(url or '').hostname or '').split('.')[0] == f'pattern-worker-{site}' else ''
 
-    def __init__(self, store, site):
-        self.store, self.site = store, site
+
+# a stored row belongs to the lane its engine is marked with
+IN_LANE = "(CASE WHEN position(':' in engine) > 0 THEN split_part(engine, ':', 1) || ':' ELSE '' END) = %s"
+
+
+class PatternStore:
+    """edge_bff.pattern_scan_results and pattern_scan_events; shared by every site that asks the same worker (the results are the publication's).
+    `lane`: lane_of; it stands before the engine's name in the table and never leaves this class."""
+
+    def __init__(self, store, site, lane=''):
+        self.store, self.site, self.lane = store, site, lane
+
+    def bare(self, row):
+        return row and {**row, 'engine': row['engine'][len(self.lane):]}
 
     @contextmanager
     def connect(self):
@@ -454,8 +470,8 @@ class PatternStore:
     def newest(self, tf, profile, offset=0):
         """The newest stored result of a timeframe and profile (the one before it with offset 1), without its bytes."""
         with self.connect() as c:
-            return c.execute(f'''SELECT {RESULT_FIELDS} FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
-                AND state='done' ORDER BY published_at DESC, result_id DESC OFFSET %s LIMIT 1''', (tf, profile, offset)).fetchone()
+            return self.bare(c.execute(f'''SELECT {RESULT_FIELDS} FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                AND {IN_LANE} AND state='done' ORDER BY published_at DESC, result_id DESC OFFSET %s LIMIT 1''', (tf, profile, self.lane, offset)).fetchone())
 
     def result(self, result_id):
         """The gzip bytes of a stored result, or None when it is gone (only the newest two are kept)."""
@@ -469,8 +485,9 @@ class PatternStore:
         person waits for (KeptCandles.refresh)."""
         try:
             with self.connect() as c:
-                rows = c.execute("""SELECT DISTINCT ON (timeframe, profile) timeframe, profile, result_id, data_version
-                    FROM edge_bff.pattern_scan_results WHERE state='done' ORDER BY timeframe, profile, published_at DESC, result_id DESC""").fetchall()
+                rows = c.execute(f"""SELECT DISTINCT ON (timeframe, profile) timeframe, profile, result_id, data_version
+                    FROM edge_bff.pattern_scan_results WHERE state='done' AND {IN_LANE}
+                    ORDER BY timeframe, profile, published_at DESC, result_id DESC""", (self.lane,)).fetchall()
                 return [(x['timeframe'], x['profile'], x['result_id'], x['data_version'], {k['ticker']: bytes(k['pack']) for k in c.execute(
                     'SELECT ticker, pack FROM edge_bff.pattern_scan_candles WHERE result_id=%s', (x['result_id'],)).fetchall()})
                     for x in rows if held.get((x['timeframe'], x['profile'])) != x['result_id']]
@@ -481,8 +498,8 @@ class PatternStore:
         """CP60 B: {engine, finished_at} of the newest finished scan of any timeframe and profile, the engine the worker
         reported last (None before any)."""
         with self.connect() as c:
-            return c.execute("""SELECT engine, finished_at FROM edge_bff.pattern_scan_results WHERE state='done'
-                ORDER BY finished_at DESC, result_id DESC LIMIT 1""").fetchone()
+            return self.bare(c.execute(f"""SELECT engine, finished_at FROM edge_bff.pattern_scan_results WHERE state='done' AND {IN_LANE}
+                ORDER BY finished_at DESC, result_id DESC LIMIT 1""", (self.lane,)).fetchone())
 
     def handled(self, slot):
         """PS-R13, the missed-run rule: {(timeframe, profile)} that a scheduled scan (or a Screen) has handled since the slot
@@ -490,8 +507,8 @@ class PatternStore:
         CLAIM_STALE_MINUTES (a scan another instance is running). A claim older than that is a scan that stopped (its
         instance restarted): not handled, so the slot's scan takes it over."""
         with self.connect() as c:
-            rows = c.execute('''SELECT DISTINCT timeframe, profile FROM edge_bff.pattern_scan_results WHERE claimed_at >= %s
-                AND (state = 'done' OR claimed_at >= now() - make_interval(mins => %s))''', (slot, CLAIM_STALE_MINUTES)).fetchall()
+            rows = c.execute(f'''SELECT DISTINCT timeframe, profile FROM edge_bff.pattern_scan_results WHERE claimed_at >= %s AND {IN_LANE}
+                AND (state = 'done' OR claimed_at >= now() - make_interval(mins => %s))''', (slot, self.lane, CLAIM_STALE_MINUTES)).fetchall()
         return {(r['timeframe'], r['profile']) for r in rows}
 
     def mark(self, result_id):
@@ -509,15 +526,15 @@ class PatternStore:
         (CI run 50462112904, the scheduled test's two instances: ERRORS M962)."""
         with self.connect() as c:
             c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))', (f'pattern_scan:{tf}:{profile}',))
-            row = c.execute('''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site)
-                SELECT %s, %s, %s, 'running', %s, %s
+            row = c.execute(f'''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site, engine)
+                SELECT %s, %s, %s, 'running', %s, %s, %s
                 WHERE NOT EXISTS (SELECT 1 FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
-                    AND data_version=%s AND state='done' AND (%s = '' OR engine=%s))
+                    AND data_version=%s AND state='done' AND {IN_LANE} AND (%s = '' OR engine=%s))
                 ON CONFLICT (timeframe, profile, data_version, engine) DO UPDATE SET claimed_at=now(), source=EXCLUDED.source, site=EXCLUDED.site
                 WHERE edge_bff.pattern_scan_results.state='running'
                   AND edge_bff.pattern_scan_results.claimed_at < now() - make_interval(mins => %s)
-                RETURNING result_id''', (tf, profile, version, source, self.site, tf, profile, version, engine or '', engine or '',
-                                          CLAIM_STALE_MINUTES)).fetchone()
+                RETURNING result_id''', (tf, profile, version, source, self.site, self.lane, tf, profile, version, self.lane, engine or '',
+                                          self.lane + (engine or ''), CLAIM_STALE_MINUTES)).fetchone()
         return row['result_id'] if row else None
 
     def release(self, result_id):
@@ -526,7 +543,8 @@ class PatternStore:
             c.execute("DELETE FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='running'", (result_id,))
 
     def save(self, result, gz, source, previous, new, truncated, candles=()):
-        """One finished scan stored with its port event, in one transaction: (result_id, event_id), or (the stored
+        """One finished scan stored with its port event, in one transaction: (result_id, event_id; 0 for a site's own copy of the
+        worker, whose scans are no one else's news), or (the stored
         result's id, None) when this data version is stored already (another site or the Screen stored it first), or
         (None, None) for a publication older than the newest stored one (never replaces it). A running claim of the same
         version becomes this result. Then only the newest KEEP_RESULTS of the timeframe and profile stay, and claims a day
@@ -539,12 +557,12 @@ class PatternStore:
             # one writer per timeframe and profile at a time (a lock of this transaction), so the newest and the event's
             # "previous" are read once and agree
             c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))', (f'pattern_scan:{tf}:{profile}',))
-            top = c.execute('''SELECT result_id, published_at FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
-                AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT 1''', (tf, profile)).fetchone()
+            top = c.execute(f'''SELECT result_id, published_at FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                AND {IN_LANE} AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT 1''', (tf, profile, self.lane)).fetchone()
             if top and top['published_at'] > published:
                 return None, None
-            engine = str(result.get('engine') or '')[:64] or 'unknown'
-            # CP60 B: one finished row per data version and engine; a claim of this version (engine '') becomes the result
+            engine = (self.lane + (str(result.get('engine') or '') or 'unknown'))[:64]
+            # CP60 B: one finished row per data version and engine; a claim of this version (no engine yet) becomes the result
             kept = c.execute('''SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
                 AND data_version=%s AND engine=%s AND state='done' LIMIT 1''', (tf, profile, version, engine)).fetchone()
             if kept:
@@ -554,8 +572,8 @@ class PatternStore:
             row = c.execute(f'''UPDATE edge_bff.pattern_scan_results SET state='done', source=%s, site=%s, finished_at=now(), engine=%s,
                     published_at=%s, as_of=%s, stocks=%s, scanned=%s, patterns=%s, bytes=%s, result=%s
                 WHERE result_id=(SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
-                    AND data_version=%s AND engine='' AND state='running' LIMIT 1)
-                RETURNING {RESULT_FIELDS}''', (*values, tf, profile, version)).fetchone()
+                    AND data_version=%s AND engine=%s AND state='running' LIMIT 1)
+                RETURNING {RESULT_FIELDS}''', (*values, tf, profile, version, self.lane)).fetchone()
             if row is None:
                 row = c.execute(f'''INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site,
                         finished_at, engine, published_at, as_of, stocks, scanned, patterns, bytes, result)
@@ -564,17 +582,24 @@ class PatternStore:
             # `previous` is the stored scan the new patterns were taken against (finished read it before this lock): the event
             # names that one, also when another result was stored meanwhile
             event = event_of(row, previous, new, truncated)
-            ev = c.execute('''INSERT INTO edge_bff.pattern_scan_events (result_id, previous_result_id, timeframe, profile, data_version,
+            ev = {'event_id': 0} if self.lane else c.execute('''INSERT INTO edge_bff.pattern_scan_events (result_id, previous_result_id, timeframe, profile, data_version,
                     as_of, published_at, source, site, new_count, event) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING event_id''', (row['result_id'], previous['result_id'] if previous else None, tf, profile, version,
                                         row['as_of'], published, source, self.site, len(new), Jsonb(event))).fetchone()
-            c.execute('''DELETE FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s AND state='done'
+            c.execute(f'''DELETE FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s AND state='done' AND {IN_LANE}
                 AND result_id NOT IN (SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
-                    AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT %s)''', (tf, profile, tf, profile, KEEP_RESULTS))
+                    AND state='done' AND {IN_LANE} ORDER BY published_at DESC, result_id DESC LIMIT %s)''',
+                      (tf, profile, self.lane, tf, profile, self.lane, KEEP_RESULTS))
             c.execute("DELETE FROM edge_bff.pattern_scan_results WHERE state='running' AND claimed_at < now() - interval '1 day'")
-            if c.execute("SELECT to_regclass('edge_bff.pattern_scan_candles') IS NOT NULL AS made").fetchone()['made']:
-                c.execute('''DELETE FROM edge_bff.pattern_scan_candles WHERE result_id IN (SELECT result_id FROM edge_bff.pattern_scan_results
-                    WHERE timeframe=%s AND profile=%s)''', (tf, profile))
+            kept_candles = c.execute("SELECT to_regclass('edge_bff.pattern_scan_candles') IS NOT NULL AS made").fetchone()['made']
+            if not self.lane:                                # what a copy that is gone left behind goes a week after its last scan
+                left = [r['result_id'] for r in c.execute('''DELETE FROM edge_bff.pattern_scan_results WHERE position(':' in engine) > 0
+                    AND state='done' AND finished_at < now() - interval '7 days' RETURNING result_id''').fetchall()]
+                if left and kept_candles:
+                    c.execute('DELETE FROM edge_bff.pattern_scan_candles WHERE result_id = ANY(%s)', (left,))
+            if kept_candles:
+                c.execute(f'''DELETE FROM edge_bff.pattern_scan_candles WHERE result_id IN (SELECT result_id FROM edge_bff.pattern_scan_results
+                    WHERE timeframe=%s AND profile=%s AND {IN_LANE})''', (tf, profile, self.lane))
                 if candles:
                     with c.cursor() as cur, cur.copy('COPY edge_bff.pattern_scan_candles (result_id, ticker, pack) FROM STDIN') as copy:
                         for ticker, pack in candles:
@@ -641,7 +666,7 @@ class PatternScan:
 
     def __init__(self, settings, store, worker=None):
         self.settings = settings
-        self.results = PatternStore(store, settings.site)
+        self.results = PatternStore(store, settings.site, lane_of(settings.pattern_worker_url, settings.site))
         self.built, self.started = built_engine(), datetime.now(timezone.utc)      # CP212: engine_now
         self.worker = worker or (ScreenerWorker(settings, url=settings.pattern_worker_url, key=settings.pattern_worker_key,
                                                 key_header=WORKER_KEY_HEADER, service='pattern-worker', answer_bytes=ANSWER_BYTES)
@@ -763,7 +788,7 @@ class PatternScan:
         except (NotStored, psycopg.Error) as e:
             logger.warning(json.dumps({'event': 'pattern_scan_not_stored', 'timeframe': tf, 'error': type(e).__name__}))
             return result, None
-        if event:
+        if event is not None:
             self.candles.put(tf, result['profile'], rid, meta['data_version'], dict(candles))
         else:
             self.candles.soon()                                          # another site stored it first

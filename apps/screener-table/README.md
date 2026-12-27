@@ -91,6 +91,9 @@ On Railway (2026-12-26, 862 stocks, 121 real broker days, 4 threads): everything
 
 ## Deploy
 
+**From the lock on (LIVE_PROMOTION.md section 1b; `python3 scripts/engine_lock.py` says whether it holds) this engine serves the live site and is deployed from branch `live` only: never `railway up` to it. A change
+is tried on a copy, `screener-table-beta`, uploaded as below under that name.**
+
 A service of its own, not GitHub-connected: with the user's go, from a commit that holds the newest `origin/main`, upload the paths the Dockerfile copies (nothing else of the repository):
 
 ```bash

@@ -927,6 +927,44 @@ def test_a_site_whose_build_is_of_another_engine_than_the_worker_does_not_scan_a
         assert len(worker.scans()) == n
 
 
+def test_a_copy_of_the_worker_tried_on_the_beta_is_not_felt_on_the_live_site(settings, store, worker, database):
+    """EXEC-LIVE-PARITY stage 4 ("Satu mesin dikunci"): both sites read one table. While both ask the shared pattern-worker they share its results;
+    a site that asks a copy of its own (pattern-worker-beta) stores, reads, claims and counts apart, with the same engine or a new one, and its scans
+    are no news of the port. What a copy left behind goes a week later."""
+    shared, own = 'http://pattern-worker.railway.internal:8080', 'http://pattern-worker-beta.railway.internal:8080'
+    assert [pattern_scan.lane_of(u, s) for u, s in ((shared, 'beta'), (shared, 'live'), ('', 'beta'), (own, 'beta'), (own, 'live'), (worker.url, 'beta'))] == ['', '', '', 'beta:', '', '']
+    live, beta, copy = (pattern_scan.PatternStore(store, site, lane) for site, lane in (('live', ''), ('beta', ''), ('beta', 'beta:')))
+
+    def scan(where, engine, sha, finished):
+        worker.engine, worker.state = engine, publication(price=sha, finished=finished)
+        result = worker.result('1D', 'strict')
+        return where.save(result, gzip.compress(json.dumps(result).encode()), 'screen', where.newest('1D', 'strict'), [], 0, [('AAAA', zlib.compress(b'{}'))])
+
+    first, event = scan(live, 'cp-1', PRICE, '2026-10-27T13:00:00Z')
+    assert event and beta.newest('1D', 'strict')['result_id'] == first and copy.newest('1D', 'strict') is None and copy.last_engine() is None
+    # the copy: the same engine on the same data, then a new one on newer data, twice
+    assert scan(copy, 'cp-1', PRICE, '2026-10-27T13:00:00Z')[1] == 0
+    for engine, sha, day in (('cp-2', '7' * 64, 28), ('cp-2', '8' * 64, 29)):
+        mine = scan(copy, engine, sha, f'2026-10-{day}T13:00:00Z')[0]
+    assert (copy.newest('1D', 'strict')['result_id'], copy.newest('1D', 'strict')['engine'], copy.last_engine()['engine']) == (mine, 'cp-2', 'cp-2')
+    for site in (live, beta):
+        assert (site.newest('1D', 'strict')['result_id'], site.newest('1D', 'strict')['engine'], site.last_engine()['engine']) == (first, 'cp-1', 'cp-1')
+        assert [x[2] for x in site.candles_newer({})] == [first] and site.newest('1D', 'strict', 1) is None
+    assert [x[2] for x in copy.candles_newer({})] == [mine]
+    assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_events")[0][0] == 1
+    # a slot handled by one is not handled for the other, and both may hold a claim of the same data
+    version = pattern_scan.data_version('1D', '9' * 64, None)
+    slot = datetime.now(timezone.utc) - timedelta(minutes=1)
+    assert copy.claim('4h', 'loose', version, 'hourly', 'cp-2') and ('4h', 'loose') not in live.handled(slot) and ('4h', 'loose') in copy.handled(slot)
+    assert live.claim('4h', 'loose', version, 'hourly', 'cp-1') and beta.claim('4h', 'loose', version, 'hourly', 'cp-1') is None
+    # the live site's next scan keeps the copy's newest, until a week after the copy's last
+    second = scan(live, 'cp-1', '9' * 64, '2026-10-30T13:00:00Z')[0]
+    assert live.newest('1D', 'strict')['result_id'] == second and copy.newest('1D', 'strict')['result_id'] == mine
+    db(store, "UPDATE edge_bff.pattern_scan_results SET finished_at = now() - interval '8 days'")
+    third = scan(live, 'cp-1', 'f' * 64, '2026-10-31T13:00:00Z')[0]
+    assert copy.newest('1D', 'strict') is None and [live.newest('1D', 'strict', k)['result_id'] for k in (0, 1)] == [third, second]
+
+
 def test_a_claim_after_another_instance_stored_the_version_is_refused(settings, store, worker, database):
     """ERRORS M962 (CI run 50462112904): an instance that found no stored result, then lost the race to another that
     stored it (the other's claim row became the result, freeing the claim's key), must not claim and scan the same version

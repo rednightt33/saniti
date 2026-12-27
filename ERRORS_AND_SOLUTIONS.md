@@ -25672,6 +25672,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `screener/tests/page/flow.test.ts` (every condition the page offers is accepted, all 58 indicators), `flow-ref.test.ts`, `plain-words.test.ts`; the fixture now holds a trade flow, so FL58-FL62 are compared with the Terminal bit for bit in the core's tests too.
 - **Lesson for new data:** a new indicator with outputs of different lengths needs nothing by hand; its settings that count days say so in their label.
 
+### M1495 — A new chart pattern engine tried on the beta would have shown its results on the live site, because both sites keep them in one table (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY stage 4, before the live site had Pattern Scan; fixed in FIXCOMMIT, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** none seen: the live site has no Pattern Scan yet. Read from the code: a scan is stored in `edge_bff.pattern_scan_results`, one row a data version and engine, and each site shows the newest one whatever engine made it. A copy of the pattern-worker that the beta alone uses would be the newest on the live site too.
+- **Verified root cause:** `app/pattern_scan.py` `PatternStore` was made for one worker shared by both sites (CP56, CP60 B); nothing says which worker made a row.
+- **General class:** two sites on one database, and a part that is tried on one of them. Every table an engine's results are written to is such a road; alerts carry their site, the Backtest's jobs too, the other engines store on their own volume.
+- **Solution (permanent):** a site that asks a worker of its own (`pattern-worker-<site>`, read from the address) marks its rows with it before the engine's name, and reads, claims, counts, cleans and answers from its own rows alone; such scans are no news of the port. What a copy left goes a week after its last scan. No migration.
+- **Tests:** `tests/test_pattern_scan.py` `test_a_copy_of_the_worker_tried_on_the_beta_is_not_felt_on_the_live_site`.
+- **Lesson for new data:** an engine that writes to the shared database gets the same before it has a copy (LIVE_PROMOTION.md section 1b).
+
 ### M1494 — The New Screener's guard read a question's conditions alone, so another part of the question could name an indicator the reader's list holds back (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY at the merge of `main`; made in stage 2 on the session branch; fixed in `a8162dcb2`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** a Paid account that writes a question by hand with `rank: {c: {i: "I54", ...}}` would have been answered with the figure of EDGE Volatile's original, whose public face alone it may have; the same for an indicator still in the lab. The page never sends such a question. `main` added `like` (the figures two stocks are compared by) the same day, a second way in. Never on the beta or the live site.

@@ -24,8 +24,9 @@ User decisions (EXEC.md, option A):
 What is shared and what is not:
 
 - **Shared:** one code base (`apps/edge-bff`, `apps/terminal-api`). One PostgreSQL database, so both sites see the same
-  users, sessions, watchlists, layouts and jobs. One bucket, written once by the publisher. The workers, the publisher
-  and market-ai-orc. A change to a shared service is live for both sites the moment it deploys.
+  users, sessions, watchlists, layouts and jobs. One bucket, written once by the publisher. The engines, one of each, locked
+  to `live` (section 1b). A change to the publisher, a price feed or the database is live for both sites the moment it deploys, so
+  it only adds (section 2).
 - **Separate:** each site runs the commit of its own branch, with its own variables. Each site's `GET /version` shows
   its commit. From the promotion of EXEC-SYNC-15DES on, the live site also has a terminal-api of its own (section 1a).
 
@@ -62,11 +63,53 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
   breaks. Services still shared by the user's decision are its `SHARED` list, each with the user's words: the screener
   and backtest workers ("pekerja menyusul"), telegram-monitor and the beta's settings read by reference. A new shared
   service enters that list only with the user's decision.
-  Decided, not yet in the list (EXEC-CHART-PATTERNS CP61 A, the user 2026-12-17: "Setuju CP58 sampai CP61"): the
-  pattern-worker is shared as the screener-worker is; it enters `SHARED` in the commit that gives the live site's edge-bff
-  `PATTERN_WORKER_URL`, at Pattern Scan's release (the check fails on a shared entry nothing reaches, so not before).
+  The engines are no part of that list: they are locked to `live` (section 1b), which also ends CP61 A (the pattern-worker shared as the screener-worker is).
 - A service of the live site's own is named `<service>-live`. The user connects its source in the dashboard (ERRORS
   M514); the fields are read back and `railway config pull --force` records them.
+
+### 1b. The engines: one of each for both sites, locked to `live`
+
+User decision 2026-12-27 (EXEC-LIVE-PARITY): "Kalau seandainya saya mau tetap satu mesin, tapi setiap deployment di beta tidak langsung terasa di live, solusinya gimana?" and, of the
+ways given, "Satu mesin dikunci". It takes the place of "pekerja menyusul" (section 1a) and of CP61 A for the pattern-worker.
+
+**What it is.** An engine calculates for both sites: `screener-table` (the new Screener), `broker-pnl-worker` (Broker P&L, Leaderboard), `pattern-worker` (Pattern Scan) and `alert-worker`
+(alerts). Each is one service, deployed from branch `live` alone and reading `terminal-api-live`. A deploy of the beta (a push to `main`) reaches none of them; they move when `live` moves,
+together with the live site. The Backtest's and the current Screener's workers are the beta's alone (their pages are), deployed as before; `edge-bff-live` holds no address of them.
+
+**What says whether it holds:** `python3 scripts/engine_lock.py` (reads only) names, engine by engine, each step still missing: the code on `live`, the settings, the watch paths written
+from the Dockerfile, the addresses and keys, the source, and whether what runs came from the branch and not from an upload. A backend added to `apps/edge-bff/app/config.py` is an engine by
+itself: it is refused there until it is locked, or gets its reason in the script's `OWN`. **Until it says "every engine is locked" the engines are deployed as their READMEs say.**
+
+**The first lock** happens in the promotion that brings EXEC-LIVE-PARITY, not before: on 2026-12-27 `live` (`6c739f7f`) holds no code of `screener-table`, `pattern-worker` and
+`alert-worker`, so an engine connected to it would not build. In this order, each deploy with the user's go:
+
+1. The beta runs the target commit, and the engines and `terminal-api` were uploaded from it and checked on the beta. What is locked later is what runs already.
+2. Variables, without a deployment (`railway variables --set ... --skip-deploys`): on `terminal-api-live` the service keys, on `edge-bff-live` the engines' addresses and keys, as
+   `engine_lock.py --commit <target>` lists them.
+3. `live` moves (section 4). `terminal-api-live` and `edge-bff-live` deploy; the engines still run the upload of the same commit.
+4. Engine by engine, `pattern-worker` first (it sleeps, so it is the least felt), `alert-worker` last (its waiting firings are in memory: choose a time outside market hours): its
+   settings and its two variables, then the user connects the source (ERRORS M514: the dashboard, Settings → Source; branch `live` before the first deployment, the dashboard takes `main` by
+   itself). Read the deployment (branch `live`, SUCCESS), its `/health`, and the page of the engine on both sites, before the next.
+5. `BACKTEST_WORKER_*` and `SCREENER_WORKER_*` come off `edge-bff-live`, and their `SHARED` entries out of `scripts/live_branch_services.py`; `railway config pull --force` records it all.
+6. `engine_lock.py` and `live_branch_services.py` both say 0. The proof: the next deploy of the beta leaves the engines' deployment ids as they were.
+
+Back to before: the source off (the user), then an upload of the engine as its README says; the variables as they were.
+
+**Changing an engine from then on.** The beta runs the engine of `live`, so a change of one is tried on a copy of the beta's own:
+
+1. **Make the copy** `<engine>-beta` (a new service; the user's word, it costs what the engine costs): the engine's settings and variables, except that it reads `terminal-api` with that API's
+   key, has an engine key of its own, and a volume of its own where the engine has one. It is an upload of the branch's commit, as the engine's README says. `apps/edge-bff/app/config.py` takes the name
+   `<engine>-beta` for the beta and for no other site.
+2. **Point the beta at it:** `<ENGINE>_URL` and `<ENGINE>_KEY` on `edge-bff`. The live site stays with the locked one.
+3. Try it. The copy leaves nothing the live site shows: Pattern Scan's stored scans are kept apart (`app/pattern_scan.py` `lane_of`), the other engines store on their own volume or not at all. **A new
+   engine that writes to the shared database needs the same before it has a copy.**
+4. **Promote:** `live` moves, the locked engine deploys with the live site. Then the beta goes back to it and the copy is deleted (the user's word); `engine_lock.py` names a copy nothing uses.
+
+A page may be newer than its engine, never the other way round on one site: a beta page that needs something new of an engine goes with a copy. An engine keeps answering the questions of the page
+one promotion older, for the minutes in which the two deploy apart.
+
+**While the AI Screener is being built** its questions are answered by `screener-table`, whose code changes almost daily, so that engine has a copy for as long as that work lasts (measured 2026-12-27: 0.27 GB
+and 0.12 vCPU on average over a day). Nobody uploads to `screener-table` itself after the lock: `railway up` still works on a connected service, and what it brings is on the live site at once.
 
 ## 2. Principles
 
@@ -353,7 +396,7 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
    checks. Its `user_runs` must show `edge_jobs` 0 and `orc_turns` 0. A memory or `activity_unreadable` refusal in the
    same output does not matter here (an agent session reads through pgweb, EXEC-PG-EVICT). If a run is active, wait until it ends.
    Then run `python3 scripts/live_branch_services.py` (section 1a): 0 problems, or only the ones this promotion's own
-   steps close, named to the user before the move.
+   steps close, named to the user before the move. `python3 scripts/engine_lock.py --commit <target>` (section 1b): what it lists is done in this promotion or told.
 6. **Move `live`:**
 
    ```
