@@ -25,7 +25,7 @@ test('the words of the dictionary become the places of the catalog', () => {
   const flag = c({ i: 'cp_bullish_flag', f: 's1', op: 'is', v: null, within: 9, pick: 'confirmed', tf: '1h' }); assert.deepEqual([flag.op, flag.pick, flag.n, flag.tf], ['in', 'confirmed', 1, '1h']); assert.equal(c({ i: 'hammer', f: 's1', op: 'is', v: null, within: 2 }).n, 2);
 });
 test('groups, a group\'s average and a ranking', () => {
-  assert.deepEqual(get({ stocks: { ...none, industries: ['banks'], groups: ['Prajogo Pangestu'], indices: ['lq45'], cap_from: 10, value_from: 5 } }).uni, { idx: ['LQ45'], sec: [], ind: ['Banks'], grp: ['PRAJOGO-PANGESTU'], cap: [10, null], adv: 5, price: null, stale: false, brk: false, radar: {}, radar_day: 0, liquid: false });
+  assert.deepEqual(get({ stocks: { ...none, industries: ['banks'], groups: ['Prajogo Pangestu'], indices: ['lq45'], cap_from: 10, value_from: 5 } }).uni, { idx: ['LQ45'], sec: [], ind: ['Banks'], grp: ['PRAJOGO-PANGESTU'], cap: [10, null], adv: 5, price: null, stale: false, brk: false, radar: {}, radar_min: null, radar_day: 0, liquid: false });
   const avg = (a: string) => get({ conditions: [C({ v: 5, average_of: a })] }).conds[0]; assert.deepEqual([avg('industry:Banks').avg, avg('industry:Banks').v], [{ k: 'ind', n: 'Banks' }, null]); assert.deepEqual(avg('own sector').avg, { k: 'own_sec', n: '' }); assert.deepEqual(avg('all').avg, { k: 'all', n: '' }); assert.deepEqual(avg('group: prajogo pangestu').avg, { k: 'grp', n: 'PRAJOGO-PANGESTU' });
   const r = get({ rank: { i: 'fnet', f: 'n1', set: ['window=20 days'], broker: null, tf: 'daily', change: 0, order: 'highest', count: 5 } }).rank!; assert.deepEqual([r.c.i, r.dir, r.n], ['fnet', 'high', 5]);
 });
@@ -38,6 +38,13 @@ test('what cannot be read is refused by the names the model wrote, with the way 
 test('a screen told back to the model is read as the same screen', () => {
   for (const x of [{ conditions: [C({ set: ['period=21'], tf: '4h' }), C({ i: 'cp_double_bottom', f: 's1', op: 'is', v: null, pick: 'awaiting' })], logic: 'any' }, { conditions: [C({ i: 'I01', f: 'l2', op: 'crosses_below', v: null, within: 7, set: ['period=20'], second: '100' }), C({ v: null, average_of: 'own industry' })], stocks: { ...none, sectors: ['Energy'], cap_from: 50, cap_to: 200, radar: [{ list: 'S1', level: 'Strict', days: '2' }] } },
     { conditions: [C({ i: 'FL23', op: 'outside', v: -5, v2: 5, set: ['window=10 days'], broker: 'YP', change: 5 })], rank: { i: 'I33', f: 'n1', set: ['period=60'], broker: null, tf: '1h', change: 0, order: 'lowest', count: 3 } }]) { const a = get(x); assert.deepEqual(read(said(tell(a, cat) as any), cat, S).ask, a) }
+});
+test('the Radar: in any of its lists, in at least so many, in every one; told back the same', () => {
+  const R = (radar: unknown[], radar_min?: number | null) => get({ stocks: { ...none, radar, ...(radar_min === undefined ? {} : { radar_min }) } }), one = (list: string, level = 'Standard', days = '') => ({ list, level, days }), n = cat.radar.length, back = (a: any) => tell(a, cat).stocks;
+  let a = R([one('any')], 1); assert.equal(Object.keys(a.uni.radar).length, n); assert.equal(a.uni.radar_min, 1); assert.deepEqual([back(a).radar, back(a).radar_min], [[one('any')], 1]); assert.equal(R([one('any')]).uni.radar_min, 1); assert.equal(R([one('any')], null).uni.radar_min, 1); assert.equal(R([one('Any')], 2).uni.radar_min, 2);
+  // a list without the level asked keeps its own; every list at once is told by its lists
+  a = R([one('any', 'Strict', 'new')], 1); assert.equal(a.uni.radar.S8?.l ?? 'Standard', 'Standard'); assert.equal(a.uni.radar.S1.l, 'Strict'); assert.equal(a.uni.radar.S1.run, 'new'); a = R([one('S1'), one('S7')], null); assert.equal(a.uni.radar_min, null); assert.deepEqual(back(a).radar, [one('S1'), one('S7')]);
+  a = R([one('S1'), one('S7')], 1); assert.equal(a.uni.radar_min, 1); assert.deepEqual(read(said({ stocks: { ...none, ...back(a) } }), cat, S).ask, a); assert.throws(() => R([one('S1')], 3), (e: any) => e.field === 'stocks.radar_min' && /1 to 1, or null/.test(e.message)); assert.equal(R([one('S1')], 1).uni.radar_min, null);
 });
 test('the dictionary holds every indicator, every list and nothing a person did', () => {
   const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); assert.ok(p.length < 60_000, `${p.length} characters: every question pays for them`);
@@ -52,6 +59,8 @@ test('one call when the answer can be read; the refusal goes back once, then it 
   a = await asked([reply(said({ answer: 'cannot', language: 'en', missing: ['P/E'], note: 'Not here.' }))]); assert.deepEqual([a.result, a.language], [{ kind: 'cannot', missing: ['P/E'], note: 'Not here.' }, 'en']);
   // earlier turns: the newest few, each with the screen it gave
   seen.length = 0; const turn = { q: 'before', ask: get({ conditions: [C({})] }) }; await asked([reply(good)], [...Array(MAX_TURNS + 2).fill(turn), { q: 'unclear', said: 'Yang mana?' }]); assert.equal(seen[0].length, 2 + 2 * MAX_TURNS); assert.equal(JSON.parse(seen[0][2].content).conditions[0].i, 'I13'); assert.equal(JSON.parse(seen[0].at(-2)!.content).question, 'Yang mana?');
+  // what a person took off by hand is said before the question that follows, and only there
+  seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\nq']);
 });
 test('the call: what is sent, what comes back, and a failure by its kind', async () => {
   const got: any[] = [], turn: (() => [number, unknown])[] = [], srv = http.createServer((q, s) => { let b = ''; q.on('data', d => { b += d }); q.on('end', () => { got.push({ head: q.headers, body: JSON.parse(b) }); const [c, x] = turn.shift()!(); if (c) s.writeHead(c, { 'content-type': 'application/json' }).end(JSON.stringify(x)) }) }); await new Promise<void>(ok => srv.listen(0, '127.0.0.1', () => ok()));

@@ -42,7 +42,7 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 those stocks out), `liquid`, `radar_day` (how many result days before the Radar's newest its lists are read: 0 the
 newest; the prices and conditions stay of the newest day) and `radar` {list: pick}. A pick is `{l, near?, run?}`: `l` the level; `near` true for the near misses (one condition short, and not found the
 result day before) in place of the stocks found; `run` `"2"` to `"99"` for those found that many result days in a row or more, `"new"` for their first day, `""` for any number, and none with `near`. A level
-alone (`{"S1": "Standard"}`) is the stocks found. `meta` gives `radar_days` (the newest first, up to 20), `radar` (the stocks found on the day asked for, by list and level) and `radar_more` (`near`, `new`, `2`, `3`, `5`).
+alone (`{"S1": "Standard"}`) is the stocks found. `radar_min` says in how many of the lists chosen a stock must be: 1 in any, 2 in at least two, `null` (or left out) in every one; a number as large as the lists chosen is `null`. `meta` gives `radar_days` (the newest first, up to 20), `radar` (the stocks found on the day asked for, by list and level) and `radar_more` (`near`, `new`, `2`, `3`, `5`).
 
 `rank` `{c, dir: "high" | "low", n}` keeps the first `n` (1 to 100) of the stocks that match, by the figure of the condition `c` (its `op` and `v` are not read); the answer then has `rank` `{v, of, bound}`: the last
 stock's figure, how many matched before it, and a round number between the last kept and the next (the same stocks as a condition), and no `near`. An answer with an average of a named group has `avg` `{condition: {v, n}}`.
@@ -60,10 +60,11 @@ pattern, the nearest its breakout first: `{k: type, d: 1 | -1, st: stage, b: bre
 each timeframe: `{"4h": {version, as_of, finished_at, rows: [[ticker, type, stage, breakout, target, to_breakout, age_bars], ...]}}`, timeframes as Pattern Scan names them (`1D`). They are kept in `patterns.json` on the volume; a type
 or a stage not known here is left out. `meta.patterns` says which scan of each timeframe is held. A timeframe never scanned has no figure (`na`).
 
-**The AI Screener** (UD929; `src/ask.ts`, `chat.ts`, `model.ts`, `words.ts`). `POST /v1/ask` `{q, turns: [{q, ask} | {q, said}], model, level}`: `q` at most 600 characters, the newest 4 `turns` are read. The model is given
+**The AI Screener** (UD929; `src/ask.ts`, `chat.ts`, `model.ts`, `words.ts`). `POST /v1/ask` `{q, turns: [{q, ask, gone?} | {q, said}], model, level}`: `gone` the chips of what a person took off that screen by hand (`ask` is already without it), said to the model before the question that follows; `q` at most 600 characters, the newest 4 `turns` are read. The model is given
 the catalog as a dictionary and writes conditions in its words; `read` turns them into an ask and the check of every ask says what is wrong; a refusal goes back to the model once, with its words. It names no stock and writes no figure.
 The answer: `{kind, language, by: {model, name, level, ms, usd, tokens, tries}, refused}` and, by `kind`: `screen` `{note, ask, words: {conds, rank, stocks}, answer, dates}` (`words`: what each condition says, written from the ask, never by
-the model; `answer` without `near`), `ask` `{question, choices: [{title, detail}]}`, `cannot` `{missing, note}`, `unread` (two answers that could not be read). Limits: 10 questions a minute of one owner (429 `RATE_LIMITED`), the
+the model; the Radar's lists of a `radar_min` are one part, `v: "any"`, with its `lists`; `answer` without `near`, and, where no stock matches and there are two parts or more, `loose` `[{k, v, text, n}]`: how many would match with that part taken off, the most first, none where that is 0,
+and `alone`: the part the fewest stocks meet by itself), `ask` `{question, choices: [{title, detail}]}`, `cannot` `{missing, note}`, `unread` (two answers that could not be read). Limits: 10 questions a minute of one owner (429 `RATE_LIMITED`), the
 day's cost (429 `ASK_BUDGET`, `SCREENER_TABLE_ASK_USD`). The model's own failures are 424, with words for the person: `MODEL_KEY`, `MODEL_BUSY`, `MODEL_TIMEOUT` (60 s in all), `MODEL_UNREACHABLE`, `MODEL_REFUSED`, and `ASK_DISABLED` without a key.
 A question is neither kept nor logged; the log has its kind, model, time, tokens and cost.
 

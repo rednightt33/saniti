@@ -10,14 +10,14 @@ import { MAX_CONDITIONS, MAX_RANK, Refused, type Ask, type Avg, type Cond, type 
 /* ---- what the model writes ---- */
 export interface SaidCond { i: string; f: string; op: string; v: number | null; v2: number | null; within: number | null; set: string[]; broker: string | null; second: string | null; pick: string | null; tf: string; change: number; average_of: string | null }
 export interface SaidRank { i: string; f: string; set: string[]; broker: string | null; tf: string; change: number; order: string; count: number }
-export interface SaidStocks { sectors: string[]; industries: string[]; indices: string[]; groups: string[]; cap_from: number | null; cap_to: number | null; value_from: number | null; price_from: number | null; radar: { list: string; level: string; days: string }[] }
+export interface SaidStocks { sectors: string[]; industries: string[]; indices: string[]; groups: string[]; cap_from: number | null; cap_to: number | null; value_from: number | null; price_from: number | null; radar: { list: string; level: string; days: string }[]; radar_min?: number | null }
 export interface Said { answer: 'screen' | 'ask' | 'cannot'; language: 'id' | 'en'; note: string; logic: 'all' | 'any' | 'some'; need: number; conditions: SaidCond[]; stocks: SaidStocks; rank: SaidRank | null; question: string; choices: { title: string; detail: string }[]; missing: string[] }
 
 const T = { type: 'string' }, N = { type: ['number', 'null'] }, S0 = { type: ['string', 'null'] }, L = { type: 'array', items: T }, one = (...xs: string[]) => ({ type: 'string', enum: xs }), obj = (p: Record<string, unknown>) => ({ type: 'object', properties: p, required: Object.keys(p), additionalProperties: false });
 const OPS = { above: ['gt', 'ab'], below: ['lt', 'be'], between: ['bt', ''], outside: ['no', ''], crosses_above: ['xu', 'xu'], crosses_below: ['xd', 'xd'], is: ['', ''] } as Record<string, [string, string]>;
 export const SCHEMA = obj({ answer: one('screen', 'ask', 'cannot'), language: one('id', 'en'), note: T, logic: one('all', 'any', 'some'), need: { type: 'integer' },
   conditions: { type: 'array', items: obj({ i: T, f: T, op: one(...Object.keys(OPS)), v: N, v2: N, within: { type: ['integer', 'null'] }, set: L, broker: S0, second: S0, pick: S0, tf: one(DAY, '4h', '1h', '15m'), change: { type: 'integer', enum: [0, 5, 10] }, average_of: S0 }) },
-  stocks: obj({ sectors: L, industries: L, indices: L, groups: L, cap_from: N, cap_to: N, value_from: N, price_from: N, radar: { type: 'array', items: obj({ list: T, level: one('Loose', 'Standard', 'Strict'), days: T }) } }),
+  stocks: obj({ sectors: L, industries: L, indices: L, groups: L, cap_from: N, cap_to: N, value_from: N, price_from: N, radar: { type: 'array', items: obj({ list: T, level: one('Loose', 'Standard', 'Strict'), days: T }) }, radar_min: { type: ['integer', 'null'] } }),
   rank: { anyOf: [{ type: 'null' }, obj({ i: T, f: T, set: L, broker: S0, tf: one(DAY, '4h', '1h', '15m'), change: { type: 'integer', enum: [0, 5, 10] }, order: one('highest', 'lowest'), count: { type: 'integer' } })] },
   question: T, choices: { type: 'array', items: obj({ title: T, detail: T }) }, missing: L });
 
@@ -64,6 +64,9 @@ Right: RSI below the average of bank stocks: {"i":"I13","f":"n1","op":"below","v
 # Which stocks
 - stocks narrows the market: names exactly as in the lists below. "saham bank" is industries ["Banks"]; an index by its code; a group by its owner's name. cap_from and cap_to in trillions of rupiah: mega 200 and more, big 50 to 200, mid 10 to 50, small 1 to 10, micro below 1. value_from: at least this many billions of rupiah traded a day; "likuid" is 10. price_from: at least this price in rupiah; a price below a number is a condition on last.
 - Leave a list [] and a number null when the user does not narrow by it. radar only when the user says Radar; days "" for any, "new" for the first day, "2", "3"... for that many days in a row.
+- radar_min: with several lists, in how many of them a stock must be: 1 in any, 2 in at least two, null in every one. "Ada di radar", "masuk radar", "yang ada di radar saja", "semua radar", "radar mana pun" without a list's name mean in any list: do not ask which. Write the one entry {"list":"any","level":"Standard","days":""}, which stands for all the lists, and radar_min 1. Two or more lists named with "dan" take null, with "atau" 1; "minimal 2 daftar radar" is list "any" with radar_min 2.
+Right: in the Radar: "radar":[{"list":"any","level":"Standard","days":""}],"radar_min":1
+Wrong: every list written with radar_min null for "semua radar": no stock is in all of them at once.
 - rank: only for "paling", "tertinggi", "terbesar", "terendah", "top 10": the first count stocks by that figure (10 when no number is said, ${MAX_RANK} at most), after the conditions. Its i and f must be a number. A ranking needs no condition of its own. Otherwise null.
 - logic: "all" unless the user says atau/or ("any") or "minimal 2 dari" ("some", with need). need is 1 otherwise. At most ${MAX_CONDITIONS} conditions. Add no condition the user did not ask for.
 
@@ -76,6 +79,9 @@ Right: RSI below the average of bank stocks: {"i":"I13","f":"n1","op":"below","v
 
 # A question that goes on
 Earlier turns come before the question, each with the screen it gave. "Yang bank saja", "yang sudah breakout", "kalau di harian?", "tambahkan ..." change that screen: write the whole new screen, the kept conditions included. A new subject starts a new screen.
+A line in square brackets before a question says what the person took off that screen by hand; the screen you are given is already without it. Leave it out, unless the question asks for it again. "Coba lagi", "ulang", "cek lagi", "sudah saya hapus" after a screen ask for that screen again as it is given: write it unchanged and do not ask which condition was meant.
+Right: "coba lagi, sudah saya hapus" after a screen of three conditions: the same three conditions.
+Wrong: answer "ask" with "Yang mana yang sudah dihapus?".
 
 # Dictionary
 Each line: id | name | what it is | filters | settings. The default choice of a setting carries *. [a to b] after a number is where most stocks are today: it shows its sign and its size (a distance below a high is negative: within 5% of it is above -5).
@@ -86,6 +92,8 @@ export const systemPrompt = (cat: Cat, S: Screener): string => RULES + dictionar
 /** a name as it is compared: "Prajogo Pangestu" is PRAJOGO-PANGESTU */
 const plain = (x: unknown) => String(x ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const same = (a: unknown, b: string) => String(a).trim().toLowerCase() === b.toLowerCase(), show = (x: unknown) => JSON.stringify(x)?.slice(0, 80) ?? 'nothing';
+/** every list of the Radar, in the model's form */
+const EACH = 'any';
 const KIND: Record<string, Avg['k']> = { index: 'idx', sector: 'sec', industry: 'ind', group: 'grp' }, LISTS = { sectors: ['sec', 'sector'], industries: ['ind', 'industry'], indices: ['idx', 'indices'], groups: ['grp', 'groups'] } as const;
 export interface Turned { ask: Ask; note: string; language: 'id' | 'en' }
 /** The screen the model wrote as a request the Screener has checked; throws Refused with the place, by the model's own names, and the way out. */
@@ -107,7 +115,9 @@ export function read(said: Said, cat: Cat, S: Screener): Turned {
   if (!Array.isArray(said.conditions)) no('conditions', 'conditions must be a list.'); const conds = said.conditions.map((c, k) => cond(c, `conditions[${k}].`, `c${k + 1}`)), s = said.stocks ?? {} as SaidStocks;
   const uni: Partial<Uni> = { cap: [s.cap_from ?? null, s.cap_to ?? null], adv: s.value_from ?? null, price: s.price_from ?? null };
   for (const [k, [to, field]] of Object.entries(LISTS)) { const xs = (s as any)[k] ?? []; (uni as any)[to] = xs.map((x: string, n: number) => nameOf(field, x) ?? no(`stocks.${k}[${n}]`, `There is no ${show(x)} in the list stocks.${k}. Take a name exactly as it is written there, or leave it out.`)) }
-  uni.radar = Object.fromEntries((s.radar ?? []).map(r => [r.list, { l: r.level, near: false, run: r.days === '1' || r.days === '0' ? '' : r.days ?? '' }]));
+  // "any" stands for all the lists; one that has not the level asked takes its first
+  const picks = (s.radar ?? []).flatMap(r => { const lists: any[] = same(r.list, EACH) ? cat.radar : [{ id: r.list, lv: [] }]; return lists.map(l => [l.id, { l: !l.lv.length || l.lv.some((x: any) => x[0] === r.level) ? r.level : l.lv[0][0], near: false, run: r.days === '1' || r.days === '0' ? '' : r.days ?? '' }] as const) });
+  uni.radar = Object.fromEntries(picks); if (picks.length) uni.radar_min = s.radar_min ?? ((s.radar ?? []).some(r => same(r.list, EACH)) ? 1 : null);
   const rank = said.rank ? { c: cond(said.rank, 'rank.', 'rank', true), dir: said.rank.order === 'lowest' ? 'low' : 'high', n: said.rank.count } : undefined;
   if (!conds.length && !rank && JSON.stringify(uni) === JSON.stringify({ cap: [null, null], adv: null, price: null, sec: [], ind: [], idx: [], grp: [], radar: {} })) no('conditions', 'The screen asks nothing: write at least one condition, a ranking or a narrower list of stocks, or answer "ask" or "cannot".');
   try { return { ask: S.ask({ logic: conds.length > 1 ? said.logic : 'all', need: said.need, conds, uni, ...(rank ? { rank } : {}) }), note: String(said.note ?? '').trim().slice(0, 300), language: said.language === 'en' ? 'en' : 'id' } }
@@ -115,24 +125,26 @@ export function read(said: Said, cat: Cat, S: Screener): Turned {
   catch (e) { if (e instanceof Refused) throw new Refused(e.field.replace(/^conds/, 'conditions').replace(/^uni\./, 'stocks.').replace(/\.avg(\.\w)?$/, '.average_of').replace(/\.br$/, '.broker').replace(/\.n$/, e.field.startsWith('rank') ? '.count' : '.within').replace(/\.sh$/, '.change').replace(/^rank\.c\./, 'rank.').replace(/\.p\./, '.set '), e.message); throw e }
 }
 const wordOf = (op: string, kind: string) => kind === 'signal' ? 'is' : Object.entries(OPS).find(([, x]) => x[kind === 'number' ? 0 : 1] === op)![0], AVGS: Record<Avg['k'], string> = { all: 'all', own_sec: 'own sector', own_ind: 'own industry', idx: 'index:', sec: 'sector:', ind: 'industry:', grp: 'group:' };
+const tellRadar = (u: Uni, cat: Cat): Pick<SaidStocks, 'radar' | 'radar_min'> => { const xs = Object.entries(u.radar).map(([list, r]) => ({ list, level: r.l, days: r.run })), most = xs.find(x => xs.filter(y => y.level === x.level && y.days === x.days).length * 2 > xs.length);
+  return { radar: u.radar_min !== null && most && xs.length === cat.radar.length ? [{ ...most, list: EACH }] : xs, radar_min: u.radar_min } };
 /** a request in the model's words: what an earlier turn's screen is told as */
 export function tell(a: Ask, cat: Cat): Pick<Said, 'answer' | 'logic' | 'need' | 'conditions' | 'stocks' | 'rank'> {
   const by = new Map(cat.indicators.map(i => [i.id, i as Ind])), set = (i: Ind, c: Pick<Cond, 'p'>) => i.p.filter(q => c.p[q.k] !== q.d).map(q => `${q.k}=${q.o[c.p[q.k]].t}`), rest = (i: Ind, c: Cond) => ({ i: c.i, f: c.f, set: set(i, c), broker: c.br || null, tf: c.tf, change: c.sh as number });
   const conditions = a.conds.map((c): SaidCond => { const i = by.get(c.i)!, f = i.f.find(x => x.k === c.f)!; return { ...rest(i, c), op: wordOf(c.op, f.kind), v: c.v, v2: c.v2, within: c.op[0] === 'x' || c.op === 'in' ? c.n : null, second: f.two ? i.p[0].o[c.two].t : null, pick: c.pick || null, average_of: c.avg ? AVGS[c.avg.k] + c.avg.n : null } });
-  return { answer: 'screen', logic: a.logic, need: a.need, conditions, stocks: { sectors: a.uni.sec, industries: a.uni.ind, indices: a.uni.idx, groups: a.uni.grp, cap_from: a.uni.cap[0], cap_to: a.uni.cap[1], value_from: a.uni.adv, price_from: a.uni.price, radar: Object.entries(a.uni.radar).map(([list, r]) => ({ list, level: r.l, days: r.run })) }, rank: a.rank ? { ...rest(by.get(a.rank.c.i)!, a.rank.c), order: a.rank.dir === 'low' ? 'lowest' : 'highest', count: a.rank.n } : null };
+  return { answer: 'screen', logic: a.logic, need: a.need, conditions, stocks: { sectors: a.uni.sec, industries: a.uni.ind, indices: a.uni.idx, groups: a.uni.grp, cap_from: a.uni.cap[0], cap_to: a.uni.cap[1], value_from: a.uni.adv, price_from: a.uni.price, ...tellRadar(a.uni, cat) }, rank: a.rank ? { ...rest(by.get(a.rank.c.i)!, a.rank.c), order: a.rank.dir === 'low' ? 'lowest' : 'highest', count: a.rank.n } : null };
 }
 
 /* ---- the question ---- */
 /** an earlier turn: the question, and the screen it gave (as it stands now, a condition taken off in the page included) or what was answered instead */
-export interface Turn { q: string; ask?: Ask | null; said?: string }
+export interface Turn { q: string; ask?: Ask | null; said?: string; /** what the person took off that screen by hand, in the words of its chips */ gone?: string[] }
 export const MAX_TURNS = 4, MAX_QUESTION = 600;
 export type Result = { kind: 'screen'; ask: Ask; note: string } | { kind: 'ask'; question: string; choices: { title: string; detail: string }[] } | { kind: 'cannot'; missing: string[]; note: string } | { kind: 'unread' };
 export interface Asked { result: Result; language: 'id' | 'en'; /** the calls made, one or two, with what each cost */ calls: Reply[]; refused: string[] }
 /** One question: the model's answer read and checked; one more try, with the refusal's words, when it cannot be read. */
 export async function question(q: string, turns: readonly Turn[], cat: Cat, S: Screener, call: (messages: Message[]) => Promise<Reply>, prompt = systemPrompt(cat, S)): Promise<Asked> {
   const messages: Message[] = [{ role: 'system', content: prompt }], calls: Reply[] = [], refused: string[] = []; let language: 'id' | 'en' = 'id';
-  for (const t of turns.slice(-MAX_TURNS)) messages.push({ role: 'user', content: t.q }, { role: 'assistant', content: JSON.stringify(t.ask ? tell(t.ask, cat) : { answer: 'ask', question: t.said ?? '' }) });
-  messages.push({ role: 'user', content: q });
+  let off = ''; for (const t of turns.slice(-MAX_TURNS)) { messages.push({ role: 'user', content: off + t.q }, { role: 'assistant', content: JSON.stringify(t.ask ? tell(t.ask, cat) : { answer: 'ask', question: t.said ?? '' }) }); off = t.gone?.length ? `[Taken off by hand from the screen above: ${t.gone.join('; ')}]\n` : '' }
+  messages.push({ role: 'user', content: off + q });
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
     try {

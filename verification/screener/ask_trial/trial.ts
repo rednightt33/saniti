@@ -18,7 +18,7 @@ say({ key: key ? key.includes('$') ? 'a reference not resolved' : 'there' : 'mis
 for (const { m, level, run } of runs) {
   const xs = Q.filter(x => !ids.length || ids.includes(x[0] as string)), t0 = Date.now();
   const askOne = async (x: any) => {
-    const [id, q, , before] = x, turns = (before ?? []).map(([bq, s]: any) => typeof s === 'string' ? { q: bq, said: s } : { q: bq, ask: read(saidOf(s) as any, cat, S).ask }), replies: Reply[] = [];
+    const [id, q, , before] = x, turns = (before ?? []).map(([bq, s, gone]: any) => typeof s === 'string' ? { q: bq, said: s } : { q: bq, ask: read(saidOf(s) as any, cat, S).ask, ...(gone ? { gone } : {}) }), replies: Reply[] = [];
     try {
       const a = await question(q, turns, cat, S, async ms => { const r = await callModel({ url: 'https://openrouter.ai/api/v1', key, timeoutMs: 90_000 }, m.id, level, ms, SCHEMA); replies.push(r); return r }, prompt);
       say({ run, id, kind: a.result.kind, result: a.result, language: a.language, refused: a.refused, ms: a.calls.reduce((s, r) => s + r.ms, 0), usd: a.calls.reduce((s, r) => s + r.usd, 0), tokens: a.calls.map(r => r.tokens), by: a.calls.map(r => r.provider) });

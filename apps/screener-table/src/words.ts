@@ -3,9 +3,10 @@
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
 import type { Ask, Avg, Cond, Uni } from './screen.ts';
+import { RADAR } from '../../edge-bff/ai_screener/src/without.ts';
 export interface Words { id: string; /** the chip */ text: string; /** the head of its column */ head: string; kind: 'number' | 'line' | 'signal' | 'pattern'; unit: string; tf: string; /** the average it is compared with: of which group, how much and of how many stocks */ avg?: { of: string; v: number | null; n: number } }
 /** a part of the market the screen is narrowed to: where it stands in the request (`uni[k]`, its value `v` in a list) and its chip */
-export interface Part { k: string; v: string; text: string }
+export interface Part { k: string; v: string; text: string; /** of the Radar's lists told as one part: each list, its name and what is asked of it */ lists?: { id: string; n: string; text: string }[] }
 
 const TF: Record<string, string> = { [DAY]: '1D' }, tfOf = (tf: string) => TF[tf] ?? tf, step = (tf: string, n: number) => `${n} ${tf === DAY ? 'day' : 'candle'}${n === 1 ? '' : 's'}`, plain = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−');
 const value = (x: number | null, u: string) => x === null ? '' : x === 0 ? '0' : u.startsWith('Rp') ? `Rp ${plain(x)}${u.slice(3)}` : u === '%' || u === '×' ? plain(x) + u : plain(x) + (u ? ` ${u}` : ''), OP: Record<string, string> = { gt: 'above', lt: 'below', bt: 'between', no: 'outside', xu: 'crossed above', xd: 'crossed below', ab: 'above', be: 'below' };
@@ -22,6 +23,8 @@ export function wordsOf(c: Cond, i: Ind & { h: string; s?: string; f: Filter[] }
   const who = rest.length ? ` (${rest.join(', ')})` : '', title = `${i.h}${len ? ` ${len}` : ''}`, one = i.f.length === 1;
   if (f.kind === 'signal') return { ...base, kind: 'signal', head: i.s && i.s.length < 18 ? i.s : 'Seen', text: `${title}${(one || f.l === i.h) && !f.pick ? '' : `: ${f.l}${f.pick ? ` ${f.pick.find(p => p.v === c.pick)?.t ?? ''}` : ''}`}${who}${on}${f.st && c.n === 1 ? '' : `, ${back(c.n)}`}` };
   if (f.kind === 'line') { const two = f.two ? i.p[0].o[c.two].t : '', side = f.two ? `${i.h} ${len} ${OP[c.op]} ${i.h} ${two}` : f.b === i.h ? `${f.a} ${OP[c.op]} ${title}` : f.a === 'Price' || f.a === i.h || f.a === 'Volume' ? `${f.a} ${OP[c.op]} ${f.b}${f.a === i.h || one ? '' : ` of ${title}`}` : `${title}: ${f.a} ${OP[c.op]} ${f.b}`; return { ...base, kind: 'line', head: f.two ? 'Gap' : `vs ${f.b}`.length < 18 ? `vs ${f.b}` : 'Gap', text: `${side}${who}${on}${c.op[0] === 'x' ? `, ${back(c.n)}` : ''}` } }
+  // a count of days in a row whose other side is written as less than nothing: "below −3 days" of net buying is 4 days or more of net selling
+  const other = unit === 'days' && c.op === 'lt' && Number.isInteger(c.v) && c.v! <= 0 && /net buying/i.test(title) && !c.avg; if (other) return { ...base, kind: 'number', head: one ? i.s ?? i.h : f.l, text: `${title.replace(/net buying/i, 'Net selling')}${who}${on} ${plain(1 - c.v!)}+ days` };
   const whole = unit === 'days' && c.op === 'gt' && Number.isInteger(c.v), limit = c.avg ? `the average of ${groupOf(c.avg, called)}${avg?.v == null ? '' : ` (${plain(Number(avg.v.toPrecision(3)))})`}` : c.op === 'bt' || c.op === 'no' ? `${value(c.v, unit)} ${c.op === 'bt' ? 'and' : 'to'} ${value(c.v2, unit)}` : value(c.v, unit);
   return { ...base, ...(c.avg && avg ? { avg: { of: groupOf(c.avg, called), v: avg.v, n: avg.n } } : {}), kind: 'number', head: one ? i.s ?? i.h : f.l, text: `${title}${one || f.l === i.h ? '' : `: ${f.l}`}${who}${on}${c.sh ? `, change over ${step(c.tf, c.sh)}` : ''} ${whole ? `${plain(c.v! + 1)}+ days` : `${OP[c.op]} ${limit}`}${c.op[0] === 'x' ? `, ${back(c.n)}` : ''}` };
 }
@@ -30,7 +33,11 @@ const LIST = { sec: 'Sector', ind: 'Industry', idx: 'Index', grp: 'Group' } as c
 function partsOf(u: Uni, called: Map<string, string>, radar: { id: string; n: string }[]): Part[] {
   const [a, b] = u.cap, t = (x: number) => `Rp ${plain(x)}T`, out: Part[] = (Object.keys(LIST) as (keyof typeof LIST)[]).flatMap(k => u[k].map(v => ({ k, v, text: `${LIST[k]}: ${called.get(v) ?? v}` })));
   if (a !== null || b !== null) out.push({ k: 'cap', v: '', text: `Market cap ${a === null ? `below ${t(b!)}` : b === null ? `${t(a)} or more` : `${t(a)} to ${t(b)}`}` }); if (u.adv !== null) out.push({ k: 'adv', v: '', text: `Value a day Rp ${plain(u.adv)}B or more` }); if (u.price !== null) out.push({ k: 'price', v: '', text: `Price Rp ${plain(u.price)} or more` });
-  for (const [id, p] of Object.entries(u.radar)) out.push({ k: 'radar', v: id, text: `Radar: ${radar.find(r => r.id === id)?.n ?? id}, ${p.l}${p.run === 'new' ? ', first day' : p.run ? `, ${p.run}+ days in a row` : ''}` }); return out;
+  const how = (p: Uni['radar'][string]) => `${p.l}${p.near ? ', near miss' : p.run === 'new' ? ', first day' : p.run ? `, ${p.run}+ days in a row` : ''}`, lists = Object.entries(u.radar).map(([id, p]) => ({ id, n: radar.find(r => r.id === id)?.n ?? id, text: how(p) }));
+  if (u.radar_min === null || lists.length < 2) return [...out, ...lists.map(x => ({ k: 'radar', v: x.id, text: `Radar: ${x.n}, ${x.text}` }))];
+  // in some of several lists is one part: taking one list off it would find fewer, not more. A list without the level asked keeps its own (lists[].text says which)
+  const same = [...new Set(lists.map(x => x.text))].filter(t => lists.filter(x => x.text === t).length * 2 > lists.length)[0];
+  return [...out, { k: 'radar', v: RADAR, text: `Radar: in ${u.radar_min === 1 ? 'any' : `at least ${u.radar_min}`} of ${lists.length === radar.length ? `the ${lists.length} lists` : lists.length < 4 ? lists.map(x => x.n).join(' / ') : `${lists.length} lists`}${same ? `, ${same}` : ''}`, lists }];
 }
 /** the words of every condition of a request, and of its ranking ("Highest Foreign net buying (5 days), first 10") */
 export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}): Told {

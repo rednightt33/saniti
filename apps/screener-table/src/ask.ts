@@ -3,7 +3,8 @@
 import { MAX_QUESTION, MAX_TURNS, SCHEMA, question, systemPrompt, type Turn } from './chat.ts';
 import { MODELS, ModelError, Prices, callModel, type Client } from './model.ts';
 import { Refused, type Ask, type Screener } from './screen.ts';
-import { tellWords, type Told } from './words.ts';
+import { tellWords, type Part, type Told } from './words.ts';
+import { without } from '../../edge-bff/ai_screener/src/without.ts';
 
 export const A_MINUTE = 10, WHOLE_MS = 60_000;
 export class NoAnswer extends Error { readonly status: number; readonly code: string; readonly retryS?: number; constructor(status: number, code: string, message: string, retryS?: number) { super(message); this.status = status; this.code = code; this.retryS = retryS } }
@@ -15,12 +16,18 @@ export class Questions {
   private dates(S: Screener) { const M = S.table.file.meta; return { price: M.price, broker: M.broker, patterns: Object.fromEntries(Object.entries(S.scans).map(([tf, x]) => [tf, { as_of: x.as_of, finished_at: x.finished_at }])) } }
   async start(S: Screener) { const p = await this.prices.now(); return { on: !!this.client, models: MODELS.map(m => ({ ...m, price: p.of[m.id] ?? null })), prices_at: p.at, dates: this.dates(S), total: S.n, longest: MAX_QUESTION } }
   /** a screen as an answer shows it: its words, the stocks that match and the days of the data */
-  screen(S: Screener, a: Ask) { const r = S.screen(a), told: Told = tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, r.avg), { rows, near, ...rest } = r; return { ask: a, words: told, answer: { ...rest, rows: rows.slice(0, r.match) }, dates: this.dates(S) } }
+  screen(S: Screener, a: Ask) { const r = S.screen(a), told: Told = tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, r.avg), { rows, near, ...rest } = r; return { ask: a, words: told, answer: { ...rest, rows: rows.slice(0, r.match), ...(r.match ? {} : this.loosen(S, a, told)) }, dates: this.dates(S) } }
+  /** where no stock matches: how many would with one part taken off, the most first, and the part the fewest stocks meet by itself. Counted from the same table, no model is asked */
+  private loosen(S: Screener, a: Ask, told: Told) {
+    const parts: Part[] = [...told.stocks, ...told.conds.map(w => ({ k: 'cond', v: w.id, text: w.text }))].map(({ k, v, text }) => ({ k, v, text })); if (parts.length < 2) return {};
+    const count = (b: Ask | null) => b ? S.count(b) : 0, alone = (p: Part) => { let b: Ask | null = { ...a, rank: undefined }; for (const q of parts) if (q !== p) b = b && without(b, q.k, q.v); return count(b) };
+    return { loose: parts.map(p => ({ ...p, n: count(without(a, p.k, p.v)) })).filter(x => x.n).sort((x, y) => y.n - x.n), alone: parts.map(p => ({ ...p, n: alone(p) })).sort((x, y) => x.n - y.n)[0] };
+  }
   /** what may be asked for the money: the person's minute, and the day's dollars */
   private may(owner: string) { const now = Date.now(), xs = (this.asked.get(owner) ?? []).filter(t => now - t < 60_000); if (xs.length >= A_MINUTE) throw new NoAnswer(429, 'RATE_LIMITED', `${A_MINUTE} questions a minute at most. Ask again in ${Math.ceil((xs[0] + 60_000 - now) / 1000)} seconds.`, Math.ceil((xs[0] + 60_000 - now) / 1000)); if (this.asked.size > 5000) this.asked.clear(); this.asked.set(owner, [...xs, now]);
     const d = new Date(now + 7 * 3600_000).toISOString().slice(0, 10); if (d !== this.day) { this.day = d; this.spent = 0 } if (this.spent >= this.usd) throw new NoAnswer(429, 'ASK_BUDGET', `The questions of today have cost the US$ ${this.usd} set for a day. Ask again tomorrow, or build the screen in the Screener.`) }
   private turns(xs: unknown, S: Screener): Turn[] { if (xs == null) return []; if (!Array.isArray(xs)) throw new Refused('turns', 'turns must be a list of earlier questions, each {q, ask} or {q, said}; send [] for none.');
-    return xs.slice(-MAX_TURNS).map((t: any, k) => { if (typeof t?.q !== 'string') throw new Refused(`turns[${k}].q`, 'q must be the earlier question.'); return { q: t.q.slice(0, MAX_QUESTION), ...(t.ask ? { ask: S.ask(t.ask, `turns[${k}].ask.`) } : { said: String(t.said ?? '').slice(0, 300) }) } }) }
+    return xs.slice(-MAX_TURNS).map((t: any, k) => { if (typeof t?.q !== 'string') throw new Refused(`turns[${k}].q`, 'q must be the earlier question.'); return { q: t.q.slice(0, MAX_QUESTION), ...(t.ask ? { ask: S.ask(t.ask, `turns[${k}].ask.`), ...(Array.isArray(t.gone) && t.gone.length ? { gone: t.gone.slice(0, 40).map((x: unknown) => String(x).slice(0, 160)) } : {}) } : { said: String(t.said ?? '').slice(0, 300) }) } }) }
   async ask(S: Screener, body: any, owner: string) {
     const q = typeof body?.q === 'string' ? body.q.trim() : ''; if (!q || q.length > MAX_QUESTION) throw new Refused('q', q ? `The question is ${q.length} characters; at most ${MAX_QUESTION}. Ask it shorter.` : 'q must be the question.');
     const m = MODELS.find(x => x.id === (body.model ?? MODELS[0].id)); if (!m) throw new Refused('model', `There is no model ${JSON.stringify(body.model)?.slice(0, 60)} here. Use ${MODELS.map(x => x.id).join(' or ')}.`); const level = body.level ?? m.level; if (!m.levels.includes(level)) throw new Refused('level', `${m.name} takes ${m.levels.join(', ')}.`); const turns = this.turns(body.turns, S);

@@ -17,7 +17,7 @@ export interface Rank { c: Cond; dir: 'high' | 'low'; n: number }
 export interface RadarPick { l: string; near: boolean; run: string }
 /** what the page offers beside any number of days, and is given the counts of */
 const RUNS = ['new', '2', '3', '5'];
-export interface Uni { idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, RadarPick>; /** result days before the Radar's newest */ radar_day: number; liquid: boolean }
+export interface Uni { idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, RadarPick>; /** in how many of these lists a stock must be; null: in every one */ radar_min: number | null; /** result days before the Radar's newest */ radar_day: number; liquid: boolean }
 export interface Ask { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni; rank?: Rank }
 export interface Cell { ok: boolean; v: number | null; ago: number | null; na?: 1; /** the average the stock's own sector or industry has */ lim?: number | null; pat?: Pattern[] }
 export interface Row { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; adv: number | null; cap: number | null; /** the change over 5 days and over the days of `line`, in %; today's volume over that of the 20 days before; the newest closes (line.ts) */ d5: number | null; d30: number | null; vol: number | null; line: string; note: string; met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> }
@@ -92,8 +92,9 @@ export class Screener {
     const picks = Object.fromEntries(Object.entries(radar).map(([k, x]: [string, any]): [string, RadarPick] => { const f = `radar.${k}`, r = this.catalog.radar.find(x => x.id === k) ?? no(f, `There is no Radar list ${show(k)}. Use ${list(this.catalog.radar.map(x => x.id))}.`) as never, q = typeof x === 'string' ? { l: x } : x ?? {}, l = q.l, near = q.near ?? false, run = q.run ?? '';
       if (!r.lv.some(x => x[0] === l)) no(f, `The level is ${show(l)}. ${k} has ${r.lv.map(x => x[0]).join(', ')}.`); if (typeof near !== 'boolean') no(f, `near is ${show(near)}. Send true for the near misses, or false.`);
       if (run !== '' && !(typeof run === 'string' && /^(new|[2-9]|[1-9]\d)$/.test(run))) no(f, `run is ${show(run)}. Send "new" for the first day, "2" to "99" for that many result days in a row or more, or "".`); if (near && run) no(f, 'A near miss has no result days in a row: send run "" with near true.'); return [k, { l, near, run }] }));
+    const lists = Object.keys(picks).length, least = u.radar_min ?? null; if (least !== null && !(Number.isInteger(least) && least >= 1 && least <= Math.max(1, lists))) no('radar_min', `radar_min is ${show(least)}. Send in how many of the Radar lists chosen a stock must be, 1 to ${Math.max(1, lists)}, or null for every one.`);
     const back = u.radar_day ?? 0, most = Math.max(1, this.radarDays.length) - 1; if (!Number.isInteger(back) || back < 0 || back > most) no('radar_day', `radar_day is ${show(back)}. Send how many result days before the newest one: 0 to ${most}.`);
-    return { idx: texts('idx'), sec: texts('sec'), ind: texts('ind'), grp: texts('grp'), cap: [n('cap[0]', cap[0]), n('cap[1]', cap[1])], adv: n('adv', u.adv), price: n('price', u.price), stale: yes('stale'), brk: yes('brk'), radar: picks, radar_day: back, liquid: yes('liquid') };
+    return { idx: texts('idx'), sec: texts('sec'), ind: texts('ind'), grp: texts('grp'), cap: [n('cap[0]', cap[0]), n('cap[1]', cap[1])], adv: n('adv', u.adv), price: n('price', u.price), stale: yes('stale'), brk: yes('brk'), radar: picks, radar_min: least === null || least >= lists ? null : least /* one form for one meaning */, radar_day: back, liquid: yes('liquid') };
   }
 
   /* ---- the answer ---- */
@@ -145,7 +146,7 @@ export class Screener {
   private inside(u: Uni): Uint8Array {
     const has = (xs: string[], x: any) => !xs.length || (Array.isArray(x) ? x.some(y => xs.includes(y)) : xs.includes(x)), out = Uint8Array.from(this.rows, (r, k) => +(has(u.idx, r.indices ?? []) && has(u.sec, r.sector) && has(u.ind, r.industry) && has(u.grp, r.groups ?? [])
       && (u.cap[0] === null && u.cap[1] === null || r.cap != null && r.cap >= (u.cap[0] ?? 0) * 1e12 && r.cap < (u.cap[1] ?? Infinity) * 1e12) && (u.adv === null || (r.adv20_idr ?? 0) >= u.adv * 1e9) && (u.price === null || (r.last ?? 0) >= u.price) && !(u.stale && r.stale) && !(u.brk && this.broken[k])));
-    for (const [id, p] of Object.entries(u.radar)) { const hit = new Set(this.radar(id, p, u.liquid, u.radar_day)); for (let k = 0; k < out.length; k++) if (out[k] && !hit.has(k)) out[k] = 0 }
+    const lists = Object.entries(u.radar); if (lists.length) { const n = new Uint8Array(this.n), need = u.radar_min ?? lists.length; for (const [id, p] of lists) for (const k of new Set(this.radar(id, p, u.liquid, u.radar_day))) n[k]++; for (let k = 0; k < out.length; k++) if (n[k] < need) out[k] = 0 }
     return out;
   }
   private run(a: Ask) { const cols = a.conds.map(c => this.column(c)), need = a.logic === 'all' ? cols.length : Math.min(a.logic === 'any' ? 1 : a.need, cols.length), met = new Uint8Array(this.n); for (const c of cols) for (let k = 0; k < this.n; k++) met[k] += c.ok[k]; return { cols, need, met, inside: this.inside(a.uni) } }
