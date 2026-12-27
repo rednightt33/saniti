@@ -34,6 +34,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Contact support | tidak | ya | ya | ya |
 | Indikator I61-I68 dan FL53-FL62 (user 2026-12-27: "termasuk indikator baru"), di Terminal, Alerts dan Screener | tidak | tidak | ya | ya |
 | Item yang masih tahap lab, timeframe intraday Screener lama dan Backtest | tidak | tidak | tidak | tidak |
+| Strategy Monitor (user 2026-12-27: halaman terpisah, dibangun sebagai tab lab beta untuk admin, EXEC-STRATEGY-ENGINE) | tidak | tidak | tidak | tidak (hanya beta) |
 | AI Screener (user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
 | Aset di luar saham Indonesia di Terminal (crypto; data set `assets`, tahap lab; user 2026-12-24: beta, admin saja) dan indikator khusus crypto (funding dan sejenisnya; user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
 
@@ -90,6 +91,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | Pattern Scan (`pattern_scan`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | Screener (`screener2`) | contoh | contoh | penuh | penuh |
 | AI Screener (`ai_screener`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
+| Strategy Monitor (`strategy_monitor`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
 | Alerts (`alerts`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | admin (`admin`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Monitor (`monitor`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
@@ -164,7 +166,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `watchlist.per_list` | Tickers per watchlist (tickers) | - | - | 50 | - |
 | `watchlist.view` | Watchlist | - | - | ya | - |
 
-Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `ai_screener.view`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl_lab.custom`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.rows`, `screener2.teaser`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
+Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `ai_screener.view`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl_lab.custom`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.rows`, `screener2.teaser`, `sector.teaser`, `strategy_monitor.view`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
 
 <!-- access-matrix:end -->
 

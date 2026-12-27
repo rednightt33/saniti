@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 245 item
+## Fitur baru menunggu cek pertama: 248 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -270,8 +270,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-paid-pages` | Paid opens every page of the live site; the Backtest and the current Screener on the beta only | `fc118eef4` | live |
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-engine` | The strategy engine: the stages, signals, nearness, score and trade ends of the setups of setups.json | `a1e5498ca`, `3cb04bf3c`, `411181d4c` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-paper` | The paper trades, limits, settings, pause and Telegram messages of the Strategy Monitor | `707baaabd`, `411181d4c` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-page` | The Strategy Monitor's page | `411181d4c` | beta |
 
-## Menunggu uji ulang: 1319 item
+## Menunggu uji ulang: 1356 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -626,6 +629,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
+| Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 37 | 0 | 37 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3692,21 +3696,63 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1520` | The Backtest page loaded a formula file before its storage module | `c5bc47e37` | live | M1520 | 0 |
 
+### Data crypto: audit 27 Desember (37)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261227-crypto-audit/agent1-A1` | XMR funding rate is invented for 17.5 months: 0.0100% on every day 2020-07-15 to 2021-12-31 | `a9ff14553` | beta | M1525 | 0 |
+| `agents_20261227-crypto-audit/agent1-A2` | Liquidations shown as zero ('None') on days the source had no data at all | `a9ff14553` | beta | M1525 | 0 |
+| `agents_20261227-crypto-audit/agent1-A3` | One missing Binance daily file stops all later corrections of that coin, silently and for good | `a9ff14553` | beta | M1526 | 0 |
+| `agents_20261227-crypto-audit/agent1-A5` | A newly listed futures contract loaded in its first month never gets its monthly funding file | `a9ff14553` | beta | M1526 | 0 |
+| `agents_20261227-crypto-audit/agent2-A2-1` | A candle summed from 5-minute rows of which some have no taker buy shows the partial sum as the whole candle (today's futures CVD, taker buy/sell, HAKA/HAKI; Open Interest Flow sho | `a9ff14553` | beta | M1521 | 0 |
+| `agents_20261227-crypto-audit/agent2-A2-2` | Futures figures never turn 'late' when Binance is silent: the heartbeat time is the service's own clock | `a9ff14553` | beta | M1523 | 0 |
+| `agents_20261227-crypto-audit/agent2-A2-3` | The price badge says 'Live' while every TradingView socket is down | `a9ff14553` | beta | M1523 | 0 |
+| `agents_20261227-crypto-audit/agent2-A2-4` | The feed's alarm speaks only when ALL futures connections or ALL TradingView series are silent; spot connections are never watched | `a9ff14553` | beta | M1523 | 0 |
+| `agents_20261227-crypto-audit/agent2-A2-5` | For 20-60 s after each 5-minute close the closed candle loses its open interest and ratio and says 'No data on this candle' | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent3-A3-1` | A day (or candle) with candles filled from TradingView shows a partial sum of f, fu, fv, xl, xs, yl, ys under the whole candle's name | `a9ff14553` | beta | M1521 | 0 |
+| `agents_20261227-crypto-audit/agent3-A3-2` | A day with missing candles is published as finished, with sums of the candles that are there | `a9ff14553` | beta | M1521 | 0 |
+| `agents_20261227-crypto-audit/agent3-A3-3` | A settled funding rate corrected by the monthly file stays old in closed parts | `a9ff14553` | beta | M1525 | 0 |
+| `agents_20261227-crypto-audit/agent3-A3-4` | A daily file that arrives two or more days late leaves the previous day's 23:55 candle old in the files | `a9ff14553` | beta | M1521 | 0 |
+| `agents_20261227-crypto-audit/agent3-A3-5` | tl ts el es: an extended file is not the file written from nothing when open interest is missing about 3 days before the re-read start | `a9ff14553` | beta | M1521 | 0 |
+| `agents_20261227-crypto-audit/agent4-A4-F1` | On a coin's intraday chart the EDGE tab's daily change is measured over two days every morning (00:00 to about 00:41 UTC, 07:00-07:41 WIB) | `a9ff14553` | beta | M1522 | 0 |
+| `agents_20261227-crypto-audit/agent4-A4-F2` | A page unseen or asleep longer than what Redis keeps never reads the files again: it stays on old candles and says it will be back after the next price update | `a9ff14553` | beta | M1523 | 0 |
+| `agents_20261227-crypto-audit/agent4-A4-F3` | Futures figures filled or corrected more than 30 minutes behind the newest candle are never read by an open page: a half-filled candle is shown as the whole one for up to 12 hours | `a9ff14553` | beta | M1523 | 0 |
+| `agents_20261227-crypto-audit/agent4-A4-F4` | 'Data through' writes the open time of the newest candle | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent4-A4-F5` | The page has no watchdog on the live stream: a silent (half-open) connection stays 'Live' for good | `a9ff14553` | beta | M1523 | 0 |
+| `agents_20261227-crypto-audit/agent4-A4-F6` | 'Live figures are late' follows the derivative service's heartbeat, not the data: with Binance silent the hour's partial sum is shown unmarked | `a9ff14553` | beta | M1523 | 0 |
+| `agents_20261227-crypto-audit/agent4-A4-F7` | A running price is labelled 'Close' in the tab's hover | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F1` | DV03 Open Interest, Unit USDT: the percent beside the USDT figure is the change of COINS, often with the opposite sign | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F2` | DV11 Trap: 'Longs in at X, now +y%' is the average of ALL recent longs, not of the trapped ones, so a trapped bar reads as a gain | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F3` | DV12 on 5m-1h charts: a period starting before that timeframe's futures file is silently counted from the file's start under the picked dates | `a9ff14553` | beta | M1524 | 0 |
+| `agents_20261227-crypto-audit/agent5-F7` | DV12 on D/W/M (and 4h): for a period starting at or before a coin's listing it uses daily rows and says hourly data does not reach back, although it does; spot amount differs 2x | `a9ff14553` | beta | M1524 | 0 |
+| `agents_20261227-crypto-audit/agent5-F8` | DV12 'Spot buyers' depends on the chart's timeframe when hours do not reach back (net-buying DAYS or 4h blocks, not hours) | `a9ff14553` | beta | M1524 | 0 |
+| `agents_20261227-crypto-audit/agent5-F9` | Spot that exists for only part of a period is shown as the period's spot, without a note | `a9ff14553` | beta | M1524 | 0 |
+| `agents_20261227-crypto-audit/agent5-F6` | DV12 on W and M charts: no shading and no date marks for a period that starts inside the running week or month | `a9ff14553` | beta | M1524 | 0 |
+| `agents_20261227-crypto-audit/agent5-F5` | DV05 Liquidations with Reference line = Average: anything above its 20-candle average is called 'unusual' / 'luar biasa' | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F4` | CVD per candle and Taker Buy/Sell: 'unusual' can mean the opposite side is unusually weak | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F14` | DV04 'A year': the rate is annualised with the gap between the last two settlements, so a missing settlement or an interval change gives a wrong yearly figure | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F10` | DV09: 'Top traders follow a day later' on old candles where Binance never published them | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F11` | Warm-up candles say 'No data on this candle' / 'Read when the candle closes' though data exist | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F12` | DV08 Z-Score title says 'N days' but weekly/monthly charts (and short N on D) use at least 20 candles | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F13` | Liquidations 'USDT' is coins times the candle's closing price, not the value liquidated | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F15` | DV17 Style tab names the green colour 'Net buy' although green marks SELLING absorbed (net selling) | `a9ff14553` | beta | M1527 | 0 |
+| `agents_20261227-crypto-audit/agent5-F16` | Short Accounts (and Long/Short 'Short %') bars are GREEN for more short, while Liquidations' info promises green is always long and red always short | `a9ff14553` | beta | M1527 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1319 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1356 |
 | `fixed` | diuji ulang agen lain: beres | 414 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 166 |
+| `open` | belum diperbaiki | 169 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 245 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 248 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2306** |
+| **Total** | | **2349** |
 
-Dari 166 baris `open`, 99 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

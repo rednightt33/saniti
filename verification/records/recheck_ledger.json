@@ -62843,6 +62843,1152 @@
    "finding": "ERRORS M1509 symptom (the user, with screenshots of the live site): the window that asks to sign in has one look on the Overview and another on Corporate Actions, \"Saya tidak tahu lagi ada berapa versi\"; the word \"Example\" stands on the strip over the page.",
    "author_test": "By its author only: the browser tests named in M1509; pictures before and after on the live site's data.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1509"
+  },
+  {
+   "key": "feature/strategy-engine",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "S0-S1a",
+   "title": "The strategy engine: the stages, signals, nearness, score and trade ends of the setups of setups.json",
+   "finding": "To check: each rule of HYPEUSDT_STRATEGIES.md 8.2 and 8.3 against apps/strategy-worker/src (the group of red dots, the standby's end, what may fall on one candle, the stop from the first dot, 1% and 2%, the ATR's candle, the time limit, the 2R emergency stop); no candle after the one read changes a stage, a score or a signal; candles missing, corrected or late; the published files and the live ones joined at a day's and a month's end; Redis or terminal-api silent, refusing or slow; a restart in the middle of a standby and of an open trade.",
+   "errors": [],
+   "fix_commits": [
+    "a1e5498ca",
+    "3cb04bf3c",
+    "411181d4c"
+   ],
+   "fix_note": "apps/strategy-worker/src, setups.json",
+   "runs_on": "beta",
+   "author_test": "By its author only: npm test (31), scripts/parity.ts on real KuCoin candles equal to the document, the real process on made-up sources.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Status\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/strategy-paper",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "S1b",
+   "title": "The paper trades, limits, settings, pause and Telegram messages of the Strategy Monitor",
+   "finding": "To check: the size, the result in percent, R and dollars recalculated by hand; every reason a signal is skipped for and their order; the day's loss across midnight WIB; two edge-bff at once; a signal seen late, gone and back; the settings' limits, a second tab, the pause while a signal comes; one message for the setups that signal together; an account that is not the admin, and the live site.",
+   "errors": [],
+   "fix_commits": [
+    "707baaabd",
+    "411181d4c"
+   ],
+   "fix_note": "apps/edge-bff/app/strategy.py, app/telegram_alerts.py compose, database/migrations/20261227_100_edge_bff_strategy.sql",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_strategy.py (13, one with the real worker), tests/test_strategy_browser.py.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Status\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/strategy-page",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "S2",
+   "title": "The Strategy Monitor's page",
+   "finding": "To check: beside mockup v4 at the laptop widths and on a phone, light and dark; the chart's gestures, a new candle and a running price while zoomed; every list empty, long and sorted; the keyboard through both tabs; the settings window; the engine starting, silent and stopped; the words of each state.",
+   "errors": [],
+   "fix_commits": [
+    "411181d4c"
+   ],
+   "fix_note": "apps/edge-bff/strategy_monitor, pattern_scan/src/split.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, vitest (20), the slop probe, the mockup and the page measured side by side at 1440 px, light and dark.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Status\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent1-A1",
+   "finding_id": "agent1-A1",
+   "title": "XMR funding rate is invented for 17.5 months: 0.0100% on every day 2020-07-15 to 2021-12-31",
+   "errors": [
+    "M1525"
+   ],
+   "finding": "agent 1, A1, high: shown: Funding Rate (running) on XMR daily (and weekly/monthly built from it): +0.0100% a payment = about +10.9% a year, sentence 'Longs pay shorts, the normal rate', on all 535 days · should be: empty (the source has no data). Binance really paid -0.4875% to +0.4262% a payment in that span, average 0.0219%; 483 of 1605 settlements differ by more than 0.01 point. Example 2021-02-13: shown +0.0100%, paid +0.3672/+0.3144/+0.1803/+0.1940%",
+   "fix_note": "ERRORS M1525, Solution",
+   "author_test": "By its author only: the tests ERRORS M1525's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1525",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent1-A2",
+   "finding_id": "agent1-A2",
+   "title": "Liquidations shown as zero ('None') on days the source had no data at all",
+   "errors": [
+    "M1525"
+   ],
+   "finding": "agent 1, A2, high: shown: BTC daily 2025-06-29 and 06-30: liquidated longs 0 and shorts 0 ('None') with 8.6 and 12.3 billion USDT futures volume; BTC 4h: 19 candles in a row 2025-06-28 12:00 to 07-01 12:00 are 0. PEPE and XMR the same days. Also 2021-10-25..31 (BTC, XMR) and 2023-08-16 · should be: empty (unknown), not zero",
+   "fix_note": "ERRORS M1525, Solution",
+   "author_test": "By its author only: the tests ERRORS M1525's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1525",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent1-A3",
+   "finding_id": "agent1-A3",
+   "title": "One missing Binance daily file stops all later corrections of that coin, silently and for good",
+   "errors": [
+    "M1526"
+   ],
+   "finding": "agent 1, A3, medium: shown: from that day on: open interest and long/short stay TradingView's live values (up to 1.36% off), top trader ratios stay empty, candles filled after an outage keep empty taker volume · should be: the missing day is skipped (and told), later days are still read",
+   "fix_note": "ERRORS M1526, Solution",
+   "author_test": "By its author only: the tests ERRORS M1526's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1526",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent1-A4",
+   "finding_id": "agent1-A4",
+   "title": "BTC daily candles of December 2017 differ from Binance and from the chart's own hourly candles",
+   "errors": [],
+   "finding": "agent 1, A4, low: shown: 14 of 135 full days of 2017-08-18..12-31; 2017-12-09 daily close 14,699.97; 2017-12-04 high and close 11,616; 2017-12-07 close 16,533.11 · should be: 14,656.07; 11,600 and 11,579; 16,599 (Binance archive, and the published 1h candles)",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: which source wins for BTC in December 2017",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: which source wins for BTC in December 2017",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent1-A5",
+   "finding_id": "agent1-A5",
+   "title": "A newly listed futures contract loaded in its first month never gets its monthly funding file",
+   "errors": [
+    "M1526"
+   ],
+   "finding": "agent 1, A5, low: shown: (will come) funding 'paid' only from the live stream; nothing before the live start · should be: the month's settled rates read when the file comes out",
+   "fix_note": "ERRORS M1526, Solution",
+   "author_test": "By its author only: the tests ERRORS M1526's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1526",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent1-A6",
+   "finding_id": "agent1-A6",
+   "title": "No alarm when the price cron itself dies or never runs",
+   "errors": [],
+   "finding": "agent 1, A6, low: shown: yesterday's candle is simply missing; the only sign is that the daily Telegram message does not come · should be: a 'late' or 'failed' message as asset-publisher has",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: a message when the price cron does not run",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: a message when the price cron does not run",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent2-A2-1",
+   "finding_id": "agent2-A2-1",
+   "title": "A candle summed from 5-minute rows of which some have no taker buy shows the partial sum as the whole candle (today's futures CVD, taker buy/sell, HAKA/HAKI; Open Interest Flow sho",
+   "errors": [
+    "M1521"
+   ],
+   "finding": "agent 2, A2-1, high: shown: Beta, 27 Dec, all 11 coins: the 27 Dec daily candle of CVD Futures (and Taker Buy/Sell Futures and what is built on them) holds only 08:10 UTC onward (HYPE: 09:05 onward), named as the day's; the 4h candle 08:00 lacks 08:00-08:10; Open Interest Flow says 0 opened/closed for 00:00-08:05 instead of unknown; long/short trap leaves those openings out for 3 days. Reproduced with the page's own code: 98 of 109 candles unknown, page shows CVD +110 where the true sum of the made-up day is -9690, shorts opened 0 (true 190). Size on real data: BTC 26 Dec whole day -392 coins, from 08:10 only -517; HYPE -136,603 against -60,066 · should be: No figure (or 'partly known') for a candle of which a part with trades has no taker buy, as the database's own 1h roll does (whole() writes NULL); unknown positions must be null, not 0",
+   "fix_note": "ERRORS M1521, Solution",
+   "author_test": "By its author only: the tests ERRORS M1521's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent2-A2-2",
+   "finding_id": "agent2-A2-2",
+   "title": "Futures figures never turn 'late' when Binance is silent: the heartbeat time is the service's own clock",
+   "errors": [
+    "M1523"
+   ],
+   "finding": "agent 2, A2-2, medium: shown: With both Binance lines silent for 10 minutes the heartbeat still says 'at' = now; the page's late = false; the last candle keeps a 10+ minute old running figure with no mark, later candles say 'Read when the candle closes'. Telegram speaks after 2 minutes; the page does not · should be: 'live figures are late' once the source has been silent a few minutes",
+   "fix_note": "ERRORS M1523, Solution",
+   "author_test": "By its author only: the tests ERRORS M1523's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent2-A2-3",
+   "finding_id": "agent2-A2-3",
+   "title": "The price badge says 'Live' while every TradingView socket is down",
+   "errors": [
+    "M1523"
+   ],
+   "finding": "agent 2, A2-3, medium: shown: 'Live · updated 11:00:00 UTC' at 12:00 with sockets_open=0: the worker writes its heartbeat whatever its sockets do, and the server and page read only that it exists · should be: Not 'Live' when the feed of that coin's exchange is silent (the worker already knows: watch(), 60 s all / 900 s per exchange)",
+   "fix_note": "ERRORS M1523, Solution",
+   "author_test": "By its author only: the tests ERRORS M1523's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent2-A2-4",
+   "finding_id": "agent2-A2-4",
+   "title": "The feed's alarm speaks only when ALL futures connections or ALL TradingView series are silent; spot connections are never watched",
+   "errors": [
+    "M1523"
+   ],
+   "finding": "agent 2, A2-4, medium: shown: One of two futures groups silent for 1 h: watch() returns nothing. state.seen is set for futures only, so a silent spot connection is never told (candles come by REST 130 s later, the running spot candle freezes) · should be: Each connection group (futures and spot) watched by itself",
+   "fix_note": "ERRORS M1523, Solution",
+   "author_test": "By its author only: the tests ERRORS M1523's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent2-A2-5",
+   "finding_id": "agent2-A2-5",
+   "title": "For 20-60 s after each 5-minute close the closed candle loses its open interest and ratio and says 'No data on this candle'",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 2, A2-5, low: shown: Running row open interest 116,500; the closed row written 12 s after the close holds null and overwrites it in Redis (the close reading arrives 27-58 s after); Open Interest Flow and the trap of that candle vanish with it until the 35/70 s write · should be: Keep the last reading until the close reading arrives, or say it is still being read",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent3-A3-1",
+   "finding_id": "agent3-A3-1",
+   "title": "A day (or candle) with candles filled from TradingView shows a partial sum of f, fu, fv, xl, xs, yl, ys under the whole candle's name",
+   "errors": [
+    "M1521"
+   ],
+   "finding": "agent 3, A3-1, medium: shown: 1D row = sum of only the 5-minute candles that have taker buy; test: a day with 12 h filled shows fv 144000 of 288000 and xl/xs/yl/ys of half the day · should be: empty (unknown) until Binance's file, as the feed's own hourly roll does (worker.py whole())",
+   "fix_note": "ERRORS M1521, Solution",
+   "author_test": "By its author only: the tests ERRORS M1521's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent3-A3-2",
+   "finding_id": "agent3-A3-2",
+   "title": "A day with missing candles is published as finished, with sums of the candles that are there",
+   "errors": [
+    "M1521"
+   ],
+   "finding": "agent 3, A3-2, medium: shown: test: futures and spot missing 20:00-23:55, clock 00:35 next day: through = next day, 1D row sv 24000 (whole day 28800), fv 240000 (288000) · should be: the day not published (or its sums empty) while a candle that traded is missing; spot sums empty when spot candles are missing",
+   "fix_note": "ERRORS M1521, Solution",
+   "author_test": "By its author only: the tests ERRORS M1521's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent3-A3-3",
+   "finding_id": "agent3-A3-3",
+   "title": "A settled funding rate corrected by the monthly file stays old in closed parts",
+   "errors": [
+    "M1525"
+   ],
+   "finding": "agent 3, A3-3, low: shown: test: database 0.0007, 5m archive part still 0.0001 after a day more; other parts show the new value · should be: same settlement, same value on every timeframe",
+   "fix_note": "ERRORS M1525, Solution",
+   "author_test": "By its author only: the tests ERRORS M1525's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1525",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent3-A3-4",
+   "finding_id": "agent3-A3-4",
+   "title": "A daily file that arrives two or more days late leaves the previous day's 23:55 candle old in the files",
+   "errors": [
+    "M1521"
+   ],
+   "finding": "agent 3, A3-4, low: shown: test: oi 1015 (database 1055), ys 64 (24), ts 3469.7 (3606.5) on every timeframe's candle holding 23:55 of the day before the late file · should be: the values of the database: the file of day D also holds the reading of D-1 23:55",
+   "fix_note": "ERRORS M1521, Solution",
+   "author_test": "By its author only: the tests ERRORS M1521's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent3-A3-5",
+   "finding_id": "agent3-A3-5",
+   "title": "tl ts el es: an extended file is not the file written from nothing when open interest is missing about 3 days before the re-read start",
+   "errors": [
+    "M1521"
+   ],
+   "finding": "agent 3, A3-5, low: shown: test: 71 candles of 5m (and candles on every timeframe but 1D) empty in the extended file, filled when written from nothing · should be: the same values both ways",
+   "fix_note": "ERRORS M1521, Solution",
+   "author_test": "By its author only: the tests ERRORS M1521's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent3-A3-6",
+   "finding_id": "agent3-A3-6",
+   "title": "A run stopped during the 10-minute delete wait leaves its replaced files for ever",
+   "errors": [],
+   "finding": "agent 3, A3-6, low: shown: BTC deriv folder at 19:00 UTC still holds the 10:38 and 12:52 versions (e.g. 1D-all.753a4b4e, 1D-all.775d3bf8) beside the live 17:51 ones · should be: replaced files deleted",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: replaced files a stopped run leaves",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: replaced files a stopped run leaves",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent4-A4-F1",
+   "finding_id": "agent4-A4-F1",
+   "title": "On a coin's intraday chart the EDGE tab's daily change is measured over two days every morning (00:00 to about 00:41 UTC, 07:00-07:41 WIB)",
+   "errors": [
+    "M1522"
+   ],
+   "finding": "agent 4, A4-F1, high: shown: Real modules and published BTC closes, 00:20 UTC 27 Dec: price 49,465.75 (27 Dec) vs 49,907.12 (25 Dec) = -441.37 (-0.88%) · should be: vs 49,345.75 (close of 26 Dec) = +120.00 (+0.24%); the sign is wrong",
+   "fix_note": "ERRORS M1522, Solution",
+   "author_test": "By its author only: the tests ERRORS M1522's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent4-A4-F2",
+   "finding_id": "agent4-A4-F2",
+   "title": "A page unseen or asleep longer than what Redis keeps never reads the files again: it stays on old candles and says it will be back after the next price update",
+   "errors": [
+    "M1523"
+   ],
+   "finding": "agent 4, A4-F2, medium: shown: D chart: 'Live off · stored prices end Thu 24 Dec; back after the next price update', newest candle 25 Dec 88,000 while the stream holds 28-30 Dec at 95,000; 0 new /bundle requests in 25 s; same on 1H ('... end Thu 24 Dec 23:00; back after ...') · should be: the page reads the newer files (or rebuilds) and shows 28-30 Dec; as written it never does without a reload or a change of ticker/timeframe",
+   "fix_note": "ERRORS M1523, Solution",
+   "author_test": "By its author only: the tests ERRORS M1523's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent4-A4-F3",
+   "finding_id": "agent4-A4-F3",
+   "title": "Futures figures filled or corrected more than 30 minutes behind the newest candle are never read by an open page: a half-filled candle is shown as the whole one for up to 12 hours",
+   "errors": [
+    "M1523"
+   ],
+   "finding": "agent 4, A4-F3, medium: shown: 1H CVD/taker net after the server filled a 1-hour hole: 00:00 candle still 60, 01:00 still 70 · should be: 120 and 120 (all 12 five-minute parts are on the server)",
+   "fix_note": "ERRORS M1523, Solution",
+   "author_test": "By its author only: the tests ERRORS M1523's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent4-A4-F4",
+   "finding_id": "agent4-A4-F4",
+   "title": "'Data through' writes the open time of the newest candle",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 4, A4-F4, low: shown: 4H: 'Data through 24 Dec 2026 20:00 UTC'; 5M: 'Data through 24 Dec 2026 23:55 UTC' · should be: through 24:00 (the close), or the words 'last candle 20:00'",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent4-A4-F5",
+   "finding_id": "agent4-A4-F5",
+   "title": "The page has no watchdog on the live stream: a silent (half-open) connection stays 'Live' for good",
+   "errors": [
+    "M1523"
+   ],
+   "finding": "agent 4, A4-F5, low: shown: after 50 s without a byte (three pings missed): status live, badge 'Live · updated <time of the snapshot> UTC', stream not reopened · should be: paused/reconnecting after e.g. 45 s without a ping",
+   "fix_note": "ERRORS M1523, Solution",
+   "author_test": "By its author only: the tests ERRORS M1523's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent4-A4-F6",
+   "finding_id": "agent4-A4-F6",
+   "title": "'Live figures are late' follows the derivative service's heartbeat, not the data: with Binance silent the hour's partial sum is shown unmarked",
+   "errors": [
+    "M1523"
+   ],
+   "finding": "agent 4, A4-F6, low: shown: heartbeat fresh, no candle for 40 min: late=false, 1H taker net 40 from 4 of 12 parts · should be: marked late/incomplete",
+   "fix_note": "ERRORS M1523, Solution",
+   "author_test": "By its author only: the tests ERRORS M1523's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent4-A4-F7",
+   "finding_id": "agent4-A4-F7",
+   "title": "A running price is labelled 'Close' in the tab's hover",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 4, A4-F7, low: shown: 'Close {price} · {date}' for the live price of the unfinished day · should be: 'Last' while the day is running (a coin's day is always running while live)",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F1",
+   "finding_id": "agent5-F1",
+   "title": "DV03 Open Interest, Unit USDT: the percent beside the USDT figure is the change of COINS, often with the opposite sign",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F1, high: shown: BTC 1D 21 Dec 2026: '5.26B ... +5.23% in 12 candles' · should be: USDT open interest fell 6.00% over those 12 candles (5.596B to 5.261B); +5.23% is coins",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F2",
+   "finding_id": "agent5-F2",
+   "title": "DV11 Trap: 'Longs in at X, now +y%' is the average of ALL recent longs, not of the trapped ones, so a trapped bar reads as a gain",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F2, high: shown: BTC 1h 26 Dec 22:00: trapped longs 350M, sentence 'Longs in at 49105, now +0.3%'; BTC 1D 6 Dec 2024: 'Longs in at 99678, now +0.1%, unusually large' · should be: X must be named 'average of all longs opened in 3 days' or be the average of those at a loss",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F3",
+   "finding_id": "agent5-F3",
+   "title": "DV12 on 5m-1h charts: a period starting before that timeframe's futures file is silently counted from the file's start under the picked dates",
+   "errors": [
+    "M1524"
+   ],
+   "finding": "agent 5, F3, high: shown: BTC 1h chart, period 1 Nov 2024 - 10 Feb 2025: Longs 6.00B, Spot 4.00B (identical to 1 Jan - 10 Feb). 25 Dec 2024 - 5 Jan 2025: Longs 1.09B · should be: D chart for the same dates: Longs 6.94B; 25 Dec - 5 Jan 2.90B. Or say 'counted from 1 Jan 2025'",
+   "fix_note": "ERRORS M1524, Solution",
+   "author_test": "By its author only: the tests ERRORS M1524's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1524",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F7",
+   "finding_id": "agent5-F7",
+   "title": "DV12 on D/W/M (and 4h): for a period starting at or before a coin's listing it uses daily rows and says hourly data does not reach back, although it does; spot amount differs 2x",
+   "errors": [
+    "M1524"
+   ],
+   "finding": "agent 5, F7, high: shown: HYPE 30 May 2025 - 26 Dec 2026 on D chart: Spot buyers 187M, Longs 275M, footnote 'hourly data does not reach back this far' · should be: same period on 1h chart: Spot 372M, Longs 284M; hourly rows begin with the listing",
+   "fix_note": "ERRORS M1524, Solution",
+   "author_test": "By its author only: the tests ERRORS M1524's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1524",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F8",
+   "finding_id": "agent5-F8",
+   "title": "DV12 'Spot buyers' depends on the chart's timeframe when hours do not reach back (net-buying DAYS or 4h blocks, not hours)",
+   "errors": [
+    "M1524"
+   ],
+   "finding": "agent 5, F8, medium: shown: BTC 1 Nov 2024 - 10 Feb 2025: D chart Spot 2.98B (avg 90743, +7.3%), 4h chart 7.44B (avg 93209, +4.5%); group tooltip says 'The hours in which aggressive buying was larger' · should be: one figure per period, or the label must say what is counted",
+   "fix_note": "ERRORS M1524, Solution",
+   "author_test": "By its author only: the tests ERRORS M1524's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1524",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F9",
+   "finding_id": "agent5-F9",
+   "title": "Spot that exists for only part of a period is shown as the period's spot, without a note",
+   "errors": [
+    "M1524"
+   ],
+   "finding": "agent 5, F9, medium: shown: HYPE 1 Jun - 26 Dec 2026: 'Spot buyers 372M' (identical for 30 May 2025 - 26 Dec 2026) · should be: HYPE spot data starts 25 Sep 2026; the box should say 'spot from 25 Sep 2026' (open interest gaps already have such a note)",
+   "fix_note": "ERRORS M1524, Solution",
+   "author_test": "By its author only: the tests ERRORS M1524's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1524",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F6",
+   "finding_id": "agent5-F6",
+   "title": "DV12 on W and M charts: no shading and no date marks for a period that starts inside the running week or month",
+   "errors": [
+    "M1524"
+   ],
+   "finding": "agent 5, F6, medium: shown: W chart, period 22-23 Dec 2026: box says 22-23 Dec and counts, chart has no overlay and no time-axis pills (pics/c-W.png, c-M.png) · should be: the current week/month shaded and marked",
+   "fix_note": "ERRORS M1524, Solution",
+   "author_test": "By its author only: the tests ERRORS M1524's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1524",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F5",
+   "finding_id": "agent5-F5",
+   "title": "DV05 Liquidations with Reference line = Average: anything above its 20-candle average is called 'unusual' / 'luar biasa'",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F5, medium: shown: BTC 1D: 844 of 2343 days with long liquidations (36%) read 'Longs forced to sell, unusual' and legend 'luar biasa' (4% with Percentile) · should be: 'above its average of 20'",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F4",
+   "finding_id": "agent5-F4",
+   "title": "CVD per candle and Taker Buy/Sell: 'unusual' can mean the opposite side is unusually weak",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F4, medium: shown: PEPE 1D 30 Jan 2025: 'Sellers ahead, unusual' (buyers 49.97%) with the full red colour 'Penjual unggul, luar biasa'; it is flagged because buying is unusually HIGH (above the 95th percentile). Same for CVD Futures 'Sellers 50% of volume, unusual' (13 Jan, 20 Jan, 1 Feb, 23 Mar, 23 Dec 2024, 30 Jan 2025) · should be: not 'unusual' selling; e.g. 'Sellers ahead, unusually few'",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F14",
+   "finding_id": "agent5-F14",
+   "title": "DV04 'A year': the rate is annualised with the gap between the last two settlements, so a missing settlement or an interval change gives a wrong yearly figure",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F14, medium: shown: HYPE 24 Jun 2026 08:00-11:59: '+5.5% · under the normal rate' (paid 0.005% per 4h) · should be: +10.95% · the normal rate (Binance's file says interval 4h; the 04:00 settlement is missing there). After a real 8h to 1h change it would read 8x too low until the second 1h settlement (not seen in data)",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F10",
+   "finding_id": "agent5-F10",
+   "title": "DV09: 'Top traders follow a day later' on old candles where Binance never published them",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F10, medium: shown: BTC 1D 20 Jan 2022 to 13 Dec 2022: 292 candles say the figure follows a day later (36 weekly) · should be: 'No top trader data on this candle'",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F11",
+   "finding_id": "agent5-F11",
+   "title": "Warm-up candles say 'No data on this candle' / 'Read when the candle closes' though data exist",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F11, medium: shown: W and M charts: Absorption pane empty with 'Read when the candle closes' (needs 300 candles); first 300 candles of every timeframe 'No data on this candle' (HYPE D: 300 of 576; HYPE W: all 83). Same message for HAKA/HAKI (first 100), Z-Score (20), OI change (12) · should be: 'Needs 300 candles of history' (Absorption can never appear on HYPE W or M)",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F12",
+   "finding_id": "agent5-F12",
+   "title": "DV08 Z-Score title says 'N days' but weekly/monthly charts (and short N on D) use at least 20 candles",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F12, medium: shown: 'Long/Short Z-Score (30 days, Binance)' on a W chart · should be: 20 weeks (140 days) on W, 20 months on M; on D any N below 20 is 20 days",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F13",
+   "finding_id": "agent5-F13",
+   "title": "Liquidations 'USDT' is coins times the candle's closing price, not the value liquidated",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F13, low: shown: HYPE 3 Dec 2026 daily longs 4.3M, hourly-priced 4.0M; PEPE 6 Feb 2026 1.7M vs 1.5M (13%); BTC weekly up to 11.6% (15 Feb 2021); median 0.5-1.7% on daily · should be: say 'at the candle's close', or use the stored liquidated_*_usdt where it exists",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F15",
+   "finding_id": "agent5-F15",
+   "title": "DV17 Style tab names the green colour 'Net buy' although green marks SELLING absorbed (net selling)",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F15, low: shown: colour boxes 'Net buy colour' (green), 'Net sell colour' (red) · should be: 'Selling absorbed', 'Buying absorbed'",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-crypto-audit/agent5-F16",
+   "finding_id": "agent5-F16",
+   "title": "Short Accounts (and Long/Short 'Short %') bars are GREEN for more short, while Liquidations' info promises green is always long and red always short",
+   "errors": [
+    "M1527"
+   ],
+   "finding": "agent 5, F16, low: shown: DV07 histogram with a reference line: green bar = share of SHORT accounts above the line · should be: one rule or a narrower sentence",
+   "fix_note": "ERRORS M1527, Solution",
+   "author_test": "By its author only: the tests ERRORS M1527's fix added (derivatives.test.ts, entries.test.ts, derivatives_view.test.ts, strip_live.test.ts, test_live_assets.py, test_publisher.py, test_worker.py, test_derivatives.py), derivatives_check.mjs.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1527",
+   "run": "agents_20261227-crypto-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "a9ff14553"
+   ],
+   "from": "fix"
   }
  ]
 }

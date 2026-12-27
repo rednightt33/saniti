@@ -50,8 +50,9 @@ export function measure(v: Col, p: Params): { up: Col; lo: Col; st: Col; score: 
   }
   return { up, lo, st, score };
 }
-/** a bar's palette index: 0 up, 1 up and unusual, 2 down, 3 down and unusual (without a measure every bar is full) */
-const barTone = (v: Col, st: Col, off: boolean): Col => v.map((x, i) => x === null ? null : (x >= 0 ? 0 : 2) + (off || st[i] ? 1 : 0));
+/** a bar's palette index: 0 up, 1 up and unusually so, 2 down, 3 down and unusually so (without a measure every bar is full). A small sale outside the band because selling is
+    unusually weak is not an unusual sale (check round audit-5, F4) */
+const barTone = (v: Col, st: Col, off: boolean): Col => v.map((x, i) => x === null ? null : (x >= 0 ? 0 : 2) + (off || st[i] === (x >= 0 ? 1 : -1) ? 1 : 0));
 
 /** green above the line, grey at or below it: the Flow indicators' contrast (data/refLine.ts `<k>_hit`) */
 const hitOf = (v: Col, st: Col): Col => v.map((x, i) => x === null ? null : st[i] === 1 ? 1 : 0);
@@ -85,7 +86,7 @@ for (const [key, coins, usdt] of [['dv_cvd_futures', 'f', 'fu'], ['dv_cvd_spot',
    simply current open interest itu di atas ya standard deviation dan lain sebagainya. Coba kamu cek deh indikator institutional versus retailnya": FL34's contrast) */
 add('dv_open_interest', { show:'Level', plot:'Histogram', unit:'Coins', change_len:12, ...AVG, ref_len:100 }, ['oi', 'change', 'up', 'lo', 'bar', 'hit'], (D, p, n) => {
   const oi = p.unit === 'USDT' ? each(n, i => times(D.oi[i], D.c[i])) : D.oi, back = Math.max(1, Math.floor(+p.change_len || 12));
-  const change = each(n, i => { const a = D.oi[i], b = i >= back ? D.oi[i - back] : null; return a === null || !b ? null : (a / b - 1) * 100 });
+  const change = each(n, i => { const a = oi[i], b = i >= back ? oi[i - back] : null; return a === null || !b ? null : (a / b - 1) * 100 });
   const v = p.show === 'Change %' ? change : oi, m = measure(v, p);
   return { oi, change, ...m, bar:barTone(change, m.st, p.ref === 'Off'), hit:hitOf(v, m.st) };
 });

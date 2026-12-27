@@ -42,10 +42,14 @@ export interface SpotIn {
   /** opens at a side under the legend rows, not in the middle, so that the picked period it draws on stays in sight (DV12, the mock-up the user approved 2026-12-27; `sideOf`) */
   side?: 'left' | 'right'; axisL?: number;
 }
-/** the side a box opens at that keeps clear of a picked period (its two ends in the chart's coordinates, null: no period) and of the names after it: the right one, the left
-    one where the period runs under the right and the left is free */
-export const sideOf = (span: readonly [number, number] | null, w: number, W: number, axisL: number, axis: number, tags = 170): 'left' | 'right' =>
-  span && span[1] + tags > W - axis - w - BOX_GAP_X && span[0] >= axisL + w + 2 * BOX_GAP_X ? 'left' : 'right';
+/** the side a box stands at, of the two the one that hides less of a picked period (its two ends in the chart's coordinates, null: no period) and of the names after it.
+    The profile stands at the period's left end, so that end counts twice. It stays where it is (`now`) unless the other hides clearly less (SIDE_MORE px) */
+const SIDE_MORE = 40;
+export function sideOf(span: readonly [number, number] | null, w: number, W: number, axisL: number, axis: number, now: 'left' | 'right' = 'right', tags = 170): 'left' | 'right' {
+  if (!span) return now;
+  const hides = { right:Math.max(0, span[1] + tags - (W - axis - w - BOX_GAP_X)), left:2 * Math.max(0, axisL + BOX_GAP_X + w - Math.max(axisL, span[0])) }, other = now === 'left' ? 'right' : 'left';
+  return hides[now] > 0 && hides[other] < hides[now] - SIDE_MORE ? other : now;
+}
 /** the default place and height of a box, in the chart's coordinates */
 export function defaultSpot(s: SpotIn): Rect {
   const { W, H, axis, top, paneB, w, m, userH, narrow, others } = s, n = Math.max(1, s.stack ?? 1);

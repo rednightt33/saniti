@@ -68,6 +68,7 @@ KEEP_S = 8 * HOUR                    # closed candles kept in memory, for a data
 WINDOW_DAYS = 5                      # full UTC days in Redis before today: two the files may be late, three of the positions still open (the page's `trapped`)
 CHANNEL, HEARTBEAT, EPOCH = "asset:derivatives", "asset:derivatives:heartbeat", "asset:derivatives:epoch"
 LATE_S = {"binance": 120, "readings": 1200, "database": 900}      # Telegram: nothing from Binance, no new reading, nothing stored for this long
+SPOT_QUIET_S = 600                     # a spot connection speaks only when something is traded: it may be silent this much longer than a futures one, which has the price every second
 stamp = lambda t: datetime.fromtimestamp(t, UTC)   # noqa: E731
 
 
@@ -85,6 +86,7 @@ class State:
         self.funding: dict[str, dict] = {}                      # symbol -> rate, next settlement, since when that one is next, last seen
         self.settled: dict[tuple, tuple] = {}                   # (symbol, time) -> (rate, hours)
         self.seen: dict[int, float] = {}                        # part -> its last futures message
+        self.spot_seen: dict[int, float] = {}                   # part -> its last spot message
         self.dark: set[tuple] = set()                           # (part, open) with a moment no line heard
         self.rates: dict[tuple, float] = {}                     # (symbol, open) -> the funding rate at the end of that candle, so far
         self.readings: dict[tuple, dict] = {}                   # (contract, series) -> open -> (first, last value) on TradingView
@@ -105,6 +107,8 @@ class State:
         with self.lock:
             if market == "F":
                 self.heard(part, now)
+            else:
+                self.spot_seen[part] = now
             if x["e"] == "kline":
                 k = x["k"]
                 key, new = (market, x["s"], k["t"] // 1000), (k["x"], x["E"])
@@ -145,6 +149,11 @@ class State:
             self.rates = {k: v for k, v in self.rates.items() if k[1] > old}
             self.stored, self.changed = ({k for k in x if k[2] > old} for x in (self.stored, self.changed))
             self.readings = {k: {t: v for t, v in x.items() if t > old} for k, x in self.readings.items()}
+
+    def last_heard(self) -> float:
+        """When Binance was last heard on the connection that is quiet the longest: one group of contracts that stands still is not hidden by the others (ERRORS M1523)"""
+        with self.lock:
+            return min([*self.seen.values(), *(at + SPOT_QUIET_S for at in self.spot_seen.values())], default=self.began)
 
     def candle(self, market: str, symbol: str, t: int) -> tuple | None:
         with self.lock:
@@ -452,6 +461,16 @@ def fill(conn, pool, state: State, items: list[dict], now: float, look: int) -> 
             got["spot"] = {}
         return x, need, due, got
 
+    wanted = [t for _, need in work for t in need["liquidations"] | need["candles"]]
+    witness = next((x for x in items if x["contract"] == d.WITNESS), None) if wanted else None
+    heard = sorted({t for series in ("_LQSELL", "_LQBUY") for t in bars(witness, series, min(wanted) - d.DARK_S) or ()}) if witness else []
+    silent = d.dark_spans(heard, STEP, end)
+
+    def nobody(t: int) -> bool:
+        """No liquidation in a candle means none only where the source went on writing: the busiest contract has one in it or later, and no quarter of a day without any there
+        (ERRORS M1525). Else it is asked again the next time."""
+        return bool(witness) and (not heard or heard[-1] < t or any(a <= t < b for a, b in silent))
+
     for x, need, due, got in pool.map(ask, work):
         m, k, closes, rows = x["multiplier"], x["contract_key"], need["closes"], []
         price, touched = got["price"] or {}, set(need["liquidations"] | need["open_interest"] | need["ratio"])
@@ -471,7 +490,8 @@ def fill(conn, pool, state: State, items: list[dict], now: float, look: int) -> 
         ratio = [(v, k, stamp(t)) for t in closes if (t in need["ratio"] or t in need["candles"]) and (v := after("ratio", t))]
         forced = []
         if got["long"] is not None and got["short"] is not None:
-            forced = [(*(d.scaled((got[s].get(t) or (0,) * 5)[4] or 0.0, m) for s in ("long", "short")), k, stamp(t)) for t in closes if t in need["liquidations"] or t in need["candles"]]
+            forced = [(*(d.scaled((got[s].get(t) or (0,) * 5)[4] or 0.0, m) for s in ("long", "short")), k, stamp(t)) for t in closes
+                      if (t in need["liquidations"] or t in need["candles"]) and (t in got["long"] or t in got["short"] or not nobody(t))]
         rate = [(r, k, stamp(t)) for t in closes if (t in need["rate"] or t in need["candles"]) and (r := rate_at(got["rate"], t + STEP)) is not None]
         rates = [(stamp(t), r, need["funding"][1], k) for t in due if (r := rate_at(got["settled"], t)) is not None]
         spot = [spot_row(x, t, b) for t, b in got["spot"].items() if t in need["spot"] and b[4] > 0]
@@ -534,11 +554,36 @@ def only_file(conn, table: str, owner: str, key: int, start: int, step: int, can
                      (key, stamp(start), stamp(start + DAY), [stamp(t) for t in traded]))
 
 
-def correct_futures(conn, x: dict, start: int) -> dict:
+GONE_S = 3 * DAY                       # Binance leaves a day's file out now and then (XMR's readings of 17 December 2023): waited for this long, and longer while no later day's is out
+
+
+def day_files(kind: str, x: dict, start: int) -> list[str]:
+    day = f"{stamp(start):%Y-%m-%d}"
+    if kind == "spot":
+        return [f"{d.FILES}/{d.SPOT}/daily/klines/{x['pair']}/5m/{x['pair']}-5m-{day}.zip"]
+    return [f"{d.FILES}/{d.FUTURES}/daily/klines/{x['contract']}/5m/{x['contract']}-5m-{day}.zip", f"{d.FILES}/{d.FUTURES}/daily/metrics/{x['contract']}/{x['contract']}-metrics-{day}.zip"]
+
+
+def left_out(kind: str, x: dict, start: int, today: int) -> bool:
+    """A later day has its files: this one is not only late"""
+    return today - start > GONE_S and any(all(archive.get(u) for u in day_files(kind, x, day)) for day in range(start + DAY, min(today, start + 4 * DAY), DAY))
+
+
+def day_file(read, gone: bool) -> dict:
+    """What the day's file says; one that is not there is waited for (FileNotFoundError), until it is `gone`: then the day keeps what was heard live."""
+    try:
+        return read()
+    except FileNotFoundError:
+        if not gone:
+            raise
+        return {}
+
+
+def correct_futures(conn, x: dict, start: int, gone: bool = False) -> dict:
     """One day of a contract. Its readings file holds 00:00 to 23:55, so it ends the candle before the day and not the day's last one."""
-    name, day, key = x["contract"], f"{stamp(start):%Y-%m-%d}", x["contract_key"]
-    candles = d.candle_rows(f"{d.FILES}/{d.FUTURES}/daily/klines/{name}/5m/{name}-5m-{day}.zip")
-    readings = d.reading_rows(f"{d.FILES}/{d.FUTURES}/daily/metrics/{name}/{name}-metrics-{day}.zip", STEP)
+    name, key = x["contract"], x["contract_key"]
+    prices, metrics = day_files("futures", x, start)
+    candles, readings = day_file(lambda: d.candle_rows(prices), gone), day_file(lambda: d.reading_rows(metrics, STEP), gone)
     rows = [candle_row(x, t, b) for t, b in candles.items() if b[4] > 0]
     had = {r[0]: r[1:] for r in conn.execute("SELECT bar_time, close, volume, taker_buy_volume, open_interest, global_account_ratio FROM asset_derivative_5m "
                                              "WHERE contract_key = %s AND bar_time >= %s AND bar_time < %s", (key, stamp(start - STEP), stamp(start + DAY)))}
@@ -560,9 +605,9 @@ def correct_futures(conn, x: dict, start: int) -> dict:
     return facts
 
 
-def correct_spot(conn, x: dict, start: int) -> dict:
-    name, day = x["pair"], f"{stamp(start):%Y-%m-%d}"
-    candles = d.candle_rows(f"{d.FILES}/{d.SPOT}/daily/klines/{name}/5m/{name}-5m-{day}.zip")
+def correct_spot(conn, x: dict, start: int, gone: bool = False) -> dict:
+    name = x["pair"]
+    candles = day_file(lambda: d.candle_rows(day_files("spot", x, start)[0]), gone)
     rows = [spot_row(x, t, b) for t, b in candles.items() if b[4] > 0]
     had = {r[0]: r[1:] for r in conn.execute("SELECT bar_time, volume, taker_buy_volume FROM asset_taker_5m WHERE asset_key = %s AND bar_time >= %s AND bar_time < %s",
                                              (x["asset_key"], stamp(start), stamp(start + DAY)))}
@@ -585,9 +630,12 @@ def correct(conn, pool, items: list[dict], now: float) -> set[str]:
             while (kind == "futures" or x["pair"]) and x[column] + DAY <= today:
                 start = x[column] // DAY * DAY
                 try:
-                    facts = run(conn, x, start)
-                except FileNotFoundError:
-                    break
+                    try:
+                        facts = run(conn, x, start)
+                    except FileNotFoundError:
+                        if not left_out(kind, x, start, today):
+                            break
+                        facts = run(conn, x, start, True) | {"left_out": True}
                 except (OSError, ValueError, LookupError, zipfile.BadZipFile) as e:
                     say("file_failed", asset=x["asset_id"], kind=kind, day=stamp(start).date(), error=type(e).__name__)
                     break
@@ -596,7 +644,7 @@ def correct(conn, pool, items: list[dict], now: float) -> set[str]:
                 touched.add(x["asset_id"])
         last, name = stamp(stamp(today).replace(day=1).timestamp() - DAY), x["contract"]
         try:
-            if x["funding_until"] and x["funding_until"] < last.timestamp() and archive.get(f"{d.FILES}/{d.FUTURES}/monthly/fundingRate/{name}/{name}-fundingRate-{last:%Y-%m}.zip"):
+            if (x["funding_until"] or 0) < last.timestamp() and archive.get(f"{d.FILES}/{d.FUTURES}/monthly/fundingRate/{name}/{name}-fundingRate-{last:%Y-%m}.zip"):
                 result = d.load(conn, pool, "FUNDING", x, f"live-{last:%Y%m}", stamp(int(now) // HOUR * HOUR))
                 say("corrected", kind="funding", **result)
                 x["funding_until"] = conn.execute("SELECT extract(epoch FROM max(last_time))::bigint FROM asset_derivative_log WHERE asset_key = %s AND dataset = 'FUNDING' AND status = 'SUCCESS'",
@@ -722,7 +770,7 @@ class Mirror:
         if not self.client.exists(EPOCH):
             self.whole = True
         with self.client.pipeline(transaction=True) as p:       # a hash: the sites' user may read those
-            p.hset(HEARTBEAT, mapping={"at": int(time.time()), "contracts": len(items), "lost": state.lost, "stored_at": int(state.written)})
+            p.hset(HEARTBEAT, mapping={"at": int(min(state.last_heard(), time.time())), "contracts": len(items), "lost": state.lost, "stored_at": int(state.written)})
             p.expire(HEARTBEAT, 60)
             p.execute()
 
@@ -753,7 +801,7 @@ def notify(what: str, event: str, now: float, since: float) -> None:
 
 def watch(state: State, told: dict[str, float], now: float) -> list[tuple[str, str, float]]:
     """What stopped or came back since the last look: (what, event, since when)."""
-    last = {"binance": max(state.seen.values(), default=state.began), "readings": state.read_at, "database": state.written}
+    last = {"binance": state.last_heard(), "readings": state.read_at, "database": state.written}
     out = []
     for what, at in last.items():
         if now - at > LATE_S[what] and what not in told:

@@ -1,0 +1,184 @@
+/* The Strategy Monitor (EXEC-STRATEGY-ENGINE S2; the agreed mockup v4): two tabs beside one chart. The state is asked every POLL_MS while the page is
+   seen; a new closed candle redraws what it changed and reads the candles again, a price alone moves the figures of the open trades and the
+   last candle. Every figure and word of a condition is the engine's (src/types.ts). */
+import { capList, evenTable, fitList } from '../../shared/table-fit.ts';
+import { sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
+import { axHover } from '../../shared/chart-zoom.ts';
+import { num } from '../../shared/fmt.ts';
+import { legendHtml, wireLegend } from '../../shared/legend.ts';
+import { headRow, watchHeadRow } from '../../pattern_scan/src/headrow.ts';
+import { makeSplit } from '../../pattern_scan/src/split.ts';
+import { Said } from './api.ts';
+import { makeChart, type View } from './chart.ts';
+import { ended, health, hhmm, left, ordersOf, sg, stamp, ud, usd, usdSigned, whySkipped, type Order } from './model.ts';
+import { openSettings } from './settings.ts';
+import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './tables.ts';
+import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Ticker, Trade } from './types.ts';
+import { grid, LINE, setupView, tradeView } from './view.ts';
+
+export const POLL_MS = 5000;
+const SPLIT = 'stmon.split', NARROW = '(max-width:1010px)', FEW = 6;
+const ic = (n: string) => `<svg class="ic ic-sm" aria-hidden="true"><use href="#i-${n}"/></svg>`, clamp = (v: number) => Math.max(0, Math.min(1, v));
+const slg = (t: string) => `<span class="slg" style="width:22px;height:22px" aria-hidden="true" data-l="${esc(t[0] ?? '')}"></span>`, dirc = (s: Side) => `<span class="dirc ${s === 'long' ? 'up' : 'dn'}">${s === 'long' ? '▲' : '▼'} <span class="dw">${s === 'long' ? 'Long' : 'Short'}</span></span>`;
+const heat = (c: CondRow) => c.met ? 'h5' : 'h' + (c.near < .3 ? 0 : c.near < .55 ? 1 : c.near < .75 ? 2 : c.near < .9 ? 3 : 4), rowId = (r: Row) => `${r.ticker}|${r.setup}`;
+type Tab = 'setups' | 'trades'; type Low = 'closed' | 'orders' | 'record'; type Sorted_ = 'setups' | 'open' | 'closed' | 'orders';
+
+export function start(api: Api) {
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
+  const st = { tab: 'setups' as Tab, sel: '', trade: '', low: 'closed' as Low, dir: 'all', show: 'all', q: '', tf: 1, skipped: false, keys: { setups: [{ k: 'score', dir: -1 }], open: [], closed: [], orders: [] } as Record<Sorted_, SortKey[]> };
+  let S: State | null = null, past: Past | null = null, pastOf = '', refused = '';
+  /* ---- the engine's answers, by what the page shows ---- */
+  const tick = (t: string): Ticker | undefined => S!.tickers.find(q => q.ticker === t), sym = (t: string) => tick(t)?.symbol ?? t.split(':').pop()!, setupName = (id: string) => S!.setups.find(s => s.id === id)?.name ?? S!.rows.find(r => r.setup === id)?.name ?? id;
+  const decOf = (t: string) => tick(t)?.decimals ?? 2, pr = (v: number | null, t: string) => num(v, decOf(t)), open = () => S!.running.filter(t => t.status === 'open'), over = () => past?.trades ?? [], real = () => over().filter(t => t.status === 'closed');
+  const allTrades = () => [...S!.running, ...over()];
+
+  /* ---- Setups ---- */
+  function drawSetups() {
+    const all = S!.rows, q = st.q.trim().toLowerCase(), list = all.filter(r => (st.dir === 'all' || st.dir === r.side) && (st.show === 'all' || (st.show === 'buy' ? r.signal : r.stage > 0)) && (!q || `${sym(r.ticker)} ${tick(r.ticker)?.name ?? ''} ${r.name}`.toLowerCase().includes(q)));
+    const value = (r: Row, k: string): unknown => k === 'score' ? r.score : k === 'left' ? r.left_s : k === 'asset' ? sym(r.ticker) : k === 'set' ? r.name : k === 'dir' ? (r.side === 'long' ? 1 : -1) : r.conditions[+k.slice(1)]?.near ?? null, keys = st.keys.setups, L = sorted(list, keys, value, (a, b) => b.score - a.score || rowId(a).localeCompare(rowId(b)));
+    if (!L.some(r => rowId(r) === st.sel) && L.length) st.sel = rowId(L[0]);
+    const n = Math.max(1, ...all.map(r => r.conditions.length)), hd = (k: string, h: string, c: string) => `<th class="${c}${keys.some(x => x.k === k) ? ' on' : ''}" data-k="${k}" tabindex="0">${h}<span class="ar">${sortMark(keys, k)}</span></th>`, el = $('#tw');
+    const tile = (r: Row, c: CondRow | undefined) => c ? `<td class="ht ${heat(c)}${c.met || c.turn ? '' : ' wt'}${c.turn && !c.met && r.order === 'sequence' ? ' tn' : ''}" title="${esc(`${c.rule}. ${c.met ? 'Met' + (c.at ? ' at ' + hhmm(c.at) : '') : `Now ${c.now}, needs ${c.needs}`}${c.met || c.turn ? '' : '. Counts once the condition before it is met'}`)}"><span class="hn">${esc(c.name).replace(/ (\d+[mh])$/, '<span class="htf"> $1</span>')}</span><span class="hv">${c.met ? ic('check') : ''}<span class="lgv">${esc(c.val)}</span><span class="shv">${esc(c.short)}</span></span>${c.met ? '' : `<i class="nr"><i class="${heat(c)}" style="width:${Math.max(5, c.near * 100).toFixed(0)}%"></i></i>`}</td>` : '<td class="ht no">—</td>';
+    const line = (r: Row) => { const id = rowId(r), s = sym(r.ticker), m = r.left_s === null ? null : r.left_s / 60; return `<tr data-id="${id}" tabindex="0" aria-selected="${id === st.sel}" class="${id === st.sel ? 'on' : ''}${r.signal ? ' buy' : ''}"><td class="l cd">${dirc(r.side)}</td><td class="l ct"><span class="tkc">${slg(s)}<b>${esc(s)}</b></span></td><td class="l cs">${esc(r.name)}</td><td class="r cv"><span class="pb"><span class="pv">${r.score}</span><i><b style="width:${r.score}%"></b></i></span></td>${Array.from({ length: n }, (_, i) => tile(r, r.conditions[i])).join('')}<td class="r cl0">${r.signal ? `<span class="pill go">${r.side === 'long' ? 'Buy' : 'Sell'}</span>` : `<span class="${m !== null && m < 60 ? 'soon' : m === null ? 'mut' : ''}">${left(r.left_s)}</span>`}</td></tr>` };
+    el.innerHTML = L.length ? `<table class="su"><thead><tr>${hd('dir', '<span class="dw">Direction</span><span class="dn0">Side</span>', 'l cd') + hd('asset', 'Ticker', 'l ct') + hd('set', 'Signal', 'l cs') + hd('score', 'Score', 'r cv') + Array.from({ length: n }, (_, i) => hd('c' + i, `<span class="cl">Condition </span>${i + 1}`, 'c')).join('') + hd('left', 'Time left', 'r cl0')}</tr></thead><tbody>${L.map(line).join('')}</tbody></table>`
+      : all.length ? `<div class="empty"><strong>No setup matches</strong>${st.show === 'buy' && list.length === 0 && !q && st.dir === 'all' ? 'No buy signal at this candle.' : 'Change the search or the filters.'} <button class="lnk" type="button" data-clear="1">Show all</button></div>` : '<div class="empty"><strong>The engine is reading the candles</strong>The setups show here in a few seconds.</div>';
+    wireHeads(el, k => ['dir', 'asset', 'set'].includes(k), () => st.keys.setups, k => { st.keys.setups = k; drawSetups() }); wireRows(el, id => { st.sel = id; markRow(el, id); void chosen() });
+    $('#tS').textContent = `${L.length} of ${all.length}`; const nt = sortNote(keys, k => k[0] === 'c' ? 'Condition ' + (+k.slice(1) + 1) : ({ score: 'Score', left: 'Time left', asset: 'Ticker', set: 'Signal', dir: 'Direction' } as Record<string, string>)[k]); $('#tN').textContent = nt; $('#tN').hidden = !nt;
+    $('#tabSetups').classList.toggle('few', L.length <= FEW); fitSetups();
+  }
+  /** whole rows in the room the conditions leave: again whenever they were drawn, since their number sets that room */
+  function fitSetups() { const el = $('#tw'); el.style.height = ''; if ($('#tabSetups').classList.contains('few') || !el.querySelector('table')) return; const at = el.scrollTop; if (matchMedia(NARROW).matches) capList(el, 8); else fitList(el); el.scrollTop = at }
+  function drawConds(r: Row) {
+    const n = r.conditions.length, seq = r.order === 'sequence', s = sym(r.ticker);
+    $('#dT').textContent = `${s} · ${r.name}`; $('#dS').textContent = r.signal ? 'all conditions met' : seq ? (r.stage ? `${r.stage} of ${n} met, waiting for ${r.conditions[r.stage].name.toLowerCase()}` : 'not on standby yet') : `${r.stage} of ${n} hold`;
+    $('#dl').innerHTML = `<li class="hd" aria-hidden="true"><span></span><span>Condition</span><span class="r">Now</span><span class="r">Needs</span><span>How near</span></li>` + r.conditions.map(c => `<li class="${c.met ? 'done' : c.turn ? 'now' : 'todo'}${seq ? ' sq' : ''}"><span class="b">${c.met ? ic('check') : c.n}</span><span class="nm">${esc(c.rule)}</span><span class="nv r">${c.met ? (c.at ? `Met ${hhmm(c.at)}` : 'Holds') : esc(c.now)}</span><span class="nd r">${esc(c.needs)}</span><span class="ds" title="${c.met ? 'Met' : `Nearer than on ${Math.round(c.near * 100)}% of the last 30 days`}"><i class="${heat(c)}" style="width:${Math.max(4, c.near * 100)}%"></i></span></li>`).join('');
+  }
+  /** the score of the chosen setup over the last 24 hours, every 15 minutes */
+  function drawScore(r: Row) {
+    const el = $('#sc'), box = $('#scw'), pn = box.parentElement!; el.innerHTML = ''; pn.classList.remove('nosc'); if (!box.offsetParent) return; if (el.clientHeight < 64) { pn.classList.add('nosc'); return }
+    const v = r.scores; if (v.length < 2) return; const a = v[0].t, z = v[v.length - 1].t, W = el.clientWidth, H = el.clientHeight, L = 28, R = W - 8, T = 6, B = H - 20, X = (t: number) => L + (t - a) / (z - a) * (R - L), Y = (q: number) => T + (100 - q) / 100 * (B - T); let g = '';
+    for (const q of [0, 50, 100]) g += `<line class="grid" x1="${L}" x2="${R}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" data-ax="yl" x="${L - 8}" y="${Y(q) + 3.5}" text-anchor="end">${q}</text>`;
+    const n = (W > 460 ? 4 : 8) * 3600; for (let q = Math.ceil((a + 25200) / n) * n - 25200; q <= z; q += n) if (X(q) > L + 14 && X(q) < R - 14) g += `<text class="ax" data-ax="x" x="${X(q)}" y="${B + 16}" text-anchor="middle">${hhmm(q)}</text>`;
+    const d = v.map((q, k) => k ? `H${X(q.t).toFixed(1)}V${Y(q.v).toFixed(1)}` : `M${X(q.t).toFixed(1)} ${Y(q.v).toFixed(1)}`).join('');
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Score over the last 24 hours, now ${r.score}">${g}<path d="${d}V${B}H${L}Z" fill="var(--blue)" opacity=".08"/><path d="${d}" fill="none" stroke="var(--blue)" stroke-width="1.6"/><circle cx="${X(z)}" cy="${Y(v[v.length - 1].v)}" r="3.5" fill="var(--blue)" stroke="var(--surface)" stroke-width="1.5"/></svg>`;
+    const ax = axHover(el.querySelector('svg') as SVGSVGElement, [L, R]); el.onpointerleave = () => ax.hide(); el.onpointermove = e => { const t = a + (e.clientX - el.getBoundingClientRect().left - L) / (R - L) * (z - a); let k = 0; while (k < v.length - 1 && Math.abs(v[k + 1].t - t) <= Math.abs(v[k].t - t)) k++; const p = v[k]; ax.show({ lines: [[X(p.t), T, X(p.t), B], [L, Y(p.v), R, Y(p.v)]], chips: [{ ax: 'yl', x: L - 8, y: Y(p.v) + 3.5, a: 'end', t: String(p.v) }, { ax: 'x', x: X(p.t), y: B + 16, a: 'middle', t: hhmm(p.t) }] }) };
+  }
+
+  /* ---- Trades ---- */
+  const tk = (t: Trade) => `<b>${esc(sym(t.ticker))}</b> <span class="mut">${esc(setupName(t.setup))}</span>`, sortOf = (k: Sorted_) => ({ get: () => st.keys[k], set: (v: SortKey[]) => { st.keys[k] = v; drawTrades() } });
+  /** where the price is between the stop and the target, the entry marked */
+  function track(t: Trade) {
+    const q = t.side === 'long' ? 1 : -1, last = t.price ?? t.entry!, top = t.target ?? (q > 0 ? Math.max(t.entry! + 3 * (t.entry! - t.stop!), last) : Math.min(t.entry! - 3 * (t.stop! - t.entry!), last)), w = (v: number) => clamp((v - t.stop!) / (top - t.stop!)) * 100, e = w(t.entry!), p = (v: number | null) => pr(v, t.ticker);
+    return `<span class="trk" title="Stop ${p(t.stop)}, entry ${p(t.entry)}, now ${p(last)}, ${t.target ? 'take profit ' + p(t.target) : 'no take profit'}"><i class="z1" style="width:${e}%"></i><i class="z2${t.target ? '' : ' nt'}" style="left:${e}%"></i><i class="e" style="left:${e}%"></i><i class="p ${ud(q * (last - t.entry!))}" style="left:${w(last)}%"></i></span><span class="trl"><span>Stop ${p(t.stop)}</span><span>${t.target ? 'Target ' + p(t.target) : 'No target'}</span></span>`;
+  }
+  function drawKpis() {
+    const t = S!.totals, s = S!.settings, k = (a: string, v: string, b: string, q = '') => `<div class="kc"><span>${a}</span><b class="${q}">${v}</b><small>${b}</small></div>`;
+    $('#kp').innerHTML = k('Running result', usdSigned(t.result_usd), `${sg(t.result_usd / s.balance * 100)}% of balance`, ud(t.result_usd)) + k('In the market', usd(t.size_usd, 0), `${t.open} of ${s.max_open} trades`) + k('If all stops hit', usd(-t.risk_usd, 0), `${num(t.risk_usd / s.balance * 100, 1)}% of balance`) + k('Closed today', usdSigned(t.closed_today), `limit ${usd(-s.balance * s.day_loss_pct / 100, 0)} a day`, ud(t.closed_today)) + k('Paper balance', usd(t.balance, 0), `started at ${usd(s.balance, 0)}`);
+  }
+  const pick = (id: string) => { st.trade = id; markRow($('#ot'), id); markRow($('#lt'), id); void chosen() };
+  function drawOpen() {
+    const o = open(), now = Math.max(0, ...S!.tickers.map(t => (t.candle_t ?? 0) + 300)), waiting = S!.running.length - o.length;
+    if (o.length) table<Trade>($('#ot'), [{ k: 'dir', h: 'Direction', side: 'l', text: true, cell: t => dirc(t.side), v: t => t.side === 'long' ? 1 : -1, hide: 600 }, { k: 'key', h: 'Ticker', side: 'l', text: true, cell: t => `<span class="tkc">${slg(sym(t.ticker))}<span><b>${esc(sym(t.ticker))}</b><small>${esc(setupName(t.setup))}</small></span></span>`, v: t => sym(t.ticker) + setupName(t.setup) }, { k: 'p', h: 'Entry', side: 'r', cell: t => `${pr(t.entry, t.ticker)}<small>${stamp(t.entry_t!)}</small>`, v: t => t.entry, hide: 430 }, { k: 'last', h: 'Now', side: 'r', cell: t => pr(t.price ?? null, t.ticker), v: t => t.price ?? null, hide: 520 },
+      { k: 'ret', h: 'Result', side: 'r', cell: t => `<b class="${ud(t.result_pct ?? 0)}">${sg(t.result_pct ?? 0)}%</b><small class="${ud(t.result_usd ?? 0)}">${usdSigned(t.result_usd ?? 0)}</small>`, v: t => t.result_pct }, { k: 'pos', h: 'Stop to target', side: 'l', cell: track, v: t => ((t.price ?? t.entry!) - t.stop!) / ((t.target ?? t.entry! + 8 * (t.entry! - t.stop!)) - t.stop!) }, { k: 'until', h: 'Time left', side: 'r', cell: t => left(t.until! - now), v: t => t.until, hide: 640 }], o, st.trade, sortOf('open'), pick);
+    else $('#ot').innerHTML = `<div class="empty"><strong>${waiting ? 'Buying at the next candle' : 'No open trade'}</strong>${waiting ? 'The signal of this candle is bought at the open of the next one.' : 'A buy signal opens one here.'}</div>`; $('#oS').textContent = o.length ? `${o.length} running` : '';
+  }
+  function drawLow() {
+    const c = over(), cl = real(), nsk = c.length - cl.length, sk = $('#bSk'), el = $('#lt'); document.querySelectorAll<HTMLElement>('#ltabs [role=tab]').forEach(q => q.setAttribute('aria-selected', String(q.dataset.l === st.low)));
+    sk.hidden = st.low !== 'closed' || !nsk; sk.textContent = `${st.skipped ? 'Hide' : 'Show'} skipped (${nsk})`; sk.setAttribute('aria-pressed', String(st.skipped)); el.style.height = ''; let note = '';
+    if (!past) { el.innerHTML = '<div class="empty">Loading…</div>'; $('#lF').textContent = ''; return }
+    if (st.low === 'closed') {
+      const cols: Col<Trade>[] = [{ k: 'i', h: 'Bought', side: 'l', cell: t => stamp(t.entry_t ?? t.signal_t + 300), v: t => t.entry_t ?? t.signal_t + 300 }, { k: 'key', h: 'Ticker', side: 'l', text: true, cell: tk, v: t => sym(t.ticker) + setupName(t.setup) }, { k: 'p', h: 'Entry', side: 'r', cell: t => t.entry === null ? '—' : pr(t.entry, t.ticker), v: t => t.entry, hide: 560 }, { k: 'x', h: 'Exit', side: 'r', cell: t => t.exit === null ? '—' : pr(t.exit, t.ticker), v: t => t.exit, hide: 560 }, { k: 'why', h: 'Ended by', side: 'l', text: true, cell: t => t.status === 'skipped' ? `<span class="mut">${ended(t)}</span>` : ended(t), v: ended, hide: 400 },
+        { k: 'held', h: 'Held', side: 'r', cell: t => t.ended_t === null ? '—' : left(t.ended_t - t.entry_t!), v: t => t.ended_t === null ? null : t.ended_t - t.entry_t!, hide: 660 }, { k: 'ret', h: 'Result', side: 'r', cell: t => t.result_pct === null ? '—' : `<span class="${ud(t.result_pct)}">${sg(t.result_pct)}%</span>`, v: t => t.result_pct }, { k: 'r', h: 'In R', side: 'r', cell: t => t.result_r === null ? '—' : `<span class="${ud(t.result_r)}">${sg(t.result_r)}R</span>`, v: t => t.result_r }], list = st.skipped ? c : cl;
+      if (list.length) note = table(el, cols, list, st.trade, sortOf('closed'), pick) || `Results are after a ${num(S!.fee_pct, 2)}% fee.`; else el.innerHTML = `<div class="empty"><strong>No closed trade yet</strong>${nsk ? 'Signals were skipped; show them with the button above.' : 'A trade moves here once it ends.'}</div>`;
+    } else if (st.low === 'orders') {
+      const O = ordersOf(allTrades()), pill: Record<string, string> = { Filled: 'pos', Waiting: 'warn', Sending: 'info' };
+      if (O.length) note = table<Order>(el, [{ k: 't', h: 'Time', side: 'l', cell: r => stamp(r.at), v: r => r.t }, { k: 'key', h: 'Ticker', side: 'l', text: true, cell: r => tk(r.trade), v: r => sym(r.trade.ticker) + setupName(r.trade.setup), hide: 480 }, { k: 'order', h: 'Order', side: 'l', text: true, cell: r => r.order, v: r => r.order }, { k: 'type', h: 'Type', side: 'l', text: true, cell: r => r.type, v: r => r.type, hide: 760 }, { k: 'price', h: 'Price', side: 'r', cell: r => pr(r.price, r.trade.ticker), v: r => r.price }, { k: 'size', h: 'Size', side: 'r', cell: r => r.trade.size_usd === null ? '—' : usd(r.trade.size_usd, 0), v: r => r.trade.size_usd, hide: 600 }, { k: 'status', h: 'Status', side: 'l', text: true, cell: r => `<span class="pill ${pill[r.status] ?? ''}">${r.status}</span>`, v: r => r.status }], O, '', sortOf('orders'), null) || 'Paper orders: filled at the market price, nothing is sent to an exchange.';
+      else el.innerHTML = '<div class="empty"><strong>No order yet</strong>A paper trade writes its orders here.</div>';
+    } else {
+      const f = (v: (number | null)[]) => [v[0] === null ? '—' : String(v[0]), v[1] === null ? '—' : num(v[1], 1) + '%', ...[v[2], v[3], v[4]].map(q => q === null ? '—' : sg(q) + 'R'), num(v[5])], six = (r: { trades: number; win_rate: number | null; avg_win: number | null; avg_loss: number | null; expectancy: number | null; profit_factor: number | null } | null | undefined) => r ? [r.trades, r.win_rate, r.avg_win, r.avg_loss, r.expectancy, r.profit_factor] : Array<null>(6).fill(null);
+      el.innerHTML = `<table class="rec"><thead><tr>${['Signal', 'Trades', 'Win rate', 'Avg win', 'Avg loss', 'Expectancy', 'Profit factor'].map((h, i) => `<th class="${i ? 'r' : 'l'}">${h}</th>`).join('')}</tr></thead><tbody>${S!.setups.map(q => { const v = six(past!.record[q.id]), a = f(v), z = f(six(q.backtest)); return `<tr><td class="l"><b>${esc(q.name)}</b><small>Backtest</small></td>${a.map((s, i) => `<td class="r"><span class="${i === 4 && v[4] !== null ? ud(v[4]) : ''}">${s}</span><small>${z[i]}</small></td>`).join('')}</tr>` }).join('')}</tbody></table>`; evenTable($('table', el) as unknown as HTMLTableElement, el.clientWidth, { sides: ['l', 'r', 'r', 'r', 'r', 'r', 'r'], lead: 16, tail: 16, headMin: 12 });
+      note = 'Top line: trades since the engine started. Grey line: the backtest, 2025 and 2026. Too few to judge before 30 trades.';
+    }
+    $('#lF').textContent = note; if (matchMedia(NARROW).matches) { if (st.low !== 'record') capList(el, 8) } else fitList(el);
+  }
+  function drawTrades() {
+    const shown = [...open(), ...(st.skipped ? over() : real())]; if (!shown.some(t => String(t.id) === st.trade)) st.trade = String(shown[0]?.id ?? '');
+    drawKpis(); drawOpen(); drawLow();
+  }
+
+  /* ---- the chart of the setup or the trade chosen ---- */
+  const chart = makeChart($('#cvw'), $('#ohlc'), $('#ctx'), num); let asked = 0, shownKey = ''; const kept = new Map<string, Promise<unknown>>();
+  /** an answer kept while the engine's candle is the same; a failed one is asked again */
+  function once<T>(key: string, ask: () => Promise<T>): Promise<T> { let p = kept.get(key) as Promise<T> | undefined; if (!p) { p = ask(); kept.set(key, p); p.catch(() => kept.delete(key)); while (kept.size > 40) kept.delete(kept.keys().next().value!) } return p }
+  const fact = (a: string, b: string, c = '') => `<span>${a} <b class="${c}">${b}</b></span>`, step = (s: string, w = false) => `<span class="s${w ? ' w' : ''}">${s}</span>`;
+  function head(ticker: string, side: Side, name: string, tag: string) { const s = sym(ticker); $('#cT').innerHTML = `${slg(s)}<span>${esc(s)}</span><span class="sep">·</span>${dirc(side)}<span class="sep">·</span><span>${esc(name)}</span>`; $('#cS').textContent = tag; headRow($('#cH')) }
+  watchHeadRow($('#cH'));
+  function legend(V: View, a: ChartAnswer, names: string[]) {
+    const short = (s: string) => s.split(' · ')[0].replace('EDGE ', ''), seg = V.seg[0]?.n ?? String(a.levels.find(l => l.word.startsWith('Break'))?.n ?? ''), items = [...V.panes.map((p, i) => ({ key: p.k, label: `${p.n} ${short(p.name)}`, color: a.panes[i].kind === 'dots' ? 'var(--red)' : 'var(--blue)', on: true })), ...(a.lines.length ? [{ key: 'swing', label: a.lines[0].name, color: LINE, on: true }] : seg || names[1] ? [{ key: 'swing', label: `${seg || 2} ${(names[Number(seg || 2) - 1] ?? 'Breakout').replace(/ \d+[mh]$/, '')}`, color: 'var(--text)', on: true, dash: true }] : []),
+      { key: 'levels', label: 'Levels', color: 'var(--text-3)', on: true, dash: true }, { key: 'met', label: 'Met', color: 'var(--strip)', on: true }, ...(V.from !== null ? [{ key: 'standby', label: 'Standby', color: 'color-mix(in srgb,var(--red) 55%,var(--surface))', on: true }] : [])];
+    items.forEach(k => { k.on = !chart.hidden().has(k.key) }); $('#lg').innerHTML = legendHtml(items, 'Chart series'); wireLegend($('#lg'), (k, on) => chart.toggle(k, on));
+  }
+  function facts(r: Row | null, t: Trade | null) {
+    const lv = $('#lv'), steps = $('#steps'), s = S!.settings;
+    if (r) { const p = r.plan, q = r.side === 'long' ? 1 : -1; steps.innerHTML = '';
+      lv.innerHTML = p ? `<span>${r.signal ? (q > 0 ? 'Buys at the next open' : 'Sells at the next open') : q > 0 ? 'If it buys now' : 'If it sells now'}</span>` + fact('Stop', `${pr(p.stop, r.ticker)} <span class="dn">${sg(-q * p.dist_pct, 1)}%</span>`) + (p.too_far ? '<span class="dn">Over 2% away, so it would be skipped</span>' : fact('Take profit', p.target !== null ? `${pr(p.target, r.ticker)} <span class="up">${sg((p.target / p.price - 1) * 100, 1)}%</span>` : 'none') + (p.size_usd ? fact('Size', `${usd(p.size_usd, 0)}, ${num(p.size_usd / s.balance, 1)}x`) : '')) : `<span>${r.order === 'sequence' ? 'No stop yet: it comes from the lowest price since the first red dot' : 'Stop and size follow this setup’s own rule'}</span>` }
+    else if (t) { const skip = t.status === 'skipped', last = t.exit ?? t.price ?? null;
+      lv.innerHTML = fact(skip || t.entry === null ? 'Signal at' : 'Entry', pr(t.entry ?? t.close, t.ticker)) + (skip ? `<span class="dn">${esc(whySkipped(t, s))}</span>` : t.entry === null ? '<span>Bought at the next open</span>' : fact(t.exit === null ? 'Now' : 'Exit', pr(last, t.ticker)) + fact('Return', `${sg(t.result_pct ?? 0)}%, ${sg(t.result_r ?? 0)}R`, ud(t.result_pct ?? 0)) + fact('Size', `${usd(t.size_usd!, 0)}, ${num(t.size_usd! / s.balance, 1)}x`) + fact('Risk', usd(t.risk_usd!, 0)));
+      steps.innerHTML = t.facts.met.slice(0, -1).map(m => step(`<b>${esc(m.name.replace(/ \d+[mh]$/, ''))}</b> ${hhmm(m.t)}`)).join('') + (skip || t.entry_t === null ? '' : step(`<b>Bought</b> ${hhmm(t.entry_t)}`) + (t.ended_t === null ? step(`until ${stamp(t.until!)}`, true) : step(`<b>${ended(t)}</b> ${stamp(t.ended_t)}`))) }
+    else { lv.innerHTML = ''; steps.innerHTML = '' }
+  }
+  function blank(text: string) { chart.clear(); shownKey = ''; let e = $('#cvE'); if (!e) { e = document.createElement('div'); e.id = 'cvE'; e.className = 'empty cve'; $('#cvw').append(e) } e.innerHTML = text; $('#lg').innerHTML = '' }
+  async function chosen(): Promise<void> {
+    const n = ++asked, r = st.tab === 'setups' ? S!.rows.find(q => rowId(q) === st.sel) ?? S!.rows[0] ?? null : null, t = st.tab === 'trades' ? allTrades().find(q => String(q.id) === st.trade) ?? null : null, what = r ?? t;
+    if (r) { drawConds(r); fitSetups(); drawScore(r); head(r.ticker, r.side, r.name, `Score ${r.score}`) } else if (t) head(t.ticker, t.side, setupName(t.setup), t.status === 'skipped' ? 'Skipped' : t.status === 'closed' ? `Closed: ${ended(t).toLowerCase()}` : t.status === 'open' ? 'Open' : 'Buying'); facts(r, t);
+    if (!what) { $('#cT').innerHTML = ''; $('#cS').textContent = ''; return blank(st.tab === 'trades' ? '<strong>No trade yet</strong>The first buy signal shows its chart here.' : '') }
+    const T = tick(what.ticker), candle = T?.candle_t ?? 0, id = t ? t.id : null, tag = t ? `t${t.id}` : what.ticker, ask = <X,>(k: string, f: () => Promise<X>) => once(`${k}|${candle}`, f);
+    try {
+      const [b, a] = await Promise.all([ask<BarsAnswer>(`b|${t ? 't' + t.id : what.ticker}`, () => api.bars(what.ticker, id)), ask<ChartAnswer>(`c|${tag}|${what.setup}`, () => api.chart(what.ticker, what.setup, id))]); if (n !== asked) return;
+      const now = tick(what.ticker), live = now?.forming && a.candle_t === now.candle_t ? now.forming : null, G = grid(b, live), V = r ? setupView(S!.rows.find(q => rowId(q) === rowId(r)) ?? r, sym(r.ticker), decOf(r.ticker), G, a) : tradeView(allTrades().find(q => q.id === t!.id) ?? t!, sym(t!.ticker), setupName(t!.setup), decOf(t!.ticker), G, a);
+      $('#cvE')?.remove(); shownKey = live ? what.ticker : ''; legend(V, a, (r?.conditions ?? []).map(c => c.name)); chart.show(V);
+    } catch (e) { if (n === asked) blank(`<strong>The candles could not be read</strong>${esc(e instanceof Error ? e.message : '')}`) }
+  }
+
+  /* ---- the page ---- */
+  function head_() {
+    const h = health(S!), ok = h.ok && !refused, p = $('#pill'); p.className = `pill ${ok ? 'pos' : 'neg'}`; p.innerHTML = `<span class="dot"></span>${refused ? 'No answer, last candle' : ok ? 'Live, candle' : h.candle === null ? 'Starting' : 'Stopped, last candle'}${h.candle === null ? '' : ` ${hhmm(h.candle)} WIB`}`;
+    $('#banner').hidden = h.ok || h.candle === null; $('#pz').hidden = !S!.paused; $('#pauseT').textContent = S!.paused ? 'Resume orders' : 'Pause orders'; $('#pause use').setAttribute('href', S!.paused ? '#i-play' : '#i-pause'); $('#pause').setAttribute('aria-pressed', String(S!.paused));
+    const nb = S!.rows.filter(r => r.signal).length; $('#cntS').textContent = nb ? `${nb} buy` : String(S!.rows.filter(r => r.stage > 0).length); $('#cntS').classList.toggle('go', nb > 0); $('#cntT').textContent = String(open().length);
+  }
+  function controls() {
+    document.querySelectorAll<HTMLElement>('#tabs button').forEach(q => q.setAttribute('aria-selected', String(q.dataset.t === st.tab))); $('#tabSetups').hidden = st.tab !== 'setups'; $('#tabTrades').hidden = st.tab !== 'trades';
+    document.querySelectorAll<HTMLElement>('[data-g]').forEach(q => { const [k, v] = q.dataset.g!.split(':'), on = String((st as any)[k]) === v; q.classList.toggle('on', on); q.setAttribute('aria-pressed', String(on)) });
+  }
+  function draw() { if (!S) return; head_(); controls(); if (st.tab === 'setups') drawSetups(); else { drawTrades(); void history() } void chosen() }
+  async function history(): Promise<void> { const of = S!.over; if (pastOf === of) return; try { const p = await api.past(); past = p; pastOf = of; if (st.tab === 'trades') { const had = st.trade; drawTrades(); if (had !== st.trade || !shownKey) void chosen() } } catch { /* asked again with the next state */ } }
+
+  let toastAt = 0; const toast = (s: string) => { const t = $('#toast'); t.hidden = false; t.textContent = s; clearTimeout(toastAt); toastAt = window.setTimeout(() => { t.hidden = true }, 5000) };
+  /** a new state: what changed is drawn again, the rest stays as it is (a row under the keyboard, a scroll, the chart's view) */
+  function take(next: State) {
+    const was = S; S = next; $('#view').dataset.state = 'ready'; if (!was) return draw(); head_();
+    const began = (x: State) => x.tickers.map(t => t.forming?.t ?? 0).join(), same = <K extends keyof State>(k: K) => JSON.stringify(was[k]) === JSON.stringify(next[k]), candle = next.tickers.some(t => was.tickers.find(q => q.ticker === t.ticker)?.candle_t !== t.candle_t) || began(was) !== began(next), rows = !same('rows') || !same('settings'), trades = JSON.stringify(was.running.map(t => [t.id, t.status])) !== JSON.stringify(next.running.map(t => [t.id, t.status])) || was.over !== next.over;
+    const fresh = next.rows.filter(r => r.signal && !was.rows.some(q => rowId(q) === rowId(r) && q.signal)); if (fresh.length) for (const t of new Set(fresh.map(r => r.ticker))) { const mine = fresh.filter(r => r.ticker === t); toast(`${mine[0].side === 'long' ? 'Buy' : 'Sell'} signal: ${sym(t)}, ${mine.map(r => r.name).join(', ')}`) }
+    if (st.tab === 'setups') { if (rows) drawSetups(); if (rows || candle) void chosen() }
+    else { if (trades || !same('settings')) { drawTrades(); void history() } else { if (!same('totals')) drawKpis(); if (!same('running')) { const a = document.activeElement, id = a instanceof HTMLElement && $('#ot').contains(a) ? a.closest<HTMLElement>('tr')?.dataset.id : undefined; drawOpen(); if (id) $(`#ot tr[data-id="${id}"]`)?.focus({ preventScroll: true }); const t = allTrades().find(q => String(q.id) === st.trade); if (t?.status === 'open') facts(null, t) } } if (trades || candle) void chosen() }
+    if (!candle && shownKey) { const f = tick(shownKey)?.forming; if (f) chart.tick(f) }
+  }
+  let timer = 0, asking = false; const seen = () => document.visibilityState === 'visible' && innerWidth > 0;
+  async function poll(): Promise<void> {
+    clearTimeout(timer); if (asking) return; if (seen()) { asking = true;
+      try { const s = await api.state(); refused = ''; take(s) } catch (e) { const x = e as Said; refused = x.message || 'No answer'; if (S) head_(); else { $('#view').dataset.state = 'refused'; $('#tw').innerHTML = `<div class="empty"><strong>${x.code === 'STRATEGY_NOT_READY' ? 'The engine is starting' : 'The Strategy Monitor could not open'}</strong>${esc(refused)}</div>` } }
+      asking = false } timer = window.setTimeout(poll, S ? POLL_MS : 2000);
+  }
+  let back: HTMLElement | null = null;
+  document.addEventListener('click', e => { const q = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!q || !S || $('#modal').contains(q)) return; const d = q.dataset;
+    if (d.t) { st.tab = d.t as Tab; draw() } else if (d.l) { st.low = d.l as Low; drawLow() } else if (q.id === 'bSk') { st.skipped = !st.skipped; const had = st.trade; drawTrades(); if (had !== st.trade) void chosen() } else if (d.clear) { st.show = st.dir = 'all'; st.q = ''; $<HTMLInputElement>('#q').value = ''; draw() }
+    else if (d.g) { const [k, v] = d.g.split(':'); if (k === 'tf') { st.tf = +v; controls(); chart.tf(st.tf) } else { (st as any)[k] = v; controls(); const had = st.sel; drawSetups(); if (had !== st.sel) void chosen() } }
+    else if (q.id === 'pause') { const to = !S.paused; q.toggleAttribute('disabled', true); api.pause(to).then(a => { S = { ...S!, ...a }; head_(); toast(to ? 'No new trade is opened. Open trades keep their stop and target.' : 'New trades are opened again') }, (x: Error) => toast(x.message)).finally(() => q.toggleAttribute('disabled', false)) }
+    else if (q.id === 'set') { back = q; const at = S.revision; openSettings($('#modal'), S.setups, S.settings, async s => { const a = await api.save(s, at); S = { ...S!, ...a }; draw(); toast('Settings saved') }, () => back?.focus()) }
+    else if (q.id === 'bOpen') { const r = st.tab === 'setups' ? S.rows.find(x => rowId(x) === st.sel) : allTrades().find(x => String(x.id) === st.trade); if (r) api.terminal(r.ticker) } });
+  $<HTMLInputElement>('#q').oninput = e => { if (!S) return; st.q = (e.target as HTMLInputElement).value; const had = st.sel; drawSetups(); if (had !== st.sel) void chosen() };
+  makeSplit($('#wk'), $('#dummy'), $('#splV'), $('#dummyS'), (_, rests) => { if (rests && S) { if (st.tab === 'setups') { drawSetups(); const r = S.rows.find(q => rowId(q) === st.sel); if (r) drawScore(r) } else drawTrades() } }, SPLIT);
+  let size = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== size) { size = w; draw() } }).observe(document.documentElement); void document.fonts.ready.then(draw);
+  document.addEventListener('visibilitychange', () => { if (seen()) void poll() }); controls(); void poll();
+  return { redraw: draw };
+}

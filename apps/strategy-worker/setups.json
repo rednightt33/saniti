@@ -1,0 +1,61 @@
+{
+  "about": "EXEC-STRATEGY-ENGINE A, B: the setups the engine looks for and the tickers it watches, as data (README.md, 'A setup' and 'A new setup or ticker'). A change of a setup's rules raises its version: a stored signal names the version it came from. `backtest` is what HYPEUSDT_STRATEGIES.md 8.1 measured, shown beside the paper results; `paper` the first settings of its paper trades (UD961 3), which the page changes.",
+  "setups": [
+    {
+      "id": "merah_a", "name": "Merah A", "version": 1, "side": "long", "order": "sequence", "standby_hours": 12, "hold_hours": 24,
+      "conditions": [
+        { "kind": "outside_band", "tf": "1h", "side": "below", "ma": 50, "lookback": 50, "z": 2, "at_least": 2, "gap": 1 },
+        { "kind": "cross_swing", "tf": "5m", "side": "above" },
+        { "kind": "oscillator_level", "tf": "5m", "tuner": 3, "side": "below", "level": -50 },
+        { "kind": "candle_pattern", "tf": "5m", "pattern": "bull_engulfing", "same_candle": true }
+      ],
+      "stop": { "from": "since_first", "min_pct": 1, "max_pct": 2, "close_tf": "1h", "emergency_r": 2, "overshoot": 1.75 },
+      "target": { "atr": 4, "tf": "1h", "length": 14 },
+      "paper": { "risk_pct": 2, "max_leverage": 3 },
+      "backtest": { "trades": 50, "win_rate": 52.0, "avg_win": 4.03, "avg_loss": -1.74, "expectancy": 1.26, "profit_factor": 2.51 }
+    },
+    {
+      "id": "merah_c", "name": "Merah C", "version": 1, "side": "long", "order": "sequence", "standby_hours": 24, "hold_hours": 48,
+      "conditions": [
+        { "kind": "outside_band", "tf": "1h", "side": "below", "ma": 26, "lookback": 50, "z": 2, "at_least": 1, "gap": 1 },
+        { "kind": "cross_swing", "tf": "5m", "side": "above" },
+        { "kind": "oscillator_level", "tf": "5m", "tuner": 3, "side": "below", "level": -50 },
+        { "kind": "candle_pattern", "tf": "5m", "pattern": "bull_engulfing", "same_candle": true }
+      ],
+      "stop": { "from": "since_first", "min_pct": 1, "max_pct": 2, "close_tf": "1h", "emergency_r": 2, "overshoot": 1.75 },
+      "target": { "r": 6 },
+      "paper": { "risk_pct": 1, "max_leverage": 3 },
+      "backtest": { "trades": 99, "win_rate": 38.4, "avg_win": 4.75, "avg_loss": -1.81, "expectancy": 0.71, "profit_factor": 1.63 }
+    },
+    {
+      "id": "merah_d", "name": "Merah D", "version": 1, "side": "long", "order": "sequence", "standby_hours": 12, "hold_hours": 72,
+      "conditions": [
+        { "kind": "outside_band", "tf": "1h", "side": "below", "ma": 26, "lookback": 50, "z": 2, "at_least": 1, "gap": 1 },
+        { "any": [
+          [{ "kind": "cross_swing", "tf": "5m", "side": "above" }],
+          [{ "kind": "divergence", "tf": "5m", "event": "bull", "early": true }, { "kind": "divergence", "tf": "5m", "event": "buy_a", "same_candle": true }]
+        ] },
+        { "kind": "oscillator_level", "tf": "5m", "tuner": 8, "side": "below", "level": -40 },
+        { "kind": "candle_pattern", "tf": "5m", "pattern": "bull_engulfing", "same_candle": true }
+      ],
+      "stop": { "from": "since_first", "min_pct": 1, "max_pct": 2, "close_tf": "1h", "emergency_r": 2, "overshoot": 1.75 },
+      "target": null,
+      "paper": { "risk_pct": 1, "max_leverage": 3 },
+      "backtest": { "trades": 73, "win_rate": 30.1, "avg_win": 8.72, "avg_loss": -1.78, "expectancy": 1.38, "profit_factor": 2.11 }
+    },
+    {
+      "id": "merah_e", "name": "Merah E", "version": 1, "side": "long", "order": "sequence", "standby_hours": 12, "hold_hours": 48,
+      "conditions": [
+        { "kind": "outside_band", "tf": "1h", "side": "below", "ma": 26, "lookback": 100, "z": 2, "at_least": 2, "gap": 1 },
+        { "kind": "cross_swing", "tf": "5m", "side": "above" },
+        { "kind": "oscillator_level", "tf": "5m", "tuner": 3, "side": "below", "level": -50 },
+        { "kind": "candle_pattern", "tf": "5m", "pattern": "bull_engulfing", "same_candle": true }
+      ],
+      "stop": { "from": "since_first", "min_pct": 1, "max_pct": 2, "close_tf": "1h", "emergency_r": 2, "overshoot": 1.75 },
+      "target": { "r": 6 },
+      "paper": { "risk_pct": 2, "max_leverage": 3 },
+      "backtest": { "trades": 31, "win_rate": 54.8, "avg_win": 4.71, "avg_loss": -1.77, "expectancy": 1.78, "profit_factor": 3.23 }
+    }
+  ],
+  "watch": [{ "ticker": "CRYPTO:HYPE", "setups": ["merah_a", "merah_c", "merah_d", "merah_e"] }]
+}

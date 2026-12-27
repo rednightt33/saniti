@@ -50,6 +50,10 @@ screener2/node_modules
 screener2/tests
 screener2/dist*
 static/screener2-app
+strategy_monitor/node_modules
+strategy_monitor/tests
+strategy_monitor/dist*
+static/strategy_monitor-app
 ai_screener/node_modules
 ai_screener/tests
 ai_screener/dist*

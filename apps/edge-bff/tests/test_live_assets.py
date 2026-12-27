@@ -157,6 +157,21 @@ def test_a_coins_chart_opens_with_everything_the_worker_keeps_and_reads_again_wh
     run(scenario)
 
 
+def test_a_worker_that_hears_nothing_is_not_called_live(quick, writer, monkeypatch):
+    """its heartbeat goes on with every socket down: the badge said "Live" over an hour-old price (ERRORS M1523)"""
+    async def scenario():
+        redis = AssetRedis(writer)
+        hub = live_prices.AssetHub('redis://x', client_factory=lambda: redis)
+        now, seen = 1_798_000_000.0, []
+        monkeypatch.setattr(live_prices.time, 'time', lambda: now)
+        for fields in ({'sockets_open': '10'}, {'sockets_open': '10', 'last_write_ms': str(int(now * 1000) - 5000)}, {'sockets_open': '0', 'last_write_ms': str(int(now * 1000))},
+                       {'sockets_open': '10', 'last_write_ms': str(int(now * 1000) - 95_000)}):
+            redis.hashes[writer.HEARTBEAT] = {'ts_ms': '123', 'sockets_planned': '10', **fields}
+            seen.append((await hub.read_worker(force=True) is not None, hub.worker is not None))
+        assert seen == [(True, True), (True, True), (False, False), (False, False)]
+    asyncio.run(scenario())
+
+
 def test_a_chart_may_hold_both_kinds_and_one_source_away_leaves_the_other(quick, writer):
     async def scenario():
         idx, assets = FakeRedis(), AssetRedis(writer)

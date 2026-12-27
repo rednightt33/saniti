@@ -1,0 +1,44 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261227_100_edge_bff_strategy.sql",
+  "20261227_110_terminal_strategy_worker_account.sql"
+ ],
+ "probes": [
+  [
+   "tables",
+   null,
+   "SELECT c.relname, (SELECT count(*) FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='edge_bff' AND c.relkind='r' AND c.relname LIKE 'strategy%' ORDER BY 1"
+  ],
+  [
+   "indexes",
+   null,
+   "SELECT indexname FROM pg_indexes WHERE schemaname='edge_bff' AND tablename LIKE 'strategy%' ORDER BY 1"
+  ],
+  [
+   "runtime_reads",
+   "edge_bff_runtime",
+   "SELECT (SELECT count(*) FROM edge_bff.strategy_trades),(SELECT count(*) FROM edge_bff.strategy_engine),(SELECT count(*) FROM edge_bff.strategy_settings)"
+  ],
+  [
+   "capability",
+   null,
+   "SELECT capability_key, kind, display_name FROM edge_bff.capabilities WHERE capability_key='strategy_monitor.view'"
+  ],
+  [
+   "no_plan",
+   null,
+   "SELECT count(*) FROM edge_bff.plan_capabilities WHERE capability_key='strategy_monitor.view'"
+  ],
+  [
+   "account",
+   null,
+   "SELECT email, kind, expires_at::date::text FROM terminal.subscriber WHERE email='strategy-worker@terminal.local'"
+  ],
+  [
+   "active_runs",
+   null,
+   "SELECT state, count(*) FROM edge_bff.jobs WHERE state IN ('QUEUED','RUNNING','RECOVERING') GROUP BY 1"
+  ]
+ ]
+}

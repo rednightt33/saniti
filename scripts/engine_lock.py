@@ -33,6 +33,7 @@ OWN = {
     "terminal-api": "each site has its own (terminal-api-live)",
     "backtest-worker": "the Backtest is a page of the beta alone (EXEC-LIVE-PARITY stage 3)",
     "screener-worker": "the current Screener is a page of the beta alone (EXEC-LIVE-PARITY stage 3)",
+    "strategy-worker": "the Strategy Monitor is a lab tab of the beta alone (EXEC-STRATEGY-ENGINE)",
     "market-ai-orc": "the AI is the beta's alone (decision D1; the AI Screener too, the user 2026-12-27)",
 }
 REFERENCE = re.compile(r"^\$\{\{\s*([A-Za-z0-9_.-]+)\.([A-Za-z0-9_]+)\s*\}\}$")

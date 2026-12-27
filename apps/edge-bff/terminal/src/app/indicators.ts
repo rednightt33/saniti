@@ -1635,10 +1635,10 @@ export function initIndicators(ctx: Ctx) {
     /* the box is as wide as its content: a fixed table of 100 % asks for all the width there is (1424 px), one in pixels does not */
     t.style.width = [...t.querySelectorAll('col')].reduce((q, c) => q + (parseFloat((c as HTMLElement).style.width) || 0), 0) + 'px'; t.dataset.fit = String(t.parentElement!.clientWidth);
   }
-  /** the side of a box that keeps clear of its picked period: chosen when the period is picked, not again as the chart moves */
-  const boxSideOf = (inst, w: number, W: number, axis: number) => { const key = `${(inst.def.pickSpan?.(inst.params) ?? []).join()}|${W}`; if(inst.boxSide?.key === key) return inst.boxSide.at;
-    const L = chart.priceScale('left').width() || 0, i = inst.def.pickSpan?.(inst.params) ? inst.def.spanOn(inst.params) : null, x = i ? i.map(k => chart.timeScale().logicalToCoordinate(k)) : [];
-    const at = sideOf(x.length === 2 && x.every(v => v !== null) ? [L + x[0], L + x[1]] : null, w, W, L, axis); inst.boxSide = { key, at }; return at };
+  /** the side of a box that keeps clear of its picked period: chosen when the period is picked and again once the chart stands still (followView), never while it moves */
+  const boxSideOf = (inst, w: number, W: number, axis: number) => { const picked = inst.def.pickSpan?.(inst.params), key = `${(picked ?? []).join()}|${W}`, was = inst.boxSide; if(was?.key === key) return was.at;
+    const L = chart.priceScale('left').width() || 0, x = picked ? inst.def.spanOn(inst.params).map(k => chart.timeScale().logicalToCoordinate(k)) : [];
+    const at = sideOf(x.length === 2 && x.every(v => v !== null) ? [L + x[0], L + x[1]] : null, w, W, L, axis, was?.at); inst.boxSide = { key, at }; return at };
   function placeBox(inst) {
     const el = inst.box; if(!el || el.hidden || !stage.clientWidth) return;
     /* the chart's own part of the stage: all of it alone, its cell beside other charts (KS-08: in a two-chart layout the box was
@@ -2264,6 +2264,7 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-FLOW-NEW-3: what each indicator follows (its first or last candle in view), from its definition */
     list.forEach(inst => { if(!inst.def.viewBound) return; const k = inst.def.viewKey ? inst.def.viewKey(inst.params) : inst.params.anchor === 'view' ? String(fv) : null;
       if(k !== null && inst.viewAt !== k) { inst.viewAt = k; recompute(inst) } });
+    { const sided = list.filter(i => i.boxSide && i.box && !i.box.hidden); if(sided.length) { sided.forEach(i => { i.boxSide.key = null }); placeBoxes() } }
   };
   const follow = viewFollower(followView);
   followPointer(follow);
@@ -2868,7 +2869,7 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-ALPHA-INDICATORS: a bar coloured by a two-colour palette names its colours from the registry (`paletteLabels`) */
         /* CHK1210-A4-3: a bar in its line's colour without the contrast has one colour (its second one would change nothing) */
         /* UD664: a bar of one sign has one colour, a fixed palette none of its own (a second box would change nothing) */
-        const pair = pt.o.oneInk || pt.o.paletteFixed && !pt.o.paletteLabels ? null : pt.kind === 'hist' ? (Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : pt.o.lineInk ? null : /rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : pt.kind === 'bubble' ? ['Net buy', 'Net sell'] : pt.o.bandFade ? ['Positive', 'Negative'] : null;   // CHK1210-A3-6: a bubble's two colours; A2-8: a band-faded line's
+        const pair = pt.o.oneInk || pt.o.paletteFixed && !pt.o.paletteLabels ? null : pt.kind === 'hist' ? (Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : pt.o.lineInk ? null : /rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : pt.kind === 'bubble' ? pt.o.paletteLabels ?? ['Net buy', 'Net sell'] : pt.o.bandFade ? ['Positive', 'Negative'] : null;   // CHK1210-A3-6: a bubble's two colours; A2-8: a band-faded line's
         /* EXEC-DQ-COLORS (user 2026-11-12: "opsi di setting untuk ganti tiap warnanya"): one colour per quadrant (FL49) */
         if(pt.o.quad) { if(!s.quad) s.quad = pt.o.quad.slice(0, 4);
           ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])

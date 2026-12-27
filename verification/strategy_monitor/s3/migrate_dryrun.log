@@ -1,0 +1,15 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261227_100_edge_bff_strategy.sql sha256=38a879c0ba5f869daa328c739d678701395e7e9f54e3a2bfc7e1c96ac27946a9
+MIG DRYRUN_BODY_OK 20261227_100_edge_bff_strategy.sql
+MIG DRYRUN 20261227_110_terminal_strategy_worker_account.sql sha256=e74c03f1b652256f1752821f95c716e90f45ab75de7f3c29c93975bd24bb516c
+MIG DRYRUN_BODY_OK 20261227_110_terminal_strategy_worker_account.sql
+OUT {"q": "tables", "ms": 5, "part": 0, "rows": [["strategy_engine", 4], ["strategy_settings", 5], ["strategy_trades", 30]]}
+OUT {"q": "indexes", "ms": 13, "part": 0, "rows": [["strategy_engine_pkey"], ["strategy_settings_pkey"], ["strategy_trades_pkey"], ["strategy_trades_running"], ["strategy_trades_signal"], ["strategy_trades_signal_at"]]}
+OUT {"q": "runtime_reads", "ms": 3, "part": 0, "rows": [[0, 0, 0]]}
+OUT {"q": "capability", "ms": 3, "part": 0, "rows": [["strategy_monitor.view", "flag", "Strategy Monitor"]]}
+OUT {"q": "no_plan", "ms": 2, "part": 0, "rows": [[0]]}
+OUT {"q": "account", "ms": 2, "part": 0, "rows": [["strategy-worker@terminal.local", "service", "2100-01-01"]]}
+ERR {"q": "active_runs", "error": "UndefinedColumn: column \"status\" does not exist\nLINE 1: SELECT status, count(*) FROM edge_bff.jobs WHERE status IN (...\n               ^\nHINT:  Perhaps you meant to reference the column \"jobs.state\"."}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0

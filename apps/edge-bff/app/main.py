@@ -44,6 +44,7 @@ from .corp_actions import CorpActions
 from .broker_pnl import BrokerPnl
 from .leaderboard import Leaderboard
 from .pattern_scan import PatternScan
+from .strategy import Strategy
 from .volatile import Volatile
 from .watchlist import Watchlist
 from .radar import Radar
@@ -166,6 +167,9 @@ SCREENER2_APP = STATIC / 'screener2-app'
 # EXEC-SCREENER-SIMPLE UD929 (the user 2026-12-27: "Mulai bangun"): the built AI Screener (apps/edge-bff/ai_screener -> static/ai_screener-app),
 # a lab tab's frame; its data comes from /api/ai-screener/v1 (app/ai_screener.py), logos as Pattern Scan's
 AI_SCREENER_APP = STATIC / 'ai_screener-app'
+# EXEC-STRATEGY-ENGINE S2 (the user 2026-12-27: "Go, pakai usulan Anda"): the built Strategy Monitor (apps/edge-bff/strategy_monitor ->
+# static/strategy_monitor-app), a lab tab's frame; its data comes from /api/strategy/v1 (app/strategy.py) on this origin alone
+STRATEGY_MONITOR_APP = STATIC / 'strategy_monitor-app'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
 WATCHLIST_APP = STATIC / 'watchlist-app'
@@ -341,6 +345,8 @@ def create_app(settings=None, store=None, orc=None):
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
     pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57, PS-R13: the pattern-worker, stored results, the scheduled scans
+    # EXEC-STRATEGY-ENGINE: the strategy-worker's answers, the paper trades and their messages (the configured owner's Telegram)
+    strategy = Strategy(settings, store, alerts.telegram, lambda: auth.configured_owner())
     screener2 = Screener2(settings)                     # EXEC-SCREENER-SIMPLE stage 3: the screener-table service
     pattern_table = PatternTable(screener2.service, pattern_scan.results)     # UD929: Pattern Scan's rows, handed to that service
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
@@ -432,6 +438,9 @@ def create_app(settings=None, store=None, orc=None):
         # (none without a pattern-worker, nor where the tab is not served)
         if pattern_scan.start_loop():
             started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
+        # EXEC-STRATEGY-ENGINE: the exchange with the strategy-worker (none without it, nor where the tab is not served: one engine, one account)
+        if strategy.start_loop():
+            started['tasks'].append(asyncio.create_task(strategy.loop.run()))
         # UD929: the newest scans given to screener-table, by every site that serves Pattern Scan (the same stored scans: the second to look finds nothing to send)
         if settings.screener_table_url and pattern_scan.served():
             started['tasks'].append(asyncio.create_task(pattern_table.run()))
@@ -536,6 +545,8 @@ def create_app(settings=None, store=None, orc=None):
         table_watch.stop()
         if pattern_scan.loop:
             pattern_scan.loop.stop()
+        if strategy.loop:
+            strategy.loop.stop()
         for running in [starter, *started['tasks']]:
             if running:
                 running.cancel()
@@ -580,6 +591,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.alert_watch = alert_watch                   # EXEC-ALERT-LINE-GAP step 7 (the same for its tests)
     app.state.alerts = alerts                             # EXEC-ALERT-TELEGRAM (tests give the bot a fake transport)
     app.state.screener2, app.state.pattern_table = screener2, pattern_table
+    app.state.strategy = strategy                         # EXEC-STRATEGY-ENGINE (tests drive its exchange)
     app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
     def error(code, status):
@@ -1014,6 +1026,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('pattern_scan-app', 'PATTERN_SCAN_APP', 'pattern_scan')  # EXEC-CHART-PATTERNS F3
     page_app('screener2-app', 'SCREENER2_APP', 'screener2')          # EXEC-SCREENER-SIMPLE stage 3
     page_app('ai_screener-app', 'AI_SCREENER_APP', 'ai_screener')    # EXEC-SCREENER-SIMPLE UD929 (lab)
+    page_app('strategy_monitor-app', 'STRATEGY_MONITOR_APP', 'strategy_monitor')    # EXEC-STRATEGY-ENGINE S2 (lab)
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('alerts-app', 'ALERTS_APP', 'alerts', 'ALERTS_LAB_APP')  # EXEC-TERMINAL-ALERTS A8; lab build ERRORS M841
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
@@ -1171,6 +1184,7 @@ def create_app(settings=None, store=None, orc=None):
     pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view)
     screener2.routes(app, auth)              # EXEC-SCREENER-SIMPLE stage 3: /api/screener2/v1 (screener2.view and its rights, app/screener2_rights.py)
     ai_screener.routes(app, auth, screener2, store, pattern_scan.candles)     # EXEC-SCREENER-SIMPLE UD929: /api/ai-screener/v1 (ai_screener.view; lab: the beta's admin)
+    strategy.routes(app, auth)               # EXEC-STRATEGY-ENGINE: /api/strategy/v1 (strategy_monitor.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)
