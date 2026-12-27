@@ -1,4 +1,4 @@
-/* node verification/strategy_monitor/mockup/v3/options/build.mjs <folder with esbuild> */
+/* node verification/strategy_monitor/mockup/v4/options/build.mjs <folder with esbuild> */
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const here = import.meta.dirname, root = path.join(here, '../../../../..'), app = path.join(root, 'apps/edge-bff'), rd = f => fs.readFileSync(f, 'utf8'), { buildSync } = createRequire(path.resolve(process.argv[2] ?? '.', 'x.js'))('esbuild');
 const js = buildSync({ entryPoints: [path.join(here, 'options.ts')], bundle: true, minify: true, format: 'iife', write: false }).outputFiles[0].text, font = fs.readFileSync(path.join(app, 'static/fonts/inter-latin-wght-normal.woff2')).toString('base64'), ds = path.join(root, '.claude/skills/edge-design-system/assets');
