@@ -247,7 +247,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-follow-toolbar` | Leaderboard: "All investors \| Follow toolbar" on Top 3 buyers vs top 3 sellers and Institution vs retail | `5f567229e` | beta |
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-f5-switch-short-group` | Leaderboard: the switch on Concentrated net buying, and a broker group asked without its daily series | `9a7e6fdc0` | beta |
 
-## Menunggu uji ulang: 1265 item
+## Menunggu uji ulang: 1267 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -593,6 +593,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Backtest: jendela Add a condition | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: penanda mesin pola | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: rentang di grafik peringkat | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
+| Data: saham baru (IPO) dan data brokernya | EXEC-NEW-LISTINGS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Data: alat riwayat harga | EXEC-NEW-LISTINGS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3560,11 +3562,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1470` | Leaderboard rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed | `5f567229e` | beta | M1470 | 0 |
 
+### Data: saham baru (IPO) dan data brokernya (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1465` | New listings never enter EDGE: the stock list has no process that adds them and the broker round drops their rows | `9c860b2cd` | branch | M1465 | 0 |
+
+### Data: alat riwayat harga (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1466` | The price tool refused an unchanged history for a fraction of a share | `0c5eaa4f1` | branch | M1466 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1265 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1267 |
 | `fixed` | diuji ulang agen lain: beres | 414 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3574,7 +3588,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 221 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2229** |
+| **Total** | | **2231** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

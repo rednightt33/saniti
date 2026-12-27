@@ -1,0 +1,5 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"pair": [0, 1], "rows": [1290, 1290], "only": [0, 0], "differ": {"open": 0, "high": 0, "low": 0, "close": 0, "volume": 0, "source_bar_time": 0}, "examples": [], "dates": []}
+JOB_DONE
+JOB_EXIT 0

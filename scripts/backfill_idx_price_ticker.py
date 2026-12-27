@@ -71,6 +71,13 @@ def proven_no_trade(db,ticker,dates):
                             AND b."Market Board"='Regular' AND b."Buy Value">0)''',(list(dates),ticker)).fetchall()
     return {r[0] for r in rows}
 
+def source_fingerprint(rows):
+    """What the preflight showed and the write must find again: every date, price and bar time as given, the volume to six
+    significant digits. TradingView's servers give two versions of one adjusted volume that differ in the fraction of a share
+    (WSKT 2020-12-02: 168826597.0 and 168826597.89, ERRORS M1466), and which server answers changes from job to job."""
+    return hashlib.sha256(json.dumps([[str(r[k]) for k in ('date','open','high','low','close')]
+        +[None if r['volume'] is None else f"{float(r['volume']):.6g}",str(r['source_bar_time'])] for r in rows],separators=(',',':')).encode()).hexdigest()
+
 def validate_ohlc(row):
     for k in ('open','high','low','close'):row[k]=price.as_decimal(row[k],k)
     if not row['low']<=row['open']<=row['high'] or not row['low']<=row['close']<=row['high']:raise ValueError('Invalid OHLC')
@@ -105,7 +112,7 @@ def main():
         missing=sorted(baseline-dates);extra=sorted(dates-baseline)
         no_trade=proven_no_trade(db,ticker,missing)
         unproven=[d for d in missing if d not in no_trade]
-        fingerprint=hashlib.sha256(json.dumps([[str(r[k]) for k in ['date','open','high','low','close','volume','source_bar_time']] for r in selected],separators=(',',':')).encode()).hexdigest()
+        fingerprint=source_fingerprint(selected)
         emit('history_preflight',ticker=ticker,provider=symbol.tradingview_symbol,requested_from=start,requested_to=end,provider_bars=len(fetched),selected_rows=len(selected),first=min(dates) if dates else None,last=max(dates) if dates else None,bbca_dates=len(baseline),missing_vs_bbca=len(missing),missing_no_trade_proven=len(no_trade),missing_unproven=unproven,extra_vs_bbca=extra,zero_volume_rows=sum(r['volume']==0 for r in selected),missing_volume_rows=sum(r['volume'] is None for r in selected),fingerprint=fingerprint,first_candle=selected[0] if selected else None,last_candle=selected[-1] if selected else None)
         allowed_extra={date.fromisoformat(d) for d in json.loads(os.environ.get('ACCEPTED_EXTRA_DATES','[]'))}
         allowed_missing={date.fromisoformat(d) for d in json.loads(os.environ.get('ACCEPTED_MISSING_DATES','[]'))}
