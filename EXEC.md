@@ -30592,8 +30592,8 @@ standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di
 - **Keputusan user 2026-12-27:** "Ok boleh", untuk saran bahwa CVD (futures dan spot) dibuka sebagai batang per candle; garis kumulatif tetap pilihan di pengaturan.
 - **HYPE dan 10 koin lagi (user 2026-12-27: "Coba sekarang tambahkan juga untuk HYPEUSDT deh, untuk indikator-indikatornya dan data-data futures. ... Saya plan untuk nambah 10 lagi.", lalu, saat berjalan: "Sebelum menambahkan hype, coba
   kamu rekomendasikan dulu deh 10 ticker yang bisa kita tambahkan. Yang menarik"):** riwayat HYPE sudah tersimpan saat dihentikan (asset-price-loader `be1a1325`, 09:01 UTC: 5 seri, 19.342 baris 1 jam dan funding, 192.543 baris 5 menit, sampai 26 Des);
-  layanan live belum dimulai ulang, jadi HYPE belum live. Usul dari 322 kontrak, 30 hari sampai 26 Des (omzet harian, rentang, perubahan harga dan open interest, harga spot di Binance): SOL, ZEC, XRP, DOGE, NEAR, ENA, STRK, WLD, TRUMP, ONDO;
-  cadangan BNB, SUI, TAO, ADA, LINK. Menunggu pilihan user.
+  user 2026-12-27: "tambah HYPE saja dulu": HYPE live sejak 09:06 UTC (asset-derivative-feed `ffc91b90`, 11 kontrak). Usul dari 322 kontrak, 30 hari sampai 26 Des (omzet harian, rentang, perubahan harga dan open interest, harga spot di Binance): SOL, ZEC, XRP, DOGE, NEAR, ENA, STRK, WLD, TRUMP, ONDO;
+  cadangan BNB, SUI, TAO, ADA, LINK. Ke-10 koin itu belum ditambahkan.
 - **Biaya terukur 10 koin (27 Des, 08:20-09:00 UTC, harga Railway US$10/GB memori, US$20/vCPU, US$0,15/GB volume, US$0,05/GB egress):** layanan 84 MB, 0,0165 vCPU, 2,3 kB/s keluar; database bertambah 2,0 GB; Redis 2,7 MB: sekitar US$1,8 sebulan,
   belum termasuk berkas dan aliran untuk Terminal.
 - **Rencana pembangunan (menunggu go user; hanya beta, tahap `lab`; pemasangan ditanyakan terpisah):** (1) `asset-publisher` menulis berkas derivatif per koin dan timeframe, dalam bagian yang sama dengan candle-nya (`PAGE_PERFORMANCE.md` 7);

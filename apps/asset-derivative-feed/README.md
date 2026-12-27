@@ -1,7 +1,7 @@
 # asset-derivative-feed: today's derivatives, every 5 minutes (EXEC-ASSET-DERIVATIVES)
 
 Writes each closed 5-minute candle of every loaded perpetual contract to Postgres-Assets, keeps the last three days and the running candle in Redis-Assets, and replaces a day with Binance's
-daily file once that is out. Runs since 2026-12-27 08:10 UTC for ten coins (hours only, without Redis, since 2026-12-26 21:30). Tables and rules: `ASSET_DATABASE_SCHEMA.md` ("Rules of the
+daily file once that is out. Runs since 2026-12-27 08:10 UTC for ten coins and HYPE (09:06 UTC; hours only, without Redis, since 2026-12-26 21:30). Tables and rules: `ASSET_DATABASE_SCHEMA.md` ("Rules of the
 derivatives"). The history is `apps/asset-price-loader` (steps `derivatives`, `derivatives_5m`), whose `archive.py`, `derivatives.py` and `tv.py` this service carries in its image.
 
 | Figure | Live source | There after the candle | Replaced by the file |

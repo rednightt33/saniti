@@ -3,8 +3,9 @@
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the derivatives' history of HYPE
 
 - **The user's words:** "Coba sekarang tambahkan juga untuk HYPEUSDT deh"; stopped by the user before the live service was started again ("Sebelum menambahkan hype, coba kamu rekomendasikan dulu deh 10 ticker").
-- **asset-price-loader `be1a1325`** (CLI upload of `ffdd8f68`; `LOADER_STEPS` `derivatives,derivatives_5m`, `LOADER_ONLY` CRYPTO:HYPE, `LOADER_CUTOFF` 2026-12-27T00:00Z): 5 of 5 series, 211,885 rows, ended 09:01:48 UTC. No other service changed; asset-derivative-feed `6f73f796` still
-  holds ten coins, so HYPE's rows end with 26 December until it starts again.
+- **asset-price-loader `be1a1325`** (CLI upload of `ffdd8f68`; `LOADER_STEPS` `derivatives,derivatives_5m`, `LOADER_ONLY` CRYPTO:HYPE, `LOADER_CUTOFF` 2026-12-27T00:00Z): 5 of 5 series, 211,885 rows, ended 09:01:48 UTC. No other service changed.
+- **The user's go for the live part:** "tambah HYPE saja dulu". asset-derivative-feed `ffc91b90` (a redeploy of `6f73f796`'s image, 09:06 UTC): 11 contracts, 8 spot pairs, 22 series; HYPE's 27 December filled (109 candles, 159 settlements since 1 December); the first whole
+  candle, 09:05 UTC, stored for 11 of 11 contracts at 12.9 s. Spot 7 of 8: one pair had no trade in it.
 
 ## 2026-12-27 — UD929: the AI Screener on the beta (a lab tab, the admin only), chart patterns in the new Screener, Pattern Scan at 20:30 too; `screener-table` `76980d4d`, the beta (`edge-bff` `8727387f`) on `cfd585c25`
 
