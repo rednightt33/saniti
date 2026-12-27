@@ -10,7 +10,7 @@ import { NotSupported } from './files.ts';
 import type { Instrument, Published } from './files.ts';
 import { KIND_NAMES, Series } from './kinds.ts';
 import { join } from './live.ts';
-import type { LiveRow } from './live.ts';
+import type { Forming, LiveRow } from './live.ts';
 import { loadBook } from './setups.ts';
 import type { Book } from './setups.ts';
 import { end, held, plan } from './trades.ts';
@@ -20,7 +20,7 @@ import type { Row } from './view.ts';
 
 export interface Sources { files: (ticker: string) => Promise<Published>; live: (ticker: string) => Promise<LiveRow[]> }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
-interface Watched { ticker: string; setups: string[]; published: Published | null; askedAt: number; x: Series | null; read: Map<string, { c: Compiled; r: Reading }>; rows: Row[]; forming: { t: number; o: number; c: number } | null; mark: string; live: number; gap: boolean; error: string | null; refused: boolean; ms: number }
+interface Watched { ticker: string; setups: string[]; published: Published | null; askedAt: number; x: Series | null; read: Map<string, { c: Compiled; r: Reading }>; rows: Row[]; forming: Forming | null; mark: string; live: number; gap: boolean; error: string | null; refused: boolean; ms: number }
 /** a trade edge-bff keeps: not entered yet (`held` null: the prices of its signal), or open */
 export interface TradeAsk { id: string; ticker: string; setup: string; signal_t: number; extreme: number; atr: number | null; held: Held | null }
 /** the candles a chart holds: 28 days */
@@ -69,7 +69,7 @@ export class Room {
     for (const w of this.tickers.values()) {
       const b = w.x?.b, last = b ? b.t.length - 1 : -1, i: Instrument | null = w.published?.instrument ?? null;
       tickers.push({ ticker: w.ticker, symbol: i?.symbol ?? w.ticker.split(':')[1], name: i?.name ?? '', pair: i?.pair ?? '', venue: i?.venue ?? '', quote: i?.quote ?? '', decimals: i?.decimals ?? 2, candle_t: last >= 0 ? b!.t[last] : null, first_t: last >= 0 ? b!.t[0] : null,
-        price: w.forming?.c ?? (last >= 0 ? b!.c[last] : null), live: w.live > 0 && !w.gap, error: w.error });
+        price: w.forming?.c ?? (last >= 0 ? b!.c[last] : null), forming: w.forming, live: w.live > 0 && !w.gap, error: w.error });
       rows.push(...w.rows);
       for (const { c, r } of w.read.values()) for (const s of r.signals) if (s.t >= since) signals.push(signalOut(c, s, w.ticker));
     }

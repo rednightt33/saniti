@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE — Strategy Monitor</title>
+<link rel="icon" href="/favicon.svg?v=20261220" type="image/svg+xml">
+<link href="/fonts/inter-400-700.css" rel="stylesheet">
+</head>
+<body>
+<!-- EXEC-STRATEGY-ENGINE S2 (the user 2026-12-27: "Strip di bawah tiap indikator", "Go, pakai usulan Anda"): the agreed mockup v4
+     (verification/strategy_monitor/mockup/v4/page.html) without its strip of example controls. src/app.ts fills it from edge-bff's
+     /api/strategy/v1 routes. The sub-app CSP forbids inline scripts. The entry tag below must stay exactly once. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-terminal" viewBox="0 0 16 16"><path d="M4 3v10M8 2v9M12 4v10"/><rect x="3" y="5" width="2" height="5" rx=".5"/><rect x="7" y="4" width="2" height="5" rx=".5"/><rect x="11" y="6" width="2" height="6" rx=".5"/></symbol>
+<symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+<symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+<symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9"/></symbol>
+<symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5l7 4.5-7 4.5z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><g stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g></symbol>
+</defs></svg>
+<main class="pg" id="view" data-state="loading">
+ <header class="head"><h1>Strategy Monitor</h1><span class="pill info" id="pmode" title="No real money: orders are simulated until an exchange is connected">Paper</span><div class="tabs" role="tablist" aria-label="Views" id="tabs"><button role="tab" type="button" data-t="setups">Setups<span class="cnt" id="cntS"></span></button><button role="tab" type="button" data-t="trades">Trades<span class="cnt" id="cntT"></span></button></div><div class="actions"><span class="pill warn" id="pz" hidden><span class="dot"></span>Orders paused</span><span id="pill"></span><button class="btn" type="button" id="pause"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-pause"/></svg><span id="pauseT">Pause orders</span></button><button class="btn" type="button" id="set"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-gear"/></svg>Trading settings</button></div></header>
+ <div class="banner" id="banner" role="alert" hidden><b>The engine stopped.</b> What you see is from its last candle, and new signals are missed until it is back.</div>
+ <div class="wk" id="wk">
+  <div class="lc2">
+   <div class="tabv" id="tabSetups"><section class="pn tabc" aria-label="Setups"><div class="ph tbh"><b>Setups</b><span class="n" id="tS"></span><span class="sp"></span><label class="srch"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search ticker or signal"></label></div>
+     <div class="fw-k tfl" role="group" aria-label="Filters"><div class="seg sm" role="group" aria-label="Stage"><button type="button" data-g="show:all">All</button><button type="button" data-g="show:on">In progress</button><button type="button" data-g="show:buy">Buy signal</button></div><div class="seg sm" role="group" aria-label="Direction"><button type="button" data-g="dir:all">Both</button><button type="button" data-g="dir:long"><span class="ar-u">▲</span> Long</button><button type="button" data-g="dir:short"><span class="ar-d">▼</span> Short</button></div></div>
+     <div class="hint" id="tN" hidden></div><div class="tw" id="tw"></div>
+     <div class="ft hl"><span>Far</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i><span>Met</span><span class="ex">Grey: waits its turn</span></div></section>
+    <section class="pn cond" aria-label="Conditions of the chosen setup"><div class="ph"><b id="dT"></b><span class="n" id="dS"></span></div><ol class="cdl" id="dl"></ol><div class="scw" id="scw"><h4>Score, last 24 hours</h4><div id="sc"></div></div></section></div>
+   <div class="tabv" id="tabTrades" hidden><div class="kp" id="kp"></div><section class="pn" aria-label="Open trades"><div class="ph"><b>Open trades</b><span class="n" id="oS"></span></div><div class="tw" id="ot"></div></section>
+    <section class="pn low" aria-label="History"><div class="lth"><div class="tabs" role="tablist" aria-label="History" id="ltabs"><button role="tab" type="button" data-l="closed">Closed</button><button role="tab" type="button" data-l="orders">Orders</button><button role="tab" type="button" data-l="record">Against the backtest</button></div><button class="lnk" type="button" id="bSk" aria-pressed="false" hidden></button></div><div class="tw" id="lt"></div><div class="ft" id="lF"></div></section></div>
+  </div>
+  <div class="spl spl-v" id="splV" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Border between the table and the chart" title="Drag to resize; double-click for the default size"></div>
+  <section class="pn chartc" aria-label="Chart"><div class="ph" id="cH"><b id="cT"></b><span class="n" id="cS"></span><span class="acts"><button class="btn sm" type="button" id="bOpen"><svg class="ic ic-sm"><use href="#i-terminal"/></svg>Open in Terminal</button></span></div>
+   <div class="lgrow"><div class="lgw" id="lg"></div><span class="ctfw"><span class="plab">Candles</span><div class="seg sm" role="group" aria-label="Timeframe of the candles"><button type="button" data-g="tf:1">5m</button><button type="button" data-g="tf:3">15m</button><button type="button" data-g="tf:12">1h</button></div></span></div><div class="ohw"><div class="ohlc" id="ohlc"></div></div>
+   <div id="cvw" tabindex="0" aria-label="Chart. Scroll to zoom, drag to move, drag an axis to stretch it, double-click an axis to reset it, right-click for the menu; arrow keys move, plus and minus zoom, 0 resets"></div><div class="lvw"><div class="lv" id="lv"></div></div><div class="steps" id="steps"></div></section>
+ </div></main>
+<div id="dummy" hidden></div><div id="dummyS" hidden></div><div class="dr-menu ctx" id="ctx" role="menu" tabindex="-1" hidden><button class="dr-mi" type="button" role="menuitem"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/></svg><span>Reset chart view</span><kbd>Alt + R</kbd></button></div><div id="modal"></div><div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

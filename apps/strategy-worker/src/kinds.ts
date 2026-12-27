@@ -32,7 +32,8 @@ export interface Cond {
 
 const M = '−';
 export const num = (v: number, d: number): string => { const s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); return (v < 0 && Number(s.replace(/,/g, '')) !== 0 ? M : '') + s };
-const away = (p: number) => `${num(Math.max(.1, Math.abs(p)), 1)}%`;
+/** what is left, in percent: 0.1% to 9.9%, then whole percents */
+const away = (p: number) => { const a = Math.max(.1, Math.abs(p)); return `${num(a, a < 9.95 ? 1 : 0)}%` };
 const ago = (s: number) => s >= HOUR ? `${Math.floor(s / HOUR)}h ago` : `${Math.max(1, Math.round(s / 60))}m ago`;
 const flag = (s: ArrayLike<Nn>, i: number) => i >= 0 && s[i] === 1;
 

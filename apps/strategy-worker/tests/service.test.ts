@@ -40,7 +40,7 @@ test('an asset whose market closes is refused for good, with the reason', async 
   } finally { await up.close() }
 });
 test('live candles join by their links: stored wins, a hole takes nothing after it, the running one stays apart', () => {
-  const s = slice(b, 0, 1000), j = join(s, rowsOf(900, 1010, true)); assert.equal(j.bars.t.length, 1010); assert.equal(j.live, 10); assert.deepEqual(j.forming, { t: b.t[1010], o: b.o[1010], c: b.c[1010] }); assert.equal(j.gap, false);
+  const s = slice(b, 0, 1000), j = join(s, rowsOf(900, 1010, true)); assert.equal(j.bars.t.length, 1010); assert.equal(j.live, 10); assert.deepEqual(j.forming, { t: b.t[1010], o: b.o[1010], h: b.h[1010], l: b.l[1010], c: b.c[1010] }); assert.equal(j.gap, false);
   const hole = join(s, rowsOf(1003, 1010)); assert.equal(hole.bars.t.length, 1000); assert.equal(hole.gap, true);
   const inside = join(s, rowsOf(990, 1010).filter(q => q.b !== b.t[1005])); assert.equal(inside.bars.t.length, 1005); assert.equal(inside.gap, true);
   // a candle nobody traded in: the link names the one before it, so it is no hole

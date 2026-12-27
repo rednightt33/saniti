@@ -112,6 +112,20 @@ jobs:
           node-version: "22"
       - run: npm test
 
+  # EXEC-STRATEGY-ENGINE: the strategy worker's suite (its setups read the Terminal's formulas; a stage at a candle reads nothing after it)
+  strategy-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/strategy-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm test
+
   screener-and-backtest-page:
     runs-on: ubuntu-latest
     # 30: the Screener's registry check runs two full generator checks at a time, each about 9.5 minutes of one core since

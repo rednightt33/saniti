@@ -29,6 +29,8 @@ ENTRY = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'(exact|prefix)', area:'(
 # calls whose key is a value made elsewhere: (file, argument text) -> the keys it reaches, each also found by the scan
 DYNAMIC = {
     ('static/edge-app.js', 'key'): ['edge-pins-height', 'edge-pins-open', 'edge-flow-open', 'edge-side-attach:', 'edge-sources-open:'],
+    # EXEC-STRATEGY-ENGINE S2: the panels' sizes, under the key of the page that lays them out (makeSplit's last argument)
+    ('pattern_scan/src/split.ts', 'key'): ['edge.pattern_split', 'stmon.split'],
     ('terminal/src/ui/reorder.ts', 'key'): ['ml.stats.order', 'ml.broker.order'],
     ('screener2/src/page.ts', 'k'): ['scrn.saved', 'scrn.cols', 'scrn.order', 'scrn.panes'],   # its one reader and writer, `store`
     # EXEC-SCREENER-SIMPLE UD929: the AI Screener's own settings (`store`), and what it hands to the Screener and Pattern Scan (`hand`)

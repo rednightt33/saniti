@@ -29,13 +29,20 @@ function nextStep(c: Compiled, k: number, i: number, ptr: readonly number[] | nu
 /** the step that met condition `k` in the group */
 const metStep = (c: Compiled, g: Group, k: number): Cond => { const ch = c.slots[k].chains[g.via[k]]; return ch[ch.length - 1].cond };
 
+/** the opener's event the page names: the last one before the second condition was met (each event starts the standby's hours anew; those
+    after it change no condition that is met) */
+function openedAt(c: Compiled, g: Group): { j: number; t: number } {
+  const own = c.x.of(c.slots[0].chains[0][0].cond.spec.tf), last = g.k > 1 ? own.at(g.at[1]) : Infinity, need = c.slots[0].chains[0][0].cond.spec.at_least as number;
+  const j = g.events.filter((e, k) => k < need || e <= last).pop() as number; return { j, t: own.b.t[j] };
+}
+
 export function row(c: Compiled, r: Reading, ticker: string, i = c.x.b.t.length - 1): Row {
   const { setup, x, slots } = c, b = x.b, seq = setup.order === 'sequence', g = r.group, k = seq ? g?.k ?? 0 : 0, now = b.t[i] + STEP, signal = r.signals.length > 0 && r.signals[r.signals.length - 1].i === i;
   const conditions = slots.map((s, q): CondRow => {
     const base = { n: q + 1, name: s.title, rule: s.rule };
     if (seq && g && q < k) {
       const cond = metStep(c, g, q), first = q === 0, w = cond.metAs(g.at[q]);
-      return { ...base, met: true, turn: false, near: 1, needs: w.needs, at: b.t[g.at[q]] + STEP, now: w.val, val: first ? `${g.count} ${g.count === 1 ? 'dot' : 'dots'}` : w.val, short: '✓' };
+      return { ...base, met: true, turn: false, near: 1, needs: w.needs, at: first ? openedAt(c, g).t + TF_S[cond.spec.tf] : b.t[g.at[q]] + STEP, now: w.val, val: first ? `${g.count} ${g.count === 1 ? 'dot' : 'dots'}` : w.val, short: '✓' };
     }
     const ptr = seq && g && q === Math.max(1, k) ? g.ptr : null, cond = nextStep(c, q, i, ptr), w = cond.say(i);
     if (!seq && cond.met(i)) return { ...base, met: true, turn: true, near: 1, now: w.now, needs: w.needs, val: 'holds', short: '✓', at: null };
@@ -54,9 +61,8 @@ export function facts(c: Compiled, g: Group | null): Facts {
   const { x, slots, setup } = c, b = x.b, long = setup.side === 'long', out: Facts = { ...none, from: g.first, to: g.signal >= 0 ? b.t[g.signal] + STEP : expiry(c, g) };
   for (let q = 0; q < g.k; q++) {
     const cond = metStep(c, g, q), i = g.at[q], pane = cond.pane?.(i), last = q === slots.length - 1;
+    if (q === 0) { const { j, t } = openedAt(c, g); out.met.push({ name: slots[q].title, t: t + TF_S[cond.spec.tf] }); out.marks.push({ n: 1, t, pane: 1, v: pane ? pane.v[j] as number : x.of(cond.spec.tf).b.c[j] }); continue }
     out.met.push({ name: slots[q].title, t: b.t[i] + STEP });
-    // the event that made the group count; later ones only keep the standby open
-    if (q === 0) { const j = g.events[(cond.spec.at_least as number) - 1], h = x.of(cond.spec.tf).b; out.marks.push({ n: 1, t: h.t[j], pane: 1, v: pane ? pane.v[j] as number : h.c[j] }); continue }
     const from = cond.from?.(i); if (from) out.segs.push({ n: q + 1, a: from.at, b: b.t[i], v: from.v });
     if (pane) out.marks.push({ n: q + 1, t: b.t[i], pane: q + 1, v: pane.v[x.of(cond.spec.tf).at(i)] as number }); else { const under = long === last; out.marks.push({ n: q + 1, t: b.t[i], pane: null, v: under ? b.l[i] : b.h[i], ...(under ? { below: true } : {}) }) }
   }

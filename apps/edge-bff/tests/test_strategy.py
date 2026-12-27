@@ -1,8 +1,10 @@
 """EXEC-STRATEGY-ENGINE S1: the Strategy Monitor in edge-bff (app/strategy.py). The worker is a fake here (its answers' shape is held to the
 real one in test_the_real_worker_and_edge_bff_agree, which starts apps/strategy-worker on made-up candles). Prices are made up."""
+import contextlib
 import copy
 import dataclasses
 from datetime import datetime, timedelta, timezone
+import gzip
 import json
 import os
 from pathlib import Path
@@ -62,7 +64,7 @@ class Worker:
                 a['end'] = self.ends[t['setup']]
             out.append(a)
         return httpx.Response(200, json={'at': self.now, 'setups': SETUPS, 'rows': self.rows, 'signals': [s for s in self.signals if s['t'] >= body['since']], 'trades': out,
-                                         'tickers': [{'ticker': HYPE, 'symbol': 'HYPE', 'name': 'Hyperliquid', 'pair': 'HYPEUSDT', 'venue': 'Binance', 'quote': 'USDT', 'decimals': 2, 'candle_t': self.candle, 'first_t': T0 - 40 * 86400, 'price': self.price, 'live': True, 'error': None}]})
+                                         'tickers': [{'ticker': HYPE, 'symbol': 'HYPE', 'name': 'Hyperliquid', 'pair': 'HYPEUSDT', 'venue': 'Binance', 'quote': 'USDT', 'decimals': 2, 'candle_t': self.candle, 'first_t': T0 - 40 * 86400, 'price': self.price, 'forming': None, 'live': True, 'error': None}]})
 
     def step(self, n=1):
         self.now += 300 * n
@@ -355,21 +357,30 @@ def test_the_messages_reach_the_outbox(settings, store, worker):
 ROOT = Path(__file__).resolve().parents[3]
 
 
-@pytest.mark.skipif(not shutil.which('node'), reason='needs node')
-def test_the_real_worker_and_edge_bff_agree(settings, store):
-    """apps/strategy-worker itself, on made-up candles (its tests' own upstream and Redis), read by the loop's one exchange: the shapes both
-    sides write are one, a signal becomes a trade and the trade ends."""
+@contextlib.contextmanager
+def real_worker():
+    """apps/strategy-worker itself on made-up candles (its tests/stand.ts): (port, the clock it starts at)."""
+    if not shutil.which('node'):
+        pytest.skip('needs node')
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
         port = s.getsockname()[1]
     p = subprocess.Popen(['node', '--experimental-strip-types', '--no-warnings', '--import', '../backtest-worker/loader/register.mjs', 'tests/stand.ts', str(port), KEY],
                          cwd=ROOT / 'apps/strategy-worker', stdout=subprocess.PIPE, text=True, env={'PATH': os.environ['PATH']})
     try:
-        start = json.loads(p.stdout.readline())
-        now = {'t': start['now']}
+        yield port, json.loads(p.stdout.readline())['now']
+    finally:
+        p.send_signal(signal.SIGTERM)
+        p.wait(10)
+
+
+def test_the_real_worker_and_edge_bff_agree(settings, store):
+    """Made-up candles read by the loop's one exchange: the shapes both sides write are one, a signal becomes a trade and the trade ends."""
+    with real_worker() as (port, start):
+        now = {'t': start}
         e = S.Strategy(dataclasses.replace(settings, strategy_worker_url=f'http://127.0.0.1:{port}', strategy_worker_key=KEY), store, clock=lambda: now['t'] + 20)
         e.once()
-        db(store, 'UPDATE edge_bff.strategy_engine SET started_at = %s', datetime.fromtimestamp(start['now'] - 30 * 86400, timezone.utc))
+        db(store, 'UPDATE edge_bff.strategy_engine SET started_at = %s', datetime.fromtimestamp(start - 30 * 86400, timezone.utc))
         while True:
             r = httpx.post(f'http://127.0.0.1:{port}/step', timeout=30).json()
             now['t'] = r['now']
@@ -383,12 +394,5 @@ def test_the_real_worker_and_edge_bff_agree(settings, store):
             assert t['entry_at'] == t['signal_at'] + timedelta(seconds=300) and t['ended_at'] > t['entry_at'] and abs(t['result_usd'] - t['size_usd'] * t['result_pct'] / 100) < 1e-9
         s = e.state()
         assert [x['setup'] for x in s['rows']] == list(RISK) and all(len(x['conditions']) == 4 and 0 <= x['score'] <= 100 and len(x['scores']) == 97 for x in s['rows'])
-        import gzip
         g = json.loads(gzip.decompress(e.candles('/v1/chart', '', closed[0]['setup'], closed[0]['trade_id'])[0]))
-        assert [q['n'] for q in g['panes']] == [1, 3] and json.loads(gzip.decompress(e.candles('/v1/bars', S_TICKER, None, None)[0]))['n'] > 1000
-    finally:
-        p.send_signal(signal.SIGTERM)
-        p.wait(10)
-
-
-S_TICKER = HYPE
+        assert [q['n'] for q in g['panes']] == [1, 3] and json.loads(gzip.decompress(e.candles('/v1/bars', HYPE, None, None)[0]))['n'] > 1000

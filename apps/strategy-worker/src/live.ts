@@ -18,14 +18,15 @@ export async function readLive(redis: Redis, ticker: string): Promise<LiveRow[]>
 }
 /** published and live candles as one series of closed candles, the one still running apart; `gap`: live candles are there but
     their links do not lead back to the published ones */
-export interface Joined { bars: Bars; forming: { t: number; o: number; c: number } | null; live: number; gap: boolean }
+export interface Joined { bars: Bars; forming: Forming | null; live: number; gap: boolean }
+export interface Forming { t: number; o: number; h: number; l: number; c: number }
 export function join(stored: Bars, rows: readonly LiveRow[]): Joined {
   let last = stored.t.length ? stored.t[stored.t.length - 1] : null, live = 0, forming: Joined['forming'] = null, gap = false;
   const bars: Bars = { t: [...stored.t], o: [...stored.o], h: [...stored.h], l: [...stored.l], c: [...stored.c] };
   for (const x of rows) {
     if (last !== null && x.b <= last) continue;
     if (last === null || x.p !== last) { gap = true; break }
-    if (!x.closed) { forming = { t: x.b, o: x.o, c: x.c }; break }
+    if (!x.closed) { forming = { t: x.b, o: x.o, h: x.h, l: x.l, c: x.c }; break }
     bars.t.push(x.b); bars.o.push(x.o); bars.h.push(x.h); bars.l.push(x.l); bars.c.push(x.c); last = x.b; live++;
   }
   return { bars, forming, live, gap };

@@ -36,6 +36,7 @@ from fastapi import Depends, Request, Response
 from fastapi.encoders import jsonable_encoder
 from psycopg.types.json import Jsonb
 
+from . import shell_files
 from .backtest import accepts_gzip
 from .layouts import LayoutError, invalid
 from .principal import LIVE, Principal, beta_only
@@ -473,6 +474,7 @@ class Strategy:
 
     def routes(self, app, auth):
         reader, writer = auth.need(VIEW), auth.need(VIEW, write=True)
+        shell_files.first_read(app, TAB, f'{BASE}/state')
 
         def packed(request, gz, etag):
             headers = {'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-cache', 'ETag': etag}
