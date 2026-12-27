@@ -4,7 +4,7 @@
 import { edge } from '../../shared/edge-session.ts';
 import { keepScreen, nameSays, type Saved } from '../../shared/saved-screens.ts';
 import type { Screen } from './api.ts';
-import { esc, figure, forScreener, svg } from './view.ts';
+import { esc, forScreener, svg } from './view.ts';
 
 const LONG = 60;
 /** a name from what the screen asks, in the words of its chips: "Energy, RSI 14 below 40"; those there is no room for are counted */
@@ -14,13 +14,8 @@ export function nameFor(s: Screen): string {
   for (const [k, [t]] of xs.entries()) { const next = out ? out + xs[k - 1][1] + t : t, left = xs.length - k - 1; if (next.length + (left ? 4 : 0) <= LONG) { out = next; continue } return out ? `${out} +${xs.length - k}` : `${t.slice(0, LONG - (left ? 5 : 1)).trimEnd()}…${left ? ` +${left}` : ''}` }
   return out;
 }
-/** what a saved screen holds in another way than the answer: a ranking and another stock's figure are numbers of today there */
-export function fixed(s: Screen): string[] {
-  const out: string[] = [], r = s.words.rank, b = s.answer.rank?.bound, has = forScreener(s).conds.some(c => c.id === 'rank');
-  if (r && s.ask.rank) out.push(has ? `“${r.text}” is saved as its number today, ${s.ask.rank.dir === 'high' ? 'above' : 'below'} ${figure(r, { ok: true, v: b!, ago: null })}. Tomorrow that may be more or fewer stocks.` : `“${r.text}” is not saved: ${b == null ? 'no stock was found to take its number from' : 'the Screener has no ranking among “any of” conditions'}.`);
-  for (const c of s.ask.conds) if (c.ref) { const w = s.words.conds.find(x => x.id === c.id), v = forScreener(s).conds.find(x => x.id === c.id)?.v; if (w) out.push(`“${w.text}” is saved as ${c.ref.t}’s number today, ${figure(w, { ok: true, v: v ?? null, ago: null })}.`) }
-  return out;
-}
+/** a ranking the Screener cannot hold at all is told; one kept as its number of today, and another stock's figure, are not (the user 2026-12-27, the sentence of them circled: "Hilangin yang saya bulutin merah") */
+export const lost = (s: Screen): string => s.ask.rank && s.words.rank && !forScreener(s).conds.some(c => c.id === 'rank') ? `“${s.words.rank.text}” is not saved: ${s.answer.rank?.bound == null ? 'no stock was found to take its number from' : 'the Screener has no ranking among “any of” conditions'}.` : '';
 /** the screen as the Screener keeps it: what its own "Save screen" writes */
 export const defOf = (s: Screen) => { const x = forScreener(s); return { logic: x.logic, need: x.need, cards: x.conds.map((c, k) => ({ ...c, id: 'c' + (k + 1), on: true })), uni: x.uni } };
 
@@ -28,8 +23,8 @@ const RIGHT = 'screener2.change_filters', held = () => !edge.access() || edge.ca
 /** asks for the name and saves; an account without the right gets the shell's box, as in the Screener */
 export function askSave(s: Screen, saved: (x: Saved) => void): void {
   if (!held()) { try { parent.postMessage({ source: 'ai_screener', type: 'locked', kind: 'feature', id: RIGHT, name: RIGHT }, location.origin) } catch { /* not framed */ } return }
-  const d = document.createElement('dialog'), back = document.activeElement as HTMLElement | null, more = fixed(s); d.className = 'dialog svd'; d.setAttribute('aria-label', 'Save screen');
-  d.innerHTML = `<form method="dialog" novalidate><div class="dialog-head"><strong>Save screen</strong><button type="button" class="iconbtn" aria-label="Close" title="Close">${svg('M4 4l8 8M12 4l-8 8')}</button><p>Its conditions and filters are saved, not the stocks. You find it in the Screener, under Saved.</p></div><div class="dialog-body"><label class="fld"><span>Name</span><input class="inp" type="text" maxlength="${LONG}" autocomplete="off" value="${esc(nameFor(s))}" placeholder="My screen"></label>${more.map(t => `<p class="nt fx">${esc(t)}</p>`).join('')}<p class="nt" role="status"></p></div><div class="dialog-foot"><button type="button" class="btn">Cancel</button><button type="submit" class="btn primary">Save screen</button></div></form>`;
+  const d = document.createElement('dialog'), back = document.activeElement as HTMLElement | null, more = lost(s); d.className = 'dialog svd'; d.setAttribute('aria-label', 'Save screen');
+  d.innerHTML = `<form method="dialog" novalidate><div class="dialog-head"><strong>Save screen</strong><button type="button" class="iconbtn" aria-label="Close" title="Close">${svg('M4 4l8 8M12 4l-8 8')}</button><p>Its conditions and filters are saved, not the stocks. You find it in the Screener, under Saved.</p></div><div class="dialog-body"><label class="fld"><span>Name</span><input class="inp" type="text" maxlength="${LONG}" autocomplete="off" value="${esc(nameFor(s))}" placeholder="My screen"></label>${more ? `<p class="nt fx">${esc(more)}</p>` : ''}<p class="nt" role="status"></p></div><div class="dialog-foot"><button type="button" class="btn">Cancel</button><button type="submit" class="btn primary">Save screen</button></div></form>`;
   const i = d.querySelector('input')!, n = d.querySelector<HTMLElement>('[role="status"]')!, say = (t: string, bad = false) => { n.textContent = t; n.classList.toggle('bad', bad) };
   d.querySelectorAll('button[type="button"]').forEach(b => b.addEventListener('click', () => d.close())); d.addEventListener('click', e => { if (e.target === d) d.close() }); i.addEventListener('input', () => say(nameSays(i.value)));
   d.addEventListener('close', () => { d.remove(); if (back?.isConnected) back.focus({ preventScroll: true }) });

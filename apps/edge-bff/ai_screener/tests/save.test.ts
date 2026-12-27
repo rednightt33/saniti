@@ -1,7 +1,7 @@
-/* An answer kept as one of the person's own screens (src/save.ts, UD969): its name, what is said of a ranking, what is kept, and that the Screener reads it as it was asked. */
+/* An answer kept as one of the person's own screens (src/save.ts, UD969): its name, what is kept, and that the Screener reads it as it was asked. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Ask, Screen, Words } from '../src/api.ts';
-import { defOf, fixed, nameFor } from '../src/save.ts';
+import { defOf, lost, nameFor } from '../src/save.ts';
 import { table } from '../src/view.ts';
 import { keepScreen, nameSays, savedScreens, whole } from '../../shared/saved-screens.ts';
 
@@ -16,11 +16,11 @@ describe('the name it is given', () => {
   it('joins as the screen does', () => { const two = { conds: [W('a', 'A'), W('b', 'B'), W('c', 'C')] }, cs = [C('a', { g: 'g1' }), C('b', { g: 'g1' }), C('c')]; expect(nameFor(of(two, { conds: cs }))).toBe('A or B, C'); expect(nameFor(of(two, { conds: cs, logic: 'any' }))).toBe('A, B or C') });
   it('fits its field: what has no room is counted', () => { const long = nameFor(of({ conds: [W('a', 'Net buying, % of value (Foreign, 5 days) above 0%'), W('b', 'Volume vs 20 days above 1×'), W('c', 'RSI')] }, { conds: [C('a'), C('b'), C('c')] })); expect(long).toBe('Net buying, % of value (Foreign, 5 days) above 0% +2'); const one = nameFor(of({ conds: [W('a', 'x'.repeat(90))] }, { conds: [C('a')] })); expect([one.length, one.endsWith('…')]).toEqual([60, true]) });
 });
-describe('what is kept in another way than the answer', () => {
-  it('a ranking is today\'s number, and is told so', () => { const s = of(TOP, RANK, { rank: { v: 5.2, of: 9, bound: 5.1 } }); expect(fixed(s)).toEqual(['“Highest Net buying, first 10” is saved as its number today, above 5.10%. Tomorrow that may be more or fewer stocks.']); expect(defOf(s).cards.map(c => [c.id, c.i, c.op, c.v])).toEqual([['c1', 'I13', 'lt', 40], ['c2', 'FL11', 'gt', 5.1]]) });
-  it('a ranking that cannot be kept is told as well', () => { expect(fixed(of(TOP, RANK, { rank: { v: null, of: 0, bound: null } }))[0]).toMatch(/is not saved: no stock was found/); expect(fixed(of({ ...TOP, conds: [W('c1', 'A'), W('c2', 'B')] }, { ...RANK, logic: 'any', conds: [C('c1'), C('c2')] }, { rank: { v: 5, of: 9, bound: 5 } }))[0]).toMatch(/is not saved: the Screener has no ranking among/) });
-  it('another stock\'s figure is its number today', () => { const s = of({}, { conds: [C('c1', { v: null, ref: { t: 'BBCA', d: 0 } })] }, { ref: { c1: { t: 'BBCA', v: 55, day: null, above: 1, bound: 54 } } }); expect(fixed(s)).toEqual(['“RSI 14 below 40” is saved as BBCA’s number today, 54.0%.']); expect([defOf(s).cards[0].v, 'ref' in defOf(s).cards[0]]).toEqual([54, false]) });
-  it('nothing else is said', () => expect(fixed(of({}))).toEqual([]));
+describe('a ranking and another stock\'s figure', () => {
+  it('are kept as today\'s number, and nothing is said of it (the user 2026-12-27)', () => {
+    const top = of(TOP, RANK, { rank: { v: 5.2, of: 9, bound: 5.1 } }), as = of({}, { conds: [C('c1', { v: null, ref: { t: 'BBCA', d: 0 } })] }, { ref: { c1: { t: 'BBCA', v: 55, day: null, above: 1, bound: 54 } } });
+    expect(defOf(top).cards.map(c => [c.id, c.i, c.op, c.v])).toEqual([['c1', 'I13', 'lt', 40], ['c2', 'FL11', 'gt', 5.1]]); expect([defOf(as).cards[0].v, 'ref' in defOf(as).cards[0]]).toEqual([54, false]); expect([lost(top), lost(as), lost(of({}))]).toEqual(['', '', '']) });
+  it('a ranking that is not kept at all is told', () => { expect(lost(of(TOP, RANK, { rank: { v: null, of: 0, bound: null } }))).toMatch(/is not saved: no stock was found/); expect(lost(of({ ...TOP, conds: [W('c1', 'A'), W('c2', 'B')] }, { ...RANK, logic: 'any', conds: [C('c1'), C('c2')] }, { rank: { v: 5, of: 9, bound: 5 } }))).toMatch(/is not saved: the Screener has no ranking among/) });
 });
 describe('the button', () => {
   const has = (s: Screen) => table(s, o).includes('data-a="save"');
