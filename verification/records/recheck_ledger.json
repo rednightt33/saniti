@@ -61268,7 +61268,7 @@
    "area": "Situs live setara beta",
    "finding": "ERRORS M1494 symptom: a question written by hand with rank.c or like.of naming EDGE Volatile's original (I54) or a lab indicator passed the server's guard for a Paid account (made on the session branch, never deployed).",
    "fix_commits": [
-    "FIXCOMMIT"
+    "a8162dcb2"
    ],
    "author_test": "By its author only: tests/test_screener2_rights.py.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1494"

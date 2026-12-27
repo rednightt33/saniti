@@ -3604,7 +3604,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1491` | The new Screener's public file named the original of EDGE Volatile | `c0aa4ad32` | branch | M1491 | 0 |
-| `errors/M1494` | The New Screener's guard read a question's conditions alone | `FIXCOMMIT` | branch | M1494 | 0 |
+| `errors/M1494` | The New Screener's guard read a question's conditions alone | `a8162dcb2` | branch | M1494 | 0 |
 | `errors/M1493` | The current Screener offered conditions its worker refuses, for the indicators released on 2026-12-27 | `d7f410371` | branch | M1493 | 0 |
 
 ## Hitungan per status
