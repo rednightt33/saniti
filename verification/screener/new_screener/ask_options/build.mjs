@@ -1,0 +1,5 @@
+// node build.mjs out.html: the new Screener's page on invented data (../build.mjs) with a chat in three places (ask.js, ask.css)
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), out = process.argv[2] ?? path.join(here, 'ask.html'), tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ask-')), 'page.html');
+execFileSync(process.execPath, [path.join(here, '../build.mjs'), tmp, '--full-css'], { stdio: 'pipe' }); const page = fs.readFileSync(tmp, 'utf8'), put = (s, a, b) => { const i = s.lastIndexOf(a); if (i < 0) throw new Error(`no ${a}`); return s.slice(0, i) + b + s.slice(i) };
+const done = put(put(page, '</head>', `<style>${fs.readFileSync(path.join(here, 'ask.css'), 'utf8')}</style>`), '</body>', `<script>${fs.readFileSync(path.join(here, 'ask.js'), 'utf8').replace(/<\/script/g, '<\\/script')}</script>`).replace(/<title>[^<]*/, '<title>AI di Screener (data buatan)'); fs.writeFileSync(out, done); console.log(out, (done.length / 1024 | 0) + ' KB');
