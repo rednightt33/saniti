@@ -1785,5 +1785,170 @@
 "width": 1,
 "style": "dashed"
 }
+},
+{
+"id": "DV10",
+"cat": "Derivatives",
+"name": "Open Interest Flow",
+"key": "dv_oi_flow",
+"short": "OI Flow",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "percent",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "open_l",
+"label": "Long open",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981",
+"#089981"
+],
+"noBadge": true
+},
+{
+"k": "open_s",
+"label": "Short open",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645",
+"#f23645"
+],
+"noBadge": true
+},
+{
+"k": "close_l",
+"label": "Long close",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#a5d8cf"
+],
+"noBadge": true
+},
+{
+"k": "close_s",
+"label": "Short close",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba",
+"#f8b4ba"
+],
+"noBadge": true
+},
+{
+"k": "xl",
+"label": "Long open",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "xs",
+"label": "Short open",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645"
+]
+},
+{
+"k": "yl",
+"label": "Long close",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf"
+]
+},
+{
+"k": "ys",
+"label": "Short close",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba"
+]
+}
+],
+"params": [
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line for each part",
+"control": "segment"
+},
+{
+"k": "unit",
+"label": "Unit",
+"type": "enum",
+"def": "% of OI",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"% of OI",
+"USDT"
+],
+"hint": "Percent of the open interest the candle began with, or the value in USDT",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Siapa yang membuka dan menutup posisi: long atau short.",
+"info": "Open Interest Flow memecah perubahan open interest di Binance menjadi empat bagian. Di atas nol posisi yang dibuka: long hijau pekat, short merah pekat. Di bawah nol posisi yang ditutup: long hijau muda, short merah muda. Dihitung per 5 menit lalu dijumlahkan ke candle: open interest naik saat pembeli agresif berarti long dibuka, naik saat penjual agresif berarti short dibuka, turun saat penjual agresif berarti long ditutup, turun saat pembeli agresif berarti short ditutup. Ini perkiraan dari sisi yang agresif, karena setiap kontrak selalu punya satu long dan satu short. Satuan USDT memakai harga penutupan candle.",
+"display": "",
+"position": "Separate indicator pane"
 }
 ]

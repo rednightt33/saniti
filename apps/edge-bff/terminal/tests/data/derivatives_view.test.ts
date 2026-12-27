@@ -28,8 +28,8 @@ describe('the indicators of a perpetual contract', () => {
 /* every figure in both forms, whatever Show says (the user 2026-12-27) */
     const shape = (key: string, p: any) => def(key).outsOf({ ref:'Off', ...p }).filter((o: any) => o.r !== 'state').map((o: any) => o.r);
     for (const r of own) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) for (const [plot, form] of [['Histogram', 'histogram'], ['Line', 'line']]) {
-      const got = shape(r.key, { show, plot }); expect(new Set(got), `${r.id} ${show} ${plot}`).toEqual(new Set(r.key === 'dv_ls_top' ? [form, 'line'] : [form])); expect(got, r.id).toHaveLength(/liquidations|ls_top/.test(r.key) ? 2 : 1) }
-    expect(own.map(r => r.params.find((q: any) => q.k === 'plot').def)).toEqual([...Array(5).fill('Histogram'), 'Line', 'Line', 'Histogram', 'Line']);
+      const got = shape(r.key, { show, plot }); expect(new Set(got), `${r.id} ${show} ${plot}`).toEqual(new Set(r.key === 'dv_ls_top' ? [form, 'line'] : [form])); expect(got, r.id).toHaveLength(r.key === 'dv_oi_flow' ? 4 : /liquidations|ls_top/.test(r.key) ? 2 : 1) }
+    expect(own.map(r => r.params.find((q: any) => q.k === 'plot').def)).toEqual([...Array(5).fill('Histogram'), 'Line', 'Line', 'Histogram', 'Line', 'Histogram']);
     for (const r of own) for (const o of def(r.key).outsOf({ plot:'Line', ref:'Average' })) if (o.r === 'line') expect(o.palette, `${r.id}: a line is one colour`).toBeUndefined();
     expect(def('dv_open_interest').outsOf({ show:'Level', ref:'Average' }).map((o: any) => o.label).slice(0, 2)).toEqual(['Open interest', 'Average line']);
     const contrast = (key: string, p: any) => !!def(key).outsOf({ plot:'Histogram', ...p })[0].contrast;       // green above the line, grey not (FL34)
@@ -55,6 +55,16 @@ describe('the indicators of a perpetual contract', () => {
     const def = (key: string) => derivHooks.def!(reg.find(r => r.key === key), { inputs:[] }, api);
     expect([def('dv_long_short').guidesFor({ show:'Ratio' }, [1]), def('dv_long_short').guidesFor({ show:'Long %' }, [1, 40])]).toEqual([[1], [50, 40]]);
     expect(def('dv_ls_zscore').scaleOf({ o:{ mute:true } }, { minValue:2, maxValue:2 })).toEqual({ minValue:2, maxValue:2 }); expect(def('dv_ls_zscore').format(-1.67)).toBe('−1.7 SD');
+  });
+  it('Open Interest Flow names each part by its own figure and colour (the user 2026-12-27)', () => {
+    const def = derivHooks.def!(reg.find(r => r.key === 'dv_oi_flow'), { inputs:[] }, api), pc = { unit:'% of OI', plot:'Histogram' }, usd = { ...pc, unit:'USDT' }, raw = { open_l:[1], open_s:[.3], close_l:[-.5], close_s:[-.1], xl:[.7], xs:[.3], yl:[-.4], ys:[-.1] };
+    const bars = def.outsOf(pc).map((o: any) => ({ o, kind:'hist' }));
+    expect(bars.map((b: any) => [b.o.label, b.o.colors[0], def.words(pc, def.figure(b, 0, raw) ?? raw[b.o.k as 'xl'][0])])).toEqual([['Long open', '#089981', '0.7%'], ['Short open', '#f23645', '0.3%'], ['Long close', '#a5d8cf', '0.4%'], ['Short close', '#f8b4ba', '0.1%']]);
+    expect(def.outsOf({ ...pc, plot:'Line' }).map((o: any) => [o.k, o.label])).toEqual([['xl', 'Long open'], ['xs', 'Short open'], ['yl', 'Long close'], ['ys', 'Short close']]); expect(def.figure({ o:{ k:'xl' } }, 0, raw)).toBeNull();
+    expect([def.title(pc), def.title(usd)]).toEqual(['Open Interest Flow (per candle, Binance)', 'Open Interest Flow (USDT per candle, Binance)']);
+    expect([-.034, .0012, 0, 12.34].map(v => def.words(pc, v))).toEqual(['0.03%', '<0.01%', '0.0%', '12.3%']); expect(def.words(usd, -2.5e6)).toBe('2.50M');
+    expect([-10, .5, 0].map(v => def.axisFmt(pc, v))).toEqual(['−10.0%', '0.50%', '0%']); expect(def.scaleOf({ o:{ k:'open_l' }, kind:'hist' }, { minValue:2, maxValue:3 })).toEqual({ minValue:0, maxValue:3 });
+    expect([said('dv_oi_flow', 0, raw, pc, 1, 'ready', false), said('dv_oi_flow', 0, { open_l:[null] }, pc, 1, 'ready', false)]).toEqual(['', 'No data on this candle']);
   });
   it('say how unusual a figure is, or why there is none', () => {
     const p = { show:'Ratio', ref:'Percentile' };

@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27; mockup v1, "Ok boleh"): what the registry form does not say of DV01-DV09: which lines a choice
+/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27; mockup v1, "Ok boleh"): what the registry form does not say of DV01-DV10: which lines a choice
    shows, how a figure is written, the words beside it, and where the figures come from (data/derivatives.ts). The formulas are
    formulas.ts. This module is the alias '@edge-lab-deriv' of the lab build only (vite.config.ts). */
 import './deriv.css';
@@ -24,12 +24,14 @@ const axis = (v: number) => { const [n, u] = scaled(Math.abs(v)); return !v ? '0
 const LINES: Record<string, Record<string, string[]>> = {
   dv_cvd_futures:{ Cumulative:['cvd'], 'Per candle':['delta'] }, dv_cvd_spot:{ Cumulative:['cvd'], 'Per candle':['delta'] },
   dv_open_interest:{ Level:['oi'], 'Change %':['change'] }, dv_funding:{ 'Running rate':['rate'], 'Paid rate':['paid'] },
-  dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] }, dv_ls_zscore:{ '':['z'] }, dv_ls_top:{ '':['all', 'top'] },
+  dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] }, dv_ls_zscore:{ '':['z'] }, dv_ls_top:{ '':['all', 'top'] }, dv_oi_flow:{ '':['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'] },
 };
 interface Range { minValue: number; maxValue: number }
 /** the figures of one candle alone: their bars stand on zero and take their colour from the sign. The others are levels */
 const FLOW = new Set(['delta', 'change', 'rate', 'paid', 'long', 'z']), figureOf = (o: any): string => FORMS[o.k] ?? o.k;
-const onZero = (key: string, o: any) => FLOW.has(figureOf(o)) || key === 'dv_liquidations';
+const onZero = (key: string, o: any) => FLOW.has(figureOf(o)) || key === 'dv_liquidations' || key === 'dv_oi_flow';
+/** the four parts of Open Interest Flow in the legend: a bar that stands on the shorts is drawn to the end of both, its figure is its own; the pale ones are read in a darker ink */
+const OWN:Record<string, string> = { open_l:'xl', open_s:'xs', close_l:'yl', close_s:'ys' }, INKS:Record<string, string> = { xl:'var(--green)', xs:'var(--red)', yl:'#4fa396', ys:'#d9717c' };
 /** bars green above the chosen line and grey at or below it (FL34's contrast): a level against any line, a signed figure against its average. Against a band or a percentile a signed
     figure keeps the colour of its sign, full outside and faint inside. A line is one colour, as the Flow indicators' (the user 2026-12-27: "saya suka deh bagian line chart
     yang saya screenshot ini. Terlihat rapi dan bagus": the ratio in one ink, no piece of it green or red) */
@@ -46,6 +48,9 @@ const words = (coin: string): Record<string, any> => {
     dv_liquidations:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:titled('Liquidations', {}) },
     dv_short_interest:{ format:(v: number) => `${v.toFixed(1)}%`, axisFmt:(_p: any, v: number) => v.toFixed(1), minMove:.01, title:() => 'Short Interest (short accounts, %)' },
     dv_ls_zscore:{ format:(v: number) => `${sign(v)}${Math.abs(v).toFixed(1)} SD`, axisFmt:(_p: any, v: number) => `${sign(v)}${+Math.abs(v).toFixed(1)}`, minMove:.1, title:(p: any) => `Long/Short Z-Score (${p.days} days)` },
+    dv_oi_flow:{ format:(v: number) => amount(Math.abs(v)), words:(p: any, v: number) => { const a = Math.abs(v); return p.unit === 'USDT' ? amount(a) : a && a < .01 ? '<0.01%' : `${a.toFixed(a && a < .1 ? 2 : 1)}%` }, minMove:.01,
+      axisFmt:(p: any, v: number) => p.unit === 'USDT' ? axis(v) : !v ? '0%' : `${minus(v)}${Math.abs(v).toFixed(Math.abs(v) < 1 ? 2 : 1)}%`, title:(p: any) => `Open Interest Flow (${p.unit === 'USDT' ? 'USDT per candle' : 'per candle'}, Binance)`,
+      figure:(pt: any, i: number, raw: any) => raw[OWN[pt.o.k]]?.[i] ?? null },
     dv_ls_top:{ format:(v: number) => `${v.toFixed(1)}%`, axisFmt:(_p: any, v: number) => v.toFixed(1), minMove:.01, title:() => 'Long/Short (% long)' },
     dv_long_short:{ format:(v: number) => v.toFixed(3), words:(p: any, v: number) => p.show === 'Ratio' ? v.toFixed(3) : `${v.toFixed(1)}%`, axisFmt:(p: any, v: number) => v.toFixed(p.show === 'Ratio' ? 2 : 1), minMove:.001,
       guidesFor:(p: any, at: number[]) => p.show === 'Ratio' ? at : at.map(v => v === 1 ? 50 : v),        // as many long as short
@@ -78,6 +83,7 @@ export function said(key: string, i: number, raw: any, p: any, last: number, sta
     const beyond = Math.abs(raw.z[i]) > p.sd ? mark(raw.z[i] > 0, raw.z[i] > 0 ? 'unusually many longs' : 'unusually few longs') : '';
     return [`ratio ${raw.ls[i].toFixed(2)}, usually ${raw.mean[i].toFixed(2)}`, beyond, paused].filter(Boolean).join(' · ');
   }
+  if (key === 'dv_oi_flow') return paused;
   if (key === 'dv_ls_top') return [raw.top[i] === null ? 'Top traders follow a day later' : '', paused].filter(Boolean).join(' · ');
   const c = key === 'dv_open_interest' && p.show !== 'Change %' ? raw.change[i] : null;
   const versus = p.ref !== 'Average' ? unusual(p, raw.score[i], raw.st[i]) : raw.up[i] === null ? '' : raw.st[i] === 1 ? mark(true, `above its average of ${p.ref_avg}`) : raw.st[i] === -1 ? `below its average of ${p.ref_avg}` : `at its average of ${p.ref_avg}`;
@@ -101,7 +107,7 @@ derivHooks.def = (r, base, api: DerivApi) => {
   return {
     ...base, ...words(codeText(api.symbol))[r.key], job:undefined,
     /* the value's own colour in the legend: open interest's against its line, a bar's by its sign; null: the colour it is drawn in */
-    inkOf:(pt: any, i: number, v: number, raw: any) => pt.o.contrast ? (raw.hit[i] === 1 ? 'var(--green)' : 'var(--text-2)') : pt.kind === 'hist' && onZero(r.key, pt.o) ? (v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text-3)') : null, noteClass:'dv-note', noteOuts:r.outs.map((o: any) => o.k),
+    inkOf:(pt: any, i: number, v: number, raw: any) => r.key === 'dv_oi_flow' ? INKS[OWN[pt.o.k] ?? pt.o.k] : pt.o.contrast ? (raw.hit[i] === 1 ? 'var(--green)' : 'var(--text-2)') : pt.kind === 'hist' && onZero(r.key, pt.o) ? (v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text-3)') : null, noteClass:'dv-note', noteOuts:r.outs.map((o: any) => o.k),
     inputs:base.inputs.map((q: any) => WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q),
     /* the figure of Show in the form of Plot; an average is one line, under its own name */
     outsOf:(p: any) => r.outs.filter((o: any) => o.r === 'state' || (o.mute ? p.ref !== 'Off' && (o.k === 'up' || p.ref !== 'Average') : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || (o.r === 'histogram') === (p.plot !== 'Line'))))

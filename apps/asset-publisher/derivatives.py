@@ -17,12 +17,16 @@ UTC = dt.timezone.utc
 DAY = 86400
 AGAIN_S = 2 * DAY
 DAILY = '1D'
-FORMAT = 2                                                     # 2: with the top traders' column; a file of another form is written again whole
+FORMAT = 3                                                     # 3: with who opened and who closed; a file of another form is written again whole
 # t: the open of the candle; c: the contract's last price; f, fu: taker buy minus taker sell on futures, in coins and USDT; s, su: the same on spot
 # (null for a coin whose spot price is not Binance's); oi: open interest in coins; ls: long accounts per short account; fr: the running funding rate;
 # lo, sh: long and short positions liquidated, in coins; tp: the top traders' long positions per short one, by size (Binance's daily files
-# only, so never live). oi, ls, fr and tp are the candle's last readings
-COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp']
+# only, so never live). oi, ls, fr and tp are the candle's last readings.
+# xl, xs, yl, ys (the user 2026-12-27: "Long open", "Short", "Long close", "short close"): longs and shorts opened, longs and shorts closed, in coins, summed from
+# the 5 minutes. Open interest up while buyers hit: longs open; up while sellers hit: shorts open; down while sellers hit: longs close; down while buyers hit: shorts
+# close. A reading of the side in a hurry, for every contract has a long and a short. Five minutes without open interest at both ends say nothing.
+# The page reads its live candles by the same rule (apps/edge-bff/terminal/src/data/derivatives.ts)
+COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'xl', 'xs', 'yl', 'ys']
 CONTRACTS_SQL = """SELECT k.asset_key, k.contract_key, k.contract, k.venue, extract(epoch FROM min(l.first_time) FILTER (WHERE l.dataset <> 'LONG_CANDLES'))::bigint, max(l.load_id),
        bool_or(l.dataset = 'SPOT_TAKER_5M')
 FROM asset_derivative_contract k JOIN asset_derivative_log l USING (asset_key)
@@ -32,10 +36,17 @@ CHANGED_SQL = """SELECT extract(epoch FROM min(first_time))::bigint FROM asset_d
 WHERE asset_key = %s AND load_id > %s AND status = 'SUCCESS' AND dataset = ANY (ARRAY['FUTURES_5M', 'SPOT_TAKER_5M', 'LONG_CANDLES'])"""
 NEWEST_SQL = 'SELECT extract(epoch FROM max(bar_time))::bigint FROM asset_derivative_5m WHERE contract_key = %s'
 LAST = '(array_agg({0} ORDER BY bar_time DESC) FILTER (WHERE {0} IS NOT NULL))[1]'
-FUTURES_SQL = f"""SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, {LAST.format('close')}, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt),
+FLOW = 'sum(CASE WHEN moved IS NULL THEN NULL WHEN {0} THEN abs(moved) ELSE 0 END)'
+FUTURES_SQL = f"""WITH five AS (
+  SELECT bar_time, close, volume, volume_usdt, taker_buy_volume, taker_buy_usdt, open_interest, global_account_ratio, funding_rate, liquidated_long_volume, liquidated_short_volume,
+         top_position_ratio, 2 * taker_buy_volume - volume AS net,
+         CASE WHEN lag(bar_time) OVER w = bar_time - interval '5 minutes' THEN open_interest - lag(open_interest) OVER w END AS moved
+  FROM asset_derivative_5m WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s - 300) AND bar_time < to_timestamp(%(hi)s) WINDOW w AS (ORDER BY bar_time))
+SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, {LAST.format('close')}, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt),
        {LAST.format('open_interest')}, {LAST.format('global_account_ratio')}, {LAST.format('funding_rate')}, sum(liquidated_long_volume), sum(liquidated_short_volume),
-       {LAST.format('top_position_ratio')}
-FROM asset_derivative_5m WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
+       {LAST.format('top_position_ratio')}, {FLOW.format('moved > 0 AND net > 0')}, {FLOW.format('moved > 0 AND net < 0')}, {FLOW.format('moved < 0 AND net < 0')},
+       {FLOW.format('moved < 0 AND net > 0')}
+FROM five WHERE bar_time >= to_timestamp(%(lo)s) GROUP BY 1"""
 SPOT_SQL = """SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt)
 FROM asset_taker_5m WHERE asset_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
 # the running funding rate and the liquidations before their 5 minutes begin: the longer candle's own (ERRORS M1497)
@@ -83,7 +94,7 @@ def rows_of(conn, asset_key, contract, step, lo, hi):
     before = {r[0]: r[1:] for r in conn.execute(LONG_SQL, {**at, 'key': contract['key'], 'tf': LONG[step]}).fetchall()} if step in LONG else {}
     out = []
     for t in sorted(futures.keys() | spot.keys()):
-        c, f, fu, *readings = futures.get(t, (None,) * 9)
+        c, f, fu, *readings = futures.get(t, (None,) * 13)
         if t in before:                                         # fr, lo, sh: a candle stored there is whole there only
             readings[2:5] = [r if r is not None else x for r, x in zip(before[t], readings[2:5])]
         out.append((t, *map(short, (c, f, fu, *spot.get(t, (None, None)), *readings))))

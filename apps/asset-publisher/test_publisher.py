@@ -932,6 +932,33 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
 
 
 @needs_db
+def test_who_opened_and_who_closed_is_read_per_5_minutes_and_summed_on_every_timeframe(world):
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today)
+    n = '(extract(epoch FROM bar_time)::bigint / 300)'
+    world.db.execute(f"UPDATE asset_derivative_5m SET open_interest = CASE WHEN {n} % 97 = 5 THEN NULL ELSE 1000 + {n} * 37 % 101 END, taker_buy_volume = 40 + {n} * 13 % 21")
+    world.db.execute(f"DELETE FROM asset_derivative_5m WHERE {n} % 211 = 9")
+    world.run()
+    rows = world.db.execute('SELECT extract(epoch FROM bar_time)::bigint, open_interest, 2 * taker_buy_volume - volume FROM asset_derivative_5m ORDER BY 1').fetchall()
+    oi = {t: x for t, x, _ in rows}
+    parts = {}                                                  # 5 minutes -> longs opened, shorts opened, longs closed, shorts closed; none without a reading at both ends
+    for t, x, net in rows:
+        if x is not None and oi.get(t - 300) is not None:
+            up, buyers = x > oi[t - 300], net > 0
+            parts[t] = [abs(x - oi[t - 300]) if net and x != oi[t - 300] and (up, buyers) == side else 0 for side in ((True, True), (True, False), (False, False), (False, True))]
+    assert all(any(p[k] for p in parts.values()) for k in range(4)) and any(t not in parts for t in oi)
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    for tf, step in {'1D': DAY, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400}.items():
+        for doc in (world.doc(e) for e in m['files'][tf].values()):
+            for i, t in enumerate(doc['t']):
+                mine = [parts[x] for x in range(t, t + step, 300) if x in parts]
+                assert [doc[k][i] for k in ('xl', 'xs', 'yl', 'ys')] == ([sum(p[k] for p in mine) for k in range(4)] if mine else [None] * 4), (tf, t)
+    assert P.verify(world.db, world.store) == []
+
+
+@needs_db
 def test_the_derivatives_of_a_day_more_and_of_a_corrected_day_are_written_and_the_rest_stays(world):
     a, va = world.asset(1, 'AAA')
     world.history(a, va)

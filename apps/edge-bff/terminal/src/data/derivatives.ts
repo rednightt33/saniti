@@ -9,12 +9,12 @@ import { everySeen, seen } from '../../../shared/seen';
 import { edge } from '../../../shared/edge-session';
 import { derivativeDocs } from './live';
 
-export const COLUMNS = ['c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp'] as const;
+export const COLUMNS = ['c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'xl', 'xs', 'yl', 'ys'] as const;
 type Name = typeof COLUMNS[number];
 export type Row = (number | null)[];
 type Col = (number | null)[];
 /** a reading at the candle's end keeps the last one known; every other figure is summed */
-const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp']), IS_READING = COLUMNS.map(n => READING.has(n)), TOP = COLUMNS.indexOf('tp');
+const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp']), IS_READING = COLUMNS.map(n => READING.has(n)), TOP = COLUMNS.indexOf('tp'), OI = COLUMNS.indexOf('oi'), NET = COLUMNS.indexOf('f'), FLOW = COLUMNS.indexOf('xl');
 export const DAY = 86400, STEP = 300;
 const SECONDS: Record<string, number> = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400 };
 /** the length of the rows a timeframe is read in: its own, a day for D, W and M */
@@ -27,6 +27,13 @@ export function sumRows(rows: readonly Row[]): Row {
     for (const r of rows) { const v = r[k]; if (v !== null) out = IS_READING[k] ? v : (out ?? 0) + v }
     return out;
   });
+}
+/** who opened and who closed in 5 minutes, [longs opened, shorts opened, longs closed, shorts closed] in coins: the rule of apps/asset-publisher/derivatives.py (xl, xs, yl,
+    ys), for the candles that are not in the files yet */
+export function positions(moved: number | null, net: number | null): Row {
+  if (moved === null) return [null, null, null, null];
+  const n = net ?? 0, side = moved > 0 ? (n > 0 ? 0 : n < 0 ? 1 : -1) : moved < 0 ? (n < 0 ? 2 : n > 0 ? 3 : -1) : -1;
+  return [0, 1, 2, 3].map(k => k === side ? Math.abs(moved) : 0);
 }
 /** a candle's start from its key ('2026-12-27' or '2026-12-27 08:05', the coin's clock: UTC) */
 export const startOf = (key: string) => Date.parse(key.length > 10 ? `${key.slice(0, 10)}T${key.slice(11, 16)}:00Z` : `${key}T00:00:00Z`) / 1000;
@@ -50,7 +57,7 @@ export class Rows {
     for (const [t, ...given] of rows as [number, ...Row][]) {
       const row = COLUMNS.map((_, k) => given[k] ?? null);     // the live service has no top traders: Binance gives them a day later
       this.from = Math.min(this.from, t);
-      if (String(this.live.get(t)) !== String(row)) { this.live.set(t, row); moved.push(t) }
+      if (String(this.live.get(t)) !== String(row)) { this.live.set(t, row); moved.push(t); if (this.live.has(t + STEP)) moved.push(t + STEP) }   // the next one is read against it
     }
     this.lay(moved);
     return this.settled(paid) || moved.length > 0;
@@ -64,11 +71,16 @@ export class Rows {
     for (const t of new Set(moved.map(x => x - x % this.step))) {
       if (t < this.from) continue;
       const parts: Row[] = [];
-      for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (r) parts.push(r) }
-      const row = this.step === STEP ? [...parts[0]] : sumRows(parts);
+      for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (r) parts.push([...r.slice(0, FLOW), ...positions(this.moved(x, r), r[NET])]) }
+      const row = this.step === STEP ? parts[0] : sumRows(parts);
       row[TOP] ??= this.rows.get(t)?.[TOP] ?? null;            // the file's own
       this.rows.set(t, row);
     }
+  }
+  /** the change of open interest in one live candle; before the first of them stands the file's candle that ends there */
+  private moved(t: number, row: Row): number | null {
+    const now = row[OI], was = (t === this.from ? this.rows.get(t - this.step) : this.live.get(t - STEP))?.[OI] ?? null;
+    return now === null || was === null ? null : now - was;
   }
   /** the figures on the candles that open at `starts` (ascending): a candle's own row, or on a weekly or monthly chart (`fold`) the sum of
       the days from it to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */

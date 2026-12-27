@@ -1,20 +1,20 @@
-/* EXEC-ASSET-DERIVATIVES: the formulas of DV01-DV09 against a plain computation written another way, and the contract's figures on the candles */
+/* EXEC-ASSET-DERIVATIVES: the formulas of DV01-DV10 against a plain computation written another way, and the contract's figures on the candles */
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F } from '../../src/calc/indicators';
 import { measure } from '../../src/app/lab/deriv/formulas';
-import { COLUMNS, Contract, DAY, Rows, sumRows, startOf } from '../../src/data/derivatives';
+import { COLUMNS, Contract, DAY, Rows, positions, sumRows, startOf } from '../../src/data/derivatives';
 import REG from '../../src/app/lab/deriv/registry.json';
 
 const N = 400, rnd = (() => { let s = 7; return () => (s = s * 16807 % 2147483647) / 2147483647 })();
 const line = (f: (i: number) => number | null) => Array.from({ length:N }, (_, i) => f(i));
 const D: any = { c:line(i => 100 + i % 9), f:line(() => (rnd() - .5) * 1e9), fu:line(() => (rnd() - .5) * 1e11), s:line(() => rnd() - .5), su:line(() => rnd() * 100 - 50), oi:line(i => i % 50 === 3 ? null : 1e6 + rnd() * 1e3),
-  ls:line(() => .5 + rnd()), fr:line(() => (rnd() - .4) * 1e-4), lo:line(i => i % 4 ? 0 : rnd() * 10), sh:line(i => i % 3 ? 0 : rnd() * 10), paid:line(() => 1e-4), tp:line(i => i > 390 ? null : 1 + rnd()), step:3600, lsBefore:[] };
+  ls:line(() => .5 + rnd()), fr:line(() => (rnd() - .4) * 1e-4), lo:line(i => i % 4 ? 0 : rnd() * 10), sh:line(i => i % 3 ? 0 : rnd() * 10), paid:line(() => 1e-4), tp:line(i => i > 390 ? null : 1 + rnd()), xl:line(i => i === 9 ? null : rnd() * 50), xs:line(i => i === 9 ? null : rnd() * 40), yl:line(i => i === 9 ? null : rnd() * 45), ys:line(i => i === 9 ? null : i % 7 ? rnd() * 30 : 0), step:3600, lsBefore:[] };
 const B: any = { C:D.c, T:line(i => i), D };
 const rows = (REG as any[]).filter(r => /^dv_/.test(r.key));
 
 describe('the indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
-    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09']);
+    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10']);
     for (const r of rows) {
       expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.map((q: any) => [q.k, q.def])));
       const out: any = F[r.key](B, DEFAULTS[r.key]), none: any = F[r.key]({ C:D.c } as any, {});
@@ -83,6 +83,11 @@ describe('the indicators', () => {
     expect(Object.is(liq.long[1], 0)).toBe(true); expect(liq.long[4]).toBe(-D.lo[4]); expect(liq.short[3]).toBe(D.sh[3]);
     expect(ls.ls[0] + 100 * D.ls[0] / (1 + D.ls[0])).toBeCloseTo(100, 9); expect(pay.paid[0]).toBeCloseTo(.01, 9);
     expect((F.dv_open_interest(B, { unit:'USDT' }) as any).oi[0]).toBe(D.oi[0] * D.c[0]);
+    const flow: any = F.dv_oi_flow(B, {}), value: any = F.dv_oi_flow(B, { unit:'USDT' }), k = 20, began = D.oi[k] - D.xl[k] - D.xs[k] + D.yl[k] + D.ys[k];         // each part in percent of what was open when the candle began, or its value
+    expect([flow.xl[k], flow.xs[k], flow.yl[k], flow.ys[k]].map(v => +v.toFixed(9))).toEqual([D.xl[k], D.xs[k], -D.yl[k], -D.ys[k]].map(v => +(100 * v / began).toFixed(9)));
+    expect(flow.open_l[k]).toBeCloseTo(flow.xl[k] + flow.xs[k], 9); expect(flow.close_l[k]).toBeCloseTo(flow.yl[k] + flow.ys[k], 9); expect([flow.open_s, flow.close_s]).toEqual([flow.xs, flow.ys]);
+    expect(value.ys[k]).toBeCloseTo(-D.ys[k] * D.c[k], 9); expect([flow.xl[9], flow.open_l[9], value.ys[9], flow.xl[3]]).toEqual([null, null, null, null]); expect(value.xl[3]).not.toBeNull();   // no reading at the candle's end: no percent, still a value
+    expect(Object.is(value.ys[7], 0)).toBe(true);
     expect((F.dv_short_interest(B, {}) as any).short).toEqual(ls.ls);                                           // the short side of the same accounts
   });
 });
@@ -96,7 +101,7 @@ describe('the contract on the chart\'s candles', () => {
   it('sums the live candles over the published ones, and a longer candle that began before them stays the file\'s', () => {
     const r = new Rows(3600);
     r.addFile(doc([T0 - 7200, T0 - 3600, T0], () => row(100)));
-    const live = Array.from({ length:18 }, (_, i) => [T0 - 1800 + i * 300, ...row(1, i === 17 ? { oi:null, ls:null } : { oi:i }).slice(0, -1)]);        // the live rows carry no top traders
+    const live = Array.from({ length:18 }, (_, i) => [T0 - 1800 + i * 300, ...row(1, i === 17 ? { oi:null, ls:null } : { oi:i }).slice(0, COLUMNS.indexOf('tp'))]);        // the live rows carry no top traders
     expect(r.addLive(live, { t:[T0], rate:[2e-4] })).toBe(true); expect(r.addLive(live, { t:[T0], rate:[2e-4] })).toBe(false);
     const on = r.on([T0 - 7200, T0 - 3600, T0, T0 + 3600], false);
     expect(on.f).toEqual([100, 100, 12, null]); expect(on.oi).toEqual([100, 100, 16, null]); expect(on.tp).toEqual([100, 100, 100, null]);   // the file's, kept under a live candle
@@ -106,6 +111,19 @@ describe('the contract on the chart\'s candles', () => {
     expect(r.on([T0], false).f).toEqual([16]);
     r.addFile(doc([T0 - 3600, T0], () => row(7)));             // the file that arrives after the live rows does not cover them
     expect(r.on([T0 - 3600, T0], false).f).toEqual([7, 16]);
+  });
+  it('reads who opened and who closed from the live candles as the files do, from the file\'s last reading on', () => {
+    expect([positions(5, 1), positions(5, -1), positions(-5, -1), positions(-5, 1), positions(5, 0), positions(0, 1), positions(null, 1)]).toEqual([[5, 0, 0, 0], [0, 5, 0, 0], [0, 0, 5, 0], [0, 0, 0, 5], [0, 0, 0, 0], [0, 0, 0, 0], [null, null, null, null]]);
+    const part = (r: Rows, t: number[]) => { const on = r.on(t, false); return t.map((_, i) => [on.xl[i], on.xs[i], on.yl[i], on.ys[i]]) }, live = (t: number, oi: number | null, f: number) => [t, ...row(1, { oi, f }).slice(0, 10)];
+    const given = [live(T0, 103, 1), live(T0 + 300, 110, -1), live(T0 + 600, null, 1), live(T0 + 900, 90, -1), live(T0 + 1200, 86, -1), live(T0 + 1500, 80, 1)];
+    for (const [step, want] of [[300, [[3, 0, 0, 0], [0, 7, 0, 0], [null, null, null, null], [null, null, null, null], [0, 0, 4, 0], [0, 0, 0, 6]]], [3600, [[3, 7, 4, 6]]]] as [number, any][]) {
+      const r = new Rows(step), at = want.map((_: any, i: number) => T0 + i * step), file = doc([T0 - step], () => row(9, { oi:100 }));
+      r.addLive(given, null); r.addFile(file); expect(part(r, at), `${step}, the file second`).toEqual(want);
+      const q = new Rows(step); q.addFile(file); q.addLive(given, null); expect(part(q, at), `${step}, the file first`).toEqual(want);
+    }
+    const r = new Rows(300); r.addLive(given, null); expect(part(r, [T0])).toEqual([[null, null, null, null]]);                                    // nothing before the first live candle
+    r.addLive([live(T0 + 300, 100, -1)], null); expect(part(r, [T0 + 300])).toEqual([[0, 0, 3, 0]]);
+    r.addLive([live(T0 + 600, 120, 1)], null); expect(part(r, [T0 + 600, T0 + 900])).toEqual([[20, 0, 0, 0], [0, 0, 30, 0]]);                        // the candle after a late reading is read again
   });
   it('keeps the last reading of a candle and never a gap as a zero', () => {
     expect(sumRows([row(2), row(3, { oi:null, s:null })])).toEqual(row(5, { c:3, oi:2, ls:3, fr:3, tp:3, s:2 }));

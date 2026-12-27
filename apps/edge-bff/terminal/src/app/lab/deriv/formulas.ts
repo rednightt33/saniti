@@ -1,5 +1,5 @@
 /* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "Coba pakai 6 yang disarankan", the mockup's "Ok boleh", "Ok" to building them): the
-   indicators of a coin's perpetual contract, DV01-DV09. They read `B.D`, the contract's figures on the chart's candles (data/derivatives.ts:
+   indicators of a coin's perpetual contract, DV01-DV10. They read `B.D`, the contract's figures on the chart's candles (data/derivatives.ts:
    fetched, never computed from the candles), so without them every output is empty. A value at a candle reads that candle and the
    ones before it only.
 
@@ -10,8 +10,8 @@ import { DEFAULTS, F, type Params } from '../../../calc/indicators';
 type Col = (number | null)[];
 /** the contract on the candles: c its price, f/fu and s/su taker buy minus taker sell on futures and spot (coins, USDT), oi open interest
     (coins), ls long accounts per short account, fr the running funding rate, paid the last settled one, lo/sh liquidated longs and shorts (coins),
-    tp the top traders' long positions per short one; step a candle's seconds, lsBefore the account ratio before the first candle */
-export interface ContractBars { c: Col; f: Col; fu: Col; s: Col; su: Col; oi: Col; ls: Col; fr: Col; lo: Col; sh: Col; paid: Col; tp?: Col; step?: number; lsBefore?: Col }
+    tp the top traders' long positions per short one, xl/xs longs and shorts opened, yl/ys closed (coins); step a candle's seconds, lsBefore the account ratio before the first candle */
+export interface ContractBars { c: Col; f: Col; fu: Col; s: Col; su: Col; oi: Col; ls: Col; fr: Col; lo: Col; sh: Col; paid: Col; tp?: Col; xl?: Col; xs?: Col; yl?: Col; ys?: Col; step?: number; lsBefore?: Col }
 
 const empty = (n: number): Col => new Array(n).fill(null);
 /** up, lo: the band's edges; st: 1 above it, -1 below, 0 inside; score: how far (standard deviations from the mean, or the percentile) */
@@ -120,3 +120,13 @@ add('dv_ls_zscore', { plot:'Histogram', days:30, sd:2 }, ['z', 'up', 'lo', 'bar'
 /* B: all accounts against the top traders (the fifth of the accounts with the largest margin), both as the share that is long: accounts for all, the size of the positions for the top */
 const long = (v: Col): Col => v.map(x => x === null || x === undefined ? null : 100 * x / (1 + x));
 add('dv_ls_top', { plot:'Line' }, ['all', 'top'], (D, _p, n) => ({ all:long(D.ls), top:D.tp ? long(D.tp) : empty(n) }));
+
+/* who opened and who closed (the user 2026-12-27: "Long open hijau pekat, Long close hijau muda, Short merah pekat, short close merah muda"; "Yang saya maksud cara 2 adalah
+   cara 2 di sini"): opened above zero, closed below it. In percent of the open interest the candle began with (what is open at its end less what the candle added), or in
+   USDT at the candle's price ("in value"). The bars of one side stand on each other: `open_l` and `close_l` are drawn to the end of both, with the shorts in front */
+add('dv_oi_flow', { plot:'Histogram', unit:'% of OI' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'], (D, p, n) => {
+  const parts = [D.xl, D.xs, D.yl, D.ys].map(v => v ?? empty(n)), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
+  const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (p.unit === 'USDT') return D.c[i]; const began = D.oi[i] === null ? 0 : D.oi[i]! - net(i); return began > 0 ? 100 / began : null });
+  const [xl, xs, yl, ys] = parts.map(v => v.map((x, i) => times(x, by[i]))), under = (v: Col): Col => v.map(x => x === null ? null : -x || 0), both = (a: Col, b: Col) => each(n, i => a[i] === null || b[i] === null ? null : a[i]! + b[i]!);
+  return { open_l:both(xl, xs), open_s:xs, close_l:under(both(yl, ys)), close_s:under(ys), xl, xs, yl:under(yl), ys:under(ys) };
+});
