@@ -40,7 +40,7 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 
 | `ref` | `{t, d}` in place of `v`, for a number with `gt` (as much or more) or `lt` (as little or less): the same figure of the stock `t`, of its newest day (`d` 0) or up to 20 of its trading days before; refused for a figure kept for the newest day only. The stock itself is not found by its own newest figure |
 
-`uni`: `only` (codes of stocks, [] for all), `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
+`uni`: `only` (codes of stocks, [] for all), `idx sec ind grp` (lists, [] for all; sectors and industries together are the stocks of any of them, and an industry of a chosen sector narrows that sector: Energy with Coal is coal alone, Infrastructures with Banks is both; every other list narrows further), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
 those stocks out), `liquid`, `radar_day` (how many result days before the Radar's newest its lists are read: 0 the
 newest; the prices and conditions stay of the newest day) and `radar` {list: pick}. A pick is `{l, near?, run?}`: `l` the level; `near` true for the near misses (one condition short, and not found the
 result day before) in place of the stocks found; `run` `"2"` to `"99"` for those found that many result days in a row or more, `"new"` for their first day, `""` for any number, and none with `near`. A level

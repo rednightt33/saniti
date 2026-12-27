@@ -186,9 +186,16 @@ export class Screener {
     return { ok, v, ago, lim, ...(own ? {} : { avg: { v: Number.isFinite(all) ? Number(all.toPrecision(6)) : null, n: sum.get(a.n)?.[1] ?? 0 } }) };
   }
   private radar(id: string, p: RadarPick, liquid: boolean, back: number): number[] { const x = this.radarDays[back]?.at[id]?.[p.l.toLowerCase()]?.[liquid ? 'liquid' : 'broad']; if (!x) return []; return p.near ? x.near : !p.run ? x.hit : x.hit.filter((_, i) => p.run === 'new' ? x.run[i] === 1 : x.run[i] >= +p.run) }
+  /** which stocks the sectors and industries chosen leave. A sector and an industry both say what a company does, so "banks, infrastructure" (an industry and a sector) is the stocks of either, not of both at once, which none is;
+      an industry of a chosen sector narrows that sector: Energy with Coal is coal alone, and Infrastructures beside them stays whole (the user 2026-12-27: "cari saham bang, infra") */
+  private trades(sec: string[], ind: string[]): (r: { sector: string | null; industry: string | null }) => boolean {
+    if (!sec.length || !ind.length) return r => (!sec.length || sec.includes(r.sector!)) && (!ind.length || ind.includes(r.industry!));
+    const within = new Set<string>(), narrowed = new Set<string>(); for (const r of this.rows) if (sec.includes(r.sector!) && ind.includes(r.industry!)) { within.add(r.industry!); narrowed.add(r.sector!) }
+    return r => ind.includes(r.industry!) && (!within.has(r.industry!) || sec.includes(r.sector!)) || sec.includes(r.sector!) && !narrowed.has(r.sector!);
+  }
   /** which stocks the page's filter bar leaves */
   private inside(u: Uni): Uint8Array {
-    const has = (xs: string[], x: any) => !xs.length || (Array.isArray(x) ? x.some(y => xs.includes(y)) : xs.includes(x)), out = Uint8Array.from(this.rows, (r, k) => +(has(u.only, r.ticker) && has(u.idx, r.indices ?? []) && has(u.sec, r.sector) && has(u.ind, r.industry) && has(u.grp, r.groups ?? [])
+    const has = (xs: string[], x: any) => !xs.length || (Array.isArray(x) ? x.some(y => xs.includes(y)) : xs.includes(x)), trades = this.trades(u.sec, u.ind), out = Uint8Array.from(this.rows, (r, k) => +(has(u.only, r.ticker) && has(u.idx, r.indices ?? []) && trades(r) && has(u.grp, r.groups ?? [])
       && (u.cap[0] === null && u.cap[1] === null || r.cap != null && r.cap >= (u.cap[0] ?? 0) * 1e12 && r.cap < (u.cap[1] ?? Infinity) * 1e12) && (u.adv === null || (r.adv20_idr ?? 0) >= u.adv * 1e9) && (u.price === null || (r.last ?? 0) >= u.price) && !(u.stale && r.stale) && !(u.brk && this.broken[k])));
     const lists = Object.entries(u.radar); if (lists.length) { const n = new Uint8Array(this.n), need = u.radar_min ?? lists.length; for (const [id, p] of lists) for (const k of new Set(this.radar(id, p, u.liquid, u.radar_day))) n[k]++; for (let k = 0; k < out.length; k++) if (n[k] < need) out[k] = 0 }
     return out;
