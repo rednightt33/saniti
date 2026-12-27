@@ -733,6 +733,43 @@ def test_a_month_without_candles_is_remembered_and_a_weekly_log_row_starts_nothi
     assert P.verify(world.db, world.store) == []
 
 
+@needs_db
+def test_the_hourly_run_tells_missing_prices_when_it_finds_nothing_to_publish(world, monkeypatch):
+    """UD964, through main: the day the price cron does not run is a day this job has nothing new, so the word may not depend on a publication"""
+    key, vkey = world.asset(1, 'AAA')
+    world.history(key, vkey, days=100)                          # the newest daily candle: 2026-12-09
+    told, at = Told(), {}
+    publisher, watch = P.Publisher, P.Watch
+    monkeypatch.setattr(P, 'Store', lambda: world.store)
+    monkeypatch.setattr(P, 'Publisher', lambda conn, store: publisher(conn, store, n=4, clock=lambda: NOW, sleep=world.sleeps.append, get=world.logo))
+    monkeypatch.setattr(P, 'Watch', lambda store: watch(store, tell=told, clock=lambda: at['now']))
+    monkeypatch.setenv('DATABASE_URL', URL)
+    monkeypatch.delenv('ASSET_PUBLISH_ONLY', raising=False)
+    for hour in range(28):                                      # every hour, 10 December 00:35 to 11 December 03:35 UTC
+        at['now'] = ts(2026, 12, 10) + 2100 + hour * 3600
+        assert P.main(['publisher.py', 'daily']) == 0
+    assert told.sent == [('prices_late', {'day': '2026-12-10', 'there': 0, 'of': 1})]
+    world.candles(key, vkey, '1D', T0 + 100 * DAY, 1)           # the cron ran after all
+    at['now'] += 3600
+    assert P.main(['publisher.py', 'daily']) == 0 and told.sent[1:] == [('prices_back', {'day': '2026-12-10', 'there': 1, 'of': 1})]
+
+
+@needs_db
+def test_a_correction_of_an_old_span_leaves_the_parts_after_it_alone(world):
+    """UD966: what is read is the span that was written, not everything since"""
+    key, vkey = world.asset(1, 'AAA')
+    world.history(key, vkey, days=100)                          # to 2026-12-09
+    world.run('backfill', older='5m')
+    before = world.manifest('CRYPTO:AAA')['intraday']['5m']
+    world.candles(key, vkey, '5m', ts(2026, 10, 10), 3, price=555.0)
+    world.candles(key, vkey, '5m', ts(2026, 12, 9), 1, price=777.0)
+    _, p = world.run(older='5m')
+    after = world.manifest('CRYPTO:AAA')['intraday']['5m']
+    assert p.read_rows == 22 * 288 + 288                        # October from the 10th on, December from the 9th on, and no November
+    assert after['files']['archive'] == before['files']['archive'] and after['older'][0] == before['older'][0] and after['older'][1] != before['older'][1]
+    assert P.verify(world.db, world.store) == []
+
+
 def test_neighbours_shows_what_changed_beside_the_assets_folder():
     """The stock files share the bucket (UD705): the digest of v1/ before and after a publication is the evidence that
     nothing of theirs was touched."""
@@ -823,6 +860,28 @@ def test_no_run_for_three_hours_is_told_late_once_and_its_end_is_told():
     assert quiet.sent == []
 
 
+def test_yesterdays_prices_that_have_not_come_by_nine_are_told_once_a_day_and_their_arrival_once():
+    """UD964: asset-price-cron reports only when it ends, so its silence is told from here"""
+    store, told = MemoryStore(), Told()
+    day = lambda hour, days: watch_at(store, told, hour).prices(days)       # hour 0: 26 December 01:35 UTC
+    day(0, {'2026-12-24': 486})                                             # 08:35 WIB: not nine yet
+    day(1, {'2026-12-25': 484, '2026-12-20': 2})                            # there; two coins are silent as always
+    assert told.sent == []
+    day(24, {'2026-12-25': 484, '2026-12-20': 2})
+    for hour in (25, 26, 30):                                               # stopped after three coins
+        day(hour, {'2026-12-26': 3, '2026-12-25': 481, '2026-12-20': 2})
+    assert told.sent == [('prices_late', {'day': '2026-12-26', 'there': 3, 'of': 486})]
+    day(48, {'2026-12-26': 3, '2026-12-25': 483})                           # the next day, before nine
+    day(49, {'2026-12-26': 3, '2026-12-25': 483})                           # and the next day's are not there either
+    assert told.sent[1:] == [('prices_late', {'day': '2026-12-27', 'there': 0, 'of': 486})]
+    told.works = False
+    day(50, {'2026-12-27': 486})
+    told.works = True
+    day(51, {'2026-12-27': 486})                                            # the message that did not go out is sent by the next run
+    day(52, {'2026-12-27': 486})
+    assert told.sent[2:] == [('prices_back', {'day': '2026-12-27', 'there': 486, 'of': 486})] * 2 and store.get_json(P.PRICES_KEY) is None
+
+
 def test_a_message_that_could_not_be_sent_is_tried_again_and_a_broken_bucket_still_tells():
     store, told = MemoryStore(), Told(works=False)
     watch_at(store, told, 0).ended()
@@ -864,6 +923,9 @@ def test_the_notice_is_the_shape_telegram_monitor_takes(monkeypatch):
     store2, told2 = MemoryStore(), Told()
     watch_at(store2, told2, 1).failed(RuntimeError())
     watch_at(store2, told2, 2).ended()
+    watch_at(store2, told2, 1).prices({'2026-12-24': 9})
+    watch_at(store2, told2, 2).prices({'2026-12-25': 9})
+    assert [e for e, _ in told2.sent[-2:]] == ['prices_late', 'prices_back']
     for event, details in told.sent + told2.sent:
         r = tm.parse_asset_publish(f'asset-publish-{event}-20261226T013500', {'event': event, **details})
         assert tm.build_asset_publish_message(r)

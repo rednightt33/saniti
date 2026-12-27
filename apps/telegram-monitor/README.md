@@ -88,7 +88,8 @@ heartbeat for 5 minutes; each once, and once more when it is back. `parse_asset_
 `Asset_Publish` (EXEC-CRYPTO-PAGES, UD706, the user 2026-12-25: "Setuju semua usulan") is asked by `asset-publisher` only when its
 hourly run is in trouble: `failed` (the run raised; the error's class name, since when, how many runs in a row; at most one
 message in six hours), `late` (no run ended for three hours or more: it was left out or did not start), and `recovered` (it
-ran again). `parse_asset_publish` accepts only its fixed shapes. A good run sends nothing. It never starts the IDX publisher.
+ran again); and `prices_late` once a day when yesterday's daily candles of the coins have not come by 09:00 WIB, `prices_back` when
+they have (UD964). `parse_asset_publish` accepts only its fixed shapes. A good run sends nothing. It never starts the IDX publisher.
 
 `IDX_Redis_Check` (EXEC-IDX-REDIS-PILOT plan 1.6, the user 2026-12-10) is asked by `idx-redis-worker` after its daily
 check at `IDX_CHECK_AT` (20:30 WIB): the session's closed live bars in Redis compared with the database, per timeframe

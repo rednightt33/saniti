@@ -37,7 +37,7 @@ SITE_SERVICE = {'beta': re.compile(r'`edge-bff`'), 'live': re.compile(r'`edge-bf
 NOT_A_DEPLOY = re.compile(r'^- \*\*CI\b')
 NOT_DEPLOYED = re.compile(r'not deployed|fixed on (?:the )?branch|on (?:the )?branch\b|built on the branch', re.I)
 ON_BETA = re.compile(r'on the beta', re.I)
-ON_LIVE = re.compile(r'on the live site|live since|promoted', re.I)
+ON_LIVE = re.compile(r'on the (?:beta and the )?live site|live since|promoted', re.I)
 COMMIT = re.compile(r'`([0-9a-f]{8,40})`')
 
 
