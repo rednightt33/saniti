@@ -1,4 +1,4 @@
-/* node verification/strategy_monitor/mockup/v2/build.mjs <folder with esbuild>: one HTML file (design system, Pattern Scan's look, Inter, the code) */
+/* node verification/strategy_monitor/mockup/v3/build.mjs <folder with esbuild>: one HTML file (design system, Pattern Scan's look, Inter, the code) */
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const here = import.meta.dirname, root = path.join(here, '../../../..'), app = path.join(root, 'apps/edge-bff'), rd = f => fs.readFileSync(f, 'utf8');
 const { buildSync } = createRequire(path.resolve(process.argv[2] ?? '.', 'x.js'))('esbuild');
@@ -6,5 +6,5 @@ const js = buildSync({ entryPoints: [path.join(here, 'mock.ts')], bundle: true, 
 const font = n => fs.readFileSync(path.join(app, 'static/fonts', n)).toString('base64'), face = (b, r) => `@font-face{font-family:Inter;font-weight:100 900;src:url(data:font/woff2;base64,${b}) format("woff2");unicode-range:${r}}`;
 const css = [face(font('inter-latin-ext-wght-normal.woff2'), 'U+0100-02FF,U+2200-2211,U+2213-22FF'), face(font('inter-latin-wght-normal.woff2'), 'U+0000-00FF,U+2000-206F,U+2191,U+2193,U+2212,U+2215,U+20AC,U+2122'), rd(path.join(app, 'pattern_scan/src/styles/spec-v1.2.css')), rd(path.join(app, 'pattern_scan/src/styles/edge-canonical.css')), rd(path.join(app, 'shared/legend.css')), rd(path.join(app, 'shared/even-gaps.css')), rd(path.join(app, 'pattern_scan/src/styles/pattern_scan.css')).replace(/@import[^;]+;/g, ''), rd(path.join(here, 'mock.css'))].join('\n');
 const icons = rd(path.join(root, '.claude/skills/edge-design-system/assets/icons.svg'));
-fs.writeFileSync(path.join(here, 'strategy_monitor_mockup_v2.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Strategy Monitor · mockup v2</title><style>${css}</style></head><body>${icons}${rd(path.join(here, 'page.html'))}<script>${js.replace(/<\/script/g, '<\\/script')}</script></body></html>`);
+fs.writeFileSync(path.join(here, 'strategy_monitor_mockup_v3.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Strategy Monitor · mockup v3</title><style>${css}</style></head><body>${icons}${rd(path.join(here, 'page.html'))}<script>${js.replace(/<\/script/g, '<\\/script')}</script></body></html>`);
 console.log((js.length / 1024).toFixed(0) + ' KB of code');
