@@ -1323,6 +1323,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1484 | An example drawn before the list of logos came kept its initials (the user, 2026-12-27) | KS-12 |
 | M1485 | A head of three lines beside those of two, a blank band over the short ones, and a logo lower than its code (the user, 2026-12-27) | KS-01, KS-02, KS-34 |
 | M1498 | "Semua radar" after a screen read as a new question, its conditions gone without a word (the user, 2026-12-27) | KS-21, KS-22 |
+| M1499 | A question of its own after a screen weighed for up to 60 s, and an earlier condition kept: one rule said in two ways (the user, 2026-12-27) | KS-21, KS-22 |
 
 ### Checker findings with no ERRORS entry
 

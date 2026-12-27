@@ -62135,6 +62135,31 @@
    "author_test": "By its author only: test_derivatives.py (3 more), test_publisher.py (1 more); in the load 435,286 figures against their 5 minutes, none differs; BTC's published 1D and 1H files against TradingView read again, none of 31,739 differs.",
    "recheck_action": "",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1497"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "e908aa683"
+   ],
+   "from": "fix",
+   "key": "errors/M1499",
+   "finding_id": "M1499",
+   "title": "The AI Screener: a whole question after a screen took up to 60 s and sometimes kept an earlier condition",
+   "errors": [
+    "M1499"
+   ],
+   "finding": "ERRORS M1499 symptom: \"Saham yang net buy oleh @RX selama 5 hari\" after other questions: 60 s without an answer, 26 s asked again; the pictures of the user.",
+   "fix_note": "apps/screener-table/src/chat.ts (the rules of a question that goes on; the line before a question)",
+   "author_test": "By its author only: follow.mjs (31 questions, High 31, Low 30), the other sets, chat.test.ts.",
+   "recheck_action": "Whole questions after screens of every kind (a broker, foreigners, the Radar, an industry, one stock, a question back): the time and the words of each; nothing of before kept. Changes and narrowings: all else kept.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1499"
   }
  ]
 }
