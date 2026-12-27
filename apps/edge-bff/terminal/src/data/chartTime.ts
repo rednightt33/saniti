@@ -25,13 +25,16 @@ function series<S>(s: S): S {
   return s;
 }
 
-/** a chart whose series, crosshair and time scale take candle keys */
+/** a chart whose series, custom ones included, crosshair and time scale take candle keys */
 export function keyedChart<C>(chart: C): C {
   const c: any = chart;
   if (c.__keyed) return chart;
   c.__keyed = true;
   const add = c.addSeries.bind(c), cross = c.setCrosshairPosition.bind(c), ts = c.timeScale(), t2c = ts.timeToCoordinate.bind(ts);
   c.addSeries = (...a: any[]) => series(add(...a));
+  /* ERRORS M1500 (the user 2026-12-27: Net Flow Streak as Strip): a custom series (stripSeries.ts) takes candle keys too. Its keys went
+     to the library as they were, which read each as a day: a slot of its own per session, the candles pushed apart, no cell drawn */
+  if (c.addCustomSeries) { const custom = c.addCustomSeries.bind(c); c.addCustomSeries = (...a: any[]) => series(custom(...a)) }
   c.setCrosshairPosition = (price: number, time: any, s: any) => cross(price, toChart(time), s);
   ts.timeToCoordinate = (t: any) => t2c(toChart(t));
   return chart;

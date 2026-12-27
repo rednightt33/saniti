@@ -128,3 +128,23 @@ describe('a hidden series comes back to its overlay scale as it was told to be',
     v.applyOptions({ visible:false }); expect(m(sma)).toEqual(BAND); v.applyOptions({ visible:true }); expect([m(v), m(sma)]).toEqual([BAND, BAND]);
   });
 });
+
+/* ERRORS M1500 (the user 2026-12-27, Net Flow Streak as Strip on a 4H chart): the library is given candle keys as numbers by every way a
+   series is made; a key left as it is reads as a day, a slot of its own that pushes the candles apart */
+import { keyedChart, toChart } from '../../src/data/chartTime';
+describe('an intraday chart takes candle keys on every kind of series', () => {
+  const KEYS = ['2026-12-23T09:00', '2026-12-23T13:00'];
+  const made = () => { const got: any[] = [], one = () => ({ setData: (d: any[]) => got.push(...d.map(p => p.time)), update: (p: any) => got.push(p.time) });
+    const chart: any = { addSeries:one, addCustomSeries:one, setCrosshairPosition: () => {}, timeScale: () => ts }, ts = { timeToCoordinate: (t: any) => t }; return { chart:keyedChart(chart) as any, got } };
+  it.each(['addSeries', 'addCustomSeries'])('%s: data, a whitespace and an update', way => {
+    const { chart, got } = made(), s = chart[way]({}, {});
+    s.setData([{ time:KEYS[0], value:1 }, { time:KEYS[1] }]); s.update({ time:KEYS[1], value:2 });
+    expect(got).toEqual([...KEYS, KEYS[1]].map(toChart)); expect(got.every(t => typeof t === 'number')).toBe(true);
+    s.setData([{ time:'2026-12-23', value:1 }]); expect(got.at(-1)).toBe('2026-12-23');      // a daily chart's key passes unchanged
+  });
+  it('the library has no other way to make a series', async () => {
+    const types = Object.values(import.meta.glob('../../node_modules/lightweight-charts/dist/typings.d.ts', { query:'?raw', import:'default', eager:true }))[0] as string;
+    const api = types.slice(types.indexOf('export interface IChartApiBase'), types.indexOf('\n}', types.indexOf('export interface IChartApiBase')));
+    expect([...new Set([...api.matchAll(/^\s+(add\w*Series)</gm)].map(m => m[1]))].sort()).toEqual(['addCustomSeries', 'addSeries']);
+  });
+});
