@@ -10,7 +10,8 @@
 <body>
 <!-- EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17: "Gas both."): mockup v8 "Pattern Scan" (verification/pattern_scan/
      mockup_v8.html, locked "Ok locked"), with mockup v9's refinements since the user's "Go bangun semuanya" (2026-12-18:
-     the Screen's 15m, the Candles switch and its note, the chart's menu), without its scripts and its example data (the
+     the Screen's 15m, the Candles switch and its note, the chart's menu), laid out as mockup_layout_v3.html since 2026-12-26 (EXEC
+     CP238 to CP241: the chart over the heatmap at the left, the table at the right with the filters in its head), without its scripts and its example data (the
      sub-app CSP forbids inline scripts):
      src/app.ts fills it from edge-bff's /api/pattern-scan/v1 routes. The entry tag below must stay exactly once. -->
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -40,71 +41,69 @@
 <symbol id="i-bulb" viewBox="0 0 16 16"><path d="M8 2.5a4 4 0 0 0-2.2 7.3c.4.3.7.8.7 1.3V12h3v-.9c0-.5.3-1 .7-1.3A4 4 0 0 0 8 2.5zM6.7 14h2.6"/></symbol>
 <symbol id="i-spark" viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4zM12.5 11l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></symbol>
-<symbol id="i-table" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 9.75h12M6 6.5v6.5"/></symbol><symbol id="i-grid" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></symbol><symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M3.6 12.4l1.3-1.3M11.1 4.9l1.3-1.3"/></symbol></defs></svg>
+<symbol id="i-table" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 9.75h12M6 6.5v6.5"/></symbol><symbol id="i-grid" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><g stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g></symbol></defs></svg>
 <main class="pg" id="view" aria-busy="true">
  <header class="head">
-  <div><h1>Pattern Scan</h1><p>Which stocks are forming or breaking a chart pattern, on which timeframe, and how far price is from the breakout and the target.</p></div>
+  <div><h1 title="Which stocks are forming or breaking a chart pattern, on which timeframe, and how far price is from the breakout and the target.">Pattern Scan</h1></div>
   <div class="actions">
    <span class="pill pos" id="pPrice" hidden><span class="dot"></span><span id="pPriceT"></span></span>
-   <span class="scope" role="group" aria-label="Timeframes the next screen reads">Screen<button class="tog on" type="button" data-sc="15m" aria-pressed="true">15m</button><button class="tog on" type="button" data-sc="1h" aria-pressed="true">1h</button><button class="tog on" type="button" data-sc="4h" aria-pressed="true">4h</button><button class="tog on" type="button" data-sc="1D" aria-pressed="true">1D</button></span>
+   <span class="scope" role="group" aria-label="Timeframes the next screen reads"><span id="scL">Screen</span><button class="tog on" type="button" data-sc="15m" aria-pressed="true">15m</button><button class="tog on" type="button" data-sc="1h" aria-pressed="true">1h</button><button class="tog on" type="button" data-sc="4h" aria-pressed="true">4h</button><button class="tog on" type="button" data-sc="1D" aria-pressed="true">1D</button></span>
    <button class="btn" type="button" id="bSet" aria-haspopup="dialog"><svg class="ic ic-sm"><use href="#i-gear"/></svg>Detection settings</button>
    <button class="btn primary" type="button" id="bScr" aria-keyshortcuts="Alt+S" title="Screen the market now (Alt+S)"><span id="bScrT">Screen</span><kbd>Alt+S</kbd></button>
   </div>
  </header>
- <div class="top">
-  <section class="pn" aria-label="Chart of the chosen pattern">
-   <div class="ph" id="cH"><b id="cT">—</b><span class="n" id="cS"></span><span class="acts"><button class="btn sm" type="button" id="bOpen" hidden><svg class="ic ic-sm"><use href="#i-terminal"/></svg><span id="bOpenT">Open in Terminal</span></button></span></div>
+ <div class="wk" id="wk">
+  <div class="lc" id="lc">
+  <section class="pn chartc" aria-label="Chart of the chosen pattern">
+   <div class="ph" id="cH"><b id="cT">—</b><span class="acts"><button class="btn sm" type="button" id="bOpen" hidden><svg class="ic ic-sm"><use href="#i-terminal"/></svg><span id="bOpenT">Open in Terminal</span></button></span></div>
    <div class="lgrow"><div class="lgw" id="lg"></div><span class="ctfw"><span class="plab">Candles</span><div class="seg sm" id="cTf" role="group" aria-label="Timeframe of the candles drawn"></div></span></div>
-   <div class="ohlc" id="ohlc"></div>
+   <div class="ohw"><div class="ohlc" id="ohlc"></div><span class="n" id="cS"></span></div>
    <div class="cnote" id="cnote" hidden></div>
    <div id="cvw" tabindex="0" aria-label="Price chart. Scroll to zoom, drag to move, drag an axis to stretch it, double-click an axis to reset it; right-click (or press and hold) for the chart's menu; arrow keys move, plus and minus zoom, Alt+R or 0 resets the view; on a flag, pennant or tight flag, drag the pole's start (or press [ and ]) to set your target"><div class="cmsg" id="cMsg">Loading the patterns…</div></div>
-   <div class="lv" id="lv"></div>
-   <div class="mk" id="mk"></div>
+   <div class="lvw"><div class="lv" id="lv"></div><div class="mk" id="mk"></div></div>
    <div class="steps" id="steps"></div>
   </section>
-  <section class="pn" aria-label="Patterns by timeframe">
-   <div class="ph"><b>Patterns × timeframe</b><span class="n" id="mS"></span><span class="acts"><button class="lnk" type="button" id="mxAll">Expand all</button></span></div>
-   <div class="fw-k fw-c">
-    <div class="seg sm" id="fTf" role="group" aria-label="Timeframe"></div>
-    <div class="seg sm" id="fProf" role="group" aria-label="Detection profile" title="Strict: the engine's first profile. Loose: its wide net, more and weaker patterns. Shows the stored screen of that profile"></div>
-    <div class="sels"><select id="fLiq" aria-label="Liquidity, value traded 20-day average" title="Value traded, 20-day average (Rp)"></select>
-    <select id="fVol" aria-label="Volume of the last bar against its 20-bar average" title="Volume of the last bar against its 20-bar average"></select>
-    <select id="fSec" aria-label="Sector"></select></div>
-   </div>
+  <div class="spl spl-h" id="splH" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Border between the chart and the heatmap" title="Drag to resize; double-click for the default size"></div>
+  <section class="pn heatc" aria-label="Patterns by timeframe">
+   <div class="ph"><b>Patterns × timeframe</b><span class="n" id="mS"></span><span class="tipi" tabindex="0" role="img" aria-label="▲ breaks up, ▼ breaks down; shade = count. Click a family to open it, a count or a timeframe to filter the table, the bar to list a pattern on every timeframe, an arrow to sort. Striped = not in the last screen." title="▲ breaks up, ▼ breaks down; shade = count. Click a family to open it, a count or a timeframe to filter the table, the bar to list a pattern on every timeframe, an arrow to sort. Striped = not in the last screen."><svg class="ic ic-sm" aria-hidden="true"><use href="#i-info"/></svg></span><span class="acts"><button class="lnk" type="button" id="mxAll">Expand all</button></span></div>
    <div class="hint" id="mNote" role="status" hidden></div>
    <div class="hint" id="mSort" hidden></div>
    <div class="mxw" id="mxw"><table class="pmx" id="mx"></table></div>
-   <div class="ft">▲ breaks up, ▼ breaks down; shade = count. Click a family to open it, a count to filter the table, a column header to sort. Striped = not in the last screen.</div>
   </section>
- </div>
- <section class="pn fbar" aria-label="Pattern filters">
-  <div class="fw-k">
-   <div class="g"><span class="plab">Pattern</span><div class="dd"><button class="btn sm sel-b" type="button" id="fPatB" aria-haspopup="menu" aria-expanded="false"><span id="fPatT">All 36</span><svg class="ic ic-sm"><use href="#i-chev"/></svg></button><div class="pop pat" id="fPat" role="menu" hidden></div></div></div>
-   <div class="g"><span class="plab">Direction</span><div class="seg sm" id="fDir" role="group" aria-label="Direction"></div></div>
-   <div class="g2"><select id="fSt" aria-label="Stage"></select>
-   <select id="fNear" aria-label="Distance to breakout"></select>
-   <select id="fTgt" aria-label="Move to target"></select>
-   <button class="lnk" type="button" id="fReset">Reset</button></div>
   </div>
- </section>
- <section class="pn" aria-label="Patterns">
-  <div class="ph tbh"><b>Patterns</b><span class="n" id="tS"></span><span class="sp"></span><label class="srch"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search the table" aria-label="Search the table: ticker, name, sector, timeframe, pattern, stage or a figure" title="Ticker, name, sector, timeframe, pattern, stage or a figure as shown"></label></div>
+  <div class="spl spl-v" id="splV" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Border between the chart and the table" title="Drag to resize; double-click for the default size"></div>
+ <section class="pn tabc" aria-label="Patterns">
+  <div class="ph tbh"><b>Patterns</b><span class="n" id="tS"></span><span class="sp"></span><label class="srch"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search the table: ticker, name, sector, timeframe, pattern, stage or a figure" title="Ticker, name, sector, timeframe, pattern, stage or a figure as shown"></label><button class="btn sm" type="button" id="bAll" aria-haspopup="dialog"><svg class="ic ic-sm"><use href="#i-expand"/></svg>All columns</button></div>
+  <div class="fw-k tfl" id="tfl" role="group" aria-label="Filters of the table and the heatmap">
+   <select id="fTfS" aria-label="Timeframe"></select>
+   <div class="seg sm" id="fTf" role="group" aria-label="Timeframe"></div>
+   <div class="seg sm" id="fProf" role="group" aria-label="Detection profile" title="Strict: the engine's first profile. Loose: its wide net, more and weaker patterns. Shows the stored screen of that profile"></div>
+   <div class="dd"><button class="btn sm sel-b" type="button" id="fPatB" aria-haspopup="menu" aria-expanded="false" title="Patterns shown"><span id="fPatT">All patterns</span></button><div class="pop pat" id="fPat" role="menu" hidden></div></div>
+   <div class="seg sm" id="fDir" role="group" aria-label="Direction"></div>
+   <div class="dd" id="stD"><button class="btn sm sel-b" type="button" id="fStB" aria-haspopup="menu" aria-expanded="false" title="Stage of the patterns shown"><span id="fStT">Stage: Active</span></button><div class="pop stg" id="fSt" role="menu" aria-label="Stage" hidden></div></div>
+   <select id="fLiq" aria-label="Liquidity, value traded 20-day average" title="Value traded, 20-day average (Rp)"></select>
+   <div class="dd" id="moreD"><button class="btn sm sel-b" type="button" id="fMoreB" aria-haspopup="dialog" aria-expanded="false"><svg class="ic ic-sm"><use href="#i-filter"/></svg><span id="fMoreT">More</span></button>
+    <div class="pop more" id="fMore" role="dialog" aria-label="More filters" hidden>
+     <label id="mLiq" hidden><span>Liquidity, value traded a day</span></label>
+     <label><span>Sector</span><select id="fSec" aria-label="Sector"></select></label>
+     <label><span>Volume of the last bar</span><select id="fVol" aria-label="Volume of the last bar against its 20-bar average" title="Volume of the last bar against its 20-bar average"></select></label>
+     <label><span>Distance to breakout</span><select id="fNear" aria-label="Distance to breakout"></select></label>
+     <label><span>Move to target</span><select id="fTgt" aria-label="Move to target"></select></label></div></div>
+   <button class="lnk" type="button" id="fReset" hidden>Reset</button>
+  </div>
   <div class="hint" id="tSort" hidden></div>
   <div class="tw stk" id="tw"><table id="t"></table></div>
   <div class="ft" id="tF"></div>
  </section>
+ </div>
 </main>
 <div class="backdrop" id="dlg" hidden>
- <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT">
-  <div class="wh"><b id="dlgT">Detection settings</b><span>The engine's fixed rules</span><span class="sp"></span><button class="x" type="button" id="dlgX" aria-label="Close">×</button></div>
-  <div class="db">
-   <div class="prow"><span>Swing scales</span><span class="fact">2 · 3 · 5 · 8 bars each side</span></div>
-   <div class="prow"><span>Breakout confirmed by</span><span class="fact">1 close beyond the line</span></div>
-   <div class="prow"><span>Outcome window</span><span class="fact">60 bars after the breakout</span></div>
-   <div class="prow"><span>Poles from Bollinger Bands</span><span class="fact">On</span></div>
-   <p class="note">The profile is chosen over the matrix: Strict is the engine's first profile; Loose is its wide net, which finds more and weaker patterns. These rules are fixed.</p>
-  </div>
-  <div class="df"><button class="btn sm" type="button" id="dlgC">Close</button></div>
+ <div class="dialog set" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="wh"><b id="dlgT">Detection settings</b><span class="sp"></span><button class="x" type="button" id="dlgX" aria-label="Close"><svg class="ic ic-sm"><use href="#i-x"/></svg></button></div>
+  <dl class="rules">
+   <div><dt>Swing scales</dt><dd>2 · 3 · 5 · 8 bars each side</dd><p>How far a high or low must stand out to count as a swing.</p></div>
+   <div><dt>Breakout confirmed by</dt><dd>1 close beyond the line</dd><p>A wick through the line alone does not count.</p></div>
+  </dl>
  </div>
 </div>
 <div class="dr-menu ctx" id="ctx" role="menu" aria-label="Chart actions" tabindex="-1" hidden></div>

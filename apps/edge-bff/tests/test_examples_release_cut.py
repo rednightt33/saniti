@@ -17,10 +17,11 @@ from fastapi.testclient import TestClient
 import example_docs
 from app import releases
 from app.main import create_app
+from app.principal import BETA_ONLY_PAGES
 from conftest import FakeOrc
 from test_examples import RADAR, put
 from test_guest import VISITOR, guests  # noqa: F401 - the fixture
-from test_principal import db, on, workers  # noqa: F401 - the fixtures
+from test_principal import db, make_user, on, sign_in, workers  # noqa: F401 - the fixtures
 from test_terminal_access import api  # noqa: F401 - the fixture
 
 
@@ -41,13 +42,22 @@ def with_lab(monkeypatch, tmp_path, lab, stage='lab'):
 
 def served(c, tab):
     """(status, index or error code, {name: doc}) as a visitor reads the tab's example; each file's bytes checked
-    against the sha256 and bytes the index gives."""
-    r = c.get(f'/api/v1/examples/{tab}/index', headers=VISITOR)
+    against the sha256 and bytes the index gives. A page of the beta only (principal.BETA_ONLY_PAGES: the Backtest and the current Screener since
+    EXEC-LIVE-PARITY) gives a visitor no example: a Free account of a site that has the page reads it."""
+    if tab in BETA_ONLY_PAGES:
+        store = c.app.state.auth.store
+        if not db(store, "SELECT 1 FROM edge_bff.users WHERE username = 'cutter'"):
+            make_user(store, 'cutter', 'cutter-password')
+        c.cookies.clear()
+        who = sign_in(c, 'cutter', 'cutter-password')
+    else:
+        who = VISITOR
+    r = c.get(f'/api/v1/examples/{tab}/index', headers=who)
     if r.status_code != 200:
         return r.status_code, r.json()['error']['code'], {}
     index, docs = r.json(), {}
     for name, e in index['files'].items():
-        f = c.get(f'/api/v1/examples/{tab}/file/{name}?sha={e["sha256"]}', headers=VISITOR)
+        f = c.get(f'/api/v1/examples/{tab}/file/{name}?sha={e["sha256"]}', headers=who)
         assert f.status_code == 200, (name, f.text)
         docs[name] = f.json()
     return 200, index, docs
@@ -78,7 +88,9 @@ def test_under_the_repository_release_file_every_stored_byte_is_served_as_stored
         for tab in ('backtest', 'screener'):
             status, index, _ = served(c, tab)
             assert status == 200, index
-            assert {n: e['sha256'] for n, e in index['files'].items()} == {n: s for (t, n), s in stored.items() if t == tab}
+            shown, kept = {n: e['sha256'] for n, e in index['files'].items()}, {n: s for (t, n), s in stored.items() if t == tab}
+            # UD666: the Screener's catalog is cut to the public face of an indicator whose original is the admin's (app/served.py)
+            assert {n for n in kept if shown.get(n) != kept[n]} == ({'screener-catalog'} if tab == 'screener' else set()) and set(shown) == set(kept)
 
 
 @pytest.mark.parametrize('stage', ['lab', 'preview'])

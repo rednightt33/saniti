@@ -170,3 +170,60 @@ def test_a_layout_renamed_or_deleted_meanwhile(two):
     assert 'was deleted on another device or tab' in got['says'] and page.errors == [], got
     page.reload()
     assert shown(page, sym='BBRI', layout='Layout')['says'] == ''
+
+
+# EXEC-REFINE-23DEC D27 (UD609 A; ERRORS M1094, M1096): the chart's view, in the shell with the account
+VIEW = '''() => { const w = document.querySelector('.ws-frame.on').contentWindow, c = w.__mcChart.ctx, r = c.chart.timeScale().getVisibleLogicalRange();
+    return { n:Math.round((r.to - r.from) * 10) / 10, end:Math.round((r.to - c.dates.length) * 10) / 10 } }'''
+
+
+def near(a, b):
+    return abs(a['n'] - b['n']) < .3 and abs(a['end'] - b['end']) < .3
+
+
+def test_a_zoom_is_there_when_the_tab_is_closed_at_once_and_opened_again(two):
+    """the tab ended before the account had the zoom: this browser's own copy is the newer one, and goes to the account; a
+    second device then opens on it"""
+    page, other, store = two
+    default = page.evaluate(VIEW)
+    late = [0]
+    page.on('request', lambda r: late.__setitem__(0, late[0] + 1) if r.method == 'PUT' and r.url.endswith('/preferences/ml.view') else None)
+
+    def drag(px):
+        b = page.locator('.ws-frame.on').bounding_box()
+        x, y = b['x'] + b['width'] * .4, b['y'] + b['height'] * .35
+        page.mouse.move(x, y)
+        page.mouse.wheel(0, -100)
+        page.wait_for_timeout(500)
+        page.mouse.down()
+        page.mouse.move(x + px, y, steps=6)
+        page.wait_for_timeout(150)
+        page.mouse.up()
+    drag(120)
+    page.wait_for_function('() => (JSON.parse(localStorage.getItem("edge-prefs-base") || "{}")["ml.view"] || 0) >= 1')      # the account holds the first
+    drag(120)
+    page.wait_for_timeout(100)
+    left, sent = page.evaluate(VIEW), late[0]
+    assert not near(left, default)
+    page.reload()                                                        # within the second the write waits
+    shown(page, layout='Swing')
+    page.wait_for_timeout(700)
+    assert near(page.evaluate(VIEW), left), (page.evaluate(VIEW), left, default)
+    for _ in range(50):
+        if late[0] > sent:
+            break
+        page.wait_for_timeout(100)
+    assert late[0] > sent, 'the zoom kept in this browser never reached the account'
+    page.wait_for_timeout(500)
+    other.reload()
+    rail(other, 'terminal')
+    open_ticker(other, 'BBRI')
+    shown(other, sym='BBRI')
+    f = other.frame_locator('.ws-frame.on')
+    f.locator('#layoutBtn').click()
+    f.locator(f'.lay-open[data-open="{SWING}"]').click()
+    f.get_by_role('button', name='Discard chart').click()                 # its own chart is no layout: the page asks
+    shown(other, layout='Swing')
+    other.wait_for_timeout(700)
+    assert near(other.evaluate(VIEW), left), (other.evaluate(VIEW), left)
+    assert page.errors == [] and other.errors == []

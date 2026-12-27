@@ -42,6 +42,15 @@ DESC LIMIT 20`.
    `IDX_Broker_Summary`, atau 30 hari terakhir yang belum punya baris broker. Simbol = universe 4 huruf ∪ harga ∪
    broker terbaru (minimal 500). Menulis `buy_freq`/`sell_freq`. Per tanggal dicatat di
    `stockbit_full_broker_import_status`.
+   Saham atau ETF universe yang bervolume pada tanggal yang sudah termuat (90 hari terakhir) tetapi belum punya baris broker
+   di tanggal itu, misalnya saham yang baru masuk universe, dilengkapi sendiri: tanggalnya dibaca lagi dan hanya baris kode
+   itu yang ditambahkan (`holes`, `fill_day`; ERRORS M1465, sejak 2026-12-27, `3d865de1`). Baris yang sudah ada tidak
+   disentuh. Rencananya ada di log `broker_plan` (`holes`), hasilnya di `broker.filled`.
+1b. Trade Flow (`trade_flow_day.py`, EXEC-STOCKBIT-FLOW F4, UD640; berlaku sejak upload 2026-12-27, `a71391e6`): `IDX_Stock_Flow_Daily`, beli dan
+   jual per saham per hari di papan Regular, tanpa pemisahan tipe investor. Tanggal yang ada di data broker tetapi belum ada di
+   tabel ini dibaca (±3 detik per tanggal), dicocokkan dengan nilai Regular data broker (selisih paling banyak 0,1 %), lalu ditulis
+   utuh per tanggal. Gagal = peringatan di `broker.trade_flow` dan di Telegram, putaran tetap SUCCESS (seperti 4b); putaran
+   berikutnya mencoba tanggal itu lagi.
 2. Feature (`refresh.py`): F05 per tanggal yang berubah, F02 dan F06 per ticker dari tanggal ubah terkecilnya, F03
    untuk setiap tanggal ≥ tanggal ubah pertama, lalu cek dan rekonsiliasi F06. Tanggal tanpa perubahan dilewati.
 3. INDEX: hanya bila ada tanggal broker berubah atau harga IHSG lebih baru (`index_needed`).
@@ -413,6 +422,19 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
      yang sama (`intraday_features.run_queue`) di run itu juga, jadi tidak menunggu cron berikutnya.
    - Publikasi: perubahan tercatat di `intraday_publish_change`; run harian terminal-publisher berikutnya menerbitkan
      ulang deret itu.
+   **2b. Hari yang candle intraday-nya beda skala dengan candle hariannya** (ERRORS M1477, UD669, user 2026-12-27). Di
+   sekitar tanggal ex TradingView kadang menyesuaikan candle intraday satu atau dua hari terlalu banyak atau terlalu
+   sedikit (RDTX 23 November 2026: 32, padahal hariannya 640), kadang mulai di tengah hari atau hanya di sebagian
+   timeframe. Tarik ulang tidak menolong, karena sumbernya sendiri yang salah. Telegram harian "Basis harga lawan data
+   broker" menyebut hari-hari itu sampai sudah benar.
+   - Job: `verification/price_gap_0917/jobs/intraday_scale_job.py`, params `{"days": [["RDTX", "2026-11-23"], ...],
+     "dry_run": ..., "features": true, "snapshot_id": "<uuid baru>"}`; extras seperti langkah 2 ditambah
+     `verification/price_gap_0917/jobs/intraday_job.py`. Hanya untuk hari yang disetujui user.
+   - Yang dinilai tiap candle, bukan satu hari penuh: candle yang sudah di dalam rentang low-high harian dibiarkan; yang
+     lain dikali faktornya (volume dibagi). Candle yang berganti skala di tengah dibentuk ulang dari candle yang lebih
+     pendek. Hari yang tidak pasti tidak ditulis; `verdict` menyebut alasannya.
+   - Baris lama tersimpan di `migration_archive.index_feature_rows` dengan `snapshot_id` itu.
+   - Sesudahnya: run harian terminal-publisher menerbitkan ulang deretnya dan memeriksanya sekali lagi.
 3. **Feature 01 harian:** dihitung ulang sendiri oleh `feature-01-worker` dari antreannya. Tunggu sampai jumlah baris
    Feature 01 = jumlah baris harga saham itu.
 4. **Feature 04 harian:** jalur harian tidak bisa (ERRORS D26): sesudah harga ditulis ulang, baris antrean saham itu
@@ -424,8 +446,21 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
    menjalankan, pastikan baris antrean keempat-empatnya sudah `REPAIR_REQUIRED` (bukan `PENDING`/`PROCESSING`).
    Cara lama (`verification/price_gap_0917/jobs/f04_job.py` dengan worker dihentikan lalu di-deploy ulang) adalah
    deploy dan perlu konfirmasi user.
+   **Angka sektor (Feature 08) sesudahnya.** `feature-04-worker` menghitung ulang Sector Analysis hanya sesudah sebuah run
+   harian selesai, dan `f04_job.py` tidak menutup run seperti itu (ERRORS M1117). Bila tanggal ex ada di dalam rentang Feature 08, hitung ulang dari hari pasar
+   sebelum ex sampai hari terakhir: `verification/sector_analysis/db/backfill/backfill_job.py`, params `{"mode": "DRYRUN", "from":
+   hari pasar sebelum ex, "sample_dates": 5}` lalu `{"mode": "APPLY", "from": sama, "check_dates": [tanggal ex, hari sesudahnya]}`
+   (extra `verification/sector_analysis/db/validate_feature_08.py`). Kalau tidak, hari ex tetap mencatat jatuhnya harga yang tidak
+   terjadi, dan level indeks sektornya bergeser untuk semua hari sesudahnya.
+   **Jumlah saham hari ex.** Lihat baris `IDX_Shares_History` DAILY saham itu di sekitar tanggal ex. TradingView bisa memberi jumlah
+   yang dihitung terbalik pada hari itu (PRDA 2026-12-18: 187,5 juta, sebelumnya 937,5 juta, sesudahnya 4.687,5 juta; M1111).
+   Betulkan dengan `verification/price_gap_0917/jobs/shares_row_job.py`, params `{"tickers": [kode], "dry_run": ...}`: job hanya
+   menulis baris yang polanya tepat terbalik, dan kapitalisasi serta free float hari itu di tabel harga ikut dibetulkan. Kerjakan
+   sebelum angka sektor, karena bobot sektor memakai kapitalisasi.
 5. Run harian terminal-publisher berikutnya menerbitkan ulang tahun harga yang berubah dan mengukur ulang basis broker
-   saham itu (otomatis, P9); Market Overview diterbitkan ulang bila tanggal lama berubah (`AGENTS.md`, Postgres memory
+   saham itu (otomatis, P9). Overview dan Sector Analysis menemukan sendiri riwayat harga yang ditulis ulang dan
+   menerbitkannya pada run itu juga (ERRORS M1118, sejak terminal-publisher `21860291`, 25 Des 2026). Perubahan tanggal lama
+   yang lain (Feature 01/04/06 tanpa perubahan harga, bar IHSG) masih diterbitkan ulang dengan tangan (`AGENTS.md`, Postgres memory
    butir 4: variabel mode, upload CLI, Run Now, lalu kembali ke `daily` dan upload lagi; kedua upload = deploy, tanya
    user; tanpa upload Run Now menjalankan mode `daily`, ERRORS M671).
 6. Ini update besar: langkah restart Postgres di `AGENTS.md` ("Postgres memory after large updates").

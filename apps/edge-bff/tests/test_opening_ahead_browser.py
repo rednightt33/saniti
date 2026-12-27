@@ -18,11 +18,13 @@ EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM and the built Termina
 import json
 import re
 
-from playwright.sync_api import Error as PlaywrightError
+import pytest
 
-from e2e_people import browser_context, sign_in, signed_in_workspace, terminal_drawn
+from e2e_people import admin_sign_in, browser_context, sign_in, signed_in_workspace, terminal_drawn
 from test_phase3a_gates import paid_user
 from test_rights_first_paint_browser import chromium, chromium_tabs, live, live_tabs  # noqa: F401 (fixtures)
+
+PlaywrightError = pytest.importorskip('playwright.sync_api').Error
 
 # the frame's first script: what its window does while the shell holds it
 HELD = r"""
@@ -192,6 +194,56 @@ def test_each_read_of_the_account_is_made_once(live_tabs, chromium_tabs):
     assert json.loads(page.evaluate("localStorage.getItem('ml.open.ask')"))['asks'][0][2] == kept, 'the next opening sends the same'
 
 
+def test_a_coin_opens_as_a_stock_does(live_tabs, chromium_tabs):
+    """EXEC-CRYPTO-PAGES T2 (the user 2026-12-25: "kamu harus lihat bagaimana terminal saat ini di load. Dan sesuaikan caranya"): an
+    instrument of the asset shelf has the same opening: one request, the shell's, sent before the session answered; the
+    shelf's two lists come in it; nothing of a stock's own data (broker rows, events) is asked; its live prices are one stream with its market's
+    benchmark (T3; refused here: this site has no Redis), under one address at every opening; no address twice; and the tab keeps the whole code, so the next opening asks for the same instrument."""
+    live_tabs.terminal.asset_shelf('BTC', 'PEPE')
+    page = opened(chromium_tabs)
+    admin_sign_in(page, live_tabs)
+    signed_in_workspace(page)
+    page.evaluate("localStorage.setItem('ml.symbol', 'CRYPTO:PEPE')")
+    again(page, live_tabs.origin + '/terminal')
+    page.published = set(live_tabs.terminal.refs)
+    frame = drawn(page)
+    # Statistics compares it with the first coin, as a stock with IHSG: that price file alone, when the panel draws, after the opening
+    opening = lambda: [e for e in of(page, 'bundle') if e[1]['ticker'] == 'CRYPTO:PEPE']
+    beside = lambda: [e[1] for e in of(page, 'bundle') if e[1]['ticker'] != 'CRYPTO:PEPE']
+    first = opening()
+    assert len(first) == 1 and {'assets', 'asset_logos'} <= set(first[0][1]['references']), first
+    assert not lists_asked(page), page.events
+    assert frame.evaluate("document.getElementById('symText').textContent") == 'PEPEUSDT'
+    # UD714, ERRORS M1167 (the user 2026-12-26, a coin's tab: "tidak ada logo"): the tab is written as the page writes it
+    tab = """() => { const t = document.querySelector('.ws-tab.on'), i = t && t.querySelector('img.ws-tab-logo');
+        return t && { name:t.querySelector('b')?.textContent, price:t.querySelector('.ws-px')?.textContent || '', logo:i ? i.getAttribute('src') : null, drawn:!!i && i.naturalWidth > 0 } }"""
+    page.wait_for_function(f'() => ({tab})()?.drawn', timeout=10000)
+    shown = page.evaluate(tab)
+    assert shown['name'] == 'PEPEUSDT' and shown['logo'].startswith('/api/terminal/v1/logo/CRYPTO%3APEPE?v=') and re.fullmatch(r'[\d,]+\.\d{3}', shown['price']), shown
+    assert not [e for e in page.events if e[0] == 'read' and 'asset_logos' in e[1]], 'the shell reads no list for it'
+    page.wait_for_timeout(500)
+    page.hold = 700
+    again(page)
+    page.wait_for_function(f'() => ({tab})()?.logo', timeout=5000)          # remembered with the tab: there before the page is
+    frame = drawn(page)
+    page.wait_for_timeout(1500)
+    order = [e[0] for e in of(page, 'frame', 'session', 'bundle') if e not in [('bundle', b) for b in beside()]]
+    assert sorted(order[:2]) == ['bundle', 'frame'] and order[2:] == ['session'], f'the coin waits for the session: {order}'
+    assert beside() in ([], [{'ticker': 'CRYPTO:BTC', 'datasets': ['price'], 'packs': True}]), beside()
+    assert opening()[0][1] == first[0][1], 'the shell sends what the page asked last, word for word'
+    assert not lists_asked(page) and ('figures', 'CRYPTO:PEPE') in page.events, page.events
+    log = frame.evaluate('window.__held')
+    assert log == {'started': True, 'calls': [], 'asked': []}, f'a held page reads and asks nothing: {log}'
+    refused = {e[1] for e in of(page, 'refused')}
+    reads = [e[1] for e in of(page, 'read') if '/auth/' not in e[1] and e[1] not in refused]
+    assert not {u: reads.count(u) for u in reads if reads.count(u) > 1}, reads
+    streams = {u for u in reads + sorted(refused) if '/live/' in u}
+    assert streams == {'api/v1/live/bars?tf=D&tickers=CRYPTO%3APEPE%2CCRYPTO%3ABTC'}, streams
+    state = frame.evaluate("""() => ({ broker:document.body.classList.contains('no-broker'), symbol:document.getElementById('symText').textContent,
+        volume:document.querySelector('.chart-legend')?.innerText || '' })""")
+    assert state['broker'] and state['symbol'] == 'PEPEUSDT' and 'CRYPTO:' not in state['volume'], state
+
+
 def test_a_panel_that_is_not_seen_is_built_when_it_is(live_tabs, chromium_tabs):
     """UD601 step 4: the page opened on another right panel, or with the panel folded, built Broker activity for nobody, twice"""
     page = opened(chromium_tabs)
@@ -199,11 +251,11 @@ def test_a_panel_that_is_not_seen_is_built_when_it_is(live_tabs, chromium_tabs):
     built = "['bsBody', 'invBody'].map(i => document.getElementById(i)).map(e => !!e && e.children.length > 0 && !e.querySelector('.ml-spin'))"
     rail = "document.querySelector('.rl-rail .rb[data-view=%s]').click()"
     for hidden in ('folded', 'on Alerts'):                   # a new account's panel starts folded
-        frame.wait_for_function('window.__flowAll === true', timeout=15000)
+        frame.wait_for_function('() => window.__flowAll === true', timeout=15000)
         page.wait_for_timeout(300)
         assert not any(frame.evaluate(built)), f'{hidden}: built while nobody sees it'
         frame.evaluate(rail % 'broker')
-        frame.wait_for_function(f'{built}.every(Boolean)', timeout=5000)
+        frame.wait_for_function(f'() => {built}.every(Boolean)', timeout=5000)
         frame.evaluate(rail % 'alerts')
         page.wait_for_timeout(500)                           # the account keeps the last panel
         again(page)
@@ -229,7 +281,8 @@ def test_no_session_leaves_nothing_of_it(live_tabs, chromium_tabs):
     account(page, live_tabs, 'ahead_gone')
     page.context.clear_cookies()                             # the session ended elsewhere; the browser still has the mark and the tabs
     again(page)
-    page.wait_for_function("document.querySelector('.guest-terminal, .auth-page form, .terminal-page')", timeout=15000)
+    # a function, not an expression: an expression polled a second time is refused by the shell's CSP (no unsafe-eval)
+    page.wait_for_function("() => document.querySelector('.guest-terminal, .auth-page form, .terminal-page')", timeout=15000)
     page.wait_for_timeout(500)
     left = page.evaluate("({ held:document.querySelectorAll('[data-held]').length, hosts:document.querySelectorAll('.edge-ws').length })")
     assert left == {'held': 0, 'hosts': 0}, left
@@ -272,3 +325,21 @@ def test_without_tabs_the_request_leaves_with_the_session(live, chromium):
     drawn(page)
     order = [e[0] for e in of(page, 'frame', 'session', 'bundle')]
     assert order.index('bundle') < order.index('frame') and order.count('bundle') == 1, order
+
+def test_a_visitors_terminal_asks_ahead_and_never_for_what_it_may_not_have(live, chromium):   # noqa: F811
+    """ERRORS M1490: the visitor's Terminal by the same road (no session, so no token), and no read of a saved object whose
+    right the visitor does not hold (its refusal was waited for before the page showed)"""
+    page = opened(chromium)
+    page.goto(live.origin + '/terminal')
+    drawn(page)
+    assert page.evaluate("JSON.parse(localStorage.getItem('ml.open.ask')).asks[0][0]") == ''
+    again(page)
+    drawn(page)
+    order = [e[0] for e in of(page, 'frame', 'bundle')]
+    assert order == ['bundle', 'frame'], page.events
+    read = [d for k, d in page.events if k == 'read']
+    once = [u for u in read if '/live/' not in u]             # the hourly candle is asked again by its own clock
+    assert len(once) == len(set(once)), read
+    # neither asked nor refused: the account's saved objects (what the harness does not serve, a live price or a list, aside)
+    saved = ('api/v1/alerts', 'api/v1/terminal/', 'api/v1/watchlist')
+    assert [e for e in page.events if e[0] in ('read', 'refused') and e[1].startswith(saved)] == [], page.events

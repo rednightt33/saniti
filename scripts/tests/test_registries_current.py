@@ -25,6 +25,16 @@ def test_registry_is_current(folder, script, loader):
     assert run.returncode == 0, f'{folder}: {run.stdout}{run.stderr} (run `npm run registry` there)'
 
 
+@pytest.mark.skipif(not shutil.which('node'), reason='node is not installed')
+def test_the_chart_pattern_identity_is_current():
+    """EXEC-CHART-PATTERNS CP212 (ERRORS M1338): edge-bff reads the chart pattern engine's identity from
+    apps/edge-bff/catalog/chart_patterns.json; a change of the engine, of a formula it reads or of the pattern-worker's row
+    rules without this file leaves the old engine's stored scans counted as fresh after the deploy."""
+    run = subprocess.run(['node', '--experimental-strip-types', '--no-warnings=ExperimentalWarning', 'scripts/build_chart_patterns_identity.mjs', '--check'],
+                         cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, f'{run.stdout}{run.stderr}'
+
+
 def test_flow_registry_is_current():
     """EXEC-TERMINAL-IND-EDIT (code review F10, 2026-11-05): the Terminal's Flow registry is generated from
     FLOW_INDICATORS_SPEC.xlsx (verification/terminal_api/flow_indicators/build_spec_workbook.py); nothing ran its --check,

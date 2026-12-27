@@ -39,7 +39,7 @@
       "param": "k_length",
       "from": "O(N·n)",
       "to": "O(N)",
-      "reason": "smiOfBars takes the window's highest high and lowest low from two monotonic deques (apps/edge-bff/terminal/src/lab/index.ts windowHighLow): each bar enters and leaves each deque once, so the work per bar does not grow with k_length; no built-in hides a loop (plain pushes, pops and index moves). The values equal the K-bar loop on every bar (alpha_smi_mtf.test.ts).",
+      "reason": "smiOfBars takes the window's highest high and lowest low from two monotonic deques (apps/edge-bff/terminal/src/calc/edgeIndicators.ts windowHighLow): each bar enters and leaves each deque once, so the work per bar does not grow with k_length; no built-in hides a loop (plain pushes, pops and index moves). The values equal the K-bar loop on every bar (alpha_smi_mtf.test.ts).",
       "reviewed": "2026-12-15, the user: \"Perbaiki 260, 261, 262, 259\" (UD259, option B: the SMI window as a monotonic deque, its class lowered with a reviewed reason; EXEC.md EXEC-ALPHA-SMI-MTF); kernel read by the author"
     }
   ],
@@ -6381,8 +6381,8 @@
               ],
               "with_output": "smi2",
               "labels": {
-                "gt": "smi1 above smi2",
-                "lt": "smi1 below smi2"
+                "gt": "SMI +1 above SMI +2",
+                "lt": "SMI +1 below SMI +2"
               }
             },
             {
@@ -6393,8 +6393,8 @@
               ],
               "with_output": "smi2",
               "labels": {
-                "crosses_above": "smi1 crosses above smi2",
-                "crosses_below": "smi1 crosses below smi2"
+                "crosses_above": "SMI +1 crosses above SMI +2",
+                "crosses_below": "SMI +1 crosses below SMI +2"
               }
             }
           ]
@@ -6427,8 +6427,8 @@
               ],
               "with_output": "smi3",
               "labels": {
-                "gt": "smi2 above smi3",
-                "lt": "smi2 below smi3"
+                "gt": "SMI +2 above SMI +3",
+                "lt": "SMI +2 below SMI +3"
               }
             },
             {
@@ -6439,8 +6439,8 @@
               ],
               "with_output": "smi3",
               "labels": {
-                "crosses_above": "smi2 crosses above smi3",
-                "crosses_below": "smi2 crosses below smi3"
+                "crosses_above": "SMI +2 crosses above SMI +3",
+                "crosses_below": "SMI +2 crosses below SMI +3"
               }
             }
           ]

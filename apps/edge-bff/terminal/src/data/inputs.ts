@@ -14,17 +14,19 @@
               the market aggregate, where lots of different stocks do not add up and a Rupiah-per-share price is not
               its level, so the Flow indicators built on lots or average prices need it (app/flowIndicators.ts
               SINGLE_SECURITY).
+     asset, perp, perpSpot   an instrument of the asset door; its perpetual contract's figures are published; its spot trades with them
+              (EXEC-ASSET-DERIVATIVES; a registry row names them in `needs`).
    An indicator's needs come from its definition: the registry's `req` letters (indRegistry.json), Flow for the Flow
    indicators and the broker lines. An indicator the ticker cannot feed is kept in the saved list (parked), not
    deleted: it comes back on the next ticker that has its data. */
 import type { MarketData } from './types';
 
-export type Input = 'O' | 'H' | 'L' | 'C' | 'V' | 'flow' | 'single';
-/** every input (a ticker with all of them: a stock with broker files) */
+export type Input = 'O' | 'H' | 'L' | 'C' | 'V' | 'flow' | 'single' | 'asset' | 'perp' | 'perpSpot';
+/** every input a stock with broker files has */
 export const ALL_INPUTS: ReadonlySet<Input> = new Set<Input>(['O', 'H', 'L', 'C', 'V', 'flow', 'single']);
 
 /** the inputs the loaded ticker has */
-export function inputsOf(M: Pick<MarketData, 'mode' | 'ohlc' | 'volume' | 'later' | 'index'>): Set<Input> {
+export function inputsOf(M: Pick<MarketData, 'mode' | 'ohlc' | 'volume' | 'later' | 'index' | 'market' | 'perpetual'>): Set<Input> {
   const have = new Set<Input>();
   const ok = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
   if (M.ohlc.some(b => ok(b.open))) have.add('O');
@@ -34,14 +36,18 @@ export function inputsOf(M: Pick<MarketData, 'mode' | 'ohlc' | 'volume' | 'later
   if (M.volume.some(v => !v.none && ok(v.value))) have.add('V');
   if (M.mode !== 'live' || M.later) have.add('flow');     // the reference fixture carries its own broker data
   if (!M.index) have.add('single');
+  if (M.market) have.add('asset');
+  if (M.perpetual) have.add('perp');
+  if (M.perpetual?.spot) have.add('perpSpot');
   return have;
 }
 
 /** what an indicator definition reads: `needs` when it says so, Flow for a Flow indicator, else its registry letters
     ("HLCV": high, low, close, volume); a definition that names nothing reads the close */
-export function needsOf(def: { needs?: Input[]; flow?: boolean; single?: boolean; reg?: { req?: string } } | null | undefined): Input[] {
+export function needsOf(def: { needs?: Input[]; flow?: boolean; single?: boolean; reg?: { req?: string; needs?: string[] } } | null | undefined): Input[] {
   if (!def) return [];
   if (def.needs) return def.needs;
+  if (def.reg?.needs) return def.reg.needs as Input[];
   if (def.flow) return def.single ? ['flow', 'single'] : ['flow'];
   const req = String(def.reg?.req || 'C').toUpperCase();
   return [...new Set([...req].filter((c): c is Input => 'OHLCV'.includes(c)))];

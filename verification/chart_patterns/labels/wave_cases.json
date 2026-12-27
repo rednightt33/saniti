@@ -1,0 +1,45 @@
+{
+ "about": "Continuation type A pictures the user corrected or called exact in gallery C1 (EXEC-CHART-PATTERNS CP110 to CP113), read as type A draws them: each must be found in both profiles once type A is on. The bars stay out of Git.",
+ "cases": [
+  {
+   "case": "C1 c02 (the pole from the start of the move)",
+   "dataset": "idx_1d_300",
+   "ticker": "WOOD",
+   "said": "c02: liat ss",
+   "id": "continuation_up:2024-06-24:2024-08-19",
+   "answer": "Y"
+  },
+  {
+   "case": "C1 c11 (a long pole and a long box)",
+   "dataset": "idx_1d_300",
+   "ticker": "TINS",
+   "said": "c11: seharusnya liat SS",
+   "id": "continuation_up:2020-03-20:2020-04-07",
+   "answer": "Y"
+  },
+  {
+   "case": "C1 c14 (the pole from the base, the box to the breakout)",
+   "dataset": "idx_1d_300",
+   "ticker": "HRTA",
+   "said": "the user's drawing on C1 14/24",
+   "id": "continuation_up:2023-02-02:2023-03-21",
+   "answer": "Y"
+  },
+  {
+   "case": "C1 c03",
+   "dataset": "idx_1d_300",
+   "ticker": "TOTL",
+   "said": "c03: sangat tepat",
+   "id": "continuation_down:2019-03-28:2019-05-16",
+   "answer": "Y"
+  },
+  {
+   "case": "C1 c07",
+   "dataset": "idx_1d_300",
+   "ticker": "DILD",
+   "said": "c07: sannga tepat",
+   "id": "continuation_down:2021-01-12:2021-01-29",
+   "answer": "Y"
+  }
+ ]
+}

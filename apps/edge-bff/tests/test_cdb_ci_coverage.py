@@ -138,6 +138,20 @@ def test_the_edge_bff_job_runs_its_browser_tests():
         assert re.search(rf'cd {page} && npm ci && npm run build', text), f'the edge-bff job does not build {page}'
 
 
+def test_the_parts_of_the_edge_bff_job_hold_every_test_file_once():
+    """ERRORS M1121: the job runs the suite as parts (matrix, EDGE_TEST_SHARD); together they are the whole suite, whatever file is added"""
+    import conftest
+    text = jobs(ROOT / '.github/workflows/backend-tests.yml')['edge-bff']['text']
+    parts = [conftest.shard_of(p) for p in re.findall(r"'(\d+/\d+)'", re.search(r'part: \[(.*?)\]', text)[1])]
+    assert 'EDGE_TEST_SHARD: ${{ matrix.part }}' in text and 'fail-fast: false' in text
+    n = len(parts)
+    assert parts == [(k, n) for k in range(1, n + 1)], parts
+    files = [p.name for p in (ROOT / 'apps/edge-bff/tests').glob('test_*.py')]
+    got = [conftest.in_shard(files, p) for p in parts]
+    assert sorted(f for g in got for f in g) == sorted(files)
+    assert max(map(len, got)) - min(map(len, got)) <= 1
+
+
 def test_ci_runs_orc_conversation_ownership_against_postgres():
     # apps/market-ai-orc/tests/test_conversations.py (pytestmark skipif without ORC_TEST_POSTGRES_URL) holds the
     # Phase 0 C2 fix test test_c2_a_client_run_may_name_only_a_conversation_its_owner_holds and the owner isolation

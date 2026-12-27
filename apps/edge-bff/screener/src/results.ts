@@ -8,7 +8,7 @@
    ADV20 (the prototype's, as the core's screen.ts); pagination
    returns to page 1 only when the row set or its order changes; rows are keyboard-reachable; aria-sort on sortable
    headers; the watchlist is the server's (P12 a). Sort, page, search, near toggle and CSV never call the server. */
-import type { Cell } from './core/contract.ts';
+import { FLOW_DATA_WORDS, type Cell } from './core/contract.ts';
 import { capText, compact, esc, fmtValue, nf, sectorTag, slug } from './format.ts';
 import { cls, pct, price } from '../../shared/fmt.ts';
 import { IC, ico } from './icons.ts';
@@ -17,7 +17,7 @@ import { orderRows, sortClick, sortMark, sortNote } from '../../shared/table-sor
 import { condText, isCustom, optOf, paramSummary, shortName, shortParts, shortPv, type Card, cardReads } from './forms.ts';
 import { onBuilderClick } from './builder.ts';
 import { cellTitle, chg1dBreakText, extraCellView, extraColumnTitle, flowDateShown, rowRemarkLabel, rowRemarkTitle, sideOf, staleValueText, T } from './texts.ts';
-import { formatOfOpt, formatOfSide, shownParams } from './entries.ts';
+import { flowDataOfEntry, formatOfOpt, formatOfSide, shownParams } from './entries.ts';
 import { pageCardOf, screenedCards } from './run.ts';
 import { colorOf } from './builder.ts';
 import { csvText, metaOf } from './csv.ts';
@@ -85,6 +85,9 @@ function sortLabel(k: string): string {
   const c = screenedCards().find(x => x.id === k.slice(2));
   return c ? shortParts(entryOf(c), c).base : 'Column';
 }
+/** whether a sort key's column is in the table: a condition removed since leaves its key behind, which orders nothing and was
+    named "Column" (ERRORS M1107) */
+const inTable = (k: string) => !k.startsWith('c:') || (k.startsWith('c:x:') ? chosenColumns().includes(k.slice(4)) : screenedCards().some(x => x.id === k.slice(2)));
 /** T9 as the Leaderboard's tables: "Ranked by Last ↓ + 1D ↓ · Clear sort" with two keys or more, "Clear sort" alone
     with one (its header mark names it) */
 function sortLine(): string {
@@ -120,11 +123,11 @@ function cellHtml(r: Row, c: Card): string {
     // a window operator's count in words ("Detected on 3 of the last 10 sessions"; QA of unit C item 1)
     cellNote(e, c, x, tf),
     // a flow value's date against the stock's own prices (a stale stock's are of its last session)
-    cellTitle(x, r.remarks, flow ? (r.last_bar_date || evalDate()) : evalDate(), flow, tf),
+    cellTitle(x, r.remarks, flow ? (r.last_bar_date || evalDate()) : evalDate(), flow ? flowDataOfEntry(e) : null, tf),
   ].filter(Boolean).join('\n');
   const mark = x.remark ? ` <i class="rmk" aria-label="Distorted value">${ico(IC.warn, 's')}</i>` : '';
   const fd = flow ? flowDateShown(x, r.last_bar_date || evalDate()) : null;
-  const date = fd ? ` <small class="fdate" aria-label="broker data of ${esc(x.eval_date)}">${esc(fd)}</small>` : '';
+  const date = fd ? ` <small class="fdate" aria-label="${FLOW_DATA_WORDS[flowDataOfEntry(e)]} of ${esc(x.eval_date)}">${esc(fd)}</small>` : '';
   return `<td class="${x.status === 'pass' ? '' : 'fail'}" title="${esc(tip)}"><span>${esc(txt)}</span>${date}${mark}</td>`;
 }
 /* ---- EXEC-SCREENER-V21 extra columns: header and cells from extra-columns.ts, nothing computed here ---------- */
@@ -155,6 +158,7 @@ export function renderResults() {
   const pages = Math.max(1, Math.ceil(rows.length / S.perPage)); S.page = Math.min(Math.max(1, S.page), pages);
   const pr = rows.slice((S.page - 1) * S.perPage, S.page * S.perPage);
   const conds = screen ? A.filter(c => R!.run!.conditions.some(s => s.id === c.id)) : [];
+  if (R && !ctx.running && S.sort.some(x => !inTable(x.k))) S.sort = S.sort.filter(x => inTable(x.k));
   const shownSort = S.sort.length ? S.sort : DEFAULT_SORT;
   const th = (key: string, label: string, cls = '', title = '', chip = '') => {
     // T9: ▼ or ▲ after the label (with its rank when two keys or more sort), nothing on an unsorted header

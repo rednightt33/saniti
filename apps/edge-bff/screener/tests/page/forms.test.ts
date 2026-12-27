@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogResponse, ConditionDef } from '../../src/core/contract.ts';
 import { UNIVERSE_DEFAULTS } from '../../src/core/contract.ts';
-import { entriesOf, paramError, type Entry } from '../../src/entries.ts';
-import { cardErrors, cardName, condText, defaultOffered, fromWire, isCustom, newCard, toWire, type Card } from '../../src/forms.ts';
+import { defaultParams, entriesOf, paramError, type Entry } from '../../src/entries.ts';
+import { cardErrors, cardName, condText, defaultOffered, fromWire, isCustom, newCard, shortPv, toWire, type Card } from '../../src/forms.ts';
 import { placeText } from '../../src/texts.ts';
 import { fixtureApi } from '../fixture/api.ts';
 
@@ -80,12 +80,21 @@ describe('toWire / fromWire (forms.ts)', () => {
     expect(toWire(undefined, card)).toEqual(cd);
     expect(condText(undefined, card)).toMatch(/not editable/);
   });
+  it('says both settings of a condition on two of one indicator, what a kept comparison compares, and no setting the condition does not use (ERRORS M1107)', () => {
+    const sma = byKey.get('I01')!, gold = sma.opts.find(o => o.form === 'event_instance' && o.op === 'crosses_above')!;
+    const two = { ...newCard(sma, []), opt:gold.key, params:{ ...defaultParams(sma), length:50 }, second:{ ...defaultParams(sma), length:200 } };
+    expect(condText(sma, two)).toMatch(/^Simple Moving Average \(50, .*\) vs \(200, .*\): /); expect(shortPv(sma, two)).toBe('50 vs 200');
+    const rising = fromWire({ id:'r', enabled:true, test:{ kind:'state', lhs:{ kind:'indicator', indicator:'I01', output:'sma', params:{ length:200 } }, op:'gt', rhs:{ kind:'transform', fn:'lag', of:{ kind:'indicator', indicator:'I01', output:'sma', params:{ length:200 } }, args:{ bars:21 } } } }, byKey);
+    expect(condText(rising.raw ? undefined : sma, rising)).toContain(rising.raw ? '(200) above its value 21 sessions ago' : '200');
+    const streak = [...byKey.values()].find(e => e.key === 'FL26' || e.key === 'flow:FL26');
+    if (streak) { const t = condText(streak, newCard(streak, [])); expect(t).not.toContain('Top N'); expect(t).toContain('Foreign') }
+  });
   it('names a kept card by the catalog\'s name of what it reads, in its header and in a refusal\'s place, never by a registry or metric id', () => {
     const named = (test: any) => { const c = fromWire({ id:'z', enabled:true, test }, byKey); expect(c.raw).toEqual(test); return c };
     const label = (k: string) => byKey.get(k)!.label;
     const rsi = named({ kind:'state', lhs:{ kind:'indicator', indicator:'I13', output:'rsi' }, op:'gt', rhs:{ kind:'transform', fn:'change', of:{ kind:'price', field:'close' }, args:{ bars:3 } } });
     expect(cardName(undefined, rsi)).toBe(label('I13'));
-    expect(condText(undefined, rsi)).toBe(`${label('I13')}: state (kept as saved; not editable here)`);
+    expect(condText(undefined, rsi)).toBe(`${label('I13')}: above the change of the close over 3 sessions (kept as saved; not editable here)`);
     expect(placeText('definition.conditions[0]', { cards:[rsi], filters:[] })).toBe(`condition 1 (${label('I13')})`);
     // the cases besides the observed one: close against an indicator (the indicator's card, not the bar's), a transform
     // over an indicator (what it is computed on), a pattern, a flow and a cross-section metric in a form the page does

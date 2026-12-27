@@ -1,0 +1,15 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1384,height:900}});p.setDefaultTimeout(4000);let bad=0;const ok=(c,t)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',t)};p.on('pageerror',e=>ok(false,e.message));
+await p.goto('file://'+__dirname+'/screener_mockup.html');await p.waitForTimeout(300);const n=()=>p.locator('#big').innerText(),ev=(f,a)=>p.evaluate(f,a);
+ok((await n()).startsWith('12 '),'opens on the first ready screen: '+await n());
+const G=i=>ev(i=>byId[i].i,i),op=async(id)=>{const i=await G(id);await ev(i=>{openG=new Set([F[i].g]);openU=null;q='';panel()},i);await p.click(`[data-open="f${i}"]`)};
+await p.click('#clr');ok((await n()).startsWith('267 '),'clear all: '+await n());
+await op('sektor');const sec=await ev(()=>byId.sektor.c.indexOf('Financials'));await p.click(`[data-c="${sec}"]`);const inc=await n();await p.selectOption('[data-set="ex"]','1');const exc=await n();ok(parseInt(inc)+parseInt(exc)===267,`sector include ${inc} + exclude ${exc} = 267`);
+await p.selectOption('[data-set="ex"]','0');await p.click('[data-c="0"]');ok(parseInt(await n())>parseInt(inc),'two sectors: '+await n());
+await op('own');await p.fill('#own','bbca, bmri tlkm');ok(await ev(()=>document.activeElement.id==='own'),'typing keeps the field');ok(parseInt(await n())>=1,'my tickers with sectors: '+await n());await p.click('#clr');await op('own');await p.fill('#own','bbca, bmri tlkm');ok((await n()).startsWith('3 '),'my tickers: '+await n());
+await p.click('#clr');await op('I13');await p.click('[data-c="0"]');ok(await ev(()=>document.activeElement.dataset.c==='0'),'focus stays on the choice');await p.click('[data-again]');await p.click('[data-open^="a"][aria-expanded="true"]');await p.locator('[data-open^="a"]').nth(1).click();await p.click('[data-c="6"]');ok((await n()).startsWith('0 '),'RSI twice, oversold and overbought: '+await n());
+const alt=await p.locator('.empty .btn').allInnerTexts();ok(alt.length===2,'empty state offers '+alt.join(' | '));await p.screenshot({path:'empty.png'});await p.locator('.empty .btn').first().click();ok(!(await n()).startsWith('0 '),'one filter taken away: '+await n());
+await p.click('#save');await p.fill('#sn','My RSI list');await p.keyboard.press('Enter');await p.click('#scrb');ok((await p.locator('.scr').innerText()).includes('My RSI list'),'saved screen is in the list');await p.keyboard.press('Escape');ok(await p.locator('.scr').isHidden(),'Escape closes the list');
+for(let i=0;i<8;i++){await p.click('#scrb');const it=p.locator(`[data-p="r${i}"]`),c=await it.locator('em').innerText(),nm=await it.locator('b').innerText();await it.click();ok((await n()).split(' ')[0]===c,`ready screen "${nm}": menu ${c}, page ${await n()}`)}
+await p.fill('#tq','bank');ok((await p.locator('.tw tbody tr').count())>0||(await p.locator('.empty').count())>0,'find a stock');await p.fill('#tq','');
+await p.click('.tw tbody tr >> nth=0');ok(await p.locator('tr.on').count()===1,'a row is marked');await p.keyboard.press('ArrowDown');
+await b.close();console.log(bad?bad+' FAIL':'all ok')})()

@@ -171,6 +171,7 @@ svg{flex:none}
 .tbl-wrap.xs-sl #tb tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text),6px 0 6px -5px color-mix(in srgb,var(--text) 22%,transparent)}
 #tb tbody tr:focus-visible{outline:none}
 #tb tbody tr:focus-visible td{box-shadow:inset 0 2px 0 var(--focus-ring),inset 0 -2px 0 var(--focus-ring)}
+#tb tbody tr.later,#tb tbody tr.later td{cursor:default;padding:0;border:0;background:none}
 #tb tbody tr.empty-row{cursor:default}
 #tb tbody tr.empty-row:hover td{background:var(--surface)}
 #tb tbody tr.empty-row td{height:auto;white-space:normal;position:static;box-shadow:none}

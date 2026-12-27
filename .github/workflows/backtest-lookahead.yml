@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: backtest-lookahead-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # a run of main ends, the newest commit waits behind it (UD661, ERRORS M1197)
 
 jobs:
   backtest-worker:
@@ -82,6 +82,20 @@ jobs:
         with:
           node-version: "22"
       - run: npm test
+
+  # ERRORS M1418 (A2-F6): the Backtest tripwire's own tests (scripts/screener/check_backtest_untouched.mjs), in a throwaway
+  # repository: a red one stood unseen, no workflow ran the file
+  tripwire-selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs --test scripts/screener/check_backtest_untouched.test.mjs
 
   # EXEC-TERMINAL-ALERTS A5: the alert worker's suite (it reads conditions in the shared grammar through the Backtest's
   # grammar reading, the point-in-time Flow versions included, and the shared drawing geometry)

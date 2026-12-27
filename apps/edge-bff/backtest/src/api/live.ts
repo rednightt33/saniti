@@ -16,7 +16,12 @@ import type { CatalogResponse } from '../../../screener/src/core/contract.ts';
 import { retryAfter } from '../../../screener/src/api/live.ts';   // Retry-After as the Screener page reads it
 import { openingTicker } from '../../../shared/opening-ticker.ts';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session.ts';
+import { pageAhead } from '../../../shared/opening-ask.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../../shared/issuer-logos.ts';
+
+/* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+   when it sent them ahead, and noted for the next opening */
+edge.ahead = pageAhead();
 
 const sleep = (ms: number) => new Promise(ok => setTimeout(ok, ms));
 

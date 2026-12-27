@@ -1,7 +1,7 @@
 /* EXEC-TERMINAL-MULTICHART: a page opened as chart 2, 3 or 4 of a multi-chart Terminal (/terminal-app/...?cell=<k>&s=<ticker>
    &tf=<timeframe>, a frame of the main page): its own settings under `mc.<k>.` (app/context.ts setStoreSpace), only its
    chart shown (html.ml-cell, grid.css), placed by the main page through the CSS variables of #mc-size. Its ticker is the
-   frame address's `s` (app/tab.ts), so choosing another ticker in it reloads that chart only.
+   frame address's `s` (app/tab.ts), so choosing another ticker in it changes that chart only.
    UD424 B (the user 2026-12-17): in a workspace tab its settings are the tab's own, under `mc.<tab>.<k>.` (syncState.ts
    cellSpace, seedPlan); the Terminal opened alone keeps `mc.<k>.`. */
 import { setStoreSpace, store } from '../context';
@@ -9,7 +9,7 @@ import { edge } from '../../../../shared/edge-session';
 import { WS_KEY, copyPairs, openTabs } from '../../../../shared/workspace-open';
 import { GRID_BASE_KEY, applyState } from '../layouts';
 import { layoutCell } from './layoutGrid';
-import { TF_LIST } from './interval';
+import { isTimeframe } from '../../data/timeframe';
 import { MAX_CHARTS } from './arrange';
 import { CELL_SPACE, cellSpace, droppedTabs, fromOf, handOverGrid, seedPlan, tabOf, tabSpace } from './syncState';
 
@@ -109,6 +109,6 @@ export function cellBoot() {
   /* EXEC-REFINE-17DEC RF19: `ts=1` says the address's timeframe is the one Sync Interval holds every chart to, so it wins
      over the chart's stored one (coordinator.ts frameSrc); else the stored one wins, the address's is a new chart's */
   const tf = P.get('tf');
-  if (tf && TF_LIST.includes(tf) && (P.get('ts') === '1' ? store.get('ml.tf') !== tf : !store.get('ml.tf'))) { store.set('ml.tf', tf); OWN.add('ml.tf') }
+  if (tf && isTimeframe(tf) && (P.get('ts') === '1' ? store.get('ml.tf') !== tf : !store.get('ml.tf'))) { store.set('ml.tf', tf); OWN.add('ml.tf') }
   if (!document.getElementById('mc-size')) { const st = document.createElement('style'); st.id = 'mc-size'; document.head.appendChild(st) }
 }

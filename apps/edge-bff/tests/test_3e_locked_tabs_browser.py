@@ -33,7 +33,7 @@ def live(request, settings, store, monkeypatch):
     finally:
         on.close()
 
-TABS = ('Overview', 'Sector Analysis', 'Watchlist', 'Terminal', 'Backtest', 'Screener', 'Radar')
+TABS = ('Overview', 'Sector Analysis', 'Watchlist', 'Terminal', 'Screener', 'Radar', 'Pattern Scan')     # no Backtest since EXEC-LIVE-PARITY stage 3
 
 
 def rail(page):
@@ -56,7 +56,7 @@ def test_a_visitor_sees_every_tab_and_a_tab_it_cannot_open_asks_to_sign_in(live,
     assert drawn, f'the guest Terminal did not draw: {text[:300]}'
     words = rail(page)
     assert all(tab in words for tab in TABS), words
-    for path, tab, name in (('/backtest', 'backtest', 'Backtest'), ('/radar', 'radar', 'Radar')):
+    for path, tab, name in (('/watchlist', 'watchlist', 'Watchlist'), ('/radar', 'radar', 'Radar')):
         shell_navigate(page, path)
         card = locked_tab(page, tab)
         assert f'Sign in to open {name}' in card.inner_text(), card.inner_text()
@@ -68,8 +68,9 @@ def test_a_visitor_sees_every_tab_and_a_tab_it_cannot_open_asks_to_sign_in(live,
         assert all(t in rail(page) for t in TABS)                                      # the rail is kept
     card.get_by_role('button', name='Open the Terminal').click()
     page.wait_for_function("() => location.pathname === '/terminal'")
-    shell_navigate(page, '/screener')
-    locked_tab(page, 'screener').get_by_role('button', name='Sign in').click()
+    # a visitor has the new Screener only (EXEC-LIVE-PARITY stage 2)
+    shell_navigate(page, '/screener2')
+    locked_tab(page, 'screener2').get_by_role('button', name='Sign in').click()
     page.wait_for_function("() => location.pathname === '/login'")
 
 
@@ -199,8 +200,8 @@ def test_on_the_live_site_the_rail_has_no_monitor_and_a_test_account_meets_the_l
             sign_in(page, live_prelaunch, 'tess_live', 'a long enough password')
             drawn, text = terminal_drawn(page)                 # the account's landing: its Terminal, signed in
             assert drawn, f'the test account\'s Terminal did not draw: {text[:300]}'
-            shell_navigate(page, '/screener')
-            card = locked_tab(page, 'screener')
+            shell_navigate(page, '/screener2')                 # the live site's only Screener (EXEC-LIVE-PARITY stage 2)
+            card = locked_tab(page, 'screener2')
             card.get_by_text('Screener is not in your plan').wait_for(timeout=15000)
             assert CONTACT in card.inner_text() and card.get_by_role('button', name='Sign in').count() == 0, card.inner_text()
             assert 'Monitor' not in rail(page)

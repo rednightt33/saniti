@@ -38,7 +38,7 @@ let ctx, page, errs = [], expected = [];
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
 async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
-  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&reason=0');
+  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&investor=1&few=0&reason=0');
   if (o.set) await set(o.set);
   ctx = await (o.bars ? await withBars() : browser).newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: o.h ?? (w >= 1000 ? 900 : 844) }, deviceScaleFactor: 1 });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
@@ -261,8 +261,9 @@ await step('F3 without the worker, the group and Custom panels wait with the rea
   must(!WAIT.test(await text('#card-f1 [data-body]')), 'f1 waits though its files are in');
   await page.click('.tb [data-f=cls] [data-v=ret]'); await settle(800);
   must(WAIT.test(await text('#card-f1 [data-body]')), 'f1 for a class did not wait');
-  must(!WAIT.test(await text('#card-f3 [data-body]')), 'f3 (not changed by the group) waits');
-  must(/Not changed by Investor/.test(await text('#card-f3 .fnf')), 'the note of f3 is gone (D-13)');
+  must(!WAIT.test(await text('#card-f3 [data-body]')) && /all investors, all brokers/.test(await text('#card-f3 .ttl-s')), 'f3 counts every investor and broker, and waits or does not say so');
+  await page.click('#card-f3 [data-scope] [data-v=bar]'); await settle(400);
+  must(WAIT.test(await text('#card-f3 [data-body]')) && /not available on this server/.test(await text('#card-f3 [data-body]')), 'f3 following the toolbar without the worker: ' + await text('#card-f3 [data-body]'));
 });
 await step('F4 a Custom range: broker dates only, an emptied date keeps the range, a start after the end is moved and said', async () => {
   await open();
@@ -275,6 +276,22 @@ await step('F4 a Custom range: broker dates only, an emptied date keeps the rang
   await page.fill('#card-f1 input[data-cust=from]', '2026-11-09');
   await page.fill('#card-f1 input[data-cust=to]', '2026-11-04'); await settle(400);
   must(/moved/.test(await text('#card-f1 .cust .cn')), 'no word on the moved start');
+});
+await step('ERRORS M1088 (UD607): the pointer resting on a tab reads its file before the press, once; one that only crosses the tabs reads nothing', async () => {
+  await open(); await settle(400);
+  const files = async () => (await set('')).asks.files, f0 = await files(), d = (f, k) => (f[k] ?? 0) - (f0[k] ?? 0);
+  const at = async t => { const b = await page.locator(`#tab-${t}`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] };
+  const who = await at('who'), blk = await at('blk');
+  await page.mouse.move(who[0], who[1]); await page.mouse.move(blk[0], blk[1]); await page.mouse.move(blk[0], blk[1] + 300); await settle(200);
+  let f = await files();
+  must(!d(f, 'overview-stocks') && !d(f, 'leaderboard-nonreg-recent'), `a pointer crossing the tabs read a file: ${JSON.stringify(f)}`);
+  await page.mouse.move(blk[0], blk[1]); await settle(400);
+  f = await files(); must(d(f, 'leaderboard-nonreg-recent') === 1, 'the tab under the pointer was not read ahead');
+  // the press draws at once: no waiting text in the frame after it
+  const waits = await page.evaluate(() => new Promise(ok => { const b = document.querySelector('#tab-blk'); let seen = 0; b.click(); const t0 = performance.now(), look = () => { if (/Loading/.test(document.querySelector('#tp').innerText)) seen++; if (performance.now() - t0 < 250) requestAnimationFrame(look); else ok(seen) }; requestAnimationFrame(() => setTimeout(look, 0)) }));
+  await settle(200); f = await files();
+  must(d(f, 'leaderboard-nonreg-recent') === 1, 'the press read the file again');
+  must(waits === 0, `the tab showed Loading in ${waits} frames though its file was read`);
 });
 await step('N1 Nego + Cash opens on the recent file; a broker filter or an old Custom range loads the year, pending first', async () => {
   await open(); await set('fullslow=1500');
@@ -579,6 +596,98 @@ await step('U5 UI-ENHANCE-BATCH 1, 3, 5, 6, 10: the rank chart zooms with the wh
   const ol = await page.evaluate(() => { const e = document.activeElement, s = getComputedStyle(e); return { tag: e.tagName, style: s.outlineStyle, w: s.outlineWidth, c: s.outlineColor } });
   must(ol.style === 'none' || /rgba\(0, 0, 0, 0\)|transparent/.test(ol.c) || ol.w === '0px', 'a clicked sector draws an outline: ' + JSON.stringify(ol));
   await page.keyboard.press('Escape'); await settle(300);
+});
+/* the user 2026-12-26 ("B, bangun keduanya"): "Follow toolbar" on f3 and f6, and the picked range that stays on the rank chart */
+await step('SC1 Follow toolbar: the switch on the card and in its window, Foreign and Domestic without the worker, a class with the answer the page asks for anyway', async () => {
+  await open();
+  const asks0 = (await set('')).asks, sub = id => text(`#card-${id} .ttl-s`), first = id => text(`#card-${id} .lbr`);
+  must(await count('#card-f3 [data-scope] [data-v=all].on') && await count('#card-f5 [data-scope] [data-v=all].on') && await count('#card-f6 [data-scope] [data-v=all].on') && await count('.lbcard [data-scope]') === 3, 'the switches are not f3, f5 and f6 on All investors');
+  const all = await first('f3');
+  await page.click('.tb [data-f=inv] [data-v=D]'); await settle(200); must(await first('f3') === all, 'All investors followed the toolbar');
+  await page.click('.tb [data-f=inv] [data-v=F]'); await page.click('#card-f3 [data-scope] [data-v=bar]'); await page.click('#card-f6 [data-scope] [data-v=bar]'); await settle(400);
+  const f = await first('f3'); must(f !== all && /Foreign investors, all brokers/.test(await sub('f3')), 'f3 did not follow Foreign: ' + await sub('f3'));
+  must(await page.evaluate(() => document.activeElement?.closest('[data-scope]')?.dataset.scope) === 'f6', 'the focus left the pressed switch');
+  const ms = await timed(`() => document.querySelector('.tb [data-f=inv] [data-v=D]').click()`); must(ms <= 250 && await first('f3') !== f, `Domestic took ${ms.toFixed(0)} ms or changed nothing`);
+  let a = (await set('')).asks; must(a.group === asks0.group && a.custom === asks0.custom, 'Foreign or Domestic asked the worker');
+  await page.click('.tb [data-f=cls] [data-v=inst]'); await settle(800);
+  a = (await set('')).asks; must(a.group === asks0.group + 1 && a.custom === asks0.custom, `a class asked the worker ${a.group - asks0.group} times for a group, ${a.custom - asks0.custom} for a range`);
+  must(/institutional-heavy brokers only/.test(await sub('f3')) && /Broker class not used/.test(await sub('f6')), 'the subtitles do not say whose trades: ' + await sub('f6'));
+  await page.click('#card-f3 .fwx'); await settle(700);
+  must(await count('.xw [data-scope=f3] [data-v=bar].on') === 1 && /institutional-heavy/.test(await text('.xw .xw-s')) && /no tag shows here/.test(await text('.xw .fw-f')), 'the window does not follow its card');
+  await page.click('.xw [data-scope=f3] [data-v=all]'); await settle(400);
+  must(await count('#card-f3 [data-scope] [data-v=all].on') === 1 && await first('f3') === all && /Big Acc, ≥ \+6 Acc/.test(await text('.xw .fw-f')), 'the window\'s switch did not move its card');
+  await page.keyboard.press('Escape');
+});
+await step('SC3 f5 following a group: chosen brokers too few say so, a group with few stocks counts them on the card and in its window (UD950)', async () => {
+  await open(1440, 'light', { set: 'few=1' }); await page.click('#card-f5 [data-scope] [data-v=bar]'); await settle(400);
+  const n = await count('#card-f5 .lbr'), note = await text('#card-f5 .fnf');
+  must(n > 0 && n <= 3 && new RegExp(`^Only ${n} of \\d+ stocks ha(s|ve) 10 net buyers here$`).test(note), `f5 under Foreign: ${n} rows, note "${note}"`);
+  must(/No more stocks\.$/.test((await text('#card-f5 [data-body]')).trim()), 'the empty second column of f5: ' + await text('#card-f5 [data-body]'));
+  await page.click('#card-f5 .fwx'); await settle(500); must((await text('.xw .tnote')) === note && !/Pctl \d/.test(await text('.xw .fw-l')), 'the window of f5: ' + await text('.xw .tnote')); await page.keyboard.press('Escape'); await settle(200);
+  await page.click('#card-f5 [data-w] [data-v="5"]'); await settle(300);
+  must(/Not available/.test(await text('#card-f5 [data-body]')) && /No stock has 10 net buyers among the toolbar's investors and brokers over 5D/.test(await text('#card-f5 [data-body]')) && !(await text('#card-f5 .fnf')), 'f5 without a stock: ' + await text('#card-f5 [data-body]'));
+  await page.click('#card-f5 [data-scope] [data-v=all]'); await settle(300); must(await count('#card-f5 .lbr') === 20 && !(await text('#card-f5 .fnf')), 'All investors did not give the 20 back'); await page.click('#card-f5 [data-scope] [data-v=bar]');
+  await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300); await page.getByRole('button', { name: 'Domestic' }).nth(1).click(); await page.getByRole('button', { name: /^Apply/ }).click(); await settle(700);
+  must(/Not available/.test(await text('#card-f5 [data-body]')) && /at least 10 net buyers in a stock, and 1 broker is chosen/.test(await text('#card-f5 [data-body]')), 'one chosen broker on f5: ' + await text('#card-f5 [data-body]'));
+  await page.click('#card-f5 .fwx'); await settle(500); must(/at least 10 net buyers/.test(await text('.xw .fw-l')), 'the window of f5 does not say why'); await page.keyboard.press('Escape');
+});
+await step('SC4 the daily nets of a group are asked for by Participants and f1 Custom only, once (UD951)', async () => {
+  await open(); const a0 = (await set('')).asks;
+  await page.click('.tb [data-f=cls] [data-v=ret]'); await settle(800);
+  let a = (await set('')).asks; must(a.group === a0.group + 1 && a.whole === a0.whole, `Flow asked ${a.group - a0.group} groups, ${a.whole - a0.whole} whole`);
+  await page.hover('#tab-who'); await settle(300); await tab('who'); a = (await set('')).asks;
+  must(a.group === a0.group + 2 && a.whole === a0.whole + 1 && !WAIT.test(await text('#card-p5 [data-body]')), `Participants: ${a.group - a0.group} asks, ${a.whole - a0.whole} whole`);
+  await tab('flow'); await page.click('#card-f1 [data-w] [data-v=c]'); await settle(600); a = (await set('')).asks;
+  must(a.whole === a0.whole + 1 && !WAIT.test(await text('#card-f1 [data-body]')), 'f1 Custom asked again for what the page holds');
+  // the other way round: a group picked on Participants is asked once, whole, and Flow reads it
+  await tab('who'); const b0 = (await set('')).asks; await page.click('.tb [data-f=cls] [data-v=mixed]'); await settle(800); await tab('flow');
+  a = (await set('')).asks; must(a.group === b0.group + 1 && a.whole === b0.whole + 1 && !WAIT.test(await text('#card-f2 [data-body]')), `from Participants: ${a.group - b0.group} asks`);
+});
+await step('SC2 the three switch cards at every laptop width and a phone: one line or two, alike on every card, on one left edge, nothing past the card', async () => {
+  await open();                                                       // its own page: it leaned on the step before it
+  const bad = [];
+  for (const w of [390, 800, 1152, 1184, 1216, 1248, 1280, 1312, 1344, 1366, 1376, 1408, 1440, 1472, 1504, 1536, 1920]) {
+    await page.setViewportSize({ width: w >= 1000 ? w - 56 : w, height: 900 }); await settle(260);
+    const g = await page.evaluate(() => ['f3', 'f5', 'f6'].map(id => { const c = document.querySelector(`#card-${id} .ctls`), b = c.getBoundingClientRect(), k = [...c.children].map(e => e.getBoundingClientRect()); return { lines: new Set(k.map(x => Math.round(x.top + x.height / 2))).size, left: k.map(x => Math.round(x.left - b.left)), over: Math.max(...k.map(x => x.right)) - b.right, sw: document.getElementById('view').scrollWidth - document.getElementById('view').clientWidth } }));
+    if (new Set(g.map(x => x.lines)).size > 1 || g.some(x => x.over > 0.5 || x.sw > 1 || (x.lines === 2 ? x.left.some(v => v) : x.left[0]))) bad.push(`${w}: ${JSON.stringify(g)}`);
+  }
+  must(!bad.length, bad.join(' | '));
+  // every row of cards starts its figures at one height and ends at one, whatever the lines of the heads (Flow and Nego + Cash)
+  const rows = [];
+  for (const w of [780, 1100, 1160, 1248, 1366, 1440, 1536, 1920]) for (const t of ['flow', 'blk']) {
+    await page.setViewportSize({ width: w >= 1000 ? w - 56 : w, height: 900 }); await page.click(`#tab-${t}`); await settle(300);
+    const r = await page.evaluate(() => { const by = new Map(); for (const c of document.querySelectorAll('.lb-g.g3>.lbcard')) { const b = c.getBoundingClientRect(), k = Math.round(b.top); by.set(k, [...(by.get(k) ?? []), [Math.round(c.querySelector('.card-b').getBoundingClientRect().top), Math.round(b.bottom)]]) } return [...by.values()].filter(x => new Set(x.map(String)).size > 1) });
+    if (r.length) rows.push(`${w} ${t}: ${JSON.stringify(r)}`);
+  }
+  must(!rows.length, 'cards of a row stand at different heights: ' + rows.join(' | '));
+});
+await step('RG1 a range picked on the rank chart stays marked after the release, through a zoom, a redraw and Show chart, until it is cleared (C14)', async () => {
+  await open(); await page.click('#card-f5 .fwx'); await settle(700);
+  const st = () => page.evaluate(() => { const q = s => [...document.querySelectorAll('.xw ' + s)], b = document.querySelector('.xw .dist .rb')?.getBBox(); return { band: b && [Math.round(b.x), Math.round(b.width)], edges: q('.dist .re').length, pills: q('.dist .rpt').map(t => t.textContent), px: q('.dist .rp').map(r => { const x = r.getBBox(); return [x.x, x.x + x.width] }), ticks: q('.dist .dax text[data-ax="x"]').map(t => { const x = t.getBBox(); return [x.x, x.x + x.width] }), head: document.querySelector('.xw .fw-tn')?.textContent, rows: +(document.querySelector('.xw .fw-tab tbody')?.dataset.n ?? 0), svg: document.querySelector('.xw .dist svg')?.clientWidth } });
+  const sv = await page.locator('.xw .dist svg').boundingBox(), X = f => sv.x + 62 + (sv.width - 70) * f, Y = sv.y + sv.height * 0.4;
+  const drag = async (a, b, up = true) => { await page.mouse.move(X(a), Y); await page.mouse.down(); await page.mouse.move(X((a + b) / 2), Y, { steps: 3 }); await page.mouse.move(X(b), Y, { steps: 3 }); if (up) { await page.mouse.up(); await page.mouse.move(sv.x + 5, sv.y - 30) } await settle(150) };
+  const apart = s => { const p = s.px; return p.every(([a, b]) => a >= 0 && b <= s.svg) && (p.length < 2 || p[1][0] - p[0][1] >= 3) && s.ticks.every(([a, b]) => p.every(([c, d]) => b <= c || a >= d)) };
+  must((await st()).band === undefined, 'a range is marked before any was picked');
+  await drag(0.3, 0.5, false); let s = await st();
+  must(s.band && /in the selected range · \d+ stocks/.test(s.head), 'the band and the table do not follow the drag: ' + JSON.stringify(s));
+  await page.mouse.up(); await page.mouse.move(sv.x + 5, sv.y - 30); await settle(150); s = await st();
+  const n = +s.head.match(/· (\d+) stocks/)[1], [r0, r1] = s.pills.map(t => +t.split('#')[1]), names = s.head.split('· ').pop().split(' → ');
+  must(s.band && s.edges === 2 && s.pills.length === 2 && r1 - r0 + 1 === n && s.pills[0].startsWith(names[0] + ' ·') && s.pills[1].startsWith(names[1] + ' ·') && apart(s), 'the mark after the release: ' + JSON.stringify(s));
+  // the ends of the chart and a few stocks: the pills stay apart and inside, no tick label under them
+  for (const [a, b] of [[0, 0.015], [0.985, 0.999], [0.5, 0.512]]) { await drag(a, b); const q = await st(); must(q.pills.length === 2 && apart(q), `the pills of ${a}-${b}: ` + JSON.stringify(q)) }
+  await drag(0.3, 0.5); s = await st();
+  // Escape while dragging gives the range before it back, and the window stays
+  await drag(0.7, 0.9, false); must((await st()).head !== s.head, 'the second drag changed nothing'); await page.keyboard.press('Escape'); await page.mouse.up(); await settle(200);
+  must(await count('.xw') === 1 && (await st()).head === s.head && JSON.stringify((await st()).pills) === JSON.stringify(s.pills), 'Escape did not give the range back, or closed the window');
+  // a zoom moves the mark with its bars; Reset zoom gives it back; a click still picks a stock beside it
+  await page.mouse.move(X(0.4), Y); for (let k = 0; k < 4; k++) { await page.mouse.wheel(0, -200); await settle(60) } await settle(300);
+  const z = await st(); must(z.band[1] > s.band[1] * 1.3 && z.head === s.head, 'the band did not zoom with the bars: ' + JSON.stringify([s.band, z.band]));
+  await page.click('.xw .dist .zrs'); await settle(400); must(JSON.stringify((await st()).band) === JSON.stringify(s.band), 'Reset zoom did not give the mark back');
+  await page.mouse.click(X(0.4), Y); await settle(200); must((await st()).head === s.head && (await st()).band && await count('.xw .fw-tab tr.on') === 1, 'a click on a stock lost the range or picked nothing');
+  await page.click('.xw [data-big]'); await settle(400); await page.click('.xw [data-big]'); await settle(500); must(JSON.stringify((await st()).pills) === JSON.stringify(s.pills), 'Show chart lost the mark');
+  await page.click('.xw [data-clrr]'); await settle(200); let c = await st(); must(!c.band && !c.pills.length && !/selected range/.test(c.head) && c.ticks.length >= 6, 'Clear range left the mark: ' + JSON.stringify(c));
+  // another window ranks other stocks there: the range is let go, never moved onto stocks nobody picked
+  await drag(0.3, 0.5); await page.click('.xw [data-w] [data-v="20"]'); await settle(500); c = await st(); must(!c.band && !/selected range/.test(c.head), 'the range outlived the window it was picked in: ' + c.head);
 });
 /* EXEC-TERMINAL-REFINE R13 (the user 2026-12-15: "shift + scroll = horizontal scroll"; CHART_INTERACTIONS C2, C3): on the
    rank chart Shift + wheel, and a sideways swipe, move along the ranks and keep the span; zoomed out to the whole universe it

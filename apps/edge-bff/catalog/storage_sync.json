@@ -18,11 +18,14 @@
   "ml.events.v1": "terminal.view",
   "ml.flow.filters": "terminal.view",
   "ml.flow.cum": "terminal.view",
+  "ml.view": "terminal.view",
   "ml.assets.v1": "terminal.view",
   "ml.my": "backtest.view",
   "scr.last": "screener.view",
   "scr.extraCols": "screener.view",
   "edge.watchlist.view": "watchlist.view",
-  "edge.pattern_poles": "pattern_scan.view"
+  "edge.pattern_poles": "pattern_scan.view",
+  "scrn.saved": "screener2.view",
+  "scrn.cols": "screener2.view"
  }
 }

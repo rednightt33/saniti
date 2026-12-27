@@ -47,6 +47,17 @@ describe('the default period end (applyCatalog)', () => {
     expect(publishedThrough(q, cat)).toBe('2022-11-30');
     expect(publishedThrough({ ...q, portfolio:{ ...q.portfolio!, rank_by:'adx' } }, cat)).toBe('2022-12-30');
   });
+  it('is the last day of each dataset the conditions read: the trade flow by its own date, the broker data by its own, the earlier one for both (ERRORS M1403)', () => {
+    const base = withFlow({ available:true, reason:null, data_through:'2022-11-30', trade_flow_through:'2022-10-31' });
+    const cat = { ...base, flow_indicators:[{ id:'FLB', name:'Broker', available:true, reason:null }, { id:'FLT', name:'Trade', available:true, reason:null, needs:'trade_flow' }] } as unknown as typeof base;
+    const q0 = buildRequest({ ...S, conds:[legacyCard('adx', 'a1')], exitConds:[] }, { ready:() => true, monteCarloRuns:0 });
+    const reading = (...ids: string[]) => ({ ...q0, entry:{ ...q0.entry, conditions:ids.map((metric, k) => ({ id:'t' + k, kind:'test',
+      test:{ kind:'value', metric:{ kind:'transform', fn:'change', of:{ kind:'flow', metric }, args:{ bars:1 } }, op:'gt', value:0 } })) } }) as unknown as typeof q0;
+    expect(publishedThrough(reading('FLT'), cat)).toBe('2022-10-31');
+    expect(publishedThrough(reading('FLB'), cat)).toBe('2022-11-30');
+    expect(publishedThrough(reading('FLB', 'FLT'), cat)).toBe('2022-10-31');
+    expect(publishedThrough(reading('FLT'), { ...cat, flow:{ ...cat.flow, trade_flow_through:undefined } } as typeof cat)).toBe('2022-12-30');
+  });
 });
 
 describe('the live BacktestApi (live.ts)', () => {

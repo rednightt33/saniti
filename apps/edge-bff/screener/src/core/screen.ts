@@ -30,8 +30,9 @@ import type {
 } from './contract.ts';
 import { DISTORTION_REMARKS } from './contract.ts';
 import { ScreenerError } from './errors.ts';
-import { bindCondition, bindTest, flowBarOf, naCellOf } from './condition.ts';
-import { FLOW_PRESENCE, readsFlow } from './flowmetrics.ts';
+import { bindCondition, bindTest, flowBar, naCellOf } from './condition.ts';
+import { PRESENCE_OF, readsFlow } from './flowmetrics.ts';
+import { flowDataOf } from './registry.ts';
 import type { BindContext, BoundCondition, TickerInput, XsectionNeed } from './condition.ts';
 import { evaluationBar } from './evaluate.ts';
 import { countCells, needOf, previewStatus } from './match.ts';
@@ -173,8 +174,8 @@ function crossSections(env: ScreenEnv, bound: readonly BoundCondition[], populat
       const valueOf = (ticker: string): number | null => {
         const t = env.bars(ticker);
         if (!t) return null;
-        // a flow series is ranked at each stock's last candle with broker data (P10 a; condition.ts flowBarOf)
-        const bar = evaluationBar(t.dates, env.evaluationDate), at = readsFlow(x.rankOf!) ? flowBarOf(env.series(FLOW_PRESENCE, t).tail, bar) : bar;
+        // a flow series is ranked at each stock's last candle with the data it reads (P10 a; condition.ts flowBar)
+        const bar = evaluationBar(t.dates, env.evaluationDate), at = readsFlow(x.rankOf!) ? flowBar(r => env.series(r, t), flowDataOf(x.rankOf!), bar) : bar;
         if (at < 0) return null;
         const { tail } = env.series(x.rankOf!, t);
         const v = at >= tail.from && at < tail.n ? tail.values[at - tail.from] : NaN;
@@ -295,6 +296,9 @@ export function runScreen(def: Definition, env: ScreenEnv, options: ScreenOption
     const cells = markedRows.reduce((n, r) => n + r.cells.filter(distorted).length, 0);
     warnings.push({ code: 'PRICE_BREAKS_IN_RESULT', message: 'Some values are distorted: a price break, or broker lots from before a corporate action, falls inside what they read. They are shown as computed and marked.', count: markedRows.length, details: { rows: markedRows.length, cells } });
   }
+  // ERRORS M1403: a condition on data that ends before the broker data is read at an older session: the result says so once
+  const held = env.flow?.trade, late = held && env.flow!.last !== null && held.last < env.flow!.last && bound.some(b => b.flowData?.includes('trade_flow'));
+  if (late) warnings.push({ code: 'FLOW_LAGGED', message: `The trade flow data ends on ${held.last}, before the broker data (${env.flow!.last}): conditions on it are read at each stock's last session with trade flow data, and each value shows its date.`, details: { data: 'trade_flow', through: held.last } });
   const st = (n: string) => plan.explain.stages.find(x => x.name === n)?.ms ?? 0;
   const result: ScreenResult = {
     mode: active.length ? 'screen' : 'universe_only', universe: s0.counts, conditions, need: plan.need,

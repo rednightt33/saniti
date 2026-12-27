@@ -54,7 +54,9 @@ from psycopg.types.json import Jsonb
 
 from .errors import plan_cap
 from .principal import Principal
-from .terminal_access import TICKER
+from .terminal_access import INSTRUMENT
+
+TICKER = re.compile(INSTRUMENT)                     # a grid chart's instrument: an IDX code or an asset's (EXEC-CRYPTO-PAGES T2)
 
 LAYOUT_ID = re.compile(r'lay_[0-9a-f]{32}')         # migration 20261106_001; terminal src/data/layoutsApi.ts
 NO_LAYOUT = 'no_layout'                             # RF36: drawings_from naming the per-ticker sets (no layout open)
@@ -197,7 +199,7 @@ def checked_grid(grid, charts_max=CHARTS_MAX):
         if not isinstance(cell, dict) or set(cell) - {'s', 'state'}:
             raise invalid('grid', f'chart {n} of the grid has s (its ticker) and state (its settings) only')
         if 's' in cell and (not isinstance(cell['s'], str) or not TICKER.fullmatch(cell['s'])):
-            raise invalid('grid', f'the ticker of chart {n} is 1 to 12 capital letters or digits')
+            raise invalid('grid', f'the ticker of chart {n} is 1 to 12 capital letters or digits, or an asset code such as CRYPTO:BTC')
         if 'state' in cell:
             if k == '0':
                 raise invalid('grid', "the settings of chart 1 are the layout's state, not a part of the grid")

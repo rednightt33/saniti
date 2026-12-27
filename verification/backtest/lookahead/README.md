@@ -132,3 +132,12 @@ them, 8 price action, 20 candles, 4 grammar tests, 57 Flow A-C, 16 point-in-time
 refusals per stock are the same on `main` `6c739f7` run on the same export (BBRI compared: no refusal only on either
 side): Flow outputs drawn only with an option the default leaves off, added since 2026-11-26 by other executions. COCO
 799 sessions off the price basis without the factors, 0 with them; the other three 0.
+
+## 2026-12-24, the session branch of EXEC-CHART-PATTERNS at `e0c9a7c6` (the heavy checks of the continuation, CP191)
+
+`results_2026-12-24_continuation.json`: BBRI, BBCA, GOTO, COCO, 2023-01-02 to 2026-12-23 (917 to 948 bars, 25,973 to
+92,419 broker rows), with the broker basis: 347 series per stock (242 indicator outputs, 8 price action, 20 candles, 4
+grammar tests, 57 Flow A-C, 16 point-in-time), **0 leaks** on the four; 118 refusals per stock, as on 2026-12-17; COCO 799
+sessions off the price basis without the factors, 0 with them; the other three 0. The Backtest reads no chart pattern
+output: this check says the branch leaves the Backtest's series as they were, not that the chart patterns are causal. Their
+own check on real bars is `verification/chart_patterns/replay.ts --probe` (EXEC.md CP191).

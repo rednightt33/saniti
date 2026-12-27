@@ -41,7 +41,7 @@ import { Compute, toBars } from '../../src/api/compute.ts';
 import { DAILY, inPeriod } from '../../src/core/timekey.ts';
 import { PUBLISHED_TEXTS } from '../../src/api/texts.ts';
 import { ApiFailure, type BacktestApi, type TickerBars } from '../../src/api/types.ts';
-import { readsFlow } from '../../src/api/request.ts';
+import { flowDataRead } from '../../src/api/request.ts';
 import { servedEvents, servedResult } from '../served.ts';
 import { grammarCatalog, screenerCatalog, standIn } from '../screener-catalog.ts';
 import type { PreviewDetail } from '../../src/core/contract.ts';
@@ -285,7 +285,7 @@ export function stubApi(opts: { hostile?: boolean; flow?: boolean; wide?: boolea
     }, 20, o.signal)),
     submit: req => later(() => {
       const f = CATALOG.flow;
-      if (f.available && readsFlow(req) && req.period.to > f.data_through!)
+      if (f.available && flowDataRead(req, CATALOG).has('broker') && req.period.to > f.data_through!)
         throw new ApiFailure(`The broker data is published through ${f.data_through}: a run with flow conditions or ranked by foreign net flow must end on or before it (period.to is ${req.period.to}).`, 'FLOW_DATA_THROUGH', 422, 'period.to');
       const id = `${mk.hostile ? XSS('job id') : 'stub'}-${++runs}`;
       jobs.set(id, { polls:0, request:JSON.parse(JSON.stringify(req)) });

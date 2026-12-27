@@ -37,6 +37,12 @@ describe('reference line', () => {
     expect(p.buy_ref.slice(0, 4)).toEqual(q.buy_ref.slice(0, 4));
     const none: any = { buy:[1, 2] }; addRefLines(none, { ref:'off' }, ['buy']); expect(Object.keys(none)).toEqual(['buy']);
   });
+  it('ERRORS M1413: a value equal to its average is neither above nor below it (the average keeps a rounding)', () => {
+    const x = [0.1, 0.2, 0.3, ...Array(8).fill(0)], r = refRead(x, { kind:'avg', n:3, q:0 });
+    expect(r.line.slice(-3).some(v => v !== 0)).toBe(true);                        // the rounding this test is about is there
+    expect([r.above.slice(-3), r.below.slice(-3)]).toEqual([[0, 0, 0], [0, 0, 0]]);
+    const up = refRead([1, 1, 1, 2], { kind:'avg', n:3, q:0 }); expect([up.above[3], up.below[3]]).toEqual([1, 0]);
+  });
   // CHK1210-A4-8: the window kept sorted as it moves gives the very numbers of a sort at every candle
   it('the moving percentile equals a fresh sort at every candle (gaps, ties, every n and q)', () => {
     const slow = (x: (number | null)[], n: number, q: number) => { const out: (number | null)[] = Array(x.length).fill(null); let run = 0;
@@ -60,7 +66,10 @@ describe('the 28 indicators of UD186', () => {
     for (const id of BAR_Y) { const r = by[id]; expect(r.bar_ink, id).toBe(true); expect(r.params.find((q: any) => q.key === 'plot')?.default, id).toBe('hist') }
     for (const id of BAR_N) expect(by[id].bar_ink, id).toBeFalsy();
     for (const id of [...BAR_Y, ...BAR_N]) expect(by[id].params.find((q: any) => q.key === 'ref')?.default, id).toBe('off');
-    expect(FLOW_REG.indicators.filter(r => r.params.some(q => q.key === 'ref')).map(r => r.id).sort()).toEqual([...BAR_Y, ...BAR_N].sort());
+    // the five Trade Flow indicators came with one of their own (EXEC-TRADE-FLOW-IND, UD637), off by default too
+    const later = FLOW_REG.indicators.filter(r => (r as any).needs === 'trade_flow').map(r => r.id);
+    for (const id of later) expect(by[id].params.find((q: any) => q.key === 'ref')?.default, id).toBe('off');
+    expect(FLOW_REG.indicators.filter(r => r.params.some(q => q.key === 'ref')).map(r => r.id).sort()).toEqual([...BAR_Y, ...BAR_N, ...later].sort());
     expect(FLOW_REG.indicators.filter(r => (r as any).bar_ink).map(r => r.id).sort()).toEqual([...BAR_Y].sort());
   });
   const fmt = (v: number) => v.toFixed(1), bars = [{ k:'buy', r:'histogram' }, { k:'sell', r:'histogram' }];

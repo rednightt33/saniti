@@ -8,6 +8,7 @@ import { boardIndex, investorIndex, type FlowRows } from '../calc/flow';
 import { buckets, type Buckets, type Timeframe } from './timeframe';
 import { barRows, priceRows, type PriceRow } from '../../../shared/price-rows';
 import { fileCache, readVerified, type FileRef } from './rack';
+import { basisRows, brokerSteps, lotFactor, scaledLots, type BasisRow } from '../../../shared/price-basis';
 
 /** one file to read: its presigned URL and, from /bundle, the sha256 (the browser cache key) and size of its bytes
     (EXEC-MU-RUNTIME T7: rack.ts FileRef, checked by readVerified) */
@@ -27,7 +28,7 @@ export interface WorkerCombo { broker: string; investor: string; board: string; 
 export type WorkerAnswer =
   | { id: number; type: 'price'; rows: PriceRow[]; bars?: PriceRow[] }
   | { id: number; type: 'broker' | 'brokerAll'; combos: WorkerCombo[]; flowFrom: number; flowTo: number; dates: string[]; rows: BrokerRow[][]; flow: FlowRows }
-  | { id: number; type: 'events'; rows: Record<string, unknown>[] }
+  | { id: number; type: 'events'; rows: Record<string, unknown>[]; basis: BasisRow[] }
   | { id: number; type: 'stats'; files: FileStat[] }
   /** `code` DATA_INTEGRITY: a file was not the one /bundle announced (rack.ts IntegrityError, `detail` what differed) */
   | { id: number; type: 'error'; message: string; status: number; code?: string; detail?: string };
@@ -86,6 +87,28 @@ export function brokerData(docs: Columnar[], dates: string[], groups: Buckets | 
   }
   const all = [...byDate.keys()].sort();
   return { combos:[...combos.values()], flowFrom, flowTo, dates:all, rows:all.map(t => byDate.get(t)!), flow:flowRowsOf(docs, idx, N, !!groups) };
+}
+
+/* ERRORS M1402 (B3-F6, B4-F8, B5-F12; UD619): the broker lots of the documents on the published prices' share basis, once
+   for every reader of them (the Flow indicators, the windows, the right panel), by the decisions the publisher wrote in
+   the events file (shared/price-basis.ts), as the Backtest reads them: PRDA (1:5) showed its brokers' cost at 3,000 beside
+   a price of 540. Rupiah and counts are untouched, so a net value or a ratio of Rupiah reads as before. A ticker without
+   an action after a date of its files keeps its columns as they are. */
+export function onPriceBasis(docs: Columnar[], basis: readonly BasisRow[], prices: readonly { d: string; c: number }[]): Columnar[] {
+  if (!basis.length) return docs;
+  let sessions: [string, number, number][] = [];
+  if (basis.some(b => b.status === 'pending')) {
+    const day = new Map<string, [number, number]>();
+    for (const doc of docs) for (let k = 0; k < doc.d.length; k++) {
+      if (board(doc.m[k]) !== 'Regular') continue;
+      const s = day.get(doc.d[k]) || [0, 0];
+      s[0] += (doc.bv[k] || 0) + (doc.sv[k] || 0); s[1] += (doc.bl[k] || 0) + (doc.sl[k] || 0); day.set(doc.d[k], s);
+    }
+    sessions = prices.flatMap(p => { const s = day.get(p.d); return s && s[1] > 0 ? [[p.d, s[0] / (100 * s[1]), p.c] as [string, number, number]] : [] });
+  }
+  const steps = brokerSteps(basis, sessions);
+  if (!steps.length) return docs;
+  return docs.map(doc => { const f = lotFactor(steps); return { ...doc, bl:scaledLots(doc.bl, doc.d, f), sl:scaledLots(doc.sl, doc.d, f) } });
 }
 
 /* EXEC-TERMINAL-FLOW-IND (user go 2026-10-30): the raw broker rows for the Flow indicators (calc/flow.ts FlowRows), one
@@ -168,20 +191,23 @@ export async function runJob(data: WorkerJob, post: (answer: WorkerAnswer, trans
     /* ERRORS M1080: the events (a few KB) are answered as they come, not behind the broker rows: the chart gives them a rail
        of its own height. Their failure is still said after the broker rows (a failure ends the stages still waiting) */
     let eventsFailed: { err: unknown } | null = null;
-    const eventsSaid = eventDocs.then(d => post({ id, type:'events', rows:d.flatMap(rowsOf) })).catch(err => { eventsFailed = { err } });
+    const eventsSaid = eventDocs.then(d => post({ id, type:'events', rows:d.flatMap(rowsOf), basis:basisRows(d) })).catch(err => { eventsFailed = { err } });
+    /* ERRORS M1402: the lots' basis is in the events file (a few KB, asked with the broker files); one that cannot be read
+       leaves the lots as loaded, and its failure is said below */
+    const basisP = eventDocs.then(basisRows, () => [] as BasisRow[]);
     // the broker data goes on the daily sessions; weekly and monthly candles group them (an intraday chart maps the daily
     // figures onto its candles on the page, timeframe.ts dayOfCandles)
     const dates = onto || rows.map(r => r.d), groups = tf === 'W' || tf === 'M' ? buckets(dates, tf) : null;
     let latest: Columnar[];
     try {
       latest = await recentDocs;
-      const b = brokerData(latest, dates, groups);
+      const b = brokerData(onPriceBasis(latest, await basisP, rows), dates, groups);
       post({ id, type:'broker', ...b }, [...b.combos.map(c => c.net.buffer), ...flowBuffers(b.flow)]);
     } catch (err) { return fail(err) }
     await eventsSaid;
     if (eventsFailed) fail((eventsFailed as { err: unknown }).err);
     try {
-      const all = brokerData([...await Promise.all(older.map(download)), ...latest], dates, groups);
+      const all = brokerData(onPriceBasis([...await Promise.all(older.map(download)), ...latest], await basisP, rows), dates, groups);
       post({ id, type:'brokerAll', ...all }, [...all.combos.map(c => c.net.buffer), ...flowBuffers(all.flow)]);
     } catch (err) { fail(err) }
     post({ id, type:'stats', files:stats.splice(0) });

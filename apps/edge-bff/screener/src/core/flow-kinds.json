@@ -593,6 +593,43 @@
       "screener": {
         "misuse": "The Institutional and Retail groups use today's broker classification, so the value is read only at the latest broker date, and is n/a on any earlier session (also inside an operator over its history)."
       }
+    },
+    "FL58": {
+      "outputs": {
+        "value": "K",
+        "slow": "K"
+      },
+      "adv_floor": false,
+      "note": "EXEC-TRADE-FLOW-IND: reads the stock's trade flow (the dataset trade_flow), not the broker rows."
+    },
+    "FL59": {
+      "outputs": {
+        "value": "K",
+        "down": "K"
+      },
+      "adv_floor": false,
+      "note": "EXEC-TRADE-FLOW-IND: reads the stock's trade flow (the dataset trade_flow), not the broker rows."
+    },
+    "FL60": {
+      "outputs": {
+        "value": "K"
+      },
+      "adv_floor": true,
+      "note": "EXEC-TRADE-FLOW-IND: reads the stock's trade flow (the dataset trade_flow), not the broker rows."
+    },
+    "FL61": {
+      "outputs": {
+        "value": "P"
+      },
+      "adv_floor": false,
+      "note": "EXEC-TRADE-FLOW-IND: reads the stock's trade flow (the dataset trade_flow), not the broker rows. A sum of residuals in standard deviations (P, as a z-score); its `zone` only colours the Terminal's bars."
+    },
+    "FL62": {
+      "outputs": {
+        "value": "K"
+      },
+      "adv_floor": true,
+      "note": "EXEC-TRADE-FLOW-IND: reads the stock's trade flow (the dataset trade_flow), not the broker rows."
     }
   },
   "screener_params": {

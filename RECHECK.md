@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 217 item
+## Fitur baru menunggu cek pertama: 236 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -146,16 +146,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | live |
 | Terminal: label data tertunda 10 menit (SY14 A) | `feature/exec-sync-15des-sy14-delayed-badge` | The 10-minute data's badge says Delayed 10 min · updated HH:MM WIB | `33384b0b` | live |
 | Pattern Scan: halaman baru (F3, tahap lab di beta) | `feature/chart-patterns-f3-pattern-scan-page` | The Pattern Scan page (mockup v8, locked): chart of the chosen pattern, Patterns × timeframe, filters, Patterns table, Screen and its settings | `5de4816e`, `edf1f8db`, `3f4f8b05`, `874943ae` | beta |
-| Terminal: indikator Chart Patterns (I68, lab) — gambar, interaksi, sinyal untuk Screener dan Backtest | `feature/chart-patterns-f4-terminal-indicator` | The Terminal indicator I68 Chart Patterns (lab): the drawing of mockup v2 and the causal breakout signals | `d0ffa5a3`, `95001602`, `63beeb4b`, `80641b18`, `431426d6`, `421997f5` | beta |
-| Screener: pembuat registri dengan rumus mahal (I68) | `errors/M837` | The Screener registry generator would take over an hour with the chart-pattern indicator I68 | `63beeb4b` | beta |
-| Backtest dan Screener: versi mesin mencakup modul yang diimpor rumus | `errors/M838` | The workers' engine versions missed modules their formulas import (chart-pattern engine, shared/broker-entries.ts) | `63beeb4b`, `80641b18` | beta |
-| Pattern Scan: rute worker dan relay edge-bff | `feature/chart-patterns-f3-pattern-scan-backend` | The Pattern Scan backend: the screener-worker scan routes and the edge-bff relay | `818f5dd0`, `431426d6`, `d5c6b1b4`, `0353f8ba` | beta |
 | Terminal: kode I68 mengikuti aturan Terminal | `errors/M840` | I68's Terminal code broke three Terminal rules and its Terminal-only list named a lab item in the public Backtest registry | `421997f5`, `431426d6`, `5e1ced82`, `3cfb618f` | beta |
-| Screener: tidak ada hitungan pola di screener-worker | `errors/M839` | Every screener-worker publication would compute the chart-pattern indicator I68 for every stock | `421997f5` | beta |
-| Tab tahap lab: entri rel dari server (CP53 B), Pattern Scan keluar dari shell publik | `feature/chart-patterns-cp53-lab-tabs` | Lab-tab support: the server hands a lab tab's rail entry to its holders, the shell draws and routes it, and no public shell file names a lab tab | `e28ecdfc` | beta |
-| Pattern Scan: pattern-worker, hasil tersimpan, scan per jam, port | `feature/chart-patterns-cp55-pattern-worker` | The pattern-worker (CP55 B), the stored results and the hourly scan (CP56), the port (CP57) | `d5c6b1b4`, `0353f8ba`, `db778c14` | beta |
-| Pattern Scan: hasil tersimpan mengikuti versi mesin pola | `feature/chart-patterns-cp60-engine-freshness` | A stored Pattern Scan result is fresh only while its data and its engine are the newest (CP60 B) | `889c9960` | beta |
-| Pattern Scan: hak pattern_scan.view | `feature/chart-patterns-cp58-capability` | The capability pattern_scan.view, held by no plan (CP58 A) | `889c9960` | beta |
 | Terminal: "Arti angka ini" tertutup saat setelan dibuka | `feature/refine17-rf5` | "Arti angka ini" closed when the settings dialog opens | `304d02806` | beta |
 | Sector Analysis: 5D di Cumulative return | `feature/refine17-rf9` | 5D on the Cumulative return card and window | `eda4d2258` | beta |
 | Terminal: tombol X di panel indikator | `feature/refine17-rf10` | Remove (X) beside a pane's up and down arrows | `304d02806` | beta |
@@ -173,23 +164,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: kartu biaya membingkai periode baru | `feature/refine17-ud423` | Close and avg cost card frames the new period after Alt+B | `7856a388d` | beta |
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
-| Chart pattern: tight flag hanya di bar 1 jam ke atas | `feature/chart-patterns-cp68a-tight-1h` | The engine reports no tight flag on bars shorter than one hour, in the Pattern Scan and in the Terminal's I68 | `84397f50` | beta |
-| Chart pattern: target pole 80% | `feature/chart-patterns-cp69b-pole-target` | A pole pattern's target is the breakout line + 0.8 x the pole; the page's own target moves by the same factor | `84397f50`, `e381b0f0`, `28caba93`, `36bcaa86` | beta |
-| Pattern Scan: timeframe 15m | `feature/pattern-scan-15m` | Pattern Scan on 15m: the worker scans it, edge-bff stores it once migration 20261218_020 is applied, the page offers it off by default | `c21899b4`, `28caba93` | beta |
-| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d` | beta |
-| Pattern Scan: jadwal 11:00/15:00, tanpa bangun saat dibuka | `feature/pattern-scan-scheduled-no-wake` | The page wakes no worker and screens nothing on open; scheduled scans at 11:00 and 15:00 WIB of every timeframe and both profiles | `98425562`, `bb3e296f` | beta |
-| Chart pattern: identitas mesin otomatis | `feature/chart-patterns-engine-identity` | The stored results' engine identity is derived from the engine's files, the formulas it loads and the worker's row rules | `98425562`, `f927ea2d` | beta |
-| Pattern Scan: 15m bawaan | `feature/pattern-scan-15m-default` | The Pattern Scan page opens on 15m, 1h, 4h and 1D | `bb3e296f` | beta |
-| Terminal I68: pilihan pola dan Status | `feature/i68-settings-types-status` | I68 settings: 36 pattern types to tick (families, quick choice), Status All/Active/Reached/Failed, Show default Every pattern, the legend | `da7fa00d` | beta |
-| Pattern Scan: timeframe yang tidak terbit | `feature/pattern-scan-unserved-timeframe` | A Screen leaves out a timeframe the publication does not serve and screens the others | `a572b048` | beta |
-| Terminal I68: arsiran pola | `feature/i68-area-every-pattern` | Every pattern I68 draws has an area; none is shaded below 8% | `9259e295` | beta |
-| Terminal I68: gambar pola | `feature/i68-drawing-mockup-v1` | I68 draws every pattern as mockup v1 with its recommended switches | `fe7cd63b` | beta |
+| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d`, `4d700c47b` | beta |
 | Chart pattern: status | `feature/cp83-end-split` | How a pattern ended: Reached, Failed, Expired and Not broken out, on I68 and the Pattern Scan page | `9f04d0ff` | beta |
 | Terminal I68: sumbu harga | `feature/cp84-axis-to-target` | I68 widens the price axis to the targets of the patterns in view, at most 1.3 times | `ba1639b7` | beta |
-| Terminal I68: sembunyikan pola | `feature/cp85-hide-pattern` | Hide a pattern from the I68 drawing; the selection rule | `ba1639b7` | beta |
-| Terminal I68: pola terpilih | `feature/i68-selected-mutes-others` | A selected pattern mutes every other pattern of I68 | `4f6f7bf3` | beta |
-| Terminal I68: target pola terpilih | `feature/i68-selected-target` | A selected pattern draws its target even when it ended; "Target if broken" when it never broke out | `d1ef73d1` | beta |
-| Pattern Scan: pencarian | `feature/pattern-scan-search-all-columns` | The Pattern Scan search box reads every column as shown | `9259e295` | beta |
 | Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
 | Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | beta |
 | Sector Analysis: kartu Rotation map berwarna sektor | `feature/refine17-ud433` | Rotation map card: chosen sectors in their sector colour | `5591bfb53` | beta |
@@ -224,26 +201,68 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: price axis | `feature/refine17-rf46` | RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px) | `f1cd91f96` | beta |
 | Shell: favicon | `feature/refine17-rf47` | RF47: the favicon's stripes 20% larger, the top-left mark unchanged | `8881ff1c6` | beta |
 | Terminal: price pane fit | `feature/refine17-rf48` | RF48: the price pane's auto-fit makes the visible candles fill 70 % of the pane again (UD512 A) | `60c02d937` | beta |
-| Pattern Scan: fitur | `feature/cp91-matrix-tree` | Pattern Scan matrix: an open family's sub-patterns hung from it by a tree line (CP91 A) | `fe3708b2` | beta |
-| Pattern Scan: fitur | `feature/cp94-matrix-head-line` | Pattern Scan matrix: no line over its head (CP94) | `65736c87` | beta |
-| Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab` | beta |
-| Terminal I68: fitur | `feature/cp92-i68-select` | I68: a pattern found by its labels and box, several selected with Ctrl+click, a click outside clears, Lock kept with the chart, ended targets faint | `26a1c7d5` | beta |
-| Terminal I68: fitur | `feature/cp93-hover-card-only` | I68: the hover shows the card only (CP93 B) | `65736c87` | beta |
+| Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab`, `4d700c47b` | beta |
+| Pattern Scan: fitur | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565`, `d1140c2a1`, `4d700c47b` | beta |
+| Pattern Scan: fitur | `feature/pattern-scan-kept-candles` | The candles kept since the scan, read for the rows in view before a click | `c573208ca`, `87f6d6378`, `87b43ec35` | beta |
+| Pattern Scan: fitur | `feature/pattern-scan-heatmap-lit` | Pattern Scan: the heatmap lights what the list shows | `84ed29994`, `60007a0d9` | beta |
+| Pattern Scan: fitur | `feature/pattern-scan-screen-without-page` | Pattern Scan: a screen is stored though its page is closed | `c3a184905`, `91f917e21` | beta |
 | Dokumen | `feature/23dec-d20-ks40` | KNOWN SLOP KS-40 (uneven column gaps, heads off their figures) with its checklist line and probe kinds | `533db772b` | beta |
 | Dialog alert dan worker | `feature/alert-flow-reference-line` | Alert of a Flow value against its own Reference line (Average, Percentile, Standard deviation) | `98241564` | beta |
 | Dialog alert dan worker | `feature/alert-either-by` | Above or Below By: the price a distance from a line on either side, one alert | `98241564` | beta |
-| Dialog alert dan worker | `feature/alert-from-indicator` | The alert box opened from an indicator: price against its line, that indicator only, its Deviation bands as lines, followed | `91652bb0`, `aedfff80`, `cbbecbf8` | branch |
+| Dialog alert dan worker | `feature/alert-from-indicator` | The alert box opened from an indicator: price against its line, that indicator only, its Deviation bands as lines, followed | `91652bb0`, `aedfff80`, `cbbecbf8` | beta |
 | Alert ke Telegram | `feature/alert-telegram` | Alerts to the account's own Telegram: link, send, test, disconnect | `5e979bdd` | beta |
-| Pintu aset (crypto) | `feature/asset-door-f0-f2` | Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges | `ee26ddf9`, `38386013`, `77e5d864`, `d9537db6` | branch |
-| Pintu aset (crypto) | `feature/asset-door-f3-daily` | The daily crypto cron, its Telegram message and the Pindah / Biarkan buttons | `110df6fb` | branch |
-| Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | branch |
-| Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | branch |
-| Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | branch |
-| Update broker Stockbit | `feature/feature-batch-runner` | The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD588) | `86c924169` | branch |
-| Update broker Stockbit | `feature/index-stage` | INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD580-UD581) | `7c66ee4ed` | branch |
-| Terminal: pembukaan halaman (UD600, UD601) | `feature/UD601-opening-ahead` | The Terminal's opening travels with the shell (UD601 steps 2 to 4) | `f09f9f089`, `d6a50e529`, `c64cd592f` | branch |
+| Pintu aset (crypto) | `feature/asset-door-f0-f2` | Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges | `ee26ddf9`, `38386013`, `77e5d864`, `d9537db6`, `4c541db5`, `2a26b439`, `598b4239`, `f81f8d5e`, `f8672957`, `646fb581` | beta |
+| Pintu aset (crypto) | `feature/asset-door-f3-daily` | The daily crypto cron, its Telegram message and the Pindah / Biarkan buttons | `110df6fb` | beta |
+| Pintu aset (crypto) | `feature/asset-door-f4-live` | Live crypto prices in Redis-Assets, their alarms and daily check, and the page-cache cleaner of Postgres-Assets | `37905800`, `9309e939` | beta |
+| Pintu aset (crypto) | `feature/crypto-pages-t1-publisher` | asset-publisher: the display files of the asset door under assets/v1/, and one code rule for an asset | `9df5254d` | beta |
+| Pintu aset (crypto) | `feature/crypto-pages-t2-terminal` | A coin in the Terminal: the asset shelf in terminal-api and edge-bff, the page from the instrument's own data, the search's markets | `0b1c23db`, `8f4524ea`, `791ba9dd`, `4d2ff012`, `5eec398d`, `3703e392`, `0aeb046b`, `a704fe8a`, `f56e031a`, `dc52df03c`, `9fc5d5d27` | beta |
+| Pintu aset (crypto) | `feature/crypto-pages-ud706-publish-notice` | asset-publisher tells when its hourly run failed, is late, or runs again (telegram-monitor source Asset_Publish) | `05a2747b` | beta |
+| Pintu aset (crypto) | `feature/crypto-pages-t3` | EXEC-CRYPTO-PAGES T3: the live prices of a coin in the Terminal (beta, administrator) | `257a1467f` | beta |
+| Pintu aset (crypto) | `feature/asset-price-onboarding-doc` | ASSET_PRICE_ONBOARDING.md: the road of a new asset's prices from the outside source to the Terminal | `257a1467f` | beta |
+| Pintu aset (crypto) | `feature/tab-live-price` | The price in the EDGE tabs is the live price, digit by digit (way 8) | `0629a8e46` | beta |
+| Pintu aset (crypto) | `feature/asset-derivatives` | The coins' perpetual contracts per hour, their funding and the spot taker buy, from Binance's archive | `062145cca`, `5a6cd5c28` | beta |
+| Pintu aset (crypto) | `feature/asset-derivatives-live` | The live service of the coins' derivatives: two Binance connections, TradingView's open interest and ratio, the daily files the day after | `90587b42`, `bd71151e`, `43538f5f2` | beta |
+| Pintu aset (crypto) | `feature/asset-derivatives-5m` | The derivatives per 5 minutes: the history step, the live service with Redis, the Telegram warnings | `d705fa0b` | beta |
+| Pintu aset (crypto) | `feature/asset-derivatives-indicators` | The indicators of a coin's perpetual contract on the Terminal (DV01-DV09, lab) | `7bfca09a` | beta |
+| Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | beta |
+| Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | beta |
+| Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | beta |
+| Update broker Stockbit | `feature/feature-batch-runner` | The round's FEATURE_BATCH_MODE OFF/SHADOW/ON and the pool of reused connections (UD588) | `86c924169` | beta |
+| Update broker Stockbit | `feature/index-stage` | INDEX steps: warm-up from stored rows, index_stage, INDEX_STAGE_MODE, archived removal (UD580-UD581) | `7c66ee4ed` | beta |
+| Terminal: pembukaan halaman (UD600, UD601) | `feature/UD601-opening-ahead` | The Terminal's opening travels with the shell (UD601 steps 2 to 4) | `f09f9f089`, `d6a50e529`, `c64cd592f` | beta |
+| Terminal: zoom dan kelancaran (D27-D30) | `feature/D28-badge-lock` | A click keeps a band candle's distance label (UD610 A) | `482be09ed` | beta |
+| Terminal: zoom dan kelancaran (D27-D30) | `feature/D29-line-click` | A click on a broker's line highlights it | `482be09ed` | beta |
+| Terminal: zoom dan kelancaran (D27-D30) | `feature/D30-date-pills` | The picked period's first and last day as pills (UD611 A) | `482be09ed` | beta |
+| Cek 24 Des: Market Overview dan Sector Analysis | `feature/UD615-own-days` | 5D, 1M and 3M returns say they count the stock's own trading days | `3978a9560` | beta |
+| Semua halaman: pembukaan halaman (UD647) | `feature/UD647-reads-with-the-click` | Every page's reads of an opening leave with the click | `693c8a822` | beta |
+| Terminal: daftar indikator dan Add broker (UD649, UD651) | `feature/UD651-add-broker` | Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart | `ef860d8cc` | beta |
+| Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e`, `ae447ac5b`, `a1a7348c6` | beta |
+| Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/broker-inventory-own-brokers` | The user's own brokers always drawn in Broker Inventory | `2056ade2e` | beta |
+| Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/radar-day-n` | The Radar explains Day N: its first day and the change since | `2056ade2e` | beta |
+| Radar: ikon filter dan baris "ditemukan oleh" (UD659) | `feature/radar-icons-found-row` | The filters' icons in place of S1 to S8, and which filters found a stock | `453ef7022` | beta |
+| Terminal: warna Loaders (UD660) | `feature/loaders-days-cards` | Loaders' days in green and red, and the cards of a day and a bar | `5fc2dd7c4` | beta |
+| Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8`, `91f917e21` | beta |
+| New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener2-radar-days` | The new Screener's Radar menu: the result day, near misses and days in a row, a setting per list | `db67aaa8c` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener` | The AI Screener: a question in a person's words becomes a screen (a lab tab) | `2e9a291dd`, `6718619af` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-stock` | The AI Screener: like another stock, the days of one stock, one stock through every filter, text as context | `b70768f24` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-at` | The AI Screener: a name chosen with @ (stocks, sectors, industries, indexes, groups, Radar lists, presets, indicators, patterns, brokers); a slip in a code asked about | `bb89a80de`, `c9f2d4398`, `4ac37cd11` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-efficient` | The AI Screener: questions with slips and without @; a question read once; a late answer asked for again; sectors and industries together | `0a58fde33` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-history` | The AI Screener: each person's search history beside the chat; the days of the data behind a small "!" | `2529194a4` | beta |
+| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | beta |
+| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | beta |
+| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | beta |
+| Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666) | `feature/UD666-face` | EDGE Volatile by its public face outside the Terminal | `7ddd55e42`, `0c5ed1961` | beta |
+| Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-follow-toolbar` | Leaderboard: "All investors \| Follow toolbar" on Top 3 buyers vs top 3 sellers and Institution vs retail | `5f567229e` | beta |
+| Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-f5-switch-short-group` | Leaderboard: the switch on Concentrated net buying, and a broker group asked without its daily series | `9a7e6fdc0` | beta |
+| Data: Trade Flow harian | `feature/EXEC-STOCKBIT-FLOW-F4` | Trade Flow kept current by the Stockbit round | `3dd2b8a75` | beta |
+| Data: pencarian tanggal putaran Stockbit | `feature/UD547-margin` | The short date search of the Stockbit round, with its margin | `a319df9a9` | beta |
+| Fitur: New Screener di situs live | `feature/live-parity-new-screener` | The new Screener on the live site: five rights of the plan, the example of visitors and Free, the current Screener on the beta only | `308912035`, `0e4a4933d`, `a81552b39` | beta |
+| Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-paid-pages` | Paid opens every page of the live site; the Backtest and the current Screener on the beta only | `fc118eef4` | beta |
+| Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | beta |
+| Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | beta |
 
-## Menunggu uji ulang: 943 item
+## Menunggu uji ulang: 1299 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -320,7 +339,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener dan Backtest: kata 'session' pada kondisi intraday | EXEC-MULTI-TIMEFRAME | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A1: panel kanan Institutional vs Retail | EXEC-INST-RETAIL | 6 | 6 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow | EXEC-INST-RETAIL | 8 | 8 | 0 | 0 | 0 | 0 |
-| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 8 | 8 | 0 | 0 | 0 | 0 |
+| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 10 | 8 | 2 | 0 | 0 | 0 |
 | Cek CHK1210 A4: garis referensi 28 indikator Flow | EXEC-FLOW-REFLINE | 8 | 8 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A5: regresi lintas sistem | EXEC-INST-RETAIL | 6 | 6 | 0 | 0 | 0 | 0 |
 | Terminal: jendela Institutional vs Retail | EXEC-INST-RETAIL | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -450,19 +469,14 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: baris terakhir tabel Events | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tabel: scrollbar mendatar dihitung (table-fit) | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal dan Leaderboard: sama 1:1 dengan mockup yang disetujui | EXEC-FEATURE-ADD-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Dialog alert dan worker | EXEC-TERMINAL-ALERTS, EXEC-ALERT-TELEGRAM | 5 | 0 | 2 | 3 | 0 | 0 |
+| Dialog alert dan worker | EXEC-TERMINAL-ALERTS, EXEC-ALERT-TELEGRAM | 5 | 0 | 5 | 0 | 0 | 0 |
 | Re-check alert: engine | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Re-check alert: delivery | EXEC-TERMINAL-ALERTS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Re-check alert: dialog | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Re-check alert: page | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: dialog alert 1:1 dengan mockup | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: teks panel baris sebelumnya | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: heatmap terpotong, halaman bergeser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 10 | 0 | 10 | 0 | 0 | 0 |
-| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
-| Tab lab: rel di tes browser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 6 | 0 | 6 | 0 | 0 | 0 |
 | Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: nomor tab unik di semua jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -513,7 +527,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: view-change work | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: first paint | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: grid | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 7 | 0 | 7 | 0 | 0 | 0 |
 | Screener and Backtest pages: perbaikan | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: indicator computations | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alerts | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -533,15 +547,80 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR | 6 | 0 | 0 | 6 | 0 | 0 |
-| Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 0 | 3 | 0 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES, EXEC-ASSET-DERIVATIVES | 33 | 0 | 31 | 0 | 2 | 0 |
+| Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
-| Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 0 | 2 | 0 | 0 |
+| Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
+| Shell: alamat dan tab | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI dan dokumen | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: ganti ticker (UD604) | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
+| Screener: pratinjau (UD605) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: tab (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Corporate Actions: tabel (UD607) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: multi-chart (UD604) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: zoom dan kelancaran (D27-D30) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
+| Semua halaman: pengaturan yang ikut akun | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek 24 Des: Kecepatan semua halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
+| Cek 24 Des: Terminal: chart, pencarian dan zoom | EXEC-REFINE-23DEC | 14 | 0 | 14 | 0 | 0 | 0 |
+| Cek 24 Des: Terminal: angka, peristiwa dan statistik | EXEC-REFINE-23DEC | 6 | 0 | 6 | 0 | 0 | 0 |
+| Cek 24 Des: Terminal: indikator | EXEC-REFINE-23DEC | 8 | 0 | 8 | 0 | 0 | 0 |
+| Cek 24 Des: Leaderboard | EXEC-REFINE-23DEC | 11 | 0 | 11 | 0 | 0 | 0 |
+| Cek 24 Des: Broker P&L | EXEC-REFINE-23DEC | 7 | 0 | 7 | 0 | 0 | 0 |
+| Cek 24 Des: Market Overview dan Sector Analysis | EXEC-REFINE-23DEC | 8 | 0 | 8 | 0 | 0 | 0 |
+| Cek 24 Des: Radar, Watchlist dan Pattern Scan | EXEC-REFINE-23DEC | 6 | 0 | 6 | 0 | 0 | 0 |
+| Cek 24 Des: Backtest dan Screener | EXEC-REFINE-23DEC | 10 | 0 | 10 | 0 | 0 | 0 |
+| Cek 24 Des: Alerts, tab dan alamat halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
+| Contoh tampilan Screener (mockup, belum di aplikasi) | EXEC-SCREENER | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener worker: terbangun oleh deploy beta | EXEC-SCREENER | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: daftar indikator dan Add broker (UD649, UD651) | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
+| Catatan dan CI | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Halaman: data berangkat saat klik (UD647) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
+| Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 27 | 0 | 27 | 0 | 0 | 0 |
+| Cek 25 Des: Trade Flow | EXEC-TRADE-FLOW-IND | 24 | 0 | 24 | 0 | 0 | 0 |
+| Cek 25 Des: Visual dan interaksi semua indikator Terminal | EXEC-TRADE-FLOW-IND | 65 | 0 | 65 | 0 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
+| Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal | EXEC-CRYPTO-PAGES | 1 | 0 | 0 | 0 | 1 | 0 |
+| terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Dokumen dan CI | EXEC-CRYPTO-PAGES | 2 | 0 | 2 | 0 | 0 | 0 |
+| Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
+| Radar: ikon filter dan baris "ditemukan oleh" (UD659) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: warna Loaders (UD660) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: uji backend di main (M1197) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 0 | 21 | 0 | 0 | 0 |
+| New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 17 | 0 | 17 | 0 | 0 | 0 |
+| Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
+| Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek 26 Des: Koin di Terminal | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
+| Cek 26 Des: Leaderboard, Broker P&L, Corporate Actions | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek 26 Des: Overview, Sector, Watchlist | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
+| Cek 26 Des: Radar dan Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek 26 Des: Screener lama dan baru | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
+| Cek 26 Des: Kerangka, tab, akun, alert | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
+| Chart patterns: the shapes | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Chart patterns: continuation and sideways | EXEC-CHART-PATTERNS | 6 | 0 | 6 | 0 | 0 | 0 |
+| Terminal: jendela peta Foreign x Domestic | EXEC-LOOK-CHECK-25DES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| EDGE: pemasangan halaman (Docker) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Backtest: jendela Add a condition | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: penanda mesin pola | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: rentang di grafik peringkat | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
+| Data: saham baru (IPO) dan data brokernya | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Data: alat riwayat harga | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 0 | 1 | 0 | 0 | 0 |
+| Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 14 | 0 | 14 | 0 | 0 | 0 |
+| Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
+| Situs live setara beta | EXEC-LIVE-PARITY | 5 | 0 | 5 | 0 | 0 | 0 |
+| Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 
-1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
+2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
 
 - `agents_20261127-sector-r2-mobex/MX2-8`
+- `errors/M1020`
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -1316,7 +1395,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/CHK1210/CHK1210-A2-7` | constant series reads as "outside the band" (float mean vs sd 0) | `f4aba6e7` | live | M635 | 0 |
 | `check/CHK1210/CHK1210-A2-8` | legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet | `f4aba6e7` | live | M635 | 0 |
 
-### Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) (8)
+### Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) (10)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -1324,9 +1403,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/CHK1210/CHK1210-A3-2` | legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-3` | Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-4` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `f4aba6e7` | live | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-4-hint` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `c0aa4ad32` | beta | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-5` | intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-6` | Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-7` | one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only. | `f4aba6e7` | live | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-8` | Screener default Relative N=120 needs depth 121 > broker window 60 -> LIMIT_EXCEEDED broker_depth. | `d7f410371` | beta | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-9` | "Show when" select wider, truncated on phone. | `f4aba6e7` | live | M636 | 0 |
 
 ### Cek CHK1210 A4: garis referensi 28 indikator Flow (8)
@@ -2298,9 +2379,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `check/agents_20261217-alerts/A-01` | VWAP with its registry default anchor Session, as the chart opens it, is offered by the alert dialog and refused by the worker | `9d359818` | beta | M908 | 0 |
 | `errors/M1026` | Alerts on 35 Flow indicators, ADR and RVOL refused at Save with the chart's default settings | `98241564` | beta | M1026 | 0 |
-| `errors/M1034` | The alert box cut an indicator's name, its lists scrolled sideways, a word stood twice | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1034 | 0 |
-| `errors/M1035` | An alert opened from an indicator forgot the indicator | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1035 | 0 |
-| `errors/M1036` | Comparisons that mean nothing or are refused at Save; an edited alert said "once a day" | `91652bb0`, `aedfff80`, `cbbecbf8` | branch | M1036 | 0 |
+| `errors/M1034` | The alert box cut an indicator's name, its lists scrolled sideways, a word stood twice | `91652bb0`, `aedfff80`, `cbbecbf8` | beta | M1034 | 0 |
+| `errors/M1035` | An alert opened from an indicator forgot the indicator | `91652bb0`, `aedfff80`, `cbbecbf8` | beta | M1035 | 0 |
+| `errors/M1036` | Comparisons that mean nothing or are refused at Save; an edited alert said "once a day" | `91652bb0`, `aedfff80`, `cbbecbf8` | beta | M1036 | 0 |
 
 ### Re-check alert: engine (1)
 
@@ -2345,51 +2426,16 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M852-3` | Pattern Scan, a lab tab, had no teaser flag that the tab-state test asks of every tab | `a1889131` | beta | M852 | 0 |
 
-### Pattern Scan: rute dan data terminal-api (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M852-5` | The relay walk of test_decisions_small could not reach the Pattern Scan routes (guarded, but not relaying terminal-api) | `b480d92e` | beta | M852 | 0 |
-
-### Pattern Scan: teks panel baris sebelumnya (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M920` | While a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps | `28caba93` | beta | M920 | 0 |
-
-### Pattern Scan: heatmap terpotong, halaman bergeser (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M921` | The heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | `28caba93` | beta | M921 | 0 |
-
-### Chart pattern: perbaikan (10)
+### Chart pattern: perbaikan (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M928` | Pattern Scan: a heatmap count or a filter at the foot threw the page up | `bb3e296f` | beta | M928 | 0 |
 | `errors/M929` | Pattern Scan: the chart's zoom and pan not smooth (a new svg and label measurements every glide frame) | `bb3e296f` | beta | M929 | 0 |
-| `errors/M941` | I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9 | `da7fa00d` | beta | M941 | 0 |
 | `errors/M942` | Pattern Scan: table heads wrapped onto two lines, and a sorted head cut | `a572b048` | beta | M942 | 0 |
 | `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048`, `50ef1580` | beta | M943 | 0 |
-| `errors/M959` | A pattern that ended before its breakout took the bar that ended it as its last low | `9f04d0ff` | beta | M959 | 0 |
 | `errors/M960` | I68: a pattern's name cut at the plot's edge | `4b3c764a` | beta | M960 | 0 |
-| `errors/M958` | I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah | `fe7cd63b` | beta | M958 | 0 |
-| `errors/M944` | CI red: a SCREENER_ONBOARDING.md line pointer into config.py left behind by PS-R12 | `4b05e212` | beta | M944 | 0 |
-| `errors/M945` | CI red: the sleeping-worker wake test raced its own timer | `e5857021` | beta | M945 | 0 |
-
-### Pattern Scan: perbaikan (2)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M961` | Pattern Scan: the Pattern menu cut at the filter bar's edge | `a8359408` | beta | M961 | 0 |
-| `errors/M962` | Pattern Scan: two instances could scan the same data version twice | `0a2bf3da` | beta | M962 | 0 |
-
-### Tab lab: rel di tes browser (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M852-6` | The Screener browser test pinned a rail without the lab tab the beta's admin is handed | `be69f67a` | beta | M852 | 0 |
+| `errors/M958` | I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah | `fe7cd63b` | beta | M958 | 1 |
 
 ### Terminal: panel kanan Watchlist dan Alerts (1)
 
@@ -2718,13 +2764,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1008` | Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap), the chart frames had no gap | `e417135df`, `72af22ee4` | beta | M1008 | 0 |
 
-### Terminal I68: perbaikan (3)
+### Terminal I68: perbaikan (7)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1009` | I68 drew shapes the price did not draw (continuation and tight flag triangles, areas over the move into the pattern) | `2a783a62` | beta | M1009 | 0 |
 | `errors/M1010` | The I68 browser check red on main since RF28 (its axis checks kept the old 70 % price fit) | `735ad27f` | beta | M1010 | 0 |
-| `errors/M1013` | I68 names stuck at the plot's edge after the patterns scrolled out of view | `b4085ead` | beta | M1013 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-1` | I68 help texts still name the removed Base pattern and say 36 types (engine has 32) | `91f917e21` | beta | M1438 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-2` | Both I68 browser checks fail on HEAD | `91f917e21` | beta | M1438 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-3` | A not-yet-broken pattern's target reads "Target" in the Terminal and "Target if broken" on Pattern Scan | `60007a0d9` | beta | - | 0 |
+| `agents_20261226-cp-consistency-r1/E3-4` | The Lower TF mark is on Pattern Scan but nowhere in the Terminal | `60007a0d9` | beta | - | 0 |
+| `agents_20261226-cp-consistency-r1/E3-5` | Stored scan candles are not covered by the engine identity | `91f917e21` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-6` | CONTRACT.md example event names a type that does not exist ("bull_flag") | `91f917e21` | beta | M1440 | 0 |
 
 ### Screener and Backtest pages: perbaikan (1)
 
@@ -2760,7 +2810,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1020` | A row's first click opened the chart too close, and its chart jumped where the others glide | `bf23293a8` | beta | M1020 | 1 |
+| `errors/M1020` | A row's first click opened the chart too close, and its chart jumped where the others glide | `bf23293a8` | beta | M1020 | 2 |
 
 ### Leaderboard: tab Nego + Cash (6)
 
@@ -2889,24 +2939,51 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1037` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1037 | 0 |
 
-### Pintu aset (crypto) (6)
+### Pintu aset (crypto) (33)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1038` | A ticker used before by another coin put that coin's prices in the series | `ee26ddf9` | branch | M1038 | 0 |
-| `errors/M1039` | The daily candle of HTX does not open at 00:00 UTC | `ee26ddf9` | branch | M1039 | 0 |
-| `errors/M1040` | TradingView lists leveraged tokens and an index as spot pairs | `ee26ddf9` | branch | M1040 | 0 |
-| `errors/M1041` | Renamed coins were reported as absent from TradingView | `77e5d864` | branch | M1041 | 0 |
-| `errors/M1042` | A run of the crypto cron with a cutoff inside a day called seven exchanges down | `e88c30a5` | branch | M1042 | 0 |
-| `errors/M1043` | The crypto loader's tests ran in no CI workflow | `3e2c5c75` | branch | M1043 | 0 |
+| `errors/M1038` | A ticker used before by another coin put that coin's prices in the series | `ee26ddf9` | beta | M1038 | 0 |
+| `errors/M1039` | The daily candle of HTX does not open at 00:00 UTC | `ee26ddf9` | beta | M1039 | 0 |
+| `errors/M1040` | TradingView lists leveraged tokens and an index as spot pairs | `ee26ddf9` | beta | M1040 | 0 |
+| `errors/M1041` | Renamed coins were reported as absent from TradingView | `77e5d864` | beta | M1041 | 0 |
+| `errors/M1042` | A run of the crypto cron with a cutoff inside a day called seven exchanges down | `e88c30a5` | beta | M1042 | 0 |
+| `errors/M1043` | The crypto loader's tests ran in no CI workflow | `3e2c5c75` | beta | M1043 | 0 |
+| `errors/M1132` | 57 crypto coins are read from an exchange that hardly trades them | `598b4239`, `f81f8d5e` | beta | M1132 | 0 |
+| `errors/M1133` | The live crypto worker never asks again for a coin TradingView did not answer | `f8672957` | beta | M1133 | 0 |
+| `errors/M1130` | Indicators read a very small price as zero: Bollinger bands of a coin at 0.000004 collapse to a flat line | `e50faf15`, `b5106422` | beta | M1130 | 0 |
+| `errors/M1131` | The first whole publication of the coins published 3 logos of 486 after a trial of 3 | `31b7677a` | beta | M1131 | 0 |
+| `errors/M979` | Terminal: the Statistics panel's range text cut at its default width | `3703e392`, `f56e031a` | beta | M979 | 0 |
+| `errors/M1156` | asset-publisher was never scheduled: its railway.json is not read by Railway for a new service | `a704fe8a` | bukan kode | M1156 | 0 |
+| `errors/M1151` | The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows | `3703e392` | beta | M1151 | 0 |
+| `errors/M1152` | A bond's page kept an empty 24 px events rail under its chart | `3703e392` | beta | M1152 | 0 |
+| `errors/M1153` | Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52 | `c0aff414a`, `dc52df03c` | beta | M1153 | 0 |
+| `errors/M1154` | The search's market pills ran under the grouping toggle at 360 and 390 px | `a704fe8a` | beta | M1154 | 0 |
+| `errors/M1155` | asset-publisher's hourly run ended on one canceled bucket read (RequestCanceled): M263 a second time | `16ced9fe` | beta | M1155 | 0 |
+| `errors/M1159` | A migration's new foreign key broke asset-redis-worker's test | `29212de35` | bukan kode | M1159 | 0 |
+| `errors/M1161` | a coin added to a stock's chart ended the stock's live prices | `257a1467f` | beta | M1161 | 0 |
+| `errors/M1162` | a coin added to a stock's intraday chart stood seven hours off; at 4H a flat line | `257a1467f` | beta | M1162 | 0 |
+| `errors/M1163` | the live prices' look check was red for three lines the page had outgrown | `257a1467f` | beta | M1163 | 0 |
+| `errors/M1165` | a coin priced at 1 and more was written with two decimals | `7a2dc08b3` | beta | M1165 | 0 |
+| `errors/M1166` | a pair written with its exchange, a coin named by its symbol | `7a2dc08b3` | beta | M1166 | 0 |
+| `errors/M1167` | a coin's tab in EDGE without its logo | `7a2dc08b3` | beta | M1167 | 0 |
+| `errors/M1170` | every opening of a Terminal tab waited for one more file from another region | `15c1da92e` | beta | M1170 | 0 |
+| `errors/M1171` | tabs not shown kept drawing their live prices | `15c1da92e` | beta | M1171 | 0 |
+| `errors/M1172` | an opening waited now and then for the database's disk | `5460dc6bf` | beta | M1172 | 0 |
+| `errors/M1173` | a ticker is slow the first time and as slow when it comes back | `a64c25874` | beta | M1173 | 0 |
+| `errors/M1174` | every change of ticker kept the ended page in memory again | `a64c25874` | beta | M1174 | 0 |
+| `errors/M1177` | the cleaner of the Postgres memory stopped by another database's hourly cron | `e5f28928a` | beta | M1177 | 0 |
+| `errors/M1176` | the search of a new tab knew no coin: a copy of the Terminal's | `b21ab356f` | beta | M1176 | 0 |
+| `errors/M1175` | a coin's tab loses its price and its change from 10 % on | `0629a8e46` | beta | M1175 | 0 |
+| `errors/M1480` | The live derivatives service could not read a pair named in Chinese letters, and would have stopped for every coin on the first of a month | `43538f5f2` | beta | M1480 | 0 |
 
 ### Update broker Stockbit (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M753` | The Stockbit round plans only the last 30 calendar days of price dates and silently skips the oldest days of a longer gap | `edecb9e4` | branch | M753 | 0 |
-| `errors/M1066` | The Stockbit round stopped on its first date: Stockbit limits the per-symbol broker summary and answers the rest "200" with no data | `04613df97` | branch | M1066 | 0 |
-| `errors/M1061` | Entity INDEX CHECK_COLLAPSED compares every entity's rows (two full-history fallbacks in one run fail) | `c289102d2` | branch | M1061 | 0 |
+| `errors/M753` | The Stockbit round plans only the last 30 calendar days of price dates and silently skips the oldest days of a longer gap | `edecb9e4` | beta | M753 | 0 |
+| `errors/M1066` | The Stockbit round stopped on its first date: Stockbit limits the per-symbol broker summary and answers the rest "200" with no data | `04613df97` | beta | M1066 | 0 |
+| `errors/M1061` | Entity INDEX CHECK_COLLAPSED compares every entity's rows (two full-history fallbacks in one run fail) | `c289102d2` | beta | M1061 | 0 |
 
 ### Railway config (1)
 
@@ -2918,24 +2995,677 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1080` | The Terminal opened on parts of a view the person had closed, then changed to the kept view | `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82` | branch | M1080 | 0 |
-| `errors/M1081` | Opening the Terminal failed or waited 2 to 4 seconds while the database was busy | `708e127ad`, `f09f9f089` | branch | M1081 | 0 |
+| `errors/M1080` | The Terminal opened on parts of a view the person had closed, then changed to the kept view | `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82` | beta | M1080 | 0 |
+| `errors/M1081` | Opening the Terminal failed or waited 2 to 4 seconds while the database was busy | `708e127ad`, `f09f9f089` | beta | M1081 | 0 |
+
+### Shell: alamat dan tab (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1084` | EDGE opened at the site's own address showed an empty page until another menu item was pressed | `6d28a0ecf` | beta | M1084 | 0 |
+
+### CI dan dokumen (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1085` | Three CI runs red on main: a browser test read without the browser library, a document's line pointers, a test of the lab documents' first reads | `1e0989364`, `23360d703` | beta | M1085 | 0 |
+
+### Terminal: ganti ticker (UD604) (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1086` | Another ticker in the Terminal shows its candles later than before the deploy of 2026-12-24 | `29c58b299` | beta | M1086 | 0 |
+| `errors/M1091` | The Terminal's memory grew at every timeframe switch and was never given back | `b92721740` | beta | M1091 | 0 |
+| `errors/M1093` | EDGE's own controls over the Terminal stopped after a ticker or timeframe switch | `4f9e87bf4` | beta | M1093 | 0 |
+
+### Screener: pratinjau (UD605) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1087` | The Screener's chart is empty for a quarter of a second at every row picked | `553fa730e` | beta | M1087 | 0 |
+
+### Leaderboard: tab (UD607) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1088` | The Leaderboard's tabs wait 0.4 s for their file at the first press | `a707475fb` | beta | M1088 | 0 |
+
+### Corporate Actions: tabel (UD607) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1089` | Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget | `2f9ee837c` | beta | M1089 | 0 |
+
+### Terminal: multi-chart (UD604) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1090` | In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2 | `29c58b299` | beta | M1090 | 0 |
+
+### Terminal: zoom dan kelancaran (D27-D30) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1094` | The Terminal forgets the zoom | `482be09ed` | beta | M1094 | 0 |
+| `errors/M1095` | A drag of the chart does a third of its work for two unchanged legends | `482be09ed` | beta | M1095 | 0 |
+
+### Semua halaman: pengaturan yang ikut akun (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1096` | A setting changed in the last second before a tab closes is lost | `482be09ed` | beta | M1096 | 0 |
+
+### Cek 24 Des: Kecepatan semua halaman (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A1-F1` | Terminal: with drawings on the chart, every pointer move copies the whole candle series many times | `19deaaa68` | beta | M1109 | 0 |
+| `agents_20261224-all-r1/A1-F2` | Entering or leaving a Terminal tab re-lays out every kept page, hidden ones too | `19deaaa68` | beta | M1109 | 0 |
+| `agents_20261224-all-r1/A1-F3` | Corporate Actions: sort and first drawing hold the page | `19deaaa68` | beta | M1109 | 0 |
+| `agents_20261224-all-r1/A1-F5` | Alerts: the "Broker data to <date>" pill never shows; a 404 on every opening | `19deaaa68` | beta | M1106 | 0 |
+| `agents_20261224-all-r1/A1-F6` | Pattern Scan: scrolling the list drops frames | `19deaaa68` | beta | M1109 | 0 |
+
+### Cek 24 Des: Terminal: chart, pencarian dan zoom (14)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A2-F1` | Ticker search: a full ticker plus Enter opens another stock | `19deaaa68` | beta | M1108 | 0 |
+| `agents_20261224-all-r1/A2-F2` | Phone: price legend covers the whole chart and cannot be folded | `19deaaa68` | beta | M1103 | 0 |
+| `agents_20261224-all-r1/A2-F3` | Return mode: hand-set price axis is saved but not restored | `19deaaa68` | beta | M1108 | 0 |
+| `agents_20261224-all-r1/A2-F4` | Broker Inventory legend shows a reversed period | `19deaaa68` | beta | M1102 | 0 |
+| `agents_20261224-all-r1/A2-F5` | Vertical lines outside the view leave their date pills on the date axis | `19deaaa68` | beta | M1108 | 0 |
+| `agents_20261224-all-r1/A2-F6` | Chart pattern "Target" pill cut by the price axis | `19deaaa68` | beta | M1108 | 0 |
+| `agents_20261224-all-r1/A2-F7` | Two-chart grid: an indicator pane loses its name, values run into the axis | `19deaaa68` | beta | M1103 | 0 |
+| `agents_20261224-all-r1/A2-F8` | Kept view is a candle count, so it reopens differently after a panel is opened | `19deaaa68` | beta | M1108 | 0 |
+| `agents_20261224-all-r1/A2-F9` | Phone: "Delayed 10 min · updated HH:MM WIB" drawn over the date axis labels | `19deaaa68` | beta | M1108 | 0 |
+| `agents_20261224-all-r1/A2-F10` | Search shows "Undefined" as the sector of indices (IHSG, IDXSMCCOM). s31_ihsg.png | `19deaaa68` | beta | M1108 | 0 |
+| `errors/M1115` | A Terminal that leaves after a sign-out could write the last account's zoom back | `743875565` | beta | M1115 | 0 |
+| `errors/M1119` | An alert's chart lost its layout or its timeframe | `2c2f31bba` | beta | M1119 | 0 |
+| `errors/M1120` | A setting whose write got no answer was never sent again | `2c2f31bba` | beta | M1120 | 0 |
+| `errors/M1121` | The edge-bff tests ended by the time limit of their CI job | `2c2f31bba` | beta | M1121 | 0 |
+
+### Cek 24 Des: Terminal: angka, peristiwa dan statistik (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A3-F2` | A future dividend is drawn on the last candle | `19deaaa68` | beta | M1098 | 0 |
+| `agents_20261224-all-r1/A3-F3` | Statistics, Seasonality "Monthly" on a weekly chart is not calendar-month return | `19deaaa68` | beta | M1098 | 0 |
+| `agents_20261224-all-r1/A3-F4` | known D22 / M668: PRDA split 1:5 (ex 18 Dec 2026) is not applied to price history. The chart shows 3,060 (17 Dec) then 710/590 (18 Dec), about -81%, with no warning; brok | `b7448e94d` | beta | M668 | 0 |
+| `agents_20261224-all-r1/A3-F5` | Seasonality shows "+0.0%" for months with no data | `19deaaa68` | beta | M1098 | 0 |
+| `agents_20261224-all-r1/A3-F6` | "Delayed 10 min · updated HH:MM WIB" shows the page's load time, not the data's time | `19deaaa68` | beta | M1098 | 0 |
+| `agents_20261224-all-r1/A3-F7` | On a weekly chart the Statistics tooltips still say "20-session annualized" and "20-day average" (also "sessions" for median, mean, count), while the headings say week. E | `19deaaa68` | beta | M1098 | 0 |
+
+### Cek 24 Des: Terminal: indikator (8)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A4-F1` | "Net buy (cumulative)" flattens every Broker Inventory FL52 line | `19deaaa68` | beta | M1102 | 0 |
+| `agents_20261224-all-r1/A4-F2` | FL52 box "5D" on intraday charts is one session | `19deaaa68` | beta | M1102 | 0 |
+| `agents_20261224-all-r1/A4-F3` | Loaders FL51 on IHSG compares an all-stock share price with index points | `19deaaa68` | beta | M1102 | 0 |
+| `agents_20261224-all-r1/A4-F4` | Phone 390: pane legends lose the indicator name | `19deaaa68` | beta | M1103 | 0 |
+| `agents_20261224-all-r1/A4-F5` | Phone 390: the saved 9-indicator layout buries the chart under legends | `19deaaa68` | beta | M1103 | 0 |
+| `agents_20261224-all-r1/A4-F6` | "Net buy (cumulative)" changes with the timeframe and does not say from when | `19deaaa68` | beta | M1102 | 0 |
+| `agents_20261224-all-r1/A4-F7` | A start date before the chart's first candle is shown but not used | `19deaaa68` | beta | M1102 | 0 |
+| `agents_20261224-all-r1/A4-F9` | Start after the last day gives a reversed range: "from 28 Dec 2026, to 23 Dec 2026" | `19deaaa68` | beta | M1102 | 0 |
+
+### Cek 24 Des: Leaderboard (11)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A5-F1` | Default two-column orders are rank sums, not the order the words promise | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F2` | A buy/sell ratio of 0 breaks the "Sell > buy" bars | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F3` | One stock that did not trade blanks a sector's "÷ value" | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F4` | "Net buy days" date labels overprint at 390px | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F5` | Two sectors read the same at 390px | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F6` | "Consistency vs strength": the BNGA dot label prints over "Steady selling" (1440 and 390). p5card.png | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F7` | Nego value axes carry "+" on unsigned values ("+60T" per session, "+150B" in stock detail), as if a net flow. n_b1.png, n_b5.png. Format: leaderboard/src/fmt.ts:20 rpAxis | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F8` | Nego + Cash: a broker filter counts other brokers' trades as the chosen brokers' | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F9` | Universe "IHSG" drops large stocks | `b7448e94d` | beta | M1113 | 0 |
+| `agents_20261224-all-r1/A5-F10` | Sector rotation on Custom names the wrong dates for the earlier window | `19deaaa68` | beta | M1097 | 0 |
+| `agents_20261224-all-r1/A5-F11` | Ranked windows head the measure "Value" | `19deaaa68` | beta | M1097 | 0 |
+
+### Cek 24 Des: Broker P&L (7)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A6-F1` | PRDA's unadjusted split shows as a real loss | `b7448e94d` | beta | M668 | 0 |
+| `agents_20261224-all-r1/A6-F2` | Scatter draws small figures at Rp 100M | `19deaaa68` | beta | M1100 | 0 |
+| `agents_20261224-all-r1/A6-F3` | Scatter x axis is Depth but is named like the table's "Close vs cost" | `19deaaa68` | beta | M1100 | 0 |
+| `agents_20261224-all-r1/A6-F4` | Stock window table cuts its last column | `19deaaa68` | beta | M1100 | 0 |
+| `agents_20261224-all-r1/A6-F5` | "brokers" counts broker-sides | `19deaaa68` | beta | M1100 | 0 |
+| `agents_20261224-all-r1/A6-F6` | "Who holds the inventory" leaves out brokers that sold out before the period end | `19deaaa68` | beta | M1100 | 0 |
+| `agents_20261224-all-r1/A6-F7` | A Custom period shows no year | `19deaaa68` | beta | M1100 | 0 |
+
+### Cek 24 Des: Market Overview dan Sector Analysis (8)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A7-F1` | Overview "1M" and "5D" returns of suspended stocks cover months, and head Top Movers | `3978a9560` | beta | M1110 | 0 |
+| `agents_20261224-all-r1/A7-F2` | known D22: PRDA's 1:5 split (ex 18 Dec) is not adjusted | `b7448e94d` | beta | M668 | 0 |
+| `agents_20261224-all-r1/A7-F3` | Rank change window gives a rank and a change to stocks with no return | `19deaaa68` | beta | M1099 | 0 |
+| `agents_20261224-all-r1/A7-F4` | PRDA market cap on 18 Dec is 25 times too small | `b7448e94d` | beta | M1111 | 0 |
+| `agents_20261224-all-r1/A7-F5` | "Foreign net" card says "Net buy · Regular" over -Rp 153.4B (a net sale) | `19deaaa68` | beta | M1099 | 0 |
+| `agents_20261224-all-r1/A7-F6` | Rotation map footer starts a line with a stray separator: "· names not shown: point at a dot" | `19deaaa68` | beta | M1099 | 0 |
+| `errors/M1117` | A history pulled again after a split did not reach the sector figures | `b7448e94d` | beta | M1117 | 0 |
+| `errors/M1118` | The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again | `5d9f85a75` | beta | M1118 | 0 |
+
+### Cek 24 Des: Radar, Watchlist dan Pattern Scan (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A8-F1` | A failed multi-add says "No new stock added" | `19deaaa68` | beta | M1104 | 0 |
+| `agents_20261224-all-r1/A8-F2` | Funds/ETFs set the Radar's Broad and Liquid cuts | `b7448e94d` | beta | M1112 | 0 |
+| `agents_20261224-all-r1/A8-F5` | Radar universe does not narrow "Stocks found per day" or card sparklines | `19deaaa68` | beta | M1105 | 0 |
+| `agents_20261224-all-r1/A8-F7` | With a past result date, later bars cannot be selected | `19deaaa68` | beta | M1105 | 0 |
+| `agents_20261224-all-r1/A8-F8` | "Alt+A" is invisible on Add ticker in dark theme | `19deaaa68` | beta | M1104 | 0 |
+| `agents_20261224-all-r1/A8-F9` | "stayed · avg 0.0 days" when nothing stayed (LQ45, S1). radar/src/app.ts:524 | `19deaaa68` | beta | M1105 | 0 |
+
+### Cek 24 Des: Backtest dan Screener (10)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A9-F1` | Daily-returns histogram silently drops flat days | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F2` | Deflated Sharpe shows the lenient figure | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F3` | No out-of-sample trades shown as zero results | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F4` | Two-indicator conditions omit the second length | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F5` | Dark theme: strategy line nearly invisible | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F6` | Shipped Minervini preset shows internal "state" | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F7` | Flow cards name unused or omit used settings | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F8` | Removed column stays as a ghost sort key | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F9` | Screener footer clipped | `19deaaa68` | beta | M1107 | 0 |
+| `agents_20261224-all-r1/A9-F10` | "Return per trade" y axis reads 0,1,1,2,2 (results/svg.ts:44). Run note says "1 variants" | `19deaaa68` | beta | M1107 | 0 |
+
+### Cek 24 Des: Alerts, tab dan alamat halaman (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261224-all-r1/A10-F1` | An indicator added in one Terminal tab is erased by the next change in another Terminal tab | `19deaaa68` | beta | M1101 | 0 |
+| `agents_20261224-all-r1/A10-F2` | The Alerts page never shows "Broker data to <date>"; its request is refused with 404 | `19deaaa68` | beta | M1106 | 0 |
+| `agents_20261224-all-r1/A10-F3` | Alert message and email print figures of 10 billion or more in scientific notation | `19deaaa68` | beta | M1106 | 0 |
+| `agents_20261224-all-r1/A10-F4` | A direct address with an unknown or lowercase ticker opens a different stock without saying so | `19deaaa68` | beta | M1106 | 0 |
+| `agents_20261224-all-r1/A10-F5` | An unknown address (/nothing_here, /terminal/extra) shows the raw JSON {"error":{"code":"NOT_FOUND",...}} instead of a page with a way back. addr.py | `19deaaa68` | beta | M1106 | 0 |
+
+### Contoh tampilan Screener (mockup, belum di aplikasi) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1067` | Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven | `ba6e395f7` | beta | M1067 | 0 |
+
+### Screener worker: terbangun oleh deploy beta (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1122` | A deploy of the beta wakes the screener-worker without anyone using the Screener | `79978a4ab` | beta | M1122 | 0 |
+
+### Terminal: daftar indikator dan Add broker (UD649, UD651) (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1143` | The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures | `ef860d8cc`, `289e93928` | beta | M1143 | 0 |
+| `errors/M1149` | A pale box over the bars of an indicator's own pane | `289e93928` | beta | M1149 | 0 |
+| `errors/M1150` | Every indicator opened flat in the lower half of its own pane, and pointing at its title moved its bars | `643cdbc99` | beta | M1150 | 0 |
+
+### Catatan dan CI (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1144` | The Screener guide's pointer into edge-bff/app/main.py went stale with the edit of 693c8a822 | `d256837fc` | beta | M1144 | 0 |
+
+### Halaman: data berangkat saat klik (UD647) (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1145` | A read the shell sent with the click and the page did not ask stayed answered and unread for 20 s | `068e9c543` | beta | M1145 | 0 |
+| `errors/M1146` | The ring over a starting page stayed over a page that had drawn (Corporate Actions, up to 0.5 s) | `068e9c543`, `745bebb6a` | beta | M1146 | 0 |
+| `errors/M1147` | A made-up host in every page's bundle: the CI job edge-bff-pages red on ab3dc8c88 | `0cfe23f2c` | beta | M1147 | 0 |
+| `errors/M1148` | A Screener test timed the caller's leaving by the clock: the CI job edge-bff (2/2) red on 67cbeefb0 | `e904d242c` | beta | M1148 | 0 |
+
+### Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) (27)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261225-tf-r1/A3-F1` | A weekly or monthly candle that contains a split gives a false Price Gap, and that false candle stays in the 20-candle value for 20 weeks or months. P… | `c0aff414a`, `35ef76c39` | beta | M1401 | 0 |
+| `agents_20261225-tf-r1/A1-F1` | When the broker data has a session the trade flow table does not have yet, all five Trade Flow indicators give no value for every stock: 0 matches, wh… | `35ef76c39` | beta | M1403 | 0 |
+| `agents_20261225-tf-r1/A2-F1` | A run or preview with an FL58-FL62 condition is accepted for sessions the trade flow does not cover. On those days the condition is silently off: no r… | `35ef76c39` | beta | M1403 | 0 |
+| `agents_20261225-tf-r1/A2-F3` | On a session with trade flow but no broker row for the stock, FL58-FL62 have no value in the Backtest. The run also downloads the broker files it does… | `35ef76c39` | beta | M1403 | 0 |
+| `agents_20261225-tf-r1/A1-F2` | Unexplained Move at the Screener's own default (5 / 55) differs from the Terminal at 5 / 55 on every stock compared (11 of 11). Over 769 stocks with 6… | `35ef76c39`, `a081b6aa8` | beta | M1404 | 0 |
+| `agents_20261225-tf-r1/A1-F3` | (a) A Slow condition over more than 60 sessions is accepted and gives nothing: slow_window 61 or 250, or a percentile of Slow over 41 or 55 sessions,… | `35ef76c39`, `a081b6aa8` | beta | M1404 | 0 |
+| `agents_20261225-tf-r1/A1-F4` | All seven Reference line conditions of Unexplained Move are "not offered" and stay so when Baseline sessions is lowered to 30, although the worker run… | `35ef76c39`, `a081b6aa8` | beta | M1404 | 0 |
+| `agents_20261225-tf-r1/A1-F5` | Trade Flow conditions are described as broker data: the preview says "Broker data of 2026-12-23", the limit message "60 sessions of broker data", the… | `0a8098665` | beta | M1404 | 0 |
+| `agents_20261225-tf-r1/A1-F6` | At 360 px the page scrolls sideways after a run: scrollWidth 388 against 360; the "Show preview" button ends at 388 px. Same with RSI and Top Brokers,… | `0a8098665` | beta | M1404 | 0 |
+| `agents_20261225-tf-r1/A5-F1` | When the trade_flow request is refused (429) or the network drops it once, the legend says "No trade flow data for this ticker", which is untrue (BBRI… | `c0aff414a` | beta | M1406 | 0 |
+| `agents_20261225-tf-r1/A5-F2` | With a Trade Flow indicator on the chart every timeframe change asks /bundle for trade_flow again for the same ticker, although PAGE_LOAD_ARCHITECTURE… | `0a8098665` | beta | M1406 | 0 |
+| `agents_20261225-tf-r1/A3-F4` | Unexplained Move on the monthly chart at its defaults never has a value (it needs 65 months, the data holds 40), and the legend says "No value: nothin… | `c0aff414a`, `854b2477d` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/A3-F3` | When the value equals its average exactly, the candle can still be marked above (or below) the average. GOTO, FL60 default with Average 20: value 0 an… | `c0aff414a` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/A3-F2` | After ONE session without a trade count, FL62 has no value on every later candle, for good, not only on the windows that read that session. Latent tod… | `c0aff414a` | beta | M1414 | 0 |
+| `agents_20261225-tf-r1/A4-F1` | The alert-worker code on main accepts an alert on FL58-FL62 sent directly, although every output of the five has the alert kind 'none'. Such an alert… | `35ef76c39` | beta | M1415 | 0 |
+| `agents_20261225-tf-r1/A4-F2` | The alerts API does not check whether the account holds the indicator: a Paid account on the live path creates an alert on a lab indicator (FL58, FL55… | `35ef76c39` | beta | M1415 | 0 |
+| `agents_20261225-tf-r1/A4-F8` | Two tests of tests/test_terminal_access.py failed twice on this loaded machine and all 20 pass with the start-up warm-up held back: they are timing de… | `0a8098665` | beta | M1415 | 0 |
+| `agents_20261225-tf-r1/A2-F2` | A run whose only Flow condition is a trade flow indicator is given the broker-lot warnings FLOW_BASIS_CHANGE and FLOW_LOTS_RESTATED, and its trades th… | `0a8098665` | beta | M1418 | 0 |
+| `agents_20261225-tf-r1/A2-F4` | The five are in the gate with every parameter, but four parts are thinner than AGENTS.md states: (1) flow-grammar.test.ts varies the Reference line nu… | `0a8098665`, `88cf47529` | beta | M1418 | 0 |
+| `agents_20261225-tf-r1/A2-F6` | scripts/screener/check_backtest_untouched.test.mjs fails 1 of 11: test 4, "a release stays within its ids". No workflow runs this file, so the red is… | `0a8098665` | beta | M1418 | 0 |
+| `agents_20261225-tf-r1/A3-F6` | The document is behind the registry in four places: (a) the reference line is on "28 today", the registry has it on 33; (b) FL53-FL57 have no row in i… | `0a8098665` | beta | M1419 | 0 |
+| `agents_20261225-tf-r1/A3-F7` | Three conventions are not written: (a) FL61 counts a candle without trade flow inside its windows as x = 0 with its real price change, while the share… | `0a8098665` | beta | M1419 | 0 |
+| `agents_20261225-tf-r1/A5-F3` | The execution still says nothing is deployed, after everything was: (a) heading "go menyiapkan di branch ... migrasi, load data dan setiap deploy menu… | `0a8098665` | beta | M1419 | 0 |
+| `agents_20261225-tf-r1/A5-F4` | Three more sentences are out of date: BACKTEST_END_TO_END.md:92 "nothing is published before migration 20261224_100 is applied" (it is applied and pub… | `0a8098665` | beta | M1419 | 0 |
+| `agents_20261225-tf-r1/A5-F7` | Two headings carry the id M412 (lines 5997 and 6025), the same subject; older than this release. | `0a8098665` | beta | M1419 | 0 |
+| `errors/M1420` | A Screener refusal that is not drawn, a settings note under its field's border | `0a8098665` | beta | M1420 | 0 |
+| `errors/M1421` | CI red: a shared test fixture changed without its other readers | `761ada2c3` | beta | M1421 | 0 |
+
+### Cek 25 Des: Trade Flow (24)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261225-tf-r1/C1-F2` | A weekly or monthly candle that holds a share split mixes two share bases: PRDA (1:5 on 2026-12-18) week 51 gives a candle gap of -8.22% where one bas… | `c0aff414a`, `35ef76c39` | beta | M1401 | 0 |
+| `agents_20261225-tf-r1/C2-F1` | Weekly/monthly Price Gap is wrong once a split falls inside a candle, and stays wrong while that candle is in the window (20 weeks or months by defaul… | `c0aff414a`, `35ef76c39` | beta | M1401 | 0 |
+| `agents_20261225-tf-r1/C5-F2` | When prices move past 2026-12-23 and the table does not (UD640 is known), the Screener and the Backtest do not say so. By the code, all five have no v… | `35ef76c39` | beta | M1403 | 0 |
+| `agents_20261225-tf-r1/C3-F1` | At exactly the same settings the Screener's FL61 value differs from the Terminal's and the Backtest's formula on 644 of the 769 stocks that have a val… | `35ef76c39`, `a081b6aa8` | beta | M1404 | 0 |
+| `agents_20261225-tf-r1/C3-F3` | The formula document does not say that the Screener computes FL61 with a baseline of 55 instead of 60. Only EXEC.md says it is lowered, without the nu… | `35ef76c39`, `a081b6aa8` | beta | M1404 | 0 |
+| `agents_20261225-tf-r1/C1-F1` | A chart saved before 3acfbb976 keeps the old look after the colour fix: Price Gap stays purple #7928ca with an ink #171717 reference; Ticket Size Rati… | `c0aff414a` | beta | M1405 | 0 |
+| `agents_20261225-tf-r1/C1-F8` | The slow line of Net Ratio is ink #171717 (the agreed look) only when FL58 is the first indicator on the chart; added after others it takes another co… | `c0aff414a` | beta | M1405 | 0 |
+| `agents_20261225-tf-r1/C1-F5` | The two colour buttons of Unexplained Move are named wrongly and the third colour is missing: "Positive" changes the grey bars inside the band, "Negat… | `c0aff414a` | beta | M1405 | 0 |
+| `agents_20261225-tf-r1/C1-F7` | After a colour is changed in the Style tab the bars and the value tag take it, the legend figure keeps the old colour (FL61 legend #b0b8b4 beside blac… | `c0aff414a` | beta | M1405 | 0 |
+| `agents_20261225-tf-r1/C1-F4` | When the trade flow files cannot be downloaded (network cut, 403 of an expired link) all five say "No trade flow data for this ticker", a false statem… | `c0aff414a` | beta | M1406 | 0 |
+| `agents_20261225-tf-r1/C1-F3` | On Monthly, Unexplained Move at its default settings never has a value for any stock (it needs 65 months; the data starts 2023-09, 40 months) and its… | `c0aff414a`, `854b2477d` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/C2-F2` | When the chart has fewer candles than the indicator needs (65 by default), every candle says "No value: nothing to measure here" instead of "Needs 65… | `c0aff414a`, `854b2477d` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/C1-F9` | The Indicators menu offers all five on IHSG, and pressing Add does nothing: no row, no pane, nothing saved, no message. The ledger item says an index… | `c0aff414a`, `854b2477d` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/C1-F10` | All five legends read "Trade Flow · ..." (97 of 166-275 px at 390, 80 px at 360), so the panes cannot be told apart, and the figure is cut: at 390 FL5… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/C1-F16` | The Ok button ends at 359.4 px while the dialog ends at 348 px: 11.4 px stick out of its box (all indicators with the Save as preset button). In the S… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/C1-F15` | On W and M the figures count weeks and months, but the labels still say "Up days" / "Down days", "Slow line over (sessions)", "Sum over (sessions)", "… | `0a8098665` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/C2-F5` | "20D" counts candles, and a stock has no candle on a day without a trade, so the window can span months. MPRO: median 30 calendar days, at most 104, 6… | `0a8098665`, `88cf47529` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/C1-F17` | One session without a count (bf or sf null) empties FL62 for every later candle, not only for the windows that read it, against FORMULAS.md. Latent: t… | `c0aff414a` | beta | M1414 | 0 |
+| `agents_20261225-tf-r1/C4-F1` | When the trade flow step fails after it has already rebuilt some ticker-years, the run deletes the old files of those ticker-years although the manife… | `35ef76c39`, `a081b6aa8` | beta | M1416 | 0 |
+| `agents_20261225-tf-r1/C4-F2` | state.json gives the table's newest date as trade_flow_through even when the trade flow step failed and published nothing. On a first fill that fails,… | `35ef76c39`, `a081b6aa8` | beta | M1416 | 0 |
+| `agents_20261225-tf-r1/C4-F3` | The stamp that decides whether a year is rebuilt holds rows, last date, newest ingestion_time and the value sum. A change of lots or trade counts that… | `0a8098665` | beta | M1416 | 0 |
+| `agents_20261225-tf-r1/C4-F4` | verify mode cannot prove that the trade flow files equal the table: it compares rows, first and last date, buy plus sell value and the sum of the coun… | `0a8098665` | beta | M1416 | 0 |
+| `agents_20261225-tf-r1/C4-F5` | A run in mode packs (or another mode that rewrites manifests without the trade flow step) after the table gains a date writes the new date as the mani… | `35ef76c39`, `a081b6aa8` | beta | M1416 | 0 |
+| `agents_20261225-tf-r1/C5-F5` | DATABASE_SCHEMA.md does not contain IDX_Stock_Flow_Daily, and Database_Table_Status has no row for it. DATABASE_CHANGELOG.md says the schema file "fol… | `e50ac6ffb` | beta | M1417 | 0 |
+
+### Cek 25 Des: Visual dan interaksi semua indikator Terminal (65)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261225-tf-r1/B3-F6` | PRDA (1:5, ex-date 2026-12-18): prices are on the new scale, broker lots before 2026-12-16 on the old one, and the indicators mix them without a word.… | `c0aff414a` | beta | M1402 | 0 |
+| `agents_20261225-tf-r1/B4-F8` | After a split the pulled-again price history is on the new scale while the older broker lots stay on the old one: PRDA (1:5, ex 2026-12-18) reads "Buy… | `c0aff414a` | beta | M1402 | 0 |
+| `agents_20261225-tf-r1/B5-F12` | On PRDA the broker costs are on the prices before the split and the chart on the prices after it: Sell VWAP Rolling 1,258 and Anchored 3,086 against a… | `c0aff414a` | beta | M1402 | 0 |
+| `agents_20261225-tf-r1/B4-F2` | The legend value is amber for a negative value while its bars and its axis badge are purple. | `c0aff414a` | beta | M1405 | 0 |
+| `agents_20261225-tf-r1/B5-F3` | The value in the legend has another colour than the bar and the axis tag it reads: Top Brokers - Imbalance "-0.15" is orange while the last bar and it… | `c0aff414a` | beta | M1405 | 0 |
+| `agents_20261225-tf-r1/B2-F13` | The four bar colours of MFI (BW) are explained neither in the legend nor in the settings description. | `0a8098665` | beta | M1405 | 0 |
+| `agents_20261225-tf-r1/B5-F10` | A failed load is told as something else. Trade flow file fails: FL58-FL62 say "No trade flow data for this ticker" (the data exists; nothing says to r… | `c0aff414a` | beta | M1406 | 0 |
+| `agents_20261225-tf-r1/B2-F16` | When the 1h/4h bars fail to load (connection lost or a 500) the row says "No 1h bars for BBRI - No 4h bars for BBRI", the same words as a stock withou… | `0a8098665` | beta | M1406 | 0 |
+| `agents_20261225-tf-r1/B1-F8` | Too little history: empty legend and no line, no reason given. I58 on the same chart does say "Needs more months of history to settle (39 so far)". | `0a8098665` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/B2-F9` | On monthly bars of BBRI (48 candles) Klinger, EDGE Stochastic and EDGE ATR Score draw nothing and the row shows the title alone; the same for any leng… | `0a8098665` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/B4-F12` | With a baseline longer than the price history the legend shows nothing after the title: no figure and no reason. | `c0aff414a`, `854b2477d` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/B5-F4` | Unticking "Show <output>" makes the legend give a false reason: "No value: nothing to measure here" (or "No value: fewer than 3 net buyers or sellers… | `0a8098665` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/B5-F5` | With Group = Chosen brokers and no broker yet the legend says "No value: nothing to measure here"; the other indicators say "Choose at least one broke… | `0a8098665` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/B3-F7` | With Brokers = Selected (AK, ZP) the title says "AK, ZP" but the note says "Top 3 hold no net position since 05 Dec 2025": it names a group the user d… | `0a8098665` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/B4-F10` | GOTO monthly shows no line and says "All brokers over both investor types: always 70.0% (every buy has a seller): choose Foreign or Domestic", althoug… | `c0aff414a`, `854b2477d` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/B2-F19` | On IHSG the 16 volume based panels (I37-I41, I44-I53, I62) are left out of the chart and nothing on the chart says so; they come back unchanged on the… | `0a8098665` | beta | M1407 | 0 |
+| `agents_20261225-tf-r1/B2-F1` | The same HV on the same chart reads another figure depending on where it was added. BBRI: added on D then 1H reads 7.31 (added on 1H: 19.35); 15M 3.75… | `c0aff414a` | beta | M1408 | 0 |
+| `agents_20261225-tf-r1/B4-F9` | Reset in the Broker Inventory settings empties the indicator: all lines disappear and the row says "No value: nothing to measure here". | `c0aff414a` | beta | M1409 | 0 |
+| `agents_20261225-tf-r1/B5-F1` | Reset (then Ok) in the settings dialog of Broker Inventory empties the indicator: every broker line disappears, the box says "No broker on this list:… | `c0aff414a` | beta | M1409 | 0 |
+| `agents_20261225-tf-r1/B2-F2` | The value in the pane legend is cut to "…" for almost every panel indicator, single short numbers included: at 390 px 25 of 45 lose part of the value… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B2-F3` | Eight outputs in one line: title cut by 140 px at rest, on hover title cut by 259 px and values by 11 px. The other 44 fit. | `0a8098665` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B3-F1` | RECHECK ON ab3dc8c88. At 390 and 360 px the 17 pane indicators (FL01-FL08, FL10-FL16, FL20, FL21) show their name in 40-81 px of 288-461: FL01, FL02,… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B3-F2` | RECHECK ON ab3dc8c88. In the Filters panel of the 17 pane indicators the row of actions is 410 px wide in a panel of 374 px (390) or 344 px (360): "Re… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B4-F4` | On a phone the figure itself is cut with an ellipsis, so the value cannot be read without a tap, and the name shrinks to 40 px. | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B5-F7` | At 390 px the names and values of the pane indicators are cut so far that they no longer tell what is drawn: name boxes of 40-98 px for texts of 142-5… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B5-F8` | At 390 and 360 px the colour key stacks in four lines in the middle of the pane, is cut on its right ("Both accur", "Foreign ab", "Domestic a") and co… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B1-F10` | A figure breaks onto the line after its name ("Candle A / High 2,960", "(Bearish / Entry) 0.0"). | `0a8098665` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B1-F2` | The Ok button is pushed out of the dialog: the footer needs 329 px in a 300 px box, so Ok hangs over the dialog's right edge and the screen edge margi… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B2-F15` | The Ok button ends at 359.4 px while the dialog ends at 348 px: it sticks out 11 px over the dark backdrop, against the screen edge. The footer needs… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B3-F3` | At 360 px the Ok button stands about 10 px outside the dialog (12-348), on both tabs; "Arti angka ini" breaks over two lines and its summary is cut by… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B5-F11` | On a 360 px screen the foot of the indicator settings dialog is 29 px wider than its room: the Ok button ends 11 px outside the dialog card, over the… | `c0aff414a`, `f2fdc11f4` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B3-F4` | The row "Block Money Candidate" (switch, colour, width) is 3 px wider than the dialog body can hold: the arrow edge of the width list is cut. Seen in… | `0a8098665` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B4-F15` | When the browser window is made narrow with the window open, its right edge and Close button run past the screen. | `0a8098665` | beta | M1410 | 0 |
+| `agents_20261225-tf-r1/B4-F3` | The pane row wraps to two lines and its filter chips cover the plotted line or bars near the pane top. | `c0aff414a` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B4-F5` | The last-value badges of the lowest brokers are pushed below the pane and cut or lost, and broker code tags overlap. | `c0aff414a` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B4-F6` | The left axis shows two badges in the series colour, "0.0%" and the last value "-3.3%"; the zero line reads as a second last value. | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B4-F7` | The last-value badge half covers an axis tick label. | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B4-F11` | With a reference line on, or the default band of FL34, the axis badges overlap and the indicator's own last value is covered. | `c0aff414a` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B5-F9` | The first label of the pane's right axis loses its end under the fold chevron: Rotation (FL50) reads "+75.00" without its % at 1440; at 390 "+80.0" (F… | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B5-F14` | With all seven lines on at 390 px the algo legend takes 240 of the Flow chart's 334 px (one entry per line), so the bars and the lines are left with l… | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B1-F6` | The last value is labelled twice, on the left PRICE axis among prices and again in the blank right margin, with a precision other than the legend's (1… | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B2-F17` | On BBRI daily the axis under every pane reads "Feb Mar 2 May 4 Jul": April and June 2026 appear as "2" and "4" with no month name. Chart-wide, not of… | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B4-F16` | Broker and Rank by on the pane row use the browser's own black arrow beside chips with a grey chevron. | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B5-F13` | With two boxes open, dragging one also moves the other, which the user did not touch, and it lands partly under the dragged one. | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B5-F15` | The legend shows Valley divergence as a square, the same shape as Correlation break and Below cost; in the EDGE algo menu it is a dot. | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B2-F11` | After the price/first-pane border is dragged up by 80 px (row 365 -> 285), Move down followed by Ctrl+Z restores the order but not the height (back to… | `0a8098665` | beta | M1411 | 0 |
+| `agents_20261225-tf-r1/B1-F1` | The Opacity choice (100/75/50/25%) does nothing to the drawn patterns. | `c0aff414a` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B1-F3` | The thickness choice (1-4 px) is offered for mark outputs but changes nothing on the chart. | `0a8098665` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B1-F4` | Clearing a number field and leaving it silently puts the registry default, not the value it had (SMA 50, cleared, becomes 20, no note). The Flow indic… | `0a8098665` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B1-F5` | A decimal in range is rounded but explained with the wrong reason: 20.5 gives "Set to 21: the allowed range is 1-5000". | `0a8098665` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B3-F5` | A decimal typed in a whole-number field is rounded with a reason that is not the reason: 2.5 in Top N says "Set to 3: the allowed range is 1-20", thou… | `0a8098665` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B4-F13` | A decimal typed in a whole-number field is rounded with a false reason: "Set to 3: the allowed range is 2-250" after typing 2.5. | `0a8098665` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B5-F6` | The note under a refused value is not a sentence: "Set to 100,000,000: the allowed range is above 0 or more". It should say only "above 0". | `0a8098665` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B2-F18` | EDGE ATR Score takes an upper bound below its lower bound (upper 0 with lower 30, lower 100 with upper 70) and EDGE SMI MTF an overbought level below… | `0a8098665` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B1-F13` | (a) SMA/EMA Smoothing Type, Length and BB StdDev act only after the smoothing lines are ticked in Style; nothing says so. (b) Multipliers have no uppe… | `0a8098665` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B2-F14` | Still open since ERRORS M328 (2026-11-01) and M256: "Reference Method" (rolling_sma, same_time_of_day) and "Include Current Bar" can be changed but no… | `c0aff414a` | beta | M1412 | 0 |
+| `agents_20261225-tf-r1/B1-F9` | Marks read "0.0" / "1.0" ("Inside bar 0.0 Break up 0.0"), and I61 shows a bare "0.0" with no name. | `0a8098665` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/B2-F5` | The two signals read "BULL 0.0 BEAR 0.0" (1.0 on a signal bar) instead of Yes/No as the code comment promises and as a state should read. | `0a8098665` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/B2-F4` | The figure reads "28.93" and its axis "40.00" though it is a percent; every other percent indicator (ROC, BBW, NATR, PPO, PVO, VROC, TRIX) shows "%". | `0a8098665` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/B2-F8` | The legend and the last-value label read "0.00" although the bars differ (axis up to 0.000008). On D/W/M the figure is written as 2.78e-7. | `0a8098665` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/B2-F12` | "Di Length", "Adx Smoothing" and "Rsi Length" are written with the initials in small letters (indRegistry.json:635, 645), and titles carry raw values:… | `0a8098665` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/B4-F1` | The broker button on the pane row reads "None" while five automatically chosen brokers are drawn and named beside it (YU LG XL ZP AK). | `c0aff414a` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/B4-F14` | FL37 is titled "Net Flow Percentile" while it shows a z-score, and with a reference line its percentile rank is labelled "Rupiah 55.6". | `0a8098665` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/B5-F2` | Flow Ratio's title says only "Top 3" whatever "rank Top-N by" is: ranked by net buyers, net sellers, gross buyers or gross sellers the title is letter… | `c0aff414a` | beta | M1413 | 0 |
+| `agents_20261225-tf-r1/B1-F14` | The repository look check fails 8 lines (colour box, 4 screens x 2) although the box is right: it opens the second-to-last colour button, which on the… | `0a8098665` | beta | M1419 | 0 |
+
+### Chart patterns: continuation (the pause after a pole) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `rc1/B1-4` | A continuation was confirmed that no bar had shown | `0ac7686b`, `4d700c47b` | beta | M1327 | 1 |
+| `rc1/A1-3` | At the hand-over a breakout can be lost, a top can give two signals, one move several open boxes | `e9469772` | beta | M1329 | 1 |
+
+### Chart patterns: the engine (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1339` | The refined engine takes about twice the time a stock | `76b324f8e` | beta | M1339 | 1 |
+
+### Terminal (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1157` | The Terminal's look check failed on a page that draws right (three lines) | `5aee3e20d` | bukan kode | M1157 | 0 |
+
+### terminal-api dan publisher (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1160` | terminal-api answered 503 on one canceled bucket read; the stock publisher asked again only for listed codes | `33362c47d` | beta | M1160 | 0 |
+
+### Dokumen dan CI (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1164` | the Screener guide's line pointers stale for the fourth time: a CI job red on main | `257a1467f` | beta | M1164 | 0 |
+| `errors/M1169` | the archive step's test red when the step took under half a second | `7a2dc08b3` | beta | M1169 | 0 |
+
+### Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1190` | The volume bars rose to four fifths of the price chart once the volume was hidden and shown again | `ae447ac5b` | beta | M1190 | 0 |
+| `errors/M1191` | A floating box taller than its room stood half a row above the box beside it | `b6693eef0` | beta | M1191 | 0 |
+| `errors/M1192` | Loaders' new views in the states they inherit: other timeframes, a neighbour's highlight, a split line, the keyboard | `a1a7348c6` | beta | M1192 | 0 |
+| `errors/M1193` | After a change of ticker or timeframe, Add broker, the group menu and the hidden patterns' list opened nothing | `b1c9f5318` | beta | M1193 | 0 |
+
+### Radar: ikon filter dan baris "ditemukan oleh" (UD659) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1195` | The Day N card did not come back on the same tag after a scroll | `453ef7022` | beta | M1195 | 0 |
+
+### Terminal: warna Loaders (UD660) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1196` | The brokers' colours in Loaders cannot be told apart | `5fc2dd7c4` | beta | M1196 | 0 |
+
+### CI: uji backend di main (M1197) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1197` | main's backend tests cancelled by each next push, red unseen; two tests that listed the lab tabs | `b7761b164` | beta | M1197 | 0 |
+
+### Alert (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1168` | an alert's chart opened without the alert's layout | `0629a8e46` | beta | M1168 | 0 |
+
+### Pattern Scan: perbaikan (21)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1424` | The new Pattern Scan page against the architecture of a page's load | `c8eef0700`, `87b43ec35` | beta | M1424 | 1 |
+| `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9`, `4d700c47b` | beta | M1426 | 1 |
+| `errors/M1428` | A running screen looks as if it stood still | `6a318894b`, `4d700c47b` | beta | M1428 | 1 |
+| `agents_20261226-cp-consistency-r1/E4-1` | Heatmap: a closed family row lights and counts patterns the list does not show | `60007a0d9` | beta | - | 0 |
+| `agents_20261226-cp-consistency-r1/E4-2` | Strict\|Loose pressed while a screen runs (or whose stored read fails) is highlighted, but the list and heatmap stay the other profile | `4d700c47b` | beta | M1434 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-3` | Sorting a column clips the line under the table | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-4` | Chart badges lie on candles at 1096 and 390 px although a free place exists (M1426 only partly fixed) | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-5` | Note says "15m data is not available ... screened 15m, 1h, 4h and 1D" during the next screen | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-6` | Empty list message names a "quality" filter that no longer exists | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-7` | "Reset" wraps alone to a second filter line at 1384x844 | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-8` | Heatmap counts and the All-timeframes bar cannot be reached by keyboard | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-1` | A screen left by its page: one failing timeframe makes the server give up on all the others | `91f917e21` | beta | M1433 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-2` | A Screen whose first POST fails for one timeframe follows up none of the others | `91f917e21` | beta | M1433 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-3` | A Screen accepts and stores a result of an older publication than terminal-api names | `91f917e21` | beta | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-4` | The other site can keep old candles when the newest result has a smaller id than the one it holds | `91f917e21` | beta | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-5` | A scheduled slot is lost when terminal-api cannot be read at that minute | `91f917e21` | beta | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-6` | Strict/Loose pressed while a screen runs: the page ends showing the other profile's rows under the chosen toggle | `4d700c47b` | beta | M1434 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-7` | The 'not available' note contradicts itself when the only chosen timeframe is not served | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-8` | CONTRACT section 3 and 4 behind the code | `91f917e21` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-9` | ACCESS_MATRIX still says the Pattern Scan capability migration is not applied and the tab work is on the session branch | `91f917e21` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-10` | pattern-worker's memory and existence are stated two ways | `91f917e21` | beta | M1440 | 0 |
+
+### New Screener: the page on made-up data (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1243` | The new Screener's HTML was slow to open: it carried the older Screener's whole engine | `7ad6016c1` | beta | M1243 | 0 |
+| `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | beta | M1245 | 1 |
+| `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | beta | M1249 | 1 |
+
+### New Screener: the page (a lab tab) and its way to the figures (17)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1255` | A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px | `0d6f4a9f5`, `34741caea` | beta | M1255 | 1 |
+| `errors/M1257` | The new Screener's daily calculation could stop for good, or go stale, and nobody would be told | `34741caea` | beta | M1257 | 0 |
+| `errors/M1258` | Figures of the new Screener that were not what was asked for | `34741caea`, `e980938a9` | beta | M1258 | 0 |
+| `errors/M1259` | The new Screener's page said one thing and stood in another | `34741caea`, `e980938a9` | beta | M1259 | 0 |
+| `errors/M1260` | Words of the new Screener that did not say what is calculated | `34741caea` | beta | M1260 | 0 |
+| `errors/M1261` | A screen saved in one place could take away those saved in another | `34741caea` | beta | M1261 | 0 |
+| `errors/M1262` | The new Screener on tablets, small laptops, by touch and by keyboard | `34741caea`, `e980938a9` | beta | M1262 | 0 |
+| `errors/M1263` | The Radar menu's switch stood in two lines, one choice over the other | `e980938a9` | beta | M1263 | 0 |
+| `errors/M1264` | The new Screener's mockup, which every look check reads, no longer opened | `d2fa47ecf` | beta | M1264 | 0 |
+| `errors/M1265` | The filter whose page is open wore a black line in the Radar's stock panel | `db67aaa8c` | beta | M1265 | 0 |
+| `errors/M1467` | The AI Screener did not say it had screened again, and asked which condition was taken off | `d3ce45eaa` | beta | M1467 | 0 |
+| `errors/M1468` | "In the Radar" was read as in every one of its lists | `d3ce45eaa` | beta | M1468 | 0 |
+| `errors/M1469` | Three checks every page is held to had not been run for the AI Screener | `77a00b48c` | beta | M1469 | 0 |
+| `errors/M1498` | The AI Screener: "semua radar" after a screen dropped its conditions | `a826f5e41`, `1a3e25811` | beta | M1498 | 0 |
+| `errors/M1484` | The AI Screener: an example showed initials where the logo belongs | `1a3e25811` | beta | M1484 | 0 |
+| `errors/M1485` | The AI Screener: heads of a table in one to three lines, a logo lower than its code | `1a3e25811` | beta | M1485 | 0 |
+| `errors/M1486` | The price of a stock whose broker or trade data ends early was written over by the day that data ends | `16d89b0bc` | beta | M1486 | 0 |
+
+### Cek 26 Des: Terminal: angka (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B3-F1` | B3-F1 [minor] [none] Flow Timeline "Period net total" and "Avg daily net" change when the Investor filter is changed and set back, with no view change | `962f487d5` | beta | M1198 | 0 |
+
+### Cek 26 Des: Terminal: Loaders, tombol, ponsel (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B2-F1` | B2-F1 [minor] [none] Alt+T/H/J/V/R fire while typing in the alert dialog's message editor. - Page: terminal, 1440, BBRI 1D. - Steps: open Alert, click | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B2-F2` | B2-F2 [minor] [none] Loaders' Add broker list offers a broker that is already in the Top N, and ticking it adds a hidden entry. - Steps: BBRI 1D, Load | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B2-F3` | B2-F3 [nit] [none] Add broker search for "BK" also lists GR, LG, LS, MU and RS, because their names contain "Tbk". Enter still ticks BK, the first mat | `962f487d5` | beta | M1199 | 0 |
+
+### Cek 26 Des: Terminal: indikator (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B4-F1` | B4-F1 [nit] [none] Loaders with Board = None says "No broker data in this period". Page: terminal, BBRI, 1440, D. Steps: add Loaders (FL51), open the | `962f487d5` | beta | M1199 | 0 |
+
+### Cek 26 Des: Koin di Terminal (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B5-F1` | B5-F1 [minor] [KS none] A coin's Statistics panel says "sessions" on D Page: Terminal, CRYPTO:BTC / PEPE / MEITX, D, 1440 and 1152. Steps: open ?s=CRY | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B5-F2` | B5-F2 [minor] [KS none] Dead "Broker activity" button on a coin below about 1000 px Page: Terminal CRYPTO:PEPE and BTC at 390, 700 and 900 px (hidden | `962f487d5` | beta | M1199 | 0 |
+
+### Cek 26 Des: Leaderboard, Broker P&L, Corporate Actions (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B6-F1` | B6-F1 [minor] [none] Corporate Actions: an upcoming dividend of a stock suspended since April shows a yield on an 8-month-old close. - Page corp_actio | `962f487d5` | beta | M1199 | 0 |
+
+### Cek 26 Des: Overview, Sector, Watchlist (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B7-F1` | B7-F1 [minor] [KS-01] The empty Watchlist hint breaks into three lines, with a lone "." on the last. - Page: watchlist, 1440/1152/390, a list with no | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B7-F2` | B7-F2 [nit] [KS-01] Four ticker labels are clipped in the 390px Market map (LQ45, Performance, 1D). - BRPT, ANTM, UNVR and AMRT: the label is wider th | `962f487d5` | beta | M1199 | 0 |
+
+### Cek 26 Des: Radar dan Pattern Scan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B8-F1` | B8-F1 [minor] [none] A running 4-timeframe screen says "Reading prices…" for 80+ s while its percentage climbs. M1428's fix only partly holds. - Where | `962f487d5` | beta | M1199 | 0 |
+
+### Cek 26 Des: Screener lama dan baru (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B9-F2` | B9-F2 [minor] [KS-01] Look up a stock: the ticker is cut to "BB…" for four wide letters. - Right panel "Look up a stock", type BBR. The row BBRM (PT P | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B9-F3` | B9-F3 [minor] [KS-21] Reset says "every stock" while the filter bar still shows 271 of 862. - Press Reset on any screen. Toast: "Screen reset: every s | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B9-F4` | B9-F4 [minor] [KS-21/KS-24] "Almost match" with one condition counts every stock that fails it. - One condition, logic All: Closing price > Rp 300 giv | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B9-F6` | B9-F6 [nit] Wording "Between −3% to 3%" and "Between Rp 100 to Rp 500". It should read "between A and B", or "from A to B" without "Between". Built in | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B9-F7` | B9-F7 [nit] After Clear and adding RSI and Closing price, the Save dialog still offers "Near Bandar Average Price (mine)". The header still says "Pres | `962f487d5` | beta | M1199 | 0 |
+
+### Cek 26 Des: Kerangka, tab, akun, alert (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B10-F1` | B10-F1 [minor] [none] A lowercase ticker in the address is ignored by the shell, so the page shows another ticker than the address names. - Page /term | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B10-F3` | B10-F3 [nit] [none] A firing detected before an alert's expiry can be thrown away without a log row. - Code: app/alerts.py:1161-1162 (AlertLoop.once r | `962f487d5` | beta | M1199 | 0 |
+| `agents_20261226-all-r1/B10-F4` | B10-F4 [nit] [none] Expiry "1 month" on the 29th-31st lands 2-3 days into the second month. - alertDialog.ts:119 uses setUTCMonth(+1). From 31 Jan 202 | `962f487d5` | beta | M1199 | 0 |
+
+### Chart patterns: the shapes (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-cp-consistency-r1/E1-1` | A tight flag's falling edge runs past the pullback's own low: 'breakout' on a falling bar, breakout level on the wrong side of the invalidation | `4d700c47b` | beta | M1432 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-2` | Loose does not find triples Strict finds: headProminence 0.15 reads them as head and shoulders, then refuses them | `4d700c47b` | beta | M1436 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-4` | A value exactly on a limit or line is decided by floating-point rounding, differently for the up and the down type | `4d700c47b`, `c7609e8b5` | beta | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-5` | Stale wording about the wedge's profile limits and the engine | `4d700c47b` | beta | M1440 | 0 |
+
+### Chart patterns: continuation and sideways (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-cp-consistency-r1/E2-1` | Committed registries at HEAD 91f917e21 are stale against indRegistry.json; the screener module refuses to load | `4d700c47b` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-2` | A continuation confirms and signals although no bar ever listed it (rest of rc1 B1-4) | `4d700c47b` | beta | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-3` | At the breakout of one short reading, the ended twin of the same top reappears as a second pattern | `4d700c47b` | beta | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-4` | CHART_PATTERNS.md: the box touches name the wrong setting and a stale value | `4d700c47b` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-5` | CHART_PATTERNS.md: "left again within 5 bars" (spike rule) is Loose only | `4d700c47b` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-6` | CHART_PATTERNS.md sideways row does not say which rules Loose and the lower timeframe do not ask | `4d700c47b` | beta | M1440 | 0 |
+
+### Terminal: jendela peta Foreign x Domestic (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1460` | Foreign x Domestic window: a click on a map point selected the neighbour of two points standing close | `2df8fb494` | beta | M1460 | 0 |
+
+### Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1461` | A pane of one row of cells stood 1.4 times as high as its rows | `1d4c6257f` | beta | M1461 | 0 |
+
+### EDGE: pemasangan halaman (Docker) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1462` | The new Screener's image stage lacked two files its page config read from the disk | `ef91f1f82`, `e36b0e98c` | beta | M1462 | 0 |
+
+### Backtest: jendela Add a condition (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1463` | The strategy's list at the right stayed empty without the stock's prices | `0c5ed1961` | beta | M1463 | 0 |
+
+### Pattern Scan: penanda mesin pola (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1464` | The pattern engine's identity file was old after a change of the formula file | `9ab2f04a4` | beta | M1464 | 0 |
+
+### Leaderboard: rentang di grafik peringkat (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1470` | Leaderboard rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed | `5f567229e` | beta | M1470 | 0 |
+
+### Data: saham baru (IPO) dan data brokernya (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1465` | New listings never enter EDGE: the stock list has no process that adds them and the broker round drops their rows | `9c860b2cd` | beta | M1465 | 0 |
+
+### Data: alat riwayat harga (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1466` | The price tool refused an unchanged history for a fraction of a share | `0c5eaa4f1` | beta | M1466 | 0 |
+
+### Data: pencarian tanggal putaran Stockbit (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1471` | Feature 02 takes 17 minutes of every round because its delete reads the whole table | `d0045925f` | beta | M1471 | 0 |
+
+### Data dan tanggal: audit 27 Desember (14)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261227-data-r1/A2-1` | The Terminal's index broker files are from before the 27 December round | `c0748fd8c` | beta | M1473 | 0 |
+| `agents_20261227-data-r1/A3-1` | Loaders states a period end that its figures do not reach | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A3-2` | Dates without a year, so May 2023 reads as May 2026 | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A2-3` | Seasonality counts a suspension gap as one month | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A2-4` | WSKT's event marker heads twelve events of 2023 to 2026 with the oldest date | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A2-5` | The Statistics range's hover title ends on another day than its text | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A1-1` | Feature 06's window columns do not say whose sessions they count | `c0748fd8c` | beta | M1475 | 0 |
+| `agents_20261227-data-r1/A1-2` | Feature 02's update rule says no worker refreshes it | `c0748fd8c` | beta | M1475 | 0 |
+| `agents_20261227-data-r1/A5-2` | Foreign net 5D, 1M, 3M and 20D count the stock's own broker sessions and nothing says so | `c0748fd8c` | beta | M1476 | 0 |
+| `agents_20261227-data-r1/A5-3` | Pattern Scan's 'Last screen' is in the browser's time without a zone | `c0748fd8c` | beta | M1476 | 0 |
+| `agents_20261227-data-r1/A2-2` | Intraday candles on a wrong price basis around splits | `956b76b93` | beta | M1477 | 0 |
+| `agents_20261227-data-r1/A4-1` | WSKT's 2023 foreign money is shown as current on the Watchlist and in the Overview's file | `fd0e52fe7` | beta | M1478 | 0 |
+| `agents_20261227-data-r1/A4-2` | Both Screeners show WSKT's 2023 liquidity with no note | `fd0e52fe7` | beta | M1478 | 0 |
+| `agents_20261227-data-r1/A5-1` | Pattern Scan will show WSKT's 2022 and 2023 patterns as current | `fd0e52fe7` | beta | M1478 | 0 |
+
+### Kecepatan muat untuk pengunjung dan Free (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1490` | A visitor's and a Free account's pages loaded by a longer road than a paying account's | `0c345bedb` | beta | M1490 | 0 |
+
+### Situs live setara beta (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1491` | The new Screener's public file named the original of EDGE Volatile | `c0aa4ad32` | beta | M1491 | 0 |
+| `errors/M1494` | The New Screener's guard read a question's conditions alone | `a8162dcb2` | beta | M1494 | 0 |
+| `errors/M1493` | The current Screener offered conditions its worker refuses, for the indicators released on 2026-12-27 | `d7f410371` | beta | M1493 | 0 |
+| `errors/M1495` | A new chart pattern engine tried on the beta would have shown its results on the live site | `076d62e53` | beta | M1495 | 0 |
+| `errors/M1496` | Three engines would not have started with the released indicators | `b463b3027` | beta | M1496 | 0 |
+
+### Screener baru: tabel (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1483` | A new listing without intraday candles stopped the new Screener's table | `b5e728d8b` | beta | M1483 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 943 |
-| `fixed` | diuji ulang agen lain: beres | 354 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1299 |
+| `fixed` | diuji ulang agen lain: beres | 414 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 122 |
-| `accepted` | diterima user apa adanya | 10 |
-| `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 217 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1744** |
+| `open` | belum diperbaiki | 166 |
+| `accepted` | diterima user apa adanya | 11 |
+| `obsolete` | tidak berlaku lagi | 12 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 236 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
+| **Total** | | **2277** |
 
-Dari 122 baris `open`, 55 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 166 baris `open`, 99 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

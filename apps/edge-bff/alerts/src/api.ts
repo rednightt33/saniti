@@ -2,8 +2,13 @@
    every write carries the session's CSRF token (shared/edge-session.ts, as the Watchlist page's api.ts). A refusal keeps
    edge-bff's {error: {code, field, message}}: the page shows its message, which names the fix. */
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../shared/edge-session.ts';
+import { pageAhead } from '../../shared/opening-ask.ts';
 import type { LinkCode, TelegramState } from '../../shared/telegram-link.ts';
 import type { Alert, AlertEvent, Limits, Settings } from './types.ts';
+
+/* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+   when it sent them ahead, and noted for the next opening */
+edge.ahead = pageAhead();
 
 export class AlertsError extends Error {
   constructor(public code: string, message: string, public status: number, public field?: string) { super(message) }

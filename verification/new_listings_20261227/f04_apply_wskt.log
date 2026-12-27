@@ -1,0 +1,9 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"event": "job_started", "version": "feature04-v3-smi14-5-5-th40-talib0.6.8-c0.6.4", "write_from": "2026-12-27", "full": ["WSKT"], "dry_run": false}
+OUT {"event": "claim_repair", "tickers": 1, "finite_next_attempt": 1}
+OUT {"event": "queue", "pending": 1}
+OUT {"event": "done", "ticker": "WSKT", "rows": 1290, "changed": 1290, "full": true, "old_candle_diffs": 0, "checkpoints": 7}
+VERDICT {"event": "feature04", "queue": {"DONE": 910}, "seconds": 3.0}
+JOB_DONE
+JOB_EXIT 0

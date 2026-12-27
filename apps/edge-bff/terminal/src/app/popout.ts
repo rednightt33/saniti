@@ -12,7 +12,7 @@ import { longDay, openRangeCalendar } from '../ui/calendar';
 import { getWin, isWinOpen, openWin, type Win } from '../ui/floatwin';
 import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, sessionSpan, sidesTable, SPLIT_LEGEND, splitFill, toCsv, type SumKey, type SumRow, type SumSide } from '../data/brokerAgg';
 import { fdTrail } from './broker';
-import { fdCls, fdCross, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
+import { fdCls, fdCross, fdNearest, fdPct, mapLimit, trailDays, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
 import { axHover, scatterZoom, EASE_MS, type AxLayer } from '../../../shared/chart-zoom';
 import { invState, mountInvWindow, type InvState, type InvWindow } from './invWindow';
 import { joinLine } from '../data/invWindow';
@@ -250,6 +250,7 @@ export function initPopout(ctx: Ctx) {
        no change, so a change is never taken across it */
     const T: TrailPoint[] = fdTrail((f, t, inv) => aggregate(B().rows, f, t, inv, board), pr[1], len, span, N)
       .map(p => ({ d:d[p.t], x:p.x, y:p.y, r:p.r, empty:!(p.total > 0), nf:p.nf, nd:p.nd, total:p.total }));
+    const trailDay = trailDays(T);
     w.setSub(`${B().label} · ${T.length ? `${trailDay(T[0].d)} – ${trailDay(T.at(-1)!.d)} · ` : ''}rolling ${len}D · Top ${N} · ${board === 'All' ? 'all boards' : board}${tf}`);
     const nEmpty = T.filter(p => p.empty).length;
     if (!T.length || nEmpty === T.length) { w.body.innerHTML = head + `<div class="rp-empty">No buy value in these sessions</div>`; wireCtl('fd', w, () => renderFD(w)); return }
@@ -316,10 +317,9 @@ export function initPopout(ctx: Ctx) {
     const rows = [...w.body.querySelectorAll('.pw-fdt tbody tr[data-i]')] as HTMLElement[];
     const pickRow = (i: number, scroll: boolean) => { FW.sel = FW.sel === i ? -1 : i; rows.forEach(r => r.classList.toggle('sel', +r.dataset.i! === FW.sel)); paint();
       if (scroll && FW.sel >= 0) { const k = rows.findIndex(r => +r.dataset.i! === FW.sel); if (k >= 0) scrollToRow(sc, k) } };
-    box.onclick = (e: MouseEvent) => { if ((box as any).__noClick) return; const t = (e.target as Element).closest('.fdw-pt[data-i]') as HTMLElement | null;
-      if (t) { pickRow(+t.dataset.i!, true); return }
-      const r = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(); let best = -1, bd = 12;
-      T.forEach((p, i) => { if (p.empty) return; const d = Math.hypot(geo!.X(p.x) - (e.clientX - r.left), geo!.Y(p.y) - (e.clientY - r.top)); if (d < bd) { bd = d; best = i } });
+    /* a click selects the point the hover names at that pixel (fdNearest, the map's one rule; ERRORS M1460) */
+    box.onclick = (e: MouseEvent) => { if ((box as any).__noClick) return;
+      const r = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(), best = fdNearest(geo!, pts, e.clientX - r.left, e.clientY - r.top);
       if (best >= 0) pickRow(best, true) };
     rows.forEach(tr => {
       tr.onpointerenter = () => { hov = +tr.dataset.i!; paint(); tr.classList.add('hl') };

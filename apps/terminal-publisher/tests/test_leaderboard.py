@@ -119,12 +119,12 @@ class LbConn(FakeConn):
         for d, t, b, inv, board, bv, sv, *_ in self.f05:
             if board != 'Regular' or not (p['d20'] <= d <= p['d1']) or t not in ('BBCA', 'TLKM'):
                 continue
-            row = per.setdefault((t, b), [None] * 14)
+            row = per.setdefault((t, b), [None] * 16)
             for k, n in enumerate(LB.WINDOWS):
                 if d >= p[f'd{n}']:
                     row[k] = (row[k] or 0) + bv - sv
                     row[4 + k] = (row[4 + k] or 0) + bv
-            for k, n in enumerate((1, 5, 20)):
+            for k, n in enumerate(LB.WINDOWS):
                 if inv == 'Foreign' and d >= p[f'd{n}']:
                     row[8 + 2 * k] = (row[8 + 2 * k] or 0) + bv
                     row[9 + 2 * k] = (row[9 + 2 * k] or 0) + sv
@@ -246,7 +246,7 @@ def expect_window(t, n):
 
 def test_leaderboard_day_holds_the_flow_figures_of_the_broker_date():
     (files, kept, carry), _ = build()
-    assert [f[0] for f in files] == ['leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'] and kept == []
+    assert [f[0] for f in files] == ['leaderboard-day', 'leaderboard-investor', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'] and kept == []
     day = by_name(files)['leaderboard-day']
     assert day['broker_date'] == AS_OF and day['price_date'] == PRICE_TO and day['round'].startswith('2026-11-09')
     assert day['sessions'] == SESSIONS[-20:] and day['windows']['5'] == {'from': SESSIONS[-5], 'to': AS_OF, 'sessions': 5}
@@ -276,6 +276,56 @@ def test_leaderboard_day_holds_the_flow_figures_of_the_broker_date():
     nets, buy, *_ = expect_window('BBCA', 20)
     assert f['inst_retail_20d'] == LB.inst_retail(list(nets.items()), CLASSES, buy)
     assert (f['inst_top_broker_20d'], f['inst_top_share_20d']) == LB.inst_top(list(nets.items()), CLASSES)
+
+
+def investor_window(t, n, side):
+    """One client type's net per broker of `t` over the newest n sessions and the stock's whole buy, from the rows."""
+    days = set(SESSIONS[-n:])
+    rows = [r for r in regular_rows() if r[1] == t and r[0] in days]
+    nets = {}
+    for _, _, b, inv, _, bv, sv, *_ in rows:
+        nets[b] = nets.get(b, 0) + ((bv - sv) if inv[0] == side else 0)
+    return list(nets.items()), sum(r[5] for r in rows)
+
+
+def test_leaderboard_investor_counts_one_client_types_trades_over_the_stocks_whole_buy():
+    (files, _, _), _ = build()
+    docs = by_name(files)
+    inv, day = docs['leaderboard-investor'], docs['leaderboard-day']
+    assert inv['broker_date'] == AS_OF and inv['t'] == day['stocks']['t']
+    assert all(len(inv[i][c]) == len(inv['t']) for i in 'FD' for c in LB.INVESTOR_COLUMNS) and set(inv['F']) == set(LB.INVESTOR_COLUMNS)
+    for t in ('BBCA', 'TLKM'):
+        k = inv['t'].index(t)
+        for side in 'FD':
+            got = {c: inv[side][c][k] for c in LB.INVESTOR_COLUMNS}
+            for n in (1, 5, 10):
+                nets, buy = investor_window(t, n, side)
+                want = LB.top3(nets, buy) if any(v for _, v in nets) else (None, None, None)
+                assert (got[f'top3_score_{n}d'], got[f'top3_buyers_{n}d'], got[f'top3_sellers_{n}d']) == want, (t, side, n)
+            for n, name in ((1, '1d'), (5, '5d'), (20, '1m')):
+                nets, buy = investor_window(t, n, side)
+                assert (got[f'k_{name}'], got[f'cr3_{name}']) == (LB.concentration(nets) if buy else (None, None)), (t, side, n)
+            for n in (5, 20):
+                nets, buy = investor_window(t, n, side)
+                legs = [(c, v) for c, v in nets if v and CLASSES[c] in (LB.INST, LB.RETAIL)]
+                assert got[f'inst_retail_{n}d'] == (LB.inst_retail(nets, CLASSES, buy) if legs else None), (t, side, n)
+                assert (got[f'inst_top_broker_{n}d'], got[f'inst_top_share_{n}d']) == LB.inst_top(nets, CLASSES), (t, side, n)
+    # the two client types add up to every investor: the institution minus retail score is a sum of nets over one divisor
+    k = inv['t'].index('BBCA')
+    assert inv['F']['inst_retail_5d'][k] + inv['D']['inst_retail_5d'][k] == pytest.approx(stock(day, 'BBCA')[0]['inst_retail_5d'], abs=2e-4)
+
+
+def test_a_client_type_that_traded_nothing_has_no_score_never_zero():
+    """No foreign broker traded: "nobody" is not "balanced" (0), and the page leaves the stock out of the ranking."""
+    figures = LB.of_investor({n: [('AK', 0), ('YP', 0)] for n in LB.WINDOWS}, CLASSES, {n: 100.0 for n in LB.WINDOWS})
+    assert figures['top3_score_5d'] is None and figures['top3_buyers_5d'] is None and figures['inst_retail_5d'] is None
+    assert (figures['k_5d'], figures['cr3_5d'], figures['inst_top_broker_5d']) == (0, None, None)
+    # a broker of neither class traded: a top-3 score, no institution minus retail
+    figures = LB.of_investor({n: [('CC', 50.0)] for n in LB.WINDOWS}, CLASSES, {n: 100.0 for n in LB.WINDOWS})
+    assert figures['top3_score_5d'] == 50.0 and figures['inst_retail_5d'] is None
+    # a window without any row of the stock: nothing at all
+    figures = LB.of_investor({n: [('AK', 0)] for n in LB.WINDOWS}, CLASSES, {n: None for n in LB.WINDOWS})
+    assert all(v is None for v in figures.values())
 
 
 def test_a_stock_without_rows_in_a_window_has_null_figures_never_zero():
@@ -452,7 +502,7 @@ def test_a_new_price_date_alone_rewrites_the_day_file_from_the_previous_one_and_
     previous, present, read = published(files)
     conn.price_to, conn.lb_calls = '2026-12-05', []
     (again, kept, carry2), conn = build(conn, carry, previous, present, read)
-    assert [f[0] for f in again] == ['leaderboard-day'] and kept == ['leaderboard-nonreg', 'leaderboard-nonreg-recent']
+    assert [f[0] for f in again] == ['leaderboard-day'] and kept == ['leaderboard-investor', 'leaderboard-nonreg', 'leaderboard-nonreg-recent']
     assert carry2 == carry
     day = again[0][1]
     assert day['price_date'] == '2026-12-05' and day['stocks'] == by_name(files)['leaderboard-day']['stocks']
@@ -499,7 +549,7 @@ def test_without_the_partial_index_the_read_still_works_in_bounded_chunks(state)
     assert sorted(d for p in calls for d in p[0]) == conn.sessions
     plan = LB.log_fields(files)['nonreg_plan']
     assert plan['index'] is state and plan['statements'] == 3 and plan['scans'] == ['Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx']
-    assert by_name(files)['leaderboard-nonreg']['rows'] == build()[0][0][1][1]['rows']   # the same rows either way
+    assert by_name(files)['leaderboard-nonreg']['rows'] == by_name(build()[0][0])['leaderboard-nonreg']['rows']   # the same rows either way
 
 
 def test_every_statement_names_its_schema():
@@ -532,7 +582,7 @@ def test_the_files_are_content_keyed_and_indexed_as_terminal_api_reads_them():
     p, conn, bucket = publish()
     state = bucket.get_json('state.json')
     index = state['leaderboard']
-    assert sorted(index) == ['leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'] and p.leaderboard_failed is None
+    assert sorted(index) == ['leaderboard-day', 'leaderboard-investor', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'] and p.leaderboard_failed is None
     reader = terminal_api_bucket()
     for name, e in index.items():
         assert re.fullmatch(rf'v1/leaderboard/{name}\.{e["sha256"][:16]}\.json\.gz', e['key']) and e['as_of'] == AS_OF

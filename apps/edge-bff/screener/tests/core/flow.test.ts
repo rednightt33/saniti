@@ -46,15 +46,17 @@ describe('catalog (P5_FLOW.md section 2)', () => {
       expect([r.id, f.outputs.map(o => o.key), f.default_output, f.params.map(p => p.key)]).toEqual([r.id, [...outputs, ...tests], outputs[0], keys]);
       for (const p of f.params) {
         expect([r.id, p.key, p.condition]).toEqual([r.id, p.key, !['levels', 'button', 'fixed'].includes(p.kind) && !p.display_only]);
-        if (!p.screener) expect([r.id, p]).toEqual([r.id, { ...r.params.find((q: any) => q.key === p.key), condition: p.condition, ...(p.display_only ? { display_only: true } : {}) }]);
+        // a number of a second line (`of`, flow-kinds.json) belongs to that output, not to the Terminal's switch that draws it
+        const { when, ...reg } = r.params.find((q: any) => q.key === p.key) ?? {}, of = (p as any).of;
+        if (!p.screener) expect([r.id, p]).toEqual([r.id, { ...reg, ...(of ? { of } : when ? { when } : {}), condition: p.condition, ...(p.display_only ? { display_only: true } : {}) }]);
       }
-      // G1: the registry's default board, Regular
+      // G1: the registry's default board, Regular; the ones made from the user's own scripts read every board, as their registry rows say
       const boards = f.params.find(p => p.key === 'boards');
-      if (boards) expect(boards.default).toEqual(['Regular']);
+      if (boards) expect([f.id, boards.default]).toEqual([f.id, ['FL53', 'FL54', 'FL55', 'FL56'].includes(f.id) ? ['Regular', 'Nego', 'Cash'] : ['Regular']]);
     }
     expect(FLOWS.filter(f => f.version === 'screener').map(f => [f.id, f.compute])).toEqual([['FL18', 'anchored'], ['FL19', 'anchored'], ['FL20', 'anchored'], ['FL23', 'inventory'],
       ['FL44', 'anchored'], ['FL45', 'anchored'], ['fnet', 'foreign_net'], ['ksei_net', 'none']]);
-    expect(FLOWS.filter(f => f.current_only).map(f => f.id)).toEqual(['FL34']);
+    expect(FLOWS.filter(f => f.current_only).map(f => f.id)).toEqual(['FL34', 'FL56', 'FL57']);
     expect((REG as any).indicators.filter((r: any) => r.terminal_only).map((r: any) => r.id)).toEqual(['FL49', 'FL50', 'FL51', 'FL52']);
     expect([FLOW_BY_ID.FL14.outputs.map(o => o.key), FLOW_BY_ID.FL14.params.some(p => p.key === 'avg'), FLOW_BY_ID.FL49]).toEqual([['asym', 'asym_above', 'asym_below', 'asym_out'], false, undefined]);
     // maxima derived from the broker window: the anchor at most the window less its own candle, a lookback the window
@@ -77,9 +79,9 @@ describe('catalog (P5_FLOW.md section 2)', () => {
     expect(() => G.flowEntries(REG, noOutput)).toThrow(/FL11 output change has no kind/);
     const badKind = structuredClone(k); badKind.indicators.FL26.outputs.value = 'Z';
     expect(() => G.flowEntries(REG, badKind)).toThrow(/kind Z is not one of/);
-    expect(FLOWS.filter(f => f.adv_floor).map(f => f.id)).toEqual(['FL03', 'FL04', 'FL05', 'FL06', 'FL08', 'FL10', 'FL13', 'FL14', 'FL15', 'FL36', 'FL46']);
+    expect(FLOWS.filter(f => f.adv_floor).map(f => f.id)).toEqual(['FL03', 'FL04', 'FL05', 'FL06', 'FL08', 'FL10', 'FL13', 'FL14', 'FL15', 'FL36', 'FL46', 'FL60', 'FL62']);
     expect(FLOWS.filter(f => f.requires).map(f => [f.id, f.requires])).toEqual([['FL31', 'insider'], ['ksei_net', 'ksei']]);
-    expect(FLOWS.filter(f => f.needs_classification).map(f => f.id)).toEqual(['FL34']);
+    expect(FLOWS.filter(f => f.needs_classification).map(f => f.id)).toEqual(['FL34', 'FL56', 'FL57']);
     // a kind that follows a parameter that follows another (FL23 value by series, then by unit) is checked at each level
     const nested = structuredClone(k); nested.indicators.FL23.outputs.value.cum.lot = 'Z';
     expect(() => G.flowEntries(REG, nested)).toThrow(/FL23\.value\.cum\.lot: kind Z is not one of/);
@@ -137,8 +139,8 @@ describe('parity with the Terminal (P5_FLOW.md section 5)', () => {
       // a Terminal-only option (user 2026-11-08 "A": FL14's average line) is no parameter here; the Reference line's are
       // stated only while a line is chosen (EXEC-FL-SD-REF, tests/core/flow-ref.test.ts)
       for (const q of ((REG as any).indicators.find((r: any) => r.id === f.id)?.params || [])) if (q.terminal_only || q.key === 'ref' || q.when?.ref) delete d[q.key];
-      const capped = { FL08: 59, FL09: 59, FL21: 59, FL37: 40 } as Record<string, number>;
-      expect([f.id, p]).toEqual([f.id, capped[f.id] ? { ...d, baseline: capped[f.id] } : d]);
+      const capped = { FL08: 59, FL09: 59, FL21: 59, FL37: 40, FL57: 59, FL61: 55 } as Record<string, number>;      // FL57 calls it `lookback`
+      expect([f.id, p]).toEqual([f.id, capped[f.id] ? { ...d, ['lookback' in d ? 'lookback' : 'baseline']: capped[f.id] } : d]);
       // a sided indicator draws its sell line with side sell (its buy line at the default side buy)
       // (the Reference line's tests need a line chosen: tests/core/flow-ref.test.ts)
       const refs = f.outputs.filter(o => !o.ref).map(o => ({ output: o.key, params: producedOutputs(f.id, p).includes(o.key) ? {} : { side: o.key } }));

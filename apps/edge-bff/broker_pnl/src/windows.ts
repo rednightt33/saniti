@@ -181,6 +181,8 @@ function fwWireTable(el: HTMLElement, id: string, o: { onRow?: (k: string) => vo
   const t = $(`table[data-tb="${id}"]`, el); if (!t) return;
   const qi = ((t.closest('.fw-tw') as HTMLElement).parentElement as HTMLElement).querySelector(':scope>.fw-dh .fw-q input') as HTMLInputElement | null;
   const box = t.closest('.fw-tw') as HTMLElement;
+  // a table a little wider than its box (long amounts: DSSA's losses) closes its columns' gaps before it scrolls (ERRORS M1100)
+  t.classList.remove('tight'); if (box.scrollWidth > box.clientWidth) t.classList.add('tight');
   if (qi) qi.oninput = () => { FWS[id].q = qi.value; fwFilterRows(t, qi.value, qi.dataset.noun || 'stock'); fitList(box) };
   // a group opened or closed shows or hides its rows: whole rows again (R24)
   t.addEventListener('click', e => { if ((e.target as Element).closest('tr.fw-gr')) requestAnimationFrame(() => { if (box.isConnected) fitList(box) }) });
@@ -372,7 +374,7 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     const R = d.r as M.StockResult, r = R.row, ps = wsOf(R.positions);
     fwHead(el, W.win.invT(r.t), W.win.invS(perLabel(F), wsTxt(F)));
     // the layers: the ten largest holders and the brokers added; a working set: each of its sides
-    const split = invSplit(ps, WS.keys ? { n: Infinity, corr } : { n: INV_CARD_N, add: UI.INVADD, corr });
+    const split = { ...invSplit(ps, WS.keys ? { n: Infinity, corr } : { n: INV_CARD_N, add: UI.INVADD, corr }), gone: M.invGone(ps) };
     // the holders, with their Corr. (UD142 definition A, its number only); a row selects its layer
     type HR = M.Pos & { _id: string; _q: string };
     const tot = split.tot || 1, li = new Map(split.top.map((p, q) => [p.key, q]));
@@ -413,7 +415,7 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     // the legend above the chart (decision 10); a toggle draws the chart alone
     let ch = 0;
     const chart = () => invChart($('.icv', l) as HTMLElement, { r: R, prep: d.prep as M.StockPrep, w, h: ch, id: 'fwinv', hide: UI.INVHIDE, split });
-    fwFit(el, h, hh => { l.innerHTML = `<div class="ilg" style="padding-left:${INV_L}px">${invLegend(split.top, split.rest, UI.INVHIDE)}</div><div class="cv icv" style="width:${w}px"></div>`; ch = hh - Math.ceil(($('.ilg', l) as HTMLElement).getBoundingClientRect().height) - 6; return chart() });
+    fwFit(el, h, hh => { l.innerHTML = `<div class="ilg" style="padding-left:${INV_L}px">${invLegend(split.top, [...split.rest, ...split.gone], UI.INVHIDE)}</div><div class="cv icv" style="width:${w}px"></div>`; ch = hh - Math.ceil(($('.ilg', l) as HTMLElement).getBoundingClientRect().height) - 6; return chart() });
     wireInvLegend(l, chart);
     fwWireTable(el, 'invH', { onRow: kk => invPick(kk) });
     if (UI.INVSEL) fwReveal('invH', UI.INVSEL);

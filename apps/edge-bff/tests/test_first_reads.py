@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from app import main
+from app import main, pattern_scan
 from app.screener import WATCHLIST_VIEW
 from app.shell_files import first_read, hints, needs_of
 from test_edge import login
@@ -40,6 +40,7 @@ def test_every_first_read_is_answered_by_a_route_that_requires_a_capability(gw):
     reads = gw.app.state.first_reads
     assert reads['screener'] == SCREENER
     assert reads['backtest'] == ['/api/v1/backtests/catalog', '/api/v1/screener/catalog']
+    assert reads['pattern_scan'] == [pattern_scan.FIRST_READ] and needs_of(gw.app, pattern_scan.FIRST_READ) == ('pattern_scan.view',)
     # UD601 step 1 (ERRORS M1081): the Terminal's reference lists come with its /bundle, so none is hinted: a hint would
     # ask the data service for a list the page no longer reads by itself, one more of the account's queued requests
     assert 'terminal' not in reads
@@ -68,7 +69,11 @@ def test_the_registered_first_reads_are_what_the_pages_ask_at_their_start(gw):
     # them than terminal-api takes in one request
     live = (ROOT / 'terminal/src/data/live.ts').read_text()
     lists = re.findall(r"'([a-z_]+)'", re.search(r'export const LISTS = \[(.*?)\]', live).group(1))
-    assert set(re.findall(r"\breference\('([a-z_]+)'\)", live)) == set(lists)
+    # EXEC-CRYPTO-PAGES T2: a holder of everything also asks the asset shelf's two lists in that request (ASSET_LISTS)
+    shelf = re.findall(r"'([a-z_]+)'", re.search(r'export const ASSET_LISTS = \[(.*?)\]', live).group(1))
+    assert shelf == ['assets', 'asset_logos'] and 'const openingLists: readonly ListName[] = everything ? [...LISTS, ...ASSET_LISTS] : LISTS;' in live
+    assert set(re.findall(r"\breference\('([a-z_]+)'\)", live)) == set(lists) | set(shelf)
+    lists = lists + shelf
     api = (ROOT.parent / 'terminal-api/app/main.py').read_text()
     assert len(lists) <= int(re.search(r'^BUNDLE_REFERENCES = (\d+)', api, re.M).group(1))
     # the Screener: what "S2: everything at once" asks (screener/src/app.ts), at the addresses its client gives them
@@ -86,6 +91,22 @@ def test_the_registered_first_reads_are_what_the_pages_ask_at_their_start(gw):
     bt = (ROOT / 'backtest/src/api/live.ts').read_text()
     assert "call<Catalog>(BACKTESTS, '/catalog')" in bt and "call<CatalogResponse>('/api/v1/screener', '/catalog'" in bt
     assert 'api.screenerCatalog()' in (ROOT / 'backtest/src/app.ts').read_text()
+    # Pattern Scan: the stored results of every timeframe, Strict, at the address its client gives them (pattern_scan/src)
+    ps = (ROOT / 'pattern_scan/src/api.ts').read_text() + (ROOT / 'pattern_scan/src/app.ts').read_text() + (ROOT / 'pattern_scan/src/model.ts').read_text()
+    assert "const BASE = '/api/pattern-scan/v1'" in ps and "`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`" in ps
+    assert "scope: new Set<Tf>(TFS.map(t => t.k)), profile: 'strict' as Profile" in ps and 'api.stored(tfs, S.profile)' in ps
+    order = re.findall(r"\{ k: '(\w+)', n: '\w+' \}", ps[ps.index('export const TFS'):].split('\n')[0])
+    assert pattern_scan.FIRST_READ == '/api/pattern-scan/v1/stored?timeframes=' + '%2C'.join(order) + '&profile=strict'
+
+
+def test_the_new_screener_names_what_its_page_asks_at_every_start(gw):
+    """EXEC-SCREENER-SIMPLE stage 3: src/main.ts asks the list of indicators and the dates of the data before anything else."""
+    urls = ['/api/screener2/v1/catalog', '/api/screener2/v1/meta?liquid=0']
+    assert gw.app.state.first_reads['screener2'] == urls
+    assert hints(gw.app, 'screener2', None) == [] and hints(gw.app, 'screener2', Holder('screener2.view')) == urls
+    live, start = (ROOT / 'screener2/src/live.ts').read_text(), (ROOT / 'screener2/src/main.ts').read_text()
+    assert "BASE = '/api/screener2/v1'" in live and 'get<T>(BASE + path)' in live and "read<Catalog>('/catalog')" in live and "read<Meta>(`/meta?liquid=${liquid ? 1 : 0}${back ? `&radar_day=${back}` : ''}`)" in live and 'meta: async (liquid, back = 0)' in live
+    assert 'Promise.all([api.catalog(), api.meta(false), known()])' in start            # known(): the session, which the first question reads for its token
 
 
 def screener_dir(tmp_path, script=''):
@@ -105,6 +126,13 @@ def test_the_frame_document_hints_the_first_reads_to_a_session_that_holds_them(g
     page = gw.get('/screener-app/').text
     assert all(page.count(t) == 1 for t in tags), page[:900]
     assert page.index('<meta charset') < page.index(tags[0]) < page.index('<title>')
+    # UD647 (shared/opening-ask.ts AHEAD): the shell sent what this page asked last time with the click that opens it, and
+    # says so in the frame's address: the document names no read, so none is asked twice. Any other address keeps the hints
+    sent = gw.get('/screener-app/?ahead=1')
+    assert sent.status_code == 200 and 'rel="preload" as="fetch"' not in sent.text and '<title>' in sent.text
+    assert sent.text == page.replace(''.join(tags), '') or not any(t in sent.text for t in tags)
+    for other in ('/screener-app/?ahead=0', '/screener-app/?ahead=', '/screener-app/?x=1'):
+        assert all(t in gw.get(other).text for t in tags), other
 
 
 def test_in_chromium_each_first_read_is_asked_once_by_the_hint(settings, store, sector_api, monkeypatch, tmp_path):   # noqa: F811
@@ -139,3 +167,51 @@ def test_in_chromium_each_first_read_is_asked_once_by_the_hint(settings, store, 
                 browser.close()
     finally:
         stop()
+
+
+# UD647 (shared/opening-ask.ts): every read a page makes while it opens passes one door, so the shell can send it with the
+# click at the next opening. The pages are read from the image (the Dockerfile's COPY lines), so a new page is held to it.
+# A page or a shared module that reads another way says why here.
+OWN_WAY = {
+    'terminal': 'its opening travels per workspace tab, with its declared /bundle (UD601: noteReads, readAhead)',
+    'admin': 'its frame is opened with a one-time ticket in its address, never through the tabs or PageFrame',
+}
+SHARED_FETCH = {
+    'opening-ask.ts': 'the door itself, and the shell\'s sender',
+    'live-quote.ts': 'a polled live figure (the address lists the tickers shown), not what the page draws first',
+    'reference-file.ts': 'a signed address of the bucket, another origin: never sent by the shell',
+    'workspace-tabs.ts': 'the shell\'s own read of the instrument list',
+    'strip-live.ts': 'the live prices of the tabs behind the one shown: a stream the shell holds itself, after its tabs stand',
+}
+DIRECT_FETCH = re.compile(r'(?<![.\w])fetch\(')
+CODE_LINE = re.compile(r'^\s*(//|/\*|\*)')
+
+
+def direct_fetches(path):
+    return [f'{path.name}:{n}' for n, line in enumerate(path.read_text().splitlines(), 1)
+            if DIRECT_FETCH.search(line) and not CODE_LINE.match(line) and '=> fetch(...' not in line]
+
+
+def test_every_page_reads_through_the_door_the_shell_can_send_ahead():
+    pages = sorted(set(re.findall(r'^COPY --from=(\w+) /build/\S+ \./static/\S+-app\s*$', (ROOT / 'Dockerfile').read_text(), re.M)))
+    assert len(pages) >= 12 and {'sector', 'screener', 'alerts', 'terminal'} <= set(pages), pages
+    assert set(OWN_WAY) <= set(pages)
+    for page in pages:
+        if page in OWN_WAY:
+            continue
+        sources = [p for p in (ROOT / page / 'src').rglob('*.ts')]
+        text = {p: p.read_text() for p in sources}
+        # no read by a bare fetch: pageRead in its place (a test's own fetch handed to the session client is that client's)
+        assert not [hit for p in sources for hit in direct_fetches(p)], page
+        # a page with a session client gives it the door too
+        clients = [p for p, t in text.items() if re.search(r"import \{[^}]*\b(edge|sessionClient)\b[^}]*\} from '[./]+/shared/edge-session", t)
+                   and re.search(r'\bedge\.send\(|sessionClient\(', t)]
+        for p in clients:
+            assert re.search(r'\bedge\.ahead = pageAhead\(\)', text[p]), f'{page}/{p.name}: its session client has no `ahead`'
+        assert any('pageRead(' in t or 'pageAhead()' in t for t in text.values()), page
+    shared = {p.name: direct_fetches(p) for p in (ROOT / 'shared').glob('*.ts')}
+    assert {name for name, hits in shared.items() if hits} == set(SHARED_FETCH), shared
+    # the shell opens every page's frame through the one place that sends ahead: the tabs (syncFrames), or PageFrame
+    app_js = (ROOT / 'static/edge-app.js').read_text()
+    bare = re.findall(r'element\("iframe", \{ className: "terminal-frame", src: ([^,]+),', app_js)
+    assert sorted(b.split('?')[0].strip('`"') for b in bare) == ['/admin-app/${ticket ', '/terminal-app/', 'kept.length '], bare

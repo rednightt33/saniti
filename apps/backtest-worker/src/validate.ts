@@ -120,7 +120,10 @@ function entryFields(e: unknown, field: string): void {
 }
 
 /** terminal-api's reference lists a request is checked against (GET /reference/tickers and /reference/brokers). */
-export interface References { tickers: readonly TickerRef[]; brokers: readonly BrokerRef[] }
+export interface References { tickers: readonly TickerRef[]; brokers: readonly BrokerRef[];
+  /** EXEC-TRADE-FLOW-IND: the newest session of the published trade flow (terminal-api /state), null or absent when the
+      publication carries none: a condition that needs it is then FLOW_UNAVAILABLE */
+  trade_flow_through?: string | null }
 
 /* ---- the picked stocks of a portfolio (PF1-PF3, user N 2026-10-27) -------------------------------------------------- */
 /** A tradable security: every published type but an index (stock, fund = ETF; EXEC-UNIVERSE-BROKER S1.4, 2026-11-05). */
@@ -154,7 +157,7 @@ function withinConditions(lists: [readonly ActiveCondition[], string][], max: nu
 }
 /** What the conditions read besides the prices: the broker files (a flow condition, a Flow indicator in the grammar),
     and the broker rows as columns (a Flow indicator in the grammar, EXEC-BACKTEST-REVAMP P3). */
-interface Reads { broker: boolean; columns: boolean }
+interface Reads { broker: boolean; columns: boolean; trade: boolean; brokerDays: boolean }
 /** The broker codes a Flow reference names must be brokers of the published broker list (UNKNOWN_BROKER, naming the
     entry). Its lists are the registry's parameters of kind 'brokers' (brokers, num_brokers, den_brokers, FL34's inst and
     retail; Stage C F8: a name pattern missed inst and retail), so a new one is covered. */
@@ -232,8 +235,8 @@ function lineItems(q: BacktestRequest, allow: Allow): void {
     if (typeof id === 'string') requireItem(allow, 'indicator', id, `exit.${part}.line.indicator`);
   }
 }
-function checkConditions(list: readonly Listed[], flow: Config['flow'], brokers: readonly BrokerRef[], maxFlow = Number.MAX_SAFE_INTEGER, rights: Rights = NO_RIGHTS, allow: Allow = ALLOW_ALL): Reads {
-  let needsBroker = false, columns = false;
+function checkConditions(list: readonly Listed[], flow: Config['flow'], brokers: readonly BrokerRef[], maxFlow = Number.MAX_SAFE_INTEGER, rights: Rights = NO_RIGHTS, allow: Allow = ALLOW_ALL, tradeThrough: string | null = null): Reads {
+  let needsBroker = false, columns = false, trade = false, brokerDays = false;
   const series = new Set<string>();
   conditionItems(list, allow);
   for (const { field, cond: c, enabled } of list) {
@@ -248,6 +251,12 @@ function checkConditions(list: readonly Listed[], flow: Config['flow'], brokers:
       if (refs.length) {
         if (!flow.enabled) fail('FLOW_UNAVAILABLE', refs[0].field, `${refs[0].field}: the Flow indicators need the broker data, which is not available. ${flow.reason ?? ''}`.trim());
         for (const r of refs) flowBrokers(r.ref, r.field, brokers);
+        // EXEC-TRADE-FLOW-IND: an indicator of the trade flow reads the dataset of that name; without it in the publication
+        // the condition is refused with the reason, never run on empty values
+        for (const r of refs) if (FLOW_BY_ID[String(r.ref.metric)]?.needs === 'trade_flow') {
+          if (!tradeThrough) fail('FLOW_UNAVAILABLE', r.field, `${r.field}: ${FLOW_BY_ID[String(r.ref.metric)].name} needs the trade flow (the aggressive buys and sells of each stock), which is not published yet. Remove this condition, or run it once the data is published.`);
+          trade = true;
+        } else brokerDays = true;
         // distinct by their completed form (the Screener's validation fills the parameters)
         for (const r of flowRefs(checkTest(c, field), `${field}.test`)) series.add(canonicalJson({ metric: r.ref.metric, output: r.ref.output ?? null, params: r.ref.params ?? {} }));
         if (series.size > maxFlow)
@@ -262,7 +271,7 @@ function checkConditions(list: readonly Listed[], flow: Config['flow'], brokers:
       if (!enabled) continue;
       if (broker !== null && !brokers.some(b => b.code === broker))
         fail('UNKNOWN_BROKER', `${field}.params.broker`, `${field}: ${broker} is not a broker of the published broker list.`);
-      needsBroker = true;
+      needsBroker = brokerDays = true;
       continue;
     }
     // the timeframe is checked against the run's (timeframesOf); the bare condition is what an empty bar set can check
@@ -270,7 +279,13 @@ function checkConditions(list: readonly Listed[], flow: Config['flow'], brokers:
     try { conditionSeries(new Calc(EMPTY), bare as CoreCondition, field) }   // an unknown kind is UNKNOWN_CONDITION here
     catch (e) { if (!(e instanceof ValidationError && e.code === 'INDICATOR_OUTPUT_EMPTY')) throw e }   // needs the ticker's bars
   }
-  return { broker: needsBroker, columns };
+  return { broker: needsBroker, columns, trade, brokerDays };
+}
+/** ERRORS M1403: a run whose conditions read the trade flow ends by its last published session, as a run on the broker
+    data ends by its (run.ts checkFlowThrough): after it a condition has no value, which read as "no signal". */
+function checkTradeThrough(reads: Reads, through: string | null | undefined, to: string): void {
+  if (reads.trade && through && to > through)
+    fail('FLOW_DATA_THROUGH', 'period.to', `The trade flow data is published through ${through}: a run with conditions on it must end on or before it (period.to is ${to}).`);
 }
 
 /* ---- the fields the chosen modes do not read ----------------------------------------------------------------------- */
@@ -295,7 +310,9 @@ function unreadTypes(q: BacktestRequest): void {
 export interface CheckedRequest {
   tickers: string[];            // single: [ticker]; portfolio: the picked stocks, ticker order (PF3)
   broker: boolean;              // the run reads the broker files (a flow condition, or rank_by 'fnet')
+  brokerDays: boolean;          // a condition reads the broker data (not the trade flow alone): period.to is held to its last day
   columns: boolean;             // the run keeps the broker rows as columns (a Flow indicator in the grammar, P3)
+  trade: boolean;               // EXEC-TRADE-FLOW-IND: the run reads the trade flow files (a Flow indicator that needs them)
   timeframe: string;            // EXEC-MULTI-TIMEFRAME: the run's bars ('daily' when left out)
   frames: Frame[];              // the higher intraday timeframes its conditions read (an intraday run's daily bars aside)
 }
@@ -389,8 +406,9 @@ export function checkRequest(input: unknown, refs: References, cfg: Pick<Config,
   unreadTypes(q);
   withinConditions([[active.entry, 'entry.conditions'], [active.exit, 'exit.signals.conditions']], cfg.limits.max_conditions);
   const conditions = [...listed(q.entry.conditions, 'entry.conditions'), ...listed(q.exit.signals.conditions, 'exit.signals.conditions')];
-  const reads = checkConditions(conditions, cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow);
-  return { tickers, broker: broker || reads.broker, columns: reads.columns, ...timeframesOf(q.timeframe, conditions, allow, cfg.limits.max_timeframes) };
+  const reads = checkConditions(conditions, cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow, refs.trade_flow_through ?? null);
+  checkTradeThrough(reads, refs.trade_flow_through, q.period.to);
+  return { tickers, broker: broker || reads.broker, brokerDays: broker || reads.brokerDays, columns: reads.columns, trade: reads.trade, ...timeframesOf(q.timeframe, conditions, allow, cfg.limits.max_timeframes) };
 }
 
 /** A signals preview request (SignalsPreviewRequest) checked the same way. */
@@ -417,6 +435,7 @@ export function checkSignalsRequest(input: unknown, refs: References, cfg: Pick<
   entryTypes(q.entry);
   withinConditions([[active.entry, 'entry.conditions'], [active.exit, 'exit.signals.conditions']], cfg.limits.max_conditions);
   const conditions = [...listed(q.entry.conditions, 'entry.conditions'), ...(isObject(exit) ? listed(exit.conditions, 'exit.signals.conditions', 'detail.exit_signals.conditions') : [])];
-  const reads = checkConditions(conditions, cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow);
-  return { tickers, broker: reads.broker, columns: reads.columns, ...timeframesOf(q.timeframe, conditions, allow, cfg.limits.max_timeframes) };
+  const reads = checkConditions(conditions, cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow, refs.trade_flow_through ?? null);
+  checkTradeThrough(reads, refs.trade_flow_through, q.period.to);
+  return { tickers, broker: reads.broker, brokerDays: reads.brokerDays, columns: reads.columns, trade: reads.trade, ...timeframesOf(q.timeframe, conditions, allow, cfg.limits.max_timeframes) };
 }

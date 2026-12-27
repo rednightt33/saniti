@@ -148,6 +148,14 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.wait_for_function("() => location.pathname + location.search === '/terminal?s=TLKM'")
             assert tabs()[-1] == '>TLKM · Terminal'
             tlkm = frame(r'/terminal-app/\?in=edge&s=TLKM')
+            # ERRORS M1109: the Terminal hides the left menu, so the room is wider; a hidden page keeps the width it was shown at
+            # (it laid its tables out again at every click to and from the Terminal), the shown one takes the room there is
+            held = page.eval_on_selector_all('.ws-frame', 'ns => ns.map(n => [n.classList.contains("on"), n.style.width, n.offsetWidth, n.parentElement.clientWidth])')
+            assert len(held) == 3 and all(w == '' and px == room if on else w.endswith('px') and abs(float(w[:-2]) - px) < 1 for on, w, px, room in held), held
+            page.set_viewport_size({'width': 1300, 'height': 900}); page.wait_for_timeout(200)
+            held = page.eval_on_selector_all('.ws-frame', 'ns => ns.map(n => [n.classList.contains("on"), n.offsetWidth, n.parentElement.clientWidth])')
+            assert [px == room for on, px, room in held] == [on for on, _, _ in held], held           # only the shown page is laid out again
+            page.set_viewport_size({'width': 1440, 'height': 900})
             # UD194 (shape C6; UI-ENHANCE-BATCH item 11 "Option A"): the Terminal sends its last two daily closes with the
             # ticker; the tab shows the ticker above its price on the left and the arrow with the % in its own column on the
             # right, in the middle of the tab's height; its hover the figures with their dates

@@ -1,5 +1,166 @@
 # Database changelog
 
+## 2026-12-27 — UD938: the AI Screener's search history, each person's own (`edge_bff.ai_screener_history`)
+
+- **The user's go (2026-12-27):** "Pasang ke beta", to "Mau saya pasang semuanya ke beta sekarang?", asked with the new table named.
+- **`20261227_080_edge_bff_ai_screener_history.sql`** (sha256 `828243b5…`), on orc-test-runner with `migration_job.py`: rehearsed (job `2e20b841`, rolled back), then applied (job `95882faf`, 12:55 UTC). Expand-only: one new table of six columns and four indexes in the operational schema `edge_bff`; no other table, role or grant changed, no market data in it.
+- **Read back:** `edge_bff_runtime` holds SELECT, INSERT, UPDATE and DELETE and reads it (0 rows); `market_ai_sql_reader` is refused (the schema is not the AI's). `edge_bff` tables stand outside `DATABASE_SCHEMA.md` and the catalogs (operational).
+- **Kept:** 90 days after a conversation's last question, 500 conversations a person; edge-bff deletes what is past it (`apps/edge-bff/app/ai_screener_history.py`). `scripts/provision_edge_bff_login.py` knows the table's grants. Rollback: `DROP TABLE edge_bff.ai_screener_history` (deletes every history).
+
+## 2026-12-27 — UD669: twenty intraday sessions put on the daily candle's scale; the catalog's texts on rounds and own sessions (ERRORS M1477, M1475)
+
+- **The user's go (2026-12-27):** "Pasang semua saran" (UD669 A: "RDTX, CBRE, COCO, WGSH, BUAH, SAMF, KEJU, KDSI, PUDP, JECC, SONA, SPMA", 20 stock-days).
+- **`20261227_050_catalog_round_rules_and_own_sessions.sql`** (sha256 `74f5d4bd…`), rehearsed, applied and read back: `Table_Catalog.update_rule` of 8 tables names the Stockbit round, `Column_Catalog` of 50 window columns says the sessions are the ticker's own. No table, column or signature changed: `DATABASE_SCHEMA.md` unchanged.
+- **`price_stock_idx_intraday`**, `verification/price_gap_0917/jobs/intraday_scale_job.py`: two dry runs (the first left BUAH 20 October 2025 and KEJU 27 December 2024 unwritten: a 4h candle that changes scale inside itself; it is now built again from its 1h candles), then written 12:25 UTC: 20 of 20 sessions, 513 bars, one transaction each. The old rows: `migration_archive.index_feature_rows`, snapshot `82b4e7a5-d5dd-48a4-b9ff-64580c8ee643`, source `price_stock_idx_intraday`.
+- **The features:** 32 series of the 12 stocks calculated again from their first changed bar (Feature 01 intraday 96,822 rows, Feature 04 intraday 141,275), none failed, the queue empty.
+- **Read back over the whole table:** none of the 20 is further than 3% from its daily candle; the day's volume within 4% of the daily one. 55 other stock-days are further off (25 of another scale, 30 lacking bars): not written, asked as UD671.
+- **Logs:** `verification/new_listings_20261227/scale_dry.log`, `scale_apply.log`, `migration3_apply.log`.
+
+## 2026-12-27 — UD640, UD668: Trade Flow's catalog text; Feature 02 and 06's batch refresh deletes by date (ERRORS M1471)
+
+- **The user's go (2026-12-27):** "Pasang Trade Flow kalau ujinya lulus"; "Percepatan 1 saja lakukan apabila ujinya lulus."
+- **Rehearsed** (`migration_job.py` DRYRUN, job `ce900fa1`, rolled back) with the check on real data: ten stocks (ANDA, BUAT, ELSA, HRUM, INDY, LSIP, MAPI, SCMA, SSMS, WSKT), a start date of its own each, refreshed with the new functions: all 20,090 Feature 02 rows (2,160 written again) and 579 Feature 06 rows (61) since 1 October equal those stored in every column but `calculated_at`; 4.5 s and 0.4 s.
+- **`20261227_030_trade_flow_daily_step_catalog.sql`** (sha256 `4a740358…`): `Table_Catalog.update_rule` of `IDX_Stock_Flow_Daily` names the round's step. **`20261227_040_feature_02_06_batch_delete_by_date.sql`** (sha256 `feac2562…`): `refresh_feature_02_batch`, `refresh_feature_06_batch` replaced (same rows, locks and formula; the delete reads by date). Applied 09:57 UTC and read back.
+- **DATABASE_SCHEMA.md:** unchanged (no table, column or signature).
+
+## 2026-12-27 — the Stockbit round `75a363d8`: the broker rows of BUAT, ANDA and WSKT, and what is computed from them (ERRORS M1465)
+
+- **The user pressed Run Now** (06:33 UTC); SUCCESS 09:50 UTC, with the fill of `3d865de1`. 976 rows into `IDX_Broker_Summary` for 9 to 23 December: BUAT 11 dates, ANDA 7, WSKT 1; no other code changed.
+- **Read back:** on all 19 stock-days the brokers' Regular lots x 100 equal the day's volume and buys equal sells; Features 05, 02, 03 and 06 hold each date; the IHSG's broker total equals the raw total on all 11 dates; Radar 20 dates again. IDXINFRA computed again from 2024-01-02 with WSKT's past (its cumulative nets since 2016).
+- **Times:** Feature 02 992 s (M1471), Feature 06 201 s, IHSG 437 s, the 76 others 7,753 s (M1472), Radar 68 s.
+
+## 2026-12-27 — UD929: the AI Screener tab's right (IDX Postgres)
+
+- **The user's go (2026-12-27):** "Pasang ke beta" (RAILWAY_CHANGELOG.md holds the question).
+- **`20261227_020_edge_bff_ai_screener_capability.sql`** (sha256 `b0d55b6c…`), on orc-test-runner with `migration_job.py`: rehearsed (job `f96fd416`, rolled back), then applied (job `db3a0e40`, 08:08 UTC). Expand-only, one row.
+- **Read back:** `edge_bff.capabilities` holds `ai_screener.view` (a flag, no data scope; 83 rows in all); no row of `plan_capabilities` names it, so only the admin's `*` opens the tab.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`).
+
+## 2026-12-27 — Postgres-Assets: the derivatives per 5 minutes (EXEC-ASSET-DERIVATIVES, migration 011)
+
+- **Schema:** `20261227_011_derivatives_5m.sql` (sha256 `2ccccb2c…`, applied 08:03 UTC by asset-price-loader `d562a368`): `asset_derivative_5m`, `asset_taker_5m`, two data sets more in the log's check, catalog rows. Expand-only.
+- **Data:** ten coins from Binance's archive up to 25 December: 3,476,280 futures and 3,600,838 spot candles, 17 of 17 series; the running funding rate and the liquidations from TradingView as far back as it has them. Each hour proved against the 1h table: 22 of 289,709
+  futures hours in which Binance's own 5m and 1h files differ keep their 5 minutes, 18 spot hours are longer than the stored ones (ERRORS M1481). From 26 December the live service writes them and Binance's daily files replace them.
+- **The 1h tables** are summed from the 5 minutes since 08:10 UTC.
+
+
+## 2026-12-27 — EXEC-NEW-LISTINGS: BUAT, ANDA and WSKT in the stock list, with prices and indicators (UD667, ERRORS M1465, M1466)
+
+- **The user's go:** "Tambahkan ketiganya" (2026-12-27), to the question that named the stock list, the prices and the indicators. BUAT (listed 9 December), ANDA (15 December), WSKT (trading again since 23 December). Jobs on orc-test-runner, one at a time, `DATABASE_URL` removed after each; logs in `verification/new_listings_20261227/`.
+- **Stock list:** `20261227_010_universe_add_buat_anda_wskt.sql` (sha256 `48587cd6…`), rehearsed (`7ab07dec`, rolled back), applied (`f00805de`). `IDX_Stock_Universe` 951 → 954 rows (862 → 865 stocks), `Universe_Equity_Description` 907 → 910, three open rows in `IDX_Stock_Universe_History`. Name and ISIN from TradingView; sector: ANDA Energy / Oil, Gas & Coal Support, BUAT Consumer Non-Cyclicals / Personal Care Products (the sources differ), WSKT Infrastructures / Building Construction.
+- **Daily prices** (`Price_Stock_Indonesia_IDX`, TradingView, `scripts/backfill_idx_price_ticker.py`): BUAT 11 rows (9 to 23 December), ANDA 7 (15 to 23 December; `bd4840cf`), WSKT 1,290 (2018-01-02 to 2023-05-05 and 2026-12-23; `012ccffc`), 0 differences to the source. WSKT against our broker data: from 2022 the volume equals the lots on 307 of 315 days and the brokers' average price is in the day's range on all; before its rights issue of December 2021 one constant factor.
+- **Indicators:** `Feature_01_Stock_Daily` by its worker, `Feature_04_Technical_Indicator` by `verification/universe_63/f04_job.py` (`364851bc`, `3875469c`): as many rows as prices, every close equal, 7 checkpoints each; the queue 910 DONE.
+- **Market cap** (`verification/mcap/m3_history_job.py`, `ffa15c28`): WSKT 1,290 rows and 42 rows of `IDX_Shares_History`, 25 periods checked against TradingView's own figure, 0.0 % off. BUAT and ANDA have none: TradingView holds no share count of after their IPO.
+- **Sector figures:** `Feature_08_Group_Daily` worked out again for 9 to 23 December (770 rows; dry run, then written), the independent check 0 differences. Earlier dates stay as they were: WSKT is not in the Infrastructures index of 2021 to 2023.
+- **Not yet:** the broker rows of the three (BUAT from 9 December, ANDA from 15, WSKT on 23) and the IHSG's broker totals since 9 December: the next Stockbit round with a valid token (the loader is uploaded, RAILWAY_CHANGELOG 2026-12-27). Intraday bars: the loader's run of Monday 28 December. The display files: the publisher's next daily run (19:00 WIB).
+- **Rollback:** delete the three tickers from the tables above and from the two lists.
+
+## 2026-12-26 — EXEC-ASSET-DERIVATIVES: migration 010, the live derivatives (Postgres-Assets, not the IDX database)
+
+- **`database/asset_migrations/20261227_010_derivatives_live.sql`** (`05e28871…`, the job's print equals the file), asset-price-loader `902ac6d0`, 21:28:07 UTC: table `asset_liquidation_1h`; `volume_usdt`, `trades`, `taker_buy_volume` and
+  `taker_buy_usdt` of `asset_derivative_1h` may be NULL (a live hour both connections missed, until the daily file); four liquidation columns at the end of `asset_derivative_view`; catalog rows. No row changed.
+- **Login `asset_feed_login`** (role `asset_loader`, five connections at most) by the step `prepare`, for asset-derivative-feed, which writes these tables every hour from 21:31 UTC.
+- **Not read back by SQL:** the database has no address outside Railway; the figures are the jobs' own logs.
+
+## 2026-12-26 — EXEC-ASSET-DERIVATIVES step 2: the derivatives' tables and ten coins (Postgres-Assets, not the IDX database)
+
+- **The user's go (2026-12-27 WIB):** "Coba lakukan ingestion dulu, historically ... untuk 10 token tersebut dulu."
+- **`database/asset_migrations/20261226_009_derivatives.sql`** (`966c09a8…`, the job's print equals the file), by asset-price-loader `2c117855` 18:15:08 UTC: six tables (`asset_derivative_contract`, `_1h`, `_log`, `_quality`, `asset_funding_rate`,
+  `asset_taker_1h`), two views (`asset_derivative_view`, `asset_cvd_view`) and their catalog rows. Expand-only: no table that was there is changed.
+- **Loaded from Binance's public archive** up to 2026-12-26 00:00 UTC (funding to 30 November, the archive's last month), 18:15:08 to 18:16:40 UTC: BTC, ETH, PEPE, RAY, LIT, PUMP, CVX, DATA, GRAM, XMR; 27 series, 635,604 rows, none held or failed.
+- **Checks of the run:** the contracts' daily closes against `asset_price`: 1 of 12,066 shared days over 10 % off (PUMP). Spot hours against `asset_price` 1h: 15 of 302,150 differ and were left out (BTC 8, ETH 7). LIT and PUMP cut at the change of coin.
+- **Not read back by SQL:** the database has no address outside Railway; the figures are the job's own log.
+
+
+## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's right and the screener-table service's account (IDX Postgres)
+
+- **The user's go (2026-12-26):** "Pasang di beta" (UD920; RAILWAY_CHANGELOG.md holds the question).
+- **`20261226_010_edge_bff_screener2_capability.sql`** (sha256 `12f90db6…`) and **`20261226_011_terminal_screener_table_account.sql`** (`87c6fc27…`), on orc-test-runner with `migration_job.py`: rehearsed (job `3a9694dd`, rolled back), then applied (job `7ac81d98`, 11:19 UTC). Expand-only, one row each.
+- **Read back:** `edge_bff.capabilities` holds `screener2.view` (a flag, no data scope; 82 rows in all), no row of `plan_capabilities` names it; `terminal.subscriber` holds `screener-table@terminal.local` (kind `service`, expiring 2100-01-01, no usable password), read by `terminal_runtime`.
+- Another migration of the same day has the number 010 too (`20261226_010_edge_bff_pattern_scan_candles.sql`, another session's, applied minutes later): the names differ, both are applied, neither is renamed.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`).
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP241: a table for the candles of Pattern Scan's newest results
+
+- **The user's go (2026-12-26):** "Deploy ke beta", to "Deploy semuanya ke beta sekarang?", asked with the empty table it adds (CP242, CP243).
+- **`20261226_010_edge_bff_pattern_scan_candles.sql`** (sha256 `a5e523e3…`), on orc-test-runner with `migration_job.py`: rehearsed (job `7be16bb8`, rolled back), then applied (job `f6c426f7`, 11:14 UTC); `DATABASE_URL` removed after each.
+- **The new table `edge_bff.pattern_scan_candles`** (`result_id`, `ticker`, `pack`; key both; `result_id` follows `edge_bff.pattern_scan_results` and goes with it; a pack is at most 64 KB): one stock's candles for the first view of its chart, packed, beside the newest result of a timeframe and profile. A store only: edge-bff reads it beside its requests into memory. No other table touched.
+- **Read back:** the three columns, the constraints, no row; `edge_bff_runtime` may SELECT, INSERT and DELETE, not UPDATE or TRUNCATE.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`; this is `edge_bff`).
+
+## 2026-12-26 — UD714: the decimals a pair's price is written with (Postgres-Assets, not the IDX database)
+
+- **The user's go (2026-12-26):** "Perbaiki lalu pasang" (UD714 with UD716; RAILWAY_CHANGELOG.md holds the question).
+- **`database/asset_migrations/20261226_008_price_decimals.sql`** (`5904b778…`, the job's print equals `APPLIED.sha256`), by asset-price-loader `ce9a83fb` 06:19:03 UTC (`LOADER_STEPS=migrate,precision`): the column `asset_venue.price_decimals`
+  (0 to 18, may be empty) and its row in `column_catalog`. Expand-only.
+- **Filled by the step `precision` of the same run** from TradingView's price scale: 486 of 486 pairs in use answered, 486 written, none without decimals (4.4 s). The daily cron reads it again every morning.
+- **Read back** through asset-publisher and terminal-api: every one of the 486 rows of the asset list holds a pair without its exchange and a whole number of decimals (UNIUSDT 3, BTCUSDT 2, PEPEUSDT 8, USDCUSDT 5).
+
+## 2026-12-25 — EXEC-CRYPTO-PAGES T2: an instrument's code where the Terminal keeps one (IDX Postgres), the classes of assets (Postgres-Assets)
+
+- **The user's go (2026-12-25):** "Ok" (UD710; RAILWAY_CHANGELOG.md holds the question).
+- **`20261225_030_terminal_access_log_instrument_code.sql`** (sha256 `0ddf8e91…`) and **`20261225_031_edge_bff_drawings_instrument_code.sql`** (`230b38e8…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied 17:29 UTC. The checks on the ticker of `terminal.access_log` (43,230 rows), `edge_bff.terminal_drawings` (35) and `edge_bff.terminal_layout_drawings` (47) take an IDX code or an asset's `CLASS:CODE`; validated; no row changed. Read back: the three definitions. `edge_bff.alerts`, `alert_events` and `watchlist_items` keep the IDX-only rule on purpose.
+- **`database/asset_migrations/20261225_007_asset_class.sql`** (`4b3ae5bd…`, the job's print equals `APPLIED.sha256`), by asset-price-loader `d35f637d` 17:31 UTC: the table `asset_class` with one row (`CRYPTO`, "Crypto", benchmark `CRYPTO:BTC`) and the foreign key from `asset_catalog.asset_class`. Read back through asset-publisher: 486 manifests carry the market and the benchmark.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`; these are `terminal` and `edge_bff`). ASSET_DATABASE_SCHEMA.md holds `asset_class`.
+
+## 2026-12-25 — DATABASE_SCHEMA.md and Database_Table_Status refreshed (UD811, ERRORS M1417 C5-F5)
+
+- **The user's go (2026-12-25):** "ini di update dulu", then "Kerjakan A, B, 6, 13", run after 20.20 WIB.
+- **How:** `verification/database_table_status_20261025/refresh_job.py` (`scripts/sync_database_schema.py`) on orc-test-runner, first `DRYRUN` (job `e3a19fff`, rolled back: 1 row to insert, 7 to update), then `APPLY` (job `fa3f492c`, 13:27 UTC, 27 s, `"large_write": true`). The job takes its statement timeout from `params.json` now. Two earlier starts (13:23 and 13:26 UTC) ended before a job existed: the Railway API did not answer.
+- **Database_Table_Status:** 125 to 126 rows: `IDX_Stock_Flow_Daily` added (latest data date 2026-12-23); the latest dates of seven tables moved on (Feature 04, the three of Feature 09, Monitoring_Price_ALL, Monitoring_Fixed_Income, Price_Fixed_Income). No trigger added, no data table touched. Read back through pgweb.
+- **DATABASE_SCHEMA.md:** 18 tables and views it did not hold are in it (the five of Feature 07's rules and results, Feature 08, Feature_Index_Entity, IDX_Shares_History, IDX_Stock_Flow_Daily, the five Stock_List ones, the three `edge_algo_*`, `price_scale_break`); none is gone.
+
+## 2026-12-25 — EXEC-CRYPTO-PAGES T1: Postgres-Assets, the asset code rule and the publisher's login (not the IDX database)
+
+The user 2026-12-25: "Setuju semua usulan" (proposal 1). The IDX database is not touched.
+
+- **`database/asset_migrations/20261224_006_asset_code_and_venue_name.sql`** (02:42 UTC, run `0135e8c4`; sha256 printed by the job equals
+  `APPLIED.sha256`): `asset_catalog.asset_id` follows `CLASS:CODE` (`apps/edge-bff/catalog/instrument_codes.json`) with the check
+  `asset_catalog_asset_id_code`; the two active coins outside it take `CRYPTO:CMC<cmc_id>` (`CRYPTO:CMC38590`, `CRYPTO:CMC6953`); `asset_venue_tier`
+  gets `venue_name`. No price row changes (the prices are keyed by `asset_key`).
+- **Login `asset_publish_login`** (role `asset_reader`, read-only), made by the step `prepare` of the same run for asset-publisher.
+- **Read back:** the live worker's scope read at 03:05 UTC found 486 active assets with the two new ids; asset-publisher's trial and whole publication
+  read them (`verify` of the trial: 753,470 candles, 0 differences).
+- **Memory:** the whole publication read 57.1 million candles; Postgres-Assets stood at its 2.0 GB limit (file cache). The loader's next run drops it.
+
+## 2026-12-25 — `IDX_Stock_Flow_Daily`: the daily trade flow per stock on dev (migration `20261224_100`, 884,658 rows loaded) (EXEC-STOCKBIT-FLOW F3, EXEC-TRADE-FLOW-IND)
+
+- **Go:** the user 2026-12-25: "Pasang dan muat", to "Boleh saya pasang tabel trade flow dan muat 884.658 barisnya ke database dev?" (UD638; it ends "Jangan ingest dulu deh", UD591, for the full-day total; the foreign and domestic split is not loaded: 83 of 299 dates pulled). All times UTC; jobs on orc-test-runner, the runner free before each (its last job ended 2026-12-24 20:35), no Stockbit round running.
+- **`20261224_100_idx_stock_flow_daily.sql`** (sha256 `766bde9c…`, in `APPLIED.sha256`): DRYRUN (03:46, rolled back: 11 columns, the primary key and the `trade_date` index, 1 `Table_Catalog` and 11 `Column_Catalog` rows, SELECT for `terminal_market_reader` and `pgweb_reader` only, `market_ai_sql_reader` refused), then APPLY job `e190a5b0` (the same answers; read back through pgweb: the table, 0 rows, the catalog rows). One new table; no existing table, row or grant changes. Not exposed to the AI.
+- **Source:** Stockbit `GET /order-trade/top-stock`, one date for every code, the Regular board, the whole day (the opening and closing auctions inside), pulled 2026-12-24 (`verification/stockbit_intraday_flow/pull_full_day.py`; the files are market data and stay outside Git).
+- **Load** (`verification/stockbit_intraday_flow/load_job.py` around `load_full_day.py`): check only `9f2237c3` (884,658 new, 0 changed); write `042221b4`: **884,658 rows, 792 dates (2023-09-01 to 2026-12-23), 3,175 codes, board Regular, no NULL count, 93 MB of table and 62 MB of indexes** (the figures of the local trial); check again `37634206`: 0 new, 0 changed, 884,658 the same. A first try of the write stopped before it started (`DEPLOYMENT_LIST_FAILED`, the runner check could not list deployments) and was run again.
+- **Verified after:** every date's row count and value sum in the table equal the pulled files (792 dates, 0 differ, none extra; value sum 10,587,254,334,783,000, lots 206,787,014,557); BBRI on 2026-12-23: buy 176,529,981,000 + sell 254,366,586,000 = 430,896,567,000, the Regular traded value of Feature 05 that day.
+- **Not yet:** nothing reads the table until the publisher that holds the trade flow step runs it in mode `trade_flow` (UD639); the daily update by the Stockbit round is not built (UD640), so the table ends on 2026-12-23. `DATABASE_SCHEMA.md` follows by the daily workflow.
+- **Memory:** a large write by its row count: the job asked postgres-memory-cron to drop the cache (no restart).
+
+## 2026-12-24 — PRDA pulled again after its split 1:5 of 18 December (UD614), the Radar's cuts over stocks only (UD616 A), four list descriptions (UD617 B)
+
+- **Go:** user 2026-12-25 (03:10 WIB): "prda sekalian dikerjakan bisa?", to the question that asked the Radar's cut, the four descriptions and a beta deploy together. ERRORS D22, M1111, M1112, M1113, M1117. All times UTC; jobs on orc-test-runner, one at a time, each write after its dry run, `DATABASE_URL` removed after each (`VAR_REMOVED`).
+- **PRDA, daily prices** (`price_job.py`, dry run `c3dcc574`, write `3c99f6f9`): 2,140 stored rows (2018-01-04 to 2026-12-23) against TradingView: one ratio, exactly 5, on the 2,136 rows up to 17 December, 1 on the four after; no date missing, no odd day. All rewritten.
+  17 December closes at 612 (was 3,060); 18 December 590, −3.59 % (read as −80.7 %).
+- **PRDA, intraday** (`intraday_job.py`, dry run `6f022732`, write `1d110a2a`): four series `rescale`, factor 0.2, 0 invalid: 5m 6,367 of 6,824 rows changed (1,797 older than TradingView's reach multiplied), 15m 5,653 of 5,819 (425 multiplied), 1h 6,334 of 6,380, 4h 3,308 of 3,320;
+  intraday Feature 01 and 04 22,343 rows each, 0 failed.
+- **PRDA, indicators:** Feature 01 by its worker, 2,140 rows, every close equal to the price; Feature 04 by `f04_job.py` (`ac589eca`, `claim_repair`), 2,140 rows, 7 checkpoints, every close equal; the queue DONE.
+- **PRDA, the share count of 18 December** (`verification/price_gap_0917/jobs/shares_row_job.py`, new; dry run `91e668f6`, write `8bf348ff`): 187,500,002.8 → 4,687,500,000 shares (the split had been turned round in the source's row); `IDX_Shares_History` and the price table's `market_cap`
+  110,625,001,649 → 2,765,625,000,000, `free_float_pct` empty → 24.2113.
+- **Sector figures** (Feature 08, `backfill_job.py` from 2026-12-17; dry run `4fe470b1`, write `e9b49673`): 5 dates, 350 rows, the independent validator 0 differences. 18 December: Healthcare −0.02 % → +0.72 %, Healthcare Providers −1.35 % → −0.31 %.
+- **`20261225_010_feature_07_radar_stocks_only.sql`** (sha256 `a5ca3065…`) and **`20261225_020_stock_list_index_definitions.sql`** (sha256 `23782890…`): DRYRUN `9ff859a7` (with 23 December worked out inside the rolled-back transaction), APPLY `1fe6297c`. Read back: `refresh_feature_07_day` takes
+  `Security Type` stock (fingerprint `b5878874…`), the catalog row of `g2_eligible` says so; `definition` and `definition_en` of INDEX:467, 558, 552 and 553 name the HSC rule, the other 62 lists untouched. No table, column or grant changes (`DATABASE_SCHEMA.md` stays).
+- **Every Radar day worked out again** (`redo_days_job.py`, new param `gates_change`): dry run `04e0410f` (20 dates), write `d41c4a86` (300 s): 282 dates, 2025-10-24 to 2026-12-23, VERDICT APPLY_OK; no fund in G2 on any date, no date's universe grew; 242,473 measure rows equal to Feature 06 as before.
+  23 December: 852 instruments → 831 stocks, Broad Rp 918.9M / 426 → Rp 993.2M / 416, Liquid Rp 12.06B / 171 → Rp 12.30B / 167; GOLD (S1) and PEGE (S2, S7) no longer listed. 9 November: 832 stocks, Broad Rp 1.96B / 416, Liquid Rp 18.40B / 167.
+- **Publication (read back 00:27 UTC):** terminal-publisher's daily run of 23:04 to 23:14 UTC (06:04 to 06:14 WIB, 25 December; 127 files, no family failed) published PRDA's years and intraday series, the Radar (31 files), 16 sector files, the newest dates of the Overview and the lists to both sites. On the beta: PRDA
+  no longer among the Top Movers of 1M, the Radar without GOLD and PEGE. The Overview and Sector Analysis carry their older closes and keep PRDA's old scale before 18 December (and RDTX, PPGL, PSSI and BMAS since 11 December) until terminal-publisher runs the fix of ERRORS M1118 (asked, EXEC.md UD622).
+- **Memory:** no restart; postgres-memory-cron drops the cache at :15 or :45.
+
+## 2026-12-24 — EXEC-ASSET-DOOR F4: Postgres-Assets, `evict_file_cache()` and the login of the live worker
+
+The user 2026-12-24: "Lanjut dengan keduanya". No table or row changes; the IDX database is not touched.
+
+- **`database/asset_migrations/20261224_004_evict_file_cache.sql`** (08:52 UTC, run `81e29215`; sha256 printed by the job equals `APPLIED.sha256`): the IDX
+  Postgres's function word for word, EXECUTE revoked from PUBLIC. Called by the loader after its steps.
+- **Login `asset_live_login`** (role `asset_reader`, five connections at most), made by the step `prepare` (run `e9ad574b`, 08:44 UTC) for
+  asset-redis-worker, which opens read-only sessions.
+
 ## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: the asset database `Postgres-Assets` and the crypto price history (not the IDX database)
 
 The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No table, role or row of the IDX database changes.
@@ -14,6 +175,19 @@ The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No 
   `1e21dc4d` (08:07 UTC; migration `20261224_003_drop_asset.sql`, a DELETE grant): 862,990 candles deleted, 518 coins active, 82 skipped
   (status_reason `DROPPED`). **Six more** (UD559, "Keluarkan 6, lalu push"): QQQx, MUx, POD, ARDR, TORN, UNP; run `ec3d645e`
   (08:16 UTC): 422,241 candles deleted, 512 active, 88 skipped. To bring one back: remove it from `DROPPED`, run `discover.py`, then the loader (5m needs a new token).
+  **Three more** (UD564, "drop this coin"): INIT 91,623, USDY 81,634 and MX 119,297 candles (292,554); run `75116cce`, read back 09:35 UTC: 509 active, 91
+  skipped, 48,924,261 candles, no FAIL verdict left.
+  **23 more** (UD566, "ok drop keluarkan"; thin on every exchange: `verification/asset_door/audit_20261224.md`): 1,317,409 candles; run `4825de2b`, read back
+  09:46 UTC: 486 active, 114 skipped, 47,606,852 candles.
+  **42 moved to the exchange that really trades** (UD565, "ok"), history and all: run `d7ba8a3a` (42 moved, 0 kept), TRAC again in `dfba1753` (Gate has its
+  4h candles only since 2025-11). Read back 10:21 UTC: 47,842,971 candles, 486 active, no FAIL; no 1h, 4h or 1D history begins later than before, the 444 others are unchanged,
+  and the empty 5m share of the 42 fell from 44.6 % to 8.0 % (median).
+- **The older history from Binance's own archive** (UD567, "Boleh, isi riwayat lama dari arsip Binance"): migration `20261224_005_older_history.sql` (11:29 UTC, yearly
+  5m partitions 2016-2025) and run `d2e23fc6` (11:29-12:51 UTC). Source: `data.binance.vision`, monthly spot files up to 2026-11. **Written: 157,924,842 candles**, 879 series
+  of 276 coins, 0 failed; 2 held (币安人生, 5m and 15m: no file under its name). 7,428,859 candles both sources have: 0 unequal, 0 on one side only.
+  1,598 of 1,151,166 days differ more than 0.1 % from the stored daily candle (at most 2 % of one series).
+  Read back 12:50 UTC: 205,767,813 candles (5m 119,211,718; 15m 43,445,722; 30m 25,010,852; 1h 13,337,367; 4h, 1D, 1W and 1M unchanged), 27.6 GB, no FAIL; the 206
+  coins of other exchanges unchanged, no series shorter or later. Every Binance pair but that one now goes back to its first day there. What stays cut: `verification/asset_door/depth_20261224.md`.
 - **Rollback:** nothing reads this database; the service and its volume can be removed.
 
 ## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)

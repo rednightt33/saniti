@@ -9,6 +9,8 @@ Derived from the code, not written by hand:
 - settings: the environment names read in each service's app/config.py, with their default, kept when the name is
   about models (MODEL, REASONING, TOKENS, PROVIDER, CONTEXT, ENGINE, SLOT, RESULTS, REPLAY, MODE, ROUTER, SECONDS).
   Names that hold secrets (_KEY, _SECRET, _PASSWORD, _URL, _TOKEN) are never listed;
+- the TypeScript services (EXEC-SCREENER-SIMPLE UD929: screener-table): every request body `JSON.stringify({ model, messages, ... })`
+  in apps/<service>/src, its fields read from the source, and the models offered (the `MODELS` list of the same file);
 - Railway: whether the service exists in .railway/railway.ts.
 The only hand-written part is PURPOSE, one sentence per call site; the generator fails on a call site without a
 sentence or a sentence for a call site that no longer exists. market-ai-orc tests/test_ai_models_doc.py fails when
@@ -33,6 +35,10 @@ TARGET = ROOT / "AI_MODELS.md"
 SNAPSHOT_START = "<!-- dev-values:start -->"
 SNAPSHOT_END = "<!-- dev-values:end -->"
 SERVICES = ("market-ai-orc", "market-web-governor", "market-ai-backend")
+# a request body written in TypeScript: apps/<service>/src/<file>, the exported function it stands in
+TS_BODY = re.compile(r"JSON\.stringify\(\{ (model, messages\b[^\n]*?) \}\)")
+TS_FUNCTION = re.compile(r"export (?:async )?function (\w+)")
+TS_MODEL = re.compile(r"\{ id: '([^']+)', name: '([^']+)', levels: \[([^\]]*)\], level: '([^']+)' \}")
 PAYLOAD_KEYS = {"input", "messages", "instructions"}
 FIELDS = ("model", "reasoning", "max_output_tokens", "tools", "tool_choice", "text", "store", "provider", "session_id")
 SETTING_NAME = re.compile(r"^(AI_|WEB_|OPENROUTER_).*(MODEL|REASON|TOKENS|PROVIDER|CONTEXT|ENGINE|SLOT|RESULTS|REPLAY|MODE|ROUTER|SECONDS)")
@@ -85,6 +91,12 @@ PURPOSE = {
         "Membaca satu dokumen/URL untuk riset web.",
     "market-web-governor:provider.py:classify":
         "Klasifikasi event/berita web dengan skema JSON ketat (slot klasifikasi, dicek silang slot lain).",
+    "screener-table:model.ts:callModel":
+        "AI Screener (EXEC-SCREENER-SIMPLE UD929, halaman lab di beta): satu pertanyaan bahasa sehari-hari diubah menjadi "
+        "syarat Screener. Model hanya menulis syarat; layanan memeriksanya dan mengambil sahamnya. Satu panggilan, paling "
+        "banyak dua bila jawaban pertama ditolak pemeriksaan. Bila belum dijawab dalam 6 detik, model yang sama ditanya sekali "
+        "lagi (DeepSeek dengan reasoning low, MiMo tetap on) dan jawaban yang datang lebih dulu dipakai (callSoon). Pertanyaan "
+        "yang sama pada data yang sama tidak dipanggilkan lagi: hasil bacaannya disimpan di memori (ask.ts).",
     "market-ai-backend:orchestrator.py:_tool_loop":
         "Loop AI layanan lama market-ai-backend.",
 }
@@ -137,8 +149,37 @@ def _fields(entries: dict[str, ast.AST]) -> dict[str, str]:
     return out
 
 
-def call_sites() -> list[dict]:
+def typescript_sites() -> list[dict]:
+    """The request bodies of the TypeScript services: {model, messages, name: value, ...} on one line, its values as written."""
     sites: list[dict] = []
+    for path in sorted((ROOT / "apps").glob("*/src/*.ts")):
+        text = path.read_text(encoding="utf-8")
+        for body in TS_BODY.finditer(text):
+            before = [m.group(1) for m in TS_FUNCTION.finditer(text[:body.start()])]
+            parts, depth, start = [], 0, 0
+            for k, ch in enumerate(body.group(1) + ","):
+                depth += (ch in "{[(") - (ch in "}])")
+                if ch == "," and depth == 0:
+                    parts.append((body.group(1) + ",")[start:k].strip())
+                    start = k + 1
+            given = {p.split(":", 1)[0].strip(): p.split(":", 1)[-1].strip() for p in parts}
+            offered = [f"{i} ({levels.replace(chr(39), '')}; bawaan {level})" for i, _, levels, level in TS_MODEL.findall(text)]
+            form = re.search(r"name: '(\w+)'", given.get("response_format", ""))
+            sites.append({"service": path.parts[-3], "file": path.name, "function": before[-1] if before else "?",
+                          "line": text.count("\n", 0, body.start()) + 1, "model": " atau ".join(offered) or given["model"],
+                          "reasoning": given.get("reasoning", ""), "max_output_tokens": _constant(text, given.get("max_tokens", "")),
+                          "tools": "", "text": f"json_schema {form.group(1)}" if form else "",
+                          "provider": given.get("provider", ""), "session_id": f"session_id={given['session_id']}" if "session_id" in given else ""})
+    return sites
+
+
+def _constant(text: str, name: str) -> str:
+    found = re.search(rf"const {re.escape(name)} = ([\d_]+)", text) if re.fullmatch(r"[A-Z_]+", name) else None
+    return found.group(1).replace("_", "") if found else name
+
+
+def call_sites() -> list[dict]:
+    sites: list[dict] = typescript_sites()
     for service in SERVICES:
         for path in sorted((ROOT / "apps" / service / "app").rglob("*.py")):
             tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -236,7 +277,11 @@ def settings() -> dict[str, list[tuple[str, str]]]:
 
 def deployed() -> dict[str, bool]:
     text = (ROOT / ".railway" / "railway.ts").read_text(encoding="utf-8")
-    return {service: f'"/apps/{service}"' in text for service in SERVICES}
+    return {service: f'"/apps/{service}"' in text or f'service("{service}"' in text for service in every_service()}
+
+
+def every_service() -> tuple[str, ...]:
+    return SERVICES + tuple(sorted({s["service"] for s in typescript_sites()} - set(SERVICES)))
 
 
 def _plain(site: dict) -> str:
@@ -283,17 +328,17 @@ def render(snapshot: str) -> str:
         raise SystemExit(f"PURPOSE has sentences for call sites that no longer exist: {stale}")
     lines = ["# Model AI yang dipakai (dibuat dari kode)", "",
              "GENERATED by `scripts/generate_ai_models_doc.py` from the code of "
-             + ", ".join(f"`apps/{s}`" for s in SERVICES) + " and the Railway dev values below; "
+             + ", ".join(f"`apps/{s}`" for s in every_service()) + " and the Railway dev values below; "
              "`apps/market-ai-orc/tests/test_ai_models_doc.py` fails when this file and the code drift apart. Do not "
              "edit by hand: change the code or PURPOSE, then regenerate (AGENTS.md, Mandatory workflow). Keputusan "
              "model dan penyedia ada di AGENTS.md (Model and provider).", "",
              "## Model yang dipakai sekarang (dev)", "", *(in_use(snapshot) or ["Belum ada snapshot dev."]), "",
              "## Layanan", "", "| Layanan | Ada di Railway (`.railway/railway.ts`) |", "|---|---|"]
-    lines += [f"| `{s}` | {'ya' if live[s] else '**tidak dideploy**'} |" for s in SERVICES]
+    lines += [f"| `{s}` | {'ya' if live[s] else '**tidak dideploy**'} |" for s in every_service()]
     lines += ["", "## Titik panggilan model", "",
               "Nilai seperti `self.settings.ai_model` atau `slot.model` dibaca dari setelan di bawah; nilai dev ada di "
               "bagian terakhir.", ""]
-    for service in SERVICES:
+    for service in every_service():
         rows = [s for s in sites if s["service"] == service]
         if not rows:
             continue

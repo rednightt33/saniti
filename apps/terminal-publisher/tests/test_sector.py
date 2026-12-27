@@ -53,7 +53,8 @@ class SectorConn(OverviewConn):
 
     def close(self, t, d):
         i = self.dates.index(d)
-        return 100.0 + 10 * TICKERS.index(t) + i + self.ver.get(('price', d), 0)
+        raw = 100.0 + 10 * TICKERS.index(t) + i + self.ver.get(('price', d), 0)
+        return raw / self.split[t][1] if t in self.split and d < self.split[t][0] else raw
 
     def status(self, t, d, k):
         """1/0 above EMA k, None without an EMA (CCCC has no EMA200 before the 8th date)."""
@@ -126,6 +127,9 @@ class SectorConn(OverviewConn):
         if sql == overview.STOCK_CLOSES_SQL:
             self.asked.append((sql, params))
             return [(t, d, self.close(t, d)) for d in params[0] if d in self.dates for t in TICKERS if self.has(t, d)]
+        if sql == overview.CLOSE_SUMS_SQL:
+            own = {t: [self.close(t, d) for d in params[0] if d in self.dates and self.has(t, d)] for t in TICKERS}
+            return [(t, len(v), sum(round(c, 2) for c in v)) for t, v in own.items() if v]
         if sql == overview.TICKER_CLOSES_SQL:
             self.asked.append((sql, params))
             return [(t, d, self.close(t, d)) for t in params[0] for d in self.dates if params[1] <= d <= params[2] and self.has(t, d)]
@@ -487,3 +491,32 @@ def test_the_day_files_carry_each_stocks_traded_value_beside_its_weight(small):
     day2 = files_of(bucket2)[1][f'sector-day-{MARKET_DATES[-1]}']
     assert set(day2['stocks']['value_20d']) == {None}
     assert not any(sql == sector.TRADED_SQL for sql, _ in conn2.asked)
+
+
+def test_a_history_written_again_after_a_split_reaches_the_sector_files(small):
+    """ERRORS M1118: sector-stocks carried PRDA's closes of before its split on the old scale (as RDTX, PPGL, PSSI and BMAS since
+    11 December), so its 5D, 1M and 3M on the page counted a fall that did not happen."""
+    _, conn, bucket = run()
+    before = published_closes(bucket)
+    conn.split = {'BBBB': (MARKET_DATES[-4], 5)}                                  # no date of the recheck window changes
+    conn.asked.clear()
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')
+    after = published_closes(bucket)
+    dates = sorted(before['BBBB'])
+    for d in dates:
+        assert after['BBBB'][d] == (round(before['BBBB'][d] / 5, 2) if d < MARKET_DATES[-4] else before['BBBB'][d])
+    assert {t: v for t, v in after.items() if t != 'BBBB'} == {t: v for t, v in before.items() if t != 'BBBB'}
+    assert [p[0] for s, p in conn.asked if s == sector.DAY_SQL] == MARKET_DATES[-sector.DAY_DATES:]
+    assert sorted({p[0] for s, p in conn.asked if s == sector.WEIGHT_SQL}) == sorted(dates)   # the weights of every date again
+    conn.asked.clear()
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')
+    assert [p for s, p in conn.asked if s == sector.DAY_SQL] == []                # once
+
+
+def published_closes(bucket):
+    out = {}
+    for name, e in bucket.get_json('state.json')['sector'].items():
+        if name.startswith(sector.STOCKS_PREFIX):
+            f = doc(bucket, e)
+            out.update({t: dict(zip(f['dates'], row)) for t, row in zip(f['ticker'], f['close'])})
+    return out

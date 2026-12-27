@@ -80,10 +80,10 @@ def pg(monkeypatch):
             completed_symbols integer NOT NULL DEFAULT 0, row_count bigint NOT NULL DEFAULT 0,
             anomaly_symbols integer NOT NULL DEFAULT 0, heartbeat_at timestamptz NOT NULL DEFAULT now(),
             completed_at timestamptz, error_message text)''')
-        db.execute('CREATE TABLE public."Price_Stock_Indonesia_IDX" (date date, ticker text, timeframe text)')
-        db.execute('CREATE TABLE public."IDX_Stock_Universe" ("Ticker" text)')
+        db.execute('CREATE TABLE public."Price_Stock_Indonesia_IDX" (date date, ticker text, timeframe text, volume numeric)')
+        db.execute('CREATE TABLE public."IDX_Stock_Universe" ("Ticker" text, "Security Type" text DEFAULT \'stock\')')
         with db.cursor() as cur:
-            cur.executemany('INSERT INTO public."IDX_Stock_Universe" VALUES (%s)', [(s,) for s in SYMS])
+            cur.executemany('INSERT INTO public."IDX_Stock_Universe" ("Ticker") VALUES (%s)', [(s,) for s in SYMS])
             cur.executemany('INSERT INTO public."Price_Stock_Indonesia_IDX" VALUES (%s,%s,%s)',
                             [(d, s, 'daily') for d in (OLD, D1, D2) for s in SYMS[:3]])
         # OLD is already loaded; a warrant row on D1 was loaded separately (decision K1) and must stay untouched
@@ -199,3 +199,44 @@ def test_switch_off_keeps_four_letter_symbols_only(pg, monkeypatch):
         LONG['codes'] = []
     assert result['rows'] == 800   # D2 only (D1 holds the warrant row)
     assert pg.execute('''SELECT count(*) FROM public."IDX_Broker_Summary" WHERE "Symbol" = 'AAAABQCZ6A' ''').fetchone()[0] == 0
+
+
+def test_a_code_that_joins_after_its_dates_were_loaded_gets_its_rows_and_nothing_else_changes(pg):
+    """ERRORS M1465: BUAT and ANDA joined the universe weeks after their dates were loaded without them. The next round
+    adds their rows on those dates; what the dates already hold stays as it was, even where Stockbit's answer changed."""
+    new, other = SYMS[7], SYMS[8]
+    pg.execute('DELETE FROM public."IDX_Stock_Universe" WHERE "Ticker" = %s', (new,))
+    assert loader(pg, []).run()['dates'] == [str(D2)]       # loaded without the new code
+    before = pg.execute('SELECT count(*) FROM public."IDX_Broker_Summary" WHERE "Date" = %s', (D2,)).fetchone()[0]
+    assert pg.execute('SELECT count(*) FROM public."IDX_Broker_Summary" WHERE "Symbol" = %s', (new,)).fetchone()[0] == 0
+    # it joins with its prices; an index with volume, a day without trade and a code outside the universe ask for nothing
+    pg.execute('INSERT INTO public."IDX_Stock_Universe" VALUES (%s, %s), (%s, %s)', (new, 'stock', 'IHSG', 'index'))
+    pg.execute('INSERT INTO public."Price_Stock_Indonesia_IDX" VALUES (%s,%s,%s,5), (%s,%s,%s,9), (%s,%s,%s,9), (%s,%s,%s,0)',
+               (D2, new, 'Daily', D2, 'IHSG', 'Daily', D2, 'ZZZZ', 'Daily', OLD, new, 'Daily'))
+    assert loader(pg, []).holes() == [(str(D2), [new])]
+    VARIANT['v'] = 50                                       # Stockbit answers the date differently today
+    try:
+        events = []
+        result = loader(pg, events).run()
+    finally:
+        VARIANT['v'] = 0
+    assert result['dates'] == [] and result['filled'] == [{'date': str(D2), 'codes': [new], 'rows': 4, 'without_rows': []}]
+    assert result['rows'] == 4 and ('broker_plan', {'dates': [], 'symbols': len(SYMS) + 2, 'holes': {str(D2): [new]}}) in events
+    assert pg.execute('SELECT count(*) FROM public."IDX_Broker_Summary" WHERE "Date" = %s', (D2,)).fetchone()[0] == before + 4
+    value = 'SELECT DISTINCT greatest("Buy Value", "Sell Value") FROM public."IDX_Broker_Summary" WHERE "Date" = %s AND "Symbol" = %s'
+    assert [r[0] for r in pg.execute(value, (D2, new)).fetchall()] == [Decimal(1050)]
+    assert [r[0] for r in pg.execute(value, (D2, other)).fetchall()] == [Decimal(1000)]     # untouched
+    status = pg.execute('SELECT row_count FROM public.stockbit_full_broker_import_status WHERE trade_date = %s', (D2,)).fetchone()[0]
+    assert status == before + 4
+    assert loader(pg, []).holes() == []                     # the next round has nothing to fill
+
+
+def test_a_hole_stockbit_does_not_hold_is_reported_and_writes_nothing(pg):
+    silent = SYMS[300]                                      # in the universe, never traded by the fake market
+    loader(pg, []).run()
+    pg.execute('INSERT INTO public."Price_Stock_Indonesia_IDX" VALUES (%s,%s,%s,5)', (D2, silent, 'Daily'))
+    count = 'SELECT count(*) FROM public."IDX_Broker_Summary"'
+    before = pg.execute(count).fetchone()[0]
+    result = loader(pg, []).run()
+    assert result['filled'] == [{'date': str(D2), 'codes': [], 'rows': 0, 'without_rows': [silent]}] and result['rows'] == 0
+    assert pg.execute(count).fetchone()[0] == before

@@ -60,7 +60,11 @@ export interface TableSpec<R> {
 }
 /** the density classes (leaderboard.css), each on top of the one before */
 const DENSE = ['dn1', 'dn2', 'dn3', 'dn4'];
-export interface TableView { update(rows?: unknown[]): void; select(reveal?: boolean): void; el: HTMLElement }
+export interface TableView {
+  /** new rows, or a new order or search of those there; `fits` false: rows of a drag still moving, whose columns keep their
+      widths (measuring them takes most of a drawing) until the update that ends it */
+  update(rows?: unknown[], fits?: boolean): void;
+  select(reveal?: boolean): void; el: HTMLElement }
 interface Live extends TableView { scrolled(from: Node): void }
 const TABLES = new Map<HTMLElement, Live>();
 /** the selection moved: every drawn table marks its row (the table itself stays); `reveal` (a pick on a chart or in another
@@ -179,7 +183,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   function order() {
     const q = S.q.get(o.id) ?? '';
     const f = q ? rows.filter(r => matches(q, o.key(r), o.name?.(r))) : rows;
-    const ks = keys(), cur = current(); shown = cur.length ? multiSort(f, cur, get) : f;
+    const ks = keys(), cur = current(); shown = cur.length ? multiSort(f, cur, get, !ks.length) : f;
     empty.hidden = shown.length > 0; empty.textContent = q ? W.noMatch(q) : o.empty;
     // the header's marks (the chosen order, else the table's own: C1207-E08, T9 "the table's default order shows its mark
     // from the start") and, while a sort is chosen, the note "Ranked by … · Clear sort" (T9: the order is named with two
@@ -331,7 +335,7 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   }
   const view: Live = {
     el: host,
-    update(next) { if (next) rows = next as R[]; order(); drawn = [0, 0]; paint(true); if (next) fit(); fitRows() },
+    update(next, fits = true) { if (next) rows = next as R[]; order(); drawn = [0, 0]; paint(true); if (!fits) return; if (next) fit(); fitRows() },
     select(reveal = false) {
       const t = selT(); tb.querySelectorAll('tr[data-t]').forEach(tr => { const on = (tr as HTMLElement).dataset.t === t; tr.classList.toggle('on', on); if (on) tr.setAttribute('aria-selected', 'true'); else tr.removeAttribute('aria-selected') });
       if (!reveal || t === null || tw.scrollHeight <= tw.clientHeight + 1) return;

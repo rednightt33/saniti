@@ -11,7 +11,7 @@ export function initVolume(ctx: Ctx) {
   {
     const eye = $('volEye'), row = $('indRow'), x = $('volX');
     volCtl.apply = () => {
-      const show = volCtl.on && !volCtl.removed && !volCtl.absent;
+      const show = volCtl.on && !volCtl.removed && !volCtl.absent && !ctx.volCovered;
       ctx.volumeSeries.applyOptions({ visible:show });
       eye.setAttribute('aria-pressed', String(volCtl.on)); eye.dataset.label = volCtl.on ? 'Hide' : 'Show'; eye.setAttribute('aria-label', (volCtl.on ? 'Hide' : 'Show') + ' Volume');
       row.classList.toggle('off', !volCtl.on); row.style.display = volCtl.removed || volCtl.absent ? 'none' : '';

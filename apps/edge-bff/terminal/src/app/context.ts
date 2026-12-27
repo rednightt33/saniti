@@ -2,6 +2,7 @@
    is one object every section module receives, with the same names. Values that the reference reassigns
    (displayMode, chartStyle, axisLabel, onDisplayMode, COMBOS, lastTipIdx …) live on it so every module sees the change. */
 import { flagOf } from './flags';
+import { codeText } from '../../../shared/instrument-code';
 import type { FlowRows } from '../calc/flow';
 import type * as LWC from 'lightweight-charts';
 import type { Bar, Combo, CompareSpec, Instrument, MarketData, Point, VolumePoint } from '../data/types';
@@ -21,7 +22,7 @@ const told = (k: string) => storeWatch.forEach(fn => { try { fn(k) } catch(e) {}
    a few settings stay shared (the indicator window's favourites and size, the timeframes the data offers). UD424 B: in a
    workspace tab the prefix is the tab's own, `mc.<tab>.<k>.` (app/grid/cell.ts cellBoot, grid/syncState.ts cellSpace) */
 let SPACE = '';
-const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs']);
+const SHARED_KEYS = new Set(['ml.ind.favs', 'ml.ind.box', 'ml.ind.navw', 'ml.tfs', 'ml.view']);   // ml.view: the entries name their chart (app/keptView.ts)
 export function setStoreSpace(prefix: string) { SPACE = prefix }
 const at = (k: string) => SPACE && k.startsWith('ml.') && !SHARED_KEYS.has(k) ? SPACE + k : k;
 export const store = {
@@ -101,15 +102,23 @@ export const setLogos = (logos: Record<string, string> | undefined) => {
   document.addEventListener('error', (e: Event) => {
     const img = e.target as HTMLElement;
     if (img instanceof HTMLImageElement && img.classList.contains('tk-logo')) img.replaceWith(Object.assign(document.createElement('span'),
-      { className:'tk-mono ' + [...img.classList].filter(c => c !== 'tk-logo').join(' '), textContent:img.dataset.t!.slice(0, 2) }));
+      { className:'tk-mono ' + [...img.classList].filter(c => c !== 'tk-logo').join(' '), textContent:labelOf(img.dataset.t!).slice(0, 2) }));
   }, true);
 };
 export const hasLogos = () => !!LOGOS || Object.keys(COUNTRY).length > 0;
+/* EXEC-CRYPTO-PAGES T2: what a person reads for an instrument's code. An asset's code is CLASS:CODE (CRYPTO:BTC), which no
+   label, title or tooltip shows: its own symbol from the instrument list (BTC), or the code without its class where the
+   list does not say. An IDX code reads as itself */
+let LABELS = new Map<string, string>();
+export const setLabels = (rows: readonly Instrument[]) => { LABELS = new Map(rows.flatMap(r => r[4]?.label ? [[r[0], r[4].label] as [string, string]] : [])) };
+export const labelOf = (code: string) => LABELS.get(code) ?? codeText(code);
+/** a text inside a CSS string ("…"): its quotes and backslashes escaped, a line break a space */
+export const cssText = (s: string) => s.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ');
 const logoImg = (ticker: string, v: string, cls: string) => `<img class="tk-logo ${cls}" src="/api/terminal/v1/logo/${ticker}?v=${v}" alt="" data-t="${ticker}" loading="lazy" decoding="async">`;
 export const logoHtml = (ticker: string, cls = '') => LOGOS && LOGOS[ticker]
   ? logoImg(ticker, LOGOS[ticker], cls)
   : flagOf(COUNTRY[ticker]) ? `<span class="tk-flag ${cls}" title="${COUNTRY[ticker]}">${flagOf(COUNTRY[ticker])}</span>`
-  : `<span class="tk-mono ${cls}">${ticker.slice(0, 2)}</span>`;
+  : `<span class="tk-mono ${cls}">${labelOf(ticker).slice(0, 2)}</span>`;
 
 /* EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the ticker pill's logo before the logo list arrives (it comes after
    the chart, ERRORS M333). The version of each logo this browser has drawn is kept (LOGO_SEEN, the newest 200), so the pill is
@@ -181,6 +190,8 @@ export interface IndSurface {
   alertsChanged?: () => void;                       // the alerts list read again (after their drawings went)
   okToRemoveAll?: () => Promise<boolean>;           // ERRORS I2-01: asks before every indicator goes when pane lines have alerts
   saved?: (() => void)[];                 // called after every saved change of the indicators (ERRORS M845)
+  settleRight?(): void; rightUsed?(): boolean;   // one unit on the price chart's right axis (ERRORS M1102)
+  changedElsewhere?(): boolean;           // another tab changed the shared list since this page wrote it (ERRORS M1101)
 }
 
 export interface HistEntry { undo(): void; redo(): void }
@@ -236,6 +247,7 @@ export interface Ctx {
   tipHtml: (s: string) => string;
   volCtl: VolCtl;
   Ind: IndSurface;
+  rightTaken?(): boolean;                 // an added asset's price is on the price chart's right axis (app/assets.ts)
   IND_REG: any[];
   /** the compare lines' colours (app/assets.ts), offered beside the indicators' in a colour box */
   assetColors?: () => string[];
@@ -244,6 +256,8 @@ export interface Ctx {
   Hist: { push(e: HistEntry): void };
   /* flow timeline (flow.ts) */
   flowChart: LWC.IChartApi;
+  /** whether the price chart, or the Flow chart, is drawing an axis' new width: its range then is no one's move (app/holdAtAxis.ts) */
+  chartHold?: { turning(): boolean }; flowHold?: { turning(): boolean };
   COMBOS: Combo[];
   flowSource: string;
   BOARDS: FilterOption[];
@@ -255,6 +269,7 @@ export interface Ctx {
   pushRange: (from: LWC.IChartApi, to: LWC.IChartApi) => void;
   syncAxisWidths: () => void;
   /* data that arrives after the first draw (live, EXEC-TERMINAL-UI-1026 U5) */
+  flowFirst?: number;                     // the first candle with broker rows, once they are read
   setFlowData: (combos: Combo[], flowFrom: number, more?: boolean, flowTo?: number) => void;
   setBrokerPanelData: (broker: MarketData['broker']) => void;
   refreshFlowIndicators: () => void;
@@ -308,6 +323,10 @@ export interface Ctx {
   /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc
       clears): their lines drawn bold, every other broker line faded, their axis badges alone shown */
   invHL?: Set<string>;
+  /** Loaders' daily bars stand where the volume does (UD658): the volume is not drawn while they are */
+  volCovered?: boolean;
+  /** D28, D29: a part that answers a click on the chart's panes (app/chartClick.ts) */
+  onChartClick?: (part: import('./chartClick').ClickPart, first?: boolean) => void;
   setInvHL?: (code: string | null, add?: boolean) => void;
   /** EXEC-IND-PRESETS: the owner's indicator presets (live only; presets.ts) */
   presets?: import('./presets').PresetsSurface | null;
@@ -330,9 +349,8 @@ export interface Ctx {
   liveAsset?: (ticker: string) => void;
   tfNote?: { el: HTMLElement; head: string };
   busyHooks?: (() => boolean)[];
-  /** the view the chart settled into after it opened (bars shown, distance of the right edge from the last candle), for
-      Reset chart view (drawings.ts); a build in place for live candles carries it to the new chart (main.ts) */
-  homeView?: { span: number; end: number } | null;
+  /** D27: the view this chart was left with (app/keptView.ts) */
+  keptView?: import('./keptView').KeptView;
   /** EXEC-TERMINAL-ALERTS A6 (live): the alert dialog's ways in and the account's alerts of the ticker (app/alerts.ts) */
   alerts?: import('./alerts').AlertsSurface;
   alertTarget?: () => import('./alertDialog').AlertDrawingTarget | null;   // UD349 A: the one drawing chosen an alert can read

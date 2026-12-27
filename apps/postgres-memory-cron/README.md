@@ -23,7 +23,8 @@ autovacuum worker or a declared job (an advisory lock) runs; `EXECUTE` is revoke
 | `manual-railway` | Railway Run Now, `scripts/restart_postgres.py --evict-now`, `run_job.sh` after a `"large_write": true` job | drops the cache now, memory and the switch ignored, waiting up to `PG_EVICT_WAIT_MINUTES` (30) for running work |
 | `manual-telegram` | Telegram "🔄 Restart Postgres" or `/restart_postgres` (`RESTART_POSTGRES` in `Telegram_Command_Log` within 15 minutes, newer than Postgres's start) | restarts Postgres (about 12 s down) once every guard passes, waiting up to `PG_RESTART_WAIT_MINUTES` (60) for running work |
 
-Guards (every run, `checks()`): no cron of another service within 45 minutes either side (read live from Railway),
+Guards (every run, `checks()`): no cron of another service that works on this Postgres within 45 minutes either side (read live from Railway:
+  a service one of whose variables holds this database's address; only that answer is kept, never a value; one that cannot be read counts; ERRORS M1177),
 outside B6 (07:00-08:45, 19:00-20:20 WIB), the database activity readable; and no running work, waited for by a Run Now
 and the button: a client statement, a session idle in a transaction, a session holding an advisory lock (the publisher,
 a loader, a backtest slot, a `run_job.sh` job declared by `scripts/onboarding/declare_job.py`), a Stockbit round RUNNING

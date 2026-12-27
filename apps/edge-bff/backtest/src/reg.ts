@@ -10,6 +10,7 @@ import { SC, entryOf, testGroup } from './grammar.ts';
 import { API, CAT, DATA } from './env.ts';
 import { OPS, toast } from './format.ts';
 import { num } from '../../shared/fmt.ts';
+import { abbreviationsOf, optionWords, paramLabel } from '../../shared/param-words.ts';
 import { S } from './state.ts';
 import { timeframesOver } from './timeframes.ts';
 
@@ -20,9 +21,12 @@ export interface RegRow { id: string; cat: string; name: string; key: string; da
 /* indRegistry.json → the reference's REG: req → data, outs[].k → out, tip → short, info → detail, display → disp;
    per parameter label → l, type → t, hint → m, def → d, opts → opt, and cls 'Fixed' for a fixed parameter (else
    'Calculation'), which is what the reference's 02_PARAMETERS class column holds */
+/* ERRORS M1413 (B2-F12): the labels as the Terminal writes them ("DI Length", not "Di Length") */
+const ABBR = abbreviationsOf(IND_REG as any[]);
+export const optionText = (o: unknown): string => optionWords(String(o), ABBR);
 export const REG: RegRow[] = (IND_REG as any[]).map(r => ({
   id:r.id, cat:r.cat, name:r.name, key:r.key, data:r.req, zone:r.zone, out:r.outs.map((o: any) => o.k), short:r.tip, detail:r.info, disp:r.display,
-  p:r.params.map((q: any) => ({ k:q.k, l:q.label, cls:q.type==='fixed'?'Fixed':'Calculation', t:q.type, ev:q.ev, min:q.min, max:q.max, step:q.step, m:q.hint, d:q.def, opt:q.opts, ...(Array.isArray(q.of) ? { of:q.of } : {}) })),
+  p:r.params.map((q: any) => ({ k:q.k, l:paramLabel(q.label, ABBR), cls:q.type==='fixed'?'Fixed':'Calculation', t:q.type, ev:q.ev, min:q.min, max:q.max, step:q.step, m:q.hint, d:q.def, opt:q.opts, ...(Array.isArray(q.of) ? { of:q.of } : {}) })),
   ...(r.release ? { release:r.release } : {})
 }));
 export const REG_BY: Record<string, RegRow> = Object.fromEntries(REG.map(r => [r.id, r]));

@@ -8,7 +8,7 @@ it. These tests read the pages' code and refuse the copies, so the next page or 
 - the expand window frame comes from shared/expand-window.ts: no page keeps the old frame classes;
 - no page CSS overrides the design system's field-focus tokens, and no focus rule of a typeable field or search box
   draws a dark border, an outline or a ring (rule 8);
-- no selected treemap tile draws a dark border (shadow only);
+- no selected treemap tile draws a dark border (shadow only), and no changed filter one (ERRORS M1425);
 - a native checkbox, radio or range is the design system's ink one, never the browser's blue (EXEC-TERMINAL-REFINE R22).
 The Terminal is outside these rules except its search fields (the user: "Kolom cari saja"; design system rule 11).
 """
@@ -19,6 +19,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ('overview', 'sector', 'watchlist', 'backtest', 'screener', 'radar', 'corp_actions', 'broker_pnl', 'leaderboard', 'pattern_scan', 'alerts')
+ALL_PAGES = tuple(sorted(p.parent.name for p in ROOT.glob('*/src') if any(p.rglob('*.css'))))      # derived: a new page is in it
 CANON = {'edge-canonical.css', 'spec-v1.2.css'}
 
 
@@ -87,6 +88,29 @@ def _field_focus_offenders(path):
         if hit and DARK.search(decl):
             out.append(f'{path.relative_to(ROOT)}: {", ".join(hit)[:90]} {{{decl.strip()[:90]}}}')
     return out
+
+
+CHOSEN = re.compile(r'\.(chg|set|changed)\b')
+INK_LINE = re.compile(r'border(-color)?\s*:[^;]*var\(--text\)')
+INK_FILL = re.compile(r'background(-color)?\s*:[^;]*var\(--text\)')
+
+
+@pytest.mark.parametrize('page', ALL_PAGES)
+def test_a_changed_filter_draws_no_dark_line(page):
+    """ERRORS M1425 (the user 2026-12-26: "kenapa di liquidity dan ascending triangle malah ada border hitam"): a filter or a field that
+    differs from its default says so in its own words, on the border every other one has; an ink border is no state of the design
+    system (a filled ink control is)."""
+    hits = [f'{p.relative_to(ROOT)}: {sel[-80:]} {{{decl.strip()[:90]}}}' for p in _src(page, {'.css'}) if p.name not in CANON
+            for sel, decl in _rules(p.read_text()) if CHOSEN.search(sel) and INK_LINE.search(decl) and not INK_FILL.search(decl)]
+    assert not hits, 'a changed filter draws a dark border:\n' + '\n'.join(hits)
+
+
+def test_every_page_draws_one_settings_icon():
+    """ERRORS M1427 (the user 2026-12-26: "masa ikonnya matahari"): a settings icon is the one gear with teeth on every page, not a circle
+    with rays, which reads as a sun."""
+    gears = {(p.relative_to(ROOT).as_posix(), i): ' '.join(re.findall(r' d="([^"]+)"', body)) for p in sorted(ROOT.glob('*/index.html'))
+             for i, body in re.findall(r'<symbol id="([\w-]*gear[\w-]*)"[^>]*>(.*?)</symbol>', p.read_text(), re.S)}
+    assert len(gears) >= 3 and len(set(gears.values())) == 1, f'settings icons that differ: {sorted((k, v[:40]) for k, v in gears.items())}'
 
 
 @pytest.mark.parametrize('page', PAGES)

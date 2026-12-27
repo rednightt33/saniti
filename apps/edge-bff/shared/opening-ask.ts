@@ -18,6 +18,8 @@ export const OPENING_KEY = 'ml.open.ask';
 export const OPENING_URL = '/api/terminal/v1/bundle';
 /** the tabs whose last opening is kept (the shell opens 8 at most), the longest text and the most addresses kept of one */
 const TABS = 8, TEXT = 2_000, READS = 10;
+/** UD647: the pages whose last opening is kept beside the tabs' (a page's entry is named by its frame document's path) */
+const PAGES = 16;
 /** an address the shell may ask for the page: a read of this site's own API */
 const READ = /^\/api\/[\w./?=&%,:~-]{1,400}$/;
 /** how long the shell keeps an answer nobody took: a page that needs longer to start asks again */
@@ -47,7 +49,41 @@ export function keptToken(raw: string | null): string { try { const t = JSON.par
     stays as it was */
 export function withAsk(raw: string | null, tab: string, part: Partial<Ask>, token = keptToken(raw)): string {
   const all = keptOf(raw), was = all.find(a => a[0] === tab), body = part.body ?? was?.[1] ?? '', reads = readsOf(part.reads ?? was?.[2]);
-  return JSON.stringify({ v:1, ...(TOKEN.test(token) ? { token } : {}), asks:[...(body.length > TEXT ? [] : [[tab, body, reads]]), ...all.filter(a => a[0] !== tab)].slice(0, TABS) });
+  const next = [...(body.length > TEXT ? [] : [[tab, body, reads] as Kept[number]]), ...all.filter(a => a[0] !== tab)];
+  return JSON.stringify({ v:1, ...(TOKEN.test(token) ? { token } : {}), asks:[...next.filter(a => !isPage(a[0])).slice(0, TABS), ...next.filter(a => isPage(a[0])).slice(0, PAGES)] });
+}
+
+/* ---------------- any page's reads of an opening (UD647, the user 2026-12-25: "Usulan 1 saja") ----------------
+   Measured on the beta 2026-12-25 (PAGE_PERFORMANCE.md section 5): a page opened in a tab waits for its document, then its
+   index, then its files, one after another, and each wait is the way to the server and back (0.27 s from Indonesia): 0.9 s on
+   the lightest page, whatever it draws. What the Terminal does since UD601 holds for every page: the reads a page made at its
+   last opening leave with the click that opens it, so they travel while its document does, and the page takes each answer
+   when it asks for exactly that address.
+   - Reads only (a GET of this site's API): nothing is sent ahead that a read would not do. A POST is never repeated here.
+   - Nothing names a page, a file or an address: a page's entry is kept under the path of its frame's document (the shell
+     finds it from the address it is about to open), and holds what that page itself asked, from its first read until its
+     reads rested or the person touched it. A page that would ask something else (a newer publication, another view) asks
+     itself, and that is what the next opening sends.
+   - The frame's document is asked with AHEAD, so the server leaves its own hints out (app/main.py page_app): a read is
+     asked once, by the shell or by the document, never by both. */
+const isPage = (key: string) => key.startsWith('@');
+/** the entry of the page whose frame document is `src` (an address or a path) */
+export function pageKey(src: string): string {
+  // by text, not by `new URL` with a made-up base: a page's bundle names no host but this site's (ERRORS M1147)
+  const path = src.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i, '').split(/[?#]/)[0];
+  return path.startsWith('/') ? '@' + path : '';
+}
+/** the frame document's address that tells the server its first reads are on their way already */
+export const AHEAD = 'ahead';
+export const withAhead = (src: string) => `${src}${src.includes('?') ? '&' : '?'}${AHEAD}=1`;
+/** the reads the page of frame document `src` asked at its last opening */
+export function keptReads(raw: string | null, src: string): string[] {
+  const key = pageKey(src);
+  return key ? keptOf(raw).find(a => a[0] === key)?.[2] ?? [] : [];
+}
+/** the same, read from this browser (the shell's side); none where its storage is off */
+export function keptHere(src: string, w: any = typeof window === 'undefined' ? null : window): string[] {
+  try { return keptReads(w.localStorage.getItem(OPENING_KEY), src) } catch { return [] }
 }
 
 /* ---------------- the shell ---------------- */
@@ -56,15 +92,24 @@ interface Held { answer: Promise<Response | null>; at: number; end: () => void }
 const held = new Map<string, Held>();                        // by the /bundle's text, or by the address of a read
 /** sends what the page asked at its last opening, as the page would; an answer that is no success is nobody's (the page asks
     itself and says why). What nobody took by then is given back after HOLD_MS (a stream would stay open) */
+const sendHeld = (what: string, url: string, init: RequestInit, f: typeof fetch, now: () => number) => {
+  const ctl = new AbortController();
+  held.get(what)?.end();                                     // asked again before anybody took it: the newer one is the page's
+  held.set(what, { at:now(), end:() => ctl.abort(), answer:f(url, { credentials:'same-origin', signal:ctl.signal, ...init }).then(r => r.ok ? r : null, () => null) });
+};
 export function askOpening(ask: Ask, csrf: string, f: typeof fetch = (...a) => fetch(...a), now: () => number = () => Date.now()) {
   dropOpening();
-  const send = (what: string, url: string, init: RequestInit) => {
-    const ctl = new AbortController();
-    held.set(what, { at:now(), end:() => ctl.abort(), answer:f(url, { credentials:'same-origin', signal:ctl.signal, ...init }).then(r => r.ok ? r : null, () => null) });
-  };
-  send(ask.body, OPENING_URL, { method:'POST', body:ask.body, headers:{ 'Content-Type':'application/json', 'X-CSRF-Token':csrf } });
-  for (const url of readsOf(ask.reads)) send(url, url, {});
+  sendHeld(ask.body, OPENING_URL, { method:'POST', body:ask.body, headers:{ 'Content-Type':'application/json', 'X-CSRF-Token':csrf } }, f, now);
+  for (const url of readsOf(ask.reads)) sendHeld(url, url, {}, f, now);
   setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
+}
+/** UD647: sends the reads a page asked at its last opening, as its frame starts; what another opening still holds stays (two
+    tabs may start one after the other). True when something left */
+export function askReads(reads: string[], f: typeof fetch = (...a) => fetch(...a), now: () => number = () => Date.now()): boolean {
+  const urls = readsOf(reads);
+  for (const url of urls) sendHeld(url, url, {}, f, now);
+  if (urls.length) setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
+  return urls.length > 0;
 }
 /** the answer to exactly `what` (a /bundle's text, a read's address), once; null when nothing like it was asked, or too long
     ago. `signal`: the taker's; its end ends the request */
@@ -126,10 +171,24 @@ export function fromShell(what: string, signal?: AbortSignal | null, w: any = ty
     return got;
   } catch { return null }
 }
-function keep(part: Partial<Ask>, w: any) {
-  const tab = ownTab(w);
+/** ERRORS M1145: what the shell sent for an opening and the page did not ask is nobody's once that opening is over (the page
+    holds that file from an earlier visit, shows something else, or asked it itself after a write), so its request ends then
+    instead of staying open until HOLD_MS. A taker gives an answer back by taking it with a signal that has ended
+    (takeOpening); what the page did take is no longer held, so naming everything that was sent ends only the rest. */
+function endUntaken(sent: string[], w: any) {
+  if (!sent.length) return;
+  const gone = new AbortController(); gone.abort();
+  try { for (const what of sent) w.parent.EdgeWorkspace.takeOpening?.(what, gone.signal) } catch { /* no shell here: nothing was sent */ }
+}
+function keep(part: Partial<Ask>, w: any, key?: string) {
+  const tab = ownTab(w) === null ? null : key ?? ownTab(w);
   if (tab === null) return;
-  try { const was = w.localStorage.getItem(OPENING_KEY), next = withAsk(was, tab, part, w.parent.Edge?.auth?.csrf_token || undefined); if (next !== was) w.localStorage.setItem(OPENING_KEY, next) } catch { /* storage off: the page asks as before */ }
+  try {
+    const was = w.localStorage.getItem(OPENING_KEY), next = withAsk(was, tab, part, w.parent.Edge?.auth?.csrf_token || undefined);
+    if (next !== was) w.localStorage.setItem(OPENING_KEY, next);
+    const asked = keptOf(was).find(a => a[0] === tab)?.[1];
+    if (part.body !== undefined && asked && asked !== part.body) endUntaken([asked], w);   // the page asks another /bundle now: the answer to the kept one is not its
+  } catch { /* storage off: the page asks as before */ }
 }
 /** keeps `body` as the /bundle the page of this tab asks at an opening */
 export const keepAsk = (body: string, w: any = typeof window === 'undefined' ? null : window) => keep({ body }, w);
@@ -148,7 +207,11 @@ export function readRefused(url: string) { noted = noted?.filter(u => u !== url)
 /** the opening is over: what was noted is what the next one sends */
 export function keepReads(w: any = typeof window === 'undefined' ? null : window) {
   const reads = noted; noted = null;
-  if (reads) keep({ reads }, w);
+  if (!reads) return;
+  let sent: string[] = [];
+  try { sent = keptOf(w.localStorage.getItem(OPENING_KEY)).find(a => a[0] === ownTab(w))?.[2] ?? [] } catch { /* storage off: nothing was sent */ }
+  keep({ reads }, w);
+  endUntaken(sent, w);
 }
 /** a timeframe built in place asked `reads` again (the live prices of another timeframe): each takes the place of the kept
     address of the same path; what the opening itself did not ask is not added */
@@ -161,3 +224,70 @@ export function keepAgain(w: any = typeof window === 'undefined' ? null : window
     keep({ reads:was.map(u => reads.findLast(r => path(r) === path(u)) ?? u) }, w);
   } catch { /* storage off */ }
 }
+
+/* ---------------- a page's own door (UD647) ----------------
+   Every read a page makes while it opens passes pageRead (a plain fetch) or the session client's `ahead` (pageAhead): it takes
+   the shell's answer when the shell sent that address, and the address is noted. The opening is over when the page's reads
+   have rested for QUIET_MS (a read asked after the one before it answered is still the opening: the index, then its files), at
+   the person's first press or key (what they ask for is not the opening), or after NOTING_MS; what was noted is what the shell
+   sends at the page's next opening. Outside the shell (a page opened alone, a test) it is a plain fetch and nothing is kept.
+   A write the page makes while it opens (any request that is no GET) may change what a read of the same part of the site
+   answers, and the shell's answer was asked before it: from that write on the page asks the reads of that part itself (`wrote`;
+   a part is the address up to its third name, /api/v1/alerts). They are still noted: the next opening sends them.
+   When the opening is over, what the shell sent for it and the page did not take is ended (endUntaken, ERRORS M1145): a page
+   that holds a file from an earlier visit does not ask for it again, and an answer nobody reads would stay open for HOLD_MS. */
+const QUIET_MS = 400, NOTING_MS = 10_000;
+let page: { flying: number; rest: ReturnType<typeof setTimeout> | 0; over: boolean; written: Set<string> } | null = null;
+/** the part of the site an address belongs to: /api/v1/alerts/log?x=1 -> /api/v1/alerts */
+export const partOf = (url: string) => url.split(/[?#]/)[0].split('/').slice(0, 4).join('/');
+const win = () => (typeof window === 'undefined' ? null : window) as any;
+function pageOver(w: any, p = page) {
+  if (!p || p !== page || p.over) return;
+  p.over = true; clearTimeout(p.rest);
+  const reads = noted; noted = null;
+  const sent = keptHere(w.location.pathname, w);             // what the shell sent for this opening: read before it is replaced
+  if (reads) keep({ reads }, w, pageKey(w.location.pathname));
+  endUntaken(sent, w);
+}
+/** the opening's state, started at the page's first read; null outside the shell and once the opening is over */
+function pageOpening(w: any) {
+  if (page) return page.over ? null : page;
+  if (!w || ownTab(w) === null) return null;
+  const p = page = { flying:0, rest:0, over:false, written:new Set<string>() }; noted = [];
+  const end = () => pageOver(w, p);
+  w.addEventListener('pointerdown', end, { capture:true, once:true }); w.addEventListener('keydown', end, { capture:true, once:true });
+  setTimeout(end, NOTING_MS);
+  return page;
+}
+function pageTake(url: string, signal: AbortSignal | null | undefined, w: any): Promise<Response | null> | null {
+  const p = pageOpening(w);
+  if (!p) return null;
+  p.flying++; clearTimeout(p.rest);
+  if (!p.written.has(partOf(url))) return readAhead(url, signal, w);
+  if (noted && !noted.includes(url)) noted.push(url);       // written to since the shell asked: noted, and asked by the page
+  return null;
+}
+/** a write is the opening's too, even as the page's first request: the reads after it are the page's own */
+function pageWrote(url: string, w: any) { pageOpening(w)?.written.add(partOf(url)) }
+function pageDone(w: any) {
+  const p = page;
+  if (!p || p.over || p.flying === 0) return;
+  if (--p.flying === 0) p.rest = setTimeout(() => pageOver(w, p), QUIET_MS);
+}
+/** a page's read by a plain fetch: the shell's answer when it sent this address ahead, else asked here */
+export function pageRead(url: string, init?: RequestInit, w: any = win()): Promise<Response> {
+  if ((init?.method ?? 'GET').toUpperCase() !== 'GET') { pageWrote(url, w); return fetch(url, init) }
+  const own = () => fetch(url, init), counted = !!pageOpening(w), sent = pageTake(url, init?.signal, w);
+  const got = (sent ? sent.then(r => r ?? own()) : own()).then(r => { if (!r.ok) readRefused(url); return r });
+  if (counted) { const done = () => pageDone(w); got.then(done, done) }
+  return got;
+}
+/** the same door for a page that reads through the session client (shared/edge-session.ts `ahead`) */
+export function pageAhead(w: any = win()) {
+  const counted = new Map<string, number>();                 // the same address may be on its way twice
+  return { take: (url: string, signal?: AbortSignal | null) => { if (pageOpening(w)) counted.set(url, (counted.get(url) ?? 0) + 1); return pageTake(url, signal, w) },
+    refused: readRefused, wrote: (url: string) => pageWrote(url, w),
+    done: (url: string) => { const n = counted.get(url); if (!n) return; if (n > 1) counted.set(url, n - 1); else counted.delete(url); pageDone(w) } };
+}
+/** a test starts a page's opening again */
+export function forgetPageOpening() { if (page) clearTimeout(page.rest); page = null; noted = null }

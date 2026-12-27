@@ -500,7 +500,11 @@ def test_a_released_entrys_text_names_no_lab_item():
         planted = [x for f2, _, _ in registry_specs() for x in (
             [(first[0], {**first[1], 'description': f'Compare with {target}.'})] + own[1:] if f2 == file else registry_entries(only=f2))]
         data = json.loads(FILE.read_text(encoding='utf-8'))
-        data['items'] = [{**it, 'stage': 'lab'} if (it['kind'], it['id']) == ('indicator', target) else it for it in data['items']]
+        # the entry the sentence is planted in is taken as released in this trial: a file whose every entry is still lab
+        # (terminal/src/data/flowLook.json at first: the two Trade Flow looks) is proven read the same way
+        mine = (first[0], first[1]['id'])
+        data['items'] = [{**it, 'stage': 'lab'} if (it['kind'], it['id']) == ('indicator', target)
+                         else {**it, 'stage': 'released'} if (it['kind'], it['id']) == mine else it for it in data['items']]
         assert (first[0], first[1]['id'], target) in released_text_naming_lab(Releases(data), planted), file
     # a lab item named by its display label (a Screener metric's label or short), not its id (LLA-F3)
     for field in ('label', 'short'):

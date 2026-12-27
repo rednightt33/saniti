@@ -5,7 +5,7 @@
    tiles, cells and dots that show the stock (select); a resize redraws the charts once it settles (D-12). A redraw keeps
    the keyboard focus on the control that had it: the filter bar, a card's controls and its body (check C1207-D05). */
 import { INFO_BTN, infoHtml } from './info.ts';
-import { S, W0, baseGroup, hooks, type Tab } from './state.ts';
+import { S, SCOPE0, W0, baseGroup, hooks, type Scope, type Tab } from './state.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
 import { drawBody } from './cards.ts';
@@ -128,6 +128,19 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     grid(); fill();
     if (focus) ($(`#tab-${t}`, view) as HTMLElement)?.focus();
   }
+  /* UD607 (the user 2026-12-24: "Bangun keempatnya"): the pointer resting on a tab, the focus on it or a finger down on it
+     starts what the tab reads (data.ts `ahead`); a pointer that only crosses the tabs reads nothing */
+  const AHEAD_MS = 40;
+  let aheadT = 0;
+  const readTab = (e: Event, wait: number) => {
+    clearTimeout(aheadT);
+    const t = (e.target as Element).closest?.('.tabs [data-tab]') as HTMLElement | null; if (!t || t.dataset.tab === S.tab || !C.okOf(S.base)) return;
+    aheadT = window.setTimeout(() => S.src.ahead(t.dataset.tab as Tab, baseGroup() ? undefined : C.askOf(S.who)), wait);
+  };
+  view.addEventListener('pointerover', e => readTab(e, AHEAD_MS));
+  view.addEventListener('pointerleave', () => clearTimeout(aheadT));
+  view.addEventListener('pointerdown', e => readTab(e, 0));
+  view.addEventListener('focusin', e => readTab(e, 0));
   /* ---------------- the selection: marks only (rule 3) ---------------- */
   /* EXEC-UI-CONSISTENCY 3A (C6, T5, T6): a pick on a chart or a list marks the stock everywhere it shows, and every table
      that lists it brings its row into view in its own box; the selected treemap tile is drawn last (its shadow on top) */
@@ -163,6 +176,8 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
   }
   function changed() { clearViews(); fill(); if (S.win) drawWin() }
   function setWindow(id: string, v: string) { S.w[id] = v; clearViews(); fillCard(id); if (S.win === id) drawWin() }
+  /** whose trades a panel counts: every investor and broker, or the toolbar's group (the card and its window together) */
+  function setScope(id: string, v: Scope) { if (!S.scope[id] || S.scope[id] === v) return; S.scope[id] = v; clearViews(); fillCard(id); if (S.win === id) drawWin() }
   function setCust(which: 'from' | 'to', v: string) {
     if (!v) { S.cust.fixed = false; changed(); return }                                    // D-19: an empty date keeps the range
     const ds = C.brokerDates(); S.cust[which] = v;
@@ -176,6 +191,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     if (t.closest('#openT')) { if (S.sel) nav('terminal', S.sel); return }
     if (t.closest('#unib')) { universePicker(u => { S.uni = u; S.sel = null; changed(); markOpen() }); return }
     const sb = t.closest('.seg[data-f] button') as HTMLButtonElement | null; if (sb && !sb.disabled) { setFilter((sb.parentElement as HTMLElement).dataset.f as string, sb.dataset.v as string, sb); return }
+    const sc = t.closest('.seg[data-scope] button') as HTMLElement | null; if (sc) { setScope((sc.parentElement as HTMLElement).dataset.scope as string, sc.dataset.v as Scope); return }
     const wb = t.closest('.seg[data-w] button') as HTMLElement | null; if (wb) { setWindow((wb.parentElement as HTMLElement).dataset.w as string, wb.dataset.v as string); return }
     const vb = t.closest('.seg[data-view] button') as HTMLElement | null; if (vb) { S.view[(vb.parentElement as HTMLElement).dataset.view as string] = vb.dataset.v as string; fillCard('f1'); if (S.win === 'f1') drawWin(); return }
     const ws = t.closest('.seg[data-ws] button') as HTMLButtonElement | null;
@@ -242,6 +258,6 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     S.base = v as never;
     render();
   }
-  return { boot, rerender: () => { clearViews(); fill(); if (S.win) drawWin() }, reset: () => { Object.assign(S.w, W0) }, baseGroup };
+  return { boot, rerender: () => { clearViews(); fill(); if (S.win) drawWin() }, reset: () => { Object.assign(S.w, W0); Object.assign(S.scope, SCOPE0) }, baseGroup };
 }
 export { dDay };

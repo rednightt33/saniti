@@ -40,13 +40,14 @@ class OverviewConn(FakeConn):
         self.stocks = list(STOCKS)
         self.no_bars = set()            # sessions whose IHSG bars are not loaded yet (ERRORS M442)
         self.ver = {}                   # (source, date) -> a version: a rewritten row changes its fingerprint
+        self.split = {}                 # ticker -> (ex-date, ratio): its closes before it on the new scale (M1118)
 
     def _rows(self, sql, params):
         o = overview
         if sql in (o.PROBE_SQL, o.MARKET_SQL, o.DATES_SQL, o.STAMP_SQL, o.FEATURE_DATES_SQL, o.F04_DATES_SQL, o.SIZE_FN_SQL,
                    o.STOCKS_SQL, o.SECTORS_SQL, o.CLOSES_SQL, o.BREADTH_SQL, o.MARKET_FLOW_SQL, o.DAY_SQL, o.SIZE_SQL,
                    o.STOCK_FLOW_SQL, o.INTRADAY_SQL, o.FP_PRICE_SQL, o.FP_F01_SQL, o.FP_F04_SQL, o.FP_F06_SQL, o.FP_BARS_SQL,
-                   o.STOCK_CLOSES_SQL, o.STOCK_FNET_SQL, o.TICKER_CLOSES_SQL, o.TICKER_FNET_SQL):
+                   o.STOCK_CLOSES_SQL, o.STOCK_FNET_SQL, o.TICKER_CLOSES_SQL, o.TICKER_FNET_SQL, o.CLOSE_SUMS_SQL):
             self.asked.append((sql, params))
         if sql == o.PROBE_SQL:
             return [(self.ov_tables,)]
@@ -72,7 +73,11 @@ class OverviewConn(FakeConn):
                     for i, d in enumerate(self.dates) if d in params[0]]
         if sql == o.FP_F06_SQL:
             return [(b, v('f06', b)) for b in params[0]]
-        st = lambda t, d: 100.0 + 10 * [x for x, _, _ in self.stocks].index(t) + self.dates.index(d) + self.ver.get(('price', d), 0)
+        raw = lambda t, d: 100.0 + 10 * ['BBCA', 'TLKM', 'ZZZZ', 'AAAA'].index(t) + self.dates.index(d) + self.ver.get(('price', d), 0)
+        st = lambda t, d: raw(t, d) / self.split[t][1] if t in self.split and d < self.split[t][0] else raw(t, d)
+        if sql == o.CLOSE_SUMS_SQL:
+            held = [d for d in params[0] if d in self.dates]
+            return [(t, len(held), sum(round(st(t, d), 2) for d in held)) for t, _, _ in self.stocks] if held else []
         sf = lambda t, d: 1e9 * (1 + [x for x, _, _ in self.stocks].index(t)) - self.ver.get(('f06', d), 0)
         if sql == o.STOCK_CLOSES_SQL:
             return [(t, d, st(t, d)) for d in params[0] if d in self.dates for t, _, _ in self.stocks]
@@ -410,3 +415,40 @@ def test_the_manual_mode_reads_the_history_whole_and_a_code_change_reuses_it(sma
     conn.asked = []
     pub.Publisher(conn, bucket, today=TODAY).run('overview')
     assert asked_dates(conn, overview.STOCK_CLOSES_SQL) == MARKET_DATES[-10:]
+
+
+def test_a_history_written_again_after_a_split_reaches_the_files_whatever_its_age(small):
+    """ERRORS M1118: PRDA (1:5, ex 18 December) was pulled again on the 24th; overview-stocks carried the old scale before the
+    three newest dates (RDTX, PPGL, PSSI and BMAS had carried theirs since 11 December) and the day files stayed as they were."""
+    _, conn, bucket = run()
+    before = doc(bucket, bucket.get_json('state.json')['overview']['overview-stocks'])
+    conn.split = {'TLKM': (MARKET_DATES[-4], 5)}                                  # no date of the recheck window changes
+    conn.asked = []
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')
+    index = bucket.get_json('state.json')['overview']
+    st = doc(bucket, index['overview-stocks'])
+    k, at = st['ticker'].index('TLKM'), st['dates'].index(MARKET_DATES[-4])
+    assert st['close'][k][:at] == [round(c / 5, 2) for c in before['close'][k][:at]] and st['close'][k][at:] == before['close'][k][at:]
+    assert [row for j, row in enumerate(st['close']) if j != k] == [row for j, row in enumerate(before['close']) if j != k]
+    assert st['fnet'] == before['fnet']
+    assert [p[0] for s, p in conn.asked if s == overview.TICKER_CLOSES_SQL] == [['TLKM']]   # only this stock read whole
+    assert built(conn) == MARKET_DATES[-5:]                                       # every day of the picker again
+    conn.asked = []
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')
+    assert built(conn) == [] and conn.count(overview.TICKER_CLOSES_SQL) == 0      # once
+
+
+@pytest.mark.parametrize('close, same', [(600.0, True), (600.12, True), (600.13, True), (601.0, False), (120.0, False)])
+def test_a_rounding_half_is_no_moved_history_and_one_rupiah_is(close, same):
+    """The table's 600.125 is 600.12 in the file (Python) and 600.13 in the sum (PostgreSQL)."""
+    dates = [f'2026-01-{d:02d}' for d in range(1, 21)]
+    carried = [600.12 if close in (600.12, 600.13) else 600.0] * len(dates)
+    prev = {'schema': overview.STOCKS_SCHEMA, 'ticker': ['AAAA'], 'dates': dates, 'fnet_dates': [], 'close': [carried], 'fnet': [[]]}
+    now = [carried[0]] * len(dates)
+    now[3] = close
+    if close == 600.13:
+        now = [close] * len(dates)
+    stream = lambda sql, params: [('AAAA', len(params[0]), sum(now[dates.index(d)] for d in params[0]))]
+    assert (overview.moved_stocks(stream, prev, ['AAAA'], dates, set()) == set()) is same
+    assert overview.moved_stocks(lambda *a: [('AAAA', len(dates) - 1, sum(carried[1:]))], prev, ['AAAA'], dates, set()) == {'AAAA'}
+    assert overview.moved_stocks(stream, prev, [], dates, set()) == set()         # a stock gone from the universe

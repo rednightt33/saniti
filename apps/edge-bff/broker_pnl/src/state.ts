@@ -155,7 +155,7 @@ export async function boot(api: PnlApi) {
     const ix = await api.index();
     const [{ index, doc }, ret, can, cr] = await Promise.all([readFile<Meta>(api, 'broker_pnl-meta', ix), readReturns(api, ix),
       api.can('broker_pnl_lab.custom'), crit]);
-    S.index = index; S.meta = doc; S.u = M.universe(doc); S.canCustom = can; S.version++;
+    S.index = index; S.meta = doc; M.dataYear(doc.prices_through); S.u = M.universe(doc); S.canCustom = can; S.version++;
     setReturns(ret);
     S.figures = Array.isArray(cr?.figures) ? cr.figures : [];
     S.criteria = Array.isArray(cr?.criteria) ? cr.criteria.filter(M.usable) : [];

@@ -1,6 +1,6 @@
 # Rumus Sector Analysis (dev)
 
-<!-- explained-for: sector.py=e08d6fe6548256f2f8864bf1af4b208d, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=d50d377f4793bc09e0715d8899709ebe -->
+<!-- explained-for: sector.py=18b0584320a264bb324e6d197d244e7c, refresh_feature_08_day=04c532e911d08570d5a4e49a4ce26510, feature_08_weight=d50d377f4793bc09e0715d8899709ebe -->
 
 Dokumen ini menjelaskan **setiap angka halaman Sector Analysis** (tab "Sector Analysis" di EDGE) dengan bahasa
 sederhana dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah
@@ -134,6 +134,9 @@ Satu baris per tanggal pasar per kelompok:
     publikasi sebelumnya selama `weight_fn` sama, dan membaca ulang hanya tanggal yang belum ada plus 3 tanggal terbaru
     (jendela koreksi). Bila fungsi bobot diganti (misalnya ke market cap), `weight_fn` berubah dan **semua 300 tanggal
     dibaca ulang** otomatis: inilah "port" ke market cap, tanpa perubahan lain di publisher maupun halaman.
+  - Penutupan 300 tanggal di file yang sama juga dibawa dari publikasi sebelumnya, dan setiap lari dibandingkan dengan
+    tabel harga (`overview.moved_stocks`, ERRORS M1118). Saham yang riwayatnya ditulis ulang (split yang ditarik ulang) dibaca
+    utuh, dan semua bobot serta file harian dibuat lagi pada lari itu.
   - Satu panggilan `feature_08_weight` per tanggal, 10–18 ms di dev (`verification/sector_analysis/db/EXPLAIN.md`): lari
     pertama atau mode manual sekitar 300 panggilan (±5 detik), lari harian biasanya 3–4 panggilan.
 - **Kontribusi saham di jendela expand** (dipakai halaman, bukan file): untuk rentang dari sesi *a* sampai *b*, bobot
@@ -437,7 +440,7 @@ Ditulis oleh `scripts/sector_formulas_doc.py --write` dari kode di repo; jangan 
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `e08d6fe6548256f2f8864bf1af4b208d` |
+| `sector.py` | `apps/terminal-publisher/sector.py` (= `CODE` publisher) | `18b0584320a264bb324e6d197d244e7c` |
 | `refresh_feature_08_day` | isi fungsi di `database/migrations/20261126_001_feature_08_group_daily.sql` | `04c532e911d08570d5a4e49a4ce26510` |
 | `feature_08_weight` | isi fungsi di `database/migrations/20261214_005_sector_weight_market_cap.sql` | `d50d377f4793bc09e0715d8899709ebe` |
 

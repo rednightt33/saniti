@@ -263,6 +263,12 @@ def spec_markdown():
         cells = [r['iid'], f"`{r['key']}`", r['name'], r['inputs'], r['params'], r['formula'], r['outputs'],
                  r['source'], r['talib'] or '—', r['f04'] or '—', r['existing'] or '—', r['notes'] or '']
         lines.append('| ' + ' | '.join(c.replace('|', '\\|') for c in cells) + ' |')
+    lines += ['', '## Starts a recomputation cannot read from the formulas (ERRORS M1419, A3-F7)', '',
+              '- I15 `stochastic`: K is written from the first bar that has a D (TA-Lib STOCH), `d_length - 1` bars after its '
+              'own window is full.',
+              '- I52 `kvo`: the cumulative measure starts at the second bar with that bar\'s range alone (`cm = dm` at bar 1; '
+              'the first bar\'s range is not added, as in the reference engine). A source that adds it differs at the start '
+              'and the difference fades with the averages.']
     lines += ['', '## Parity tests the calculation module must pass', '',
               '- `FEATURE_04` rows: equal to `Feature_04_Technical_Indicator` (and `_INDEX`) on the full history of '
               'BBCA, GOTO, IHSG and 20 random tickers (relative difference ≤ 1e-9, same first valid bar).',

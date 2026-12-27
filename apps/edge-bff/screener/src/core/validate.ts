@@ -52,7 +52,7 @@ import type {
 import { CONDITION_ID, VALUE_OPS, WINDOW_MODES } from './contract.ts';
 import { ScreenerError } from './errors.ts';
 import { FLOW_REASONS, METRICS_CATALOG, PRESETS, metricSpec, resolveCatalogParams, transformSpec } from './catalog.ts';
-import { FLOW_BY_ID, FLOW_DESIGN_SESSIONS, resolveFlowParams } from './flowmetrics.ts';
+import { FLOW_BY_ID, FLOW_DESIGN_SESSIONS, dataOf, heldSessions, resolveFlowParams } from './flowmetrics.ts';
 import type { FlowBindContext } from './flowmetrics.ts';
 import type { MetricDefinition, MetricsCatalog, PresetDefinition, TransformDefinition } from './catalog.ts';
 import { bindTest } from './condition.ts';
@@ -78,6 +78,8 @@ export function availabilityOf(m: MetricDefinition, index: Readonly<Record<strin
   // for a default classification list (FL34), the brokers' classification
   if (m.flow) {
     if (m.flow.requires) return { availability: 'REQUIRES_DATA', reason: FLOW_REASONS[m.flow.requires] };
+    // an entry of another dataset stands on that dataset alone (ERRORS M1403)
+    if (m.flow.needs === 'trade_flow') return flow?.tradeFlow ? { availability: 'AVAILABLE', reason: null } : { availability: 'REQUIRES_DATA', reason: FLOW_REASONS.trade_flow };
     if (!flow || !flow.sessions) return { availability: 'REQUIRES_DATA', reason: FLOW_REASONS.none };
     if (!flow.complete) return { availability: 'REQUIRES_DATA', reason: FLOW_REASONS.loading(flow.sessions) };
     if (m.flow.needs_classification && !flow.classification) return { availability: 'REQUIRES_DATA', reason: FLOW_REASONS.classification };
@@ -197,7 +199,7 @@ function checkRef(r: MetricRef, field: string, ctx: ValidateContext, enabled: bo
     const a = ctx.availability.get(m.id);
     // P5a: a flow indicator while the broker window is still loading carries the NA code FLOW_UNAVAILABLE beside the
     // catalog's words (P5_FLOW.md section 1 Availability)
-    const loading = !!m.flow && !!ctx.flow && ctx.flow.sessions > 0 && !ctx.flow.complete && !m.flow.requires;
+    const loading = !!m.flow && !!ctx.flow && ctx.flow.sessions > 0 && !ctx.flow.complete && !m.flow.requires && !m.flow.needs;
     if (a && a.availability !== 'AVAILABLE')
       throw new ScreenerError('METRIC_UNAVAILABLE', `${field}: ${m.label || m.id} is not available: ${a.reason}`, field, { metric: m.id, availability: a.availability, reason: a.reason ?? '', ...(loading ? { reason_code: 'FLOW_UNAVAILABLE' } : {}) });
   }
@@ -434,7 +436,7 @@ function normalizeRef(r: MetricRef, field: string, ctx: ValidateContext): Metric
     case 'flow': {
       // P5a: a flow entry's parameters through the registry's rules (flowmetrics.ts), its output stated
       const e = FLOW_BY_ID[metricSpec('flow', r.metric, `${field}.metric`, ctx.metrics).id], output = r.output ?? e.default_output;
-      return { kind: 'flow', metric: e.id, output, params: resolveFlowParams(e, r.params, field, ctx.flow?.sessions ?? FLOW_DESIGN_SESSIONS, output) } as MetricRef;
+      return { kind: 'flow', metric: e.id, output, params: resolveFlowParams(e, r.params, field, ctx.flow ? heldSessions(ctx.flow, dataOf(e)) : FLOW_DESIGN_SESSIONS, output) } as MetricRef;
     }
     case 'pattern': case 'xsection': {
       const id = r.kind === 'pattern' ? r.type : r.metric, spec = metricSpec(r.kind, id, `${field}.${r.kind === 'pattern' ? 'type' : 'metric'}`, ctx.metrics);

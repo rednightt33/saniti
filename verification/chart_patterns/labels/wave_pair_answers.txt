@@ -1,0 +1,12 @@
+# The user's answers to the continuation pair galleries (EXEC-CHART-PATTERNS CP119), as pasted. A and B are the panels'
+# positions; out/wave_gallery/key-<tag>.json says which reading each was (continued: the box goes on from its start,
+# Opsi A, wave.box.closeTop 1; engine_now: a new pole to the failed breakout's peak).
+C5 c01=B c02=B c03=B c04=A c05=B c06=N c07=N c08=A c09=A c10=B c11=N c12=B c13=A c14=A c15=B c16=A c17=N c18=N c19=A c20=B c21=B c22=B c23=A c24=B
+# c16: "liat SS A yang benar but the point kinda wrong" (a screenshot: the breakout line at the pole's end, the box's
+# lower line, the first close below it is the breakout; the bounce back to it is no failure)
+# By the key: the box going on chosen 13 times (c01 c02 c08 c09 c10 c12 c13 c14 c15 c16 c19 c20 c21), a new pole 6 (c03
+# c04 c05 c22 c23 c24), neither 5 (c06 c07 c11 c17 c18).
+# With the answers (2026-12-20): "Yang terjadi di box warna merah biasanya zigzag ... zigzagnya itu harus beberapa kali,
+# either mengenai touch point garis B atau touch point yang atas garis A" (a sketch: a pole, a box between line A and line
+# B, the price touching A and B in turn, its span X), and "continuation pattern ini bisa juga dijadikan rally based rally
+# ... kita gabungkan saja dengan continuation pattern ini".

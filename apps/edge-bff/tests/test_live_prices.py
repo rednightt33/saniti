@@ -76,6 +76,9 @@ class FakePipeline:
     def hgetall(self, key):
         self.calls.append(('hgetall', key))
 
+    def hmget(self, key, fields):
+        self.calls.append(('hmget', key, fields))
+
     async def execute(self):
         if self.redis.reads_fail:
             raise ConnectionError('Redis is away')
@@ -83,6 +86,8 @@ class FakePipeline:
         for call in self.calls:
             if call[0] == 'hgetall':
                 out.append(dict(self.redis.hashes.get(call[1], {})))
+            elif call[0] == 'hmget':
+                out.append([self.redis.hashes.get(call[1], {}).get(field) for field in call[2]])
             else:
                 _, key, high, low, start, num = call
                 members = sorted(self.redis.zsets.get(key, {}).items(), key=lambda kv: -kv[1])
@@ -97,10 +102,11 @@ class FakeRedis:
         self.down = self.reads_fail = False
         self.pubsubs = 0
 
-    def bar(self, tf, ticker, b, close, seq, status='live', volume='100', delay='600'):
+    def bar(self, tf, ticker, b, close, seq, status='live', volume='100', delay='600', at=None):
         self.hashes[bar_key(tf, ticker, b)] = {
             'open': str(close - 1), 'high': str(close + 1), 'low': str(close - 2), 'close': str(close),
-            'volume': volume, 'seq': str(seq), 'status': status, 'feed_delay_s': delay}
+            'volume': volume, 'seq': str(seq), 'status': status, 'feed_delay_s': delay,
+            **({'received_at_ms': str(at)} if at else {})}
         self.zsets.setdefault(index_key(tf, ticker), {})[str(b)] = b
 
     async def hgetall(self, key):
@@ -250,8 +256,8 @@ def test_the_setting_names_the_read_only_user_never_the_default_one():
 def test_a_stream_opens_with_the_keys_and_then_gets_only_its_own_bars(quick):
     async def scenario():
         redis = FakeRedis()
-        redis.bar('15m', 'BBCA', 1000, close=10, seq=5, status='closed')
-        redis.bar('15m', 'BBCA', 1900, close=11, seq=6)
+        redis.bar('15m', 'BBCA', 1000, close=10, seq=5, status='closed', at=1_000_700)
+        redis.bar('15m', 'BBCA', 1900, close=11, seq=6, at=1_900_500)
         redis.bar('15m', 'IHSG', 1900, close=7000, seq=4, volume='null')
         redis.bar('15m', 'BBRI', 1900, close=4000, seq=3)
         redis.hashes[HEARTBEAT_KEY] = {'ts_ms': '123', 'last_frame_ms': '120', 'sockets_open': '56',
@@ -266,6 +272,7 @@ def test_a_stream_opens_with_the_keys_and_then_gets_only_its_own_bars(quick):
         assert [(b['t'], b['b'], b['c'], b['v']) for b in snap['bars']] == [('BBCA', 1900, 11.0, 100.0),
                                                                           ('IHSG', 1900, 7000.0, None)]
         assert snap['delay_s'] == {'BBCA': 600, 'IHSG': 600}
+        assert snap['at_ms'] == {'BBCA': 1_900_500, 'IHSG': None}              # the newest bar's time (ERRORS M1098)
         assert snap['worker'] == {'ts_ms': 123, 'last_frame_ms': 120, 'sockets_open': 56, 'sockets_planned': 56}
         redis.publish([message('15m', 'BBCA', 1900, 12, seq=7), message('15m', 'BBRI', 1900, 4100, seq=8),
                        message('5m', 'BBCA', 1900, 12, seq=9), message('15m', 'BBCA', 1900, 13, seq=10),
@@ -372,6 +379,34 @@ def test_the_beta_owner_gets_the_stream_and_the_input_is_checked(settings, store
                              ('tf=15m&tickers=bbca', 'tickers'), ('tf=15m&tickers=BBCA&since=-1', 'since')):
             r = c.get(f'/api/v1/live/bars?{query}')
             assert r.status_code == 422 and r.json()['error']['details']['fields'] == [field], (query, r.text)
+
+
+def test_the_strip_of_the_tabs_holds_a_stream_of_its_own_and_takes_no_charts_place(settings, store, fake_redis, monkeypatch):
+    """UD715 (the user 2026-12-26: "harga di tab ... ini pasti tentu akan kita buat sama"): `for=tabs`, the daily bars of the tabs behind the one
+    shown, is counted apart from the charts' streams, by the same number; it is that and nothing else."""
+    hubs, real = [], live_prices.routes
+    monkeypatch.setattr(live_prices, 'routes', lambda app, auth, hub, *more: (hubs.append(hub), real(app, auth, hub, *more))[1])
+    monkeypatch.setattr(live_prices, 'MAX_STREAMS_PER_OWNER', 1)
+    fake_redis.bar('D', 'BBCA', 1796868000, close=6025, seq=1)
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL), store, FakeOrc())) as c:
+        login(c)
+        assert get_live(c, 'tf=D&for=tabs&tickers=BBCA').status_code == 200
+        kept = []
+        for use, chart, tabs in ((live_prices.CHART, 429, 200), (live_prices.TABS, 200, 429)):
+            owner = kept[0].owner if kept else None
+            if owner is None:                                # the owner as the route names it
+                seen, register = [], hubs[0].register
+                monkeypatch.setattr(hubs[0], 'register', lambda stream, names=None: (seen.append(stream), register(stream, names))[1])
+                get_live(c)
+                owner = seen[0].owner
+                assert seen[0].use == live_prices.CHART
+            held = live_prices.Stream(owner, 'D', ['BBCA'], 0, use)
+            hubs[0].streams.add(held); kept.append(held)
+            assert (get_live(c, 'tf=D&tickers=BBCA').status_code, get_live(c, 'tf=D&for=tabs&tickers=BBCA').status_code) == (chart, tabs), use
+            hubs[0].streams.discard(held)
+        for query in ('tf=15m&for=tabs&tickers=BBCA', 'tf=D&for=x&tickers=BBCA'):
+            r = c.get(f'/api/v1/live/bars?{query}')
+            assert r.status_code == 422 and r.json()['error']['details']['fields'] == ['for'], (query, r.text)
 
 
 def test_without_the_setting_or_redis_the_route_says_so(settings, store, fake_redis, monkeypatch):

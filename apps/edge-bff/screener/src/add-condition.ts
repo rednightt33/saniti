@@ -20,7 +20,7 @@ import type { ConditionDef, ParamValue, SavedItem } from './core/contract.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
 import { ctx, entryOf, S, ui } from './state.ts';
-import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
+import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, flowWords, GHEAD, GORD, isFlowType, optionText, optOff, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
 import { searchIndex, searchRank } from '../../shared/indicator-search.ts';
 import { cardErrors, displayUnit, fromWire, gapFields, gapOfOpt, newCard, newCardId, optOf, syncMetric, toWire, type Card, cardReads } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
@@ -29,6 +29,7 @@ import { sideOf } from './texts.ts';
 import { checkCard } from './builder.ts';
 import { flowControlHtml, paramFieldValue, paramTitle } from './param-fields.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { edgeMark } from '../../shared/edge-mark.ts';   // UD665: the EDGE mark beside the name of EDGE's own indicators
 import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 import { capAllowsAdd, capText, cardTf, condSig, dailyOnlyOf, maxTimeframes, ownTf, rowTfHtml, testTf, withinUnit } from './timeframes.ts';
 
@@ -54,7 +55,7 @@ export function ruleOf(e: Entry): Rule {
   if (!r) {
     r = { opt:e.def.opt, value:e.def.value, value2:e.def.value2, within:e.def.within, params:defaultParams(e) as Params };
     // an indicator with no condition of its own (a flow output of lots per transaction, P5c) opens on the operator
-    if (!e.opts.some(o => !o.disabled && !o.pin) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }   // a Reference line condition is not its own (EXEC-FL-SD-REF)
+    if (!e.opts.some(o => !optOff(e, o, r!.params) && !o.pin) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }   // a Reference line condition is not its own (EXEC-FL-SD-REF)
     RULE.set(e.key, r);
   }
   return r;
@@ -78,7 +79,7 @@ const withinMax = () => ctx.catalog?.limits.find(l => l.name === 'within_max')?.
 /** the most "within" takes on this row: within_max, and on a flow indicator the broker sessions held (K1) */
 const withinOf = (e: Entry) => { const S0 = flowSessions(e); return S0 == null ? withinMax() : Math.min(withinMax(), S0) };
 /** on a flow indicator, the hint of a "within": about how many broker sessions the setup leaves (the worker judges) */
-const withinHint = (e: Entry, params: Params) => e.flow ? depthHint(flowBudget(e, params)) : '';
+const withinHint = (e: Entry, params: Params, opt?: string) => e.flow ? depthHint(flowBudget(e, params, e.opts.find(o => o.key === opt)?.output), flowWords(e)) : '';
 /** the card this rule adds (fresh id among the page's cards) */
 export function cardOfRule(e: Entry, r = ruleOf(e)): Card {
   const c = newCard(e, S.cards.map(x => x.id), { opt:r.op ? e.def.opt : r.opt, value:r.value, value2:r.value2, within:r.within, params:{ ...r.params } as Card['params'],
@@ -275,7 +276,7 @@ function ruleHtml(it: AddItem, i: number): [string, string] {
 function condSelect(e: Entry, i: number): string {
   const r = ruleOf(e), er = ruleErrors(e), tw = rowWords(e);
   const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" ${r.op ? 'selected' : ''} title="${esc(tw(operatorTitle(e.ops!, e, r.params)))}">Operator…</option>` : '';
-  return `<select class="sel" data-af="opt" data-ai="${i}" aria-label="Condition for ${esc(e.label)}"${er.op ? ` aria-invalid="true" title="${esc(er.op)}"` : ''}>${e.opts.map(x => `<option value="${esc(x.key)}" ${!r.op && x.key === r.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(tw(x.disabled))}"` : ''}>${esc(tw(x.label))}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>`;
+  return `<select class="sel" data-af="opt" data-ai="${i}" aria-label="Condition for ${esc(e.label)}"${er.op ? ` aria-invalid="true" title="${esc(er.op)}"` : ''}>${e.opts.map(x => { const off = optOff(e, x, r.params); return `<option value="${esc(x.key)}" ${!r.op && x.key === r.opt ? 'selected' : ''} ${off ? `disabled title="${esc(tw(off))}"` : ''}>${esc(tw(x.label))}${off ? ' — not offered' : ''}</option>` }).join('')}${opOpt}</select>`;
 }
 
 /* ---- the settings column: every blue box of the row (user 2026-11-06, the HTML of ten options, then "Pokoknya kalau
@@ -319,7 +320,7 @@ function boxesOf(e: Entry, i: number): Box[] {
   if (o?.form === 'gap') { out.push(...gapBoxes(e, c, i, er, wu)); return words(out) }
   for (const l of fieldsOf(o, wu)) {
     const v = r[l.f], d = fdef(e, l.f);
-    const hint = l.f === 'within' ? withinHint(e, c.params as Params) : '';
+    const hint = l.f === 'within' ? withinHint(e, c.params as Params, c.opt) : '';
     out.push({ name:l.lead, unit:l.unit, def:hint ? `${d} · ${hint}` : String(d), changed:String(v) !== String(d), thr:true,
       control:`<input class="inp" type="number" step="${l.f === 'within' ? 1 : 'any'}"${l.f === 'within' ? ` min="1" max="${withinOf(e)}"` : ''} data-af="${l.f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(l.label)}${l.unit ? ` (${esc(l.unit)})` : ''} for ${esc(e.label)}"${er[l.f] ? ` aria-invalid="true" title="${esc(er[l.f])}"` : ` title="default ${esc(d)}"`}>` });
   }
@@ -353,7 +354,7 @@ function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, p
   // on a flow series a session field takes at most the broker sessions held, and shows as a hint about how many the
   // setup leaves (K1: the worker judges the setup; its refusal is shown on the card)
   const argMax = fieldMax(ops, e, op, 'arg', withinMax(), params), nMax = fieldMax(ops, e, op, 'n', withinMax(), params) ?? withinMax();
-  const argHint = e.flow ? depthHint(fieldHint(ops, e, op, 'arg', params)) : '', nHint = e.flow ? depthHint(fieldHint(ops, e, op, 'n', params)) : '';
+  const argHint = e.flow ? depthHint(fieldHint(ops, e, op, 'arg', params), flowWords(e)) : '', nHint = e.flow ? depthHint(fieldHint(ops, e, op, 'n', params), flowWords(e)) : '';
   /** a measure argument counting sessions with a broker-data hint (a flow series) */
   const sessionsLeft = (key: string) => !!argHint && (key === 'length' || key === 'bars');
   for (const a of m?.args || []) {
@@ -468,7 +469,7 @@ function rowHtml(it: AddItem, i: number, added: boolean): string {
   const dw = it.kind === 'ind' && it.entry ? rowWords(it.entry) : (t: string) => t;
   const desc = it.kind === 'ind' && it.ok && it.entry?.desc ? dw(firstSentence(it.entry.desc)) : '';
   const sub = side ? `<small class="qside s-${side.side}" title="${esc(side.title)}">${esc(side.line)}</small>` : desc ? `<small class="qdesc" title="${esc(dw(it.entry!.desc))}">${esc(desc)}</small>` : editable ? '' : `<small>${esc(it.sub)}</small>`;
-  return `<div role="option" id="aco${i}" class="qrow${W.kbd && i === W.act ? ' act' : ''}${it.ok ? '' : ' na'}${added ? ' isadd' : ''}" data-ai="${i}" data-rg="${esc(it.group)}" aria-selected="${i === W.act}"${it.ok ? '' : ' aria-disabled="true"'} title="${esc(title)}"><span class="qnm"><span class="qnl"><b>${esc(it.label)}</b>${code}</span>${sub}</span>${it.ok ? rowTf(it, i) + cond + thr : ''}${act}</div>`;
+  return `<div role="option" id="aco${i}" class="qrow${W.kbd && i === W.act ? ' act' : ''}${it.ok ? '' : ' na'}${added ? ' isadd' : ''}" data-ai="${i}" data-rg="${esc(it.group)}" aria-selected="${i === W.act}"${it.ok ? '' : ' aria-disabled="true"'} title="${esc(title)}"><span class="qnm"><span class="qnl"><b>${esc(it.label)}</b>${edgeMark(it.entry?.collections)}${code}</span>${sub}</span>${it.ok ? rowTf(it, i) + cond + thr : ''}${act}</div>`;
 }
 /** a group's section, from its entries: Fundamental when every entry is a fundamental, Flow when one reads the broker
     flow (a Terminal flow indicator, or a metric of the Flow group), Technical otherwise */

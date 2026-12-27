@@ -12,7 +12,7 @@ approved departure from the page's 1:1 rule (section 10).
 | Part | Path | Owns |
 |---|---|---|
 | Shared core (pure TS, no DOM, no Node API) | `apps/edge-bff/backtest/src/core/` | registry + parameter validation (`registry.ts`), conditions (`conditions.ts`), signals, ranking, calendar and portfolio exclusions (`signals.ts`), broker flow (`flow.ts`), contract (`contract.ts`), page catalog and templates (`catalog.ts`), data-file decoding (`datafile.ts`), engine (`engine.ts`), statistics and robustness (`stats.ts`, `robustness.ts`), result assembly (`ledger.ts`, `result.ts`), hashes (`hash.ts`), the 20 candlestick patterns (`candles.ts` evaluating `candle-registry.json`; EXEC-SCREENER-FLOW-CANDLES P6: used by the Screener, not offered by the Backtest yet, so no request reads them) |
-| Indicator formulas | `apps/edge-bff/terminal/src/calc/indicators.ts`, the lab ones in `apps/edge-bff/terminal/src/lab/index.ts` | one function per registry indicator (the released ones in the Terminal module, K1 = C; the lab ones registered by the workers' '@edge-lab'); never copied |
+| Indicator formulas | `apps/edge-bff/terminal/src/calc/indicators.ts`, I61-I68 in `calc/edgeIndicators.ts` beside it, the lab ones in `apps/edge-bff/terminal/src/lab/index.ts` | one function per registry indicator (the released ones in the Terminal module, K1 = C; the lab ones registered by the workers' '@edge-lab'); never copied |
 | Worker (Node 22, private) | `apps/backtest-worker/` | HTTP service, request checks, terminal-api client, cache, job runner (worker_threads), catalog endpoint |
 | edge-bff (Python) | `apps/edge-bff/app/` | public API `/api/v1/backtests…`, job tables, queue loop, trials, result storage, `/backtest` route |
 | Page (Vite + TS) | `apps/edge-bff/backtest/` | UI 1:1 with `backtest.html` (the portfolio stock picker aside, PF7), preview signals, rendering, CSV export |
@@ -174,6 +174,20 @@ not in the path.
   (`UNKNOWN_BROKER`, field `….params.broker`). A request reads the broker files when an enabled flow condition (entry
   or exit signals) or `rank_by = 'fnet'` needs them; it is then held to `FLOW_DATA_THROUGH` (section 2), at validation
   too.
+- Trade flow (EXEC-TRADE-FLOW-IND, 2026-12-24): a Flow indicator whose registry entry says `"needs": "trade_flow"`
+  (FL58-FL62) reads the stock's dataset `trade_flow` (`d,bv,sv,bl,sl,bf,sf`: per session the Rupiah, lots and trades of
+  the aggressive buys and sells; yearly files, `datafile.ts tradeFlowDays`). An enabled condition on one is refused with
+  `FLOW_UNAVAILABLE` on its `metric` field while the publication has no trade flow (`GET /state` `trade_flow_through`
+  null), before any file is read; otherwise the run asks the dataset beside the broker files for every stock it reads
+  (the broker indicators of the same run read them). A stock without a trade flow file runs with no value of these
+  indicators, as a stock without an events file runs. The files are part of `data_version`.
+  Each dataset has its own sessions (ERRORS M1403, 2026-12-25): `catalog.flow.trade_flow_through` is the trade flow's last
+  one (`trade_flow_through` of `GET /state`; absent while there is none), beside `data_through` of the broker data, and
+  `catalog.flow_indicators[].needs` names the dataset of an indicator that does not read the broker files. A run is
+  refused with `FLOW_DATA_THROUGH` when `period.to` is after the last session of a dataset one of its conditions reads
+  (`validate.ts checkTradeThrough`, `run.ts checkFlowThrough`; a run on the trade flow alone is not held to the broker
+  data's date); a value is taken at the dataset's own sessions, so a session without broker rows does not take a trade
+  flow value away; and `FLOW_COVERAGE` (section 13.5) says when the trade flow starts after the period does.
 - Flow indicator broker lists (EXEC-FL-UPDATE, the user 2026-12-15): a registry parameter marked `typed`
   (`flowRegistry.json`; the Selected brokers of 30 indicators, FL23's and FL52's brokers, FL57's list) takes entries
   `AK` (legacy, the Investor type row's type), `AK:F`, `AK:D`, `AK:FD` or a group `@inst:F|D|FD`, `@retail:F|D|FD`
@@ -593,7 +607,8 @@ the result events only. No run at page load
 exist only in the test fixture build (`?fixture=reference`), checked absent from the production bundle.
 
 - The default period ends on the last day every dataset the request reads is published: `catalog.data_through`, or
-  the earlier `catalog.flow.data_through` for a request that reads broker files while flow is available.
+  the earlier `catalog.flow.data_through` for a request that reads broker files, and `catalog.flow.trade_flow_through`
+  for one that reads the trade flow, while flow is available (`request.ts flowDataRead`, `publishedThrough`).
 - Wording that depends on the data source (header, robustness warning, trial label) is the API layer's
   (`BacktestApi`), the renderers are shared **[D-P4]**: live names the published data, the run's `meta.warnings` and
   the per-strategy trial count; the fixture keeps the reference's strings.
@@ -917,14 +932,16 @@ A refusal of the Screener's own validation of a grammar condition (for example `
 **13.5 Results (section 7).** New warnings: `PRICES_RESTATED` (K4 a, M449; Stage C2: an action whose basis says the close
 carries it, `price` adjusted, or without that reading one on or before the boundary), `FLOW_PRE_2021` (decision 4),
 `FLOW_BASIS_CHANGE`, `FLOW_SOURCE_GAP`, `FLOW_ROWS_DROPPED`, `FLOW_CROSSING_BOARDS`, `FLOW_LOTS_RESTATED` (Stage C2: a
-`terms` action after the first session the Flow conditions read; the lots before it are on the prices' share basis), `FEW_TRADES`, `OOS_STRADDLE`,
+`terms` action after the first session the Flow conditions read; the lots before it are on the prices' share basis),
+`FLOW_COVERAGE` (ERRORS M1403: the trade flow a condition reads starts after the stock's first session of the period, or the
+stock has none; `count`, `tickers`), `FEW_TRADES`, `OOS_STRADDLE`,
 `DSR_SAMPLE_RULE`, `ANCHOR_INSIDE_PERIOD`, and `SURVIVORSHIP` in single mode too. The sensitivity grid can vary a grammar
 threshold (`x_field`, e.g. `test.value`; 20 % steps of its base, cells the validation refuses are null), and, for a
 yes/no condition, the first numeric setting of what it reads whose columns change it on the run's data (`x_param`
 `setting`, `x_label`; or `none`, the stop axis only; section 7, EXEC-SENSITIVITY-FLAGS and its re-check of 2026-11-25). K6 a:
 `meta.trials.owner {total, days}` and `robustness.deflated_owner`, a deflated Sharpe over the owner's distinct trials of
-the last 90 days across every line, beside the line's; the new page (Stage D) is to show the stricter of the two, and the
-page today does not read `deflated_owner` yet. `ANCHOR_INSIDE_PERIOD` reads the enabled conditions only.
+the last 90 days across every line, beside the line's; the page shows the stricter of the two and says whose trials it
+counts (`src/api/adapt.ts strictest`, since 2026-12-24, ERRORS M1107; until then it showed the line's only). `ANCHOR_INSIDE_PERIOD` reads the enabled conditions only.
 
 **13.6 Hashes (section 7).** K7 a: the worker hashes the request's hash form (`apps/backtest-worker/src/canonical.ts`):
 parameters completed; a grammar condition equal to an indicator condition written as that condition; `window_bars` only
@@ -1088,6 +1105,9 @@ O3b-1).** Every context (validate, signals, jobs) carries, beside `rights`:
   context without `allow`, is 422 `INVALID_CONTEXT` at `context.allow`, the message naming how to pass it with a right
   and a wrong example (`access.ts ALLOW_HOW`). A `/v1/signals` body without the `{request, context}` wrapper (the bare
   preview of an edge-bff from before P5) is refused the same way. `limits` stays optional (absent: the worker's).
+- `context.served` (UD666; absent: none): the indicators the account has the public face of (`screener/src/core/served.json`). `/v1/validate`,
+  `/v1/signals` and `/v1/jobs` refuse a setting or an output the face does not offer, 422 `INVALID_CONDITION` at its place, and the
+  sensitivity grid of a run varies no setting of such an indicator (the next axis of the entry, else `x_param` `none`; `run.ts`).
 - Internal calls (tests, the look-ahead gate suite: `checkRequest`, `checkSignalsRequest`, `runJob`, `runSignals`
   without `allow`) get every item; only the HTTP layer (`server.ts contextGrants`, `checkJobBody`) reads the context.
 

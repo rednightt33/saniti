@@ -4,20 +4,23 @@
    DATA_VERSION_CHANGED re-runs the screen, so chart and table never mix publications). The chart is drawn in the
    browser with lightweight-charts 5.2.1 from npm (the pattern of backtest/src/signals.ts initPriceChart): candles of
    the last 130 sessions, one line per overlay output (dashed for band lines), arrowUp markers per event bar in the
-   condition's colour. While a ticker loads the chart is emptied and shows the shared ring (EXEC-BACKTEST-SPIN), never
-   the previous ticker's candles. */
+   condition's colour. The previews of the rows a click may ask next are read before it (preview-ahead.ts, UD605): such a
+   stock is drawn at the click. Any other: the panel in view stays whole, its own name over its own candles, for HOLD_MS at
+   most, then the chart is emptied and shows the shared ring (EXEC-BACKTEST-SPIN); the previous ticker's candles never stand
+   under another ticker's name. */
 import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time } from 'lightweight-charts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import { wholeLabels } from '../../shared/lw-axis.ts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
-import { PERF_PERIODS } from './core/contract.ts';
+import { FLOW_DATA_WORDS, PERF_PERIODS } from './core/contract.ts';
+import { flowDataOfEntry } from './entries.ts';
 import { capText, compact, esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
 import { cls, int, pct, price } from '../../shared/fmt.ts';
 import { headLogo, logo } from './logos.ts';   // the issuer logo of the head and the lookup (the user 2026-12-06)
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, definitionOf, entryOf, evalDate, presetOf, S, savedOf, ui } from './state.ts';
 import { dataChanged, screenedCards, screenedDefinition } from './run.ts';
-import { condText, formatOfCard, optOf, shortName } from './forms.ts';
+import { condText, formatOfCard, optOf, shortName, shortPv } from './forms.ts';
 import { brokerDataText, cellTitle, dayWord, eventText, flowDateTitle, methodText, remarkText, remarkTitle, T } from './texts.ts';
 import { colorOf } from './builder.ts';
 import { toast } from './dialogs.ts';
@@ -32,6 +35,7 @@ import { afterPress } from './press.ts';
 import { keepField } from './keep-field.ts';
 import { cellNote, cellText, readsFlow } from './cell-text.ts';
 import { sameVersions } from './api/boot-cache.ts';
+import { DWELL_MS, previewAhead } from './preview-ahead.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
 import { cardTf, screenedTf, screenWords } from './timeframes.ts';
 import { chartTime, chartTimeOrder } from '../../shared/bar-time.ts';
@@ -51,7 +55,7 @@ let chart: IChartApi | null = null;
     chart each time, which made a full draw cross 50 ms (S4 D2, ERRORS M364), and it also lost what was typed in the
     ticker lookup. */
 let drawn: { html: string; theme: string; a: PreviewResponse | null } | null = null;
-function dropChart() { if (chart) { chart.remove(); chart = null } drawn = null; lines.clear(); marks = []; markApi = null }
+function dropChart() { heldEnds(); if (chart) { chart.remove(); chart = null } drawn = null; lines.clear(); marks = []; markApi = null }
 /* EXEC-UI-CONSISTENCY decision 10: the chart's legend sits above it; a click on a condition hides or shows its overlay lines
    and its arrows (only the chart changes, shared/legend.ts); the choice is kept while the page is open */
 const pvHidden = new Set<string>();
@@ -82,26 +86,48 @@ function behind(): boolean {
   PV.answer = null; PV.error = T.dataBehind; return false;
 }
 
-/** ask the preview of the picked ticker (debounced, latest wins); `force` asks again even for the same key */
+const request = (ticker: string, signal: AbortSignal) => ctx.api.preview({ schema_version:1, definition:pvDefinition(), ticker, data_version:dataVersion() }, { signal });
+/* the answers read before the click (preview-ahead.ts), none before the page's first preview was answered: a page whose
+   previews are refused (a plan without them, the example) asks nothing by itself */
+let answered = false;
+const ahead = previewAhead({ key:pvKey, ask:request, good:a => sameVersions(a.versions, tableVersions()), free:() => !PV.ctl && answered && S.preview && S.dtab === 'stock' });
+let over: string | undefined;                               // the row the pointer or the keyboard's focus is on
+/** the row the pointer is on, then the two rows below the shown stock and the one above, in the table's order */
+function readAround() {
+  const tr = [...document.querySelectorAll<HTMLElement>('#resPane tr[data-tk]')].map(x => x.dataset.tk!), i = tr.indexOf(S.pick!);
+  ahead.next([over, ...(i < 0 ? [] : [tr[i + 1], tr[i + 2], tr[i - 1]])].filter((t): t is string => !!t && t !== S.pick));
+}
+function readRow(e: Event) {
+  over = ((e.target as HTMLElement).closest?.('#resPane tr[data-tk]') as HTMLElement | null)?.dataset.tk;
+  if (over && over !== S.pick) ahead.next([over], DWELL_MS);
+}
+const EDIT_WAIT_MS = 120;                                    // a definition typed at a stock already shown: asked once it rests
+
+/** ask the preview of the picked ticker (latest wins); `force` asks again even for the same key */
 export function askPreview(force = false) {
   const tk = S.pick;
   if (!tk || !S.preview || S.dtab !== 'stock' || !ctx.catalog) return;
   const key = pvKey(tk);
   if (!force && key === PV.key && (PV.answer || PV.ctl || PV.error)) return;
   PV.ctl?.abort(); PV.ctl = null; clearTimeout(PV.timer);
-  if (PV.ticker !== tk) PV.answer = null;
+  const other = PV.ticker !== tk; if (other) PV.answer = null;
   PV.ticker = tk; PV.key = key; PV.error = null;
-  PV.timer = setTimeout(async () => {
-    const ctl = new AbortController(); PV.ctl = ctl;
+  if (force) ahead.forget(key);
+  const had = force ? null : ahead.take(key);
+  if (had) { PV.answer = had; readAround(); return }
+  const go = async () => {
+    const ctl = new AbortController(), joined = force ? null : ahead.join(key); PV.ctl = ctl;
+    if (!joined) ahead.stop();
     try {
-      const a = await ctx.api.preview({ schema_version:1, definition:pvDefinition(), ticker:tk, data_version:dataVersion() }, { signal:ctl.signal });
+      const early = await joined; if (PV.ctl !== ctl) return;
+      const a = early ?? await request(tk, ctl.signal);
       if (PV.ctl !== ctl) return;
       PV.ctl = null;
       ui.versionSeen(a.versions);   // 6c.5 item 3: an answer newer than the catalog makes the app ask the catalog again
       // the preview describes a table row: an answer of another publication than the table's (any version field, not
       // only price_data) is never shown beside it (S4 D4; the extra columns check the same, extra-columns.ts)
       if (!sameVersions(a.versions, tableVersions())) { if (behind()) return }
-      else PV.answer = a;
+      else { PV.answer = a; answered = true; ahead.keep(key, a) }
     } catch (e) {
       if (isAbort(e) || PV.ctl !== ctl) return;
       PV.ctl = null;
@@ -110,7 +136,10 @@ export function askPreview(force = false) {
       else PV.error = e instanceof ApiFailure ? e.message : String(e);
     }
     if (S.pick === tk) renderDetails();
-  }, 120);
+    readAround();
+  };
+  // a pick is asked now, and marked as being asked before this returns; an edit once the typing rests
+  if (other || force) void go(); else PV.timer = setTimeout(go, EDIT_WAIT_MS);
 }
 /** the Retry of a preview that failed: asks it again (askPreview(true)) */
 const pvRetry = `<button type="button" class="link" data-pvretry>${T.retry}</button>`;
@@ -176,6 +205,16 @@ function perfCard(tk: string, a: PreviewResponse): string {
 const closeBtn = (label = 'Close preview') => `<button class="iconbtn sm" data-pv="close" title="${label}" aria-label="${label}">${ico(IC.x, 's')}</button>`;
 const lookup = () => `<label class="searchbox pvlook">${ico(IC.search, 's')}<input id="pvq" placeholder="Look up a ticker" aria-label="Look up a ticker" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pvsug"></label><div class="suggest" id="pvsug" role="listbox" hidden></div>`;
 
+/* UD605: another stock's preview is on its way: the panel in view stays whole (its own head and chart) instead of being
+   emptied for a moment, HOLD_MS from the first pick it does not answer, then the ring */
+const HOLD_MS = 300;
+let heldFrom = 0, heldTimer: ReturnType<typeof setTimeout> | undefined;
+function holding(): boolean {
+  if (!heldFrom) { heldFrom = performance.now(); heldTimer = setTimeout(renderDetails, HOLD_MS) }
+  return performance.now() - heldFrom < HOLD_MS - 5;
+}
+const heldEnds = () => { heldFrom = 0; clearTimeout(heldTimer) };
+
 export function renderDetails() {
   if (afterPress('details', renderDetails)) return;   // never under a pressed pointer (press.ts, ERRORS M357)
   if (!S.preview) { dropChart(); return }
@@ -193,7 +232,10 @@ export function renderDetails() {
     $('dacts').hidden = true; return;
   }
   askPreview();
-  const a = previewAnswer(), name = companyName(row?.name ?? urow?.name), sector = row?.sector ?? urow?.sector, industry = row?.industry ?? urow?.industry;
+  const a = previewAnswer();
+  if (!a && !PV.error && drawn?.a && drawn.a.ticker !== tk && holding()) return;
+  heldEnds();
+  const name = companyName(row?.name ?? urow?.name), sector = row?.sector ?? urow?.sector, industry = row?.industry ?? urow?.industry;
   const A = screenedCards(), last = a ? a.bars.c[a.bars.c.length - 1] : row?.last ?? urow?.last ?? null, d1 = row?.chg_1d_pct ?? urow?.chg_1d_pct ?? null;
   const lastBar = row?.last_bar_date ?? urow?.last_bar ?? null;
   const remarks = a?.remarks ?? row?.remarks ?? urow?.remarks ?? [];
@@ -206,10 +248,10 @@ export function renderDetails() {
   const why = A.length && a ? `<div class="sec-title">Why it ${a.status === 'match' ? 'passed' : 'did not pass'}</div><div class="chk-list">${A.map(c => {
       // the table's own cell text (cell-text.ts): an operator card in its unit, never by the card's default condition
       const x = a.cells.find(y => y.id === c.id), e = entryOf(c), tf = screenedTf(c), txt = cellText(e, c, x, tf), flow = readsFlow(c, e);
-      const tip = x ? [cellNote(e, c, x, tf), cellTitle(x, remarks, flow ? (lastBar ?? evalDate()) : evalDate(), flow, tf)].filter(Boolean).join('\n') : '';
+      const tip = x ? [cellNote(e, c, x, tf), cellTitle(x, remarks, flow ? (lastBar ?? evalDate()) : evalDate(), flow ? flowDataOfEntry(e) : null, tf)].filter(Boolean).join('\n') : '';
       const mark = x?.status === 'pass' ? '<span class="up">✓</span>' : x?.status === 'na' ? '<span class="muted">–</span>' : '<span class="down">✕</span>';
       // a flow condition names the date of the broker data it read (P10 a), under its rule
-      const fd = flow && x?.eval_date ? `<small class="fdate">${esc(flowDateTitle(x.eval_date, lastBar ?? evalDate()))}</small>` : '';
+      const fd = flow && x?.eval_date ? `<small class="fdate">${esc(flowDateTitle(x.eval_date, lastBar ?? evalDate(), flowDataOfEntry(e)))}</small>` : '';
       return `<div title="${esc(tip)}"><i class="cdot" style="background:${colorOf(c)}"></i><span>${esc(condText(e, c, screenedTf(c)))}${fd}</span><b>${esc(txt)}${x?.remark ? ` ${ico(IC.warn, 's')}` : ''}</b>${mark}</div>`;
     }).join('')}</div>` : '';
   // Fundamentals: drawn from the catalog, only the fundamentals it offers as AVAILABLE (user 2026-11-07, "bagian fundamental
@@ -245,7 +287,7 @@ export function renderDetails() {
 const legend = (a: PreviewResponse) => {
   const A = screenedCards(), over = new Set(candleOverlays(a.overlays).map(o => o.condition_id));
   const drawnBy = A.filter(c => over.has(c.id) || a.markers.some(m => m.condition_id === c.id && m.bars.length));
-  return drawnBy.length ? legendHtml(drawnBy.map(c => ({ key:c.id, label:shortName(entryOf(c), c), color:colorOf(c), on:!pvHidden.has(c.id) })), 'Conditions on the chart')
+  return drawnBy.length ? legendHtml(drawnBy.map(c => ({ key:c.id, label:[shortName(entryOf(c), c), shortPv(entryOf(c), c)].filter(Boolean).join(' '), color:colorOf(c), on:!pvHidden.has(c.id) })), 'Conditions on the chart')
     : `<span class="muted">Arrows mark event conditions (crosses, breakouts, divergences) over ${esc(chartSpan(a))}.</span>`;
 };
 /** What the chart's window covers, said from what it draws (ERRORS M632): the last CHART_BARS daily bars are about
@@ -312,7 +354,7 @@ function renderMethod(): string {
   const bandar = `<div class="sec"><h6>Bandar thresholds</h6><p class="note" style="margin:0">${esc(T.bandarOwn)}</p></div>`;
   return `${ctxBox}${bandar}
     <div class="sec"><h6>How conditions work</h6><p class="note" style="margin:0">${esc(methodText(d?.evaluation_date || '—'))}</p></div>
-    <div class="sec"><h6>Data</h6><div class="facts"><div><span>Evaluation date</span><b>${esc(d?.evaluation_date || '—')}</b></div><div><span>Prices through</span><b>${esc(d?.price_through || '—')}</b></div><div><span>Broker data through</span><b>${esc(brokerDataText(d))}</b></div><div><span>Published</span><b>${esc(timeText(d?.published_at))}</b></div><div><span>Listings</span><b>${int(ctx.universe?.rows.length)}</b></div></div>${refresh ? `<p class="note">${esc(refresh)}</p>` : ''}
+    <div class="sec"><h6>Data</h6><div class="facts"><div><span>Evaluation date</span><b>${esc(d?.evaluation_date || '—')}</b></div><div><span>Prices through</span><b>${esc(d?.price_through || '—')}</b></div><div><span>Broker data through</span><b>${esc(brokerDataText(d))}</b></div>${d?.trade_flow_through ? `<div><span>Trade flow data through</span><b>${esc(d.trade_flow_through)}</b></div>` : ''}<div><span>Published</span><b>${esc(timeText(d?.published_at))}</b></div><div><span>Listings</span><b>${int(ctx.universe?.rows.length)}</b></div></div>${refresh ? `<p class="note">${esc(refresh)}</p>` : ''}
       <p class="note" style="margin:0">${esc(noDataNote())}</p></div>
     ${limits ? `<div class="sec"><h6>Limits</h6>${limits}</div>` : ''}
     <div class="sec"><h6>Preset sources</h6>${[['Stockbit & Ajaib screeners', 'Bandarmology, valuation and technical categories'], ['Mark Minervini', 'Trend template'], ['Joel Greenblatt', 'Magic Formula: earnings yield + return on capital'], ['Benjamin Graham', 'Defensive investor: P/E × P/B < 22.5'], ['Joseph Piotroski', 'F-score, 9 binary tests'], ['William O’Neil', 'CANSLIM (loosened for IDX)']].map(([x, y]) => `<div class="src"><b>${x}</b><small>${y}</small></div>`).join('')}</div>`;
@@ -334,6 +376,7 @@ function drawLookup(q: string) {
 
 export function bindPreview() {
   const dtb = $('dtb');
+  for (const n of ['pointerover', 'focusin']) document.addEventListener(n, readRow);
   dtb.addEventListener('click', e => {
     const t = e.target as HTMLElement, g = t.closest('[data-g]') as HTMLElement | null;
     if (g) { pickStock(g.dataset.g!); return }
@@ -361,7 +404,7 @@ export function bindPreview() {
     const a = previewAnswer(), A = screenedCards(), row = ctx.R?.rows.find(r => r.ticker === tk), last = a ? a.bars.c[a.bars.c.length - 1] : row?.last;
     const lines = A.map(c => { const x = a?.cells.find(y => y.id === c.id), e = entryOf(c), o = e && optOf(e, c), kind = o?.kind || (c.raw as any)?.kind;
       const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x, screenedTf(c)) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfCard(e, c));
-      const fd = readsFlow(c, e) && x?.eval_date ? ` (broker data of ${x.eval_date})` : '';
+      const fd = readsFlow(c, e) && x?.eval_date ? ` (${FLOW_DATA_WORDS[flowDataOfEntry(e)]} of ${x.eval_date})` : '';
       return `${x?.status === 'pass' ? '✓' : x?.status === 'na' ? '–' : '✕'} ${condText(e, c, screenedTf(c))} → ${v}${fd}` });
     const text = `${tk} ${row?.name || ''} · ${price(last)} · evaluated ${a?.data.evaluation_date || ctx.catalog?.data.evaluation_date || ''}\n${lines.join('\n')}`;
     try { await navigator.clipboard.writeText(text); toast('Summary copied') } catch { toast('Copy blocked by the browser') }
@@ -375,4 +418,4 @@ export function bindPreview() {
   };
   document.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.pvtop')) { const b = document.getElementById('pvsug'); if (b) b.hidden = true } });
 }
-export const resetPreview = () => { PV.key = ''; PV.answer = null; PV.error = null; PV.ctl?.abort(); PV.ctl = null };
+export const resetPreview = () => { ahead.clear(); PV.key = ''; PV.answer = null; PV.error = null; PV.ctl?.abort(); PV.ctl = null };

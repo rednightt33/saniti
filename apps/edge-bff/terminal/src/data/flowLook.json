@@ -1,0 +1,67 @@
+{
+ "what": "The Terminal's look of a Flow indicator where it differs from the engine's default colours: per indicator id, `outs` (fields merged into an output's drawing: colors [main, second], palette, paletteFrom, paletteLabels), `ref` (fields merged into its Reference line) and `fills` (areas, as indRegistry.json's: a, b | level | value, color, color2, opacity). A display file only: flowRegistry.json (which the Screener and the Backtest registries are built from) holds no colour of these, so a colour change rebuilds no registry. Kept out of a public build for a lab indicator (shared/release-filter.mjs).",
+ "decision": "the user 2026-12-25: option B (navy and slate) of four shown for Trade Flow Price Gap and Ticket Size Ratio",
+ "indicators": {
+  "FL58": {
+   "outs": {
+    "slow": {
+     "colors": [
+      "#171717"
+     ]
+    }
+   }
+  },
+  "FL60": {
+   "outs": {
+    "value": {
+     "colors": [
+      "#0B2545"
+     ]
+    }
+   },
+   "ref": {
+    "colors": [
+     "#8D99AE"
+    ],
+    "lineStyle": "Dashed"
+   }
+  },
+  "FL62": {
+   "outs": {
+    "value": {
+     "colors": [
+      "#0B2545",
+      "#7A1F2B"
+     ],
+     "palette": [
+      "#0B2545",
+      "#7A1F2B"
+     ],
+     "paletteFrom": {
+      "of": "value",
+      "level": 1
+     },
+     "paletteLabels": [
+      "At or above 1",
+      "Below 1"
+     ]
+    }
+   },
+   "ref": {
+    "colors": [
+     "#8D99AE"
+    ],
+    "lineStyle": "Dashed"
+   },
+   "fills": [
+    {
+     "a": "value",
+     "value": 1,
+     "color": "#0B2545",
+     "color2": "#7A1F2B",
+     "opacity": 0.12
+    }
+   ]
+  }
+ }
+}

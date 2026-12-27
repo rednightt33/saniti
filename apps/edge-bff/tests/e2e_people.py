@@ -15,6 +15,7 @@ People: the admin is user #1 (the seed row, login 'owner'), who enrols the authe
 a paid and a free user register through /register with the emailed code (EDGE_EMAIL_MODE=log, read from the outbox row
 as test_auth_pages_live does). The paid plan is given as the Phase 4 admin page will: one active manual subscription.
 """
+import base64
 import dataclasses
 import gzip
 import hashlib
@@ -126,6 +127,10 @@ class FakeTerminalApi:
         # ERRORS M1080 (tests/test_rights_first_paint_browser.py): `extra`, a dataset's document of a ticker (broker rows,
         # events), served as a file; `slow`, seconds by the start of an object's key; `gone`, starts of keys answered 404
         self.extra, self.slow, self.gone = {}, {}, set()
+        # EXEC-CRYPTO-PAGES T2: the instruments of the asset shelf, {CLASS:CODE: (first price, the manifest's instrument)};
+        # their two reference lists are put in `refs` by asset_shelf()
+        self.assets = {}
+        self.logo = 'image/png', base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')      # every asset's logo: 1 px
         fake = self
 
         def capabilities(headers):
@@ -206,7 +211,8 @@ class FakeTerminalApi:
                 if method == 'POST' and route == 'bundle':
                     body = json.loads(raw or b'{}')
                     ticker, out = body.get('ticker'), {}
-                    if ticker not in TICKERS:
+                    asset = fake.assets.get(ticker)
+                    if ticker not in TICKERS and asset is None:
                         return self.answer(404, {'error': 'unknown_ticker'})
                     if fake.tickers is not None and ticker not in fake.tickers:
                         return self.answer(403, capability_refusal('terminal.tickers', 'Terminal tickers'))
@@ -217,7 +223,7 @@ class FakeTerminalApi:
                         if d in fake.locked or (caps is not None and not caps.dataset_ok(d)):
                             out[d] = {'locked': True, 'capability': f'terminal.dataset:{d}'}
                         elif d == 'price':
-                            rows = price_rows(start=TICKERS[ticker][3])
+                            rows = price_rows(start=asset[0] if asset else TICKERS[ticker][3])
                             doc = {'schema_version': 1, 'dataset': 'price-pack', 'ticker': ticker, 'columns': ['d', 'o', 'h', 'l', 'c', 'v'],
                                    **{c: [r[k] for r in rows] for k, c in enumerate(['d', 'o', 'h', 'l', 'c', 'v'])}}
                             b = gz(doc)
@@ -262,8 +268,11 @@ class FakeTerminalApi:
                         status, given = self.reference(name, caps)
                         lists[name] = given if status == 200 else {'unavailable': True}
                     return self.answer(200, {'ticker': ticker, 'datasets': out, 'expires_in_seconds': 120,
-                                             **({'references': lists} if lists else {})})
+                                             **({'references': lists} if lists else {}),
+                                             **({'kind': 'asset', 'timeframes': {}, 'instrument': asset[1]} if asset else {})})
                 if method == 'GET' and route.startswith('logo/'):
+                    if route[5:].partition('?')[0] in fake.assets:
+                        return self.answer(200, raw=fake.logo[1], ctype=fake.logo[0])
                     return self.answer(404, {'error': 'no_logo'})
                 if route in fake.pages:
                     files = fake.pages[route]
@@ -315,6 +324,24 @@ class FakeTerminalApi:
         tls.load_cert_chain(certs + '/c.pem', certs + '/k.pem')
         self.tls.socket = tls.wrap_socket(self.tls.socket, server_side=True)
         threading.Thread(target=self.tls.serve_forever, daemon=True).start()
+
+    def asset_shelf(self, *codes):
+        """publishes made-up instruments of the class CRYPTO (the shapes of apps/asset-publisher/publisher.py), each compared
+        with the first of `codes`"""
+        market = {'name': 'Crypto', 'timezone': 'UTC', 'utc_offset_seconds': 0, 'days_per_year': 365, 'days_per_week': 7}
+        columns = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes', 'price_decimals']
+        rows, logos = [], []
+        for k, code in enumerate(codes):
+            t = f'CRYPTO:{code}'
+            self.assets[t] = (0.5 + k, {
+                'asset_class': 'CRYPTO', 'symbol': code, 'name': f'Coin {code}', 'categories': [], 'calendar': '24/7 UTC', 'venue': 'Binance',
+                'venue_code': 'BINANCE', 'pair': f'{code}USDT', 'quote': 'USDT', 'price_decimals': 3, 'rank': k + 1, 'pairs': [],
+                'units': {'price': f'USDT per {code}', 'volume': code}, 'market': market,
+                'benchmark': {'ticker': f'CRYPTO:{codes[0]}', 'symbol': codes[0], 'name': f'Coin {codes[0]}', 'pair': f'{codes[0]}USDT'} if k else None})
+            rows.append([t, f'Coin {code}', 'crypto', 'Crypto', code, 'Binance', f'{code}USDT', 'USDT', '24/7 UTC', [], k + 1, '2025-01-01', '2026-11-13', [], 3])
+            logos.append((t, sha(t.encode())))
+        self.refs['assets'] = gz({'columns': columns, **{c: [r[i] for r in rows] for i, c in enumerate(columns)}})
+        self.refs['asset_logos'] = gz({'columns': ['ticker', 'sha256'], 'ticker': [x[0] for x in logos], 'sha256': [x[1] for x in logos]})
 
     def browser_args(self):
         return ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors',

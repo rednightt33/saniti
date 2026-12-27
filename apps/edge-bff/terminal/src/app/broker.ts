@@ -794,7 +794,8 @@ export function initBroker(ctx: Ctx) {
       ax.show({ lines, chips:chipsAx }); $('invLegend').innerHTML = chips(i) + autoBtn(); wireChips();
     };
     // the crosshair's session, whoever leads it (the chart, the Flow chart, this panel, Institutional vs Retail, an asset pane)
-    invOnCross = d => { const k = d ? bkDates.indexOf(d.slice(0, 10)) : -1; show(k >= f && k <= t ? k - f : null) };
+    // ERRORS M1095: a drag sends the crosshair every frame; the same session writes nothing
+    let crossed: number | null | undefined; invOnCross = d => { const k = d ? bkDates.indexOf(d.slice(0, 10)) : -1, at = k >= f && k <= t ? k - f : null; if (at === crossed) return; crossed = at; show(at) };
     /* the drawing the gestures read: kept in IG, so the gestures are bound once per chart and a redraw during a drag never
        drops it (a binding made again would start without the drag) */
     /* R3: the broker whose line passes within 6 px of the pointer at session i of this drawing */

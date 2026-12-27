@@ -78,19 +78,32 @@ export function cpX(ts: { logicalToCoordinate(i: number): number | null }, off: 
     draws its own even when it ended (reached, failed, expired), and one that never broke out the target it would have had,
     worded "Target if broken". CP92 B (the user 2026-12-20: "B — Tengah-tengah"): an ended pattern that broke out, not
     selected, draws its target `faint` (thin, grey, no label; it widens no axis); one that never broke out draws none. */
+/** the word at a target: before the breakout it is a condition, as Pattern Scan words it (EXEC-CHART-PATTERNS CP253 (2), the user
+    2026-12-26, "Pakai saran Anda"; before: "Target" for a pattern still forming too) */
+export const CP_IF_BROKEN = 'Target if broken', cpTargetWord = (pt: any): string => pt.breakout ? 'Target' : CP_IF_BROKEN;
 export function cpShownTarget(pt: any, sel: CpSel): { t: { i: number; v0: number; v1: number; i1?: number }; word: string; faint?: boolean } | null {
   const chosen = cpHas(sel, pt.g);
-  if(pt.target) return pt.closed && !chosen ? { t: pt.target, word: 'Target', faint: true } : { t: pt.target, word: 'Target' };
-  if(chosen && pt.ifTarget) return { t: pt.ifTarget, word: 'Target if broken' };
+  if(pt.target) return pt.closed && !chosen ? { t: pt.target, word: 'Target', faint: true } : { t: pt.target, word: cpTargetWord(pt) };
+  if(chosen && pt.ifTarget) return { t: pt.ifTarget, word: CP_IF_BROKEN };
   return null;
 }
 /** CP92 B: a faint target's stroke */
 export const CP_FAINT_W = 1.2, CP_FAINT_DOT = [2, 3];
+/** the heights a target's label may take, nearest first: its own places (`first`), then a label's height further each time, both ways
+    within the plot, until one is free. Two places were not enough: with several living targets at one level the third label lay on
+    the second or under the chart's notes at the top right (check round 2026-12-26) */
+export const cpLabelRows = (first: number[], h: number): number[] => {
+  const lo = 2, hi = h - 2 - CP_LABEL.h, step = CP_LABEL.h + 4, rows = [...first];
+  for(let k = 1; k * step <= hi - lo; k++) for(const y of first) for(const v of [y + k * step, y - k * step]) if(v >= lo && v <= hi) rows.push(v);
+  return rows.sort((a, b) => { const d = (y: number) => Math.min(...first.map(f => Math.abs(f - y))); return d(a) - d(b) });
+};
 export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: number, layer: 'bg' | 'mid' | 'top') {
   const P = prim.d.patterns, ts = prim.chart.timeScale(), S = prim.series, X = cpX(ts, P.off), Y = (v: number): number | null => S.priceToCoordinate(P.conv(v));
   /* `prim.avoid`: the chart's notes over the plot (its top right, "1H history … · Data through …"), boxes no label takes
      where another place is free (C10's fixed names) */
   const SEL: CpSel = prim.sels ?? prim.sel, anySel = cpAny(SEL), used: number[][] = layer === 'top' && Array.isArray(prim.avoid) ? [...prim.avoid] : [], hit = (q: number[]) => used.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -3 && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -3);
+  /* ERRORS M1412 (B1-F1): the Style tab's Opacity (`P.op`, 0-1) over the painter's own alphas: areas, lines and labels */
+  const OP = typeof P.op === 'number' ? P.op : 1, alphaWas = c.globalAlpha; c.globalAlpha = OP;
   const free = (q: number[]) => q[0] > 2 && q[2] < w - 4 && q[1] > 2 && q[3] < h - 2 && !hit(q);
   if(layer === 'top') { prim.hits = []; prim.names = new Map(); prim.edges = []; prim.targets = []; c.save() }
   /* the labels of an active pattern take their places first; a closed one's go where room is left */
@@ -114,7 +127,7 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
     if(!poly.length || poly.some(q => q[0] === null || q[1] === null)) continue;
     if(layer === 'bg') { if(!P.on.area || !pt.fill.length) continue; c.fillStyle = cpRGBA(col, muted ? CP_AREA_MUTED : cpAreaAlpha(focus, pt.g, pt.closed, pt.quietAll)); c.beginPath(); poly.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); continue }
     if(layer === 'mid') {
-      c.globalAlpha = muted ? a : a * (quiet ? .5 : past ? .8 : 1); c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.globalAlpha = OP * (muted ? a : a * (quiet ? .5 : past ? .8 : 1)); c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
       if(P.on.lines) {
         if(pt.zig.length > 1) { c.lineWidth = pt.zw ?? CP_LINE_W; c.setLineDash([]); c.beginPath(); pt.zig.forEach((q: number[], k: number) => { const [x, y] = xy(q); if(x === null || y === null) return; k ? c.lineTo(x, y) : c.moveTo(x, y) }); c.stroke() }
         for(const l of pt.lines) { const x0 = X(l.i0), x1 = X(l.i1), y0 = Y(l.v0), y1 = Y(l.v1); if(x0 === null || x1 === null || y0 === null || y1 === null) continue;
@@ -123,7 +136,7 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
       const st = muted ? null : cpShownTarget(pt, SEL);
       if(P.on.levels && st) {
         const x = X(st.t.i), yb = Y(st.t.v0), yt = Y(st.t.v1);
-        if(st.faint) { c.strokeStyle = CP_MUTED; c.globalAlpha = Math.min(1, c.globalAlpha + .2) }   // CP92 B: thin and grey
+        if(st.faint) { c.strokeStyle = CP_MUTED; c.globalAlpha = Math.min(OP, c.globalAlpha + .2 * OP) }   // CP92 B: thin and grey
         if(x !== null && yb !== null && yt !== null) { c.lineWidth = st.faint ? CP_FAINT_W : CP_LINE_W; c.setLineDash(st.faint ? CP_FAINT_DOT : CP_DOT); c.beginPath(); c.moveTo(x, yb);
           /* CP84 (1): a target beyond the plot: the dotted line runs to the edge, where its label waits (top layer) */
           const x1 = st.t.i1 !== undefined ? X(st.t.i1) : null;
@@ -132,26 +145,26 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
           } else if(yt < 0 || yt > h) c.lineTo(x, yt < 0 ? 0 : h); else { c.lineTo(x, yt); c.lineTo(x + CP_TARGET_RUN, yt) }
           c.stroke() }
       }
-      c.setLineDash([]); c.globalAlpha = 1; continue;
+      c.setLineDash([]); c.globalAlpha = OP; continue;
     }
     // top: the labels, placed where they cover no other label (CHART_INTERACTIONS C10)
-    c.globalAlpha = a; const xs = poly.map(q => q[0]), ys = poly.map(q => q[1]), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    c.globalAlpha = OP * a; const xs = poly.map(q => q[0]), ys = poly.map(q => q[1]), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     const segs: [number, number][][] = [pt.zig.map(xy), ...pt.lines.map((l: any) => [[X(l.i0), Y(l.v0)], [X(l.i1), Y(l.v1)]])].filter(z => z.every(q => q[0] !== null && q[1] !== null)) as [number, number][][];
     /* lines only: found near them, not inside their hull. CP92 (the user 2026-12-20: "Bisa dilakukan dengan mengklik label. Atau
        simply just hover ke area"): its labels (`labs`) and its box with them (`zone`) find it too (cpHit) */
     const entry = { g:pt.g, poly: shaped ? poly : [], zig:segs[0] ?? [], segs, box, labs: [] as number[][], zone: [...box] };
     const own = (b: number[]) => { entry.labs.push(b); entry.zone = [Math.min(entry.zone[0], b[0]), Math.min(entry.zone[1], b[1]), Math.max(entry.zone[2], b[2]), Math.max(entry.zone[3], b[3])] };
     prim.hits.push(entry);
-    if(quiet || !on) { c.globalAlpha = 1; continue }   // a faded pattern keeps its shape, not its labels
+    if(quiet || !on) { c.globalAlpha = OP; continue }   // a faded pattern keeps its shape, not its labels
     const H = CP_LABEL.h, half = H / 2;
     /* a point's name first (it belongs to its point), then the pattern's name, which steps up when that place is taken */
-    c.globalAlpha = a;
+    c.globalAlpha = OP * a;
     if(P.on.points) for(const q of pt.pts) { const x = X(q.i), y = Y(q.v); if(x === null || y === null) continue; const bw = cpBadgeW(c, q.label);
       const dy = q.below ? [CP_LABEL_GAP - half, CP_LABEL_GAP - half + 30, CP_LABEL_GAP - half + 60] : [-CP_LABEL_GAP - half, -CP_LABEL_GAP - half - 30, -CP_LABEL_GAP - half - 60], dx = [-bw / 2, 6, -bw - 6];
       const tries = dy.flatMap(v => dx.map(u => [x + u, y + v])), at2 = tries.find(t2 => free([t2[0], t2[1], t2[0] + bw, t2[1] + H])) || tries[0];
       const pb = cpBadge(c, at2[0], at2[1], q.label, col); used.push(pb); own(pb) }
     if(P.on.names) {
-      c.globalAlpha = a * (past ? .85 : 1);
+      c.globalAlpha = OP * a * (past ? .85 : 1);
       /* above its first point, kept whole inside the plot: a pattern near an edge (or a long name with how it ended, CP83)
          slides in from the edge rather than being cut by it */
       const lk = !!prim.lockedG?.has(pt.g), t = pt.name + (pt.suffix || ''), bw = cpBadgeW(c, t, lk), xa = X(pt.nameAt), x0 = xa === null ? null : inView ? Math.max(2, Math.min(xa, w - 4 - bw)) : xa;
@@ -182,18 +195,21 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
         /* CP84 (1), A2: beyond the plot (farther than the axis widens, or an axis the person set): "Target ↑" at the top
            edge (↓ at the bottom), its left CP_EDGE_INSET px before the target's x, a step in where a label is */
         if(x >= 0 && x <= w) { const t = sw.word + (up ? ' ↑' : ' ↓'), bw = cpBadgeW(c, t), ex = Math.max(2, Math.min(x - CP_EDGE_INSET, w - 4 - bw));
-          const ys = up ? [4, 34, 64] : [h - 4 - H, h - 34 - H, h - 64 - H], ey = ys.find(y => !hit([ex, y, ex + bw, y + H])) ?? ys[0];
+          const ys = up ? [4, 34, 64] : [h - 4 - H, h - 34 - H, h - 64 - H], ey = [...ys, ...cpLabelRows(ys, h)].find(y => !hit([ex, y, ex + bw, y + H])) ?? ys[0];
           const eb = cpBadge(c, ex, ey, t, col); used.push(eb); prim.edges.push([pt.g, eb]); entry.labs.push(eb) }
       } else {
-        const ex = x1 !== null ? x : x + CP_TARGET_RUN, bw = cpBadgeW(c, sw.word), tx = ex - CP_TARGET_INSET - bw;
+        const ex = x1 !== null ? x : x + CP_TARGET_RUN, bw = cpBadgeW(c, sw.word), tx0 = ex - CP_TARGET_INSET - bw,
+          // whole inside the plot sideways too, while its line is in view (ERRORS M1108: "Targe" at the price axis)
+          tx = x0 <= w && ex >= 0 ? Math.max(2, Math.min(tx0, w - 4 - bw)) : tx0;
         /* over its line (under it, bearish), kept whole inside the plot (a target near the edge of a short pane: the room above
            it is 8 % of the pane); on the other side of the line where that place is taken (a widened axis puts a target at
            the top, where the chart's notes are) */
         const fit = (y: number) => Math.max(2, Math.min(h - 2 - CP_LABEL.h, y)), ys = (up ? [yt - CP_LABEL.h - 5, yt + 5] : [yt + 5, yt - CP_LABEL.h - 5]).map(fit);
-        const tb = cpBadge(c, tx, ys.find(y => !hit([tx, y, tx + bw, y + CP_LABEL.h])) ?? ys[0], sw.word, col, [ex, yt]); used.push(tb); prim.targets.push([pt.g, tb]); entry.labs.push(tb)
+        const tb = cpBadge(c, tx, [...ys, ...cpLabelRows(ys, h)].find(y => !hit([tx, y, tx + bw, y + CP_LABEL.h])) ?? ys[0], sw.word, col, [ex, yt]); used.push(tb); prim.targets.push([pt.g, tb]); entry.labs.push(tb)
       } } }
-    c.globalAlpha = 1;
+    c.globalAlpha = OP;
   }
+  c.globalAlpha = alphaWas;
   if(layer === 'top') c.restore();
 }
 /* ---- CP84 (1): the price axis and the targets in view ----

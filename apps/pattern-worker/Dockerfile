@@ -24,6 +24,7 @@ COPY apps/edge-bff/terminal/src/lab ./apps/edge-bff/terminal/src/lab
 COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/src/data/flowRegistry.json
 COPY apps/edge-bff/terminal/src/data/indRegistry.json ./apps/edge-bff/terminal/src/data/indRegistry.json
 COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts
+COPY apps/edge-bff/shared/candle-pack.ts ./apps/edge-bff/shared/candle-pack.ts
 COPY apps/backtest-worker/src/terminal.ts ./apps/backtest-worker/src/terminal.ts
 COPY apps/backtest-worker/loader ./apps/backtest-worker/loader
 

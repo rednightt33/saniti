@@ -1,3 +1,4 @@
+import json
 import os
 import re
 from pathlib import Path
@@ -8,6 +9,10 @@ import pytest
 from app.config import Settings
 from app.security import password_verifier
 from app.store import Store
+
+# the rail's last entries for the admin on the beta: every tab at the lab stage, in the catalogue's order (ERRORS M1197: two
+# tests that named them one by one turned red with each new lab tab)
+LAB_TABS=[t['label'] for t in json.loads((Path(__file__).resolve().parents[1]/'catalog/lab_tabs.json').read_text())['tabs']]
 
 def pytest_configure(config):
     # AGENTS.md "Generated files": .github/workflows/generated-files.yml runs the tests with this mark
@@ -46,7 +51,34 @@ def opens_browser(item):
     defs=getattr(getattr(item,'_fixtureinfo',None),'name2fixturedefs',{})
     return any(_starts_browser(d.func) for name in item.fixturenames for d in defs.get(name,()))
 
+# ERRORS M1121: the whole suite took 51 minutes of the CI job's 60, so a slow runner ended it unfinished (6ff7ab535 on main). The
+# workflow runs it as several jobs at once, each with EDGE_TEST_SHARD=k/n: the k-th of every n test files by name (whole files, so
+# what a file's tests share stays together). Every file is in exactly one part, a new one too; unset, as in a local run, all run.
+def shard_of(value):
+    if not value:
+        return None
+    m=re.fullmatch(r'([1-9]\d?)/([1-9]\d?)',value)
+    if not m or int(m[1])>int(m[2]):
+        raise pytest.UsageError('EDGE_TEST_SHARD is k/n: the part k of n, for example 1/2')
+    return int(m[1]),int(m[2])
+
+def in_shard(files, shard):
+    k,n=shard
+    return {f for i,f in enumerate(sorted(set(files))) if i%n==k-1}
+
 def pytest_collection_modifyitems(config, items):
+    shard=shard_of(os.environ.get('EDGE_TEST_SHARD','').strip())
+    if shard:
+        # by the files there are, not the ones collected: a part never depends on what else was asked for. A file that is not one of
+        # this folder's (a test that runs pytest on a file of its own, with this conftest) belongs to every part
+        here=Path(__file__).parent
+        files={p.name for p in here.glob('test_*.py')}
+        others=files-in_shard(files,shard)
+        left=[item for item in items if Path(str(item.fspath)).parent==here and Path(str(item.fspath)).name in others]
+        if left:
+            gone=set(map(id,left))
+            config.hook.pytest_deselected(items=left)
+            items[:]=[item for item in items if id(item) not in gone]
     reruns=browser_reruns()
     if not reruns:
         return
@@ -77,6 +109,27 @@ def pytest_report_collectionfinish(config, start_path, items):
     if getattr(config,'_edge_browser_reruns',None):
         n,reruns=config._edge_browser_reruns
         return f'TEMPORARY (ERRORS M510): {n} browser tests may run again up to {reruns} times after a failure'
+
+CODE_RULE_MIGRATION=Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql'
+CODE_RULE_TABLES={'edge_bff.terminal_drawings':'terminal_drawings_ticker_check','edge_bff.terminal_layout_drawings':'terminal_layout_drawings_ticker_check'}
+def widen_ticker_checks(conn):
+    """Migration 20261225_031's ticker check on a drawings table that has the IDX-only one again: that table's own
+    statements of the file (the file itself refuses a run unless both tables have the old check)."""
+    body=CODE_RULE_MIGRATION.read_text().split('COMMIT;')[0]
+    for table,name in CODE_RULE_TABLES.items():
+        old=conn.execute("SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass(%s) AND conname=%s AND pg_get_constraintdef(oid)='CHECK ((ticker ~ ''^[A-Z0-9]{1,12}$''::text))'",(table,name)).fetchone()
+        if old:
+            for statement in body.split(';'):
+                if f'ALTER TABLE {table} ' in statement or f' ON {table} IS' in statement: conn.execute(statement)
+
+@pytest.fixture(autouse=True)
+def _migrated_ticker_checks(request):
+    """The database is one for the whole run, and a test that rebuilds a drawings table from its first migration
+    (test_drawings, test_layout_drawings) leaves it with the older ticker check. The tests after it read the migrated
+    schema: the check of 20261225_031 is put back after every test that used the database."""
+    yield
+    if 'database' in request.fixturenames:
+        with psycopg.connect(request.getfixturevalue('database'),autocommit=True) as c: widen_ticker_checks(c)
 
 @pytest.fixture(scope='session')
 def database():
@@ -168,6 +221,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_021_edge_bff_pattern_scan_capability.sql').read_text())
             # EXEC-CHART-PATTERNS PS-R3, CP63: the 15m timeframe in the stored results and the port's events
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_020_edge_bff_pattern_scan_15m.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_pattern_scan_candles.sql').read_text())
             # EXEC-ALERT-LINE-GAP UD465: the line alerts within the alerts held (5 of 25)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_030_edge_bff_line_alerts.sql').read_text())
             # UD467 (check round r2 D-03): a firing held until the owner's schedule opens
@@ -176,6 +230,17 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_020_edge_bff_terminal_layout_drawings.sql').read_text())
             # EXEC-ALERT-TELEGRAM (UD543, UD544): an account's Telegram chat, its link codes and the messages to send
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql').read_text())
+            # EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's capability
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_screener2_capability.sql').read_text())
+            # EXEC-SCREENER-SIMPLE UD929: the AI Screener tab's capability, held by no plan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_020_edge_bff_ai_screener_capability.sql').read_text())
+            # EXEC-LIVE-PARITY stage 2: what a plan may do on the new Screener, and its rows
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_060_edge_bff_screener2_rights.sql').read_text())
+            # EXEC-LIVE-PARITY stage 3: the paid plan opens the Leaderboard, Broker P&L and Pattern Scan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_070_edge_bff_paid_opens_every_page.sql').read_text())
+            # EXEC-SCREENER-SIMPLE UD938: the AI Screener's search history
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_080_edge_bff_ai_screener_history.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
@@ -213,7 +278,7 @@ def plan_rows_kept(request):
 def store(database):
     # EXEC-SCREENER (migration 20261028_001): with the saved screener items and the watchlist; EXEC-MU-ACCOUNTS: and the
     # sign-in throttle, so one test's wrong passwords never limit another's sign-in
-    with psycopg.connect(database) as c:c.execute('TRUNCATE edge_bff.sessions,edge_bff.jobs,edge_bff.conversation_ui,edge_bff.screener_items,edge_bff.watchlist_items,edge_bff.watchlist_lists,edge_bff.terminal_layouts,edge_bff.indicator_presets,edge_bff.terminal_drawings,edge_bff.auth_throttle,edge_bff.users,edge_bff.user_preferences,edge_bff.email_outbox,edge_bff.email_suppression,edge_bff.email_hook_events,edge_bff.admin_audit,edge_bff.payment_events,edge_bff.payment_orders CASCADE')  # admin_audit by name: 20261119_040 dropped its foreign keys to users, so the cascade no longer reaches it
+    with psycopg.connect(database) as c:c.execute('TRUNCATE edge_bff.sessions,edge_bff.jobs,edge_bff.conversation_ui,edge_bff.screener_items,edge_bff.ai_screener_history,edge_bff.watchlist_items,edge_bff.watchlist_lists,edge_bff.terminal_layouts,edge_bff.indicator_presets,edge_bff.terminal_drawings,edge_bff.auth_throttle,edge_bff.users,edge_bff.user_preferences,edge_bff.email_outbox,edge_bff.email_suppression,edge_bff.email_hook_events,edge_bff.admin_audit,edge_bff.payment_events,edge_bff.payment_orders CASCADE')  # admin_audit by name: 20261119_040 dropped its foreign keys to users, so the cascade no longer reaches it
     s = RoleStore(database, APP_ROLE) if APP_ROLE else Store(database)
     # ERRORS M539: the store's pool is closed after each test; left to the garbage collector, idle connections piled up
     # (68 idle after 116 tests, a peak of 98 of 100) until a later test failed 'too many clients already'
@@ -319,10 +384,27 @@ DOCKERFILE = Path(__file__).resolve().parents[1] / 'Dockerfile'
 COPIED_BUILD = re.compile(r'^COPY --from=\S+ /build/(\S+) \./static/(\S+)\s*$', re.M)
 
 
+def offer_beta_pages(monkeypatch, *tabs):
+    """A site that still offers pages the live site has not (principal.BETA_ONLY_PAGES; the current Screener and the Backtest since EXEC-LIVE-PARITY):
+    what those pages do for a paying account is held for the day a site offers them. Before the app is made."""
+    from app import auth_flows, main as edge_main, principal
+    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS'), (auth_flows, 'BETA_ONLY_PAGES')):
+        monkeypatch.setattr(module, name, getattr(module, name) - set(tabs or ('screener', 'backtest')))
+
+
 def image_builds():
     """{static folder name: the page build the image copies there}, from the Dockerfile."""
     root = DOCKERFILE.parent
     return {folder: root / source for source, folder in COPIED_BUILD.findall(DOCKERFILE.read_text())}
+
+
+@pytest.fixture(autouse=True)
+def no_page_warm_up(request, monkeypatch):
+    """The page files' warm-up (app/main.py, WARM_DELAY_S after the start) asks terminal-api by itself: on a slow machine its
+    calls fell among those a test counts, and two access tests failed (ERRORS M1415, A4-F8). It never starts in a test;
+    a test about it sets the wait itself."""
+    from app import pages
+    monkeypatch.setattr(pages, 'WARM_DELAY_S', 1e9)
 
 
 @pytest.fixture(autouse=True)

@@ -33,6 +33,10 @@ apps/edge-bff/static/broker_pnl-app/
 apps/edge-bff/static/leaderboard-app/
 # EXEC-CHART-PATTERNS F3: the Pattern Scan page, built the same way from apps/edge-bff/pattern_scan into static/pattern_scan-app
 apps/edge-bff/static/pattern_scan-app/
+# EXEC-SCREENER-SIMPLE stage 3: the new Screener's page, built the same way from apps/edge-bff/screener2
+apps/edge-bff/static/screener2-app/
+# EXEC-SCREENER-SIMPLE UD929: the AI Screener's page, built the same way from apps/edge-bff/ai_screener
+apps/edge-bff/static/ai_screener-app/
 
 # EXEC-TERMINAL-FLOW-IND: the oracle's raw-row cache (Feature 05 rows fetched through pgweb) and its outputs are
 # rebuilt by oracle/oracle.py and oracle_compare.ts; raw rows are not mirrored in git (AGENTS.md, History rules)
@@ -46,3 +50,4 @@ verification/terminal_api/flow_indicators/oracle/compare.json
 verification/chart_patterns/data/
 verification/chart_patterns/out/
 verification/chart_patterns/datasets/
+verification/screener/ask_trial/names.json

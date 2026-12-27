@@ -9,11 +9,13 @@
 import * as Lib from 'lightweight-charts-drawing';
 import type { Ctx } from './context';
 import { store } from './context';
-import { onDispose } from './life';
+import { onDispose, ownTool } from './life';
+import { labelsInView } from '../data/axisPills';
+import { barsOnce } from '../data/barsOnce';
 import { holdView, restTimers } from './firstView';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings, drawingScope, SCOPE_MESSAGE } from '../data/drawingsApi';
-import { openLayoutId } from './layouts';
+import { learnScope } from './layoutScope';
 import { CELL } from './grid/cell';
 import { confirmBox, say } from '../ui/dialogs';
 import { DRAWING_NAMES, drawingOps } from './alertModel';
@@ -21,6 +23,7 @@ import { keptNote } from './alerts';
 import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
 import { inBox, onPane } from './pickBox';
+import { typingIn } from '../ui/typing';
 import { choiceOnPress, chosenOf, oneStep, removeChosen, type DrawManager } from './drawChoice';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
@@ -80,7 +83,9 @@ export function mergeSets(first: string, second: string): string {
 /** EXEC-INTRADAY-FEATURES C7.2 A: the intraday set on this timeframe's candles: a point (its time as the chart gives it,
     data/chartTime.ts) sits on the candle that holds its time, the last one opened at or before it; a point after the
     last candle (drawn into the future) or before the first keeps its time. */
-export function onIntradayCandles(json: string, keys: string[]): string {
+/** `dayOpen`: where a day without a candle starts (the exchange's session opens 09:00; EXEC-CRYPTO-PAGES T2: a market of the
+    asset door gives its own, the earliest time of day its candles open, 00:00 where it never closes) */
+export function onIntradayCandles(json: string, keys: string[], dayOpen = '09:00'): string {
   let doc: unknown;
   try { doc = JSON.parse(json) } catch { return json }
   const walk = (v: any): void => {
@@ -93,7 +98,7 @@ export function onIntradayCandles(json: string, keys: string[]): string {
     if (date && 'price' in v) {
       let lo = 0, hi = keys.length;                                // the first key on or after the day
       while (lo < hi) { const m = (lo + hi) >> 1; if (keys[m] < date) lo = m + 1; else hi = m }
-      v.time = toChart(lo < keys.length && keys[lo].startsWith(date) ? keys[lo] : `${date}T09:00`);
+      v.time = toChart(lo < keys.length && keys[lo].startsWith(date) ? keys[lo] : `${date}T${dayOpen}`);
     }
     else if ('time' in v && 'price' in v && typeof v.time === 'number' && keys.length) {
       const k = fromChart(v.time);
@@ -155,6 +160,13 @@ export function layoutHistory(hist: { push(e: { undo(): void; redo(): void }): v
 export function initDrawings(ctx: Ctx) {
   const { chart, candle, container, SYMBOL, dates, Hist, volCtl, Ind } = ctx;
   const LibAny = Lib as any;
+/** a chart's drawing layer: the candles copied once per change of the series (data/barsOnce.ts), its date labels only for lines in
+    view (data/axisPills.ts) */
+function manager(chart: any, series: any, opts: any): any {
+  const m = ownTool(new LibAny.DrawingManager(chart, series, { ...opts, bars:barsOnce(series) })), views = m.axisViews.bind(m);
+  m.axisViews = () => { const v = views(); return { ...v, time:labelsInView(v.time, chart.timeScale().width()) } };
+  return m;
+}
   const wrap = container.parentElement as HTMLElement;
 
   /* ---- persistence adapter (backend: replace the bodies with fetch calls) ---- */
@@ -177,9 +189,7 @@ export function initDrawings(ctx: Ctx) {
      ticker's drawings. Save layout, Make a copy or the open layout deleted change it in place (onChange below); opening a
      layout reloads the page. The guest's page memory and the fixture's browser keys are keyed by the layout as well
      (repo.key), and the undo history takes no drawing from one layout into another (push). */
-  const layoutsHeld = ctx.M.mode === 'live' && !guest && !ctx.M.locks?.feature('terminal.layouts');
-  drawingScope.readFrom(() => !layoutsHeld ? null : CELL ? (() => { try { return (window.parent as any).__mlDrawingLayout?.() ?? null } catch { return null } })()
-    : openLayoutId());
+  learnScope(ctx);
   if (!CELL) (window as any).__mlDrawingLayout = () => drawingScope.layout();
   /* UD502 B: a layout's first save or removal of a set it showed from those kept without a layout makes it the layout's own;
      the alerts made before RF36 on it stay on the kept set: said once (keptNote), and the marks read again (they leave) */
@@ -189,6 +199,9 @@ export function initDrawings(ctx: Ctx) {
     ctx.alerts?.refresh();
   }) : null;
   if (acct && !CELL) drawingScope.flushWith(acct.flush);
+  /* where a day without a candle starts on an intraday chart: 09:00, the exchange's open; a market of the asset door: the
+     earliest time of day its own candles open (00:00 where it never closes) */
+  const dayOpen = ctx.M.market && ctx.M.intraday ? dates.reduce((m: string, k: string) => k.slice(11, 16) < m ? k.slice(11, 16) : m, '23:59') : '09:00';
   const page = new Map<string, string>();
   const keep = guest ? { get:(k: string) => page.get(k) ?? null, set:(k: string, v: string) => { page.set(k, v) }, remove:(k: string) => { page.delete(k) } } : store;
   const where = (key: string): [string, string] => key.startsWith('flow.') ? [key.slice(5), 'flow']
@@ -201,7 +214,7 @@ export function initDrawings(ctx: Ctx) {
       const legacy = keep.get(`${repo.key(symbol)}.intraday`);
       if (legacy !== null) { keep.set(repo.key(symbol), mergeSets(keep.get(repo.key(symbol)) || '[]', legacy)); keep.remove(`${repo.key(symbol)}.intraday`) }
       const json = acct ? await acct.load(...where(symbol), repo.key(symbol)) : keep.get(repo.key(symbol)) || '[]';
-      const shown = intraday ? onIntradayCandles(json, dates) : onDailyCandles(json, barOf, lastSession, tf !== 'D');
+      const shown = intraday ? onIntradayCandles(json, dates, dayOpen) : onDailyCandles(json, barOf, lastSession, tf !== 'D');
       memos.set(symbol, shownTimes(json, shown));
       return shown;
     },
@@ -251,7 +264,7 @@ export function initDrawings(ctx: Ctx) {
     if(base.backgroundColor){ o.backgroundColor = INK; o.transparency = Math.max(base.transparency ?? 0, 85); if(base.textColor === '#ffffff') o.textColor = '#ffffff' }
     return o;
   });
-  const dm = new LibAny.DrawingManager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false });
+  const dm = manager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false });
   patternPreview(dm);
   /* EXEC-SYNC-15DES SY5 (user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): a principal that
      holds no terminal.drawings (read from the server's access, never from a plan's name) draws nothing: arming a tool
@@ -704,7 +717,7 @@ export function initDrawings(ctx: Ctx) {
   const FLOW_TOOLS = new Set([...LINES.map(l => l.id).filter(id => id !== 'parallel-channel'), 'brush', 'text']);
   function attachFlow(fchart: any, fseries: any, fEl: HTMLElement, fkey: string) {
     const fwrap = fEl.parentElement as HTMLElement;
-    const fdm = new LibAny.DrawingManager(fchart, fseries, { magnet:'off', stayInDrawingMode:false });
+    const fdm = manager(fchart, fseries, { magnet:'off', stayInDrawingMode:false });
     const finput = document.createElement('input');
     finput.className = 'dr-text'; finput.hidden = true; finput.placeholder = 'Text'; finput.setAttribute('aria-label', 'Drawing text');
     fwrap.appendChild(finput);
@@ -773,7 +786,7 @@ export function initDrawings(ctx: Ctx) {
   }, true);
   let lastPtr: { x: number; y: number; t: number } | null = null;
   document.addEventListener('keydown', (e: any) => {
-    if(!e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if(!e.altKey || e.ctrlKey || e.metaKey || typingIn(e.target)) return;
     const hit = e.shiftKey ? (e.code === 'KeyR' && groups.length ? 'rectangle' : undefined)
       : ({ KeyT:'trend-line', KeyH:'horizontal-line', KeyJ:'horizontal-ray', KeyV:'vertical-line' } as Record<string, string>)[e.code];
     if(!hit) return;
@@ -797,16 +810,9 @@ export function initDrawings(ctx: Ctx) {
      pane moves every axis of that pane set by hand, and a press on a drawing still never moves the chart */
 
   /* ---- right-click menu: Reset chart view / Remove drawings / Remove indicators ---- */
-  /* "home" = the view the chart settles into after it opens (bars shown, latest bar at the right edge) */
-  const homeTimer = setTimeout(() => { if(ctx.homeView) return; const r = chart.timeScale().getVisibleLogicalRange(); if(r) ctx.homeView = { span:r.to - r.from, end:r.to - dates.length } }, 1200);
-  onDispose(() => clearTimeout(homeTimer));
-  function resetView() {
-    if(ctx.nav){ ctx.nav.reset(); return }                // glides back (app/smoothNav.ts), the price axes to the auto-fit
-    const home = ctx.homeView;
-    if(home) chart.timeScale().setVisibleLogicalRange({ from:dates.length + home.end - home.span, to:dates.length + home.end });
-    else chart.timeScale().resetTimeScale();
-    ['left','right'].forEach(id => chart.priceScale(id).applyOptions({ autoScale:true }));
-  }
+  /* the default view (chart.ts home), never the one the chart was left with (D27): it glides back (app/smoothNav.ts), the
+     price axes to the auto-fit */
+  const resetView = () => ctx.nav!.reset();
   const iconReset = svg('<path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/>');
   const iconTrash = svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>');
   const iconInd   = svg('<path d="M5.5 18l4.5-5 3 3 5-7 4 4.5"/>');
@@ -867,7 +873,7 @@ export function initDrawings(ctx: Ctx) {
          the chart's own view keeps them when both fit in four times the view; any other drawing whole. The view never ends
          past the newest bars' place (no blank chart beside them, UI_TABLES_LAYOUT). */
       const lo = Math.min(...idx), hi = Math.max(...idx), span = r.to - r.from, pad = Math.max(3, span * 0.08);
-      const end = keys.length - 1 + Math.max(1, ctx.homeView?.end ?? 3);
+      const end = keys.length - 1 + Math.max(1, ctx.navHome!().to - dates.length);
       const show = (from: number, to: number) => { if(to > end) { from -= to - end; to = end } ts.setVisibleLogicalRange({ from, to }) };
       if(REACHES.has(d.kind)) {
         if(lo < r.from || lo > r.to) { const from = Math.min(lo - pad, end - span); if(end - from <= span * 4) show(from, end); else show(lo - span * 0.3, lo + span * 0.7) }
@@ -991,7 +997,7 @@ export function initDrawings(ctx: Ctx) {
     attachFlow(ctx.flowChart, (ctx as any).flowSeries, document.getElementById('flowChart') as HTMLElement, `flow.${SYMBOL}`);
     ctx.attachFlowDrawings = (c, series, el, ticker) => attachFlow(c, series, el, `flow.${ticker}`);
   } else flowMenu({ chart:ctx.flowChart, wrap:document.getElementById('flowChart')!.parentElement as HTMLElement });
-  document.addEventListener('keydown', (e: any) => { if(e.altKey && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){ e.preventDefault(); resetView() } });
+  document.addEventListener('keydown', (e: any) => { if(e.altKey && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !typingIn(e.target)){ e.preventDefault(); resetView() } });
 
   /* EXEC-DRAW-PANES (user 2026-11-07: "find out bagaimana caranya kita bisa menambahkan line ... di indikator di panel
      terpisah"; "1A", "2A"), live, replacing the C4 prototype (?drawpanes=1): every indicator pane has its own drawing
@@ -1019,7 +1025,7 @@ export function initDrawings(ctx: Ctx) {
     const v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
   } });
   function paneManager(host: PaneHost, series: any) {
-    const m = new LibAny.DrawingManager(paneChart, series, { magnet:'off', stayInDrawingMode:false });
+    const m = manager(paneChart, series, { magnet:'off', stayInDrawingMode:false });
     m.on('change', () => { if(!(host as any).pressed) (host as any).queue() });
     m.on('change', queueMarks);                                         // ERRORS M845: its lines' alarm marks
     m.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });

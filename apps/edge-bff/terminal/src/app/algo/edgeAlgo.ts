@@ -41,7 +41,7 @@ export const OPTS: [Opt, string, string, string][] = [
 const MARKS: [Opt, Tab, string, 'square' | 'arrowUp' | 'circle'][] = [['brk', 'B', 'Corr. break', 'square'], ['sw', 'S', 'Style switch', 'arrowUp'],
   ['und', 'U', 'Below cost', 'square'], ['val', 'V', 'Valley', 'circle']];
 /* the page's life: the switch and the seven choices survive a timeframe switch (the module stays loaded), not a reload */
-export const S = { on:false, opt:{ fol:true, abs:false, exp:true, brk:false, sw:true, und:false, val:false } as Record<Opt, boolean>, tab:'F' as Tab, pick:'view' };
+export const S = { shut:true, on:false, opt:{ fol:true, abs:false, exp:true, brk:false, sw:true, und:false, val:false } as Record<Opt, boolean>, tab:'F' as Tab, pick:'view' };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c] as string));
 const dmy = (d: string) => dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(d + 'T00:00:00Z')).replace('Sept', 'Sep');   // the cached formatter (data/intlCache.ts)
@@ -219,9 +219,13 @@ export function initEdgeAlgo(ctx: Ctx) {
   function paintLegend() {
     const live = active();
     legendRow.hidden = !live; document.querySelector('#flowBody .flow-legend')?.classList.toggle('ea-on', live);
-    legendRow.innerHTML = !live ? '' : OPTS.filter(([k]) => S.opt[k]).map(([k, n]) => `<span class="ea-leg" data-o="${k}"><span class="ea-u">${sw(k)}<span class="ea-ln">${n}</span><b class="ea-v"></b></span>${k === 'exp' ? '<b class="ea-x"></b>' : ''}</span>`).join('')
+    /* ERRORS M1411 (B5-F14; the user 2026-12-25: "Legenda bisa dilipat"): on a phone (algo.css) the list is folded into one row, its
+       lines' marks and how many, so the chart keeps its height; a press opens it, for the page's life */
+    const lit = OPTS.filter(([k]) => S.opt[k]); legendRow.classList.toggle('is-shut', S.shut);
+    legendRow.innerHTML = !live ? '' : (lit.length ? `<button type="button" class="ea-fold" aria-expanded="${!S.shut}" aria-label="EDGE algo: ${S.shut ? 'show' : 'hide'} the values of its ${lit.length} ${lit.length === 1 ? 'line' : 'lines'}"><span class="ea-marks" aria-hidden="true">${lit.map(([k]) => sw(k)).join('')}</span>${lit.length} ${lit.length === 1 ? 'line' : 'lines'}<i class="chev" aria-hidden="true"></i></button>` : '') + OPTS.filter(([k]) => S.opt[k]).map(([k, n]) => `<span class="ea-leg" data-o="${k}"><span class="ea-u">${sw(k)}<span class="ea-ln">${n}</span><b class="ea-v"></b></span>${k === 'exp' ? '<b class="ea-x"></b>' : ''}</span>`).join('')
       + `<button type="button" class="ea-mem" title="Who the members are, and why">Members</button>`;
     legendRow.querySelector('.ea-mem')?.addEventListener('click', () => openMembers('F'));
+    legendRow.querySelector('.ea-fold')?.addEventListener('click', () => { S.shut = !S.shut; paintLegend(); (legendRow.querySelector('.ea-fold') as HTMLElement | null)?.focus({ preventScroll:true }) });
     legend(hover);
   }
   function legend(i: number | null) {

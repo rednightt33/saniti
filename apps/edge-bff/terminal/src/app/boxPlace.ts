@@ -73,8 +73,9 @@ export function defaultSpot(s: SpotIn): Rect {
   {
     /* the boxes that open side by side are centred as one group (their widths and gaps); each box on the pane's middle line
        for its own height; a box that finds no room beside the others takes the rows below (as before) */
-    const h = capAt(top), mid = Math.round(top + Math.max(0, (paneB - top - h) / 2));
-    const hh = userH === null ? wholeRows(h, m, BOX_MIN_H) : h;
+    /* the middle of the height it is drawn at: a box taller than its room ends under a whole row, and centred on the height before
+       that cut it stood half a row above the box beside it (UD658: Loaders with its tabs, 5.5 px) */
+    const h = capAt(top), hh = userH === null ? wholeRows(h, m, BOX_MIN_H) : h, mid = Math.round(top + Math.max(0, (paneB - top - hh) / 2));
     const groupW = sideBySide && n > 1 ? (s.stackW ?? w) + (n - 1) * BOX_GAP_X : w, gx = Math.round((W - axis - groupW) / 2);
     const tries = [...(others.length ? others.map(o => o.x + o.w + BOX_GAP_X) : []), gx, ...others.map(o => o.x - w - BOX_GAP_X)];
     for (const x of tries) if (x >= BOX_M && x + w <= W - axis - BOX_M && !hit(x, mid, hh)) return { x, y:mid, w, h:hh };

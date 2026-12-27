@@ -46,9 +46,9 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, StreamingResponse
 from psycopg.types.json import Jsonb
 
-from . import drawing_sets
+from . import allow, drawing_sets, served
 from . import email_texts
-from .errors import plan_cap
+from .errors import display_name, plan_cap
 from .layouts import LAYOUT_ID, LayoutError, invalid, storable
 from .mailer import ON_UNSENT, enqueue
 from .principal import Principal
@@ -234,6 +234,32 @@ def checked_condition(c, field):
     return c
 
 
+def held_items(p, conditions):
+    """ERRORS M1415: an alert reads only what the account may use, as a screen and a backtest do (app/allow.py): the
+    conditions name an indicator, a Flow indicator or a pattern outside the plan (or at a release stage it does not open),
+    and the alert is refused by the field of the first one before the worker reads it. Right: an indicator the Terminal
+    offers this account; wrong: one the plan does not include."""
+    found = allow.outside(p, conditions, 'conditions')
+    if found is None:
+        more = served.refusal(p, conditions, 'conditions')     # UD666: a served indicator by its public face only
+        if more:
+            raise invalid(*more)
+        return
+    kind, item, at = found
+    capability = f'{allow.FAMILIES["screener"][kind]}:{item}'
+    raise failure(allow.CAPABILITY_REQUIRED, 403, at, f'{at}: the {allow.KIND_WORDS[kind]} {item} is not included in your plan. '
+                  'To keep the alert, use another source, or upgrade the plan.',
+                  {'kind': kind, 'id': item, 'capability': capability, 'display_name': display_name(capability)})
+
+
+def not_sent(p, a):
+    """Why nothing of an alert's firing may go to its owner now, None when it may: the plan no longer holds alerts
+    (plan_ended), or an item its conditions read (plan_item, ERRORS M1415)."""
+    if not p.can(CAPABILITY):
+        return 'plan_ended'
+    return 'plan_item' if allow.outside(p, a['conditions'], 'conditions') else None
+
+
 def line_alert_of(got):
     """UD465: whether the worker's reading makes the alert a line alert (the plan's terminal.line_alerts_max counts it):
     it reads a price's distance from a line (line_gap), or both the ticker's bars and broker data (read on the live bar
@@ -417,6 +443,18 @@ def checked_settings(body):
     return out
 
 
+def figure(x):
+    """A number as a person reads it in a message or an email, None as it is: grouped digits, two decimals from 1,000 up
+    and four below, no zeros at the end, never a power of ten (ERRORS M1106: 125,000,000,000 read 1.25e+11)."""
+    if not isinstance(x, (int, float)) or isinstance(x, bool) or x != x or x in (float('inf'), float('-inf')):
+        return None if x is None else str(x)
+    s = f'{x:,.{2 if abs(x) >= 1000 else 4}f}'
+    s = s.rstrip('0').rstrip('.') if '.' in s else s
+    if s in ('0', '-0') and x:                      # smaller than four decimals show: as many as it takes, up to ten
+        s = f'{x:.10f}'.rstrip('0').rstrip('.')
+    return '0' if s in ('-0', '') else s
+
+
 def message_of(alert, values):
     """The alert's message with its placeholders filled (CONTRACT.md 2.5); one without a value reads as a dash."""
     v = values or {}
@@ -424,7 +462,7 @@ def message_of(alert, values):
             'close': v.get('close'), 'value': v.get('value'), 'target': v.get('target'), 'time': v.get('time')}
     def one(m):
         x = fill.get(m.group(1))
-        return '—' if x is None else (f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else str(x))
+        return '—' if x is None else figure(x)
     return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{alert["ticker"]}, {alert["timeframe"]} {alert["name"]}'
 
 
@@ -492,7 +530,7 @@ def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, o
     of what it read (the condition, the close, the value compared, the line, the data's date, the trigger) and a button
     that opens the Terminal on the ticker; the text part says the same in lines."""
     v = values or {}
-    num = lambda x: f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else (str(x) if x not in (None, '') else None)
+    num = lambda x: None if x in (None, '') else figure(x)
     when = fired_at.astimezone(WIB).strftime('%a %d %b %Y, %H:%M WIB')
     data = data_words(alert['timeframe'], bar_time, data_date, late, fired_at)      # ERRORS D-10: the toast's and the Log's words
     # ERRORS I2-13: the name is the heading (box 10), so no row repeats it; the condition in words is not known here (the
@@ -809,10 +847,12 @@ class AlertStore:
                   AND sent::text LIKE '%%"deferred"%%'
                 ORDER BY deliver_at, event_id LIMIT %s FOR UPDATE SKIP LOCKED''', (self.site, now, limit)).fetchall()
             for e in rows:
-                a = c.execute('''SELECT alert_id, owner_key, name, message, ticker, timeframe, trigger, notify, status
+                a = c.execute('''SELECT alert_id, owner_key, name, message, ticker, timeframe, conditions, trigger, notify, status
                     FROM edge_bff.alerts WHERE alert_id=%s AND site=%s FOR UPDATE''', (e['alert_id'], self.site)).fetchone()
                 sent, held = dict(e['sent']), [k for k, v in e['sent'].items() if v == 'deferred']
-                if a and a['status'] == 'active':
+                # an alert that expired while its firing waited fired in time: it is sent (B10-F3's rule, in `apply`); one the person
+                # stopped is not
+                if a and a['status'] in ('active', 'expired'):
                     settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
                     own = (a['notify'] or {}).get('schedule')
                     sched = {'schedule': own} if own else (settings['settings'] if settings else {})
@@ -825,9 +865,10 @@ class AlertStore:
                             sent[k] = 'muted_schedule'     # a schedule with no day left: muted, as before UD467
                     else:
                         p = principal_of(a['owner_key'])
-                        if not p.can(CAPABILITY):
+                        barred = not_sent(p, a)
+                        if barred:
                             for k in held:
-                                sent[k] = 'plan_ended'
+                                sent[k] = barred
                         else:
                             seen = page_open(a['owner_key'])
                             for k in held:
@@ -845,7 +886,7 @@ class AlertStore:
                 c.execute('''UPDATE edge_bff.alert_events SET sent=%s, deliver_at=%s,
                     event_id=nextval(pg_get_serial_sequence('edge_bff.alert_events', 'event_id')) WHERE event_id=%s''',
                           (Jsonb(sent), now, e['event_id']))
-                if a and a['status'] == 'active' and a['trigger'] == 'once' and reached_person(sent):
+                if a and a['status'] in ('active', 'expired') and a['trigger'] == 'once' and reached_person(sent):
                     c.execute("UPDATE edge_bff.alerts SET status='triggered' WHERE alert_id=%s", (a['alert_id'],))
                 n += 1
         return n
@@ -929,25 +970,29 @@ class AlertStore:
         if not isinstance(fid, str) or not 1 <= len(fid) <= 120:
             return None
         with self.connect() as c:
-            a = c.execute('''SELECT alert_id, owner_key, name, message, ticker, timeframe, trigger, notify, status FROM edge_bff.alerts
+            a = c.execute('''SELECT alert_id, owner_key, name, message, ticker, timeframe, conditions, trigger, notify, status, expires_at FROM edge_bff.alerts
                 WHERE alert_id=%s AND site=%s FOR UPDATE''', (firing.get('alert_id'), self.site)).fetchone()
-            if not a or a['status'] != 'active':
-                return None
-            if c.execute('SELECT 1 FROM edge_bff.alert_events WHERE owner_key=%s AND firing_id=%s', (a['owner_key'], fid)).fetchone():
-                return None
-            p = principal_of(a['owner_key'])
-            values = {k: v for k, v in (firing.get('values') or {}).items() if k in ('close', 'value', 'target', 'time')}
-            if isinstance((firing.get('values') or {}).get('label'), str):    # what the value is, for a short message (readingLabel)
-                values['label'] = firing['values']['label'][:120]
-            text = message_of(a, values)[:2000]
-            late, data_date, bar_time = bool(firing.get('late')), firing.get('data_date'), firing.get('bar_time')
-            # ERRORS D-03: a firing is dated when the worker read it (detected_at), not when it is applied here; one that
-            # waited (edge-bff down or slow) is late after 5 minutes and, after an hour, logged only (as a catch-up, UD330)
+            # ERRORS D-03: a firing is dated when the worker read it (detected_at), not when it is applied here
             fired, det = now, firing.get('detected_at')
             if isinstance(det, (int, float)) and not isinstance(det, bool):
                 t = datetime.fromtimestamp(det / 1000, timezone.utc)
                 if t <= now + timedelta(minutes=1):          # ERRORS D2-07: however old (it is then logged only), never ahead
                     fired = min(t, now)
+            # one read before its alert's expiry is a firing of that alert, though the expiry was written before it was handed over
+            # (up to one exchange; check round agents_20261226-all-r1 B10-F3); an alert the person stopped takes none
+            if not a or not (a['status'] == 'active' or a['status'] == 'expired' and a['expires_at'] and fired <= a['expires_at']):
+                return None
+            if c.execute('SELECT 1 FROM edge_bff.alert_events WHERE owner_key=%s AND firing_id=%s', (a['owner_key'], fid)).fetchone():
+                return None
+            p = principal_of(a['owner_key'])
+            barred = not_sent(p, a)
+            values = {k: v for k, v in (firing.get('values') or {}).items() if k in ('close', 'value', 'target', 'time')}
+            if isinstance((firing.get('values') or {}).get('label'), str):    # what the value is, for a short message (readingLabel)
+                values['label'] = firing['values']['label'][:120]
+            text = message_of(a, values)[:2000]
+            late, data_date, bar_time = bool(firing.get('late')), firing.get('data_date'), firing.get('bar_time')
+            # ERRORS D-03: one that waited (edge-bff down or slow) is late after 5 minutes and, after an hour, logged only (as a
+            # catch-up, UD330)
             waited = (now - fired).total_seconds()
             late = late or waited > LATE_SECONDS
             log_only = bool(firing.get('log_only')) or not deliverable(fired, now)
@@ -965,9 +1010,9 @@ class AlertStore:
                 # a bar that closed more than an hour before (the worker caught up after a restart): the log only, nothing
                 # sent (UD330 3A, CONTRACT.md 2.3)
                 sent = {k: 'too_late' for k in CHANNELS if a['notify'].get(k)}
-            elif not p.can(CAPABILITY):
-                # the plan no longer holds alerts: the firing is kept in the log, nothing is sent
-                sent = {k: 'plan_ended' for k in CHANNELS if a['notify'].get(k)}
+            elif barred:
+                # the plan no longer holds alerts, or an item this one reads: the firing is kept in the log, nothing is sent
+                sent = {k: barred for k in CHANNELS if a['notify'].get(k)}
             elif deliver_at is not None:
                 sent = {k: 'deferred' for k in CHANNELS if a['notify'].get(k)}
                 if not sent:
@@ -981,7 +1026,7 @@ class AlertStore:
                     sent['email'] = self._email(c, a, p, open_now, fired, text, bar_time, data_date, late, values)
                 if a['notify'].get('telegram'):
                     sent['telegram'] = self._telegram(c, a, fid, open_now, fired, text, bar_time, data_date, late, values)
-            held = not log_only and p.can(CAPABILITY) and deliver_at is not None
+            held = not log_only and not barred and deliver_at is not None
             row = c.execute('''INSERT INTO edge_bff.alert_events(alert_id, owner_key, site, firing_id, alert_name, ticker, timeframe,
                     fired_at, bar_time, data_date, late, message, "values", sent, deliver_at)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING event_id''',
@@ -1245,6 +1290,7 @@ class Alerts:
             if isinstance(body, dict) and body.get('revision') is not None:
                 raise invalid('revision', 'a new alert has no revision')
             a = checked_alert(body)
+            held_items(p, a['conditions'])
             got = await asyncio.to_thread(client.validate, await asyncio.to_thread(store.with_geometry, p.owner_key, a))
             a['conditions'] = normalized_by_worker(got, a['conditions'])
             row = await asyncio.to_thread(store.create, p.owner_key, a, p.capped(LIMIT_KEY, ALERTS_HARD),
@@ -1376,6 +1422,8 @@ class Alerts:
                 if body['status'] not in ('active', 'paused'):
                     raise invalid('status', 'status is active (resume) or paused')
                 change['status'] = body['status']
+            if {'conditions', 'timeframe', 'trigger'} & set(body) or change.get('status') == 'active':
+                held_items(p, merged['conditions'])
             if {'conditions', 'timeframe', 'trigger'} & set(body):
                 got = await asyncio.to_thread(client.validate, await asyncio.to_thread(store.with_geometry, p.owner_key, merged))
                 if 'conditions' in change:

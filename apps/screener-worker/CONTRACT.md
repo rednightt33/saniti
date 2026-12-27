@@ -64,7 +64,12 @@ the publication's outcome: two replicas at one publication answer the same bytes
 - `data` adds, P4: `flow_through` (the newest loaded broker day, null when none) and `broker_window` `{first, last,
   sessions, complete}` (the loaded broker days; `complete` false while days of the publication's window, its newest 60
   indexed broker days, wait for a follow-up refresh; `{null, null, 0, true}` when the index names none). It is the last
-  field of `data`. Pinning stays on `price_data`: a change of the broker days alone is a new snapshot at the same
+  field of `data`. `trade_flow_through` (ERRORS M1403, 2026-12-25; absent while the publication has no trade flow file) is the
+  last session of that file. A flow condition is read at the last session of the dataset its indicator reads
+  (`metrics[].flow.needs`, absent for the broker data): the broker days end at `flow_through`, the trade flow at
+  `trade_flow_through`, and one may be newer than the other. While the trade flow ends first, a run with a condition on it
+  answers with the warning `FLOW_LAGGED` (the date it was read at). A setting is refused when the dataset holds fewer sessions
+  than it needs, each dataset with its own count. Pinning stays on `price_data`: a change of the broker days alone is a new snapshot at the same
   `price_data`, which replaces the previous one at once.
 - Flow conditions (EXEC-SCREENER-FLOW-CANDLES P5a; `verification/screener/P5_FLOW.md`): `metrics[]` holds the Terminal's
   48 flow indicators (`kind` `flow`, `id` `FL01`-`FL48`, their setup in `flow`: parameters, output kinds, the sessions
@@ -118,13 +123,16 @@ In this order, before a computing request reaches a thread:
 ## 4a. The context: rights, allow, limits (EXEC-BACKTEST-REVAMP P5; EXEC-MU-ACCOUNTS Phase 3b)
 
 Every request body (run, preview, counts, validate) carries `context`, which edge-bff sets from the session (a page
-never sends it): `{rights?, allow, limits?}`; `verification/edge_multiuser/access_tiers/CONTRACT.md` section 8b "3b
-in detail" and "3b follow-up" are the specification. Any malformed part, or a field outside these three, is `422
+never sends it): `{rights?, allow, limits?, served?}`; `verification/edge_multiuser/access_tiers/CONTRACT.md` section 8b "3b
+in detail" and "3b follow-up" are the specification. Any malformed part, or a field outside these four, is `422
 INVALID_CONTEXT` naming it (`run.ts parseContext`). Since step 3 of the 3b deploy order `allow` is required: a body
 without a context, or a context without `allow`, is `422 INVALID_CONTEXT` at `context.allow`, the message saying how to
 pass it with a right and a wrong example (right: `{"indicator": "*", "flow_indicator": ["FL01"], "candle_pattern": [],
 "screener_metric": "*"}`; wrong: no allow, or `{"indicator": "I01"}`).
 
+- `served` (UD666; absent: none): the indicators the account has the public face of (`apps/edge-bff/screener/src/core/served.json`). A setting
+  or an output the face does not offer is `422 INVALID_CONDITION` at its place, before the normalizer (`run.ts gateSent`, core `served.ts`);
+  `normalized` of a validation comes back without such an indicator's settings, and `params_resolved` never holds them for any account.
 - `rights`: distinct known rights (today `flow_point_in_time`); absent: none. A definition reading an admin-only flow
   version without it: `422 CONDITION_RESTRICTED` (`run.ts restrict`).
 - `allow` (required since step 3; edge-bff expands the indicator and Flow kinds from the Terminal's grants,

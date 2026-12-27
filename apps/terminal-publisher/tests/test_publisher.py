@@ -12,6 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import publisher as pub  # noqa: E402
+import restart  # noqa: E402
 
 
 class FakeBucket:
@@ -85,6 +86,12 @@ class FakeConn:
         self.stock_lists = list(STOCK_LISTS)
         # ERRORS M668: open price_scale_break rows (ticker, ratio, old_through, first_seen); None: the table is missing
         self.scale_breaks = []
+        self.off_scale = []                 # INTRADAY_SCALE_SQL's rows (ERRORS M1477); None: the statement fails
+        self.scale_asked = []
+        # EXEC-TRADE-FLOW-IND: IDX_Stock_Flow_Daily rows (ticker, date, buy value, sell value, buy lots, sell lots, buy
+        # trades, sell trades, written at); None: before migration 20261224_100
+        self.trade = None
+        self.back = []               # restart.py: (ticker, date) of the days since a stock came back (UD670)
 
     def execute(self, sql, params=()):
         self.statements.append(sql)
@@ -112,6 +119,8 @@ class FakeConn:
         return sorted(r for r in self.fixed if r[0] == ticker and r[1] == metric and lo <= r[2] <= hi)
 
     def _rows(self, sql, params):
+        if sql == restart.SQL:
+            return [r for r in self.back if r[1] <= params['day']]
         if sql == pub.MCAP_READY_SQL:
             return [(self.mcap is not None,)]
         if sql == pub.MCAP_THROUGH_SQL:
@@ -185,6 +194,12 @@ class FakeConn:
             bars = self._bars(*params)
             return [(len(bars), int(bars[0][2].timestamp()) if bars else None, int(bars[-1][2].timestamp()) if bars else None,
                      float(sum(b[6] for b in bars)))]
+        if sql == pub.INTRADAY_SCALE_SQL:
+            if self.off_scale is None:
+                raise pub.psycopg.errors.QueryCanceled('statement timeout')
+            asked = dict(zip(zip(params['tickers'], params['timeframes']), params['since']))
+            self.scale_asked.append(asked)
+            return [x for x in self.off_scale if (x[0], x[1]) in asked and x[2] >= asked[x[0], x[1]].date().isoformat()]
         if sql == pub.INTRADAY_CHANGES_SQL:
             return [c for c in self.changes if c[3] > params[0]]
         # EXEC-MULTI-TIMEFRAME F1: the intraday cross-sectional statements
@@ -247,6 +262,30 @@ class FakeConn:
         # EXEC-LEADERBOARD: its size function is absent here too (tests/test_leaderboard.py answers its statements)
         if sql == pub.leaderboard.PROBE_SQL:
             return [(False,)]
+        # EXEC-TRADE-FLOW-IND: the trade flow table (absent unless a test sets `trade`)
+        TF = pub.trade_flow
+        if sql == TF.PROBE_SQL:
+            return [(self.trade is not None,)]
+        if sql == TF.THROUGH_SQL:
+            ds = [r[1] for r in self.trade or []]
+            return [(max(ds), min(ds))] if ds else [(None, None)]
+        if sql == TF.ROWS_SQL:
+            t, lo, hi = params
+            return sorted((r[1], *r[2:8]) for r in self.trade or [] if r[0] == t and lo <= r[1] <= hi)
+        if sql == TF.STAMPS_SQL:
+            groups = {}
+            for r in self.trade or []:
+                groups.setdefault((r[0], int(r[1][:4])), []).append(r)
+            return [(t, y, len(g), max(r[1] for r in g), max(r[8] for r in g), ','.join(str(sum(r[c] or 0 for r in g)) for c in range(2, 8))) for (t, y), g in sorted(groups.items())]
+        if sql == TF.VERIFY_SQL:
+            t, lo, hi = params
+            g = [r for r in self.trade or [] if r[0] == t and lo <= r[1] <= hi]
+            return [(len(g), min((r[1] for r in g), default=None), max((r[1] for r in g), default=None),
+                     *(float(sum(r[c] or 0 for r in g)) for c in range(2, 8)))]
+        if sql == TF.XSECTION_DATES_SQL:
+            return [(dt.date.fromisoformat(d),) for d in sorted({r[1] for r in self.trade or []}, reverse=True)[:params[0]]]
+        if sql == TF.XSECTION_SQL:
+            return sorted((r[0], r[1], *r[2:8]) for r in self.trade or [] if r[1] >= params[0].isoformat())
         # FUTURE_PLAN EDGE-ALGO-FLOW: its tables are absent here too (tests/test_edge_algo.py answers its statements)
         if sql == pub.edge_algo.PROBE_SQL:
             return [(False,)]
@@ -311,8 +350,7 @@ class FakeConn:
         if sql.startswith('SELECT count(*), min(trade_date)'):
             t, lo, hi = params
             r = [x for x in self.brokers if x[0] == t and lo <= x[1] <= hi]
-            return [(len(r), min(x[1] for x in r), max(x[1] for x in r), sum(x[5] + x[6] for x in r),
-                     sum((x[10] or 0) + (x[11] or 0) for x in r))]
+            return [(len(r), min(x[1] for x in r), max(x[1] for x in r), *(float(sum(x[c] or 0 for x in r)) for c in (5, 6, 7, 8, 10, 11)))]
         if 'min(trade_date)' in sql:
             return [(min(r[1] for r in self.brokers),)]
         if 'IDX_Broker_Profile' in sql:
@@ -323,8 +361,8 @@ class FakeConn:
             return [(max(r[1] for r in self.prices),)]
         if 'max(trade_date)' in sql:
             return [(max((r[1] for r in self.brokers), default=None),)]
-        if 'DISTINCT ticker' in sql:
-            return sorted({(r[0], int(r[1][:4])) for r in self.brokers if r[1] > params[0]})
+        if 'DISTINCT ticker' in sql:                       # BROKER_YEARS_SQL: newer than a date, or on the listed dates
+            return list({(r[0], int(r[1][:4])) for r in self.brokers if r[1] > params[0] or r[1] in params[1]})
         raise AssertionError(sql)
 
 
@@ -1239,16 +1277,19 @@ def test_the_cleanup_lists_each_folder_and_the_indexed_files_their_prefix_only()
     assert prefixes[:4] == ['state.json', 'manifest/', 'xsection/', 'ref/'] and asked[0][1] == asked[1][1] == n
     assert prefixes[4:6] == ['manifest/', 'state.json']
     # EXEC-RADAR R5: the Radar's indexed family is swept like the others
-    assert sorted(prefixes[6:]) == ['broker/', 'broker_pnl/', 'corp_actions/', 'events/', 'leaderboard/', 'overview/', 'pack/', 'price/', 'radar/', 'ref/', 'sector/', 'watchlist/', 'xsection/'] and '' not in prefixes
+    assert sorted(prefixes[6:]) == ['broker/', 'broker_pnl/', 'corp_actions/', 'events/', 'leaderboard/', 'overview/', 'pack/', 'price/', 'radar/', 'ref/', 'sector/', 'volatile/', 'watchlist/', 'xsection/'] and '' not in prefixes
     assert all(at_put == len(bucket.puts) for _, at_put in asked[4:]) and bucket.puts[-1] == 'state.json'
 
 # ---- bucket retries (ERRORS M263; M253 on PR #41's branch) ----------------------------------------------------------
-def client_error(code):
+def client_error(code, status=None):
+    """a failed answer of the bucket as botocore raises it: with its HTTP status (400 where the test names none)"""
     from botocore.exceptions import ClientError
-    return ClientError({'Error': {'Code': code, 'Message': 'x'}}, 'GetObject')
+    known = {'AccessDenied': 403, 'NoSuchKey': 404, 'RequestCanceled': 499, 'SlowDown': 503, '503': 503}
+    return ClientError({'Error': {'Code': code, 'Message': 'x'}, 'ResponseMetadata': {'HTTPStatusCode': status or known.get(code, 400)}}, 'GetObject')
 
 
-@pytest.mark.parametrize('error', ['RequestCanceled', 'SlowDown', '503', 'connection'])
+# ERRORS M1160: a code nobody has listed is asked again too; the rule names what is final (scripts/tests/test_bucket_rule.py)
+@pytest.mark.parametrize('error', ['RequestCanceled', 'SlowDown', '503', 'connection', 'ACodeNobodyHasSeenYet'])
 def test_a_transient_bucket_error_is_asked_again(error):
     from botocore.exceptions import EndpointConnectionError
     calls, waits = [], []
@@ -1321,7 +1362,7 @@ def test_every_bucket_call_is_asked_again_after_a_canceled_answer(monkeypatch):
         def get_object(self, Bucket, Key):
             if Key == 'v1/manifest/NONE.json':
                 calls.append('missing')
-                raise NoSuchKey({'Error': {'Code': 'NoSuchKey', 'Message': 'x'}}, 'GetObject')
+                raise NoSuchKey({'Error': {'Code': 'NoSuchKey', 'Message': 'x'}, 'ResponseMetadata': {'HTTPStatusCode': 404}}, 'GetObject')
             self.once('get')
             return {'Body': type('Body', (), {'read': lambda self: b'{"a": 1}'})()}
         def delete_objects(self, Bucket, Delete):
@@ -1657,7 +1698,7 @@ def test_the_real_bucket_client_puts_and_lists_the_reference_copies_as_the_s3_ap
             self.objects[Key] = (Body, dt.datetime(2026, 10, 25, tzinfo=dt.timezone.utc))
         def get_object(self, Bucket, Key):
             if Key not in self.objects:
-                raise NoSuchKey({'Error': {'Code': 'NoSuchKey', 'Message': 'x'}}, 'GetObject')
+                raise NoSuchKey({'Error': {'Code': 'NoSuchKey', 'Message': 'x'}, 'ResponseMetadata': {'HTTPStatusCode': 404}}, 'GetObject')
             return {'Body': type('Body', (), {'read': lambda _, b=self.objects[Key][0]: b})()}
         def list_objects_v2(self, Bucket, Prefix, **kw):
             self.calls.append(('list', Prefix))
@@ -1809,7 +1850,7 @@ def test_the_cleanup_comes_after_state_json_so_a_slow_or_failed_listing_never_ho
     assert names.index('done') < names.index('replaced') < names.index('gc_failed')
     assert 'price/IHSG/2019.json.gz' in bucket.objects and bucket.modified['state.json'] == bucket.clock
     done = [e for e in out if e['event'] == 'done'][0]
-    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'edge_algo', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'manifests', 'refs', 'state'}
+    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'edge_algo', 'trade_flow', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'volatile', 'manifests', 'refs', 'state'}
 
 
 def test_after_the_run_a_ticker_whose_manifest_a_run_that_did_not_finish_wrote_keeps_its_objects(capsys):
@@ -2093,6 +2134,7 @@ def test_a_key_the_new_publication_names_is_never_a_replaced_one():
                       'BBBB': {'price/BBBB/2026.b.json.gz'}}
     p.manifests = {'AAAA': manifest('price/AAAA/2025.a.json.gz', 'price/AAAA/2026.c.json.gz'),
                    'BBBB': manifest('price/BBBB/2026.b.json.gz', 'price/AAAA/2024.a.json.gz')}
+    p.saved = {'AAAA', 'BBBB'}
     previous = {'xsection': {'price': key('xsection/price.1111111111111111.json.gz'),
                              'actions': key('xsection/actions.2222222222222222.json.gz')}, 'ref': {}}
     now = {'xsection': {'price': key('xsection/price.3333333333333333.json.gz'),
@@ -2103,6 +2145,12 @@ def test_a_key_the_new_publication_names_is_never_a_replaced_one():
     assert p.replaced_keys(previous, now) == {'price/AAAA/2026.a.json.gz', 'xsection/price.1111111111111111.json.gz'}
     p.loaded_named['CCCC'] = {'price/CCCC/2026.c.json.gz'}               # read, but its manifest is no longer held
     assert 'price/CCCC/2026.c.json.gz' not in p.replaced_keys(previous, now)
+    # ERRORS M1416: a manifest changed in memory and not put: the bucket's still names the old key, so it stays
+    p.loaded_named['DDDD'], p.manifests['DDDD'] = {'price/DDDD/2026.d.json.gz'}, manifest('price/DDDD/2026.e.json.gz')
+    p.loaded_named['AAAA'].add('price/DDDD/2026.d.json.gz')
+    assert 'price/DDDD/2026.d.json.gz' not in p.replaced_keys(previous, now) and p.unsaved() == {'DDDD'}
+    p.saved.add('DDDD')
+    assert 'price/DDDD/2026.d.json.gz' in p.replaced_keys(previous, now) and p.unsaved() == set()
 
 
 def test_a_run_stopped_during_the_wait_deletes_nothing_and_the_full_cleanup_takes_what_it_left(monkeypatch):
@@ -2328,6 +2376,7 @@ def test_a_retried_request_names_itself_in_the_log(capsys):
     assert pub.retried(call, sleep=lambda s: None, what='list price/ page 3') == 'ok'
     (retry,) = [e for e in logged(capsys) if e['event'] == 'bucket_retry']
     assert retry['request'] == 'list price/ page 3' and retry['error'] == 'ClientError'
+    assert (retry['code'], retry['status']) == ('RequestCanceled', 499)          # what to look for at the provider (M1160)
 
 
 def test_a_publisher_used_again_after_a_failed_run_deletes_nothing_a_manifest_still_names(monkeypatch):
@@ -2494,6 +2543,38 @@ def test_a_correction_before_the_current_period_rebuilds_the_archive_and_a_same_
     assert [k.split('/')[2].split('.')[0] for k in bucket.puts[puts:] if k.startswith('intraday/')] == ['5m-2026-10']
 
 
+def test_a_daily_run_lists_the_intraday_sessions_off_the_daily_scale_until_they_are_right(monkeypatch):
+    """ERRORS M1477 (UD669, the user 2026-12-27): the sessions of the series written since the last run are compared with the
+    daily candle from their first changed session on; one that is off is compared again on every run until it is right."""
+    monkeypatch.setattr(pub, 'wait', lambda s: None)
+    _, _, bucket = run('intraday', conn=intraday_conn())
+    later, sent = NOW + dt.timedelta(hours=12), []
+    monkeypatch.setattr(pub, 'post_notify', lambda payload, event: sent.append(payload['details']))
+    conn = intraday_conn(changes=[('BBCA', '5m', INTRADAY[2][2], later), ('BBCA', '1h', INTRADAY[2][2], later)], now=later)
+    day = INTRADAY[2][2].astimezone(JKT).date().isoformat()
+    conn.off_scale = [('BBCA', '1h', day, 20.0, 20.0, 1.0), ('BBCA', '5m', day, 1.05, 1.0, 1.02), ('BBCA', '5m', '2020-01-02', 2.0, 2.0, 2.0)]
+    p, _, _ = run('daily', conn=conn, bucket=bucket)
+    off = [{'ticker': 'BBCA', 'date': day, 'timeframes': ['1h', '5m'], 'kind': 'scale', 'ratio': 20.0}]
+    assert p.intraday_off == off == bucket.get_json('state.json')['intraday_off']
+    assert {k: v.isoformat() for k, v in conn.scale_asked[0].items()} == {('BBCA', tf): f'{day}T00:00:00+07:00' for tf in ('5m', '1h')}
+    pub.notify_basis('2026-11-02', [], [], p.intraday_off)
+    assert sent == [{'date': '2026-11-02', 'total': 0, 'items': [], 'intraday': off, 'intraday_total': 1}]
+    idle = intraday_conn(changes=[], now=later + dt.timedelta(days=1))             # nothing written since: only what is listed
+    idle.off_scale = None
+    assert run('daily', conn=idle, bucket=bucket)[0].intraday_off == off           # a check that cannot run keeps the list
+    idle.off_scale = []
+    assert run('daily', conn=idle, bucket=bucket)[0].intraday_off == [] and list(idle.scale_asked[0]) == [('BBCA', '1h'), ('BBCA', '5m')]
+    assert bucket.get_json('state.json')['intraday_off'] == [] and not run('daily', conn=idle, bucket=bucket)[0].intraday_off
+    assert len(idle.scale_asked) == 1                                              # nothing listed, nothing written: no statement
+    # inside the day's low and high with another close: bars are missing; a high above the day's: another scale
+    kinds = {(1.05, 1.0, 1.02): ('bars', 1.05), (0.84, 0.84, 0.84): ('scale', 0.84), (1.0, 2.3455, 1.0): ('scale', 2.3455), (1.0, 1.0, 0.05): ('scale', 0.05)}
+    for ratios, (kind, ratio) in kinds.items():
+        idle.off_scale = [('BBCA', '1h', day, *ratios)]
+        q = pub.Publisher(idle, bucket, today=TODAY)
+        q.market_tz = JKT
+        assert [(x['kind'], x['ratio']) for x in q.intraday_scale([('BBCA', '1h', INTRADAY[2][2])], [])] == [(kind, ratio)]
+
+
 def test_a_daily_run_without_a_recent_intraday_publication_republishes_every_series(monkeypatch):
     monkeypatch.setattr(pub, 'wait', lambda s: None)
     p, _, bucket = run('daily', conn=intraday_conn())                           # never published: every series
@@ -2635,6 +2716,32 @@ def test_daily_picks_up_a_new_index_date_on_its_own():
     assert doc_of(bucket, 'IHSG', 'broker', 2026)['d'][-1] == '2026-01-05'
     assert bucket.get_json('manifest/IHSG.json')['datasets']['broker']['data_through'] == '2026-01-05'
     assert json.loads(bucket.objects['state.json'])['broker_through'] == '2026-01-02'   # the stocks' date is unchanged
+
+
+def test_daily_writes_the_broker_files_of_a_date_a_round_rewrote():
+    """ERRORS M1473: a round may rewrite older dates only (a stock added later). The files of the stocks and of the indexes of
+    those dates are read again once; a file with the same content is not put; the newest date does not move."""
+    conn = FakeConn(PRICES, BROKERS, UNIVERSE, index_brokers=INDEX_BROKERS)
+    at = lambda h: dt.datetime(2026, 11, 2, h, 0, tzinfo=dt.timezone.utc)
+    conn.broker_rounds = [(at(1), 'APPLY', 'SUCCESS', ['2026-01-02'])]
+    _, _, bucket = run('backfill', conn)
+    state = lambda: json.loads(bucket.objects['state.json'])
+    assert state()['broker_files_checked_at'] == at(1).isoformat()
+    key = lambda t: bucket.get_json(f'manifest/{t}.json')['datasets']['broker']['files']['2026']['key']
+    before = {t: key(t) for t in ('IHSG', 'BBCA')}
+    # the round rewrites 2 January: the index has another member's flow, BBCA is as it was
+    conn.index_brokers[0] = ('IHSG', '2026-01-02', 'AK', 'Foreign', 'Regular', 960.0, 100.0, 9.6, 1.0, False, 31, 4)
+    run('daily', conn, bucket)
+    assert key('IHSG') == before['IHSG']                                        # no finished round names the date yet
+    conn.broker_rounds += [(at(3), 'APPLY', 'SUCCESS', ['2026-01-02']), (at(4), 'APPLY', 'FAILED', ['2026-01-02'])]
+    run('daily', conn, bucket)
+    assert doc_of(bucket, 'IHSG', 'broker', 2026)['bv'] == [960.0, 50.0] and key('BBCA') == before['BBCA']
+    assert state()['broker_files_checked_at'] == at(3).isoformat() and state()['broker_index_through'] == '2026-01-02'
+    n = len(conn.calls)
+    run('daily', conn, bucket)                                                  # read once: the next run asks for no year
+    assert not [q for q, _ in conn.calls[n:] if q == pub.BROKER_YEARS_SQL.format(table=pub.BROKER_TABLES['index'])]
+    run('events', conn, bucket)
+    assert state()['broker_files_checked_at'] == at(3).isoformat()              # the other modes carry it
 
 
 def test_an_index_without_index_rows_has_no_broker_dataset():
@@ -2843,7 +2950,8 @@ def test_a_finished_broker_round_rebuilds_the_dates_it_changed_once(capsys):
     c = len(conn.calls)
     pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)  # nothing newer: no date is read again
     assert day_reads(conn, c) == [] and days(bucket) == after
-    assert [p for s, p in conn.calls[c:] if s == pub.BROKER_ROUNDS_SQL] == [(finished(3).isoformat(),)]
+    # read twice, by the per-ticker files (changed_broker_years) and by the day files, each after its own last round
+    assert [p for s, p in conn.calls[c:] if s == pub.BROKER_ROUNDS_SQL] == [(finished(3).isoformat(),)] * 2
 
 
 def test_a_round_date_whose_rows_did_not_change_is_read_but_not_put_again():

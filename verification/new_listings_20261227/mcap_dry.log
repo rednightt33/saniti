@@ -1,0 +1,9 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"k":"start","dry_run":true,"stocks":1,"stored_rows":1290,"execution":"mcap-m3-f6aa1c97-2964-48d0-bd1c-394e236b7350"}
+OUT {"k":"quotes","answered":1,"seconds":0}
+OUT {"k":"bars","stocks":1,"seconds":1}
+OUT {"k":"s8","i":0,"rows":[{"t":"WSKT","fq":32,"fy":10,"stored":1290,"cap_rows":1290,"ff_rows":1290,"no_bar":0,"no_shares":0,"bad_days":0,"scale_diff":0,"check_n":25,"check_bad":0,"bad_periods":[],"max_dev_pct":0.0,"accepted":true,"changed":1290,"emptied":0}]}
+OUT {"k":"totals","cap_rows":1290,"ff_rows":1290,"updated":0,"shares_rows":0,"accepted":1,"changed":1290,"emptied":0,"refused":[],"no_check":[],"seconds":1}
+JOB_DONE
+JOB_EXIT 0

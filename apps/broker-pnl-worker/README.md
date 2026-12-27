@@ -38,7 +38,7 @@ serve page ini specifically"; "C, setuju P7 dulu, periode lama boleh tunggu lebi
 | `src/data.ts` | the meta check, the closes, a broker day kept as typed arrays (Regular rows: side, net lots n0, net-side price p0; traded value per ticker), the process's broker table |
 | `src/book.ts` | a snapshot: the session axis, each stock's closes on it (own close, last close on or before, the close before the first session), the basis factors per session, the days held in memory |
 | `src/figures.ts` | the figures: a stock's sides walked over a range (feature_09_positions), the five presets (refresh_feature_09), the aggregate (feature_09_stock_figures for one investor and show key), a Custom range's sides and series (feature_09_stock_days) |
-| `src/leaderboard.ts`, `src/lb-thread.ts` | EXEC-LEADERBOARD: the Leaderboard's snapshot (leaderboard-day and the newest 300 broker days, Regular rows with buy and sell values), `POST /v1/leaderboard/group` and `/v1/leaderboard/custom` (verification/leaderboard/CONTRACT.md 5; CONTRACT.md 5.1) |
+| `src/leaderboard.ts`, `src/lb-thread.ts` | EXEC-LEADERBOARD: the Leaderboard's snapshot (leaderboard-day and the newest 300 broker days, Regular rows with buy and sell values), `POST /v1/leaderboard/group` (`daily: false` leaves out every stock's daily net, nine tenths of the answer, UD951) and `/v1/leaderboard/custom` (verification/leaderboard/CONTRACT.md 5; CONTRACT.md 5.1) |
 | `src/answers.ts`, `src/round.ts` | the requests' checks, the answers' columns and refusals (terminal-api's), Python's and PostgreSQL's rounding |
 | `src/api.ts`, `src/config.ts` | the terminal-api client (its service key, retries, caps), the variables |
 | `src/demand.ts` | UD203: when a part was last asked for; whether it polls, sleeps or drops its data (`CONTRACT.md` 5.2) |
@@ -222,6 +222,9 @@ screener-worker's `SCREENER_IDLE_POLL_S`); a missing or invalid variable stops t
   as Float64 with the same answers, the ticker table.
 
 ## Deploy (proposed; each step waits for the user's confirmation, AGENTS.md "Deploys")
+
+**From the lock on (LIVE_PROMOTION.md section 1b; `python3 scripts/engine_lock.py` says whether it holds) this engine serves the live site and is deployed from branch `live` only: never `railway up` to it. A change
+is tried on a copy, `broker-pnl-worker-beta`, uploaded as below under that name.**
 
 A new service, not GitHub-connected at first (a CLI upload from the repository root, as the backtest-worker), declared in
 `.railway/railway.ts` (commented block) once it exists.

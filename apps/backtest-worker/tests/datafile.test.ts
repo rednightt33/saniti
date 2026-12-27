@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
 import {
-  DataError, INDEX_TICKER, PRICE_ACTION_TYPES, asOf, brokerGaps, brokerRows, corporateActions, dataVersion, decodeColumnar, inflateVerified, priceSeries,
+  DataError, INDEX_TICKER, PRICE_ACTION_TYPES, asOf, brokerGaps, brokerRows, corporateActions, dataVersion, decodeColumnar, inflateVerified, priceSeries, tradeFlowDays,
 } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { Columnar } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { priceRows } from '../../edge-bff/terminal/src/data/worker.ts';
@@ -115,6 +115,26 @@ test('corporateActions keeps the price-affecting corporate actions of the events
   assert.deepEqual(corporateActions([]), []);
   const price = await decode(priceDoc('BBCA', 2025, []));
   assert.throws(() => corporateActions([price]), code('DATA_INTEGRITY'));
+});
+
+test('EXEC-TRADE-FLOW-IND tradeFlowDays: yearly files in any order give the sessions in date order; a missing count is NaN; a date twice, a negative value or another ticker\'s file is DATA_INTEGRITY', async () => {
+  // the publisher's document (apps/terminal-publisher/trade_flow.py doc): dataset trade_flow, columns d,bv,sv,bl,sl,bf,sf
+  const cols = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'];
+  const doc = (ticker: string, year: number, rows: unknown[][]) => ({ schema_version: 1, dataset: 'trade_flow', ticker, year, columns: cols, ...Object.fromEntries(cols.map((c, j) => [c, rows.map(r => r[j])])) });
+  const y25 = await decode(doc('BBCA', 2025, [['2025-12-29', 10, 4, 3, 2, 7, 5], ['2025-12-30', 0, 6, 0, 1, null, 2]]));
+  const y26 = await decode(doc('BBCA', 2026, [['2026-01-02', 8, 8, 2, 2, 1, 1]]));
+  const s = tradeFlowDays('BBCA', [y26, y25]);
+  assert.deepEqual(s.dates, ['2025-12-29', '2025-12-30', '2026-01-02']);
+  assert.deepEqual([[...s.bv], [...s.sv], [...s.bl], [...s.sl]], [[10, 0, 8], [4, 6, 8], [3, 0, 2], [2, 1, 2]]);
+  assert.deepEqual([[...s.bf], [...s.sf]], [[7, NaN, 1], [5, 2, 1]]);
+  // no file, or a file without rows: an empty series (a stock without trade flow is not an error)
+  assert.deepEqual(tradeFlowDays('BBCA', []).dates, []);
+  assert.deepEqual(tradeFlowDays('BBCA', [await decode(doc('BBCA', 2026, []))]).dates, []);
+  assert.throws(() => tradeFlowDays('BBCA', [y25, y25]), code('DATA_INTEGRITY'));                                       // a date twice
+  assert.throws(() => tradeFlowDays('BBRI', [y25]), code('DATA_INTEGRITY'));                                            // another ticker's file
+  for (const bad of [['2026-01-05', -1, 1, 1, 1, 1, 1], ['2026-01-05', 1, null, 1, 1, 1, 1], ['2026-01-05', 1, 1, 1, 1, 1.5, 1], ['2026-02-30', 1, 1, 1, 1, 1, 1], ['2026-01-05', 1, 1, 'x', 1, 1, 1]])
+    assert.throws(() => tradeFlowDays('BBCA', [{ ...doc('BBCA', 2026, [bad]) } as never]), code('DATA_INTEGRITY'), JSON.stringify(bad));
+  assert.throws(() => tradeFlowDays('BBCA', [{ ...doc('BBCA', 2026, []), dataset: 'broker' } as never]), code('DATA_INTEGRITY'));   // another dataset
 });
 
 test('asOf: the last value on or before each calendar day, null before the first (the Terminal alignTo)', () => {

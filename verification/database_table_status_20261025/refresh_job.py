@@ -3,10 +3,12 @@ reports the change; APPLY commits and prints the regenerated DATABASE_SCHEMA.md 
 import json, os, sys, time
 from datetime import datetime, timezone
 import psycopg
+from psycopg import sql
 sys.path.insert(0, "scripts")
 import sync_database_schema as s  # noqa: E402
 
-mode = json.load(open("params.json"))["mode"]
+PARAMS = json.load(open("params.json"))
+mode = PARAMS["mode"]
 assert mode in ("DRYRUN", "APPLY")
 TRIG = """SELECT c.relname || ':' || t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
           JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND NOT t.tgisinternal
@@ -14,7 +16,7 @@ TRIG = """SELECT c.relname || ':' || t.tgname FROM pg_trigger t JOIN pg_class c 
 ROWS = 'SELECT "Table Name", "Table Category", "Update Pattern", "Latest Data Date"::text FROM public."Database_Table_Status"'
 refreshed_at = datetime.now(timezone.utc).replace(microsecond=0)
 with psycopg.connect(os.environ["DATABASE_URL"]) as db:
-    db.execute("SET LOCAL lock_timeout = '5s'"); db.execute("SET LOCAL statement_timeout = '60s'")
+    db.execute("SET LOCAL lock_timeout = '5s'"); db.execute(sql.SQL("SET LOCAL statement_timeout = {}").format(sql.Literal(PARAMS.get("statement_timeout", "60s"))))
     before = {r[0]: r[1:] for r in db.execute(ROWS).fetchall()}
     trig_before = [r[0] for r in db.execute(TRIG).fetchall()]
     started = time.monotonic()

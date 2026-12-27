@@ -38,7 +38,8 @@ Feature_05_Foreign_Domestic_Broker_Detail (Regular board)   Price_Stock_Indonesi
                          -> algo/{ticker}/recent|older.<sha>.json.gz + the manifest entry `algo`
                                        |
            terminal-api /bundle {"algo": true} (unlimited caller only: the lab)  ->  edge-bff  ->
-           Terminal, lab build: app/algo/model.ts (joins the parts), edgeAlgo.ts (pop, lines, marks, legend, Members)
+           Terminal, lab build: app/algo/model.ts (joins the parts), edgeAlgo.ts (pop, lines, marks, legend, Members;
+           on a phone the legend's list folds into one row with every line's mark: `S.shut`, `.ea-fold`)
 ```
 
 | Piece | File | What it owns |

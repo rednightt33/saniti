@@ -430,7 +430,8 @@ html,body{min-height:100%}
 .ar .arid{display:flex;align-items:center;gap:var(--s-4);min-width:0}
 .ar .arid>div{min-width:0}
 .recent .tog .lg{margin-right:2px}
-.btn.primary kbd{margin-left:var(--s-2);background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
+/* the key's chip in the button's own ink, which turns dark with the light button of the dark theme (ERRORS M1104) */
+.btn.primary kbd{margin-left:var(--s-2);background:color-mix(in srgb,currentColor 18%,transparent);border-color:transparent;color:inherit}
 @media (hover:none),(max-width:640px){.btn kbd{display:none}}
 .ar b{font-weight:var(--fw-semibold);font-size:var(--fs-md)}
 .ar .sub{display:block;font-size:var(--fs-xs);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

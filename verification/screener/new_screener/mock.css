@@ -1,0 +1,53 @@
+/* the mockup's own grey strip over the page: not in EDGE */
+@layer page {
+.mock {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 36px;
+  padding: 4px 24px;
+  background: var(--sel);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border);
+}
+.mock b {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+#thm {
+  margin-left: auto;
+  flex: none;
+}
+@media (max-width: 760px){
+.mock {
+    padding: 6px 14px;
+  }
+}
+.mock button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+.mock {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex-wrap: wrap;
+}
+.mock .btn {
+  height: 28px;
+  font-size: var(--fs-12);
+  padding: 0 10px;
+}
+.mock .seg button {
+  min-width: 26px;
+  padding: 0 7px;
+}
+@media (max-width: 760px){
+.mock {
+    position: static;
+  }
+}
+@media(max-width:760px){.mock{flex-wrap:nowrap}.mock .xl{display:none}}
+}

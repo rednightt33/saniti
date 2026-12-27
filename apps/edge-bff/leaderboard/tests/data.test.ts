@@ -88,6 +88,18 @@ describe('the source', () => {
     expect(f.asked.some(u => u.includes('/file/leaderboard-day'))).toBe(true);
     held.forEach(r => r()); await b;
   });
+  it('ERRORS M1088 (UD607): a tab read ahead is read once, the tab takes that answer, and a failure is asked again by the tab', async () => {
+    const f = fake(), s = source(f.t); await s.base();
+    const files = () => f.asked.filter(u => u.includes('/file/')), n = files().length;
+    s.ahead('flow'); s.ahead('who'); s.ahead('who'); s.ahead('blk');
+    const [d, r] = [await s.daily(), await s.nonregRecent()];
+    expect('fnet' in d && 'wait' in r).toBe(false); expect('fnet' in d).toBe(true);
+    expect(files().slice(n).map(u => (u.match(/file\/([a-z0-9-]+)/) as RegExpMatchArray)[1]).sort()).toEqual(['leaderboard-nonreg-recent', 'overview-stocks']);
+    const g = fake(), get = g.t.get, t = source(g.t); let down = true;
+    g.t.get = <T>(url: string) => (down && url.includes('overview-stocks') ? Promise.reject(new Error('down')) : get<T>(url));
+    await t.base(); t.ahead('who'); await new Promise(ok => setTimeout(ok, 5));   // no unhandled rejection
+    down = false; expect('fnet' in await t.daily()).toBe(true);
+  });
   it('a file that is not published is a wait that names it, never made-up data', async () => {
     const f = fake(), get = f.t.get;
     f.t.get = async <T>(url: string) => (url.endsWith('/leaderboard/index') ? ({ files: {} } as T) : get<T>(url));

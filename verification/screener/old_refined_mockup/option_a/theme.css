@@ -1,0 +1,55 @@
+/* Option A: the current page's layout in the EDGE look (design system v1.2, canonical layer). Unlayered, after the page's
+   own sheet. */
+.mock{height:36px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--sel);color:var(--text-2);font-size:12px}
+.mock b{color:var(--text);font-weight:600}
+.mock span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:900px){.mock{height:auto;padding:6px 16px}.mock span:first-child{white-space:normal}}
+
+/* head: title, then the screen's name and the dates of its data on one line */
+.page-head h1{line-height:28px}
+.page-head p{gap:8px}
+.dpill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.top-screen.ready{background:var(--pos-fill,var(--green));border-color:transparent;color:#fff}
+
+/* every number a person can change is blue */
+input[type=number],.vrow .sel,.pgrid .sel,.pf>.sel{color:var(--blue)!important;font-weight:600}
+input[type=number]::placeholder{color:var(--text-3);font-weight:400}
+input[aria-invalid="true"]{color:var(--red)!important}
+.pgrid .pf>small{color:var(--text-3)!important}
+
+/* results table: names at the left, numbers at the right, every heading over its column */
+.res td,.res th button,.res th>span{font-variant-numeric:tabular-nums}
+.res td{text-align:right}.res td.l,.res td.l.co{text-align:left}
+.res th button,.res th>span{justify-content:flex-end}
+.res th.l button,.res th.l>span{justify-content:flex-start}
+.res th{color:var(--text-3)}
+.res th[aria-sort="ascending"],.res th[aria-sort="descending"]{color:var(--text)}
+.res th .ar:empty{display:none}
+.res th button{gap:4px}
+.dpill.t-positive{background:var(--green-bg);color:var(--green-tag)}
+/* condition cards */
+.ctf-fixed{gap:3px;color:var(--text-3)!important}
+.ctf-fixed svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.4}
+#cardC .mc .mrow{gap:6px}
+#cardC .mc:not(.x)>.tf-why{display:none}
+.res{--pat:none}
+/* the values of the conditions come into view: tighter columns, no empty width beside the symbol */
+.res td,.res th button,.res th>span{padding-inline:7px!important}
+.res th.cond2 .hs2{align-items:flex-end;padding-inline:7px}
+@media (min-width:1100px){:root{--rw-d:320px;--lw-d:290px}}
+.res td:has(>.sym){min-width:92px}.res td:has(>.sym) .sgrip{margin:0}
+.res td.co,.res.dense td.co{max-width:102px}
+.res th.cond2 .hs2>button{max-width:78px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res th.cond2 .hs2>button .cdot{display:inline-block;margin-right:4px;vertical-align:0}
+.res .fdate{display:none}   /* the data date stands in the pill beside the title and in the cell's tooltip */
+.res td .dots{margin:0}
+.res.dense td,.res.dense th button,.res.dense th>span{padding-inline:6px!important}
+.res.dense th.cond2 .hs2{padding-inline:6px}.res.dense th.cond2 .hs2 button{padding-inline:0!important}.res.dense th.cond2 .pvchip{padding-inline:5px!important}
+#resPane,#resPane .tbl-wrap{--pat:none!important}
+@media (min-width:901px) and (max-width:1240px){:root{--rw-d:300px;--lw-d:252px}#resMeta .rmeta,#resMeta .rmeta>*{flex-wrap:wrap!important}}
+@media (max-width:900px){#resPane .rtools,#resPane .res-tools,#resPane .rmeta{flex-wrap:wrap!important}}
+@media (min-width:901px) and (max-width:1240px){#resPane .tbl-foot .acts{gap:4px!important;min-width:0}#resPane .tbl-foot label>span,#resPane .tbl-foot label{font-size:var(--fs-xs)}#resPane .tbl-foot{gap:4px 8px!important}}
+@media (min-width:901px) and (max-width:1240px){#cardR .main-pane{grid-template-columns:minmax(60px,max-content) minmax(0,auto) minmax(60px,1fr) auto auto!important;column-gap:8px!important}}
+@media (max-width:900px){#resTools{flex-wrap:wrap!important;white-space:normal}}
+@media (min-width:901px) and (max-width:1240px){.preview-head{gap:8px!important}.preview-head strong>span{font-size:10px!important;padding-inline:6px!important}}
+.builder-h .logic .lg-n:not(:has(input)){display:none!important}   /* the count stands on the tab */

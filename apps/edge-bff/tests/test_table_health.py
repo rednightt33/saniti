@@ -1,0 +1,86 @@
+"""ERRORS M1257: the new Screener's calculation failed, or could not read its data, and nobody was told: app/table_health.py.
+
+One warning when the service has said twice that it is not well, one when it does not answer three times, again only after six
+hours, one "normal" when it is well again; never from the live site; every message in the shape telegram-monitor takes."""
+import asyncio
+import importlib.util
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+
+from app import table_health as H
+
+T0 = datetime(2026, 12, 28, 11, 0, tzinfo=timezone.utc).timestamp()          # 18:00 WIB
+WELL = {'ok': True, 'table': '2026-12-28-ae9ef50f5d1e', 'failures': 0, 'behind_s': 0, 'checked_at': '2026-12-28T11:00:00.000Z', 'last_error': None}
+ILL = {**WELL, 'ok': False, 'why': ['3 rounds in a row failed'], 'table': '2026-12-23-ae9ef50f5d1e', 'failures': 3, 'behind_s': 3120, 'last_error': 'secret place'}
+
+
+def monitor():
+    """telegram-monitor's own module: the shape it takes and the words it sends."""
+    path = Path(__file__).resolve().parents[2] / 'telegram-monitor' / 'telegram_monitor.py'
+    spec = importlib.util.spec_from_file_location('telegram_monitor_for_table', path)
+    module = importlib.util.module_from_spec(spec); sys.modules[spec.name] = module; spec.loader.exec_module(module)
+    return module
+
+
+def play(answers, site='beta', step=300):
+    """The watcher over these answers of /health, one every five minutes: what it posted."""
+    posts, clock, asked = [], [T0], []
+
+    def service(request):
+        asked.append(str(request.url)); a = answers[len(asked) - 1]
+        if a is None:
+            raise httpx.ConnectError('down', request=request)
+        return httpx.Response(200, json=a)
+
+    def telegram(request):
+        posts.append(json.loads(request.content)); assert request.headers['x-notify-secret'] == 's' * 40
+        return httpx.Response(200)
+    s = SimpleNamespace(site=site, screener_table_url='http://screener-table.invalid:8080', telegram_notify_url='http://tm.invalid/notify', telegram_support_secret='s' * 40)
+    w = H.Watch(s, httpx.MockTransport(service), httpx.MockTransport(telegram), clock=lambda: clock[0])
+
+    async def go():
+        for _ in answers:
+            await w.tick(); clock[0] += step
+        await w.aclose()
+    asyncio.run(go())
+    assert all(u == 'http://screener-table.invalid:8080/health' for u in asked)
+    return w, posts
+
+
+def test_a_calculation_that_fails_is_told_once_and_its_end_too():
+    tm = monitor()
+    _, posts = play([WELL, ILL, ILL, ILL, ILL, WELL, WELL])
+    assert [p['details']['event'] for p in posts] == ['failing', 'normal']
+    for p in posts:
+        assert p['source_table'] == tm.SCREENER_TABLE_SOURCE and 'secret' not in json.dumps(p['details'])
+        text = tm.build_screener_table_message(tm.parse_screener_table_health(p['execution_id'], p['details']))
+        assert 'Screener baru' in text
+    assert posts[0]['details'] == {'event': 'failing', 'site': 'beta', 'at': '2026-12-28 18:10:00', 'table_day': '2026-12-23', 'failures': 3,
+                                   'behind_minutes': 52, 'unread_minutes': 10, 'minutes': None}
+
+
+def test_one_bad_answer_is_not_told_and_a_lasting_one_again_after_six_hours():
+    assert play([WELL, ILL, WELL, ILL, WELL])[1] == []
+    _, posts = play([ILL] * 80)
+    assert [p['details']['event'] for p in posts] == ['failing', 'failing']
+
+
+def test_a_service_away_is_told_after_a_quarter_hour():
+    tm = monitor()
+    _, posts = play([None, None, WELL, None, None, None, None, WELL])
+    assert [p['details']['event'] for p in posts] == ['down', 'normal'] and posts[0]['details']['minutes'] == 15
+    assert 'tidak menjawab' in tm.build_screener_table_message(tm.parse_screener_table_health(posts[0]['execution_id'], posts[0]['details']))
+
+
+def test_an_answer_of_a_service_before_this_release_is_read_as_well():
+    assert play([{'ok': True, 'table': None, 'failures': 0}] * 4)[1] == []
+
+
+def test_the_live_site_and_a_site_without_the_service_do_not_watch():
+    w, _ = play([WELL], site='live')
+    assert not w.ready and play([WELL])[0].ready

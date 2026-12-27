@@ -40,12 +40,14 @@ export function colBorders(o: {
     const box = o.box.getBoundingClientRect(), cells = [...head.cells] as HTMLElement[], keys = o.keys();
     const scrolls = o.box.scrollHeight > o.box.clientHeight + 1 || getComputedStyle(o.box).overflowY !== 'visible';
     const h = Math.round(Math.min(scrolls ? o.box.clientHeight : Infinity, o.table.getBoundingClientRect().height));
-    layer.style.width = `${o.table.offsetWidth}px`;
+    // every reading before the first write (ERRORS M1089): a handle placed between two readings laid the table out again
+    const wide = o.table.offsetWidth, off = box.left - o.box.scrollLeft + o.box.clientLeft, right = cells.map(c => c.getBoundingClientRect().right);
+    layer.style.width = `${wide}px`;
     const want = keys.length; while (layer.children.length < want) { const d = document.createElement('div'); d.className = 'colb-h'; d.title = o.title; layer.appendChild(d) }
     while (layer.children.length > want) layer.lastElementChild!.remove();
     keys.forEach((k, i) => {
-      const el = layer.children[i] as HTMLElement, cell = cells[i]; if (!cell) { el.hidden = true; return }
-      const x = Math.round(cell.getBoundingClientRect().right - box.left + o.box.scrollLeft - o.box.clientLeft);
+      const el = layer.children[i] as HTMLElement; if (!cells[i]) { el.hidden = true; return }
+      const x = Math.round(right[i] - off);
       el.hidden = false; el.dataset.k = k; el.style.cssText = `left:${x - 4}px;height:${h}px`;
       el.classList.toggle('on', !!drag && drag.k === k);
     });

@@ -97,6 +97,14 @@ A new table (any asset class, any frequency) is ready for the AI only when every
     - Store raw units, not display scales ("miliar").
     - A table that mixes currencies has a currency column.
     - An empty unit disables the sandbox's unit preflight. (D07)
+    - A price may be of any size (a coin at 0.000004, a share at 4,000): the pages' formulas read a tolerance in the bar's
+      own price unit (ERRORS M1130), and a price below 1 is written with its own decimals. Before a new asset class
+      reaches a page, run `apps/edge-bff/terminal/tests/calc/price_unit.test.ts` and its smallest price through the
+      formulas; a class whose traded value is counted in a unit worth far more than one unit of a currency (a pair
+      quoted in BTC) needs MFI's floor of 1 looked at first.
+    - A series may touch or cross zero (a yield, a spread, a macro figure): at a value of exactly 0 the formulas use
+      the fixed tolerance (ERRORS M1130, its second part). Before such a series reaches a page, run it through
+      `verification/asset_door/price_unit/old_against_new.ts` (`SERIES=`), as the bond yields were on 2026-12-25.
 12. **Percent or decimal is declared.** A return of 5% is either `5` or `0.05`, and the catalog says which.
     - The declaration travels with every value computed from it: a research finding, an event-study table and any released table or JSON carry their unit (`FRACTION`, `PERCENT` or `P_VALUE`), declared by the code that produced them (`emit_table(..., units=...)`). The answer formats a figure by that unit, never by the words typed next to it. (P23)
     - A threshold compared with those values (a smallest effect, a success rule; for macro data basis points or index points) carries its own unit and is converted to the data's declared unit before the comparison; the code reads the data's unit from the approved declaration, never from a default. (P26)
@@ -167,6 +175,8 @@ A new table (any asset class, any frequency) is ready for the AI only when every
     that move with the market (EXEC-LOADER-M217: `broker_summary_date_quality`; a row-count check flagged quiet days).
 
 ---
+29. **A source bounded per candle count** (TradingView's anonymous series): its reach is measured at every timeframe a page shows, not only at the one stored; a longer timeframe goes further back, and is
+    loaded for the time before the stored one begins (M1497).
 
 ## Part B — Error catalog
 
@@ -195,7 +205,7 @@ A new table (any asset class, any frequency) is ready for the AI only when every
 | D19 | 2026-09-12 | First Feature 01 migration failed | A renamed CTE alias; PostgreSQL rolled the whole transaction back | Alias corrected, absence of partial objects verified, re-applied | FIXED | Migrations run in one transaction and are rehearsed on a scratch database |
 | D20 | 2026-10-11 | Fixed-income prices had separate daily/recovery crons and monitoring rows, but no Feature04 enqueue or Telegram tracking path | Feature04 and telegram-monitor recognized only the IDX price source; the fixed-income updater source was deployed separately and is not present in this repository | Universe-classified database triggers enqueue only fixed-income `price/1D` tickers and translate each committed `Monitoring_Fixed_Income` row into a source-specific price event plus gated Feature04 run. Existing worker/monitor/trigger services were extended; cron services and schedules stay independent. Rollback trigger tests, 24-ticker backfill, and live Telegram completion passed | FIXED | A new source with its own scheduler needs a committed monitoring-to-feature bridge and source-specific notification acknowledgement; do not couple it through a hardcoded ticker list |
 | D21 | 2026-10-25 | Stockbit insider (`/insider/company/majorholder`, pulled 2026-10-25, not loaded): 38 percentage values are `±922337203685477.62`; 475 rows show previous % `0.00` although previous shares > 0 (e.g. ABBA 2020-02-25, 1,592,831,618 shares); 2.8% of previous/current % do not match shares ÷ shares outstanding; change % differs from current % − previous % in 22% of rows; the API `id` repeats across rows | Verified by recomputation (shares outstanding derived per ticker and date from holders ≥5%): 93.1% of 209,438 values match exactly and 3.3% within one last digit. The sentinel is an int64 overflow (division by a missing share base). Previous % uses the share base of the previous report: after a rights issue or placement it differs (546 of 1,278 previous-only mismatches match an earlier base, e.g. ACST 2020-09-07 86.13% → 73.11% with no change in shares). Change % is change shares ÷ current base (97% match), not the difference of the rounded percentages (78%), except when the base changed. `id` is the holder id, not a transaction id (153 rows stay identical on every transaction field). Shares: current − previous = change in 104,738 of 104,738 rows | Planned for `idx_event_annotation` (PLAN.md, EVENT-ANNOTATION): sentinel and placeholder 0 stored as NULL with a reason; a percentage-quality flag per row; key = transaction fields + sequence number | OPEN | A percentage needs its denominator: declare which base (previous or current report) each percentage uses and validate it by recomputation on the full history, not a sample; a source `id` is not a row key until its uniqueness is measured (A1.1, A1.4, A3.15a) |
-| D22 | 2026-10-27 | Split history is mixed in `Price_Stock_Indonesia_IDX`: PBSA closes 845 on 2026-10-13 and 384 on 2026-10-14 (its split ex-date) with every older row on the pre-split scale, while RAJA is adjusted across its 2026-07-16 split. Every indicator over such a boundary is distorted (Feature 04 PBSA 2026-10-27: `rsi_14` 22.8, `sma_50` 706.4 against a close near 300); the Backtest warns with `ADJUSTED_HISTORY_BOUNDARY` 2026-09-12 (CONTRACT.md K4). Second observed instance, FORU (rights issue, ex-date 2026-09-22): close 2,560 → 176, Feature 04 `bb_lower_20` negative on 16 sessions 2026-09-25..10-16 (lowest −2,114.1) and `sma_50` 1,484.04 against a close of 94 on 2026-10-27. Derived count (live 2026-10-28: `idx_event_annotation` family `CORPORATE_ACTION`, type in `PRICE_ACTION_TYPES` (`apps/edge-bff/backtest/src/core/datafile.ts:236`), ex-date from `ADJUSTED_HISTORY_BOUNDARY` to the last bar 2026-10-27): 8 price-affecting actions on 8 tickers: rights issues FORU 09-22, BAJA 09-28, ENRG 10-05 (1,440 → 1,030), VKTR 10-07 (835 → 670), AHAP 10-09, BRNA 10-09, BUVA 10-14 and the PBSA split 10-14; 5 more are dated later (MGLV, CBRE, PPGL, BMAS, PRDA, 2026-11-02..12-18). Found by the Screener audit (`verification/screener/AUDIT.md`) | Verified from code: `apps/idx-price-cron/price_update.py` asks TradingView for split-adjusted candles (`request_symbol`, `"adjustment": "splits"`) but only the last `--request-bars` (default 5) per run, and upserts them; rows loaded earlier are never rewritten, so a split after a row was loaded leaves that row on the old scale. Suspected, not verified: the history before 2026-09-12 was adjusted once at the bulk load. Verified 2026-10-31 (PRICE-GAP-0917, `verification/price_gap_0917/full_scan.py`, read-only): all 1,331,073 stored rows of 844 stocks against TradingView now: 829 stocks equal on every day since 2018 (the bulk-load history is adjusted, e.g. AGRO 2020-12-02 close 591.928975); AHAP, BUVA, ENRG, FORU, PBSA and VKTR on the raw scale from their first row to the day before the ex-date (constant ratio); 9 stocks differ by at most 0.0004 % on 2020-12-02 only. User decision 2026-10-31: the current TradingView version is correct for the six; plan PRICE-GAP-0917 (full re-pull of the six, Feature 01/04 full recalculation; S8 proposes detection in the daily price run). Done 2026-10-31 (EXEC-PRICE-GAP-0917): the six stocks' 10,229 stored rows replaced with TradingView's candles (PBSA 2026-10-08 from the stored candle ÷ 2, M313), Feature 01 and Feature 04 recalculated in full for them; every other stock already equals TradingView. Still OPEN as a class: the next price-affecting actions (MGLV 2026-11-02, PPGL and CBRE 2026-11-03, BMAS 2026-11-24, PRDA 2026-12-18) leave the same scale break until handled by hand with the same procedure (user: "S7 saja", S8 not approved). **Class:** any incrementally loaded series whose source revises history retroactively (splits, bonus shares, rights; later index rebasing, macro revisions); every consumer computed from it (Feature 01/04, Terminal, Backtest, Screener, AI answers) inherits it | None yet. The fix belongs to the data layer: on a split/bonus/rights event (`idx_event_annotation`), re-pull or rescale the ticker's full history, then let Feature 04 recalculate the affected suffix (needs the user's go). Until then the Backtest warns (`ADJUSTED_HISTORY_BOUNDARY`), and the Screener applies a TEMPORARY rule (user decision P4, 2026-10-28, `EXEC.md` EXEC-SCREENER): a ticker with such an action between the boundary and its last bar is hidden by default; when the user shows it through the filter, its row and its values are shown with a remark naming the action and the ex-date. Proposal: `FUTURE_PLAN.md` E2. 2026-11-16 (EXEC-BACKTEST-REVAMP P9.4, user "opsi A"): the daily terminal-publisher run reports on Telegram the corporate actions of the last 60 days whose published close was not pulled again after them (`Broker_Basis_Report`), and `UPDATE_TABLE.md` part C lists the steps; the pull itself stays manual (S7). 2026-12-11 (user go UD219/UD223): PPGL, PSSI, BMAS and RDTX pulled again, daily and intraday, with Feature 01/04 recomputed (`UPDATE_TABLE.md` C2, `DATABASE_CHANGELOG.md` 2026-12-11); these four instances are done, the class stays OPEN | OPEN | A3.14: a source that adjusts history retroactively needs a history refresh triggered by the corporate-action event, not only a daily tail |
+| D22 | 2026-10-27 | Split history is mixed in `Price_Stock_Indonesia_IDX`: PBSA closes 845 on 2026-10-13 and 384 on 2026-10-14 (its split ex-date) with every older row on the pre-split scale, while RAJA is adjusted across its 2026-07-16 split. Every indicator over such a boundary is distorted (Feature 04 PBSA 2026-10-27: `rsi_14` 22.8, `sma_50` 706.4 against a close near 300); the Backtest warns with `ADJUSTED_HISTORY_BOUNDARY` 2026-09-12 (CONTRACT.md K4). Second observed instance, FORU (rights issue, ex-date 2026-09-22): close 2,560 → 176, Feature 04 `bb_lower_20` negative on 16 sessions 2026-09-25..10-16 (lowest −2,114.1) and `sma_50` 1,484.04 against a close of 94 on 2026-10-27. Derived count (live 2026-10-28: `idx_event_annotation` family `CORPORATE_ACTION`, type in `PRICE_ACTION_TYPES` (`apps/edge-bff/backtest/src/core/datafile.ts:236`), ex-date from `ADJUSTED_HISTORY_BOUNDARY` to the last bar 2026-10-27): 8 price-affecting actions on 8 tickers: rights issues FORU 09-22, BAJA 09-28, ENRG 10-05 (1,440 → 1,030), VKTR 10-07 (835 → 670), AHAP 10-09, BRNA 10-09, BUVA 10-14 and the PBSA split 10-14; 5 more are dated later (MGLV, CBRE, PPGL, BMAS, PRDA, 2026-11-02..12-18). Found by the Screener audit (`verification/screener/AUDIT.md`) | Verified from code: `apps/idx-price-cron/price_update.py` asks TradingView for split-adjusted candles (`request_symbol`, `"adjustment": "splits"`) but only the last `--request-bars` (default 5) per run, and upserts them; rows loaded earlier are never rewritten, so a split after a row was loaded leaves that row on the old scale. Suspected, not verified: the history before 2026-09-12 was adjusted once at the bulk load. Verified 2026-10-31 (PRICE-GAP-0917, `verification/price_gap_0917/full_scan.py`, read-only): all 1,331,073 stored rows of 844 stocks against TradingView now: 829 stocks equal on every day since 2018 (the bulk-load history is adjusted, e.g. AGRO 2020-12-02 close 591.928975); AHAP, BUVA, ENRG, FORU, PBSA and VKTR on the raw scale from their first row to the day before the ex-date (constant ratio); 9 stocks differ by at most 0.0004 % on 2020-12-02 only. User decision 2026-10-31: the current TradingView version is correct for the six; plan PRICE-GAP-0917 (full re-pull of the six, Feature 01/04 full recalculation; S8 proposes detection in the daily price run). Done 2026-10-31 (EXEC-PRICE-GAP-0917): the six stocks' 10,229 stored rows replaced with TradingView's candles (PBSA 2026-10-08 from the stored candle ÷ 2, M313), Feature 01 and Feature 04 recalculated in full for them; every other stock already equals TradingView. Still OPEN as a class: the next price-affecting actions (MGLV 2026-11-02, PPGL and CBRE 2026-11-03, BMAS 2026-11-24, PRDA 2026-12-18) leave the same scale break until handled by hand with the same procedure (user: "S7 saja", S8 not approved). **Class:** any incrementally loaded series whose source revises history retroactively (splits, bonus shares, rights; later index rebasing, macro revisions); every consumer computed from it (Feature 01/04, Terminal, Backtest, Screener, AI answers) inherits it | None yet. The fix belongs to the data layer: on a split/bonus/rights event (`idx_event_annotation`), re-pull or rescale the ticker's full history, then let Feature 04 recalculate the affected suffix (needs the user's go). Until then the Backtest warns (`ADJUSTED_HISTORY_BOUNDARY`), and the Screener applies a TEMPORARY rule (user decision P4, 2026-10-28, `EXEC.md` EXEC-SCREENER): a ticker with such an action between the boundary and its last bar is hidden by default; when the user shows it through the filter, its row and its values are shown with a remark naming the action and the ex-date. Proposal: `FUTURE_PLAN.md` E2. 2026-11-16 (EXEC-BACKTEST-REVAMP P9.4, user "opsi A"): the daily terminal-publisher run reports on Telegram the corporate actions of the last 60 days whose published close was not pulled again after them (`Broker_Basis_Report`), and `UPDATE_TABLE.md` part C lists the steps; the pull itself stays manual (S7). 2026-12-11 (user go UD219/UD223): PPGL, PSSI, BMAS and RDTX pulled again, daily and intraday, with Feature 01/04 recomputed (`UPDATE_TABLE.md` C2, `DATABASE_CHANGELOG.md` 2026-12-11); these four instances are done. 2026-12-24 (user, UD614): PRDA pulled again the same way (`DATABASE_CHANGELOG.md` 2026-12-24); no price break is open now. The class stays OPEN | OPEN | A3.14: a source that adjusts history retroactively needs a history refresh triggered by the corporate-action event, not only a daily tail |
 | D23 | 2026-10-27 | `Universe_Equity_Description` has `Sector` and `Industry` swapped relative to `IDX_Stock_Universe`: 844 of 844 rows are consistent with a swap; 841 differ, the other 3 are `Undefined` in both columns (XCID, XCIS, XSPI) (ADRO: Sector `Coal`, Industry `Energy`; BBCA: Sector `Banks`, Industry `Financials`; pgweb query 2026-10-27, re-checked 2026-10-28). The table is in the AI backend's table list (`apps/market-ai-backend/app/tools.py`) | Verified: `IDX_Stock_Universe` took its classification from this table on 2026-09-07 (migration `20260907_001`), and D01's swap (2026-09-12) corrected `IDX_Stock_Universe` only. **Class:** a column-meaning fix applied to one table while copies of the same columns live in other tables | None yet: a one-transaction swap of the two columns, verified against `IDX_Stock_Universe`, needs the user's go. The Screener reads classification from `IDX_Stock_Universe` only. Proposal: `FUTURE_PLAN.md` E3 | OPEN | A1.4: after fixing a column's meaning, search every table and catalog row that carries the same column and fix or document each |
 | D24 | 2026-10-27 | stockbit-updater round `3323340d` (`Monitoring_Stockbit_Update`, APPLY, deployment `255ca937`, 2026-10-27 14:18:02–14:24:52 UTC) ended `FAILED` with `TypeError: Object of type date is not JSON serializable`, after its broker step (no pending date, 0 rows) and its Feature step were recorded and before `index_result` (pgweb read 2026-10-28). The next round, `51a399f1` of a new deployment `168cfa9e` (14:28–14:53 UTC), succeeded; its `index_result` carries `"mode": "incremental"` and a `tickers.IHSG.price` block with first and last dates. None of these IDs is in `RAILWAY_CHANGELOG.md` or this file. Found by the Screener audit (`verification/screener/AUDIT.md`; `verification/screener/audit/verify_flow.json`, additional findings) | Suspected: the deployed index step returned `date` objects inside `index_result`, and `record()` wraps a dict in psycopg `Jsonb` (`apps/stockbit-updater/updater.py:59-62`), which serialises with plain `json.dumps` (no `default=str`, unlike `emit()` at :44). Verified: the code of both deployments is not in Git: `refresh_index` at HEAD and at `origin/main` `010af1e` returns only `newest` and `seconds` (`apps/stockbit-updater/refresh.py:157-180`), no branch holds `incremental` or `p_from` there, and `deploy.sh` uploads the local working tree. Check: the `round_failed` trace in the log of deployment `255ca937`, and the uploaded source of `168cfa9e` compared with Git. **Class:** every JSON column written from Python values through `Jsonb` without a serialiser (dates, `Decimal`); every CLI-uploaded service deployed from a tree that is not committed (M217) | None yet: commit the deployed stockbit-updater code (from whoever deployed it), then give `record()` an explicit serialiser (`Jsonb(v, dumps=...)` with `default=str`) and a test that records each step's real payload; needs the user's go | OPEN | A load log writes its payloads with an explicit serialiser and is tested with the types the steps really return; the code a service runs is in Git before it is deployed |
 | D25 | 2026-10-27 | `Monitoring_Stockbit_Update` row `e3331473` (APPLY, deployment `255ca937`, started 2026-10-27 14:25:02 UTC, 10 s after round `3323340d` of the same deployment failed, D24) is still `RUNNING`: no `finished_at`, `updated_at` 14:25:08, broker step recorded, Feature step not (pgweb read 2026-10-28). Round `51a399f1` (deployment `168cfa9e`) started 14:28:31 and succeeded. A reader that waits for "no RUNNING row" would wait forever. Found by the Screener audit (`verification/screener/AUDIT.md`; `verification/screener/audit/verify_flow.json`, additional findings) | Suspected: the process was stopped during the Feature step, most likely when deployment `168cfa9e` replaced `255ca937` at 14:28:31. `updater.py` writes the final status only on a normal return or a caught `Exception` (`apps/stockbit-updater/updater.py:129-169`); it has no signal handler, and no start closes an earlier `RUNNING` row. Unknown: why a second round ran in the same deployment while the documented restart policy is `NEVER` (`apps/stockbit-updater/railway.json`, `PROJECT_CONTEXT.md:35`; `.railway/railway.ts:170-174` sets none). Check: the events and log of deployment `255ca937` (a restart; a SIGTERM at 14:28) and the live restart policy (`railway config plan`). **Class:** every run-log row whose writer can be killed by a deploy, a restart or the OOM killer (the `Monitoring_*` tables; per-date control rows such as `stockbit_full_broker_import_status` `fetching`) | None yet: at start, close older `RUNNING` rows of the service as `FAILED` with a `last_error` that names the abandoned round (the table's CHECK allows only `RUNNING`, `SUCCESS`, `FAILED`), and record `FAILED` on SIGTERM; readers take the newest row by `started_at` (as `UPDATE_TABLE.md` §0 reads it) or the publisher's `broker_through` (M243). Needs the user's go. The Screener gates on the newest row, never on the absence of a `RUNNING` row | OPEN | A run-log row reaches a final state even when its process is killed; a `RUNNING` row is never read as "a load is in progress" without a staleness rule |
@@ -5994,8 +6004,6 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
   `39ab0f3b` (round `fc71e483` stamps `updated_at` every 60 s, read back), then terminal-publisher `f7a731dd` (cron
   `0,30 0,1,12 * * *` read back, no run at upload). Lasting design: `FUTURE_PLAN.md` PUBLISH-PER-TABLE.
 
-### M412 — Terminal in EDGE: two Statistics buttons while the Terminal loads (2026-11-09, fixed, on dev `840aecde`)
-
 ### M417 — Screener smoke run did not start since 2026-11-08 (a quote in a step name); five steps fail once it runs (2026-11-09; numbered M413 in its branch commit, renumbered at the merge as main had taken M413-M416; the syntax FIXED in `e50d5669`, on the live site; the five steps OPEN)
 
 - **Found by:** EXEC-SCREENER-STOCK-LISTS steps 3-5, running `node tests/smoke/smoke.mjs` on commit 1a28d2ca.
@@ -6022,7 +6030,7 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
   Not diagnosed: asked as UD146 (diagnose and fix or retire each step, then whether the suite joins CI). The new check of
   this change (each active-filter icon opens More filters at its group) is a step of its own that passes, not inside P4.
 
-### M412 — Terminal in EDGE: two Statistics buttons while the Terminal loads (2026-11-09, fixed)
+### M412 — Terminal in EDGE: two Statistics buttons while the Terminal loads (2026-11-09, fixed, on dev `840aecde`)
 
 - **Symptom (user screenshot):** during "Loading SSIA" the left side showed EDGE's "» Statistics" and the Terminal's own
   folded Statistics rail next to it.
@@ -9034,7 +9042,7 @@ in its staleness check.
 - **Read again 2026-12-24 05:41 UTC:** Postgres uses 0.25-0.30 GB at rest, so the 0.52 GB floor is gone; which of the two
   suspected causes held it was not verified (the pgweb session was recycled on 2026-12-16).
 
-### M1064 — terminal-publisher re-reads every intraday series on every run until the next intraday load (2026-12-16; open, UD584)
+### M1064 — terminal-publisher re-reads every intraday series on every run until the next intraday load (2026-12-16; open: built in `229349e96` and taken out again in `33a738c48` on the user's word of 2026-12-25 (on hold; both commits are in `main` since `4d7a725b8`, so its code holds none of it); it ran on dev in terminal-publisher `e6d6b5de` from 03:04 to 04:35 UTC of 2026-12-25 (one run, 204.5 s, RAILWAY_CHANGELOG) until the upload `7cec717c` of `main`'s tree: PUBLISHER-SPEED-2 P1)
 
 - **Symptom:** runs at 12:06, 23:07 and 00:33 UTC (2026-12-15/16) each planned `series 3444` with the same `seen_before`
   2026-12-15T10:40:06 and wrote 0 intraday files; 4-7 minutes each, plus about 3 minutes rebuilding the four intraday
@@ -9043,7 +9051,27 @@ in its staleness check.
   `previous - INTRADAY_CHANGE_OVERLAP` (6 h) and `seen` is `max(previous, changed_at of the rows)`, so with no newer change the
   watermark stays and the same rows are read again on every run.
 - **General class:** an overlap window applied to a watermark that only moves on new data re-reads the overlap forever.
-- **Solution:** not built; options in UD584 (track the newest processed change id or its read time).
+- **Seen again 2026-12-24 (publisher log, three runs):** `series 3424` with `seen_before` 2026-12-23T10:43 at 08:24,
+  10:06 and 10:42 UTC, 5.2 to 5.6 minutes each with 0, 0 and 5 series changed; and each of them rebuilt the four
+  intraday cross-section files (36 to 124 s each, `uploaded false`), because `intraday_xsection_plan`
+  (`publisher.py`, `changed = {tf for _, tf, _ in series}`) takes a timeframe as changed when a series of it is
+  planned, not when one was written: the 12:03 run planned 5 series, wrote none and rebuilt three files. Proposed
+  fix: `FUTURE_PLAN.md` PUBLISHER-SPEED-2 P1 (UD642).
+- **Solution (permanent, `229349e96`, EXEC-PUBLISHER-SPEED-2 P1; the user 2026-12-25: "Tambah P4 juga"):** the layer is the
+  publisher's own planning. Each series keeps in its ticker's manifest the change record it was published for
+  (`intraday.<tf>.changed_at`, written by `publish_intraday`), and `intraday_plan` drops a record that is not newer than
+  that (`intraday_published`), without a statement; the 6-hour overlap stays, so a record committed late (a newer
+  `changed_at` than its series holds) is still found. And `intraday_xsection_plan` gets the series whose per-ticker files
+  the run put or removed (`self.changed`), not the planned ones. Tests (`tests/test_intraday_xsection.py`): the records of
+  the last load inside the overlap read no series and build no file on the next runs; a late record publishes its series
+  alone; a planned series with equal files rebuilds no cross-sectional file.
+- **Covers / does not cover:** every run between two intraday loads (4 to 9 minutes each on dev). Not covered: the first
+  run after a load still reads the changed series one by one (about 5 minutes for all of them; one batch statement is a
+  later step), and a series takes its mark only when a record of it is planned (the first run on dev marked the 4
+  series inside the overlap; written before that run as "every series once", which was wrong).
+- **Where else the same rule holds:** the trade flow step (a stamp digest, `trade_unchanged`) and the price cross-section
+  (M1126) keep their file on an unchanged source the same way; it does not apply to the broker day files, which already
+  follow the rounds' own list of changed dates.
 
 ### M1061 — The entity INDEX script fails when two entities in one run need the full-history Feature 06 fallback: `CHECK_COLLAPSED` compares every row of the session table, not the entity's (2026-12-15; fixed in `c289102d2`, uploaded 2026-12-15 with stockbit-updater `3473c629`)
 
@@ -9140,7 +9168,7 @@ in its staleness check.
 - **Status:** FIXED in `04613df9`, uploaded to stockbit-updater `9d36769c` 2026-12-13; round `ba6fb701` loaded the 24 dates
   with 0 throttled asks. Tested by its author only (ledger `errors/M1066`).
 
-### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on the branch, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
+### M753 — The Stockbit round plans only price dates of the last 30 calendar days, so a gap longer than that loses its oldest dates silently (2026-12-13; fixed in `edecb9e4`, on `main`, uploaded to stockbit-updater `9d36769c` 2026-12-13; tested by its author only; numbered M663 until the merge of `main` `00516bf2` on 2026-12-15)
 
 - **Symptom:** round `5950b830` planned 21 dates (13 Nov - 11 Dec) for a 24-session gap: prices exist for 10, 11 and
   12 Nov (904, 903, 904 tickers) and broker rows do not, yet they were not planned and no warning named them.
@@ -9490,6 +9518,11 @@ in its staleness check.
   `fbe7b073` was the worker's first deployment after it. Every deployment that received the 30 s requests has
   `HTTP`, none without it did; not every `HTTP` deployment receives them (`1574c984`, pattern-worker `896c5e17`). Suspected,
   not verified: the requests are a periodic HTTP check Railway started with that change on some hosts.
+  Railway support's answer (pasted by the user 2026-12-25): the 30 s requests were their new continuous health checks,
+  launched on 16 December; since late 17 December a sleep-enabled service gets the health check at deploy time only, and
+  nothing has to change on our side. Read against `flows` the same day: from the worker's host gateways 6 or 7
+  flows per replica (its deploy checks) and nothing else from 18 Dec 10:00 UTC to 25 Dec 03:00 UTC (442 on 18 Dec for the
+  old replica, until the deploy of 05:50 UTC replaced it). The cause suspected above is confirmed by them.
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 
@@ -9604,6 +9637,793 @@ in its staleness check.
   the plot" (fails on the old painter) and the name's place in the CP82 test follow it.
 - **Status:** fixed in `4b3c764a`, on the beta since `48d08751` (2026-12-19, edge-bff `65d4badc`). Tested by its author only (ledger `errors/M960`).
 - **Lesson:** a label's place is checked against the plot's edges as well as against the other labels.
+
+### M1308 — Chart patterns: the wedge the user drew is found but another drawing of it is shown, or it is too small by a wrong measure (found 2026-12-23 by the user, gallery I4 and their first screenshots; fixed in `650e5c6` on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** (1) gallery I4 i18, "garisnya keluar2": candles stand above the upper line before its first high. (2) ANTM
+  daily, Oct 2024 to Feb 2025, the user's first screenshot: the wedge reported ran from December only. (3) BBRI 1H, Feb
+  2026: the wedge reported stood on the crash low of 29 January, not on the user's lines from 5 and 9 February; the case
+  file held that other drawing as if it were the user's, so every check since CP108 read "reported". (4) The three ANTM
+  daily screenshots of the session's first message were never put on the list of cases the engine must find.
+- **Verified cause (code and data):** (1, 2) of the drawings that share a last point and break out together, `core.ts`
+  showed the one seen first; nothing compared how their lines hold the price. The user's drawing was in the list as a
+  duplicate. (3) `skipDrafts` and the five-point drafts read a wedge's size only from the lows between its two highs: the
+  user's is 1.9 ATR there (limit 2.52) and 5.4 at its first point; and its emptiest stretch, 0.743, was over the limit
+  0.689 because it was not among the answers. (4) No record tied a screenshot to a case.
+- **General class:** a choice between readings of one structure made by the order they were found in; a size read from a
+  part of the shape. Double and triple tops, triangles and cups also show the first drawing of a group (not judged: the
+  hook `fit` is there for them, no answers yet).
+- **Solution (CP140):** `Detector.fit` (`core.ts`) picks the drawing shown among those of one type and breakout bar: the
+  fewest closes outside the lines from the first point to the last, then the most touches, then the longest, all read up
+  to the breakout only. The breakout, its bar and its signal do not change. A wedge's size counts its first low. The
+  user's BBRI lines and the ANTM screenshots of 2024 and 2022 are cases; a four-day wedge inside the user's AALI one, which
+  hid it in Loose once small wedges counted their first low, is a must-refuse case (Loose size limit 2.535, no accepted
+  wedge lost). Limits derived again: size 2.552 Strict, empty stretch 0.743 Strict and 0.769 Loose.
+- **Effect:** 60 stocks, daily, the last 1,300 bars, Strict: of about 690 wedges 29 are drawn otherwise, 9 break out
+  earlier as a smaller one, 60 are new and 3 are gone. Gallery I5 (CP141, wedges never shown): 22 of 24 accepted, 2 unsure, none refused; 8 of the
+  8 redrawn and 7 of the 8 new by size.
+- **Open:** I4 i01, "salah garis bagian atas": the upper line stands on the tip of a one-bar wick (W3 w03 and w19 the
+  same). No limit parts them: the wick of i01 stands 0.32 of the width over its neighbours, those of six accepted wedges
+  more (up to 0.69). The line would have to be drawn over the bodies, which has no answers yet. ANTM daily 2018: the user's
+  two lines narrow by 3 to 13% only, a channel by the user's own rule of 2026-12-23 (CP142 asks).
+- **Status:** fixed on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `errors/M1308`).
+- **Lesson:** a case says which lines the user drew, not only that a pattern of that name was found there; a screenshot
+  the user sends enters the case file in the task that answers it.
+
+### M1309 — Chart patterns: the user's wedge of ANTM daily 2018 was found and hidden behind a small wedge inside it (found 2026-12-23 by the user: "ANTM 2018 tetap wedge", "antm 2018 sebetulny wedge")
+
+- **Symptom:** on ANTM daily, Jul 2018 to Jan 2019, the user draws one falling wedge over the whole fall to the low of 27 Nov 2018. Both profiles showed only a wedge of 39 bars that starts on 8 Oct, inside it. CP142 had read the case as a question of narrowing (lines 3 to 13% narrower, a channel by the limit) and asked whether to lower that limit.
+- **Verified root cause:** the engine found the user's wedge all along: low 5 Sep, highs 28 Sep and 8 Nov, last low 27 Nov, narrowing 35%, every rule passing, breakout 3 Dec 2018, the same bar as the small one (scan of `datasets/antm_1d`, both profiles, 2026-12-23). `fit` (CP140, `consolidation.ts`) then chose the drawing to show by the count of closes outside the two lines, and counted a close any distance past a line: the close of 10 Oct stands 1.7% of the width above the upper line, so the long drawing counted 1 and the small one 0. The narrowing limit was never the cause; the readings of 3 to 13% in CP142 were other drawings of the same bars (highs of July and August), not the one that passes.
+- **General class:** a choice between drawings by an exact count on a line: a close that stands on the line, by a hair, is counted as a break of it. Every wedge with several drawings at one breakout (in 150 stocks of the test period, 32 of some 440 wedges change their shown drawing); the same would hold for any later choice among the drawings of triangles, rectangles or channels.
+- **Solution:** a close at most `wedge.lineTol` of the width at that bar past a line stands on it. The value is derived, not typed: `scripts/chart_pattern_limits.py` `line_tol` reads, for each screenshot case of the user, the drawings the engine picks from (`labels/wedge.json` `drawings`, written by `wedge_answer_labels.ts` with the engine's own `lineFit`) and takes the middle of the span of tolerances that shows the user's drawing in the most cases: 3.1% (8 of 10 case drawings between 1.7% and 4.5%; 6 with none). No gate, no breakout bar and no signal moves. The case is in `labels/wedge_cases.json` and must be found in both profiles from now on.
+- **Not covered:** ANTM daily Aug to Nov 2022 is still shown by a drawing that starts one swing earlier (3 Aug) than the user's (11 Aug): both hold every close, the earlier one touches one swing more; same breakout. The line on a one-bar wick (CP143) is another fault.
+- **Status:** fixed on the session branch (`8b6bea2`), not deployed. Tested by its author only (ledger `errors/M1309`). The user's eye on new pictures (gallery I6, EXEC CP145, 2026-12-23): 8 of 8 wedges shown by another drawing since the tolerance accepted, none answered that a line is off.
+- **Lesson:** when a case the user drew is not shown, list every reading the engine found on those bars with the limits as they are before asking which limit to move: the reading may pass and lose only the choice of which drawing is shown.
+
+### M1310 — Chart patterns: a wedge on a level floor was reported whatever its height (found 2026-12-23 by the user on galleries I6 and I7: "tinggi A dan B. Sepertinya kalau dia terlalu tinggi ...", "terlalu tinggi")
+
+- **Symptom:** the engine reported as falling or rising wedges pictures the user refuses as no pattern: one swing of 10 to 30 ATR up from a floor and all the way down to it again (I6 i18, i23, i24; I7 i02, i04, i10, i11, i12, i18, i20, i23; I3 i17). Each passed every limit.
+- **Verified root cause:** a wedge had a smallest height (`minHeightAtr`) and no largest one, and its floor needs to fall only `levelTol` (7% of the width) to count as a wedge's. Measured on every answer (347 pictures, `labels/wedge.json`; the engine as it was): among the wedges reported, a floor that moves at most a quarter of the opening height over the wedge and a height over 10.35 ATR were refused 11 times of 17; every other cell of floor and height 1 to 6 times in a hundred (a floor that slopes more, as tall: 2 of 33, both called channels). Height alone does not part the answers (AUC 0.56; the user's BBRI 1H May-Jun 2024, 14.3 ATR on a floor that falls 66%, is a wedge).
+- **General class:** a pattern with a lower bound on its size and none above it, where the size can be one whole swing instead of the room between two lines that move together. The triangles and rectangles of the same file have the same bounds (not in this branch's scope: wedges, doubles, triples); a channel pattern (FUTURE_PLAN CHANNEL-PATTERN) would need the same question.
+- **Solution:** `wedge.levelFloor` and `wedge.maxLevelHeight` (`config.ts`): a wedge whose floor moves at most `levelFloor` of the opening height, from its first point to the bar the close left it, is at most `maxLevelHeight` ATR tall (`consolidation.ts`, check `height_on_level_floor`, read only then; fingerprint `floor_fall`). Both derived from the answers, never typed (`scripts/chart_pattern_limits.py` `wedge_level`: every floor fall the labels carry is tried as the cut, the height by the usual split, scored by the accepted kept less the refused passed and then by the fewest accepted lost; the user's cases pass). Values with gallery I7: `levelFloor` 0.139, `maxLevelHeight` Strict 6.806, Loose 8.197. With gallery I8 (24 earlier pictures answered again, the newer answer standing for the older, EXEC CP148): `levelFloor` 0.229, `maxLevelHeight` Strict 10.634, Loose 10.637. With gallery I9 (EXEC CP151): `levelFloor` 0.232, `maxLevelHeight` Strict 11.898, Loose 11.9. Read on every answered picture against the checkpoint engine (EXEC CP150): Strict no longer reports 8 pictures the user refused for it and a ninth by the last-leg limit the same answers moved, 3 accepted (I6 i15; S1 w20, accepted twice; I9 i11) and 8 answered unsure; the wedge screenshots are found in both profiles.
+- **The evidence weakened (EXEC CP151, CP152):** gallery I9, 24 new pictures drawn with this limit off, has 14 wedges at least 8 ATR tall on a level floor and none of them refused (6 unsure), where I7 had 8 of 12 from the same pool; the class is refused 11 times of 16 in I6 and I7 and once of 28 elsewhere. The limit derived from all of it pays 5 pictures net (8 refused out, 3 accepted lost) and stands between two pictures 0.004 ATR apart. Gallery I10 shows the 11 refusals again among accepted pictures of the same class: refused again, what parts them is looked for; not refused, the derivation finds no cut and the limit goes. The claim about the first swing below did not hold on I9 (none of its 5 pictures refused).
+- **Not covered, as read after I8 (EXEC CP151):** I7 i10 (10.4 ATR, under the limit) is still reported, and two accepted pictures are lost. The answers part better on a third figure, the share of the wedge's length its first swing takes: on a level floor with a first swing of a third of the bars or more, every answered wedge from 8.7 ATR is refused (10 of 10) and every one under it accepted (7 of 7), and no accepted picture is lost. Found after the answers, so it is tested first: gallery I9, its claim written before the answers. Before I8 (EXEC CP147): the values stood on a narrow optimum because tall wedges on a level floor accepted in earlier galleries looked like the ones refused; shown again, none was refused, so the old answers were not the fault. The channels of CP149 are another fault.
+- **Status:** the limit was taken back out on 2026-12-23 at the user's word ("kembalikan saja mesin ke checkpoint yang tadi saya remark deh": the engine returned to the checkpoint, the engine that drew gallery I6; EXEC CP153). It was never deployed. The symptom stands as the answers left it: the same kind of picture refused in galleries I6 and I7 (11 of 16) and not elsewhere (1 of 28), so no limit holds it and those pictures are reported; an open part of EXEC CP153. Ledger `errors/M1310`: obsolete.
+- **Lesson:** when the user names a figure ("too tall"), measure it against every answer and against the other figures of the shape before making it a limit: here it holds only together with the floor's slope. And when a new limit meets old answers that stand against today's, show those pictures again instead of letting the derivation slip between them.
+
+### M1311 — Chart patterns: one double or triple top or bottom is reported twice, with another bar as its neckline point (found 2026-12-23 by the author while building gallery R8; fixed in `17e8539` on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** the first draw of gallery R8 showed one triple top twice: the same stock, the same three tops and the same breakout bar, the second neckline low 4 bars apart. Measured with the checkpoint engine on every bar of the 300 stocks (the double and triple family alone): Strict shows 2,843 patterns with a breakout, and in 173 pairs two of one type have the same tops or bottoms and the same breakout bar, in 68 pairs another breakout bar, in 852 pairs no breakout yet (double top 153, double bottom 68, triple top 10, triple bottom 8, head and shoulders 1, its inverse 1, of the pairs with a breakout); Loose 5,421 with 339, 120 and 1,240 pairs. The wedges: 0 of 439 on the first 21 stocks.
+- **Verified root cause:** the double and triple detector names a pattern's group by one point, the neckline's last point (`apps/edge-bff/chartpatterns/src/reversal.ts` `group`), and the engine kept one pattern per group (`core.ts`, the identity step). Two readings that share every top or bottom and take another pivot as that neckline point (the detector may skip points, `maxSkip`) are two groups, so both kept `duplicateOf` null. The pattern-worker lists every pattern whose `duplicateOf` is null (`apps/pattern-worker/src/patterns.ts:107`): read in the code, not seen on the page.
+- **General class:** a pattern's identity keyed on one of its points: readings that agree on the points that define the pattern and differ on a secondary one count as separate patterns. Any family whose detector may draw one shape on other secondary points can meet it.
+- **Solution (the user 2026-12-23: "Perbaiki pola laporan dan jalankan uji penuh yang sempat ditunda."):** at the layer that owns identity, the engine. A detector may name the points that make a reading the pattern it is (`Detector.same`, `core.ts`); the double and triple detector (the head and shoulders included) names its tops or bottoms with the running last one (`reversal.ts`). After the step of one pattern per group, of the shown readings of one family, type and direction with the same key the first by the rank the engine already has stays shown (the earlier breakout, then the group's own order); the others name it, and so do the readings of their groups. Derived from the anchors: no list of types. A family without `same` reads exactly as before.
+- **What it does not do, on purpose (EXEC CP158):** a reading already hidden in its group hides no other. A first build joined every reading linked through a group or through the tops or bottoms; it removed the pairs and also hid five pictures the user had accepted under a different pattern (R1 r09 and R4 r14, R7 r14: a triple top under a double top 1 and 3 bars earlier; R3 r08: a double bottom under an inverse head and shoulders 28 bars earlier; R6 r01: a double bottom under another double bottom). It was replaced before the commit. So a pattern shown beside another pattern that holds a second reading of it stays as it was (Strict 43 such pairs before, 39 now; Loose 104 and 91): never one pattern twice under one type.
+- **Measured after the fix (the same scan):** no pair left in either profile. Strict: 2,617 shown with a breakout (2,843 before, 7.9% fewer), signals on the chart 2,571 (2,632, 2.3% fewer: a pair on one bar was one signal already). Loose: 4,991 (5,421, 7.9% fewer), signals 4,856 (4,963). On the training set (replay, breakouts shown): Strict double bottom 745 to 696, double top 863 to 772, triple bottom 63 to 58, triple top 73 to 66, head and shoulders 130 to 129, its inverse 116 to 115; Loose 1,169 to 1,071, 1,306 to 1,144, 117 to 100, 117 to 97, 582 to 577, 501 to 499; each of the 30 other types the same count in both profiles.
+- **The user's own material:** every screenshot case stays as it was but one: the double top of ANTM 1H, October 2026 (wanted) is now shown by its second reading, the same two tops with the neckline low 8 bars earlier, the breakout one bar earlier and the level 0.3% apart. Of the 143 answered pictures of galleries R1 to R7, 8 accepted ones are now shown by their second reading (R2 r01, r09, r12, R4 r14, r22, R7 r20, r21 on the same bar; R6 r13 with the breakout 8 bars earlier); no refused picture became shown, no accepted one left otherwise. The labels and the derived limits are unchanged (`reversal_labels.ts` finds a picture by its id; `chart_pattern_limits.py --check` ok). Of the 24 pictures of gallery R8 (drawn before the fix, not answered yet) one, r11, is now shown by its second reading on the same bar.
+- **Checked (by the author only):** a new test, a triple read twice with another neckline high and its mirror, one shown, the other naming it, and the scan of the bars so far equal to the full scan at every cut (`tests/reversal.test.ts`; it fails on the checkpoint engine); the whole engine suite 118 of 118; the look-ahead probe on real bars, 60 stocks, about 80 cuts a stock: Strict pass (4,981 cuts), Loose pass (4,959 cuts); the Backtest's look-ahead gate (worker suite) 43 of 43 (every registry indicator, the lab ones included). The other full checks of the day: EXEC CP155.
+- **In place besides (galleries):** the gallery builder never draws two pictures of one stock over the same bars (`verification/chart_patterns/indicator_gallery.ts`).
+- **Status:** fixed in `17e8539` on the beta since 2026-12-25 (`de61b005`); tested by its author only (RECHECK.md, `errors/M1311`).
+- **Lesson:** a gallery that draws from few candidates shows what a wide random draw hides: check each gallery for two pictures of one stock over the same bars before it is sent, and count such pairs when a detector's identity rule names a single point. When a rule joins readings, measure it on the pictures the user already answered before it is kept: the wider rule looked right on the counts and hid accepted pictures.
+
+### M1312 — Chart patterns: tests outside the engine drew their fixtures for limits that are now derived from the user's answers, so 23 of them failed (found 2026-12-23 by the author, in the full checks the user ordered; fixed in `1086abe` on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** `apps/pattern-worker/tests/patterns.test.ts` "the rows" failed ("the engine finds the double bottom", known as EXEC CP146), and in the Terminal 6 tests of `tests/calc/chart_patterns.test.ts`, 8 of `chart_patterns_draw.test.ts` and 8 of `chart_patterns_paint.test.ts` (22 of 98 in its five chart-pattern files). On `main` all pass (108 of 108); the count is the one of the checkpoint engine, before the fix of M1311, so that fix is not the cause.
+- **Verified root cause:** the fixtures were drawn for the limits of the day they were written. (1) The synthetic double bottom has its bottoms 10 bars apart; `reversal.minSeparation` is derived from the user's answers since CP102 and is 12 in Strict. Opening each derived limit in turn, only this one finds the fixture again. (2) Four of the 36 drawing instances of the Terminal (`tests/calc/cp_instances.ts`: a seeded walk, its breakout bar and the mockup's own anchors) are no longer shown: the triple bottom and the triple top are hidden under an earlier pattern of their group, the falling and the rising wedge are drawn on other bars under the derived wedge limits. The engine's own tests do not have this: they run the mechanics on fixed limits (`tests/reversal.test.ts` `FIXED`).
+- **General class:** a test of a consumer (a worker, a page) that asserts "the profile finds this made-up shape" while the profile's limits move with every round of answers. Every later round, and every new family whose limits are derived, meets it.
+- **Solution:** the fixtures read the profile. The double bottom's legs between its bottoms are half of `minSeparation` plus two bars each, in both files, and the Terminal test's cut and lead-in bar follow from the same numbers and the engine's own lead-in rule. For an instance the engine no longer shows, `cp_instances.ts` lists it in `MOCKUP_GONE` with the mockup's instance and takes another one, found by `verification/pattern_scan/find_cp_instance.ts` (the first by seed that is still "confirmed" six bars after its breakout with no other of its type near); the drawing test fails when the engine shows a listed mockup instance again, so the list cannot go stale. A replaced instance gets its card by the mockup's own rule (`cardStart`: three tenths of the bars from the first point to the breakout, checked against the mockup's number for the 32 others). The mockup's data file is not changed.
+- **Covers / does not cover:** covers the next move of `minSeparation` and of the lead-in rule; a derived limit that later refuses the fixture for another reason, or an instance that leaves after another round (gallery R8 may move the triples), fails the same tests again with the finder ready. It does not make the 36 instances independent of the limits: they are one example per type by design.
+- **Checked (by the author only):** pattern-worker 22 of 22; the Terminal's five chart-pattern test files 98 of 98 (`chart_patterns`, `_draw`, `_paint`, `_hide`, `type_choice`); the Pattern Scan page 69 passed, 4 skipped.
+- **Status:** fixed in `1086abe` on the beta since 2026-12-25 (`de61b005`); tested by its author only (RECHECK.md, `errors/M1312`). EXEC CP146 closed.
+- **Lesson:** when a limit becomes derived, look for every test outside the engine that still carries the old number in a fixture, in the same round; a fixture reads the limit or runs on fixed limits, never on a number that happens to pass today.
+
+### M1313 — Chart patterns: the Terminal's type check failed on the continuation's box line, so an image built from the session branch would not build (found 2026-12-23 by the author, in the full checks the user ordered; fixed in `0051206` on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** `npx tsc --noEmit` in `apps/edge-bff/terminal`: 1 error, `chartpatterns/src/wave.ts(289)`, the role `box_low` is not one of a line's roles. `main`: 0 errors; the checkpoint engine: the same error, so it predates the fix of M1311.
+- **Verified root cause:** the continuation's type A (CP129, `d0dbee5`) returns a third line, the box's low, with a role the type `Line` (`types.ts`) did not list. The tests run the sources with Node's type stripping, which does not check types, so no test saw it. The Terminal's build is `tsc --noEmit && vite build` (`apps/edge-bff/terminal/package.json`) and the image runs it (`apps/edge-bff/Dockerfile`, stage `terminal`): an edge-bff deploy from this branch would have stopped at the build. Not deployed, so nothing was hit.
+- **General class:** a check that only the build runs (types) while the working rounds run the tests alone: any typed source the Terminal or a page imports from another package can carry it.
+- **Solution:** `box_low` is one of the engine's line roles (`types.ts`); no behaviour changes (the line was already returned and drawn; the pages draw a line by its ends and treat only the pole and the breakout line specially: `pattern_scan/src/chart.ts:161-163`, `model.ts:327`). The type checks of the Terminal and of the Pattern Scan page are part of the full checks of this execution from now on (EXEC CP155).
+- **Checked (by the author only):** `tsc --noEmit` 0 errors in `apps/edge-bff/terminal` and in `apps/edge-bff/pattern_scan`; `tests/wave.test.ts` 7 of 7.
+- **Status:** fixed in `0051206` on the beta since 2026-12-25 (`de61b005`); tested by its author only (RECHECK.md, `errors/M1313`).
+- **Lesson:** run the type check of every package that builds with one before a branch is called ready for a deploy question, not only its tests.
+
+### M1314 — Chart patterns: of 24 fresh triple tops and bottoms of Strict the user accepts 7 and reads 9 as doubles: the three tops or bottoms are not level (found 2026-12-24 by the user, gallery R9 and a sketch; limits derived in `6f82757` on the beta since 2026-12-25 (`de61b005`); the check on fresh pictures open, EXEC CP155)
+
+- **Symptom:** gallery R9 (EXEC CP160), 24 triples the Strict engine reports, none shown before: 7 accepted, 6 unsure, 11 refused; nine of the refused named a double top or bottom ("double bottom", "double top", twice with a wedge or pennant), two no pattern. On four screenshots the user marks the two bottoms that are the double and leaves the third out, and draws two tops between two dashed lines A and B: "kalau bisa titiknya sejajar jangan ada yang lebih dari A sendiri, atau lebih rendah dari B sendiri". Both claims fixed before the answers fail (at least 16 accepted: 7; the even third accepted in 3 of 8 more than the uneven third: 2, 3 and 2).
+- **Verified root cause (the figures of `labels/reversal.json`):** the engine reads a triple's three bottoms two by two (the middle within `extremumTol` of each neighbour, the last within `maxLastShort` and `maxLastPast` of the lowest before it), each limit derived from every answer. The three together, the highest against the lowest as a share of the height: R9 accepted 0.08 to 0.116 (six of seven; r06 0.222), R9 refused 0.125 to 0.209 (nine of eleven; r18 0.125, r20 0.057). In galleries R1 to R8 the user accepted 26 of 37 triples above 0.125, 20 of them at 0.159 or more. A derivation that keeps every accepted picture therefore finds no cut: no value of the band, nor of the limits two by two, refuses more refused pictures than it loses accepted ones.
+- **Suspected, not verified:** that the answers of R9 are the user's standard today and the older acceptances would be refused now. The check that settles it: gallery R10 (EXEC CP161), the 20 formerly accepted triples with the widest band and the 4 most level, judged again, its claims written before the answers.
+- **General class:** a limit derived from the answers of several rounds, where the eye of a later round is stricter than that of an earlier one (or the earlier pictures came from another profile of the engine): the derivation slips to the loosest accepted picture and the new rule cannot bite. The same mechanism as M1310 (the wedge on a level floor), and it can meet every derived limit: the doubles (R1 to R7), the continuation's box, a later family or data of another market.
+- **Solution so far (the session branch):** (1) the band is a figure of the engine and of the limits: check `bottoms_in_band` against `dtMaxBand` (`reversal.ts`, `config.ts`), the label figure `band` (`reversal_labels.ts`), a row of `LIMITS` for triples (`scripts/chart_pattern_limits.py`); derived, open (1) today. (2) An answered double or triple can be judged again: `indicator_gallery.ts --again` draws it with the limits opened (`reversal_open.ts`, the one place the labels and the gallery read them) and `reversal_labels.ts` takes the newer answer in place of the older. (3) Moved by the script with the R9 answers: `necklineTol` Strict 0.334 to 0.322, Loose 0.342 to 0.326; `dtMinPairRatio` 0 to 0.222 and 0.212. On the R9 pictures: the 7 accepted stay; 4 of the 11 refused are no longer reported as triples (r09, r12, r13, r24), 7 still are (r14, r15, r18, r19, r20, r21, r22); 5 of the 6 unsure still are.
+- **Not covered:** the 7 refused pictures above; the double the user names is reported at r13, r22 and r24 and not at r09 and r12 (after the second bottom a rally and a whole fall make a third bottom: the double's rule `rise_from_last_bottom_is_one_swing` reads a further bottom) nor at r14, r18, r19, r20 (the triple stands there). At r22 a refused reading is replaced by a reading with the neighbouring neckline point (EXEC CP158).
+- **Tried and taken out:** two figures the author found after the answers (the shorter hump's height; the top or bottom that stands alone, against the nearer of the other two). Each parted the answers well as a rank (AUC 0.78 and 0.81 over the 87 answered triples) but its derived limit moved one R9 picture by a hair's breadth (0.189 against 0.188; 0.494 against 0.5, where a twin reading took the place) and nothing else: instance patches, not built.
+- **Gallery R10 (2026-12-24, EXEC CP161):** the suspicion holds in part. Of the 20 wide triples shown again 7 were accepted again (band 0.161 to 0.227), 9 were unsure and 4 named another pattern; 3 of the 4 level ones were accepted again. The user: "sepertinya hanya untuk triple top/ bottom we have to be straight... titik ... harus sejajar 1 dengan yang lain (tidak boleh 1 titik lebih tinggi/ rendah dari yang lain, ataupun kalau boleh, jarkanya harus sangat strict)". Derived with those answers (`dd91df9`): `extremumTol` 0.194 to 0.162 (Strict), 0.203 to 0.164 (Loose); `dtMaxBand` stays 1. Refused triples Strict still shows: 9 to 4 (R9 r14, r15, r18, r20); accepted triples shown 20 to 18 (R10 r01, r03, r20 lost, r19 gained). A side move of the same run is a loss: `dtMinPairBars` Strict 7 to 1 (its unsure pictures are refused by other limits now and fewer than three are left), so four unsure triples with a close pair are shown again (R8 r03, r13, r16, R9 r03).
+- **Gallery R11 (2026-12-24, EXEC CP162):** 24 fresh triples of the engine after R10: 14 accepted (R9: 7). Derived with them (`c162cd2`) the cut is the band's own: `dtMaxBand` 0.179 (Strict), 0.181 (Loose); `extremumTol` 0.179 and 0.25. The pictures whose notes name a top standing apart (r05, r17) are refused. The user adds the neckline: a triple's two neckline points near each other (pictures 3, 4, 13; three textbook drawings); accepted triples have the same difference, so `necklineTol` cannot move under the rule that Strict keeps every accepted picture.
+- **The majority rule (2026-12-24, EXEC CP164, the user: "Aturan mayoritas"; `6f82757`):** the cause that held the limits was the derivation's own: Strict kept every accepted picture, so one accepted picture at the far end pinned a limit whatever stood beside it (the neckline: R10 r19 at R11 picture 3's difference). Strict now follows the majority where the answers are mixed: a limit moves in when that takes out at least three more unsure or refused pictures than accepted ones, the moves that cost nothing first; the user's cases always pass; Loose unchanged. Derived: Strict `necklineTol` 0.334 to 0.308 (7 out, 3 accepted given up), `dtMinPairBars` 1 to 11 (6 out, 3 given up). The engine on every answered triple: not accepted and still shown 10 (23 before), accepted shown 25 of 44 (31 before; 8 under another reading, CP163). The class: every family whose Strict is pinned at its furthest accepted picture; the wedge and the continuation keep that rule (the wedge at the user's checkpoint, the continuation on hold) and get this one only at the user's word.
+- **Status:** limits derived on the session branch (`c162cd2`, `6f82757`), not deployed. Open parts, both with the trigger EXEC CP155 (the close of the fine-tune, where the final test set is judged): (1) no check on fresh pictures: the training set has no fresh Strict triple left; (2) ten triples not accepted that Strict still shows (R9 r14, r18, r20, R11 r18, r21 refused; R8 r02, R9 r02, r10, r16, R10 r21 unsure), parted by no figure of the script with the margin. Tested by its author only (ledger `feature/chart-patterns-cp160-band`, `feature/chart-patterns-cp161-level`, `feature/chart-patterns-cp162-r11`, `feature/chart-patterns-cp164-majority`).
+- **Lesson:** a rule the user states on a new gallery is first measured against the answers of every earlier gallery; where those stand against it, the earlier pictures are shown again before any limit is read (M1310 said the same for the wedges). And a figure found after the answers that moves one picture is no finding.
+
+### M1315 — Chart patterns: an answer button the limits script does not know is left out of every count without a word (found 2026-12-24 by the author on gallery R11; fixed in `c162cd2` on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** gallery R11, picture 3, answered L ("Bukan: neckline salah") with a screenshot and its reason. The derivation listed "L 1" among the answers read, and no limit counted it: neither accepted, refused nor unsure.
+- **Verified cause (code):** `scripts/chart_pattern_limits.py` typed the refusing answers of a double or triple as N, O and P, while the page (`indicator_gallery.ts` `BTN`) offers P, L, O, N and R; `split`, `refuse_cases` and `derive` read an answer by membership of a set, so any other letter passes through every count. No L had been given before.
+- **General class:** one list kept in two places (the page's buttons, the script's sets): a button first used on one side is invisible on the other. The wedge and the continuation are not hit: their refusing set is every answer but Y and R (`wedge_refuse`). A future family that types its own set would be.
+- **Solution:** L is a refusal like every "Bukan" button; `known` stops the derivation on an answer letter that is neither Y, a refusal nor unsure, naming it; `scripts/tests/test_chart_pattern_limits.py` reads the page's own button list and fails when one of its letters is in no set.
+- **Status:** fixed on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `feature/chart-patterns-cp162-r11`).
+- **Lesson:** a derivation that filters answers by a typed set must fail on what it does not know; the header counting an answer is no proof a limit read it.
+
+### M1316 — Chart patterns: answers on pictures another judge chose would open the size and spacing limits of all four double and triple types (found 2026-12-24 by the author in a dry run of the derivation with gallery R12; fixed in `3e5d8677`, on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** gallery R12 (24 triple tops the agent's eye picked from candidates the limits refuse or hide; the user accepted 22). A dry run of `scripts/chart_pattern_limits.py` with its answer line moved `minSeparation` 12 to 4, `dtMinHeightAtr` 3.032 to 1.645 and `dtMinPairBars` 11 to 1, in Strict and in Loose, while `dtMinPriorTrend` stayed at 0.625. With those limits 78 of the 310 candidates the agent had looked at would be let through in the newly opened region, 19 of them the agent's picks (by the move before the first top: below 1.2 heights 0 of 40, from 2.0 heights 16 of 22), and 56 more of the candidates it never looked at; doubles would be read with tops 4 bars apart and 1.6 ATR tall, which no answer supports (of the 15 doubles answered with tops or bottoms closer than 12 bars, the user refused 10).
+- **Verified cause (code and data):** (1) each limit is one independent threshold, and `minSeparation` and `dtMinHeightAtr` judge all four types (`LIMITS`, types `None`): an accepted picture loosens them for every type. (2) The R12 pictures were not what the limits let through but what an eye chose, and that eye asked for a strong move before the first top (the engine's `prior_trend`: picks median 2.45 heights, rejects 1.05, AUC 0.85); the answers carry the pictures' small size and close tops into the limits and leave that condition behind, because no refusal with a weak move was shown beside them. (3) The derivation loosens a limit to the furthest accepted picture when no refusal lies beyond it: a gallery that shows only chosen pictures gives no refusals there.
+- **General class:** a derivation of independent limits fed with answers on pictures selected by a condition the limits do not hold: any gallery drawn by a judge other than the engine's limits (`indicator_gallery.ts --picks`, the user's own screenshot cases, a later gallery of the agent's picks for wedges, head and shoulders or continuation), and any shape whose acceptance trades one figure against another (small and tight only after a strong move).
+- **Solution (CP167, the user 2026-12-24: "cara how you detect it ini saja yang ditambahkan on top of existing engine"; `3e5d8677`):** an answer carries how its picture came to be shown. The gallery's key says who chose the pictures (`chosen_by`: `eye`, `rule`; a picture the engine shows by a second way, `way: 2`), `reversal_labels.ts` writes it on the item as `via`, and `scripts/chart_pattern_limits.py` derives the profiles' limits from the items without `via` only and fails on a `via` it does not know. What such answers set is a second way to pass for their own type: for a triple, a second set of the same limits, derived by the same rules from every answered triple the first Strict limits refuse, each limit starting from its value in force (`triple_second`; `config.ts` `tripleSecond`, `reversal.ts`). With R12 and the eight strongest of R13 in the labels the first set is unchanged and the second holds the condition the eye chose by: the move before the first top or bottom at least 2.155 heights (majority rule), with tops or bottoms from 4 bars apart and a height from 1.645 ATR. Doubles get no second way.
+- **Status:** fixed on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `feature/chart-patterns-cp167-second-way`, errors M1316): `test_chart_pattern_limits.py` (a picture chosen another way sets the second way only; an unknown `via` stops the script), the engine's reversal tests, the dry run repeated with the `via` marks (the first set byte-identical).
+- **Lesson:** before the answers of a gallery enter the labels, run the derivation dry and read every limit that moves; a limit that moves for a type the gallery did not show, or far past what the gallery's own selection explains, means the answers lack their counterpart (the refusals, or the condition the pictures were chosen by).
+
+### M1317 — Chart patterns: a rule typed by hand keeps accepted triples out of Strict, and the derivation's count calls them shown (found 2026-12-24 by the author, checking the second way on real prices; open: the user's decision, CP169)
+
+- **Symptom:** after the triple's second way was built (CP167), the derivation counted 7 of the user's 8 accepted pictures of gallery R13 as passing it. Scanned on real prices up to its breakout bar, Strict does not report R13 r18, nor R12 r24, although every derived limit of the second set passes; Loose reports both.
+- **Verified cause (code and data):** (1) `maxInnerRebound`, the largest rebound allowed inside the last leg and inside the rise from the last bottom, as a share of the height (`reversal.ts` checks `last_leg_is_one_swing`, `rise_from_last_bottom_is_one_swing`), is typed by hand: 0.5 in Strict, 0.6 in Loose (`config.ts` `REVERSAL_V0`, `REVERSAL_V0_LOOSE`). R13 r18 measures 0.545. With 0.6 in place of 0.5 and nothing else changed, Strict shows both pictures; swapping `containTol`, the other typed rule that differs, shows neither. (2) The labels hold the figures of the derived limits only (`reversal_labels.ts` `figures`), and `reversal_open.ts` opens only those: the derivation's evidence (`y_kept`, the count of pictures a set shows) cannot see a picture that a typed rule refuses, so it reports more accepted pictures shown than the engine shows.
+- **General class:** a profile that mixes limits derived from the user's answers with values typed by hand, where the evidence of the derivation reads only the derived ones. The same holds for the other typed rules of the double and triple (`containTol`, `maxSkip`, the lead-in's span) and for any family whose labels are built on a profile opened in part (the wedge's and the continuation's typed values).
+- **Solution (proposed, not built: the user's decision, CP169):** measure the rebound of both legs on every answered double and triple (the labels' figures, the opened profile opens the rule), derive the limit per profile like the others, and show the pictures that enter or leave in a gallery before the limit is used. Until then the report counts what the engine shows on real prices, not what the derivation's figures say (CP167's outcome does).
+- **Status:** open. Nothing changed: the rule is the engine's as before; the two pictures are shown in Loose only.
+- **Lesson:** a count of pictures a derived set shows is checked against the engine itself, on the bars of each picture, before it is reported; a rule the answers never derived is named when it refuses a picture the user accepted.
+
+### M1318 — Pattern Scan: the Lower TF tag spoke of a box on every pattern that carries the mark (found 2026-12-24 by the author while giving the mark to a triple; fixed in `2cb06ec6`, on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** the tag "Lower TF" of the Pattern Scan page said "A box of — bars: it may read as a sideways channel on a lower timeframe" on any row with the mark. A short continuation carries the mark too (CP129) and has no box; a triple read by its second way (CP170) would have read the same.
+- **Verified cause (code):** `pattern_scan/src/table.ts` and `chart.ts` wrote one sentence for the sideways box, the first pattern that had the mark, while the worker passes `flags.lowerTimeframe` of every type (`pattern-worker/src/patterns.ts`) and `wave.ts` `marks` sets it on a continuation. Whether a live row showed it was not checked (the continuation's short reading is not confirmed on the live data here).
+- **General class:** a page's words for a mark written for the one pattern that first carried it, while the engine may set the mark on any type; the same holds for `textbook` and `tidy` if their sentences name one pattern.
+- **Solution:** the sentence comes from the row (`model.ts` `lowerTfNote`): a row with box bars says its box, any other pattern is named by its own catalogue name, so a new type that gets the mark needs no page change.
+- **Status:** fixed on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `feature/chart-patterns-cp170-lower-tf`, errors M1318): `tests/model.test.ts`, a box, a triple top, a triple bottom and a continuation.
+- **Lesson:** when a mark is given to a new type, read every place a page words that mark.
+
+### M1319 — A report said the engine shows a continuation only at its breakout; it shows one from the bar its rules pass (found 2026-12-24 by the author reading `core.ts` for the pullback gallery; corrected the same day in the records and to the user; no code changed)
+
+- **Symptom:** the agent told the user "pembaca continuation yang ada baru melapor saat harga menembus puncak tiang" and wrote in `EXEC.md` CP173 that `wave.ts` "reports a continuation only at the close beyond the pole's end". The user's next decisions (a signal while the pause forms) were taken with that sentence in front of them.
+- **Verified cause (code):** the sentence was read from the header of `wave.ts` ("the LATEST signal of a pole"), which speaks of the breakout signal, not of when a pattern is first shown. The life cycle is in `core.ts`: at every bar the family's gates are judged, and a candidate whose gates all pass is `forming`, then `awaiting`, and is reported (`core.ts` line 203 and the `seen` event after it); `pattern-worker/src/patterns.ts` keeps `forming` and `awaiting` rows (`ACTIVE`) and the Pattern Scan page lists them with the distance to the breakout. For the continuation's box the gates are `boxGates` in `wave.ts`: the box so far is at least `minBoxBars` (21) bars and `minBoxPole` (0.31) of the pole's bars, at most `maxBoxDepth` (0.6) of the pole deep, its closes lean at most `maxBoxSlope` (0.318) of the pole, one touch of its top.
+- **General class:** a claim about when or where the engine shows something, taken from one family's file. Stages, timing, the one-pattern-a-move rule and what is emitted belong to `core.ts` for every family, and what a page keeps belongs to the worker; the same wrong reading is possible for any family (a wedge, a double) and for any question of the kind "does the engine already show this before X".
+- **Solution:** the record is corrected in place (`EXEC.md` CP173, its answered note) and the user is told with gallery P1 (CP174). What stays true is said there: the box limits were derived from daily pictures cut at the breakout (galleries C1 to C9), never from pictures cut inside the pause, and a slanting pause is not read as a continuation.
+- **Status:** corrected in the records; no code changed, nothing deployed depends on it.
+- **Lesson:** before saying when the engine shows a pattern, read the life cycle in `core.ts` and what the worker keeps, not only the family's file; a header's "signal" is the breakout, not the first report.
+
+### M1320 — Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (found 2026-12-24 by the user on HYPEUSDT 15m; fixed in `9d9b1ac8`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** the user sent a 15-minute chart of HYPEUSDT with two marked patterns ("ini yang saya maksud 1 dan 2 harusnya ter-detect"; "ini hypeUSDT timeframe 15 M"): a pole, then a pullback of 34 candles (pattern 1, up to the line B) and of 30 candles (pattern 2, up to the line C). On Binance's public candles (`verification/chart_patterns/binance_klines.py`, dataset `hype_15m`, snapshot `b81a29a4693f6390`; the chart's clock is UTC+7) the engine of `e72227c6`, Strict, saw both as `continuation_up` 5 candles after the pole (18:45 and 07:00 chart time) and dropped both 17 candles later (23:00 and 11:15), 3 and 2 hours before B and C, with the ending 'correction long enough for a box'. Pattern 1 then broke out at 03:15 and reached its target at 04:00 with nothing shown.
+- **Verified cause (code and a run):** `wave.ts` `over()` ended main's reading of the continuation when the correction reached `box.minBoxBars` (21) with `{ how: 'expired', reason: 'correction long enough for a box' }` (CP129: from there the correction belongs to the box reading). The box reading (`boxGates`) takes only a level pause: at B its figures were box_depth 0.73 (limit `maxBoxDepth` 0.6) and box_sideways 0.53 (limit `maxBoxSlope` 0.318); at C 0.72 and 0.48, on a pole read from the start of the whole move. So from the 21st candle on, a pause that leans against the pole or is deeper than the box's limit was shown by neither reading. Confirmed by a run with that one rule moved out of reach (`minBoxBars` 200): both patterns stayed shown through B and C.
+- **General class:** a hand-over between two readers of one thing whose conditions do not cover every case: reader 1 stops at a threshold "because reader 2 takes over", reader 2 has rules of its own, and what passes the threshold but fails those rules is nobody's. Here: every timeframe and asset (stocks 1h, 4h and daily, crypto, later cross-asset data), both directions, both profiles, on Pattern Scan and the Terminal's I68 alike (one engine). The same mechanism is possible wherever two readers split a range by a size: the sideways channel's short boxes against the rectangle (`sideways.ts`), a triple's first and second way (`reversal.ts`), a flag against a tight flag.
+- **Solution (the engine, the layer that owns the mechanism):** the hand-over is a rule of `gates` and no longer an end. From `box.minBoxBars` on, main's reading carries the check `box_reading_shows_it`: it fails at a bar where the box reading itself passes every rule on the same bars (`boxShows` builds the box candidate from the pole `propose` already read and runs `boxGates`), and passes at every other bar. So one of the two readings shows a correction that lives, whatever its shape, and never both. No limit is typed: the check is derived from the box reading's own rules at run time, so a box limit the user's answers move later moves the hand-over with it. The Lower TF mark (CP129) stays for a correction shorter than the box's minimum at its breakout; a longer one is the main timeframe's and carries no mark. The words of the removed ending are taken out of `outcome.ts`.
+- **Covers:** a pause of any lean or depth above the pole's start, from `wave.minBars` to `wave.maxBars` (60) candles, in both directions and both profiles; the user's two cases (`verification/chart_patterns/pullback_cases.ts`: shown at B and at C in Strict and in Loose — **corrected 2026-12-25 (M1325): false for pattern 2 in Strict, where the living reading was hidden as the duplicate of an ended one from 05:15 to 11:30; the tool did not read `duplicateOf`**; pattern 1 confirmed at 03:15, target at 04:00). **Does not cover:** a slanting or deep pause longer than `wave.maxBars` (it ends 'correction too long', as before; the longest A is for the user's answers); the limits of A and X themselves (galleries P1 and P2, CP174 and CP176: none is built yet); a continued box (`box.closeTop` 1, off in both profiles) is outside the hand-over; the two readings can take turns bar by bar on one pause, under two ids (`:ltf` and the box's).
+- **Risks and cost:** more continuations are shown while they form (every pause of 21 to 60 candles that is no box); how many of them the user wants is what gallery P2 asks. Per bar, one more run of the box's gates for a correction past the minimum.
+- **Verification so far (its author only, targeted):** `apps/edge-bff/chartpatterns` type check; `tests/wave.test.ts` (a leaning pause and a sideways box: exactly one reading shown at every bar from the box's minimum to the breakout, the mirror, causal cuts), `tests/outcome.test.ts`, `tests/review.test.ts`: 17 of 17; the Terminal's `tests/calc/chart_patterns.test.ts` 30 of 30 and its type check; Pattern Scan's `tests/model.test.ts` 39 of 39 and its type check; the pattern-worker's `tests/patterns.test.ts` 9 of 9. **Owed:** the look-ahead gate and the whole suites at the close of the fine-tune (the user: "Uji look ahead nanti setelah beres semua"; CP171), a re-check by other agents (RECHECK.md, with the user's approval), and the user's look (gallery P2).
+- **Status:** fixed on the session branch (`9d9b1ac8`); not deployed; permanent (no stopgap).
+- **Lesson:** when a reader hands a case to another at a threshold, write the hand-over as "the other one shows it", derived from the other reader's own verdict, never as "past the threshold it is the other's". A test of the split must hold at every bar and for a shape the second reader refuses, not only for the shape it takes.
+
+### M1321 — Chart patterns: the pole galleries named a main reading with a nearer start as the box reader's (found 2026-12-24 by the agent; fixed in `67537a49`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** on the pole galleries P5, T1 and T2 (`verification/chart_patterns/pullback_gallery.ts --listed`), 16 pictures carried the wrong reader in their key and in `labels/pullback.json`; 12 of the 62 judged poles were counted as the box reader's while main's reading (`pole.ts`) had read them. The report of 2026-12-24 said "11 of the 12 refused poles are the box reader's"; it is 9 and 3. Found when `pole_cut_gallery.ts --table` read each judged top with the engine's own `boxPole` and got another pole on 12 of them.
+- **Verified cause (code):** the tool told the two readings apart with `id.endsWith(':ltf')`. Main's reading also lists a pole with a nearer start, whose id ends `:ltf:near`.
+- **General class:** a property of an engine object read from the shape of its id by a rule that covers only the id forms seen so far; every tool of `verification/chart_patterns/` that classifies a pattern by a suffix (`:ltf`, `:near`, the continued box's third key) can meet a form it does not know, on any timeframe or asset.
+- **Solution (the tools):** the reader is read with `includes(':ltf')` in `pullback_gallery.ts` and `pole_cut_gallery.ts`; `labels/pullback.json` corrected from the keys' engine ids (galleries P5, T1, T2, each with a `reader_corrected` note); `pole_cut_gallery.ts --table` refuses to write when the engine's reader, with the cut off, reads another pole than the gallery showed on a picture named 'box'.
+- **Covers:** the three pole galleries and every later run of the two tools. **Does not cover:** a new id form of a later reader; the cross-check of `--table` catches it only for the box reader.
+- **Risks and cost:** none on the engine or the pages (verification tools and labels only). The derived form of the pole reader was read after the correction.
+- **Verification (its author only):** `pole_cut_gallery.ts --table` passes its cross-check on all 35 box pictures; `python3 scripts/chart_pattern_limits.py --check` ok.
+- **Status:** fixed on the session branch (`67537a49`); not deployed (no service runs these tools); permanent.
+- **Lesson:** a tool that sorts the engine's objects reads the property from the engine (a mark, a field, or the engine's own function on the same bars), and cross-checks the sort against it once, before a count from it is reported.
+
+### M1322 — Terminal: the drawing tests of I68 lost both continuation instances when the blade rule came in (found 2026-12-24 by the agent, the heavy checks of CP191; fixed in `efcbd036`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** the Terminal's whole suite is red on the session branch (`e0c9a7c6`: 12 failed of 1,991, in `tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts`; on the merge with `main` `aaef6f9e` 15 of 2,224, the same two files): `continuation_up: no instance confirmed at 60 on walk 14` and `continuation_down: no instance confirmed at 345 on walk 10`. Every other test of the Terminal passes, its type check too.
+- **Verified cause (a run on both made-up walks):** `tests/calc/cp_instances.ts` names one made-up instance per engine type (a seeded walk cut six bars after a breakout). With the profile as it is the engine shows neither continuation instance; with `wave.minReach` set to 0 and nothing else changed it shows both; with the pole reader off (`wave.box.cut` 0) it still shows neither. So the cause is the blade rule of CP177 and CP182 (`74b3ef6e`: a correction too short and shallow against its pole is not shown), not the pole reader of CP188. The two instances are breakouts after a blade under the limit, which the user asked the engine to stop showing.
+- **Why it was not seen earlier:** since `74b3ef6e` the agent's targeted run of the Terminal was `tests/calc/chart_patterns.test.ts` alone; the drawing and painting tests read the same engine through `cp_instances.ts` and were not run (the lesson of M1306, run every consumer's tests when a derived limit moves, applied to one file of five).
+- **General class:** a test fixture that names instances an engine shows, in a consumer package: every change of an engine limit can make an instance leave, for any pattern type (the wedges and the triples left this way before, `MOCKUP_GONE`), and only the consumer's own tests say so.
+- **Solution (applied 2026-12-25 at the user's word, "tukar contoh tes"; it had waited by this round's rule that a red result is recorded and left):** the documented step of CHART_PATTERNS.md section 6 step 4: take the first instances `verification/pattern_scan/find_cp_instance.ts continuation_up continuation_down` gives that the drawing test passes with (it gives `[1, 641, 635]`, `[3, 241, 235]`, `[4, 59, 53]` for up and `[1, 84, 78]`, `[2, 117, 111]`, `[4, 132, 126]` for down), write them in `INSTANCES` and list the two old ones in `MOCKUP_GONE`. A test fixture only: no engine rule changes. The two types then draw another made-up instance than mockup v1's, as the wedges and triples do.
+- **Covers:** the two failing files, on the branch and on the merge. **Does not cover:** an instance leaving at a later limit change; a guard for that is to run the Terminal's five chart-pattern test files in every round (to be added to the per-round list).
+- **Verification (its author only):** the Terminal's five chart-pattern test files 108 of 108; its whole suite 2,240 of 2,240 in 132 files; its type check 0 errors. The first instances the finder gives were taken: `[1, 641, 635]` up, `[1, 84, 78]` down.
+- **Status:** fixed on the session branch (`efcbd036`); not deployed; permanent.
+- **Lesson:** the per-round targeted list of an engine change names every test file of every consumer that reads the engine through a fixture (`chart_patterns*.test.ts`, all five), not one of them.
+
+### M1323 — The memory-limit tests of the Backtest and Screener workers fail in the cloud session's container on code the branch does not touch (found 2026-12-24 by the agent, the heavy checks of CP191; environment, no product defect shown)
+
+- **Symptom:** `apps/backtest-worker` `npm test`: 327 of 328, `server.test.ts` "M463: a job over its thread's heap ends FAILED OUT_OF_MEMORY" (the job ends FINISHED); `apps/screener-worker` `npm test`: 194 of 196, the two tests of a compute thread's heap limit (97, 98). The same on the branch and on the merge with `main`.
+- **Verified:** the branch has not changed a file of `apps/backtest-worker`, `apps/screener-worker`, `apps/edge-bff/backtest` or `apps/edge-bff/screener` since the merge base (`git diff 046b3236 e0c9a7c6` on those paths is empty), so the merge runs `main`'s own files there; the Backtest test fails alone too, on a quiet machine (2 s); `main`'s CI on `aaef6f9e` (read once on 2026-12-24; not verifiable again by the re-check's checker B5, who had no network: it is a reading, not a reproduction) reports the jobs `backtest-worker` and `screener-worker` green. **Suspected, not verified:** this container (Node 22.23.5, 15 GB) lets a worker thread grow past the heap limit the tests set; the check that would confirm it is the same test on a GitHub runner's Node and memory.
+- **General class:** a test of a resource limit (a thread's heap, a process's memory, a time budget) judged on a machine other than the one it was written for; the same holds for the timing tests below.
+- **Also seen in this round, the same class (timing under load, not memory):** the Screener page's `tests/core/registry-check.test.mjs` timed out twice at its 1,500 s limit while the other heavy checks used every core (its result on a quiet machine: EXEC.md CP191); the Pattern Scan look check's step G1 (a glide's frames at a four times slower processor) failed once under the same load and passed on the next run (47 of 47).
+- **Proposal:** nothing on the product; these three suites are judged by CI on the commit that is deployed (AGENTS.md "Deploys": CI runs on every push to `main` and its red is reported). No change made.
+- **Status:** recorded; no fix planned unless CI shows the same on `main`.
+- **Lesson:** a heavy round runs the timing and memory tests alone, after the long runs, and reads a red there against CI on the same code before calling it a defect.
+
+### M1324 — Chart patterns: the replay tool cannot write the candidates of a large intraday set (found 2026-12-24 by the agent, the heavy checks of CP191; a verification tool; fixed in `1b183211`, on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** `verification/chart_patterns/replay.ts --profile loose` on `idx_4h_300` and on `binance_1h_40` stops with `RangeError: Invalid string length` before it prints its counts.
+- **Verified cause (code):** the tool writes every candidate of the set as one JSON string (`fs.writeFileSync(..., JSON.stringify({ ..., patterns: rows }))`) before it prints the counts; the Loose profile on an intraday set gives more candidates than one JavaScript string holds.
+- **General class:** a tool that builds a whole result in one string or one array before writing it; every replay or collection of `verification/chart_patterns/` on a set larger than the daily 300 stocks (intraday, crypto, later cross-asset data).
+- **Done for the counts of CP191:** scratch copies of the tool that go on when the file cannot be written (the counts do not read it). **Proposed fix (not applied):** print the counts before the write and write the candidates one stock a line.
+- **Fixed 2026-12-25 (`1b183211`):** the tool goes on when that one file cannot be written (a RangeError only), says so, and reports `file: null`; the counts and the probe do not read the file. It stopped the 1h Loose probe of 2026-12-25 before this (EXEC CP208). Not changed: a tool that needs the candidates of such a set (a gallery) still has no file.
+- **Status:** fixed for the counts and the probe; a verification tool only, no engine or page effect.
+- **Lesson:** a tool's summary is printed before its largest output is written.
+
+### M1325 — Chart patterns: a reading that ended hides a living reading of the same structure, in every family; the case tool called the hidden one "held" (found 2026-12-25 by the main agent on the user's HYPEUSDT 15m case, then by re-check rc1 checkers A1-1, A1-2, B5-1; fixed in `0ac7686b`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** the user's HYPEUSDT 15m pattern 2 is not shown in Strict at the user's mark C (2026-12-23T06:15): the living reading (`…T17:15:…T22:45:ltf`, awaiting) is `duplicateOf` the reading `…T20:00:…T22:45:ltf:near`, which failed at 05:15 ("the pole is undone"); both pages drop duplicates (`apps/pattern-worker/src/patterns.ts:107`, the Terminal's `lab/index.ts`), so nothing forming is shown on that top from 05:15 to 11:30. The agent had reported "both HYPEUSDT cases held in Strict and Loose" since CP175 (EXEC CP177, CP179, CP181, CP182, CP188; M1320's solution; two ledger rows): false for case 2 in Strict on every one of those commits (checker B5, `9d9b1ac8`, `74b3ef6e`, `e1c91b96`). Also false: "Strict shows P2's 22 accepted" (CP179, CP182): 21, P2 p21 is hidden the same way.
+- **Verified cause (code, runs):** `core.ts` ranks the readings of one group by `[confirmedAt ?? Infinity, band, near, …det.order]` and takes the first as the pattern shown, whatever its stage: an unconfirmed reading that has ended stays first. The wrong reports: `verification/chart_patterns/pullback_cases.ts` read `stage` alone, never `duplicateOf`. Reproduced by the main agent on a made-up series (`tests/wave.test.ts`) and on six real cases of five families the checker named (a double bottom, a falling wedge, a bearish tight flag, a cup and handle, a drop-base-drop, a continuation box): each hidden behind a failed or expired leader before the fix.
+- **General class (KS-24, KS-29):** component: the engine's choice of one pattern per group (`core.ts`, one place for every family); mechanism: an order that reads when a thing was confirmed and how it was found, not whether it is alive. It hits every family with more than one reading of a structure, on every timeframe and market (checker A1, Strict, tops or structures with at least one such bar: continuation 1,490 short readings behind a failed short one and 728 boxes behind an expired box of 36,633 tops; on 100 daily stocks reversal 263, consolidation 245, base 139, tight flag 60, cup 46, flag 1), and any later family. The second mechanism: a check that reads one field of a result where the consumers read two.
+- **Solution (the engine, permanent):** among the unconfirmed readings of a group, one that ended (failed, expired) ranks after every living one (`core.ts` `rank`, key `over`); a confirmed reading keeps its place as before. The user 2026-12-25, asked whether for all families or the continuation only: "keluarga pola juga". The case tool counts a reading as shown only when it is forming or awaiting and no duplicate, and prints what hides it.
+- **Covers:** every family and timeframe; the six real cases (three shown now, three behind a reading that still lives); the user's case 2 in Strict from 05:15 on. **Does not cover:** in Strict, before 05:15, the reading shown on that top is the one from the nearer start (pole from 20:00), not the user's pole from B (17:15); Loose shows the user's. That is the family's order between two living readings, unchanged (asked in CP204). M1301's first half (a candidate that expires while its rules fail is still listed as an expired pattern of its type) stays open.
+- **Verified by its author only:** the new test fails on `8f1e1b37` and passes on `0ac7686b`; of the 56 results of the user's screenshot cases only HYPEUSDT pattern 2 in Strict changes; counts before and after on the daily 300 stocks and Binance 4h, both profiles: no family but the continuation moves by more than 3 patterns. Ledger `rc1/A1-1`.
+- **Lesson:** "shown" is read the way the pages read it (stage and duplicate), in every verification tool; an order between readings names what happens when one of them has ended.
+
+### M1326 — Chart patterns: a leaning pause longer than 60 bars was shown by neither continuation reading (found 2026-12-25 by the user's BBRI 1h screenshot and by re-check rc1 checkers B1-6, A1; fixed in `0ac7686b`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** BBRI 1h, the pole of 19 to 26 October 2026: the continuation is shown from 29 October to 4 November, nothing from 5 November to the morning of the 12th, then "Breakout confirmed" on 12 November 11:00. The user: "bagaimana caranya agar ini ter-detect?"
+- **Verified cause (code, runs):** the box reading refuses the pause as too steep (`box_sideways` 0.44 against the derived 0.39), and the short reading, which since CP175 shows what the box refuses, ended at `wave.maxBars` 60 ("correction too long"), a value typed by hand and never asked (CP175, CP176). The user's own rule of CP173: "bisa berjalan mendatar selama tidak menembus titik terendah atau tertinggi dari polnya".
+- **General class (KS-24):** a hand-over between two readers at one threshold (M1320) with a second, unmatched threshold on the taking side; checker A1 (HYPE, 80 daily and 15 4h stocks, Strict): 1,112 pauses alive at bar 62, 247 never shown again, 138 broke out with no continuation signal on that top.
+- **Solution (permanent):** with the box reading on, the short reading's pause runs as long as a box may (`box.maxBoxBars`, 200), not `wave.maxBars`; with it off, `wave.maxBars` as before. The slope limit of the box (derived from the user's answers) is not touched.
+- **Covers:** every leaning or deep pause of 61 to 200 bars, both directions, every timeframe; BBRI is shown every day from 4 to 12 November. **Does not cover:** a pause beyond 200 bars (asked with the hand-typed values, CP206); 23 to 26 and 28 October stay empty by the blade rule. The user has judged no picture of a pause of 61 to 200 bars from this reading: a gallery is owed (CP207). The internal chance table moved with it (M1332).
+- **Verified by its author only:** the new test fails before and passes after; counts on the daily 300 stocks, Strict: continuation without a breakout 8,243 to 7,346, with one 6,486 to 6,448 (together with M1327). Ledger `rc1/B1-6`.
+- **Lesson:** when one reader takes over from another, every limit of the taking reader is matched to the other's, not only the one that showed the gap.
+
+### M1327 — Chart patterns: a continuation was confirmed that no bar had ever shown (found 2026-12-25 by re-check rc1 checkers B1-4, A1-5; fixed in `0ac7686b`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** a short reading with one event, `confirmed`: AALI daily `continuation_up:2019-11-01:2019-11-25:ltf:near`, confirmed 2019-12-06, never listed before. Checker A1: 69 of 1,443 short confirmations on 80 daily stocks and HYPE; checker B1: 12 of 202 on 8 stocks.
+- **Verified cause (code):** `wave.ts` `reach()` judged the breakout by the furthest reach over every bar after the pole, the first `wave.minBars` bars included, at which no correction can be listed; a deep dip on bars 1 to 3 followed by a climb back named a continuation. Against the user's CP177 ("kepala cangkul itu panjang enough, baru ke titik dia terdetek") and CP182 as recorded ("a breakout still names it when the pattern was shown before it").
+- **General class (KS-24):** a rule with a per-bar form and a summary form whose bar ranges differ; any later rule "judged by what it reached before".
+- **Solution (permanent):** the breakout is judged over the bars at which the correction could be shown (from its `wave.minBars`-th bar on).
+- **Covers:** both directions and profiles, every timeframe. **Does not cover:** the box reading, which has no blade rule (M1330).
+- **Verified by its author only:** the new test fails before and passes after. Ledger `rc1/B1-4`.
+- **Lesson:** a summary of a per-bar rule is taken over the same bars the rule is shown on.
+
+### M1328 — Chart patterns: before its breakout a box continuation's line was drawn at the pole's end, not at the level a close must pass (found 2026-12-25 by re-check rc1 checkers B4-1, B4-2, A4-3; the engine fixed in `0ac7686b`, the galleries' drawing in `a6ea1479`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** MTDL 1h: the engine's `levels.breakout` is 525, both pages draw the line at 515; Pattern Scan's text says "waiting for a close above 525", and I68's target leg starts at 525 above its own dashed line. Checker B4, living non-duplicate box patterns: 104 of 264 (daily), 119 of 236 (1h), 13 of 56 (Binance 4h) differ, by up to 20.6%; 14, 25 and 1 of them had a last close beyond the drawn line without a breakout. After the breakout the line jumped to the right level.
+- **Verified cause (code):** `wave.ts` `lines()` took `c.B` (set at the confirmation) and before it the pole's end; the engine confirms against `boxTop`, the highest high of the box.
+- **General class (KS-21, KS-23):** one level written twice (the reported level and the drawn line), by two code paths; every family whose line before the breakout is not a fixed anchor.
+- **Solution (the engine, permanent):** the core hands the reported level to the family's `lines` (`Detector.lines(c, end, level)`), and the box's line is that level. **Open (the galleries):** `pullback_gallery.ts` drew the dashed line at the pole's end and printed X from the pole's end on box pictures, where the engine measures the box's depth from its top: the user judged P6 (11 of 19 box pictures), F2 (11 of 17) and T4 on pictures whose line and X differ from the engine's (F2 p11: printed 60%, engine 100%). Told to the user and asked (CP204). **The galleries, done 2026-12-25 (`a6ea1479`):** a box picture draws the engine's own level and measures X from it (`listedAt`, `draw`), and `--redraw` drew the 20 differing pictures of P6 and F2 again (gallery Q1): the user accepted 17, called one blade too short, was unsure on 2, and called no line misplaced (EXEC CP204 (4)). T4 was closed without answers (CP190) and is not redrawn.
+- **Verified by its author only:** the new test fails before and passes after; the Terminal's five chart-pattern test files 108 of 108 and Pattern Scan's tests on the fix. Ledger `rc1/B4-1`.
+- **Lesson:** a line a page draws for a level is the level's own figure, and a test compares the two.
+
+### M1329 — Chart patterns: at the hand-over between the two continuation readings a breakout can be lost, a top can give two signals, and one move can show several open boxes (found 2026-12-25 by re-check rc1 checkers A1-3, A1-4, A2-1; fixed in `e9469772`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** (a) AHAP daily, top 2023-08-15: the short reading dies on 2023-09-27 ("breakout while a rule fails: box_reading_shows_it"), the box fails `box_depth` on 2023-10-04, and no continuation is ever confirmed on that top; 293 tops in Strict, 370 in Loose. (b) ASII daily, top 2023-11-30: the short reading confirms on 2024-01-18 (target 5040) and the box on 2024-01-22 (target 4060), neither a duplicate; 69 tops in Strict without the Lower TF mark on the short one, 388 with it. (c) ARCI daily: two awaiting boxes from one whole move, the same breakout level, targets 64 and 188; with the pole reader on, 6 of 81 whole moves on 100 daily stocks, 0 with it off.
+- **Cause (the checkers' runs and code reading; the main agent read the code paths, did not re-run the counts):** (a) the box claims the pause while its own line (the box's highest high) is not passed, so a close above the pole's end ends the short reading and confirms nothing (`wave.ts` gates, `core.ts` breakout while a rule fails). (b) the two readings are grouped apart once confirmed on different bars. (c) before a breakout the group's key is the pole's start, which the pole reader now moves per top (`wave.ts` `group`).
+- **General class (KS-24):** two readers of one structure with different levels, ids and groups; M1320 and M1325 are the same family of defects.
+- **Proposed (not built: each changes what the user sees, so each is asked):** (a) while the box claims the pause, the short reading's breakout is not judged, and it returns when the box lets go; (b) the readings of one top share one group across the breakout; (c) boxes of one whole move share one group (the grey start).
+- **Solution (the engine, permanent; the user 2026-12-25 to CP203: "Bangun perbaikannya"):** (a) `Detector.holds` (core.ts, wave.ts): while the box reading shows the pause, a close above the pole's end that has not passed the box's own line is no breakout; the short reading is not ended by it, stays behind its check `box_reading_shows_it`, and has the pause back when the box refuses it, naming its breakout then. A close beyond the box's line is judged as before (the box's breakout). (b) `wave.same`: of the readings of one top the earliest breakout is the main timeframe's pattern and a later one names it; a short reading marked potentially of a lower timeframe (CP129) and a continued box (CP117) stay their own. (c) `wave.group`: before a breakout the boxes of one whole move are one group (the whole move's start), read from the earliest top that still lives.
+- **Differs from the proposal's wording:** CP203 said "the newest top shown" for (c); built is the earliest living top, which is what the engine did before the pole reader and what the user's corrections of gallery C1 (c03, c07: later highs inside one box) set. Told to the user.
+- **Covers:** both directions, both profiles, every timeframe. Measured by the main agent on 100 daily stocks, Strict, before and after: tops left with no signal after a close above the pole's end while the box held the pause 126 to 0; tops with two main-timeframe signals 18 to 0; whole moves with several open boxes at the last bar 7 of 82 to 0 of 83; tops with a main-timeframe signal 1,805 to 1,860. The checkers' named cases: AHAP daily (top 2023-08-15) now confirmed by the short reading on 2023-10-04, the bar the box refuses the pause (its first close above the pole's end was 2023-09-27: the signal comes when the box lets go, not earlier); ASII daily (top 2023-11-30) one signal, the box of 2024-01-22 names the short reading of 2024-01-18. **Does not cover:** a box of one top and a short reading of a later top of the same move can still both be open (the state before the pole reader too); the signal of (a) is late by as long as the box held the pause.
+- **Verified by its author only:** three new tests of `tests/wave.test.ts` (made-up prices) fail on `636f79cd` and pass; the engine's suite 132 of 132; the Terminal's five chart-pattern files 108 of 108, Pattern Scan 82 of 82, pattern-worker 22 of 22, type checks 0 errors; of the 56 results of the user's screenshot cases none changes; both HYPEUSDT cases shown in Strict and Loose (the tool reads duplicates now); BBRI 1h as after M1326. Ledger `rc1/A1-3`.
+- **Status:** fixed on the beta since 2026-12-25 (`de61b005`).
+- **Lesson:** two readers of one structure share one identity for the things a person sees once: the signal, the level, the row.
+
+### M1330 — Chart patterns: decisions of the user built for one continuation reading only, or switched off (found 2026-12-25 by re-check rc1 checkers B1-1, B1-2, B1-3, B1-5, B1-7, B4-4, A2-2; the chance, the whole move and the mark fixed in `994a90bd`, on the beta since 2026-12-25 (`de61b005`), tested by its author only; one part open, CP210)
+
+- **What the checkers found, each read in the code by the main agent:** (1) the blade rule (CP179 "A: lama dan dalam", CP182 "A: sembunyikan dulu") is in main's reading only: `wave.ts` `gates` returns the box's rules before `reach()`; box patterns are listed under the limit (ANTM, ADRO, BBRI daily examples, reach 0.42 to 0.47). (2) CP117 "Opsi A" (the box's top at its closes; a failed breakout goes on as the same box) is in the code but off in both profiles (`closeTop` 0, CP118), with no row where the user agreed to leave it off; the HEAL 2020 box the user called "salah kotak" is read as before. (3) a pause of at least 0.472 of the pole stays listed with the price at the pole's end (the reach is one distance of bars and depth), where the option the user picked says it leaves the list. (4) the internal chance (CP183 "tiap pola continuation") is stated for main's reading only. (5) the whole-move pole (CP188 "untuk setiap pola") is stated for box patterns only. (6) the Lower TF mark (CP129, CP170) is set only once a pattern is confirmed (`core.ts` marks at confirmation): a triple of the second way is listed as a plain triple while it waits (12 of 12).
+- **(1) decided 2026-12-25 (EXEC CP204 (1)): the user chose "B", the box reading stays as it is.** Shown the two engines side by side (the branch's and a scratch copy with the rule on the box; 150 daily stocks: 88% of 1,665 box breakouts the same, 9% hidden on some bars, 56 signals lost or moved), the user keeps the blade rule for the short reading only. Accepted as it is; nothing is built.
+- **General class (KS-24, KS-31):** a decision recorded for "the continuation" and built on one of its two readers; a switch left off after the question that asked about it went unanswered.
+- **(4), (5) and (6) fixed 2026-12-25 in `994a90bd` on the beta since 2026-12-25 (`de61b005`), tested by its author only (EXEC CP205; the user: "b. Tanda Lower TF muncul sejak sebelum breakout.", "c. Catatan internal dilengkapi untuk semua pola continuation; tidak ada yang berubah di halaman."):** both readings state the chance, the box reading by a table of its own counts, and the whole-move pole; the Lower TF mark is set from the first bar a pattern is listed. Tests: `wave.test.ts` (two), `reversal.test.ts`.
+- **(2) stays off, as it was (EXEC CP205 (1)):** the user, told that the four lines of the picture exist only with it, went on from "Kalau ini mati"; no word asked for it.
+- **Status:** (1) and (2) as they are, (4) to (6) fixed on the session branch; (3) open: it was said to be asked in CP204 (5) and was not; registered as CP210. Owner the main agent; trigger: asked with a picture after the deploy.
+- **Lesson:** a decision names the readers it holds for, and a question left open is asked again before the build around it is called done.
+
+### M1331 — Chart patterns: answers recorded as another letter or on another picture move a box limit (found 2026-12-25 by re-check rc1 checkers B2-1, B2-2, B2-6, B2-8, B4-7; (1) and (2) fixed in `1b183211` with the user's new answers, on the beta since 2026-12-25 (`de61b005`), tested by its author only; (3) to (5) recorded open)
+
+- **Symptom:** (1) gallery C8: eight pictures the user answered R (unsure) with the note "double top salah, tidak ada pattern double top disini" are recorded as D, a refusal (`labels/wave_answers.txt`), and they alone set `minBoxBars` 21; without them it is 17 in both profiles (recomputed by the main agent with the script's own functions). The gallery had a button for that note (S, which counts for neither side); c19, with the same kind of note, is Y. (2) C4 c21 and C8 c05: the user saw boxes of 62 and 129 bars with a breakout; the labels hold boxes of 20 and 17 bars on cut poles, still Y (`wave_answer_labels.ts` `now()` falls back to its first candidate). (3) the wedge galleries I1 to I5 are of the test period and train the wedge limits (109 of 300 items; documented in CP132), so no untouched wedge test set is left from them. (4) R4 r19 (R) is dropped as not found though R counts against Strict. (5) box labels mix two bar counts (A for an unconfirmed picture, A-1 for a confirmed one).
+- **Cause:** (1) the agent read the note as the user's CP124 rule (no double or triple in the box means no continuation box) and recorded it in CP125 without asking; (2) a fallback where no reading of the picture exists on the new pole; (3) to (5) as written.
+- **General class (KS-19, KS-31):** an answer re-read by the agent into a letter the user did not press; a label re-read on a new reader without checking it is still the picture the user saw.
+- **Solution for (1) (the user's answers, 2026-12-25):** asked "penolakan, atau ragu?", the user asked for the gallery again ("Coba kirimin lagi galerinya ya"), asked what was to be judged ("apakah di dalamnya memang ada double top ... Atau saya hanya diminta untuk melihat apakah pattern continuation itu benar?"; told: the box alone, the rule of the double in the box is not in force), and answered the whole page again: "C8 c01=N c02=Y c03=Y c04=Y c05=Y c06=Y c07=Y c08=Y c09=Y c10=Y c11=Y c12=Y c13=Y c14=Y c15=Y c16=Y c17=Y c18=R c19=Y c20=Y c21=Y c22=Y c23=Y c24=R", "c18: tiang terlalu pendek", "c24: tiang terlalu pendek". Seven of the eight are accepted boxes, c24 is unsure, c18 (Y before) is unsure. `labels/wave_answers.txt` holds the line as pasted and the first reading as a comment; the limits derived again: `minBoxBars` 21 to 18 in Strict and 17 in Loose, no other limit moves, Loose keeps 119 of 119 accepted boxes. **For (2):** `wave_answer_labels.ts` no longer reads a picture on its first candidate when the engine ends the box elsewhere: C4 c21 and C8 c05 are listed as not found (155 pictures).
+- **Verified by its author only:** the engine's continuation tests 28 of 28, the Terminal's five chart-pattern files 108 of 108, Pattern Scan 82 of 82, pattern-worker 22 of 22; none of the 56 screenshot-case results changes; both HYPEUSDT cases shown; BBRI 1h shown every day from 27 October to 12 November; on 100 daily stocks, Strict, tops with a main-timeframe signal 1,860 to 2,090, the three hand-over measures stay 0. Ledger `rc1/B2-1`.
+- **Does not cover:** the two notes "tiang terlalu pendek" were given on the pole C8 drew (the whole move) and set no limit (an unsure answer is read for neither side of the box's limits); (3) the wedge galleries of the test period that train the wedge limits, (4) R4 r19, (5) the two bar counts: recorded, no limit moves by them today. Owner the main agent; trigger: the next round on the wedges or the doubles and triples the user opens (3, 4), the next derivation of the box (5).
+- **Status:** (1) and (2) fixed on the beta since 2026-12-25 (`de61b005`); (3) to (5) open as above.
+- **Lesson:** a re-reading of an answer is asked, and a label carries what the user saw (the structure's size), checked whenever the reader changes.
+
+### M1332 — Chart patterns: the limits script can stop itself, its guards have weak tests, and the internal chance table was stale (found 2026-12-25 by re-check rc1 checkers A3-1 to A3-6, B2-3; the table recounted in this round, the rest open)
+
+- **Symptom and cause (the checker's runs; the main agent re-ran the recount only):** (1) the internal chance table (`WAVE_CHANCE`) was counted on the engine of `74b3ef6e`, before the pole reader changed the hand-over; the script checks the blade limit only, not the engine. (2) when new answers move the blade limit or the pole's floor or form, `render()` refuses before `main()` writes, and the tools that would refresh the labels read the old values from the unwritten file: a deadlock (reproduced by the checker with two made-up moves). (3) 9 of 14 guards of the script, broken on purpose, pass all 9 tests of `test_chart_pattern_limits.py`. (4) labels without the `pole_cut` block are accepted as current. (5) the order of the typed list of limits changes the derived limits of the doubles and triples (8 of 12 orders) and of the box (12 of 12; reversed: `minBoxBars` 20 or 19, `minTouchTop` 0). (6) ten forms of the pole reader tie and the tie goes to the form the agent showed in T3; on 100 stocks the tied forms differ on 259 of 5,341 tops. (7) values typed by hand decide results where the user's rule is "tidak bisa di hardcode": starting values that pass through where no refusal exists, and values never derived (the window of the pole's start, the box's level tolerance, the doubles' and triples' inner rebound, skip, trend window and head prominence).
+- **Done in this round:** (1) recounted on `0ac7686b` and rebuilt (`labels/pullback_outcomes.json`, `pullback_outcomes_crypto_2025.json`, `calibration.ts`): stock 84, 75, 65, 56, 48, 39, 29, 21, 13, 6% (it was 77, 64, 53, 43, 35, 27, 18, 12, 8, 4%), crypto 87 to 5% (it was 80 to 3%); the rise is M1326's (a pause that lives to 200 bars ends "too long" far less often). Counted once more on `e9469772` after the hand-over fixes of M1329: stock 82, 72, 63, 54, 46, 37, 28, 20, 13, 6%, crypto 85, 76, 67, 58, 49, 39, 30, 21, 13, 5% (573,100 and 271,874 shown corrections). Out of sample on that engine: stocks from 2025 largest gap 1.0 point, mean 0.7; crypto 2025 to 2026 921,342 shown corrections, largest gap 1.7, mean 0.7. Internal: no rule reads it, no page shows it.
+- **Done after it (2026-12-25, the user: "Belum dikerjakan (utang saya, tidak butuh Anda) --> jalankan ini"), tested by its author only:** (2) `--write --first` writes the file from the labels as they are when the outcomes or the box labels wait to be read again, marked PENDING with what is still to do; the tools then read the new values, and the plain `--write` and `--check` refuse a pending state as before (the refusal messages and CHART_PATTERNS.md section 6 name the steps). (3) a test for each guard (the other pole reader, labels that name none, stale outcomes, the final-test set, the tag against the set, `held`, an unknown letter of the pullback and of the pole answers, the pole's floor, the thin band, the pending mark): each of the 11 guards, removed on purpose one at a time, makes its test fail. (4) box labels that do not say which pole reader read them are refused. Also: a final-test tag is any tag that starts with F (F2b and f3 were accepted).
+- **Status:** (5) to (7) open: an order-free derivation, the tie and the typed values, asked in EXEC CP206. Owner the main agent; trigger the user's answer to CP206.
+- **Lesson:** a derived file names the engine it was counted on and is refused when that differs; a guard has a test that fails when the guard is removed.
+
+### M1333 — Pattern Scan would draw a line nobody agreed, and saved per-pattern choices are lost with the new ids (found 2026-12-25 by re-check rc1 checkers A4-1, A4-2, A4-4, B4-3, B4-5; the line hidden in `a6ea1479`, on the beta since 2026-12-25 (`de61b005`), tested by its author only; the ids recorded)
+
+- **Symptom:** every box continuation carries a line of role `box_low` (`wave.ts`); the Pattern Scan chart draws every line that is not the pole (`pattern_scan/src/chart.ts`), so after a deploy a solid line appears at the box's low, under the legend "Breakout line", ending at the low's bar (on MTDL a one-bar stub under a 133-bar box); on a bearish continuation the role names the box's high. No mockup or decision covers it; the Terminal ignores the role. Ids: main's readings end `:ltf` and a box on a cut pole has a new start, so on 80 daily stocks 163 of 176 continuation rows of main's engine have no row of the same id on the branch: a pattern hidden in I68 comes back, a pole start dragged on Pattern Scan is gone (lab pages, the admin only).
+- **Cause:** a new line role added by the engine and drawn by a page that draws all roles (the checker saw it in a browser with an injected row; the main agent read the two code lines); ids that name the pole's start.
+- **General class (KS-38, KS-11):** an engine output that reaches a page without a decision for it; a saved state keyed by an id that changes with the reader.
+- **Solution for the line (the page, permanent; the user 2026-12-25: "Sembunyikan (saran saya) ya"):** the page takes in only the kinds of line its agreed mockup shows (`pattern_scan/src/model.ts` `DRAWN_LINES`: pole, upper, lower, neckline), so any kind the engine adds later is not drawn and does not stretch the view until a mockup agrees it. Measured before the answer: the line stands at the invalidation's price in 1,508 of 1,508 box continuations of 48 daily stocks, so it said nothing the page did not already draw. The engine and the stored rows keep it. The Terminal reads named roles already.
+- **Recorded, nothing built (the ids):** a pattern hidden in I68 before the deploy comes back once and a dragged pole start is gone once, on lab pages the admin alone sees; told to the user (2026-12-25, the re-check's report), nothing is built. While both readings of one top live, I68's hide follows the id shown: a pattern hidden under one reading can come back when the other reading takes it over (430 of 1,211 tops, checker B4-3). Owner the main agent; trigger: the first time the user uses Hide on a continuation, or a release of I68 beyond the admin.
+- **Verified by its author only:** a unit test (a row with `box_low` and one with an unknown kind give the same geometry as without), the look check's new step CB1 on the fixture, which now sends `box_low` as the engine does (it fails when the kind is drawn: 2 solid lines), the page's 83 tests, its type check and build. Ledger `rc1/A4-1`.
+- **Status:** the line fixed on the beta since 2026-12-25 (`de61b005`); the ids open with the owner and the trigger above (told to the user, no answer asked).
+- **Lesson:** a new line role is added together with the page's decision for it.
+
+### M1334 — Chart patterns: no check in the repository guards the figures of a pattern that has not broken out against reading later bars, and the probe covers less than reported (found 2026-12-25 by re-check rc1 checkers A5-1, B5-6, B5-3; the guard, the counts and the probes done on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** a leak planted by the checker in the chance figure, and one in the pole reader (`poleCuts` reading 20 bars past the top), pass the engine's whole suite and the replay probe; only the checker's own comparison or read-guard caught them. The engine as it is has no such read (0 reads past the bar judged on 13 series, both profiles; 8,580 cuts with 0 differences, unconfirmed patterns included). The probe the agent reported compares confirmed patterns, events and signals of the first stocks of a set, about 80 cuts a stock; it was never run on 15m, 30m or 4h bars nor in Loose on intraday bars, and "the continuation rounds changed no other pattern" was read on 3 of the 7 sets (the checker added 2 with the same result; the 1h stocks and Binance 15m were never compared).
+- **Cause:** `causal.ts` `knownBy` compares what is fixed by a bar; a living pattern's figures are not in it.
+- **General class (KS-29, KS-18):** a test that cannot fail for the thing a report cites it for.
+- **Done 2026-12-25 (`e9469772`):** a guard test that the pole reader reads no bar after the pole's top (`tests/wave.test.ts`: the cuts on the series, on the series cut at the top and with every later bar replaced, and a case built to expose a read past the top); it fails on a copy of the engine with the checker's planted read of 20 bars past the top. **Read again by the main agent:** the other planted leak (the chance figure reading one bar on) changes nothing a scan gives: a living pattern's figures are read at the last bar of the scan, where no later bar exists, and once a pattern has ended the two figures are null; the checker's difference was in an instrumented state "as of bar t" that no scan returns. No guard is added for it.
+- **Counts done 2026-12-25:** on the 1h stocks (300) and Binance 15m (40 pairs), both profiles, between the branch before the continuation work (`2cb06ec6`) and after it (`e0c9a7c6`) only the two continuation types differ; the other 34 types are equal to the pattern (1h stocks: 38,527 with a breakout and 55,041 without in Strict, 89,549 and 100,583 in Loose; Binance 15m: 81,460 and 90,735, 171,417 and 159,293). With the two sets the checker added, the sentence holds on all seven sets. The duplicate fix of M1325 moves the other families by at most 3 patterns of a type (Binance 15m, Strict: seven types by 1 to 3; Loose: one double bottom).
+- **Probes on the final engine of the day (`dd5694bc`: the hand-over fixes and the box limit of the user's C8 answers), ten of ten pass:** daily Strict 10 stocks (838 cuts) and Loose 6 (504); 1h stocks Strict 4 (324) and Loose 4 (325); 4h stocks Strict 4 (327) and Loose 3 (244); Binance 15m Strict 2 pairs (162); Binance 30m Loose 2 pairs (162); HYPEUSDT 15m Strict and Loose (81 each). Before them, on `e9469772`: daily Strict 20 stocks and Loose 12, 1h Strict 6, 4h Strict 6, Binance 15m Strict 2: pass. (Two background runs were ended by their two-hour limit and carried on from where they stopped; the 1h Loose probe could not run until the replay tool was fixed, M1324.) What the probe compares stays as written above: what is fixed by a bar (events, signals, confirmed patterns), a few stocks a set.
+- **Status:** done on the session branch (the guard for the pole reader, the counts on all seven sets, the probes on every timeframe in both profiles); tested by its author only. The reports are corrected (M1335).
+- **Lesson:** a report of "no look-ahead" names what the check compared and on which sets.
+
+### M1335 — Chart patterns: records and documents that differed from the code or the evidence (found 2026-12-25 by re-check rc1 checkers B3-1 to B3-19, B1-9, B2-4, B2-5, B5-2 to B5-5, A4-5, A4-6, A2-3; the ones listed corrected in this round, the rest listed open)
+
+- **Corrected in this round (each checked against the code or the labels by the main agent):** CHART_PATTERNS.md: the wedge's last leg (4, not 5), "the same in both profiles" (eight limits differ), the triangles' target (the smaller of the width and the range), the continuation row (`minTouchTop` and `minTouchBottom`, not `box.minBoxTouches`; the pause's length; the breakout's judging; the line before the breakout), the unsure answers and what Loose keeps, the bearish flag's marks, the cup and handle's handle share, "36 of the 46"; the generated comment of the pullback limits (galleries P1 to P4); `cp_instances.ts` (not always the first instance); `wedge_answers.txt` (row numbers). EXEC: CP188 (a) 37 and 24 are 35 and 22; CP187's counts (red right 5, both fine 10; one pole under a fifth answered grey, not two; the smallest accepted cut pole is 4.96); the HYPEUSDT claims (M1325); CP191's scope and omitted totals; M1323's "main's CI green" is not verified from this session.
+- **Corrected after it (the hand-over commit's records):** `REFINE_HANDOFF.md`'s empty heading; a note on M1302 to M1304 that later rounds replaced parts of them; the counts of CP99 (12 Y, 10 N), CP147 (12 accepted, 11 refused) and gallery R3 (16 Y), each counted from the stored answers; CP197 (U7 is not in force).
+- **Corrected 2026-12-25 with the owed work (comments only: the code of the three files is the same token for token):** the header of `wave.ts` (the box's top is its highest high in both profiles; the close reading and the continued box are built and off), `engine.ts` (the engine is used by the pattern-worker and I68), the header of `config.ts` (the derived limits are not typed there), the engine README's rows for `wave.ts`, `calibration.ts` and `index.ts`.
+- **Left as they are, on purpose:** the header comments of `reversal.ts` and `consolidation.ts:30`: the user set these two files aside ("Menyentuh wedge, double/triple ... " is not to be done without them), and a comment there waits for the next round the user opens on them. Also open: the smaller comments of `config.ts` the checker listed (B3-13) and the README's test list. Owner the main agent; trigger: the next commit that touches each file. Owner the main agent; trigger: the next commit that touches each file, and at the latest before the deploy question.
+- **General class (KS-30):** a record written from memory of a run, or not updated when the code moved.
+- **Lesson:** a figure in a record is copied from the output that produced it, in the same step.
+
+### M1336 — Pattern Scan: a point's label could be struck by a boundary line (found 2026-12-25 by the main agent on the picture made for the user's question; fixed in `994a90bd`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** on a continuation the text "P1" at the pole's end was cut by the breakout line (DILD 2021, HEAL 2020 on the real page).
+- **Verified cause (code):** `pattern_scan/src/chart.ts` places a point's label at a fixed distance from its point and looks at no line. Until M1328's fix the continuation's line stood at the point's own price, clear of the text; since `0ac7686b` it stands at the box's highest high, a few pixels beyond the point, where the text is.
+- **General class (KS-08):** text placed by a fixed offset beside something else that moves; every point's label of every family whose boundary passes close to it.
+- **Solution (the page, permanent):** `model.ts` `clearOf`: a label a boundary line crosses moves past the line on the side it stands, at most 30 px; read from the lines as drawn, for every pattern.
+- **Verified by its author only:** a unit test, the look check's new step CB3 (the first 25 patterns and 6 continuations at 1440 and 390; the fixture's continuation now has its line where the engine puts it, which it had not, so no check could see this). Ledger `errors/M1336`.
+- **Lesson:** when a line moves, the page is looked at again with a row as the engine sends it; the fixture follows the engine in the same commit.
+
+### M1337 — Chart patterns: a waiting pattern's pole and target changed on its breakout bar (found 2026-12-25 by the main agent while measuring CP204 (5); fixed in `ddf18357`, on the beta since 2026-12-25 (`de61b005`), tested by its author only)
+
+- **Symptom:** while a pattern waits, the page shows a pole from the nearer of two starts; on the breakout bar the pole jumps to the farther start and the target moves with it (INCO daily, December 2020: 6,911 the day before, 7,281 on the day). A continuation in 29 of 429 breakouts and a tight flag in 60 of 316 (40 daily stocks, Strict, before 2025).
+- **Verified cause (code):** `core.ts` ranks the readings of one top. At the breakout the reading from the swings' pole and from the farther start comes first; before it those two terms were set to 0 and the family's own order decided, the reading seen first, which is the nearer start as a rule (a shorter pole passes the rules sooner).
+- **General class (KS-21):** one choice made by two rules, one before an event and one at it; every family of `pole.ts` (continuation, tight flag, bases, flags).
+- **Solution (permanent, the core):** the same rank before and at the breakout. The user chose the farther start (EXEC CP204 (5), A).
+- **Cost, told to the user:** the shown pole changes once early in the pause when the farther reading joins, in half of those tops within 2 bars.
+- **Does not cover:** a farther reading that has ended before the breakout: the nearer one is then shown, and stays.
+- **Verified by its author only:** two tests that fail on the engine before (`wave.test.ts`, `tightflag.test.ts`, both directions); before against after on 65 stocks: the same events, breakouts and number of patterns shown. Ledger `errors/M1337`.
+- **Lesson:** what is shown before an event is chosen by the rule that holds at the event.
+
+### M1338 — Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found 2026-12-25 by the main agent while reading back the deploy of `de61b005`; fixed in `34eb05229`, on the beta since `a6609b0d` (2026-12-25, edge-bff `e77c55f3`, that session's push, read back with the deploy of `d1a8ff333`); tested by its author only)
+
+- **Symptom:** the beta and the pattern-worker run the new engine, and no scan has run on it: the page opens with the results stored by the old one, and a press on Screen can answer them again at once.
+- **Verified cause (code):** `apps/edge-bff/app/pattern_scan.py` `fresh()` takes a stored result as fresh when its data version is the publication's and its engine is `current_engine()`, the engine of the NEWEST FINISHED SCAN in the table. An engine that has not scanned yet is unknown to edge-bff, so the old one stays "current" until some timeframe and profile is scanned again, which only new data (or one that was not fresh) starts. CP60's B says "a changed engine scans again at once"; that holds from the first new scan on, not from the deploy.
+- **Seen on the beta (2026-12-25, 15:08 UTC):** the user's Screen started one scan alone, 4h Strict; whichever other timeframes it asked were answered from the old engine's results. From the end of that scan on the new engine is known, and the next Screen of the others scans them.
+- **General class (KS-13, KS-29):** a cache keyed by a version that its reader learns only from the cache itself; the same question holds for every stored result whose maker is another service.
+- **Solution (permanent, edge-bff; the user 2026-12-25: "Ya, perbaiki", EXEC CP212):** edge-bff knows the engine of its own build: `apps/edge-bff/catalog/chart_patterns.json`, written by `scripts/build_chart_patterns_identity.mjs` with the worker's own rule (`version.ts`), a generated file with its test; `engine_now()` takes it until a scan that ends more than 15 minutes after the process began says otherwise (a site and a worker deployed apart). The first Screen after a deploy scans again, the next slot scans each once, and opening the page still wakes no worker.
+- **Verified by its author only:** `tests/test_pattern_scan.py` 37 on a local PostgreSQL, five of them new (the deploy of a changed engine, the slot after it, a site of another engine, the rule, the file); the generated-file test. Ledger `errors/M1338`.
+- **Lesson:** the read-back of an engine deploy includes one scan by the new engine, planned before the push.
+
+### M1339 — Chart patterns: the refined engine takes about twice the time a stock; a Screen that scans is twice as long (found 2026-12-25 by the user on the beta, after the deploy of `de61b005`; fixed in `76b324f8e`, on the beta since `a6609b0d` (2026-12-25, edge-bff `e77c55f3`, that session's push, read back with the deploy of `d1a8ff333`); tested by its author only)
+
+- **Symptom (the user):** "Ini saya kok ngeklik screen kayaknya lama banget ya. Berbeda dari sebelumnya." The 4h Strict scan took 271 s for 833 stocks (pattern-worker, 15:08 to 15:13 UTC).
+- **Measured (local, one Strict scan a stock, the engine before the deploy against ours):** daily 600 bars 124 to 253 ms, 4h 1,421 bars 279 to 516 ms, 1h 3,000 bars 475 to 1,079 ms. By family, 4h: consolidation (wedges, triangles) 27 to 142 ms, reversal (doubles, triples) 17 to 57, continuation 20 to 41; the others the same.
+- **Verified cause (profile):** the refined families keep more candidates alive for longer and read each one's whole span again at every bar: consolidation `gates`, `emptyRun`, `oneSide`; reversal `gates`, `height`; wave `boxGates`. The scan's time was not measured before the deploy: the checks compared patterns, not time.
+- **What it touches:** a Screen, only when a timeframe is not stored yet (new data or a new engine), and the scheduled scans; a stored scan opens at once as before. Deadlines were not reached (96 chunks, none failed).
+- **General class (KS-13):** work redone at every bar where a running value would do; a change of the engine is measured in time as well as in patterns.
+- **Solution (permanent, the engine's core; the user 2026-12-25: "Ya, percepat", EXEC CP213):** (1) a family's rules are one list whose entries that read the whole pattern are functions (`Rule`, core.ts); the core asks `passes` (the light rules first, the first that fails ends it) and states the checks once, for the bar they were last read at. (2) Every candidate is one shape of object: a spread of the draft and a `delete` had made each a slow one, and that cost was in every family. (3) The list of living candidates is kept in place. No rule, limit or figure moved.
+- **Measured after (one engine at a time, whole windows, Strict; before the refinement / as deployed / now, ms a stock):** daily 74 / 144 / 85, 4h 166 / 341 / 188, 1h 359 / 792 / 406.
+- **Verified the same by its author only:** the patterns, events and figures equal to the last digit against the deployed engine on the real sets (windows of 300 to 1,600 bars cut at random bars, both profiles), and with the switched-off box rules on; `tests/passes.test.ts` (asking and stating agree at every bar). Ledger `errors/M1339`. `verification/chart_patterns/engine_compare.ts` compares two engines in patterns and in milliseconds; CHART_PATTERNS.md section 7 asks for both.
+- **Covers / does not:** the wedges, triangles, rectangles, doubles, triples, continuations and sideways, and every family through (2); a rule added later that reads the whole pattern outside a function is slow again, which the comparison shows.
+- **On the server (pattern-worker's log, all four timeframes of Strict asked together; the seconds from the start to each one's end):** the engine before the refinement, 25 December 11:00 WIB: 1D 33, 4h 115, 15m 195, 1h 284. As deployed at 21:41 WIB: 4h alone 271, then 1D 123, 1h 554, 15m 864. Now, 23:10 WIB: 1D 63, 4h 201, 1h 359, 15m 497 (all four in 8.3 minutes; before the refinement 4.7); the rows of 1D, 4h and 1h are as many as before the speed-up (8,189, 7,815, 4,459), and 15m has 1,802 where it had 2,030: the Lower TF patterns CP214 takes out. That is slower than the local figures say (each engine alone in its process on 45 random stocks, daily: 63, 126 and 65 ms a stock; in two threads with the worker's heap limit 77, 158 and 92). **Not verified why:** the same server read the same three price files in 22.9 s tonight against 16.5 s at 11:00, so part of it is the server's own speed at that hour; the next 11:00 round, on this engine, tells.
+- **Why nobody had met the wait before (the user: "Seingat saya seharusnya ini tidak terjadi deh. Pada mesin sebelumnya."):** the wait was there; the 11:00 slot took it. From 22 to 25 December every scan in the worker's log was the slot's (04:00 to 04:12 UTC, both profiles), none a Screen's, so every Screen was answered from storage. On 25 December two things made the stored results old after that slot: the 4h price file was published again (`e1751829` at 11:00 WIB, `2b01ebd8` by 22:08 WIB), and the engine changed twice.
+- **Lesson:** the before-and-after of an engine change carries the milliseconds a stock beside the counts.
+
+### M1340 — Chart patterns: the sideways channel draws its lines at the farthest wicks and so misses most channels the eye sees (found 2026-12-25 by the main agent on gallery SE1, confirmed by the user's answers; fixed in `536d7df99`, `1a60a1ab6`, `73c66bdeb`, `bc32a709d`, `7721b2ade`, `b55f4575d`, `adc8ac558`, `b4111a1a4`, `b6bb7f78b`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`), tested by its author only, EXEC CP221)
+
+- **Symptom:** of 32 sideways channels the agent marked by eye on plain charts, the engine shows the same box for 10, another box in the same place for 8 and none for 14. The user accepted 20 of the 24 shown to them and refused none.
+- **Verified cause (`verification/chart_patterns/sideways_eye_rules.ts`, the engine's rules on the marked boxes):** `apps/edge-bff/chartpatterns/src/sideways.ts` puts the upper line at the highest high and the lower line at the lowest low of the box. One long wick moves a line for good: the box is 1.5 times as tall as the accepted one at the median, the price turns at the accepted lines and seldom comes near the wick again (fewer than two touches: 18 of 32), and the close that leaves the accepted box has not passed the wick (19 of 32). Boxes longer than 60 bars are refused (5 of 32).
+- **General class:** a level read from one extreme bar where the pattern is a level many bars agree on. The same reading elsewhere: the Continuation's box (its bottom is the lowest low of the pause); a triangle's or a double's level is a fitted or a repeated point, so it does not apply there. Not verified for the Continuation: its boxes were accepted by the user on C3 to C8.
+- **Second verified cause (found while building):** a box followed from its start ends at the first close beyond a smaller box inside it, and a later breakout was hidden as "the same structure" until the price had passed the middle of the first box: the larger box the eye sees was never shown (49 of the 95 accepted, with the right lines already).
+- **Solution (permanent, the engine's own layer, EXEC CP221):** the lines are the highest and the lowest candle body; the box is looked for at the breakout, back from it; a later breakout stands on its own once the price has closed back inside the first box. The limits (two sets: the chart's own timeframe, and a lower one) come from 144 answered boxes and 494 the agent's eye passed over, by `scripts/chart_pattern_limits.py`. A V or a bowl is no channel: each side is visited at least twice.
+- **Measured (author only):** the same box for 55 of the 95 accepted (the engine before: 23), of the 49 unsure or refused 12 (8); breakouts of the accepted found 67 (35). With the limits derived without the gallery judged, 41 of 95 pass them against 56 with it: the rules generalise in part, most weakly for the lower timeframe (16 of 50). Every other pattern the same on 226 scans; no box of a cut series differs from the whole one's (4,158 cuts); a scan is 23 to 31% shorter (daily 121 > 93 ms, 4h 157 > 116, 1h 178 > 129). About twice as many sideways boxes are shown as before.
+- **After gallery SM1 (the engine's own boxes, 14 of 24 accepted; EXEC CP222):** a box right under a spike is refused (`entry_bars`), the answers entered the limits; in galleries left out of the derivation 59 of 109 accepted boxes pass and 12 of 59 unsure or refused.
+- **After galleries SM2 (19 of 24 accepted) and SE7 (22 of 24), EXEC CP224:** the size of a box is its height times its length, with a least length and two touches a line; the same box for 94 of the 150 accepted (the engine on the beta 39) and 25 of the 66 others (10); 70 of 150 in galleries left out.
+- **After galleries SM3 (22 of 24) and SE8 (19 of 24), EXEC CP227:** at least four turns from line to line, both parts of the box reach both lines, no limit on the height (the 60 % had been the agent's starting value and no answer's: a limit that starts as a guess and that no answer contradicts stands unnoticed). Of the answered boxes 124 of 192 accepted shown as the same box (the engine on the beta 48), 26 of the 73 others (10), the mark right for 102 of 124; in galleries left out of the derivation 105 of 192 and 16 of 73 pass the limits, before this round's rules 106 and 28.
+- **After gallery SM4 (17 of 24), EXEC CP228:** a box at least half as high as the range around it holds two level tops and two level bottoms; a lower timeframe's box turns three times at least; a strongly bent box is refused. Of the answered boxes 139 of 209 accepted shown as the same box (the engine on the beta 50), 29 of the 80 others (10), the mark right for 114 of 139; in galleries left out of the derivation 118 of 209 and 21 of 80 pass the limits.
+- **After gallery SM5 (14 of 24), EXEC CP229:** the limits had grown wider from round to round (the least length 34 to 26, the height open, the crossings 6 to 3): of the 11 boxes of SM4 and SM5 that the limits of SM3 let through 2 were wrong, of the 17 others 8. A wrong box now counts one and a half times a right one when limits move, and Strict asks tops as level as in the boxes the user drew or praised. Of the answered boxes of the chart's own timeframe from the engine's galleries Strict shows 29 right and 2 wrong; in galleries left out 24 and 3. Of all 224 accepted boxes it shows 118 as the same box (the engine on the beta 52), of the 90 others 19 (12); Loose 129 and 26.
+- **After gallery SM6 (20 of 24, its target met), EXEC CP230:** Strict asks A and B level at the other line too, and the limits of a gallery that met its target are only ever tightened. Of the engine's boxes in the answered galleries Strict shows 63 right and 2 wrong (in galleries left out of the derivation 65 and 4). Of all 244 accepted boxes it shows 125 as the same box (the engine on the beta 57), of the 94 others 15 (12); Loose 144 and 27.
+- **After gallery SM7 (19 of 24, one under its target), EXEC CP232:** three real swings and a channel complete on both lines (M1343). Of the answered boxes of the chart's own timeframe Strict lets 42 right ones and no wrong one through as they were drawn (in galleries left out 36 and 1). The engine shows the same box for 145 of 266 accepted (the beta's 65), 19 of 99 others (13); some of those are now drawn otherwise than when the user judged them.
+- **After gallery SM8 (20 of 24, every claim met), EXEC CP233:** each line is reached by a second swing too, and a box of the chart's own timeframe stands on at least five prices. Of the answered boxes of that timeframe 53 right ones and no wrong one pass Strict as they were drawn. The engine shows the same box for 162 of 286 accepted (the beta's 66), 23 of 103 others (13), some of those drawn otherwise than when the user judged them (v03, v15, v16, w21).
+- **Not covered:** a channel still unbroken is not listed; a lower timeframe's V may still show.
+- **Status:** on the session branch, waits for the full checks and the user's word on a deploy (EXEC CP225, CP233).
+
+### M1343 — Chart patterns: the first bar of a sideways box, and the touch that becomes the breakout, count as swings (found 2026-12-26 by the user on gallery SM7, v03, v04, v15, v16; fixed in `b4111a1a4`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`), tested by its author only)
+
+- **Symptom:** v03 "tidak ada 1 pun menyentuh horizontal line bawah"; v04 "sekalinya disentuh malah langsung breakout"; v15 "titik A kurang jelas that they are a swing high"; v16, the user's red upper line at the first real top, under the engine's.
+- **Verified cause:** `sideways.ts` read the turns inside the box alone. The bar it starts on is its first extreme whatever the price did before: a bar the price falls through on its way down became the first top and set the upper line, the second candle of a rise the first bottom. The last turn, still running at the breakout, counted too.
+- **General class:** a turning point judged from one side. The other families read their points from `swings.ts`, where a swing has bars on both sides; the sideways channel alone made its own.
+- **Solution (permanent, the engine's own layer, EXEC CP232):** `realSwings`: a turn counts when the price came to it by half the height from the other side, with nothing past it on the way, and left it again. A box one of whose lines such a passing bar sets has none. Strict asks three. Tests: `tests/sideways.test.ts`.
+- **The user's proposal, EDGE Price Structure:** measured on the accepted boxes of the chart's own timeframe: its swings, marked by momentum, leave two thirds of them without three; its principle is used, not its marks.
+- **Status:** on the session branch; the beta's engine reads no turns at all. Goes with M1340.
+
+### M1342 — Chart patterns: one sideways channel is shown twice, the second time with its line pulled up by the first try at a breakout (found 2026-12-26 by the user on gallery SM5, t01; fixed in `b55f4575d`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`), tested by its author only)
+
+- **Symptom:** gallery SM5 t01, "line atas mulai dari titik merah seharusnya": the user drew the upper line a tenth of the height under the engine's, over the channel's tops, and the breakout three candles earlier.
+- **Verified cause:** the engine had found just that box (its line at the user's, its breakout three candles before). One candle then closed back inside, and `sideways.ts` `again` took that for the end of the structure, so the next close outside made a second box, over nearly the same bars, whose highest body was the first try's. The same on t14, s02 and s10. Of 2,623 boxes shown on the answered charts 366 were such seconds.
+- **General class:** a rule that says when a structure is over reads one bar. Elsewhere: the other families' `again` (the double and the triple, the continuation) have their own forms; not changed here.
+- **Solution (permanent, the engine's own layer, EXEC CP229):** a later break is the same structure until the price has closed back past the middle of the first box: 31 seconds left. With it a box starts on one of its lines, as the user draws it. Tests: `tests/sideways.test.ts` (fails with the rule before).
+- **Cost:** the user had accepted 52 of 69 such seconds; of the accepted boxes 21 fewer are shown as the very same box, their first version stands in their place.
+- **Status:** on the session branch; the beta's engine has the rule before it (one close past the middle of the second box: M1340). Goes with M1340.
+
+### M1341 — Chart patterns: a sideways box that breaks down counts its middle crossings otherwise than one that breaks up (found 2026-12-26 by the main agent on gallery SM4; fixed in `7721b2ade`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`), tested by its author only)
+
+- **Symptom:** gallery SM4 showed box s05, which the user doubted, with 7 crossings of its middle; the labels read 5 on the same bars, under the limit of 6 in force. Three of the gallery's 24 boxes differed (s01 11 and 9, s05 5 and 7, s22 11 and 14), all broken downwards.
+- **Verified cause:** `sideways.ts` `boxFigures` put a close on the upper half when `y >= mid`. The engine reads a box that breaks down upside down, and there the same close exactly on the middle falls on the other half; the labels read every box the right way up. On a cheap stock whose box is a few price steps high many closes stand exactly on the middle.
+- **General class:** a rule written with `>=` for one side of a level in a detector that core.ts mirrors: a value on the level itself changes sides with the direction. The other figures of the box (touches, sides, halves, turns) use the same sign on both sides and read alike. The same form stands in `consolidation.ts:144` (`oneSided`, the wedges and triangles): there the level is the middle between two leaning lines, where a close rarely stands exactly; not measured, not changed (the wedge is at the user's checkpoint, CP153).
+- **Solution (permanent, the engine's own layer, EXEC CP228):** a close on the middle keeps the side it came from and crosses nothing. The limits were derived again on the corrected figures. Test: every figure of a box read both ways, closes on the middle included (`tests/sideways.test.ts`).
+- **Lesson:** when labels and engine read the same figure by two roads, compare them on every gallery's key (`out/key-*.json` holds the engine's figures).
+- **Status:** on the session branch, never on the beta; goes with M1340.
+
+### M1307 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** gallery I2 (24 wedges at random after M1306's fix, stocks never shown): 17 accepted, one short of the 18
+  its claim asked. Screenshots of i20 and i23, "ada gap besar X": the upper line joins a spike and a late high, and the
+  price runs far under it in between.
+- **Verified cause (code):** `consolidation.ts` read white space only through `oneSide`, the longest run of closes on one
+  side of the middle: a few bars across the middle start its count again (i20 0.49, i23 0.48, against a limit of 0.633).
+- **General class:** two lines trusted on their touches while nothing says the price fills the space between them; the
+  triangles and rectangles of the same file share `oneSide` and may show it too (not judged: no answers yet).
+- **Solution (CP134):** `emptyRun`, the longest run of bars that leaves more than a third of the width empty on one side,
+  against the bars inside: `wedge.maxEmptyRun`, derived (0.667 Strict, 0.739 Loose). i20 0.81 and i23 0.84 are refused, both
+  as must-refuse cases; none of the 200 accepted wedges the other limits keep is lost (the highest is 0.667). The figure is
+  in every two-line shape's fingerprint (`longest_empty_run_share`).
+- **Second part (2026-12-23, gallery I3):** 21 of 24 accepted, but i14 came through, "ada space X besar" with a screenshot:
+  the lower line touched only at its two ends, the price in between more than a third of the width off it for 54% of the
+  bars in a row, and more than 0.3 of the width for 83%. The cause was the third itself, typed by the author, not derived. Now `wedge.emptyOver` is picked from
+  the answers too (`chart_pattern_limits.py` `wedge_share`: of 13 shares from 0.16 to 0.40 the one that parts accepted
+  from refused with the widest room): 0.32, with `maxEmptyRun` 0.667 Strict and 0.735 Loose. i14, i20 and i23 are refused,
+  no accepted wedge the other limits keep is lost. The labels read the bar the price left the wedge from the engine
+  (`bars_inside` in the fingerprint), where their own count was one bar off on one picture.
+- **Open:** I3 i17 ("bukan pola", no note) and I2 i17 (a channel narrowing 25%) still come through: no measure tried
+  refuses them without a limit made for one picture.
+- **Status:** fixed on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `errors/M1307`). The wedge's
+  claim for I3 (18 of 24) holds with 21; the pictures of I3 have since set a limit, so they are no proof of the last part.
+- **Lesson:** nine measures of the empty space were tried on the same answers; the one kept leaves a gap between the
+  accepted (0.67 at most) and the refused (0.81 at least), and new pictures (I3) decide whether it holds.
+
+### M1306 — Chart patterns: parallel channels are reported as wedges, wedges wander on long after the price left them, and a double's leg may be a sliver (found 2026-12-23 by the user, galleries I1 and R6; fixed in `609c814` on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** gallery I1 (24 wedges of the Strict engine, breakouts from 2025 on): 11 accepted; 7 "lebih ke channel";
+  "tadi kayaknya wedge sudah rapih patternya, this time malah berantakan", with a screenshot (i18) of a last point far
+  outside the lines. Gallery R6 (24 doubles and triples): 19 accepted; screenshots of r15 (a first leg of 3 bars against a
+  last one of 33) and r17 ("terlalujauh titik A ke titik B").
+- **Verified cause (labels, limits, code):** `wedge.minConverge`, derived in `1f4f2d2` (CP109), stood at 0.022: the
+  derivation loosened a limit without a refusal beyond it to the single furthest accepted picture, and one picture of the
+  first gallery (W1 w04, 0.023) moved it from 0.2. No gallery had ever shown a channel, since each was drawn with 0.2 or
+  more, so nothing refused one: all 7 channels of I1 narrow by 0.194 or less. The wait after the price leaves a wedge was
+  60 bars whatever the wedge's length (i18: 33 bars after 27 inside). No limit compared a double's two legs, or the last
+  leg with the height.
+- **General class:** a limit loosened on one or two pictures, without a refusal to set it, admits a class of shapes no
+  gallery has shown; it holds for every derived limit of every family (`scripts/chart_pattern_limits.py`).
+- **Solution (CP132):** the derivation loosens without a refusal only when 3 accepted gallery pictures or more lie past the
+  starting value (`SUPPORT`; the user's own cases always count): besides, the wedge's shortest leg goes back from 3 bars
+  to 4 (two pictures stood behind 3). Three limits new, all derived: `wedge.maxWaitShare` (the wait against the bars
+  inside), `dtMinLegRatio`, `dtMaxLastLegAtr`; `minConverge` 0.181 Strict, 0.163 Loose. I1 i18 is a must-refuse case.
+- **Result:** on the same pictures (they set the limits, so this is no proof): I1 8 of the 9 wrong refused, 9 of the 11
+  accepted kept (i07, narrowing 4%, and i08 lost); R6 all 19 accepted kept, r15, r17 and r20 refused, r14 and r16 left. The
+  user's 11 screenshot cases to be found are found in both profiles. Gallery I2 (24 wedges at random from 150 stocks never
+  shown, 2025 on): 17 accepted against I1's 11, one short of the 18 fixed before; one channel left (i17, narrowing 25%).
+- **Status:** fixed on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `errors/M1306`).
+- **Lesson:** a gallery can only refuse what it shows: before a limit loosens, ask which shapes nobody has judged yet.
+
+### M1305 — Chart patterns: the refine rounds never tested the indicator fingerprints the plan named, so no indicator was weighed for wedges, doubles, triples or continuation (found 2026-12-23 by the user; open)
+
+- **Symptom:** the user, after the wedge, double/triple and continuation refine rounds: "Kenapa kamu tidak pakai
+  indikator-indikator technical? ... Kalau tidak salah ada konstelasi indikator technical yang dipakai deh", then
+  "kenapa kamu bisa kelewat?". The rounds set every limit from geometry alone; no indicator was compared between the
+  pictures the user accepted and refused.
+- **Verified cause (documents and code):** the plan of 2026-12-14 (EXEC.md EXEC-CHART-PATTERNS, "Sidik jari" and "Sidik
+  jari: daftar lengkap", from the user's MD 03) records the indicators per pattern and makes one a condition once it
+  separates the accepted from the refused on the training set and holds on the locked final test set; the road every
+  pattern takes (CHART_PATTERNS.md section 6, steps 1 to 10) and REFINE_HANDOFF.md, which the rounds follow, carry no
+  such step; the labels builders (`reversal_labels.ts`, `wedge_answer_labels.ts`, `wave_answer_labels.ts`) and
+  `scripts/chart_pattern_limits.py` read geometry only. The agent followed the road and did not read the plan's
+  fingerprint section again, nor propose the test when the user asked about indicators.
+- **General class:** a step the user approved in a plan that never reached the workflow document agents follow is lost
+  across sessions; any family refined by section 6 (every chart pattern, later ones too) misses it the same way.
+- **Corrected (2026-12-23):** the answer to the user said the test had never been run; for the FLAG it had (2026-12-14,
+  EXEC.md "Studi sidik jari flag": no price or volume indicator fit to be a condition or a score). Wedges, doubles,
+  triples and continuation were the ones without it.
+- **Solution (CP130, the user 2026-12-23: "indikator lain juga"; "hanya galery wedge dan top / bottom pattern ya,
+  continuatiom tidak usah dulu"):** the step is in CHART_PATTERNS.md section 6 (step 6) and REFINE_HANDOFF.md; the labels
+  builders of doubles/triples and wedges write, with `--indicators`, 267 figures per answered picture
+  (`indicator_figures.ts`: averages, stops, momentum, volatility, volume, candles, the Alpha set, on bars up to the one the
+  user saw); `indicator_study.py` weighs them (`reports/indicator_study.md`).
+- **Result, training set:** doubles and triples (67 accepted, 28 refused, 7 unsure): none separates (the best one is
+  matched by luck in 41% of shuffles). Wedges: against the 10 refused, Bollinger %B and CCI at the last low separate, but
+  %B as a rule loses 34 of 177 accepted to refuse 3 of the 4 wrong ones left; against the 39 unsure, 30 figures separate, one theme:
+  how far the breakout closes beyond EMA20 (of the pictures the Loose limits pass, accepted 77 of 78 at 2.4 ATR or more, 58 of 78 at 1.8 or less) and how far the
+  last low lies under SMA50/EMA50 (it holds beyond the wedge's own geometry, p 0.0001). No indicator is a rule at a price
+  worth paying; the engine is unchanged.
+- **Confirmation (2026-12-23):** gallery I1 (24 wedges, breakouts from 2025 on): strong breakouts accepted 5 of 12, weak
+  ones 6 of 12: the claim does not hold, so the distance from EMA20 marks nothing. Run again with the answers of I1 and
+  R6: still no indicator is a rule for either family.
+- **Second reading (2026-12-24, EXEC CP162; galleries R8 to R10 gave 39 unsure answers):** the user's idea, a proxy that a big move came before. Read at the first top or bottom no figure parts accepted from refused (ADX, Bollinger %b, rate of change, RSI, EMA50, SMA200, MACD: p_all 0.98 to 1). Read at the last top or bottom against the unsure pictures, how far the close stands from its 20-bar average in ATR does (`vwma_e` p_all 0.039, `supertrend_e` 0.012, `ema20_e` 0.063; triples: the 32 least stretched 5 accepted, the 55 others 25). Found after the answers: gallery R11 tests it on fresh triples, its claim fixed first. **Result (R11):** the claim is not met (the 8 least stretched 4 accepted, the other 16 10; the most stretched third 7 of 8): no limit, the figure stays in the indicator set.
+- **Status:** the step is in the guides and done for wedges and doubles/triples; open for continuation (the user: not now),
+  whose builder has no `--indicators` until then (EXEC CP130).
+
+### M1304 — Chart patterns: a continuation wave puts its pole on a late small swing and its X on the correction's low, and takes a correction of any length or shape (found 2026-12-20 by the user, gallery C1 and two sketches; taken back in `111de8c` and rebuilt the same day in `d0dbee5`: type A for the main timeframe and main's reading for the short ones marked lower timeframe, on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** in gallery C1 (24 continuation waves of the training set) the user accepted 7, refused 12 as R and 3 as
+  N or P: "X terlalu pendek" (c04), "pole salah, yang benar liat SS" (c05, c09), "X belum formed" (c12, c16, c21), and
+  three pictures where the pole should start at the base of the whole move (c02, c11, c14, with screenshots). With two
+  sketches: "Continuation pattern itu ada 2 basically. Ada yang A dan ada yang B. Tipe A kuncinya ada dalam menentukan
+  panjang poll dan menentukan titik konsolidasi di kotak hitamnya ... baik untuk X dan Y, ada minimum panjangnya".
+- **Verified cause (code, gallery C1, CP110):** `chartpatterns/src/wave.ts` (the old reading) took the pole between two
+  swing points of one scale, so a rise with a pause began at the pause; the correction was any shape and any length from
+  `wave.minBars` 4 bars, so a few bars of pullback (X too short) and a correction leaning down (the user's type B, a
+  flag) were both continuation; nothing tied the pole's start to the whole move, and a bounce inside a fall counted as a
+  pole.
+- **Solution (CP111 to CP115; the user 2026-12-20: "Opsi A: tipe B tetap pakai nama flag/pennant yang sudah ada",
+  "Bangun tipe A", galleries C2 and C3, "Nyalakan tipe A"):** type A behind `wave.box.on`, on in both profiles: the pole
+  from the start of the whole move (the lowest low since the price was last above its top, the latest within 5% of the
+  pole of it), the move against it before at most a derived number of poles; a sideways box after the top with a derived
+  minimum span X (bars and share of the pole), depth and slope; the breakout a close above the box's highest high; one
+  pattern per breakout bar. The box limits are derived from the answers (`verification/chart_patterns/wave_answer_labels.ts`,
+  labels/wave.json, `scripts/chart_pattern_limits.py`, `src/calibration.ts` `WAVE_BOX_LIMITS`: Strict box at least 18
+  bars and 0.31 of the pole, prior move at most 2.0; Loose 17, 0.28, 2.149), with five C1 pictures the user corrected or
+  called exact as cases that must pass. Type B stays the flag, tight flag and pennant. The old reading stays behind
+  `wave.box.on` 0 (its tests run with it).
+- **Result:** the five C1 cases (c02, c11, c14 corrected by the user's screenshots; c03, c07 "sangat tepat") are found in
+  both profiles at the user's breakouts; gallery C2: 8 accepted, the 6 "X terlalu pendek" and the 2 "continuation turun"
+  now refused by the derived X and prior move; gallery C3 (the engine's own type A output, Strict, 24 pictures none shown
+  before): 24 of 24 accepted. Training set, Strict, from the C3 pools: about 600 up and 1,100 down against 3,876 and
+  4,302 of the old reading. The whole engine suite, the replays and the look-ahead probe wait for the end of the fine-tune
+  (the user's rule, REFINE_HANDOFF.md); the causal test of wave.test.ts passes with type A on.
+- **After (CP116 to CP121, 2026-12-20):** gallery C4 rederived the pole length (at most 189 bars Strict, 196 Loose); the
+  user's C4 c04 ("salah kotak", HEAL 2020) led to Opsi A (a breakout that falls back lets the box go on, its top at the
+  closes), built behind `wave.box.closeTop` and left off: it changed the user's C1 c02 and c07; gallery C5 (13 to 6 for
+  the box going on, no figure separating them) and the user's zigzag rule followed; rally-base-rally and drop-base-drop
+  merged into continuation ("Continuation saja", `base.continuation` 0) and the box's touches counted, their minimum
+  from gallery C6.
+- **Taken back (2026-12-20, the user: "Jadi melalui branch ini, kita hanya merefine mesin yang mendeteksi falling and
+  rising wedge, double, triple, and top bottom dulu. Untuk continuation, kita bisa pakai existing mesin yang ada di main.
+  Kembalikan, coba di branch. Dan kita akan start from there."):** wave.ts, base.ts, core.ts and the continuation and
+  base parts of config.ts are main's again (C9 of the reworked engine: 18 of 24 accepted, "masih banyak salah"); the
+  continuation limits left the derived file. Kept for the restart: the answers (labels/wave_answers.txt,
+  wave_pair_answers.txt, wave_cases.json, wave.json) and the gallery scripts, which need the reworked engine (in Git
+  history up to `3469fe3`).
+- **Rebuilt (2026-12-20, CP129, the user's sketches "current" A and "next" B and "Existing machine in terms of how it
+  defines continuation up and down kalau pendek sbg (potentially lower TF). Sekaligus menambah atau mengupgrade mesin
+  agar bisa mendetect pattern B di sebagai continunation main TF", option 1):** type A from `3469fe3` is the main
+  timeframe's reading (the box at least 21 bars, the pullback at most 60% of the pole, derived from C2 to C9; Opsi A,
+  touches and double or triple stay off); main's reading stays for a correction shorter than the box's minimum and is
+  marked `lowerTimeframe` (ended where a box could begin; on one breakout bar the main timeframe's first);
+  rally-base-rally and drop-base-drop stay as on main. Research: a flag's pullback at most half its pole, a measured
+  move's correction 38 to 62% most often; the user's accepted boxes median 46%.
+- **Status:** fixed on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `errors/M1304`); re-check rc1: partly (4 of the 5 cases by id; c14 on another pole). **Note 2026-12-25 (re-check rc1 B3-18):** the solution above describes the code as first built; parts of it were replaced by later rounds (the two readings and their hand-over, the blade rule, the pole reader, CP129 to CP203). CHART_PATTERNS.md states the rules in force.
+- **Lesson:** a pattern whose eye depends on the whole move (where a pole starts, how long its pause must be) reads it
+  from the price since the move began, not from one scale's swings, and its minimum lengths come from the answers.
+
+### M1303 — Chart patterns: double and triple tops and bottoms miss the user's own patterns, name a double a triple, and hold limits typed in by hand (found 2026-12-19 by the user, three ANTM 1H screenshots and galleries R1 to R3; fixed in `37b47c8` on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** on ANTM hourly the user's double top of 13 Nov to 4 Dec 2026, double top of 30 Sep to 6 Oct 2026 and
+  double bottom of 27 Mar to 7 Apr 2026 were found in neither profile ("ANTH 1 H, kedetect? jika belum berarti kita tidak
+  lanjut"; "Jangan terlalu buru-buru mau lanjut, kamu masih banyak yang salah"); in galleries R1 to R3 the user refused
+  doubles whose last two bottoms were under 12 bars apart or whose last bottom passed the first by more than about a
+  fifth, and read an engine's triple as "huge double bottom" (R3 r23).
+- **Verified causes (code and runs, CP103):** (1) a double paired only the last two swings of a scale, so a first top
+  over a smaller bounce was never proposed; (2) the first top had to be the extreme of the 60 bars before it, so an older,
+  higher peak before the decline into the pattern refused it (Oct: 21 Sep 3,370); (3) of a double and a triple on one
+  structure the one with more points won, and a triple whose middle bottom stood apart from the last was accepted once
+  the spread rule was split; (4) one tolerance served both a last bottom short of and past the first (Strict 15% refused
+  the user's 22% short bottom); (5) Strict's prior trend 1.5, height 4 ATR and 150-bar limit refused the hourly cases;
+  (6) every limit was a constant typed in by hand.
+- **Solution (CP102, the user 2026-12-19: "aturan ini tidak bisa di hardcode ya.. harus terus di adjust berdasarkan
+  jawaban saya distribusinya dimana"; "terserah dari mana, pokoknya benerin semuanya"):** the limits of doubles and
+  triples are derived from the answers: `verification/chart_patterns/reversal_labels.ts` writes the answers and the
+  figures each limit judges (labels/reversal.json, no stock, date or price), `scripts/chart_pattern_limits.py` derives
+  Loose (the best split of Y against refusals, counted over the answers every other limit passes) and Strict (90% of the
+  accepted pictures per limit, never looser), the user's screenshot cases pass both and a reading they rejected is
+  refused at the least cost, into the generated `apps/edge-bff/chartpatterns/src/calibration.ts` (checked by
+  `scripts/tests/test_chart_pattern_limits.py`). The engine: a leg may pass over up to 2 smaller swings inside it; the
+  decline into a double or triple is read since the price was last beyond its first bottom; the last bottom's past and
+  short limits apart; a triple's middle bottom alike to the first and the last; a breakout within a derived wait of the
+  last bottom; the head and shoulders keeps its own limits.
+- **Result:** the three ANTM cases are found in both profiles under the user's names (Dec awaiting its breakout, Oct
+  confirmed 12 Oct 16:00, Apr confirmed 14 Apr 10:00). Of the gallery answers, Loose reports 38 of the 41 accepted and
+  3 of the 26 refused (R1 r05, R1 r21, R2 r11: no figure separates them yet); Strict 18 and 2. Training set, confirmed:
+  Strict double bottom 84 to 242, double top 64 to 220, triple bottom 8 to 78, triple top 5 to 55; Loose 423 to 479, 496
+  to 464, 175 to 174, 143 to 148; head and shoulders Strict unchanged, Loose 579 to 585 and 501 to 503 (groups a double no
+  longer takes). Gallery R4 (Strict, what the build adds and removes) sent for the user's eye.
+- **Status:** fixed in `37b47c8` on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `errors/M1303`). **Note 2026-12-25 (re-check rc1 B3-18):** the solution above describes the code as first built; parts of it were replaced by later rounds (the lengths A, B, Y, X1, X2, the unsure answers, the level band, the majority rule and the second way for triples, CP159 to CP170). CHART_PATTERNS.md states the rules in force.
+- **Lesson:** a limit set from the user's answers lives with the answers and is derived from them, with the user's own
+  screenshots as cases that must pass; a rule split in two keeps every part the old one guarded (the triple's middle
+  bottom).
+
+### M1302 — Chart patterns: a falling or rising wedge breaks out on its sloping line, has no minimum distance between its points, freezes its last point early, and is named a triangle or refused by Strict limits the user's eye does not use (found 2026-12-19 by the user, ANTM daily, three screenshots and six galleries; fixed in `1629773f` and `8ce30c60`, on the beta since 2026-12-25 (`de61b005`))
+
+- **Symptom:** the user's three falling wedges on ANTM daily (2018, 2022, 2024-2025): the engine named one a descending
+  triangle, expired one on its breakout bar and refused one. In the galleries of the training set (W1 to W5, V1: 155
+  pictures) the user refused wedges whose points stand 1 to 3 bars apart, set the breakout level at the last high ("Merah
+  level breakout"), marked a last point the engine had frozen too early ("you remark last point wrong") and asked that the
+  last point reaches the one before it ("minimal sejajar atau boleh lebih pendek sedikit").
+- **Verified cause (code and runs):** `chartpatterns/src/consolidation.ts`, one detector for the six consolidation types:
+  (1) the wedge's breakout was the close above its falling upper line (`line` = `lineU`), which a sideways drift crosses
+  without any rise: of 1,688 Loose falling wedges of the training set that "broke out", 702 never closed above their last
+  high; (2) no rule read the bars between two points, so a zigzag of 1 to 3 bars made a wedge (W2: last leg of 3 bars or
+  fewer, 0 yes of 11); (3) the last point stopped at the sloping-line breakout, before the pattern's real last extreme
+  (27 of 112 labelled pictures); (4) `shapeOf` named a formation whose lower line falls by less than `flatTol` (0.15) a
+  descending triangle, though the family's own `levelTol` (0.07) already says that line is not level (ANTM 2024, drift
+  -0.09); (5) the Strict profile's shape limits (`minAnchorSpan` 0.4, `minConverge` 0.3, `maxDrift` 1.25) refused pictures
+  the user accepted (W1: 4 of 5 and 4 of 6), ANTM 2022 at 0.393 on its breakout bar and ANTM 2018 on drift.
+- **General class:** a pattern whose breakout is read on a sloping line and whose points carry no minimum spacing. In this
+  engine the two-line consolidation shapes share it (triangles, rectangles: one detector, both directions, every
+  timeframe, both profiles, I68 and the Pattern Scan); the user's scope is the two wedges ("ini buat falling dan rising
+  wedge aja bro"), so the other shapes keep their rules and are not judged here.
+- **Solution (EXEC-CHART-PATTERNS CP195, the user 2026-12-19: "Go, toleransi 10%"):** a wedge's own rules, one set for both
+  profiles (`config.ts` `WEDGE_V1`, validated like every other limit), in the detector (`consolidation.ts`), the mirror by
+  the engine's mirrored view: U1 the breakout level is the last high (the target: that level plus the pattern's width);
+  U2 every leg at least 4 bars, the last leg at least 5; U3 span 0.3, narrowing 0.2, drift up to 2 for wedges in both
+  profiles; U4 two falling lines (the lower by more than `levelTol`) are a wedge; U5 the last point follows the price
+  until the breakout, the lines judged at the bar the close left the wedge; U6 the last point at most 10% of the
+  pattern's height short of the previous point of its side. Seven new tests in `tests/consolidation.test.ts` (six of the suite fail on the
+  old detector), causality at every cut included.
+- **Measured (training set, 300 stocks daily, snapshot `8772bef0c9dff439`, `wedge_retention.ts`):** of the 95 pictures the
+  user accepted, Loose confirms 85 at the same bar (6 lost to the 10% rule, 2 to the distances, 2 to older rules) and
+  drops 20 of the 36 refused; Strict confirms 47 (its other family limits: size 3 ATR, length 120 bars, open width,
+  containment), asked as CP196. Listed patterns, Strict: falling wedge 651 to 1,081 (confirmed 474 to 385, ended before a breakout 177 to
+  696: a wedge now waits for the close above its last high), rising wedge 479 to 750 (confirmed 376 to 320), descending
+  triangle up 330 to 257, ascending triangle down 186 to 127 (Loose: falling wedge 1,884 to 1,641, rising wedge 1,387 to
+  942: its wedges now carry the distance rules); by the one-per-formation rule 31 symmetrical or ascending
+  triangles leave the list behind a wedge and 19 enter; every other type unchanged. ANTM: the three cases are falling
+  wedges in both profiles (breakouts 2018-12-03, 2022-11-15, 2025-02-20).
+- **Not covered:** the long wick (W3 w03, w19; CP194 (4)); M1301 (every family); triangles and rectangles (outside the
+  user's scope); the pages draw no line at the breakout level (a drawing change starts with a mockup).
+- **After gallery D1 (CP197, the user 2026-12-19: "Ok coba 20%"; `8ce30c60`):** of the 16 wedges the build added in Strict the
+  user took 11; two refused ("trendlinenya salah, therefore titik break jadi salah") had a last point that kept following
+  the price for 44 and 52 bars after the close left the wedge: U5 had no bound. U7: at most 24 bars (the longest run among
+  the accepted wedges is 23), then the candidate ends. U6 is 20% (two accepted wedges were 12% and 17% short). Loose now
+  confirms 102 of the 106 accepted pictures and drops 17 of 41 refused; confirmed wedges of the training set: Strict
+  falling 385 to 381, rising 320 to 313; Loose 849 to 718 and 524 to 467. Three refused pictures of D1 have no figure yet.
+- **Corrected by the user 2026-12-19 ("Sampe sini latest good point, dibawah sini lo ngaco", on galleries W5 and V1):** the
+  build read the rules at the level breakout with a last low that kept moving (in four points it carries the lower line)
+  and waited without a limit; the accepted galleries were wedges whose rules pass at the bar the close leaves the sloping
+  line, with the close beyond the last high within 60 bars. Rebuilt that way (the lines and the last low fixed at that
+  bar, `maxWaitBars` 60; U7 withdrawn; a later extreme is the last point only). 91 of the 95 accepted pictures are
+  confirmed at the same bar. Lesson: a rule is built as the accepted pictures were made, step for step, and the engine's
+  own output is shown before anything else is added.
+- **Lines through non-consecutive swings (CP96 to CP98, the user 2026-12-19 on AALI 1H: "cek dengan mesin terakhir ini, bisa
+  detect pattern wedge rising?"; "A"; "Keduanya, S2 dulu"; "Pilih B"; `7b0d663`, `5190e47`, `e5906ce`):** the engine drew a
+  line only through consecutive swings of one scale, so the rising wedge the user drew on AALI hourly (upper line through
+  the highs of 4 and 18 Sep 2026 over the high of 10 Sep) was read as rectangles and an ascending triangle. A wedge line
+  now passes over up to 2 swing points that stay within containTol of it (`wedge.maxSkip` 2); gallery S1: 22 of 24 new
+  wedges Y, none N; S2 (a wedge drawn both ways): both are wedges. Found on the way and fixed: (1) the count of points
+  passed over put a drawing reached at one scale behind a triangle of its group (11 wedges lost): it only breaks a tie;
+  (2) a structure drawn two ways ended at two highs and was reported twice (Loose 476 of 2,459): the consolidation
+  family's group is now the last point, every shape (the user's "B"; about 146 triangles and rectangles that shared a
+  last point with another pattern are no longer reported apart). Training set, Loose: confirmed wedges 504 to about 1,920.
+  Scan time 20 to 45% longer (BBRI, ANTM, TLKM daily, 2,165 bars: 0.33-0.46 s to 0.42-0.62 s).
+- **Limits typed by hand (CP109, the user 2026-12-20: "Ok, wedge dulu.. galeri"; gallery K1, 21 of 24 wedges Strict
+  refused were wedges to the user, none refused):** the wedges' limits are now their own per profile and derived from
+  the gallery answers and the user's screenshot cases (`wedge_answer_labels.ts`, `labels/wedge.json`,
+  `scripts/chart_pattern_limits.py`), never tighter than the starting values where no answer refuses; the triangles keep
+  the family's. The BBRI 1H wedges of 2024 and 2026 are found in Strict as well.
+- **Status:** fixed in `1629773f`, `8ce30c60`, `3811db55`, `e5906ce` and `1f4f2d23` on the beta since 2026-12-25 (`de61b005`). Tested by its author only (ledger `errors/M1302`). **Note 2026-12-25 (re-check rc1 B3-18):** the solution above describes the code as first built; parts of it were replaced by later rounds (the wedge limits derived from the answers, CP109; the checkpoint the user set, CP150 and CP153: the 24-bar wait and the hand-typed distances are not in force). CHART_PATTERNS.md states the rules in force.
+- **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
+  claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
+
+### M1190 — The volume bars rise to four fifths of the price chart, over the candles, once the volume was hidden and shown again (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy"; fixed in `ae447ac5b`, on the beta since `b4e298511` (2026-12-26, edge-bff `dc7d4971`); tested by its author only)
+
+- **Symptom (the user, beside TradingView's chart):** "volume kmau liat barnya sampai tinggi sekali, berbeda dengan punya trading view - catat untuk dikerjakan bersamaan dengan yang lain nanti".
+- **Verified cause (2026-12-26, on the build the beta runs and on the library alone):** `parkHiddenSeries` (`terminal/src/data/chartTime.ts`, ERRORS M423) moves a hidden series to a scale of its own, so an empty axis shows no price. The volume stands alone on its scale in the lowest 18 % of the pane; parked, it leaves that scale empty, the library ends an overlay scale with its last series, and the one made when the volume comes back has the library's margins (top .2, bottom .1): the tallest bar takes 80 % of the pane and the bars' foot stands 10 % over its floor. Any hiding does it: the volume's eye, a page opened with the volume hidden and then shown. A page opened again is right. The library alone keeps the margins of a scale whose series is hidden and shown (measured: set, hidden, shown, and born hidden), so it is not its doing, as this entry first said.
+- **The user's picture is that case:** its bars run from y 282 to y 1036. With the tallest at 20 % and the foot at 90 % the pane begins at y 66.6 and is 1077 px high; the picture's pane begins at y 67 and the picture is cut above the pane's floor. (A first reading, 77 % with the foot on the floor, took the picture's edge for the pane's.)
+- **General class:** options given once to an object that something else ends and makes anew (KS-24): every series of the Terminal's main chart that stands alone on an overlay scale and can be hidden (the volume, an added asset on its own scale, the bubble columns of the marker indicators, a second unit's scale at the right). Looked for elsewhere: the Backtest's out-of-sample shade, Broker P&L's cumulative line and the EDGE algo's lines stand on overlay scales too, on charts that are not parked: the library keeps theirs.
+- **Solution (permanent), at the layer that ends the scale:** `parkHiddenSeries` keeps what each overlay scale is told, by the chart or by a series, and tells it again to the scale a series comes back to. No scale is named. (A first form gave the volume's band again in `app/volume.ts`: it covered the volume alone, and was taken back before any deploy.)
+- **Found while building Loaders' Profile + days (UD658), which hides the volume for its daily bars and gives it back.**
+- **Verification:** `tests/data/crosshair.test.ts` "a hidden series comes back to its overlay scale as it was told to be" (the volume, any scale, two panes, born hidden); `loaders_views_check.mjs` "M1190" on the built page: 18 % on the pane's floor as opened, after the eye, after Profile + days, opened hidden and then shown; the build before gives 80 % and 10 %.
+- **Lesson:** before a library is blamed, the same steps are run on the library alone; and a claim that no other place has the mechanism is a search with its result, not a sentence. A figure read off a screenshot is checked against a second mark in it (here the pane's top) before a cause is called unexplained.
+
+
+### M1191 — A floating box taller than its room stood half a row above the box beside it (found 2026-12-26 by its author, look_check11 on the build of UD658; fixed before its deploy; on the beta since `b4e298511`, 2026-12-26; the rule is older; fix `b6693eef0`)
+
+- **Symptom:** Loaders and Broker Inventory open side by side on one middle line (the user, 2026-12-07); with Loaders' tabs, at 1440 x 900 under the Flow Timeline, Loaders' middle stood 5.5 px over the other's.
+- **Verified cause:** `terminal/src/app/boxPlace.ts` took the middle of the height the room allows, then cut the box to end under a whole row (J04): the middle was that of a height it is not drawn at. Any box that scrolls was up to half a row off; Loaders with Top 10 before this change too.
+- **Solution (permanent):** the cut first, then the middle of the height drawn. `tests/data/box_place.test.ts`: every row count from 14 to 39, within 1 px; without the fix 14 rows are 4.5 px off.
+- **Lesson:** the first reading ("it is taller than the pane, so it has no middle") was written into the check as an allowance; the figure the check then printed (`over: 0`) refuted it. A check is not loosened on an explanation it has not measured.
+
+### M1192 — Loaders' new views: six cases the first pictures did not show (found 2026-12-26 by its author, reading the change again after the user's "Ok, ensure benar dulu"; fixed before their deploy; on the beta since `b4e298511`, 2026-12-26; `a1a7348c6`)
+
+- **Symptoms and verified causes** (each reproduced on the build before the fix):
+  1. 15M chart, a period that starts before the chart's first candle: every earlier day's bar was piled on that candle (99 px of ink where the day's own bar has 37). `lvOf` answered the first candle for a day the chart does not have.
+  2. A broker highlighted that only Broker Inventory lists turned Loaders' bars and tags into the "highlighted" look with nothing highlighted: the drawing asked "is anything highlighted", not "is one of mine".
+  3. A Broker Inventory line split by client (`NI:D`) put into a group stayed `NI:D`, a broker no row has: the group's figures left NI out.
+  4. An eye pressed with the keyboard lost the focus: the box is written again and its control was looked for with the value it had before.
+  5. The legend said that no broker had a cost line while the box listed six with a cost: the line's own emptiness was read, and three views draw no lines.
+  6. A view that starts before the broker data drew from the view's start, not from the date in the box's head; the cards said "Avg buy" and "Days" also for Cost held and for weeks. A group read all of the stock's rows once per broker.
+- **Class:** a view over an existing table inherits every state that table had: other timeframes, a neighbour's highlight, other forms of a name, the keyboard. A picture of the default state shows none of them.
+- **Solution (permanent):** a day without a candle has no place (`null`, skipped by every drawing); the highlight is read against Loaders' own brokers; a pick is read by `parseEntry`; a control is found again by its parameter; the legend asks the box's rows; the period starts at the first day with broker data; `rowsOf` keeps where a broker's rows stand.
+- **Tests:** `tests/data/loaders_views.test.ts` (six), `loaders_views_check.mjs` parts `beside` and `intraday` (all four fail on the build before the fix).
+- **Figures:** 2,760 figures the page shows for one stock (rows, groups, every bar's and day's card; daily and weekly) equal a separate computation from the raw broker rows; none differs.
+- **Lesson:** a new view is checked against the states of the thing it is added to, listed before the pictures are taken. Fix tested by its author only.
+
+### M1193 — After a change of ticker or timeframe, Add broker opened nothing until the page was loaded again (found 2026-12-26 by its author, checking the new Loaders against the way `main` loads pages; Add broker was on the beta since UD650; fixed there: on the beta since `b4e298511`, 2026-12-26; fix `b1c9f5318`)
+
+- **Symptom:** in the Terminal, change the timeframe or the ticker, then press "Add broker" in the Loaders or Broker Inventory box: nothing. The same for the new group menu (never deployed) and, by the code, the list of hidden patterns.
+- **Verified cause:** a ticker or a timeframe is built again in the same page (`app/life.ts`, UD604): `<body>` is put back as shipped and the listeners of the ended build are ended. `ui/brokerAdd.ts`, `ui/boxMenu.ts` and `app/cpHide.ts` make their element once and keep it in a variable of the module, which lives on: the second opening showed an element that is in no page. Reproduced on the build before the fix (D → W: no list, no menu, 0 elements). `app/alertPick.ts` kept its open list the same way.
+- **Class:** state of a module that holds an element of the page and is not told that the page was built again.
+- **Solution (permanent):** each registers its reset with `onEveryDispose`, the rule `app/life.ts` already states. Nothing of the load steps is changed.
+- **Tests:** `tests/data/life.test.ts` reads every module of the Terminal that keeps an element from the code and fails when it has no reset (or no reason in its list): a new module is held to it. `loaders_views_check.mjs` part `again`; `i68_hide_check.mjs`: the hidden patterns' list after 1H → D → 1H (two patterns before and after).
+- **Lesson:** the page checks opened each state on a fresh page, where a thing made once always works. A part that opens is tried again after a timeframe change. A change that adds to the Terminal is measured beside `main`'s own build: here the same 27 requests word for word, the chart shown after 447 ms against 452, a timeframe in 114 ms against 113, memory level in both. A first weighing said `main` leaked 6 MB a change: the probe itself held an element of each ended page (`waitForFunction` answered the element); it returned a boolean and both were level. Fix tested by its author only.
+
+### M1194 — The browser check of Chart Patterns' Hide (`i68_hide_check.mjs`) stops at its price-axis part, on `main` too (seen 2026-12-26 while M1193 was checked) — OPEN
+
+- **Symptom:** the check ends with "Cannot read properties of undefined (reading 'key')" at the step that hides the pattern whose target widens the axis. The same on `main` `7b425ce3d` with `main`'s own build and script, so not from UD658. Its report is written only at the end, so none of its parts is reported. No CI job runs it.
+- **Cause:** suspected, not verified: the script expects a pattern of its made-up prices that the engine of 2026-12-25 (CP213, CP214, M1325) no longer gives. The check that would confirm it: the same script on the engine of 2026-12-20 (`65736c878`), where it last passed.
+- **What it does not say:** nothing about the page is known to be wrong; the parts before that step ran.
+- **Owner:** the chart-patterns work (`CHART_PATTERNS.md`), at its next change of the engine or of I68: choose the pattern from what the engine gives, and write the report also when a part throws.
+
+### M1195 — The Radar's "Day N" card did not come back on the same tag after a scroll (found 2026-12-26 by its author while UD659's card was built; there since UD658; fixed in `453ef7022`, on the beta since `add76fdad` (2026-12-26, edge-bff `5b668214`); tested by its author only)
+
+- **Symptom:** the pointer rests on "Day N", the page or the row scrolls a little, the card goes away; moving the pointer on the same tag does not bring it back until it has left the tag.
+- **Verified cause:** the card was put away by the scroll, and shown only at `pointerover`, which the browser sends when the pointer enters another element, not when it moves on the one it is on (measured: shown, scroll, a move of 6 px: hidden before, shown now).
+- **Solution (permanent):** `apps/edge-bff/radar/src/app.ts` has one tooltip for the day tags and for the boxes of the stock's row; it listens to the moves as well, and keeps the card on the box the keyboard is on (the focus itself scrolls the page).
+- **Test:** `tests/look/check3.mjs` "UD659 the card of a box … back after a scroll", "by the keyboard a lit one says it in focus".
+- **Lesson:** a card that a scroll hides needs a way back that does not ask the reader to leave first. Fix tested by its author only.
+
+### M1196 — The brokers' colours in Loaders cannot be told apart (found 2026-12-26 by the user on the beta: "warnanya benar-benar sulit untuk dibaca. Across broker"; there since UD658; fixed in `5fc2dd7c4`, on the beta since `807c77255` (2026-12-26, edge-bff `81720b61`); tested by its author only)
+
+- **Symptom:** in Profile + days and Profile + zone the net buyers are browns, oranges and yellows and the net sellers greys; the reader cannot tell which broker a bar belongs to. The days at the chart's foot mix the same colours with grey and a white cut through many bars.
+- **Verified cause:** (1) the colours of a side were one family stepped in light and dark. Measured in OKLab, times 100, where 15 is what an eye with full colour vision needs: at Top 5 the closest pair of buyers stood 7.4 apart, of sellers 9.1. (2) A colour belonged to a place in the list (`LOAD_COLORS[j]`), not to a broker, so another period or Top repainted a broker. (3) The bars were drawn at 82 % over the chart, which brings every colour closer to the next. (4) The foot's height limit was computed from the coloured part alone, so the grey on top passed it and the bar was cut.
+- **General class:** a set of colours for things (brokers, sectors, lines) chosen by eye, by steps of one hue, and given out by place. The same mechanism: the Lines view of Loaders (`LOADER_COLORS`, by place; asked in UD660, not changed), Broker Inventory's palette (by broker since EXEC-TERMINAL-REFINE R4, but its closest pair stands 8.6 apart and two of its colours stand 4 and 5 from the candles' green and red; measured, not changed). Not of this class: a heat scale, where neighbours are meant to be alike.
+- **Solution (permanent):** `data/loadersView.ts`: warm colours for buyers, cool for sellers, greens for the brokers the user added, the first five of a side 14 or more apart (8 or more to a colour-blind eye); `holdColors` gives them by broker with the registry Broker Inventory uses (`data/brokerColors.ts`, which now takes a limit so a short list keeps to the first five); bars in full colour with a 1 px gap; the days in the candles' green and red, two tones; the limit computed from the whole bar.
+- **Not covered:** the sellers' fourth and fifth colours stand 14.3 apart, a little under 15; the second five of a long list 9.7.
+- **Test:** `tests/data/loaders_views.test.ts` "the brokers' colours" measures every pair; `loaders_views_check.mjs` reads the painted days, both cards, and a broker's colour over Top 3, Top 5 and another timeframe. Beside the agreed mockup: 0 px different at Top 3 and Top 5.
+- **Lesson:** a categorical palette is measured pair by pair before it is shown, and a colour belongs to the thing, not to its place. Fix tested by its author only.
+
+### M1197 — The backend tests of `main` were red for two hours and nobody could see it: every run was cancelled by the next push (found 2026-12-26 by the agent reading the CI of `807c77255`; the tests put right in `b7761b164`; no website is concerned; tested by its author only)
+
+- **Symptom:** on the session branch (`f86d6d06a`, run 51947256957) 13 tests of edge-bff failed. On `main` the same suite had no result at all: its 13 runs from `394d2ea03` (11:28 UTC) to `d6155b11f` (13:22 UTC) all ended "cancelled".
+- **Verified cause:** (1) `.github/workflows/backend-tests.yml` cancels a running suite when a newer commit arrives; the suite takes about 40 minutes, and three sessions pushed `main` every 5 to 20 minutes. (2) What it would have said: ten tests, the script that makes the database login (M1431, put right by that session in `83bef6b57`); two, `test_radar.py` and `test_backtest.py` named the lab tabs of the rail one by one and did not know "New Screener"; one, `test_seg_selected_dark.py` took the design system's own dark rule, repeated by the new Screener for its Add window, for a rule against it.
+- **General class:** a check that is never let finish says nothing, and "not red" is read as "green"; and a test that lists what a catalogue holds turns red with each new entry. The same mechanism: "Generated files are current" and the look-ahead gate (25 and 23 minutes, cancelled in the same way). Not of this class: the check of the record statuses, which has no such rule and ends within minutes.
+- **Solution:** the lists come from `catalog/lab_tabs.json` (`tests/conftest.py` `LAB_TABS`); `is_system` in `test_seg_selected_dark.py` accepts the system's rule for a part of a page, and only with the system's own declarations. The five workflows that run on a push let a run of `main` end (`cancel-in-progress` only for the branches; the user: "Kirim dan atur CI", UD661), kept so by `scripts/tests/test_workflows_main_ends.py`. The same mechanism had hidden a red suite on 2026-12-14 (M701); then only the reading of the CI was changed, which did not hold.
+- **Test:** the 13 tests that were red, run on the merged tree: 13 passed. `is_system` refuses another fill, a rule without the dark theme, and one such rule among good ones.
+- **Lesson:** a cancelled run is an unread one: when the newest commits of `main` have no result, read the same suite on a branch. Fix tested by its author only.
+
+### M1198 — A total of the Flow Timeline changed by itself after a filter was set back: an axis that widened moved the dates (check round `agents_20261226-all-r1`, 2026-12-26: B3-F1; fixed in `962f487d5`, on the beta since `9e03977e1`; tested by its author only)
+
+- **Symptom:** BBRI daily, Flow Timeline, Investor Foreign: "Period net total" −Rp 20T. Investor Domestic, then Foreign again: −Rp 19.6T, with the chart untouched. Each figure is right for its own candles: the first candle in view had gone from 5 to 9 December 2025.
+- **Verified cause** (the charts' events listed in the page): (1) the left axis is as wide as its labels; "Rp 19.6T" and "−Rp 20T" differ by 8 px. The chart library keeps the candles' width and the right end when its plot gets narrower, so the first candles leave the view. (2) With the pointer over the Flow Timeline its new range was taken for a move of the person and set on the price chart (`flow.ts` pushRange). (3) With the labels near the limit the axis went wider and back inside every drawing: the candles that left took the long label with them; 41 widths in 0.7 s after one filter.
+- **General class:** a change the drawing makes itself, read as the person's. It concerns every axis whose labels change (a filter, a value badge added, one digit more in a price) and everything read over the visible candles: the Flow Timeline's totals, Statistics, an indicator's view window. `shared/smooth-nav.ts` already put back a view it had set itself (after a zoom), not the opening view. Not of this class: a box that changes (a panel folded, the window), which keeps the candles' width on purpose.
+- **Solution (permanent, in the layer that owns the dates):** `terminal/src/app/holdAtAxis.ts` on the price chart, the Flow Timeline and the panes of added assets: a width that changes while the chart's box does not, and while nobody moves the dates, keeps the dates; a chart that follows takes nothing from that drawing. `flow.ts` shares the widest width each axis has been, taken at the moment of the change, so the axes settle at once (5 changes instead of 41).
+- **Test:** `terminal/tests/data/check26.test.ts`; `kept_view_check.mjs` step 10 (both axes, the pointer on and off the Flow Timeline); the finding's own steps on real rows: −Rp 20T before and after, first candle 5 December.
+- **Lesson:** a figure over "what is visible" depends on the layout too. A test of a filter sets it, sets it back and compares. Fix tested by its author only.
+
+### M1199 — The smaller defects of the check round of 2026-12-26 (`agents_20261226-all-r1`: B2-F1, B2-F2, B2-F3, B4-F1, B5-F1, B5-F2, B6-F1, B7-F1, B7-F2, B8-F1, B9-F2, B9-F3, B9-F4, B9-F6, B9-F7, B10-F1, B10-F3, B10-F4; fixed in `962f487d5`, on the beta since `9e03977e1`; tested by its author only)
+
+- **How it was checked:** ten agents (Sonnet, the user's choice) on EDGE run here from the code of `main` `6fa5868cb`, over the publisher's real files of 23 December, because signing in to the beta was refused to the session. No wrong price, volume, broker or indicator figure was found in what they compared with the database.
+- **Symptoms and causes:**
+  - Keys: Alt+T, H, J, V and R worked while writing an alert's message (three handlers asked for fields, not for an editor; B2-F1). One rule now, `ui/typing.ts`, and a test over every source file.
+  - Loaders: Add broker offered the brokers the Top N lists, and a tick changed nothing but took one of five places (B2-F2); "BK" found every "… Tbk" (B2-F3); with no board chosen the box said "No broker data in this period" (B4-F1).
+  - Coins: Statistics spoke of "sessions" on a market that never closes (B5-F1: the word now comes from the market's days of the week); Broker activity stood under 1100 px on an instrument without brokers and opened nothing (B5-F2; a bond's page too).
+  - Corporate Actions: IBST's coming dividend showed a yield on a close of eight months before (B6-F1): an upcoming figure now follows the rule of a past one, no close within 10 days of the market's last session, no figure.
+  - Words cut or broken: the empty watchlist's sentence on three lines (B7-F1); four tickers cut in the Market map on a phone, one width for every ticker (B7-F2: measured now); "BB…" in the new Screener's lookup (B9-F2); "Between −3% to 3%" (B9-F6).
+  - Pattern Scan: "Reading prices…" for 80 s while 4h stood at 60 % (B8-F1): a timeframe that has not begun hid the time of those under way; now "4h: about 1 min, then 1h and 15m".
+  - The new Screener: Reset said "every stock" while the usual filters stayed (B9-F3); "Almost match" with one condition counted every stock that fails it (B9-F4); after Clear the save window still offered the preset's name (B9-F7).
+  - Shell: `/terminal?s=tlkm` kept the tab's former stock while the address named another (B10-F1; the Terminal itself had been put right in M1106, the shell had not).
+  - Alerts: a firing read seconds before the alert's expiry was dropped when the expiry was written first (B10-F3); the same mechanism, worse: a firing held for the next morning by the schedule was never sent when its alert ended that evening. "1 month" from 31 January gave 3 March (B10-F4).
+  - From the main agent's own pre-check on a phone: the Radar's header at the right, "Niche" alone on a second line of the Leaderboard's Broker class, the Screener's "Screen builder" on two lines.
+- **General class:** a rule put right in one of its places and not in the others (keys, the address, the expiry), a word or a width written for the common case (sessions, 34 px), and a state named by what is missing instead of what goes on. Two other cases of the first: the seven key handlers that had the full rule and the three that had not; M1106. Not of this class: B6-F1, a rule that had no case for an event still to come.
+- **Found and not changed, each with its reason:** B1-F1 and B1-F2 (times within the budgets); B2-F4 (a phone shows an indicator's name whole on several lines, and the legend folds); B2-F5 (bars above the prices in view are cut as candles are); B5-F3 (a coin is written with its source's present decimals, UD714); B7-F3 (the index's change is the difference of the two closes shown); B7-F4 (Top Movers' navy bars are the page's design since 2026-11-15); B8-F3 (heads on one line, CP77); B8-F4 (a condition that cannot be read is not met: "exactly one short", RADAR_FORMULAS.md); B10-F2 (an unknown ticker does say "ZZZZ is not a ticker in EDGE; showing MAPI": the local copy lacked MAPI's file). B8-F2 is M1114, open, waiting for UD618. B9-F1 and B9-F5 had been put right by the New Screener's own round the same afternoon (M1257 to M1262).
+- **Test:** `terminal/tests/data/check26.test.ts`, `terminal/tests/app/add_broker.test.ts`, `tests/test_alerts.py`, `tests/test_check26.py`, the model tests of Corporate Actions and Pattern Scan; each finding's steps repeated in the browser on the local EDGE. Fix tested by its author only.
+- **After the deploy (read 2026-12-26 17:47 UTC):** the backend tests of `main` were red on `2617d1e3a` (run 51973879240): the new test of Corporate Actions named the status `'upcoming'`, which the page's type does not know (`up`, `run`, `past`); vitest does not check types, the page's build in CI does, and it runs before the Python tests of edge-bff, so those did not start. The page itself was right and the image built. Put right on the branch; from now on a page's test is run as CI runs it: `npm run build && npx vitest run`.
+
+### M1301 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP192)
+
+- **Numbered:** M962 until the merge of `main` `046b3236` (2026-12-19): another session's entry took it (the commits before the merge say M962).
+- **Symptom:** on ANTM daily, Strict, the structure the user calls a falling wedge (highs 2022-08-11 and 2022-09-15, low
+  2022-08-29) is listed as "descending_triangle_up, expired" (I68: "Potential Descending Triangle", not broken out),
+  while its twin `falling_wedge:2022-08-11:2022-08-29:2022-09-15` (same anchors, every rule passing, "awaiting" since
+  2022-10-28) carries `duplicateOf` the triangle and is left out. The triangle's own `shape_holds` had failed since
+  2022-10-12 (stage `pending`, "a rule fails for now").
+- **Verified cause (code and the run):** `chartpatterns/src/core.ts` `step` ends a candidate as `expired` whenever the
+  family's `over()` says so and the candidate was ever reported, whatever its current stage: a `pending` candidate (its
+  rules fail now, so "not a pattern now" by the results rule) becomes an expired pattern and is listed. The group's
+  representative is then chosen by `rank` (`confirmedAt`, then the family's `order`: layout, first seen), so of the
+  four-point consolidation's shape variants (`consolidation.ts` `propose`: descending, symmetrical, wedge on the same
+  anchors) the one seen first wins, though its shape no longer holds.
+- **General class:** every family can expire a candidate from `pending` (core.ts, one place); the wrong name appears where
+  one structure has several typed variants, today the consolidation family's four-point form (rectangle or ascending;
+  descending, symmetrical or wedge), on every timeframe, both profiles, in I68 and the Pattern Scan page. Measured
+  2026-12-19 (`verification/chart_patterns/wedge_gallery.ts --stats`, snapshot `8772bef0c9dff439`, 300 stocks daily,
+  training set, Strict, consolidation family): 1,475 patterns listed as ended before their breakout while a rule of theirs
+  fails; 148 of them hide a twin whose rules all pass.
+- **Solution:** not built. Proposed with CP192: a candidate that expires while `pending` ends `dead` (withdrawn), or is
+  listed only if its rules held on its last bar before the end, so the representative is a variant whose shape holds;
+  counts before and after on the training set first.
+- **Status:** partly fixed 2026-12-25 on the session branch (`0ac7686b`, not deployed, tested by its author only): an ended unconfirmed reading no longer stands before a living twin (M1325, the user: "keluarga pola juga"). Still open, waiting for the user's decision (EXEC-CHART-PATTERNS CP192): a candidate that expires while its rules fail is listed as an expired pattern of its type.
+- **Lesson:** a stage that ends a pattern reads whether its rules hold at that bar, not only whether it was ever reported.
 
 ### M962 — Pattern Scan: two instances could scan the same data version twice (found 2026-12-19 by CI, Backend tests run `50462112904` of `158b782f`; the same commit passed in run `50462115245`; fixed in `0a2bf3da`, on the beta since `26e09be5` (2026-12-19, edge-bff `3083d773`))
 
@@ -10659,6 +11479,32 @@ in its staleness check.
   (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
+### M1123 — Screener: "price crosses a flow line" fails while the broker data is behind the prices (found 2026-12-24 by the agent, running every fixed choice of SCREENER-PARAM through the worker; OPEN)
+
+- **Symptom:** a condition where a price or a price indicator crosses a flow level answers `INTERNAL_ERROR` ("The worker failed; the
+  error is in its log."), so the whole screen fails. Reproduced on a local screener-worker with the files published 2026-12-24
+  (prices to 2026-12-23, broker data to 2026-12-15): close crossing FL17, FL18, FL19, FL42, FL43 and FL44, up and down, with a
+  window of 1 and of 3, and SMA(20) crossing FL17. Not reproduced on the beta or the live site: that needs a signed-in account. The
+  shared worker's code there is the same (`condition.ts`, `metrics.ts` and `apps/screener-worker/src` have no difference between
+  `2d674bc5` and this branch).
+- **Verified cause (log and code):** `RangeError: condition: the tail of close on AADI starts at bar 358, but bar 352 is needed`.
+  A condition with a flow side is evaluated at the stock's last candle with broker data, six bars before the last price bar. An
+  event always reads `withinMax` (130) bars back from there, whatever its own window (`condition.ts`, `reach = ctx.withinMax`), while
+  a price series keeps only `withinMax + 1` bars from the last price bar (`metrics.ts` `tailLength`). M395 (2026-11-07) made flow
+  series keep every value; the price side of the same comparison was left. With the prices cut at 2026-12-15 (no lag) the same 12
+  conditions answer (16 to 62 stocks).
+- **General class:** two evaluation dates share one tail rule: any series cut from its own last bar and read at an earlier date.
+- **Covers:** every price field and price indicator crossing a flow level, now or added later, with any lag. **Not affected (run and
+  answered):** flow only (FL11 crossing 0; M395), price only (close crossing SMA(20)), a state today, and Ever / On K of / Streak
+  windows of 5 and 10 sessions. No shipped preset holds such a condition.
+- **Proposed fix (not built, waits for the user's go, EXEC register UD353), permanent, in the worker:** the tail of a price series is
+  as long as `withinMax + 1` plus the largest broker lag among the stocks, derived from the snapshot at each publication, never a
+  fixed number. Cost: about 5 % more tail memory at a lag of six sessions; to be measured with a cold start.
+- **Tests to add:** broker data 0, 1, 6 and 20 sessions behind, a price field and a price indicator crossing a rolling, an anchored
+  and a distance flow series, against brute force on the full series.
+- **Status:** OPEN.
+- **Lesson:** a fix of a rule that two sides share is tested with each side at its limit; a lag test runs every condition kind that
+  mixes the two dates, not only the kind that failed.
 ### M1028 — Alt+B set the right panel's period but not the Broker Inventory lines' on the chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F5, and seen again on the beta by the main agent; fixed in `d7df6bfde`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
 
 - **Symptom:** with Broker Inventory on the chart, Alt+B and a drag over 29 July to 28 August set Broker summary in the right panel; the
@@ -10817,7 +11663,7 @@ in its staleness check.
 - **Status:** fixed in `b4085ead`, on the beta since `4a713ba7` (2026-12-20, edge-bff `ce22b3cd`). Tested by its author only (ledger `errors/M1013`).
 - **Lesson:** a rule that keeps a label in view applies only while what it labels is in view.
 
-### M1034 — The alert box cut an indicator's name ("Rolling ..."), its lists scrolled sideways, and a word stood twice (found 2026-12-24 by the user on the beta: "liat ss terlampir ada yang terpotong"; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1034 — The alert box cut an indicator's name ("Rolling ..."), its lists scrolled sideways, and a word stood twice (found 2026-12-24 by the user on the beta: "liat ss terlampir ada yang terpotong"; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom:** in a box the name and its settings ended in "…"; an open list was wider than its panel and moved sideways; the
   output repeated the indicator's last word ("Buy VWAP · Rolling … Rolling"). At 390 px a name on two lines lost its second
@@ -10829,13 +11675,13 @@ in its staleness check.
 - **Solution:** a name that does not fit takes two lines, the name above and its settings in grey under it (`alertPick.ts`
   `fitNames`, measured after paint and after a resize); a list wraps and never moves sideways; an output that only repeats
   its indicator's name is left out (`alertModel.ts` `splitTitle`, `repeats`); the body keeps 5 px under its last row.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `verification/terminal_api/alerts/from_indicator_check.mjs` opens the box from 29 indicators and
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `verification/terminal_api/alerts/from_indicator_check.mjs` opens the box from 29 indicators and
   fails when a name is cut in a box or a list; the KNOWN SLOP probe finds no FAIL row in 80 states at 1440, 1152, 390 and
   360 px. The Message row still ends in "…", as in the agreed mockup: it is a summary that opens the whole message. Ledger
   `errors/M1034`.
 - **Lesson:** a box that shows a name built from settings is checked with the longest settings.
 
-### M1035 — An alert opened from an indicator forgot the indicator: it opened on the wrong side, listed the others, and asked for band numbers the chart already holds (UD548; found 2026-12-24 by the user on the beta; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1035 — An alert opened from an indicator forgot the indicator: it opened on the wrong side, listed the others, and asked for band numbers the chart already holds (UD548; found 2026-12-24 by the user on the beta; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom (the user):** Add alert on Buy VWAP · Rolling opened as "Buy VWAP Crossing [number]" ("ideally kondisi awalnya adalah
   price"); its lists held every indicator on the chart ("Seharunya hanya VWAP rolling saja, karena kita add alertnya dari
@@ -10852,11 +11698,11 @@ in its staleness check.
   the opener passes the indicator (`scope`) and the lists hold it and the price only; the Deviation bands are lines of the
   dialog (Upper band, Lower band), fill Above By, Below By, Above or Below By and the channels, and the alert follows them
   (`src[].bands`). From the toolbar, Alt+A and the panel's + the lists stay complete, to compare two indicators.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `alertIndicator.test.ts` 14, `dialog-contract.test.ts` (a band as the alert reads it equals the band as
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `alertIndicator.test.ts` 14, `dialog-contract.test.ts` (a band as the alert reads it equals the band as
   drawn), `test_alerts.py` `test_ud548`, `from_indicator_check.mjs`. Ledger `errors/M1035`, `feature/alert-from-indicator`.
 - **Lesson:** what the person pointed at decides the first choice, the lists and the numbers of the window it opens.
 
-### M1036 — The alert box offered comparisons that mean nothing or that the worker refuses, and an edited alert said "once a day" (found 2026-12-24 by the main agent while building UD548; fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch; tested by its author only)
+### M1036 — The alert box offered comparisons that mean nothing or that the worker refuses, and an edited alert said "once a day" (found 2026-12-24 by the main agent while building UD548; fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24); tested by its author only)
 
 - **Symptom:** a price could be compared with a direction code, a colour index or a percentage of an indicator whose unit is
   price (SuperTrend's and Parabolic SAR's direction, EDGE KAMA's colour index, EDGE SMA Band's distance in percent), an alert that never or always holds; Close
@@ -10870,11 +11716,11 @@ in its staleness check.
   (`EDGE_WRITE_PRICE_LEVELS=1 pytest tests/test_alert_output_kinds.py`) and compared with it by that test; Crossing is off
   there with its reason and Upper opens as Crossing Up, Lower as Crossing Down; the edited alert's sentence follows the
   server's `line_alert`.
-- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8` on the branch. `test_alert_output_kinds.py` 5; `flow_save_check.mjs` again 47, 84 and 60 alerts saved from the dialog, none
+- **Status:** fixed in `91652bb0`, `aedfff80`, `cbbecbf8`, on the beta since `9f1244f9` (2026-12-24). `test_alert_output_kinds.py` 5; `flow_save_check.mjs` again 47, 84 and 60 alerts saved from the dialog, none
   refused. Ledger `errors/M1036`.
 - **Lesson:** a unit belongs to an output, not to its indicator.
 
-### M1037 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94` on the branch, no code change; tested by its author only)
+### M1037 — The personal-data records did not name the Telegram alerts: two tests red in CI, and the red was not read before the deploy (found 2026-12-24 by the main agent reading CI; the records written in `ad865f94`, on `main` since `9f1244f9` (2026-12-24), no code change; tested by its author only)
 
 - **Symptom:** "Backend tests" of `3d09a4ef` on the session branch (run 51519076383, job edge-bff: 2 failed, 1,808 passed):
   `test_contract_records.py` says that the access CONTRACT's section 10 "Account deletion" does not name
@@ -10886,7 +11732,7 @@ in its staleness check.
   sent to Telegram for a person who did not link it.
 - **General class:** KS-30, a record behind the code; a new table that names an account or a new outside address reaches it.
 - **Solution:** the two rows are written (what is stored, what a deletion does, what Telegram receives and when).
-- **Status:** the records written in `ad865f94` on the branch. `test_contract_records.py` 2 of 2.
+- **Status:** the records written in `ad865f94`, on `main` since `9f1244f9` (2026-12-24). `test_contract_records.py` 2 of 2.
   Ledger `errors/M1037`.
 - **Lesson:** a change with a migration or a new outside address also runs the tests that walk the whole repository
   (`test_contract_records.py`); a cancelled CI run is not a green one, so the last finished run of the same code is read.
@@ -10968,7 +11814,7 @@ in its staleness check.
   and 23; red at 7 without the fix). Ledger `errors/M1042`.
 - **Lesson for new data:** test a daily job with a cutoff inside a day before running it by hand.
 
-### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed in `3e2c5c75`, on the branch; tested by its author only)
+### M1043 — The crypto loader's tests ran in no CI workflow (found 2026-12-24 by the CI of `8bc0de2a` on main; fixed in `3e2c5c75`, on `main` since 2026-12-24; tested by its author only)
 
 - **Symptom:** run 51533985737, job `edge-bff`: 1 failed, 1,814 passed: `test_every_python_service_with_tests_is_run_by_a_workflow` named
   `apps/asset-price-loader/test_daily.py` and `test_loader.py`. (`test_account_tabs_browser.py` failed once and passed on its rerun: M510.)
@@ -10977,6 +11823,625 @@ in its staleness check.
   was not run before the push, because the targeted tests were chosen from the files changed, not from the folder added.
 - **Solution:** job `asset-price-loader` with a disposable PostgreSQL 18, the version of Postgres-Assets. Ledger `errors/M1043`.
 - **Lesson:** after adding a folder under `apps/`, run `apps/edge-bff/tests/test_cdb_ci_coverage.py` before the push.
+
+### M1044 — TradingView gives two versions of the same past candle, so live and stored prices are never equal to the last candle (found 2026-12-24 by its author at the first check of the live crypto prices; OPEN: the size of a difference that is told is the user's, UD563)
+
+- **Symptom:** the first check of asset-redis-worker for 2026-12-23: of 193,339 candles 6 prices differ and 1 candle is absent; the same check
+  five minutes later, on a new connection and with the database unchanged: 2 and 1, partly on other coins.
+- **Root cause (VERIFIED):** the source. `verification/asset_door/probe_same_question.py` asks the same series on six connections at once: 3 of
+  1,100 candles of the four coins above came in two versions (GATE:DOGUSDT 30m 00:30: high 0.0006252 or 0.0006253), 0 of 8,382 on 36 coins
+  across the list. Why its servers differ is not known. Neither the worker nor the store changes a candle.
+- **General class:** two readings of an outside source compared for equality. It reaches every asset class read this way, and any later
+  check of Redis against the store.
+- **Consequence:** the daily check reports to Telegram when one price differs (EXEC.md C7), so it would speak on many days without a fault.
+- **Solution (proposed, UD563):** tell a difference only above a share of the candles or when one coin has many; always keep the counts and both
+  versions in the log (`check_bar`).
+- **Lesson for new data:** before demanding equality with a source, ask the source the same question twice.
+
+### M1132 — 57 crypto coins are read from an exchange that hardly trades them (found 2026-12-24 by the audit the user ordered; FIXED: 42 coins moved, UD565; tested by its author only)
+
+(Numbered M1067 on the branch until 2026-12-25; renumbered at the sync with `main`, where another session's entry had taken M1067. The deployed asset-redis-worker's comments still say M1068 until its next upload.)
+
+- **Symptom:** BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's.
+- **Root cause (VERIFIED, `apps/asset-price-loader/discover.py`):** `_plan` takes the first exchange of the list that has daily bars, and the exchange with the
+  oldest day for the history before it. Neither asks whether the coin is traded there; one trade a day is a daily bar.
+- **General class:** a source chosen by rank or by age without a test that it is alive. It reaches the exchange of every later asset class,
+  the history before a switch (MON: Crypto.com), and the exchange the button Pindah proposes.
+- **Solution (UD565):** `discover.py` `traded`: the first exchange of the list that trades over a week (candles with a trade, price, value); the loader's
+  step `move` takes a coin over whole, in one transaction. 42 of the 57 move; 15 stay (`audit_20261224.md`). Open: the exchange before a switch is still the oldest
+  one (MON), and the button Pindah still proposes by days with a bar (`daily.py` `candidate`).
+- **Found on the way:** Gate has TRAC's days since 2024-04 but its 4h candles only since 2025-11, so the first move left a hole in between. An exchange is now used
+  from where its 4h candles begin (`from_intraday`), and `move` refuses a coin with such a hole. Looked for in the 486: no other.
+- **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
+- **Evidence:** `verification/asset_door/audit_20261224.md`.
+
+### M1131 — The first whole publication of the coins published 3 logos of 486: an index left by a trial counted as "the logos are there" (found 2026-12-25 by its author in the publication's log, EXEC-CRYPTO-PAGES T1; fixed in `31b7677a`, on asset-publisher since `fafda4d3` (2026-12-25 05:25 UTC, a CLI upload; the code on `main` since `d1a8ff333`); tested by its author only)
+
+- **Symptom:** the whole publication of 2026-12-25 (486 coins, 10,064 files) logged no `logos` line; `ref/logos.json.gz` held the 3 coins of the trial run
+  made minutes before (BTC, ETH, PEPE). No page reads the files yet.
+- **Root cause (VERIFIED in `apps/asset-publisher/publisher.py` and the run's log):** `backfill` fetched logos only when no index existed, and `daily`
+  only when it was older than 7 days. The trial (`ASSET_PUBLISH_ONLY`, 3 coins) wrote an index of 3 rows, so the whole run found one and asked for
+  nothing. The same code wrote the index from the assets of the run alone, so a later run for a few coins (`logos` with `ASSET_PUBLISH_ONLY`) would
+  have shrunk a whole index to those coins.
+- **General class:** a reference list judged by its existence or age instead of by what it covers, and a list of everything rewritten from a run of a
+  part. The asset list (`ref/assets`) was already built from every manifest and is not affected; the logos index was the only list written from the
+  run's own assets.
+- **Solution (permanent, in the publisher):** `logos_to_fetch`: a run asks for the logo of every chosen published asset the index has no answer for
+  (neither a row nor a place in `without`, the assets asked for with no logo found), and for all of them when the index is absent or older than 7
+  days. `publish_logos(asked, listed)` writes the index of every listed asset: an asset not asked for keeps its row, one that left the list leaves the
+  index, and `generated_at` moves only when every listed asset was asked.
+- **Verified (2026-12-25, by its author):** `test_the_logo_index_covers_the_list_whatever_the_order_of_the_runs` (a trial of one coin, then the whole
+  run: every coin has its answer; no second request for a coin answered, "none found" included; a run for one coin keeps the others; a coin that left
+  the list leaves; a coin listed later is asked for in the next run; after 7 days all are asked again). It fails on the code before. The suite: 20
+  tests. On Railway (2026-12-25 05:26:44 UTC, deployment `fafda4d3`, its `logos` line): asked 483, uploaded 483, 486 of 486 listed with a logo,
+  none kept after a failure, none without.
+- **Does not cover:** a logo that changed at its source is seen only at the 7-day refresh, as before.
+- **Lesson:** a run for a part (a trial, `ONLY`) is a state the whole run must expect to find; a reference is due by coverage (which entries have an
+  answer), never by "the file exists".
+
+### M1130 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; EXEC-CRYPTO-PAGES T0, the user's go 2026-12-24; fixed in `e50faf15` and, its second part of 2026-12-25 (a price of exactly 0), `b5106422`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
+
+- **Symptom:** PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; ZIL (USD 0.0008) on none. A chart
+  writes PEPE's price as 0.00. Measured before the fix with every registry indicator on the same market in two price units: 22 of the 67 answer differently
+  (74 outputs): I01 and I02 (smoothing bands), I05, I07, I13, I14, I23, I25, I26, I27, I28, I29, I31, I32, I54 to I60, I64.
+- **Root cause (VERIFIED by running the formulas on Binance candles and in `apps/edge-bff/terminal/src/calc/indicators.ts`):** "equal to zero" is a fixed size:
+  `EPS = 1e-14` (TA-Lib's: a variance, a range, a sum of price changes), `PINE_EPS = 1e-10` (Pine's comparison of two prices) and a floor of `1e-10` in
+  EDGE Extract. A price of 0.000004 has a variance below the first and price steps near the second. `data/priceFormat.ts` caps the decimals at the two of a
+  share, and its rounding test reads a price below 0.000001 as 0, "written exactly" with no decimals.
+- **General class:** an absolute tolerance on a value that carries the price's unit; every formula, in every reader of `indicators.ts` (the Terminal, the
+  Screener, the Backtest, the alerts, Pattern Scan) and for every instrument quoted below about 1 (coins now, FX pairs and fractions later). 18 of the 470
+  coins matched to a CoinMarketCap price are below USD 0.0001.
+- **Solution (permanent, in the formula layer):** `unitOf(price)`, the bar's price unit: 1 from a price of 1 upward, the price itself below. Every tolerance
+  on a price, a difference, a range or a variance of prices is the fixed number times that unit (its square for a variance): `isZero`, `isZeroOrNeg`, the
+  five `pine*` comparisons (argument `u`), `kStd` and `kPo` (`level`), EDGE Extract's floor, I64's SMI (`lab/index.ts` `smiV2`) and the apex of a chart
+  pattern's drawing. Ratios, percentages, oscillators and volumes keep the fixed number. The unit is the bar's own price, never the compared number and
+  never a figure of the whole series (a value on day t reads data up to t). `priceFormat.ts`: a price below 1 takes the decimals it is written with, at
+  most six significant digits; a price of 1 and more keeps the caller's cap.
+- **Verified (2026-12-24, by its author):**
+  - `tests/calc/price_unit.test.ts`: every registry indicator, lab ones included (read from the registry file, so a new one is covered), on 7 IDX fixtures
+    with the highest price just below 1 and again 2^40 times smaller, the volume the other way: every output the same to the bit, or the same in the
+    new unit. 22 indicators fail it on the old code.
+  - Old code against new code, bit by bit: 8 IDX fixtures (IHSG among them) and 5 made-up series of 1 and more (flat stretches, a price of 1, adjusted
+    decimals), 67 indicators with each option and a shorter length, 8,560 runs: 0 values differ. BTC and ZIL: 0. PEPE: the bands, I54 and I58 change.
+  - The same market in rupiah and quoted just below 1: every output equal on the 7 fixtures and BTC, except GOTO's I58 line on 24 candles and I64 on 10
+    around its flat stretch of August 2026 (the fixed tolerance of a price of 1 and more is itself looser at 5,000 than at 50: left as it is, on purpose).
+  - The Terminal's suite (2,229 tests: parity with Feature 04, TA-Lib and TradingView), the workers' suites and both registries rebuilt
+    (`backtest-registry.json` `registry_version` `446bde919c9ff12f` to `1d7f99342adaa446`; in `screener-registry.json` only the versions change). Timing on
+    81,297 hourly candles, 60 indicators: 1.84 s before, 1.81 s after. The Screener's and the Backtest's page suites (2,086 and 146 tests, their bundle
+    tests after a build) and the Screener's frozen results (`golden-grammar`) pass. In this session's container three heap-limit tests fail the same way on
+    the code before the change (`backtest-worker` `server.test.ts` M463, `screener-worker` `heap.test.ts`), and the registry check takes 22 min 49 s against
+    21 min 59 s on the code before (its test allows 25).
+- **Does not cover:**
+  - An IDX price below 1 (possible only in a back-adjusted history; none in the 8 fixtures): its tolerance is now smaller than TA-Lib's, so a value there
+    can differ from Feature 04 by about one part in ten million on a flat stretch. Counted on 2026-12-25 (UD704, read-only): none of the 1,497,899
+    final daily rows of `Price_Stock_Indonesia_IDX` has an open, high, low or close below 1, and none of the 7.2 million 1h and 4h bars of
+    `price_stock_idx_intraday` (the smaller bars were not counted: the read-only statement limit).
+  - I47 (MFI): TA-Lib's floor "a money flow below 1 is none" is a traded value, the same in every price unit; wrong only for a market whose value is
+    counted in a unit worth far more than a currency unit (a pair quoted in BTC; none of the 486 coins: 474 USDT, 12 USD).
+  - Text: an indicator value in the price's unit below 0.000001 is written in exponent form, and 0 below 1e-9 (`data/specFormat.ts` `smart`); a price of
+    1 and more with finer steps than two decimals (2.3456) keeps two; the workspace tab's quote writes two. All three are rows of EXEC-CRYPTO-PAGES T2.
+  - The Screener's and the Backtest's "price distortion" rule (a day beyond 35 %, `screener/src/core/pricecheck.ts`): EXEC-CRYPTO-PAGES S2 and B1.
+- **Status:** FIXED , on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); no page shows such a price yet (EXEC-CRYPTO-PAGES T1 to T3 not started).
+- **Lesson for new data:** before a new asset class reaches the formulas, run them on its smallest price, and state a tolerance in the unit of what it compares
+  (Part A item 11).
+- **Second part, found 2026-12-25 by its author before any deploy (fixed in `b5106422`): a price of exactly 0.**
+  - **Symptom:** with the fix of the first part, on a series whose value is exactly 0 on some bars (it stands at 0, or crosses it) RSI, ADX with +DI and
+    -DI, Stochastic RSI, the Ultimate Oscillator, PPO, BOP, NATR and EDGE Extract have no value on those bars where the formulas of before gave one,
+    and KAMA and EDGE Extract's levels differ. Seen on made-up series only; the 48 bond series of the database (13 with a yield below 1, the lowest
+    -14.459) did not show it.
+  - **How it was found:** UD704's count showed no stock price below 1 but 6,571 bond yields below 1, so every bond series was run through the formulas
+    of before and after; the one value that differed led to series made to stand at 0.
+  - **Root cause (VERIFIED by running both versions, `verification/asset_door/price_unit/result_20261225.json`):** `unitOf(0)` was 0, so at such a bar
+    every tolerance was 0: `isZero(v, 0)` and `isZeroOrNeg(v, 0)` are false for v = 0, and EDGE Extract's floor was 0. The tests that keep a division
+    from a zero denominator let 0 / 0 through.
+  - **General class:** a tolerance that follows a magnitude reaches 0 where the magnitude does; every series that touches zero (bond yields today;
+    spreads, rates and macro figures later), and a price so small that the square of its unit times 1e-14 underflows (below about 1e-154).
+  - **Solution (permanent, in the formula layer, one place):** `unitOf` is 1, the fixed tolerance, at a price of exactly 0 and below 2^-256. No formula
+    was changed: every tolerance takes its unit from `unitOf`. A zero bar computes as before the first part.
+  - **Verified (2026-12-25, by its author):** `price_unit.test.ts`: every tolerance the formulas take from a price is above 0 at 17 prices (0, -0, the
+    smallest floats, infinities, NaN); it fails with a unit of 0. Old against new: 9 made-up series that stand at, cross or start at 0, in whole ticks
+    and in thousandths, 3,852 runs, 18.8 million values: nothing differs in whole ticks; elsewhere only the smoothing band of an EMA that decays
+    toward 0 (values below 0.0000005, by design of the first part). The 48 bond series, 20,544 runs, 185.2 million values: 1 value differs in 2
+    outputs (the smoothing band of an SMA of the US 6-month yield on 2021-08-05, smoothing length 4, by 0.0000002); none at the registry defaults. The
+    Terminal's suite (2,246 tests) and `tsc`; both registries rebuilt (`registry_version` `7621a55d41cd6cfd`; in the Screener's only versions change).
+  - **Does not cover:** the suite has no test that runs every indicator on a series standing at 0 against a reference (the formulas of before are that
+    reference and are not in the repository; the run is `old_against_new.ts`). On such a series 16 outputs had no value before either (a width
+    divided by a middle of 0, a logarithm of 0): unchanged. A series below about 0.0000001 that also touches zero uses the fixed tolerance on its zero
+    bars, which is coarse there; none exists or is planned.
+  - **Lesson:** a tolerance derived from the data needs a floor above 0, and a formula change is run on every kind of series the page already shows
+    (the bond yields were not in the first part's check) before it is called unchanged for them. Part A item 11 has the rule for a new series.
+
+### M1133 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, on asset-redis-worker since `008dded6` (2026-12-24 10:41 UTC, a CLI upload); tested by its author only)
+
+(Numbered M1068 on the branch until 2026-12-25; renumbered at the sync with `main`, where another session's entry had taken M1067. The deployed asset-redis-worker's comments still say M1068 until its next upload.)
+
+- **Symptom:** 09:15 UTC, `snapshot first=CRYPTO:G assets=50 answered=6`: 20 seconds after a reconnect 44 coins had no answer, where every other reconnect
+  had all of them. They answered later: the next reconnect (09:38) compared 4,030 candles, 0 missed, 0 different. No price was lost; the weakness is that
+  the worker would not have noticed had they stayed silent.
+- **Root cause (VERIFIED in the code, `apps/asset-redis-worker/worker.py` `socket`):** the answers are counted once, for the log. A coin without one keeps
+  its old bars and its state `ready`, so nothing tells it apart from a quiet coin until the next reconnect (up to 6 hours). Why TradingView did not answer is
+  not known.
+- **General class:** a subscription taken for granted because the connection is open; every feed that asks many series on one socket.
+- **Solution (the user's "Ok", 2026-12-24):** a coin unanswered 60 seconds after the connection is asked for again, alone and in a new chart session, then after
+  twice as long each time; the log names it (`unanswered`) and `asked_again` counts it. The other coins of the socket go on undisturbed.
+- **Verified:** `test_a_coin_without_an_answer_is_asked_again_alone` (fails on the old code); live 486 of 486 ready 48 s after the start. No coin has gone
+  unanswered since, so the new path has not run live yet.
+
+### M1156 — asset-publisher was never scheduled: the hourly schedule written in its `railway.json` is not read by Railway for a new service (found 2026-12-25 06:38 UTC by its author: the run of 06:35 did not happen; fixed on the service 06:39 UTC; tested by its author only)
+
+- **Symptom:** the "cron version" uploaded at 05:25 UTC (deployment `fafda4d3`) ran once at once and never again: no run at
+  06:35. Each earlier upload had run at once too, which was read as "an upload without a schedule runs once".
+- **Root cause (VERIFIED on the live service, 2026-12-25):** the service's own configuration had no `cronSchedule` and no
+  restart policy (`get-service-config`: `deploy` held neither, where asset-price-cron's holds `"cronSchedule":"10,50 0 * * *"`);
+  its builder read `RAILPACK`, not the file's `DOCKERFILE`. Railway reads a folder's `railway.json` only for services that
+  already used config-as-code; a service made today cannot opt in (the platform's own tool says so of `railwayConfigFile`).
+  `deploy.sh once` edited that same unread file, so it changed nothing either.
+- **General class:** a setting written where the platform does not read it, trusted without reading the outcome (KS-39).
+  The same holds for every service made by CLI upload from now on (asset-price-loader's `railway.json` is unread too: its
+  restart policy is the platform's default; asset-price-cron and asset-redis-worker have their settings on the service).
+- **Solution:** the schedule `35 * * * *` and the restart policy `NEVER` set on the service (06:39 UTC), then a redeploy
+  (`8e84efcf`) so they hold. `deploy.sh` no longer edits `railway.json`; it and the README say where the schedule lives and
+  how a run in another mode is made (variables, upload, Run Now). Permanent.
+- **Verified (2026-12-25, by its author):** `get-service-config` after the change shows both settings. The schedule holds:
+  `railway cron list` shows runs started 07:42:05 and 08:42:05 UTC by the schedule (Railway starts them about seven minutes
+  after the minute asked). The first of them ended on a canceled bucket read, another defect (M1155); the second ended well.
+- **Lesson:** after a service is made or its schedule changed, read the setting back from the service and read the first
+  scheduled run's log; "it ran when uploaded" is the sign of no schedule, not of one.
+- **Numbering:** written as M1150 on the branch; main's M1150 is the indicator pane's room (UD657), so this one is M1156
+  since the merge of 2026-12-25 16:20 UTC.
+
+### M1157 — The Terminal's look check failed on a page that draws right: codes covered by a longer label read as boxes without a text (two lines), a lab indicator asked for on the public build (one line) (seen on every run of 2026-12-25; the user 2026-12-25: "Kerjakan tugas ini di sini: Fix three look_check11 lines that fail on main"; fixed in `5aee3e20d`, on `main` since `d1a8ff333` (a check, no page); tested by its author only)
+
+- **Symptom:** `look_check11.mjs` ended red with "codes in boxes on the chart" at 1440 and at 1280 px (Inside Bar's last label
+  without any reading, others read 5 above and 7 to 12 below) and, on `main` since `88cf47529`'s round, "an indicator without
+  enough history says how much it needs and how much there is: undefined".
+- **Root cause (VERIFIED on the page, 1440 px, 46 Inside Bar labels):** (1) the check reads a code's ink only in a box no other box
+  covers, but its canvas spy kept boxes with a short code alone (`/^[A-Z0-9]{1,6}$/`). "IB BREAK ↑" and "IB BREAK ↓" were not
+  known, so an IB partly or wholly under one was read: 10 to 28 black pixels became 0 at the last one. (2) A label cut by the
+  pane's edge was dropped before the covering was judged, so the IB under it counted as free. The page is right: every IB with
+  nothing over it reads 5 above and 5 below. (3) The third line opened `alpha_atr_score`, which only the lab bundle holds (no
+  file of `static/terminal-app` names it).
+- **General class:** KS-29, a check that does not hold what it says: here a reading whose picture of the page is narrower than the
+  page (what covers a mark must be known whatever it is), and a check that names an item of another build. A line known to be
+  red "as before" hides the next real defect behind it: the lines had been compared by text with the unchanged build's since
+  the first run of the day.
+- **Solution (permanent, in the check):** the spy keeps every box with a text; a label cut by the edge covers what lies under it and
+  is not read itself; the last line uses a released indicator with a length no monthly history reaches (SMA of 500 months) and
+  asks for the sentence itself. **Self-test beside it, at each width:** three kinds of boxes drawn by the check: a centred code
+  passes, one 3 px low is caught, one under a longer label (whole, and cut by the edge) is left out.
+- **Verified (2026-12-25 17:13 UTC, by its author):** the whole `look_check11.mjs` on the public build of the tree merged with main
+  `61c8132e` ends PASS, exit 0, no line red.
+- **Not done, seen in passing:** many Inside Bar labels stand over one another on a daily chart of a year; that is the design of
+  the label primitive (the source's own), not measured here.
+- **Status:** fixed in `5aee3e20d`, on `main` since `d1a8ff333` (a check, no page); a check only, no page changed; tested by its author only.
+
+### M1158 — After a merge a generated file named the pattern engine of the other side: Pattern Scan on the beta knows another engine than the pattern-worker runs (found 2026-12-25 17:52 UTC by its author reading back the deploy of `d1a8ff333`; fixed in `f04bea5f4`, on the beta since `aee642aa9` (2026-12-25, edge-bff `a0b40331`); tested by its author only)
+
+- **Symptom:** `apps/edge-bff/catalog/chart_patterns.json` on the beta holds `cp-4b4366a9aad7d179`; pattern-worker `9c034ffc` starts with
+  `chart_patterns` `cp-99fa237225ea82d5`. Until the new engine has finished one scan (at the earliest 15 minutes after the
+  deploy), Pattern Scan counts the old engine's stored scans as fresh, and a scan of the new one within those minutes as old.
+  No pattern of an IDX stock differs between the two engines (T0 changes nothing from a price of 1 upward).
+- **Root cause (VERIFIED):** the identity is a hash over the engine's files, the Terminal's formulas among them. `main` brought the
+  file and its generator the same day (CP212, ERRORS M1338); this branch changed the formulas (T0). Git merged both without
+  a conflict, and the author ran the two generators it knew (the Backtest's and the Screener's registries), not the third,
+  and not the tests marked `generated_file`, which name it.
+- **General class (KS-23, KS-29):** a file written from sources that two branches change apart: the merge is clean and the file is of
+  neither tree. Every generated file has it (the registries, the shell's built copies, the formula documents, RECHECK.md).
+- **Solution:** the file written again (`scripts/build_chart_patterns_identity.mjs`). The guard existed and works
+  (`scripts/tests/test_registries_current.py`, every push); what was missing is running it before the push. Permanent part:
+  AGENTS.md "Deploys", the sync's step 3 now names it: after a merge, `pytest -m generated_file` in `scripts/tests` and
+  `apps/edge-bff`, whatever the merge touched.
+- **Verified by its author only:** all tests marked `generated_file` of `scripts/tests` and `apps/edge-bff` on the corrected tree (61 and 2 passed;
+  the Screener's registry, 26 minutes, by its 14 sources' hashes), Pattern Scan's 37.
+- **Status:** fixed in `f04bea5f4`, on the beta since `aee642aa9` (2026-12-25 18:37 UTC, edge-bff `a0b40331`); tested by its author only.
+- **Lesson:** a clean merge says nothing about what is written from the merged files.
+
+### M1159 — A migration's new foreign key broke the test of a service that shares the database (found 2026-12-25 18:13 UTC by the CI of `d1a8ff333`; a test only; fixed in `29212de35`, on `main` since `aee642aa9` (2026-12-25); tested by its author only)
+
+- **Symptom:** CI "Backend tests", job asset-redis-worker: `test_scope_and_day_are_read_with_the_reader_role` ends with
+  `ForeignKeyViolation: Key (asset_class)=(FX) is not present in table "asset_class"`. The service itself is not touched: it reads.
+- **Root cause (VERIFIED):** migration `20261225_007` makes every asset name a row of `asset_class`; the test applies all migrations and
+  then adds an asset of a class it had not named. The author ran the tests of the two services it changed (asset-publisher,
+  asset-price-loader), not of the third that reads the same database.
+- **General class (KS-24):** a migration of Postgres-Assets concerns every service on it (asset-price-loader and its cron,
+  asset-redis-worker, asset-publisher), whether its code changed or not.
+- **Solution:** the test names the class first, as a real new class must. The other two suites: 48 and 32 passed.
+- **Status:** fixed in `29212de35`, on `main` since `aee642aa9` (2026-12-25); tested by its author only (19 passed; three need Redis, which the CI has).
+
+### M1164 — The Screener guide's line pointers went stale for the fourth time in a day: the look-ahead gate's job `screener-worker` red on `main` (found 2026-12-25 19:11 UTC by the CI of `36a4e95a0`; fixed in `257a1467f`, on `main` since `753d2b482` (2026-12-26): a document, no service runs it; tested by its author only)
+
+- **Symptom:** 28 pointers of `SCREENER_ONBOARDING.md` into `apps/terminal-publisher/publisher.py` and `apps/terminal-api/app/bucket.py` no longer named the line of
+  their symbol. Every other job of that push passed; the running services and every backtest are untouched.
+- **Root cause (VERIFIED):** ERRORS M1160's fix (`33362c47d`) added lines above them. The pointer check lives in `apps/screener-worker/tests`, and its author did not run
+  it after an edit of two other services: M1141's and M1144's mechanism.
+- **General class (KS-29):** a document that cites code by line number goes stale with any edit above the line. EXEC-CRYPTO-PAGES T3's own edits of `edge-bff/app/main.py` and
+  `config.py` had moved five more before they were pushed.
+- **Solution (TEMPORARY):** the 33 pointers moved by git's own diff; the check passes. It does not keep the next edit from doing it again: that is the general part
+  already asked in UD652, which this fourth time supports.
+- **Again 2026-12-26 (the fifth time):** the same job red on `main` `15c1da92e` and on the branch: `bucket.py` and `main.py` of terminal-api grew by four lines (M1170) after the check had been run for the commit before. Eight pointers moved
+  (the commit after it); 2 of 2 pass. UD652 stays asked.
+- **Status:** fixed in `257a1467f`. Tested by its author only.
+
+### M1178 — Binance's futures archive holds other coins under today's codes, dead contracts with files, months with days missing and columns empty for most of a year (found 2026-12-26 by its author while preparing EXEC-ASSET-DERIVATIVES; handled in the loader in `062145cca`, run on asset-price-loader `2c117855` for ten coins (2026-12-26); tested by its author only)
+
+- **Symptom:** a list of contracts made from the archive's folders matched the coins by code and would have given nine dead contracts (RAY, FTT, SC, DGB, SNT, ORBS, XCN, FUN, AI) and one of another coin (ONE); the history of LITUSDT and PUMPUSDT jumps 6.3 and 0.13 times
+  over a stop of 325 and 26 days.
+- **Verified in the files (2026-12-26):** a contract that ended keeps a daily file with volume 0; LITUSDT did not trade from 2025-02-01 to 2025-12-22 and PUMPUSDT from 2025-06-14 to 2025-07-09; the monthly files of 29 contracts lack 26 to 28 February 2022 (SOLUSDT's daily files have
+  them); both top trader ratios are empty for most of 2022-01-22 to mid December 2022 (BTC, ETH, ADA, 1000SHIB, every fourth day read); TRBUSDT has a file dated 1993. **Suspected, not verified:** that the older LITUSDT and PUMPUSDT are other coins (from the price alone).
+- **General class (M1038):** a source that keeps history by code, whose folders say what once existed, not what trades. Spot pairs (LUNAUSDT before 2022-05-31), other exchanges' archives, futures roots, reused stock tickers. It does not reach a series matched candle by candle with a stored one.
+- **Solution (permanent, data layer):** `derivatives.py` cuts at a quiet spell of over 7 days that ends more than 3 times away, holds a contract that does not follow the asset's own daily closes, reads days a month lacks from the daily files, writes no hour without a trade, and
+  leaves an empty reading NULL. A spot hour is stored only when its candle equals the stored one.
+- **Does not cover:** a code reused within 7 days or at a similar price, when the asset has no own closes that far back.
+- **Status:** in `062145cca`, on asset-price-loader `2c117855` since 2026-12-26 (a CLI upload from the session branch; not on `main`). `test_derivatives.py` (16), and ten coins loaded from the real archive into a scratch database. Tested by its author only.
+- **Lesson for new data:** match by price and trading, never by a folder's name; count the hours a file should have; look at each column per year before promising a period.
+
+### M1177 — The cleaner of the Postgres memory has not run since asset-publisher has an hourly schedule: its guard counts every cron of the project, also one that never touches that database (found 2026-12-26 from the user's question "dari tadi Postgres tidak tidur"; there since 2026-12-25 06:39 UTC; fixed in `e5f28928a`, on postgres-memory-cron `75a5e462` since 2026-12-26 12:41 UTC; tested by its author only)
+
+- **Symptom:** Postgres stays at about 0.57 GiB when nothing works (0.27 to 0.35 after a cleaning) and at its 2 GB limit after the publisher's run (1.98 GB at 12:16 UTC). Last cleaning 2026-12-25 06:20 UTC; none in the 30 hours after it, where the days before had 1 to 7.
+- **Verified cause (the log of postgres-memory-cron, `scripts/restart_postgres.py` `crons_due`):** a tick refuses while a cron of any other service fires within 45 minutes either side. asset-publisher got `35 * * * *` on 2026-12-25 06:39 UTC, so no moment of the day is 45 minutes from it.
+  28 ticks from 25 to 26 December with memory to free were refused for it alone. It reads Postgres-Assets, never Postgres.
+- **General class (KS-27, KS-24):** a guard that lists what exists in place of what touches the thing it guards; the next hourly job of any service closes it for good. The restart (the Telegram button) uses the same guard.
+- **What it is not (measured, Railway's network flows and CPU, 20 to 26 December):** Postgres does not sleep, and never did: none of the three databases has `sleepApplication`, and services that are always on ask it all day (12.5 hours of 26 December: edge-bff 27,844 flows, edge-bff-live 18,125,
+  feature-04-worker 17,900, market-audit-store 13,380, feature-01-worker 8,913, pgweb 5,981, terminal-api 3,010, terminal-api-live 1,956), some 10 small transactions a second, 1.3 % of one processor. The same on 20 December, before the loading was changed. Prices are read from files, not from it.
+- **The button too:** "Restart Postgres" in Telegram asks the same guard, so since then it would have refused at every minute of the day (the first answer to the user said its wide guard could stay: wrong, told to the user before the fix).
+- **Solution (permanent; the user 2026-12-26: "Perbaiki pembersihnya", UD723):** a cron counts when its service works on this Postgres: one of its variables holds this database's address, the private host or the public proxy, however it is named (`works_here`, read live; only the answer is kept, never a value; a service that cannot be read counts, as before). The cleaning and the button share it. On the real schedules: 0 free ticks a day before, 31 of 48 after. When the schedules leave no tick free in the next 24 hours, Telegram says so once a day.
+- **What the cleaning does to the pages (measured on 2026-12-25, cleaned at 06:19:3x UTC while the beta was in use):** a chart's request 53 ms median in the two minutes before and 47 in the two after, the session's 24 and 25; no grant over 500 ms from 06:05 to 06:50. The pages of a sign-in and a grant stay in Postgres's own memory; the prices are files.
+- **Read back:** the tick of 12:46 UTC, eleven minutes after asset-publisher's, names terminal-publisher and the B6 window only. The first tick after the window (13:49 UTC, fourteen minutes after asset-publisher's, which the old rule would have refused) cleaned: 1.94 to 0.24 GB in 2.4 s.
+- **Status:** fixed in `e5f28928a`. `scripts/tests/test_restart_postgres.py`. Tested by its author only. **Lesson:** a new cron is checked against every guard that reads the project's crons, and a guard that can stay shut says so.
+
+### M1176 — The search of a new tab knew no coin, and wrote "Undefined" for a share without a sector: it was a copy of the Terminal's (found 2026-12-26 by its author; there since the coins came, `d1a8ff333`; fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`); tested by its author only)
+
+- **Symptom:** "btc" in a new tab finds nothing, though the Terminal's search finds BTCUSDT (register UD715 b, asked 2026-12-26). A share whose sector is not known reads "Undefined" there and "Other" in the Terminal; a company whose name starts with the typed word stands
+  under the ones that only hold it. A list of more than six rows ends in a cut one.
+- **Root cause (VERIFIED in the code):** `shared/workspace-tabs.ts` held its own `instrumentsOf` and `search`, written after the Terminal's (`data/live.ts`, `data/searchRank.ts`) and kept beside them. EXEC-CRYPTO-PAGES T2 and ERRORS M1108 changed the Terminal's. The cut row: a fixed height of 392 px over rows of 60.
+- **General class (KS-23, KS-03):** one rule in two places. The next class of assets (gold, commodities) would have been missing the same way. Read the same day: no third copy (the pages' own ticker boxes list the shares their page holds).
+- **Solution (permanent):** one module, `shared/instruments.ts`: what the published lists hold, how each is written, and which a typed text finds, best first. Both searches read it; a class needs its list only. The new tab reads the asset door's lists for an account that holds the data
+  set `assets` (`Edge.holdsItem`: `*`, else the catalog; the Terminal's rule), so a plan's account on the live site asks for none (nobody holds it there; the administrator's request is refused by the server, as the Terminal's is). Every list leaves with the first letter (the logos waited for the others before). The chosen coin is written in its tab, in the loading words and in Recently opened by
+  its pair from the first frame. Six whole rows, the rest by scrolling.
+- **Measured (made-up lists of the real size, 958 shares and 486 coins):** a letter typed 2 to 4 ms of work, drawn within 32 ms.
+- **Red on the CI after the deploy** (Backtest look-ahead gate on `f87f957e2`, tests only, nothing a person sees): the strip has tests in the Screener's folder too (`screener/tests/page/workspace-tabs.test.ts`); they took `instrumentsOf` from its old home and expected "Undefined". Its author had looked for
+  readers in the Terminal's and the server's tests alone. Fixed in `850777e02`. **Lesson:** a shared module that changes is typechecked and tested in every folder of `apps/edge-bff` that names it, found by a search, not from memory (CHECKLIST.md, KS-24).
+- **Does not cover:** the market pills of the Terminal's search are not in the new tab; the first letter still waits for the lists (they are not read when the tab opens: PAGE_PERFORMANCE.md rule 7).
+- **Status:** fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`). `terminal/tests/data/instruments.test.ts`, `tests/test_new_tab_search_browser.py` (fails on the code before). Tested by its author only.
+
+### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
+
+- **Symptom, measured (Terminal tab 196 px, 1440 px wide window, one tab):** `AAAUSDT` at ▼ 29.53% shows its name alone. With two digits before the point the name, the gap and the change take 131.4 px of the 130 there are.
+- **Root cause (VERIFIED):** the tab's width was one number for every ticker, measured on four letters (BBCA 34 px; EDGEUSDT 68). `fitQuotes` hides what does not fit, the price first; hiding the price wins nothing under a name that is wider, so it hid the change too and left
+  the price hidden. With a live price (UD715) a figure would have come and gone as the change crossed 10 %.
+- **General class (KS-05, KS-01):** a box sized for one kind of instrument holds another's words. Every kind of the asset door (a pair is six to twelve characters).
+- **Solution (permanent):** the tab's room follows its name (`roomForNames`, `--ws-st`): 196 px, and wider for a longer name, so that the widest change (▼ 100.00%) stands beside it; never from its figures, so a price that moves moves no tab. Many tabs still
+  shrink together; what was hidden comes back when it needs no place of its own.
+- **Read after it:** AAAUSDT 208 px, both figures shown at every change; a share's tab 196 px as before.
+- **Status:** fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). `tests/test_tabs_live_browser.py`. Tested by its author only.
+
+### M1174 — Every change of ticker or timeframe in the Terminal kept the ended page in memory again: about 80 MB a stock, never given back (found 2026-12-26 by its author while M1173 was measured; on the beta since `15c1da92e` of the same day; fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
+
+- **Symptom, measured (after a garbage collection; the brokers' rows of three years, 5M):** ten changes of ticker: 86 MB to 870 MB, 31 MB of objects and 48 MB of arrays each. The page grows slower with every change and can stop.
+- **Root cause (VERIFIED: a picture of the memory, the path from the browser's roots to each ended build; gone with the one line changed):** M1171's fix gave the right panel's reading of the alerts a listener for "the page is seen again"
+  (`app/rail.ts`, `everySeen`). That list lives as long as the page, and the panel is made again at every build and never left it. One listener holds its whole build.
+- **Why it was not seen:** `ticker_switch_check.mjs` path 8 measures exactly this and fails on the deployed build (12,874 to 33,302 elements); M1171's round ran the look checks and the three multi-chart checks, not this one.
+- **General class (KS-12):** M1091's: a part that a rebuild makes again joins a list that outlives the build. Read the same day in `src/app`: the live badge, the grid's loop: both leave it.
+- **Solution (permanent):** the panel's reading ends with its build (`onDispose`). `tests/data/seen.test.ts` fails when a part under `src/app` asks `onSeen` or `everySeen` without ending it, so the CI sees the next one; the checklist names the check of path 8 for
+  any change under `terminal/src`.
+- **Read after it:** ten changes stop growing at about 245 MB (three years of brokers) and 285 MB (six years), what M1173 keeps on purpose included; path 8 passes.
+- **Status:** fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). Tested by its author only.
+
+### M1173 — A ticker is slow the first time and as slow when it comes back: HYPEUSDT to BBCA slower than BBCA to ANTM, and BTC again after HYPE read anew (reported by the user 2026-12-26; there before crypto; fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`) and on terminal-api `70361ac2` (CLI upload); tested by its author only)
+
+- **The user:** "Dari HYPEUSDT ke BBCA lambat.. tidak secepat dari BBCA ke ANTM", and "ketika kita switch ke another ticker dan kita revisit the previous ticker, itu loadnya lebih cepat. Hampir sekejap ... bukan hanya untuk kripto, tapi juga untuk aset saham".
+- **Root cause of the first (VERIFIED in the HTTP log of the user's own session, 07:35 to 07:48 UTC, after terminal-api had started anew at 07:33):** not the kind of instrument. A process of terminal-api that has not read a ticker's manifest since the last
+  publication, or since its own start, reads it from the bucket's region while the person waits: of the first 15 requests for a ticker's files, 14 took 389 to 701 ms and one 1,313; the stock after the coin met it too (414 ms), the changes after it 43 to 61 ms. The log does not
+  name the ticker; the page's own work for a stock after a coin and a stock after a stock is the same (measured: 550 and 525 ms, 200 ms from the server).
+- **Two more waits of the page, for coins and stocks (VERIFIED on the stand-in):** a coin asked for its live prices only after its `/bundle` had answered (what it is compared with stands in that answer): one more way to the server, 0.2 s; and IHSG was read again at every change.
+- **Root cause of the second (VERIFIED in the code):** `data/live.ts` kept only the one last load, for a new live candle. A ticker that came back was asked, read and parsed as a new one.
+- **General class (KS-13):** a person waits for what the page or the service has held already, or could have read before. Every shelf and every instrument; not the other pages, which keep their files by content.
+- **Solution (permanent):**
+  1. terminal-api reads a publication's manifests ahead (`bucket.py` `read_ahead`, UD718): the bucket's own list of them, six at a time, the lately asked first, an unchanged one (ETag) not again. A new class or shelf needs nothing.
+  2. The page keeps its last loads (`data/live.ts` `VISITS`, UD719): a ticker or timeframe that comes back is drawn from what is kept. Its `/bundle` is asked beside it, once, so quota and records count as before: a newer publication is built in its place from that
+     answer, a right that is gone starts the page again. Live prices: drawn at once when no candle can have opened since the ticker was left, else the chart waits for the stream's snapshot, so a missing candle is never shown as the newest.
+  3. A coin's live prices leave with its `/bundle` once one coin of its class was open; a benchmark is read once for the tickers compared with it.
+- **Measured (made-up prices on the real sizes, 200 ms from the server, click to chart):** back to a stock 507 to 63-88 ms on the day's chart, 581 to 151 on 1H; back to a coin 670 to 40-50 and 686 to 64-82. A first opening of a coin 667 to 258 ms; of a stock 532-569
+  to 525-607 (the files' way is what it was).
+- **Read back on the beta's service** (`verification/asset_door/ud719_live_check.py`, 10:02 UTC, two minutes after its start): the first opening of 60 tickers taken over both lists: a stock 20 to 33 ms (median 24), a coin 17 to 45 (21), where each took 389 to 701 before.
+  Its log: 975 and 486 manifests read ahead in 65 and 33 s by each of the two processes, none failed.
+- **What it costs:** at most eight loads and 150 MB a page (a stock 17 to 30 MB, a coin 1 to 2), two for a chart of the multi-chart; a tab put away for a minute keeps the one in view. terminal-api: some 1,440 small reads per process after a publication that changed all of them.
+- **Does not cover:** the first opening of a stock still downloads its files (0.2-0.3 s, less from the browser's own store); a load of the whole page keeps nothing of the one before; the first minute after a start of terminal-api, while the manifests come in.
+- **Status:** fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`) and on terminal-api `70361ac2` (CLI upload). `tests/test_state_read.py`, `terminal/tests/data/{asset_door,live_candles,seen}.test.ts`, `ticker_switch_check.mjs` path 9. Tested by its author only.
+
+### M1172 — An opening waits now and then for the database's disk: the audit row's commit takes 0.5 to 1.6 s (found 2026-12-26 by its author while measuring M1170; there before crypto; fixed in `5460dc6bf`, on terminal-api since `a9e94faa` (2026-12-26 07:33 UTC, CLI upload); tested by its author only)
+
+- **Symptom:** one opening in some takes 0.5 s or more longer than the others. terminal-api logged 36 `grant_slow` between 24 December 13:00 and 26 December 07:13 UTC; in 25 of them nearly the whole time is the step `commit`, in the others `usage`,
+  `lock`, `limits` or `audit`.
+- **Root cause (VERIFIED: the service's own times of each step, and `verification/asset_door/commit_wait_check.py` on the database for 4 minutes, 07:28 to 07:32 UTC):** `/bundle` counts the files against the quota and writes its audit row in one transaction before it answers (`main.py` `grant`); its
+  commit returns when PostgreSQL has the write on its disk. Of 1,989 commits that wait, 16 took over 100 ms (median 4.9, at most 411); of as many that do not, none (0.9, at most 17.6), side by side in the same minutes. It is the disk's own unevenness: the slow
+  ones do not stand at the checkpoints (every 5 minutes, 6 to 12 pages written). **Not seen:** why the disk is slow then (the volume is Railway's).
+- **General class (KS-13):** a person waits for a write that only the records need. Every route that grants a file.
+- **Solution (permanent, the user 2026-12-26: "Hilangkan jeda itu", UD717):** the transactions that write only a grant's records do not wait for the disk (`store.tx(records=True)`: `SET LOCAL synchronous_commit = off`; `/bundle`, `/files`, `/reference`, the page
+  families, `/history`). Every other session sees the rows at once, so a quota counts them; a crash of PostgreSQL may lose the last 0.6 s of them. Sign-ins, sessions, passwords and settings wait as before. The six-hourly tidying of old rows,
+  which ran inside the first opening of each six hours, has a thread of its own.
+- **Read back after the deploy** (`ud714_live_check.py`, 07:34 to 07:38 UTC): 40 openings one after the other 33 to 73 ms but one, and 71, 101 and 100 ms after 65 s of rest. The one (455 ms) and the very first (584) are each of the two
+  processes' first read of the ticker's manifest from the bucket's region; the 551 of M1170's read-back fits the same, unproven.
+- **Does not cover:** that first read of a ticker's manifest after each publication (0.45 s, once per process; asked, UD718); the 11 of the 36 whose time was in a reading step (`usage` 6, `lock` 3, `limits` 1, `audit` 1): those pages come from the disk when heavy
+  work has pushed them out of memory (in memory the query takes 0.5 ms).
+- **Status:** fixed in `5460dc6bf`. `tests/test_grant_commit.py`. Tested by its author only.
+
+### M1171 — Every open tab kept drawing its live prices behind the one shown: with coins, changing and opening tabs grew ten times slower (reported by the user 2026-12-26: "saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto, switcihg tabs, tambah tabs jadi lebh lama juga"; on the beta since `753d2b482`; fixed in `15c1da92e`, on the beta since the same commit (2026-12-26, edge-bff `a8c81310`); tested by its author only)
+
+- **Symptom, measured (the beta's build `753d2b482` in the real shell, processor slowed 4x, made-up candles, one change a second per coin, a stock on top and four coin tabs behind it):** a change of tab 0.62-1.84 s, 0.10-0.12 s with
+  the changes stopped; opening the first to the fourth coin tab 2.3, 2.7, 3.7 and 7.3 s. On the build before crypto (`a6609b0d`) and on this one without live prices: 0.1 s and 1.8-2.9 s.
+- **Root cause (VERIFIED, `data/liveFeed.ts`, `app/liveBar.ts`; the hidden tabs' own counter of drawn changes):** the feed pauses on `document.visibilityState`, which speaks of the browser's tab. A tab of EDGE that is not shown is an `inert` frame of a visible document, so
+  its stream, its candle, its indicators and its Statistics go on, and all frames share one thread. All eight tabs stay loaded (UD202). The stocks have the same mechanism since the live prices of 2026-12-11, but trade a few hours a day; a coin trades always.
+- **Why no check saw it:** `live_check_assets.mjs` loads one page alone, never several tabs in the shell.
+- **General class (KS-13):** work done for what nobody sees. Everything of a page that runs by a clock or a stream in a tab not shown.
+- **Solution (permanent, the user 2026-12-26: "Perbaiki lalu pasang"):** one rule for whether a person sees the page, `shared/seen.ts`: the browser's tab in front and no EDGE frame around the page put away. What
+  repeats asks it: the live prices (what comes is kept, the newest of each bar, and drawn in one piece right after the frame that shows the tab; the stream stays for a minute, then closes), the countdown on the axis (it drew the axis every
+  second), the multi-chart's loops, the looks taken every 300 ms, the polls of the alerts and of the lists' quotes. PAGE_PERFORMANCE.md rule 10.
+- **Measured after it (the same way):** a change of tab 70 ms median, 143 at the 90th percentile (669 and 916 before the fix; 65 and 102 on the build before crypto, stock tabs only); the four coin tabs open in 2.2, 2.2, 2.3 and 2.8 s (up to
+  6.2); a hidden tab draws nothing.
+- **Does not cover:** a page's own download still ends in a hidden tab; the Screener, Backtest and Pattern Scan runs go on there by design (a person waits for their answer).
+- **Status:** fixed in `15c1da92e`. `tests/test_tabs_live_browser.py` (red on the old rule), `seen.test.ts`, `live_check_assets.mjs`, `live_check.mjs`, the three multi-chart checks, `look_check11.mjs`. Tested by its author only.
+
+### M1170 — Every opening of a Terminal tab waited for one more file from the bucket's region since the coins came, a stock's too (reported by the user 2026-12-26, with M1171; on the beta since terminal-api `fbd10b44` and `d1a8ff333`; fixed in `15c1da92e`, on terminal-api since `2bd23c3b` (2026-12-26 06:20 UTC, CLI upload); tested by its author only)
+
+- **Symptom, from the server's log of the user's own openings:** the opening's `/bundle` took 926, 1,188, 1,302 and 1,349 ms on 26 December (4 of 4), a median of 162 ms in the 51 openings before crypto (22 to 25 December; 28 of them at most 200 ms). From the page's document to its data: 1.98 s, before 0.62 s.
+- **Root cause (VERIFIED, `apps/terminal-api/app/bucket.py` `_fresh`, `main.py` `bundled_references`):** a holder of everything asks the asset list and the assets' logos in the opening's request. Each shelf's `state.json` is read again when it is older than 60 s, inside the request that finds it old, one after the other;
+  the bucket stands in another region (about 0.45 s a read). The stock shelf's is often fresh because screener-worker asks for it every minute while it is awake; nobody else asks for the asset shelf's. With both old and the ticker's manifest not held: three reads, 1.35 s (the same three with a bucket that answers in 0.45 s).
+- **General class (KS-24, KS-13):** a second shelf read the way of the first, on the path a person waits on. Every shelf added later, and the stock shelf itself when no worker is awake.
+- **Solution (permanent):** the state of each shelf is read by a thread of its own at the start and then every 60 s (`Bucket.keep`, started for every shelf by `create_app`); a request takes the last one and reads it itself only when nothing was
+  read yet or three rounds were missed. A manifest read while the publication changes no longer stays under the new one. PAGE_PERFORMANCE.md rule 11.
+- **Read back on Railway** (`verification/asset_door/ud714_live_check.py`, 07:03-07:09 UTC): the opening's request of a stock with the six lists, asked nine times, each after 65 s in which nobody asked: 142, 551, 100, 96, 95 and 619, 87, 135, 105 ms. The 619 is the audit row's commit
+  (535 ms by the service's own `grant_slow`, M1172); the 551 has no line in the log, so its part is not known.
+- **Not from this change:** the first opening of a ticker's manifest after a publication (0.45 s, the same before); the Screener's first minute when its worker had slept (65 s on 26 December, 04:49 UTC).
+- **Status:** fixed in `15c1da92e`. `tests/test_state_read.py` (five new). Tested by its author only.
+
+### M1169 — A test of the crypto archive step failed when the step took under half a second (found 2026-12-26 by its author on a full run of the loader's tests; test only; fixed in `7a2dc08b3`; tested by its author only)
+
+- **Symptom:** `test_archive.py::test_the_older_part_arrives_whole_and_only_once` red once, green in the next seven runs.
+- **Root cause (VERIFIED, `archive.py`):** the step's log line leaves out every value that is 0, its seconds among them; the test expected the key with no value.
+- **General class (KS-29):** a test whose result hangs on the machine's speed.
+- **Solution (permanent):** the test takes the seconds out before it compares. The step itself was right.
+- **Status:** fixed in `7a2dc08b3`. Tested by its author only.
+
+### M1168 — An alert's chart opened without the alert's layout three times in a row on the CI, after M1119's fix (found 2026-12-26: Backend tests of `aeb9f7981` on `main` red; there since the layouts save by themselves; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
+
+- **Symptom:** `test_alert_chart_browser.py::test_a_toast_opens_the_same_way[without tabs]`: the ticker (BBRI) and the timeframe (1W) are right, the layout is not the alert's (Swing): "Daily work" at the first try,
+  none open at the next two. No message on the page. 943 other tests of that job passed.
+- **What is known (the runs):** the same commit passed the same test in the branch's run started in the same second, and in 8 local runs, 6 of them with the whole test on one processor core. So it depends on
+  the machine, not on the commit; the commits of the live prices touch no file of the alerts or the layouts.
+- **Reproduced 2026-12-26** on this machine: 2 of 7 runs red on `main` `500695d33` (what the beta runs), 1 of 6 on the branch before the fix.
+- **Root cause (VERIFIED: the page's writes to its layout keys and its layout requests with their times, in a red run):** a change is saved into the open layout by itself 1.5 s later. A save still on its way when another layout is opened answered
+  after the new layout was stored, and `save` (`terminal/src/app/layouts.ts`) wrote its own layout back as the open one; answered while the page was leaving, it had no text and wrote an empty one. The page that loads next then opens on the old layout ("Daily work")
+  or on none ("Layout"): the two forms the CI showed. Two saves can be under way at once, the shown page's and one of a page built in place before it. The suspicion of `layoutAgainFirst` was wrong.
+- **General class (KS-12, KS-20):** M1119's. Any opening of a layout on a slow connection.
+- **Solution (permanent):** an answer about a layout is taken only while that layout is still the one open here (`stillOpen`): a save, its refusal, a rename, a layout read after a sign-in. The change itself is still saved into the layout it was made in.
+- **Read after it:** the test that failed now and then: 12 of 12 passed. `test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_place` holds the answer back until the new layout is stored: red at every run before, green after.
+- **Status:** fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). Tested by its author only.
+
+### M1167 — A coin's tab in EDGE had no logo and a price of two decimals (reported by the user 2026-12-26 with a picture: "tidak ada logo"; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
+
+- **Symptom:** the Terminal's tab of UNI shows the general chart icon, "UNI" and "4.47"; the page inside shows the coin's logo. The same in Recently opened.
+- **Root cause (VERIFIED in `shared/workspace-tabs.ts`):** the EDGE shell writes a tab from what it knows itself: the stock list's logo versions in the browser and
+  its own rule for a price. It knows no asset's logo, name or decimals; T2 gave them to the page only. The logo files themselves are published for 486 of 486 coins.
+- **General class (KS-24):** a new kind of instrument taught to the page and not to what stands around it: the tab, Recently opened, the new tab's search.
+- **Solution (permanent):** the Terminal tells its tab how the instrument is written (`tab.ts` `faceOf`: name, decimals, the logo's version), from its own data, for every
+  instrument of another market; the shell checks it (`validFace`), keeps it with the tab and its Recently opened entry, and draws from it, also
+  after a reload before the page is there. A stock's tab is written by the shell as before. No list is read by the shell for it.
+- **Does not cover:** the search of a new tab lists IDX tickers and bonds only, so a coin is opened from the Terminal's own search (asked, UD715). The tab's price is
+  the figure at the page's load, a stock's too: it does not follow the live price (asked, UD715).
+- **Status:** fixed in `7a2dc08b3`. `workspace-tabs.test.ts` (four new), `asset_door.test.ts`, `test_opening_ahead_browser.py` (a coin's tab in the real shell, before
+  and after a reload). Tested by its author only.
+
+### M1166 — A pair was published with its exchange before it, "BINANCE:BTCUSDT" (found 2026-12-26 by its author from the user's question on the pair's name; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
+
+- **Symptom:** a manifest's `instrument.pair` and the asset list's `pair` hold `BINANCE:UNIUSDT`, so the page writes "Benchmark · BINANCE:BTCUSDT" and "Binance BINANCE:UNIUSDT ·
+  times in UTC". The pair itself is right: the source's own name of all 486 pairs in use equals ours.
+- **Root cause (VERIFIED, `publisher.py` `read_assets`; the published manifests):** `asset_venue.venue_symbol` is the source's symbol, exchange first; the publisher passed it on as the
+  pair. The stand-in of the look checks and terminal-api's tests wrote `BTCUSDT`, so every check was green on a shape nobody publishes.
+- **General class (KS-29, KS-35):** a stand-in written from memory hides what the real file holds.
+- **Solution (permanent):** the publisher writes the pair as its exchange names it (`UNIUSDT`; `pairs[].symbol` keeps the source's name) and the page takes the exchange off an older
+  manifest's too. With the user's words (UD714: "kalau pairnya adalah BTCUSDT then we should display it as BTCUSDT") the pair is now what a page calls
+  the instrument: the name in the header, the chart's tag, Statistics, an added line, the search and the tab. The volume keeps the coin's own symbol
+  (790.6K UNI), and the search finds a coin by its pair and by its symbol. The currency beside the name (USDT) went: the name says it.
+- **Status:** fixed in `7a2dc08b3`. `test_publisher.py` (a real pair's form), `asset_door.test.ts`, `look_check_assets.mjs`. Tested by its author only.
+
+### M1165 — A coin's price of 1 and more was cut at two decimals: UNIUSDT 4.38 beside TradingView's 4.379 (reported by the user 2026-12-26 with two pictures; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
+
+- **Symptom:** the axis, the last price, the legend, an added line and the tab write UNI 4.38, TradingView 4.379. Of the 108 coins at 1 and more 48 have a
+  finer price step than two decimals (UNI, LINK, AVAX, NEAR and ICP 3, USDC 5).
+- **Root cause (VERIFIED in `app/chart.ts`, `app/assets.ts`, `shared/workspace-tabs.ts`):** the decimals are read off the prices and capped at two, the shares' rule. No table or
+  file held the source's own; T2's plan named it ("desimal harga 1 ke atas dari presisi instrumen") and it was not built.
+- **General class (KS-24, KS-21):** a rule of one market applied to another. Every place that writes a price of an instrument outside the IDX, the next class (gold, FX) included.
+- **Solution (permanent, in the data):** the source's price scale is read for every pair in use (`tv.resolve`, `tv.price_decimals`), kept in `asset_venue.price_decimals`
+  (migration 008) by the loader's step `precision` and by the daily cron (an exchange may change its step; a failure of it stops no price), written into the manifest and the
+  asset list, and used by the page and the tab. Where the source gives none the page reads them off the prices, without the shares' cap. Shares, IHSG and bonds are written as before.
+- **Found beside it, same commit:** the axis made room for the highest price with that price's own digits; a 1 is narrower than a 0, so BTCUSDT's labels at 5M began under
+  1 px from the drawing toolbar. The room is now that of the widest digits (`roomiest`).
+- **Does not cover:** a price written in fractions (a future in 1/32) has no decimals and stays with those of its prices.
+- **Verified by its author only:** all 486 pairs answered (every scale a power of ten; 2026-12-26), the loader's 50 tests, the publisher's 32, `look_check_assets.mjs` F1/F2 (LINK 3, BTC 2, DOGE 5, PEPE 8, BBRI 0;
+  two coins on one chart each in its own).
+- **Status:** fixed in `7a2dc08b3`. Tested by its author only.
+
+### M1163 — The live prices' own look check failed on every run: three of its lines were out of date, not the page (found 2026-12-25 by its author before changing the live prices; fixed in `257a1467f`, on `main` since `753d2b482` (2026-12-26): a check, no service runs it; tested by its author only)
+
+- **Symptom:** `live_check.mjs` on `36a4e95a0` ended with three failures: 42 page errors; the countdown's block 45 px high against 43.2 allowed;
+  the view after a new day starting 0.43 candles later than expected.
+- **Root cause (VERIFIED, each line measured on the unchanged build):** the page asks the alerts and the asset lists since those were built,
+  and this stand-in serves neither; a label is 21/12 of the font high since ERRORS M751 (2026-12-15), the check still counted 18/12;
+  the price axis grew by under 2 px with the new price, so the plot has room for 0.43 candles less while the candles keep their width and the right edge.
+- **General class (KS-29):** a check nobody runs after the page moved on: its red says nothing, so a real break of the live prices would not have been seen.
+- **Solution (permanent):** the addresses it does without are named; the height is the standard's (CHART_INTERACTIONS.md C18); the view's start is compared
+  after the plot's own change of width, and the candles' width must be the same.
+- **Does not cover:** it runs by hand (real rows, out of Git), so it can fall behind again; `live_check_assets.mjs` beside it is on made-up assets.
+- **Status:** fixed in `257a1467f`; the check ends in PASS. Tested by its author only.
+
+### M1162 — A coin added to a stock's intraday chart stood seven hours off; at 4H it was one flat line or nothing (found 2026-12-25 by its author while planning the live prices; it was on the beta from `d1a8ff333`, for its administrator; fixed in `257a1467f`, on the beta since `753d2b482` (2026-12-26, edge-bff `91dbdea3`); tested by its author only)
+
+- **Symptom:** BTC added to BBRI at 15M: 1,622 of 1,623 candles held another moment's price (the coin's 09:00 UTC on the stock's 09:00 WIB). At 4H no candle
+  of the coin was found. Daily, weekly and monthly charts were right.
+- **Root cause (VERIFIED, measured on the unchanged build):** an intraday candle is found by its open as text on the exchange's clock. Another
+  ticker's bars were written on their own clock (`load` took the offset of their own answer), so two clocks were compared as if they were one. And `alignBars`
+  looked a bar up by exactly the chart's open: the 4H bars of a market of 24 hours (07:00, 11:00, 15:00 WIB) never open when a stock's do (09:00, 13:30).
+- **General class (KS-16):** a key made on one source's axis used on another's. Any two instruments of markets with different clocks or hours:
+  a coin on a stock's chart, a stock on a coin's, later FX and commodities. Two IDX instruments share both, so nothing showed before the asset door.
+- **Solution (permanent, `data/live.ts`):** another ticker's bars are keyed on the chart's clock, and a candle without a bar of the same open holds the last
+  close before it, those between two candles included. Two IDX instruments give the same line as before, but for a bar the chart's own ticker did not trade in: its close now counts.
+- **Does not cover:** a day is a market's own (a coin's day ends 07:00 WIB): on a daily chart the same date is compared, as TradingView does.
+- **Status:** fixed in `257a1467f`. `live_check_assets.mjs` D1/D2 (15M: 1,887 candles, 4H: 170, all at their moment; the unchanged build fails them) and
+  `asset_door.test.ts`. Tested by its author only.
+
+### M1161 — A coin added to a stock's chart ended the stock's live prices (found 2026-12-25 by its author while planning the live prices; it was on the beta from `d1a8ff333`, for its administrator; fixed in `257a1467f`, on the beta since `753d2b482` (2026-12-26, edge-bff `91dbdea3`); tested by its author only)
+
+- **Symptom:** with a coin added, a stock's chart asks one stream for `BBRI,IHSG,CRYPTO:BTC`; edge-bff answers 422 and the page asks the same again every 30 s: no
+  live candle, no badge, no message. Not reported by anyone: the exchange was closed on 25 December.
+- **Root cause (VERIFIED, `tickers_of` of the unchanged code answers 422 for that list):** the stream's own rule for a ticker (`terminal_access.TICKER`, an IDX code) was
+  not widened when T2 let a coin be added; T2's record said that part was only read in the code, not tried in a browser.
+- **General class (KS-24):** one refused item refuses the whole shared request. Every list of tickers a page sends in one request.
+- **Solution (permanent, `app/live_prices.py`):** the stream takes both kinds, each from its own Redis. The chart's own source decides; the other one's bars join when
+  that source is there, and leave the chart alone when it is not.
+- **Does not cover:** the lists of the Watchlist and the alerts (`/live/quotes`) still take IDX tickers only: no coin can be put in them yet.
+- **Status:** fixed in `257a1467f`. `test_live_assets.py` (both orders, one source away, the plan without coins) and `live_check_assets.mjs` D3/D4. Tested by its author only.
+
+### M1160 — terminal-api answered 503 on one canceled bucket read, and the stock publisher asked again only for the codes of a list (found 2026-12-25 from the user's question on ERRORS M1155's open part, UD711; fixed in `33362c47d`, on terminal-api since `d9b0c57c` and on terminal-publisher since `a2843a87` (2026-12-25 18:37 UTC, CLI uploads of `aee642aa9`); tested by its author only)
+
+- **Symptom:** terminal-api logged five `request_failed` with `botocore ClientError` on 2026-12-25: `/manifest` of KKES and PRDL
+  (02:43 UTC) and TIFA (07:56), `/logo` of HRME (06:18) and AEGS (12:27); each answered 503. Four `state_read_failed` between 12:13 and 12:27
+  kept the publication the process held (told apart since M661). The stock publisher's run of 12:04 asked 18 requests again
+  and ended well; no run of it was lost since M263.
+- **Root cause (VERIFIED, `app/bucket.py`, `publisher.py`, the logs):** terminal-api asked the bucket once; botocore's own three attempts
+  do not count `RequestCanceled` as passing. The publisher's `BUCKET_TRANSIENT_CODES` holds that code since M263, but a passing code
+  not yet in it would end a run (a latent gap: none seen).
+- **General class (KS-23, KS-24):** M1155's: a rule that lists what is passing, copied or missing per service. Every reader and writer of
+  the display bucket with an S3 client: these two and asset-publisher.
+- **Solution (permanent):** one rule in the three (`FINAL_STATUS`, `TRANSPORT`, `answer_of`, `transient`: every failed answer HTTP does not call
+  final, and the transport), as one text; each is built from its own folder, so the text stands in each and
+  `scripts/tests/test_bucket_rule.py` (CI, Backend tests) holds them equal and every request inside `retried`. The publisher waits 2, 4 and 8 s;
+  terminal-api 0.25, 0.75 and 1.5 s and stops 6 s after the first ask, because a person waits (edge-bff gives up at 30 s) and
+  botocore has by then asked a hung read again itself. A missing object is still `None` at once, a refused read is never kept as
+  "no such stock". Both logs name the code and the HTTP status (`bucket_retry`), no key.
+- **Does not cover:** an outage longer than those waits (503, or the next run); the browser's own downloads by signed address (they ask again
+  themselves, M251); the AI services' stores (`market-ai-orc`, `market-sql-governor`, `market-audit-store`: another bucket, botocore's three
+  attempts, no failure of this kind seen); a hung read's 60 s time limit in terminal-api. terminal-api-live takes it with the next move of `live`.
+- **Verified by its author only:** terminal-api 261 tests (21 new: every read, canceled, cut in its body or with a code nobody listed), the publisher 427,
+  asset-publisher 32, the rule 6. On the real bucket and database before the deploy (`verification/terminal_api/publication_check_job.py`,
+  read-only): 14 tickers, 418 files and the 5 reference files equal to the database, 0 differences. After it: a daily run computed
+  everything again and wrote 0 files, and 15 other tickers, 380 files, 0 differences.
+- **Status:** fixed in `33362c47d`; terminal-api `d9b0c57c`, terminal-publisher `a2843a87` (2026-12-25 18:37 UTC, CLI uploads of `aee642aa9`).
+  Tested by its author only.
+
+### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
+
+- **Symptom:** a letter typed in the ticker search took 157, 165, 176, 183 and 243 ms to the next painted frame on the unchanged
+  build with a list of 962 instruments (the stand-in, `LOOK_LIST=960`); with the 493 assets added (1,455 rows) 167-185 ms.
+  PAGE_PERFORMANCE.md's budget for a view change is 100 ms.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/app/search.ts` before the change):** `render()` wrote every row of
+  the list as HTML on each keystroke, arrow key and toggle, and each row looked its own place up with `shown.indexOf(r)`:
+  the square of the list's length in comparisons. The list was never measured at its real size.
+- **General class:** KS-13 (work redone where it could be windowed), PAGE_PERFORMANCE.md rule 4. Other lists drawn whole on
+  each change are measured by their own pages' checks; the shell's new-tab search (`shared/workspace-tabs.ts`) shows 8 results.
+- **Solution (permanent):** the list is drawn a part at a time (60 rows; the row in use is among them), the next part when the
+  list is scrolled near its end; a row's place is counted once; the arrow keys move the mark without drawing the list again
+  and run through the whole list.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` E1 (1,455 rows: a market chosen 49-75 ms, a letter typed
+  49-69 ms, best of 5; the page holds 60 rows until scrolled; scrolled to its end every row is there) and E3 (ArrowUp from the
+  first row is the last, in view; ArrowDown the first again). On 962 rows without assets: 60-81 ms.
+- **Status:** fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only.
+
+### M1152 — A bond's page kept an empty 24 px rail under its chart: the events rail of an instrument that has no events and no Events button (found 2026-12-25 by its author building a coin's page; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
+
+- **Symptom:** on an instrument without events the chart ended 24 px above its frame, with a grey band under the dates.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/app/events.ts:84`, `styles/terminal.css:939-940`):** the rail is reserved
+  whenever the events switch is on. A bond's page hides the Events button (`.fi-mode #evBtn`), so the switch could not be
+  turned off there; the rail stayed, always empty. A locked events data set was already left out (3e); "no events at all" was not.
+- **General class:** KS-02 (room kept for a part that is not there). Every instrument whose shelf publishes no events: a
+  bond, an instrument of the asset door.
+- **Solution (permanent):** `MarketData.noEvents` (set from the instrument's kind in `data/live.ts`); the events layer makes
+  no rail and no marker for it, as for locked events.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A2 (a coin: no rail, the chart ends where its frame ends,
+  within 1 px, at three widths). A bond is not in the stand-in: its page was not measured (the same code path).
+- **Status:** fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only.
+
+### M1153 — Terminal: after a weekly chart, a new Historical Volatility on the daily chart annualized with 52 (found 2026-12-25 by its author reading `main.ts` for a coin's 365 days; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
+
+- **Symptom:** on the unchanged build: BBRI daily, then W, then D (built in place), then Historical Volatility added: its label
+  reads "HV (20, close, log, 52)" and its value 16.79, where the same indicator added on a daily chart opened directly reads
+  "HV (20, close, log, 252)" and 36.96.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/main.ts` before the change):** the default of `annualization_periods`
+  is written into the page's indicator registry on a build whose timeframe is not daily
+  (`if (M.tf && M.tf !== 'D') ... inp.def = periodsPerYear(...)`), and never written back: the registry is one object for the
+  page's life, and a timeframe or a ticker is built in place since EXEC-TERMINAL-SESSION-TOGGLE.
+- **General class:** KS-11 (a state set for one subject and not ended when the subject changes). The same line would have
+  given a stock opened after a coin the coin's 365 days.
+- **Solution (permanent):** the default is set on every build, the daily one included, from the chart's timeframe and its
+  market's trading days (`periodsPerYear(M.tf || 'D', bars per year, market's days)`).
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` C4 (D after W in place: "HV (20, close, log, 252)"); the
+  unchanged build shows 52 with the same steps. An indicator already on the chart keeps the number it was added with (its own
+  saved setting), as before.
+- **The same defect as M1408**, found the same day by another session's check round and fixed on `main` (`c0aff414a`) in a
+  better place: the default is worked out at every build and never written into the shared registry, and a default is not
+  saved as the user's choice. Since the merge of 2026-12-25 16:20 UTC that fix is the one in the code; this branch's loop
+  is gone, and the default takes the market's own trading days (365 for a coin).
+- **Status:** closed by M1408's fix, on the beta since `f1190e7d0`; the market's days (`dc52df03c`) are on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`);
+  tested by its author only.
+
+### M1154 — The search's market choices ran under "Group by sector" on a phone (found 2026-12-25 by its author measuring 360 and 390 px with the longest market name, before any deploy; fixed in `a704fe8a`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
+
+- **Symptom:** with the markets All, IDX, Crypto, Metals and Fixed income the pills were 317 px wide in a head of 294 px (360 px
+  screen): "Fixed income" lay over the grouping toggle; at 390 and 520 px the same.
+- **Root cause (VERIFIED, `styles/terminal.css` `.gp-section-head`, `.gp-markets` as first written for T2):** the head is one
+  line (`display:flex`, no wrap) and the pills do not wrap (`nowrap`), so a head narrower than its content overlapped. The
+  mock-up was measured at 390 and 360 px as a scaled picture, where the head had its desktop width.
+- **General class:** KS-08 and KS-36 (a control row measured only at the widths where it fits). The stand-in's lists had no
+  bond, so the longest name was not there: `LOOK_BONDS=1` now adds it.
+- **Solution (permanent):** the head wraps between its two groups (the grouping takes the next line, from the same left edge)
+  and the pills wrap among themselves; the list shows as many whole rows as the window has room for (3 to 8), so the
+  dialog's foot stays inside a short window.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` B6 at 360 x 740, 390 x 800, 520 x 800 and 1280 x 560.
+- **Status:** fixed in `a704fe8a`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); never deployed; tested by its author only.
+
+
+### M1155 — asset-publisher's hourly run ended on one canceled bucket read, twice (`RequestCanceled`): the stock publisher's M263 a second time, its lesson not carried to the new publisher (found 2026-12-25 07:43 UTC by its author reading the first scheduled run; fixed in `16ced9fe`, on asset-publisher since `e24c6c1e` (2026-12-25 17:33 UTC, a CLI upload); tested by its author only)
+
+- **Symptom:** the first run by the schedule (07:42:05 UTC, deployment `8e84efcf`) CRASHED after 10 s, and a Run Now at 07:49:41
+  after 20 s, both in `load_manifests` (486 manifests read through 8 threads): `botocore ClientError (RequestCanceled) when
+  calling the GetObject operation: Request is canceled.` Nothing was written. The runs of 08:42 (the schedule) and 09:32 UTC
+  (Run Now) ended well (`nothing_new`, 15 s). No page reads these files yet (T2 is not deployed).
+- **Root cause (VERIFIED: the two tracebacks, `publisher.py` at `791ba9dd`):** `transient()` held its own list of the bucket's
+  passing codes, a shorter copy of the stock publisher's `BUCKET_TRANSIENT_CODES`: without `RequestCanceled`,
+  `RequestTimeoutException` and `Throttling`. So `retried` raised the first canceled answer and the run ended. ERRORS M263
+  (2026-10-28) is this same failure in the stock publisher, and its lesson says every publisher's bucket call is asked again;
+  the new publisher was written beside it with its own list and with no test of what is asked again.
+- **Again at 12:42 UTC the same day** (the run by the schedule, the same `RequestCanceled` in the same read): three of the
+  first eleven runs ended so; the runs of 13:42, 14:42 and 15:42 ended well. It is no single episode.
+- **Suspected, not verified:** why the bucket canceled requests between 07:42 and 07:50 (an episode at the provider; no other
+  service logged a bucket error that day, the stock publisher was not running). The HTTP status that comes with
+  `RequestCanceled` is not known: the old log line did not hold it. Check that confirms both: the next `bucket_retry` line,
+  which now carries the code and the status.
+- **General class:** a rule that lists what is passing, one code at a time, where the provider decides the codes: every
+  code not yet seen ends a run, and every new copy of the list can be shorter (KS-23, KS-24). The same mechanism: the stock
+  publisher (`apps/terminal-publisher/publisher.py` `BUCKET_TRANSIENT_CODES`: it holds this code, and would end a run on the
+  next unlisted one); terminal-api's reader (`app/bucket.py`: botocore's own three attempts only, as M263 already noted;
+  it answers pages, both shelves). Not the same: the workers and the pages, which download by signed URL and ask again
+  themselves (M251).
+- **Solution (permanent, in the bucket layer of `apps/asset-publisher/publisher.py`):** the rule is turned round. A failed
+  answer is asked again after 2, 4 and 8 s unless its HTTP status says the request itself is refused (`FINAL_STATUS`: moved,
+  not allowed, no such object, a failed precondition, a range or method not served); the transport's failures are asked
+  again by family (a class named `HTTPClientError`, `ConnectionError` or `IncompleteReadError` in the error's ancestry:
+  botocore's own transient classes and a body cut short), so a new member is covered; our own errors never. A final answer
+  taken as passing costs 14 s once; a passing answer taken as final cost a whole run. `bucket_retry` now logs the code and
+  the status (no key, no text of the answer).
+- **Tests (`apps/asset-publisher/test_publisher.py`, six, all red on the code before):** every code of the stock publisher's
+  list, read from its source at test time, with ten statuses, and a code nobody has seen; twelve final answers; the transport
+  by family, against botocore's real classes where it is installed; the delays and the log line; every request of `Store`
+  (put, get, each page of both listings, delete) after a canceled answer, a missing object still `None` at once; and a
+  reading of the source that fails when a request reaches the bucket outside `retried`.
+- **Does not cover:** an outage longer than 14 s still ends the run, and the next hour's run does the work (the failure is
+  told by Telegram once T2's upload is in, UD706). The same turn of the rule in the
+  stock publisher and terminal-api: ERRORS M1160 (UD711, the user 2026-12-25: "Perbaiki saja dulu").
+- **Status:** fixed in `16ced9fe`, on asset-publisher since `e24c6c1e` (2026-12-25 17:33 UTC; the first run, 486 manifests read and
+  written, ended without a retry). Tested by its author only.
+- **Lesson for new data:** a second service that talks to the same outside system starts from the first one's ERRORS entries
+  for that system, and its tests hold the first one's lessons by reading them from the first one's source, not by a copy.
 
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
@@ -11289,13 +12754,32 @@ in its staleness check.
 - **Status:** fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`flupdate_check.mjs` PASS; FAIL on the base).
 - **Lesson:** a check of "on the screen" says which scroll box it allows.
 
-### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; open)
+### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; fixed in `3703e392` and `f56e031a`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
 - **Symptom:** `#statsRange` ("184 sessions · 09 Mar 2026 – 10 Dec 2026") cut by 75 px at 1440 px and 105 px at 1152 px with
   the Statistics panel open (probe KS-01).
-- **Verified cause:** not read yet (outside round 5's items).
-- **Class:** KS-01. **Status:** open; owner the main agent; trigger the next Terminal round or check round (EXEC-REFINE-17DEC,
-  round 5 "Terbuka").
+- **Verified cause (2026-12-25, `apps/edge-bff/terminal/src/app/stats.ts`, `styles/terminal.css` `.side-title span`):** the line
+  is one `nowrap` span with an ellipsis in the head's title block, beside the view's select and the fold button: 143 px at the
+  panel's default width (measured), where the text needs about 250 px. It was written whatever its width.
+- **General class:** KS-01, a text measured against no width. The same head is every instrument's (a stock, a bond, a coin).
+- **Solution (permanent, in the page):** the line is the longest of its readings that fits (`rangeTexts`, `fitRange`): the
+  count with both dates; the two dates; the dates with the year once ("17 Apr – 24 Dec 2026"; the months across years); the
+  count alone. Each reading's width is read from the page itself (a hidden copy of the line, in parts of a pixel). It is
+  fitted again when the head's width changes and when the font arrives. The exact range stays in the tooltip. No size,
+  place or style of the head changed.
+- **Second part (found 2026-12-25 by its author in the picture beside the mock-up, before any deploy):** the first fit
+  measured each reading on a canvas, which wrote the digits 2.9 px narrower than the page draws them (the line's tabular
+  digits): "24 Mar 2026 – 30 Nov 2026" measured 140.2 px, is 143.1 px, in a line of 143.0 px, so it was taken and cut with
+  "…" by 0.1 px. The check read `scrollWidth - clientWidth`, whole pixels, and passed; so does the KNOWN SLOP probe, whose
+  `text-cut` allows 1 px. Fixed by measuring on the page; the check now reads the text's own width against its line's in
+  parts of a pixel, after five drags and zooms too (A10, A10b).
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A10 at 1440, 1280 and 1152 px (no text cut, the tooltip
+  holds the dates); the KNOWN SLOP probe on the page: 0 rows (it named this line on the mock-up of the same morning);
+  `look_check11.mjs` fails the same four lines as the unchanged build, no other.
+- **Class:** KS-01. **Status:** fixed in `3703e392` and `f56e031a` (the second part), on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only.
+  **Does not cover:** at 1152 px the line reads the count alone ("252 sessions"), the dates in the tooltip: the head has no
+  room for more there. The KNOWN SLOP probe still allows a cut under 1 px (`docs/known-slop/probe/measure.mjs` `text-cut`:
+  whole pixels): open, EXEC-CRYPTO-PAGES "T2 dibangun", owner the main agent, trigger the next change of the probe.
 
 ### M982 — Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (found 2026-12-19 by the user: "Bug di terminal, alt + T malah nambah tab, bukannya trend line"; fixed in `cef4e4e34` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 
@@ -15630,7 +17114,7 @@ in its staleness check.
   idx-price-recovery-cron and telegram-monitor run it (RAILWAY_CHANGELOG, the beta on `31e12954`); the publisher's list of
   the open breaks in the broker-basis Telegram uploaded with terminal-publisher `348ff8ba` (EXEC-MCAP MC12), from its run
   of 2026-12-15 07:30 WIB. Intraday guard not built by decision (UD221 = A).
-  Repair of the four stocks DONE on dev 2026-12-11.
+  Repair of the four stocks DONE on dev 2026-12-11, of PRDA (ex 2026-12-18) 2026-12-24.
 - **Lesson:** a check for a retroactive revision compares bars the revision would change and the loader would not
   rewrite (older than its window), not only the window it writes.
 
@@ -16828,7 +18312,7 @@ in its staleness check.
 - **Status:** FIXED (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only (unit tests; browser check of A4-1, A4-2, A4-5,
   A4-7 on BBRI with a recording build; Terminal look check).
 
-### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-10 (`63dcda52`); tested by its author only; two parts open)
+### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-10 (`63dcda52`); tested by its author only; its two open parts fixed in `c0aa4ad32` and `d7f410371`, on the beta since `e8e3e1c11`, 2026-12-27)
 
 - **Symptom (checker A3, CHK1210, on `509d68b`):** A3-1 in Return mode the legend shows FL57's net lots as a percent
   return. A3-2 a net-sell day's legend value is green. A3-3 Relative's rank is a float: 147 pairs of X and N pick one
@@ -16849,8 +18333,10 @@ in its staleness check.
   "Relative (top X%)". `tests/calc/group_bubbles.test.ts` (the gap rule and the integer rank at X 30, N 90).
 - **Open parts (EXEC-INST-RETAIL, Carried open parts, trigger: before FL57 leaves the lab):** A3-4 the chart still draws
   nothing at N 120 on a weekly or monthly chart without saying so on the chart; A3-8 the Screener's FL57 at N 120 is
-  refused for depth.
-- **Status:** FIXED except the two open parts (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only.
+  refused for depth. **Closed 2026-12-27 (EXEC-LIVE-PARITY stage 3):** A3-4 the legend says it beside the value, "No bubble yet: a big week is told
+  against 120 weeks before it (98 so far)", for every Flow indicator that draws a bubble (`app/flowIndicators.ts` `quiet`,
+  `terminal/tests/data/bubble_note.test.ts`); A3-8 the look-back left out is fitted to the days the current Screener holds (59 candles, ERRORS M1493), and the new Screener offers 40 or 120 days.
+- **Status:** FIXED (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); the two parts of 2026-12-27 on the session branch; tested by its author only.
 
 ### M635 — UD185 FL34 STD band and the Flow number fields: Enter stopped applying, a decimal comma read ten times larger, user colours ignored, and five smaller defects (2026-12-10; found by check CHK1210 A2; fixed in `f4aba6e7`, on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-10 (`63dcda52`); tested by its author only; one part open)
 
@@ -19247,6 +20733,9 @@ in its staleness check.
   --redeploy`, with the user's approval), checked by a `*_provider_credit` line again. (2) In the round's alerting work
   (group A, ops:F2): a Telegram alert when a provider key is refused or expires within 7 days, and for every alert of
   that work.
+- **Still so on 2026-12-27** (found again by the AI Screener's trial, EXEC UD929): the key of market-ai-orc answers 401; both monitors' lines of 07:01 UTC say so (`web_provider_key_invalid`, `ai_provider_credit_unknown`). The user was
+  told where to put a new key the same day; after it market-web-governor is redeployed with the user's confirmation, and screener-table reads the same key by reference.
+- **New key, 2026-12-27 07:51 UTC** (set by the user on market-ai-orc; Railway deployed it and market-web-governor, which reads it by reference, at once): `ai_provider_credit` and `web_provider_credit` state OK, limit 10, remaining 10, no expiry. Part (2), the alert before a key ends, is still open.
 - **Lesson:** a credential with an end date needs an alert before the date, not a log line after it.
 
 ### M544 — Verified checker findings left unsolved when the work moved to the next phase (2026-11-22; found by the user; FIXED as working rules, AGENTS.md "Findings and fixes")
@@ -20705,6 +22194,10 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
+  (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
+- **Again 2026-12-26:** Backend tests of `main` `15c1da92e` (run 51908457956, edge-bff 1/2): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`, the "Add bookmark" button of the phone's history not
+  visible in 5 s, three tries (as on 2026-12-14, M611); green for the same commit on the branch's run and 5 of 5 here. The commit touches neither the Monitor nor its history. UD208 stays asked.
 - **Seen locally too (2026-11-20, the A2 build):** `tests/test_answer_view.py::test_sources_list_the_answers_tables_with_an_export_request`
   failed 2 of 8 runs on `f8c872e0` and 1 of 8 on `4785d1ef`. The two commits differ only in the account flows; the
   failure is `.edge-source-ref` read as '' right after its fold opens. It is the same class and not caused by A2.
@@ -22349,7 +23842,98 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
-### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`, on the branch; tested by its author only)
+### M1140 — Four line pointers of SCREENER_ONBOARDING.md stale after the M1122 fix: the Backtest look-ahead gate red on `e4ccb0a42` (found 2026-12-25 by CI; the same as M1141, on `main`; no application code)
+
+- **Symptom:** the run's screener-worker job failed `onboarding_pointers.test.ts` (one test; the other five jobs green). Nothing on the beta is affected.
+- **Root cause (VERIFIED, the job's log):** `79978a4ab` added three lines to `apps/edge-bff/app/screener.py`; the document cites four places below them.
+  The author ran edge-bff's tests of the change and not this one, which lives with the screener-worker's.
+- **General class:** KS-30, a document that cites line numbers of a file changed elsewhere (M1085 the same). Every file the document cites can cause it.
+- **Solution:** the four pointers moved by three lines; the test passes.
+- **Status:** closed: on `main` by the other session's fix of the same defect (M1141, `6589c01d3`), merged into this branch 2026-12-25. Tested by CI's own test.
+- **Lesson:** after a change of a file a guide cites, run `apps/screener-worker/tests/onboarding_pointers.test.ts` too (`grep -l "<file name>:" *.md` finds the guides).
+
+### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; the screener-worker's part fixed in `79978a4ab`, on the beta since `e4ccb0a42` (2026-12-25, another session's push of 03:34 UTC, read from the beta's `/version` before the push of `4d7a725b8` and recorded with it); tested by its author only)
+
+- **Symptom:** the user, 2026-12-25: "saya lihat dari kemarin screener worker ini nggak tidur". It does sleep, but on
+  2026-12-24 it was started 13 times and stood awake 4.5 hours (270 minutes; between 12:19 and 20:32 UTC 236 of 493 minutes).
+- **Who started it (VERIFIED: its start and stop lines, edge-bff's request log by user agent, DNS queries, network flows):**
+  only the beta's edge-bff ever looks up the worker's address (386 DNS queries from 24 Dec 00:00 UTC; edge-bff-live and
+  every other service 0).
+  1. An automated browser (HeadlessChrome, the page checks of agent sessions) opening the Screener: 6 starts, 161 minutes,
+     the longest 16:37-17:59 UTC. Since 23 Dec it sent 170 of 173 runs and 492 of 497 previews.
+  2. A deploy of the beta: 6 starts (05:03, 12:19, 14:59, 15:21, 18:41, 20:20 UTC, each 9-20 s after the new edge-bff
+     started). After three of them (05:03, 15:21, 20:20) nobody asked for the Screener: 33 minutes awake for nothing.
+  3. A person's browser: 1 start, 10 minutes (and the one of 25 Dec 02:43 UTC).
+- **Root cause of 2 (VERIFIED in the flows and with a local test):** the worker closes an idle connection after 5 s
+  (`apps/screener-worker/src/server.ts:754`), but edge-bff's httpx pool keeps its side open until the next call or its own
+  shutdown (`apps/edge-bff/app/main.py` `screeners.aclose()`). When a deploy stops the old edge-bff, closing that side
+  sends one packet to the worker's address, which Railway takes as traffic and starts it. The first packet of the starts of
+  18:41:30 and 20:20:33 came from the address of the edge-bff deployment being replaced (110 bytes, before any request).
+  The deploys whose old edge-bff had never called the worker (05:33, 06:09, 06:44, 07:07, 16:33 UTC) did not start it.
+  Local test (httpx default pool against a server that closes after 1 s): the socket stays in CLOSE_WAIT; with
+  `max_keepalive_connections=0` none is left.
+- **General class:** a client that keeps a connection to a service that sleeps wakes it when the client ends. The same
+  deploys started backtest-worker at 05:03, 14:59, 18:41 and 20:20 UTC. Every client of `apps/edge-bff/app/wake.py` can hit it
+  (backtest, screener, pattern, broker-pnl workers, telegram-monitor), and `apps/market-ai-orc/app/wake.py` for the
+  sandbox (not measured). It does not apply to a service that never sleeps (terminal-api): there the kept connection only saves time.
+- **Each start costs about 11 minutes awake:** its load (18-45 s), 5 minutes of polling (`SCREENER_IDLE_POLL_S`), then
+  Railway's own wait after the last outbound traffic. Billed memory: 24 Dec 19,206 GB-seconds, about $0.07.
+- **Solution (`79978a4ab`; the user 2026-12-25: "Screener worker saja"):** `wake.AsyncWakeTransport` takes `idle_close_s`: its
+  kept connections are closed that long after the last answer ended, never while an answer is still read. The
+  screener-worker's client uses `wake.IDLE_CLOSE_S` (60 s): the worker is still awake then (about 11 minutes after a
+  call), so the closing packet wakes nothing, and nothing is left to close at a deploy. The time stands over the worker's
+  own keep-alive (5 s, read from its `server.ts` by the test), so no reuse is lost.
+  - Measured with the app's own client against a server with the worker's keep-alive: 1.12 ms per call before and after
+    (five rounds of 400); three connections left open 7 s after the calls, none once the quiet time passed.
+  - Left as they are by the user's choice: the backtest, broker-pnl and pattern workers and telegram-monitor (a deploy can
+    still start them; for an async client the fix is that one argument; the Backtest's sync client needs the same in
+    `WakeTransport`).
+  - Not chosen: keeping no connection at all (`max_keepalive_connections=0`). Measured 2026-12-25 (the user asked whether
+    pages load slower): a new connection costs 1-24 ms for the address lookup and 2-8 ms to connect (flows of edge-bff,
+    24 Dec 17:43 UTC) and about 1 ms in httpx (local, 400 calls, three rounds), so about 0.03 s per call; today about one call in four
+    already opens a new one (206 lookups for 756 worker calls).
+  - Effect that stays: a deploy no longer warms the workers by accident, so the first person who opens the Screener or the
+    Backtest right after a deploy waits for the worker's load (18-45 s), as at any other quiet moment.
+  - It does not cover 1 and 3, nor the platform's own requests (M940).
+- **Not the cause:** M940's 30-second requests from the Railway host did not return; the publisher, the crons and the
+  scheduled pattern scans do not call this worker.
+- **Railway support's reading (pasted by the user 2026-12-25):** "most likely edge-bff connecting to both workers at
+  startup. Any new connection wakes a sleeping service." Half of it holds: the traffic comes from edge-bff at its deploy.
+  The startup part does not: the edge-bff of 18:41 UTC first looked up either worker's address at 18:42, after both had
+  started at 18:41:30, and the edge-bff of 20:20 UTC looked up neither one until 20:33 (DNS queries); the packets came from
+  the replaced deployment. The packet itself is seen for two of the six starts; the other four are matched by their timing.
+- **Tests:** `apps/edge-bff/tests/test_wake.py` (a server that ends an idle connection as the worker does: closed after the
+  quiet time and nothing at the end, and the defect shown without it; reuse; a slow answer not cut; a failed call; only the
+  screener-worker's client), red when the closing or the count of open answers is taken out. `test_screener.py` 43 and
+  `test_pattern_scan.py` 32 passed.
+- **Status:** fixed in `79978a4ab` for the screener-worker, on the beta since `e4ccb0a42` (2026-12-25). Tested by its author
+  only (ledger `errors/M1122`). The deploy that brought it still woke both workers, at the stop of the old edge-bff
+  (03:35:22 UTC; the new one had started at 03:35:04), with no request: the defect seen once more, and again not at the start.
+  To read at the next deploy of the beta: no start of the screener-worker at the stop of the replaced edge-bff.
+
+### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
+
+- **Symptom:** the user, 2026-12-24, with screenshots of the interactive mockup: "more filters (di SS) pakai modelan old
+  screener saja", "liat SS A - jarak kolomnya terlalu jauh", "bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan
+  yang ada di OLD screener saat ini".
+- **Root cause (VERIFIED in the mockup's source and in the browser):**
+  1. The windows "Add a condition" and "More filters" were written by hand in `interactive/app.ts` (after the Terminal's
+     Indicators window and from memory), although the mockup already ran on the page's own `state.ts`, so the page's
+     `add-condition.ts` and `universe-ui.ts` could be mounted as they are. A redrawn window drifts in its title, columns,
+     rows and footer.
+  2. The results table had no `UI_TABLES_LAYOUT.md` T1 step (`width:100%` with automatic layout, T1's own wrong example),
+     and the gaps were not measured before the file was sent.
+- **Solution:** `interactive/oldwin.ts` mounts the page's two windows; the page's `screener.css` is scoped to them
+  (`interactive/scope.mjs`); `interactive/columns.ts` shares the free width into equal gaps with `shared/table-fit.ts`
+  `gapSpread`. Found by the author while fixing it: the first `scope.mjs` cut `:root` off `:root:not(.dark)…`, so a
+  light-theme rule of the page also held in the dark theme (white group bands); the root part is now kept.
+- **Verified by the author:** every element of both windows compared with the page's (box, font, colour, border):
+  "Add a condition" 224 elements, no difference in light and dark; "More filters" 203 elements, 5 differences, all from
+  the mockup's type scale (two notes 12 px instead of 11.5 px). The median row's gaps are equal at 1152, 1366, 1384, 1536
+  and 1920 px, within 9 px at 1280 px (the columns near their narrowest); 22 clicks through both windows without an error.
+- **Lesson:** a mockup of a window that exists mounts the page's own code instead of redrawing it; a mockup's table gets
+  its T1 step and is measured before it is sent. KNOWN SLOP KS-38, KS-40.
+### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`, on the beta since `2d0e8307f`; tested by its author only)
 
 - **Symptom (the user's words):** "kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... sekelibat akan
   terlihat page membuka seperti screenshot B. Kadang-kadang bahkan sekelibat juga ada flow timeline tapi tidak ada datanya."
@@ -22397,12 +23981,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   The guard compares the opened dates with Reset chart view, a pane's room with its legend, and a timeframe switch on a maximised chart
   (25 cases; the date cases red on the code before `9530e2d82`, the legend case red without the watch).
 - **Not covered:** the ring stays while the data loads; an answer later than 600 ms after the build joins the shown page; an
-  intraday chart's live candle moves as prices come.
-- **Status:** fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`; not deployed (the beta's deploy is asked).
+  intraday chart's live candle moves as prices come. An indicator computed beside the page (Chart Patterns) is waited for 150 ms only
+  (`BESIDE_MS`): on a busy computer its lines can join the shown chart, and the price axis then eases to take them in.
+- **Checked on the beta after the deploy (2026-12-24, its author, two kept layouts, every write blocked):** 25 recorded reloads: no
+  part of a closed view, one complete picture in 20, 252 sessions in all, 12 to 14 `/api/` requests, no page error; in the other 5 the
+  Chart Patterns lines came later (17 to 50 ms after the page in four, about 0.5 s in the first reload after the deploy) and the price
+  axis moved for about 0.3 s. Without the recorder loading the machine: none late in 28 reloads, 12 of them with the processor slowed
+  to a half. A wait of 350 ms was tried and not kept: 0 late of 10 against 0 of 10, no measured gain (`FUTURE_PLAN.md`
+  TERMINAL-LATE-INDICATOR).
+- **Status:** fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`; on the beta since `2d0e8307f` (2026-12-24).
 - **Lesson:** a guard that names the parts it saw protects those parts only; the list comes from the kept keys. A view that is set
   before the box has its last size is set again at that size, and a check compares the opened view with the reset one.
 
-### M1081 — Opening the Terminal failed or waited 2 to 4 seconds while the database was busy: the first five reads queue behind one lock, and the page does not ask again (found 2026-12-24 by the main agent; fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`, on the branch; tested by its author only)
+### M1081 — Opening the Terminal failed or waited 2 to 4 seconds while the database was busy: the first five reads queue behind one lock, and the page does not ask again (found 2026-12-24 by the main agent; fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`, on the beta since `2d0e8307f`; tested by its author only)
 
 - **Symptom:** the user's own opening of the beta at 07:33:52 UTC: `/bundle` and three reference lists answered 503 after 2.05 to 2.18 s,
   the fourth list was still running at 3.97 s when the page was opened again; the second opening answered in 175 to 383 ms. No other
@@ -22426,8 +24017,8 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the lock itself: another request of the same account that is slow still holds the one grant (then the second try);
   UD547 (the round's short read) is the other half. The cause of the slow first grant stays suspected until a round's `grant_slow` lines
   are read (owner: the main agent; trigger: the first Stockbit round after terminal-api's upload).
-- **Status:** fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`; not deployed (terminal-api needs an upload, asked with the
-  beta's deploy).
+- **Status:** fixed in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`; terminal-api `42922400` and the beta `2d0e8307f` since
+  2026-12-24. On the beta one `/bundle` with four reference lists answers in 170 ms (157 without them); no `grant_slow` line yet.
 - **Lesson:** a lock per account is counted per page load, not per request.
 
 ### M1082 — Two look checks read a neighbour as the thing they measure: a wheel zoom "moved" one bar, a light badge "had" white text (found 2026-12-24 by the main agent; fixed in the checks, nothing to deploy)
@@ -22449,3 +24040,1847 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   `text-overflow:ellipsis`). **Class:** KS-01. The full sentence stands at the chart's top.
 - **Status:** open; owner: the main agent; trigger: the next change of the Terminal's legend rows or its phone layout (`FUTURE_PLAN.md`,
   TERMINAL-PHONE-NOTE).
+
+### M1084 — EDGE opened at the site's own address showed an empty page until another menu item was pressed (found 2026-12-24 by the user on the beta, two screenshots; fixed in `6d28a0ecf`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom:** "baru pertama kali dibuka kalau terminal jadi seperti di SS, harus klik watchlist/ sector analysis etc baru terbuka": the
+  beta at its bare address, signed in: the menu with Terminal marked, and nothing beside it, no tab strip and no page. Every time, not
+  now and then; also at `/login` and with Back to either. `/terminal` itself opened as it should.
+- **Verified cause:** two answers to "which page is this". What the shell draws comes from `landing()`; what the tabs follow comes from the
+  address. Since `e9e286d37` (EXEC-REFINE-23DEC D11, the tabs come back at the next sign-in) `landing()` answers with the account's last
+  tab, so at `/` the shell drew the Terminal's place, empty because the tabs fill it, while the tabs read `/`, a sign-in address, and
+  stayed hidden. Proven by serving the shell of `e9e286d37^` and of `e9e286d37` over the beta: the first shows the Monitor at the three
+  addresses, the second nothing. Not from the deploy of `2d0e8307f`: the files of `9f1244f9` are empty there too.
+- **General class (KS-24, KS-23):** a rule changed for one way in (the sign-in) that other ways in read too. It reaches every address
+  without a page of its own while signed in: `/`, `/login`, `/register`, `/forgot`, and Back or a reload on one of them. Not reached:
+  an address that names a page, a person who is not signed in, a phone and the live site as it runs today (both without the tabs).
+- **Why no test saw it:** the tests of D11 sign in or reload a page; none opened the site's own address with the session still open.
+- **Solution (permanent):** the shell, `static/edge-app.js` ("address"): signed in at an address without a page, the address itself
+  becomes the landing page's, in place, so the page drawn, the tabs, the menu's mark and the title read one answer. The routes are read
+  from the shell's own table, no address is named. A session still open here goes on with this browser's own active tab before the
+  account's copy, which another browser may have moved (`shared/workspace-account.ts` `accountPage`, `own`).
+- **Tested by its author only:** `tests/test_site_address_browser.py` 7 (all red on the code before), the shell's other browser suites 121,
+  the shell's files over the beta's real page: `/` and `/login` open AALI's chart, `/` after the Screener opens the Screener, 6 tabs before
+  and after; `/pattern_scan`, `/monitor`, `/leaderboard`, `/terminal?s=ANTM` keep their own address, `/mfa` and `/reset` lead to the
+  last tab. An address the server does not know never loads the shell (404, "not found"). With the session still open and the
+  Monitor last, the bare address opens the last tab; after a sign-out from the Monitor, the Monitor (as D11 decided).
+- **Lesson:** a change of where a sign-in lands is tested at every address that asks where to land, the bare site address first.
+
+### M1085 — Three CI runs red on `main` after the deploy of `2d0e8307f`: a browser test read without the browser library, a document's line pointers, and a test of the lab documents' first reads (found 2026-12-24 by CI; fixed in `1e0989364` and `23360d703`, on `main` since `41eca0a91`; tested by its author only)
+
+- **Symptom:** "Generated files are current" stopped at collecting (`ModuleNotFoundError: No module named 'playwright'`), so none of
+  edge-bff's generated files was compared; "Backtest look-ahead gate" red in the screener-worker's suite, 6 pointers of
+  `SCREENER_ONBOARDING.md` into two `main.py`. The look-ahead tests themselves passed; nothing that runs is affected. "Backend tests", its
+  edge-bff job (read when it ended, 13:02 UTC): 1 failed, 1,843 passed, `test_3f_lab_pages.py` "the real lab builds are served whole".
+- **Verified cause:** `test_opening_ahead_browser.py` (`f09f9f089`) imported Playwright at its top, where the other browser tests use
+  `pytest.importorskip`; the marked tests are found by reading every module. The pointers name line numbers, and the change of the two
+  `main.py` moved the lines; the pointer test was not in the targeted tests run before the deploy. The third asked that the Terminal's
+  document names its first reads, which UD601 moved to the shell on purpose (PAGE_LOAD_ARCHITECTURE.md section 3); the page is right, the
+  test was not changed with it, and was not among the targeted tests either.
+- **General class (KS-29, KS-30):** a check that one file can stop for all, and a document that names lines of a file that changes.
+- **Solution (permanent):** the import skips its own module; `scripts/tests/test_generated_files.py`
+  `test_no_test_module_needs_a_browser_to_be_read` fails for any test module of the repository that imports it at its top. The pointers name the
+  lines as they are now. The third test now asks that the Backtest's document names its catalog and the Terminal's names nothing (run on
+  the real builds, passed).
+- **Lesson:** a change of `apps/terminal-api/app/main.py` or `apps/edge-bff/app/main.py` also runs
+  `apps/screener-worker/tests/onboarding_pointers.test.ts`; a change of how a page loads also runs `tests/test_3f_lab_pages.py`.
+
+### M1086 — Another ticker in the Terminal shows its candles 0.4 to 0.9 s later than before (found 2026-12-24 by the user on the beta: "switching tickers di terminal lambat, lebih lambat dari sebelumnya"; fixed in `29c58b299`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom:** a pick in the symbol search until the new candles are on the screen (the beta's data, the user's layout, a container without
+  a graphics card, a screen recording). 1D: a ticker not opened before 2.0-2.2 s, one opened before 1.8 s, where `9f1244f9` (the beta until
+  12:18 UTC that day) shows them after 1.4-1.5 and 0.9-1.1 s. 15M: 2.5-3.0 and 2.0-2.6 s. Every pick, on a chart tab, the watchlist or an alert.
+- **Verified cause, the regression:** the rule of M1080 (the page is shown once, complete; `d34c5a0bc`, on the beta since `2d0e8307f`). A pick
+  loads the whole page again (`location.reload()` in `app/search.ts`, `app/rail.ts`, `app/grid/coordinator.ts`), so the rule made for an
+  opening runs at each one: on 1D the chart is built after 0.7-1.3 s and stays hidden 0.8-1.1 s more. The cap (`HOLD_MS` 600) counts
+  only the waiting for answers, not the rounds of drawing after it.
+- **Verified cause, the older part:** the load itself. The screen goes blank, the script starts again, the session, the lists and 68 logos are asked
+  for again (73 requests to `/api/`), and the page is built from nothing. A timeframe has been changed in place since
+  EXEC-TERMINAL-SESSION-TOGGLE (`main.ts` `switchTimeframe`); a ticker never was.
+- **General class (KS-24, KS-13):** a change of what is shown made by loading the page again, so everything that belongs to an opening is paid at
+  every change. Same mechanism: the Return chart, a saved layout on another ticker, a cell of the chart grid. Not reached: a timeframe, a new live
+  candle (both built in place), the other EDGE pages (each draws its own change).
+- **Measured in a scratch copy, not in the repository:** the pick through `switchTimeframe`'s path with another symbol: 1D 1.1-1.5 s for a new
+  ticker and 0.6-0.7 s for one opened before, 15M 1.4-2.0 and 0.8-1.0 s; 6 requests instead of 73 for one opened before; the old chart stays with the
+  ring meanwhile. The broker lines join 0.3-1 s later, as after a timeframe switch. What is left for a new ticker is its files' answer: about
+  0.13 s for the links and 0.5 s for the store.
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD604):** `terminal/src/main.ts` `switchTo(timeframe, ticker)` is the one
+  way both changes take. The new ticker's data is asked for while the old chart stays with the ring over it; then the parts are built again
+  in the same page, as after a timeframe switch. Every way to choose a ticker goes through it: the search, the Watchlist and Alerts panels, an
+  alert opened from EDGE, a cell of the grid (`app/pick.ts`), and a bond's Yield | Price. The newest pick wins; an older answer is dropped. A drawing not yet
+  sent is written first. The side panel's list keeps its rows, its prices and its place. Anything that fails stores the ticker and loads the page as before.
+  What an opening waits for stays M1080's. Not chosen: taking M1080 back for a pick, which gives the old times and the flash of parts again.
+- **Checked:** `tests/data/pick.test.ts` (one test of the class: `location.reload(` stands only in the three files that need it), `life.test.ts`,
+  `multichart_sync.test.ts`; in the browser `verification/terminal_api/terminal_look/ticker_switch_check.mjs` (seven paths: the page after a
+  switch equals a fresh load on the same ticker, node for node and listener for listener; the newest pick; full screen; a failure; a drawing;
+  chart 2). With three of its parts taken out the check fails on exactly those paths. Limit: a saved layout opened from the Layout menu still loads the page (it replaces every setting).
+- **Lesson:** a rule on how the page opens is measured at everything that loads the page, a ticker first; M1080 was measured at a reload only.
+
+### M1087 — The Screener's chart is empty for a quarter of a second at every row picked, and its worker takes 20-44 s to start after ten idle minutes (found 2026-12-24 by the user: "ada jeda load di chart ketika kita klik another ticker di table"; the chart fixed in `553fa730e`, on the beta since `41eca0a91`, tested by its author only; the worker's start left, UD606)
+
+- **Symptom (measured on the beta, the user's 1h screen, 12 picks):** the chart goes at once and the new one comes 0.24-0.30 s later, for a stock
+  already seen too. The first chart after the worker started took 2.2 and 3.0 s (the user's own, 09:33 and 08:23 UTC).
+- **Verified cause, every pick:** the worker computes a preview in 3-7 ms (its log). The rest is the page: a fixed 120 ms wait before it asks (made
+  for typed edits, `screener/src/preview.ts` `askPreview`), the way to the server and back (95-150 ms), and `renderDetails` that removes the
+  old chart before the answer is there. No answer is kept in the page.
+- **Verified cause, the first one:** the worker sleeps after about ten minutes without a request (EXEC-U4-WORKERS, the user's cost
+  decision). Six starts on 2026-12-23/24: 20 to 44 s until it can answer; the bars of an intraday timeframe are read at the first chart that
+  needs them (2.2-3.0 s) and dropped after 15 idle minutes (UD177). Not a defect: a price of the sleep, which the page tells.
+- **General class (KS-13):** what the person will ask next is known (the row under the pointer, the next row) and nothing is prepared. Same mechanism:
+  Pattern Scan's window of the next stock, the Watchlist's stock panel. Not the same: a Terminal ticker, whose files count in a plan's quota
+  (PAGE_PERFORMANCE.md rule 7).
+- **Measured in a scratch copy, not in the repository:** no wait for a click, answers kept, the row under the pointer and the next two asked for ahead:
+  the new chart after 11-18 ms when it was prepared (9 of 12 picks), 138-154 ms when not. To solve in the build: a request made
+  ahead must not push out the click's own (one 409 `PREVIEW_REPLACED` seen), so it needs an order of its own.
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD605):** `screener/src/preview-ahead.ts`: the row under the pointer or the
+  focus, and after a pick the next two rows and the one before, are asked for ahead, one at a time and never while a click is being answered; a
+  click on the row being read takes that answer, on another it stops the reading. An answer is kept (40, about 50 KB each) by ticker, screen and
+  publication, and is checked against them again before it is drawn. The 120 ms wait stays for a typed change only. The old chart stays whole for up to
+  0.3 s and then under the ring, so a chart is never seen under another stock's name.
+- **Checked:** `tests/page/preview-ahead.test.ts` 5, the page's 1,564 tests, the smoke's new step. One step of that smoke ("Flow (P5c)") failed before
+  this change as well: it looked for a hint on the page that `8224f7703` moved to a tooltip (KS-29); the step reads the tooltip now. The smoke is not
+  in CI, which is why nobody saw it (PAGE_PERFORMANCE.md section 5).
+
+### M1088 — A first press that waits for its file: the Leaderboard's tabs 0.4 s, a stock on Broker P&L 1.0-1.9 s and on Pattern Scan 0.6-1.5 s (found 2026-12-24 while every module was compared before and after `2d0e8307f`; the tabs fixed in `a707475fb`, on the beta since `41eca0a91`, tested by its author only; the stocks left, UD141)
+
+- **How it was compared (the user: "dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga"):** the beta's data and pages
+  with the shell of `9f1244f9` and of `2d0e8307f` side by side, 2-3 rounds each, from the press to the last change drawn. Between
+  the two commits no file of another module changed (`git diff`: the Terminal, the shell, `shared/smooth-nav.ts` with an option only the Terminal sets).
+- **Result, before | now, seconds:** opened from EDGE's menu 0.27-1.02 | 0.28-1.01; Overview, Watchlist, Backtest and Alerts presses under 0.1 | under 0.1
+  (one of six Backtest presses 0.5, not seen again); Sector tabs 0.11-0.14 | 0.11-0.14; Radar stock 0.20-0.22 | 0.18-0.25; Leaderboard tab, first time
+  0.37-0.44 | 0.36-0.48; Corporate Actions 3M to 1Y 0.44-0.48 | 0.35-0.60 (M1089); Pattern Scan stock, first time 0.76-0.77 | 0.62-1.52; Broker P&L stock, first
+  time 1.0-1.7 | 1.0-1.9. The last deploy slowed the Terminal's ticker switch only (M1086).
+- **Verified cause:** the file is asked for at the press. Leaderboard: about 0.1 s of the way, the rest its parsing and drawing (0.15-0.20 s when the
+  file is held). Broker P&L: the server waits 1.0-1.5 s for the stock's files in the storage, once per stock (0.16 s when it holds them). Pattern
+  Scan: 0.12 s for the grant, then 0.45-0.7 s for the storage. With the data there: 0.27-0.29 s and 0.01 s.
+- **General class (KS-13, as M1087):** what the person opens next is known and nothing is prepared. The Leaderboard's files are no Terminal ticker and may be
+  read when the pointer reaches the tab. Not the same: a stock of Broker P&L or Pattern Scan, whose bundle counts as a ticker of the
+  viewer's plan (PAGE_PERFORMANCE.md rule 7); a service account reading for everyone (UD141 C) is the way there, a decision.
+- **Solution, the tabs (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD607):** the pointer resting 40 ms on a tab, the focus on it or a
+  finger down starts the file the tab reads (`leaderboard/src/data.ts` `ahead`, `app.ts` `readTab`); the press takes the same request, so a file is
+  read once. A pointer crossing the tabs reads nothing, and an error is not shown: the tab asks by itself.
+- **Checked:** `tests/data.test.ts`, the look check's M1088 step (crossing, resting, the press with no "Loading" in the first frame).
+- **Left:** a stock on Broker P&L and Pattern Scan (UD141: a decision on who reads ahead for everyone).
+
+### M1089 — Corporate Actions: a longer period takes 0.35-0.60 s, over the 0.25 s budget (found 2026-12-24 in the same comparison; fixed in `2f9ee837c`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom (measured on the beta):** 3M to 1Y 0.35-0.60 s, back to 3M 0.28-0.38 s, All 0.38 s: one task that holds the page, no request.
+- **Verified cause (a processor profile of one press, 359 ms):** 261 ms are `getClientRects` and `getBoundingClientRect` in
+  `corp_actions/src/app.ts` (the row heights fitted to the panel, line 221) and what they force: the browser lays the 200 rows out again
+  for a figure read between two writes. A second profile (six presses, a readable build) corrected where: the row heights were the
+  smallest part (0.12 s of 1.7). The whole table of 200 rows was laid out for the new head over the old rows, for the texts of the columns
+  measured with every row still in the table (0.8 s), for the box's width, for the borders' handles (0.3 s: each handle written between two
+  readings) and for the rows' heights: 32 layouts a press in the look check's fixture.
+- **General class:** a measurement read between two writes, so the page is laid out more than once per drawing. Same mechanism to look for: every page that fits its rows
+  with `listMetrics`. Not the same: Sector's tabs, whose 0.11-0.14 s is drawing.
+- **Solution (permanent; the user's go 2026-12-24, "Bangun keempatnya", UD607):** `corp_actions/src/app.ts` `renderTable`: the box is read before the
+  first write, the columns are measured and written while the table's body is empty, and the rows are laid out once at those widths and once
+  more when they grow to whole rows; the texts measured for the last eight results are kept for the same file. `shared/col-borders.ts` reads
+  every column before it places a handle. 7 layouts a press.
+- **Measured on the beta's data, before | after, ms (the page's files from a local build, two rounds in turns):** 3M to 1Y the first time 349 | 244-249,
+  pressed again 299-519 | 115-129; 1Y to 3M 205-251 | 84-148; All 305-332 | 214-250.
+- **Checked:** every width, height, border and scroll place of the table equal before and after on the beta's data: 28 states at 1600, 1152 and 390
+  px (periods, a sort, a sort after a scroll, a search, no result, more rows); look check 85 steps with the new M1089 (the page
+  before fails it: 32 layouts).
+
+### M1090 — In the multi-chart Terminal, after a timeframe switch of chart 1 the grid no longer noticed a window opened in chart 2 (found 2026-12-24 by the main agent while UD604 was built; fixed in `29c58b299`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom (in the browser, made-up bars; not reported by a reader):** two charts; chart 1's timeframe changed; the Events menu opened in chart 2: the grid
+  does not see it, so it neither lifts the frames over the side panels nor keeps the pointer in that frame until the menu closes. A reload brings it back.
+- **Verified cause:** the grid outlives chart 1's builds, but the observer it notices a frame's menus and windows with was made while chart 1's page
+  life collects what it must end (`app/life.ts`), so the first build in place ended it (`app/grid/coordinator.ts`).
+- **General class (KS-24, KS-12):** something that belongs to the whole page, made inside a life that ends earlier. The same mechanism: every observer, timer and
+  listener of `src/app/grid`. Not the same: chart 1's own parts, which must end.
+- **Solution (permanent):** `pageLong(...)` takes such an observer out of the life; `tests/data/life.test.ts` fails for an observer of the grid
+  without it. With a ticker switched in place (M1086) it would have shown at every pick.
+- **Checked:** `ticker_switch_check.mjs` path 7 (fails without the fix).
+- **Lesson:** a part kept over a build in place names itself so where it is made.
+
+### M1091 — The Terminal's memory grew at every timeframe switch and was never given back: 71 to 564 MB after twelve (found 2026-12-24 by the main agent while the ticker switch of M1086 was measured; fixed in `b92721740`, on the beta since `41eca0a91`; tested by its author only)
+
+- **Symptom (measured on the beta, the user's own layout, after a garbage collection):** twelve timeframe switches: 71 to 564 MB, 5,638 to 70,613 elements,
+  923 to 8,401 listeners, and one "Object is disposed" error. On the look checks' small page 4.6 MB a switch. A long session on one tab therefore gets slower and
+  can stop. Every live rebuild of an intraday chart (`main.ts` `liveRebuild`) took the same path. A ticker did not: until M1086 it loaded the page again, which gave all back.
+- **Since when:** `cb6882502` (2026-11-24, a timeframe built in place). The live site's commit has it too, until it is promoted.
+- **Verified cause (memory pictures, the path from the browser's roots to each dead chart, one holder cut after another):** an ended build stays in memory when anything of it is in
+  a list that lives as long as the page. Three were: 1. the drawing library's own list of every drawing tool (`DrawingManager`: joined when made, left only at `destroy()`), which
+  `disposeLife` never called; 2. `data/drawingsApi.ts`: one "account ended" listener of `edge-session` per build; 3. `drawingScope`: the first build's reader kept after its one answer. A build
+  is one closure tree, so one entry keeps its charts, panes, rows, candles and broker rows.
+- **General class (KS-12):** a part that a rebuild makes again joins a list that outlives the build and never leaves it. Other places with the same mechanism, read the same day and
+  right already: `liveFeed.onBars`/`onState` (left at the end), `storeWatch`, `onLogos`, `invSpot` (emptied at every end), the grid's hooks. Not reached: the other EDGE pages, which never
+  build themselves again, and EDGE's tabs, whose frame goes whole.
+- **Solution (permanent), where the end of a build is owned:** `app/life.ts` `ownTool`: a drawing tool is ended with its build, before its chart. `drawingsApi.ts`: one listener for the module over the changes not yet sent of any
+  build; the reader is let go once it answered.
+- **Measured after, the same layout and data:** twelve timeframes 71 to 68 MB, elements 6,586; twelve tickers in place 107 MB after the 4th, the 8th and the 12th alike. The small page after 24 tickers: 13.9 MB (122 before).
+- **Checked:** `ticker_switch_check.mjs` path 8 (twelve builds hold no more than four, after a garbage collection); `tests/data/life.test.ts`: tools end before charts, and no part joins a page's list
+  without keeping the way out; vitest 2,209.
+- **Lesson:** "equal to a fresh load" was checked by what the page shows and by its window's listeners, never by what is still in memory. A page that builds itself again is also counted after a garbage collection.
+
+### M1092 — Eleven steps of the Screener's browser smoke fail on every version: it is not run in CI and has not followed the page (found 2026-12-24 by the main agent while M1087 was tested; OPEN, no fix yet)
+
+- **Symptom:** `node tests/smoke/smoke.mjs` in `apps/edge-bff/screener`: the same eleven steps fail with the change of M1087 and without it (`70ac4c0b7`), among them "boot", "preset run",
+  "CSV export", "P4"; one more is a long task whose place changes with the machine's load.
+- **What is verified:** the lists are equal on both versions, so M1087 did not cause them. The first ones look for words the page no longer shows ("IDX equities (94 listings) · close",
+  "90 instruments", a file name from the preset). **Not verified:** that all eleven are old expectations and none a defect of the page; each is to be read against the page.
+- **General class (KS-29):** a check nobody runs stops holding what it claims (as M1087's "Flow (P5c)"). The Backtest's smoke runs in CI (`backtest-page-smoke.yml`) and does not have this.
+- **Proposal:** read the eleven steps, repair the steps or the page, then run the smoke in CI as the Backtest's. Open item in PAGE_PERFORMANCE.md section 5; owner: the main agent; trigger: the next change of the Screener page, or the user's go.
+
+### M1093 — After a ticker or a timeframe chosen in the Terminal, EDGE's own controls over it stopped: the "Show tabs" button of the right rail was gone (found 2026-12-24 by the main agent on the beta after the deploy of `41eca0a91`; fixed in `4f9e87bf4`, on the beta since `52da14b7d`; tested by its author only)
+
+- **Symptom (measured on the beta, the user's own layout):** the button at the top of the right rail (EXEC-REFINE-17DEC RF43) is there on opening and gone after the first ticker or
+  timeframe. By the code (and, for the menu, the browser test without the fix) with it went what EDGE's shell hears inside the Terminal: the window's left and top edges no longer show the menu and the tabs from there, a press in the chart does not
+  close a tab's menu, Alt + W does not close the tab, and a click there does not switch an alert's sound on. A reload of the page brings all back.
+- **Since when:** a timeframe switch since each of those listeners exists (the button: `0ea9b962f`, 2026-12-19), not on the live site for the button. A ticker loaded the page again until `41eca0a91`, and the
+  shell listened again at every load; since then a ticker does it too, which made it common.
+- **Verified cause:** `app/life.ts` gives every listener added to the page's window, document, `<body>` or `<html>` the build's own signal, so that the end of a build takes its listeners down. It took
+  the listeners of EDGE's shell, another window, for its own.
+- **General class (KS-24, KS-12):** a page that builds itself again takes down what another owner put on it. The owners: the shell's room (`static/edge-app.js` `listen`), the tabs (`shared/workspace-tabs.ts`
+  `watchFrame`: keys, menus, the ring of a reload), a dialog of the shell (`onAllDocuments`) and the alerts' sound (`hook`). Not the same: the grid, whose listeners on charts 2 to 4 carry a signal of their own;
+  observers and timers, which another window makes with its own constructors (M1090 was the page's own observer).
+- **Solution (permanent), in the one place that takes listeners down:** a listener is the build's only when its function was made in this window (`fn instanceof Object`: another window has its own). No
+  list of the shell's listeners is needed, so one added later is covered.
+- **Checked:** `tests/data/life.test.ts` (a function of another realm stays); `test_terminal_room_browser.py` `test_the_shell_still_hears_the_terminal_after_a_switch_in_place` (EDGE whole, a timeframe, then a ticker: the
+  button, the left edge, a tab's menu, Alt + W; it fails without the fix, at the tab's menu: there the shell had reached the frame before the Terminal's script for the button); on the
+  beta's data with the user's layout: gone before, there and working after; vitest 2,210, `tf_switch_parity.mjs`. On the beta after the deploy, the same layout: the button there after a
+  ticker and a timeframe and working when pressed, a tab's menu closed by a press in the chart, Alt + W closed the tab, no page error.
+- **Lesson:** "equal to a fresh load" was compared inside the Terminal's own page (UD604's check opens it alone). A page that lives in a frame is also compared in its frame, with what the parent does to it.
+
+### M1094 — The Terminal forgets the zoom: a chart closed and opened again shows its default view (found 2026-12-24 by the user on the beta, two screenshots of BBRI; EXEC-REFINE-23DEC D27, UD609 A; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
+
+- **Symptom:** "A adalah kondisi sebelum saya meng-close tab, dan ketika saya buka, maka tampilan langsung seperti zoom in pada screenshot B": BBRI on 1D left on April 2025 to past December 2026 with the price axis
+  stretched (800 to 5,600) opened again on December 2025 to December 2026 with the axis fitted. The drawings, the indicators and the layout came back.
+- **Measured on the beta (2026-12-24):** a view set by hand (dates and price axis) is gone after a reload, and also after another ticker and back to the first.
+- **Verified cause:** the view is never stored. Every build of the chart sets its own opening range (`app/chart.ts` `home()`: 252 candles on 1D) and an axis that fits itself; no stored setting and no part of a
+  saved layout holds the dates or the price range (`app/layouts.ts` `LAYOUT_KEYS`, `shared/edge-session.ts` `STORAGE`). Not caused by the ticker switch of UD604: before it a ticker loaded the page again, with the same view.
+- **General class:** a state the user makes by hand that lives only in the drawn chart: lost at a reload, a closed tab, a ticker, a timeframe, a layout, and in charts 2 to 4 of a multi-chart layout alike.
+- **Solution (permanent; UD609 A, the user 2026-12-24: "1-3 = A"):** one place keeps the view of every chart (`terminal/src/app/keptView.ts`, the rule in `data/viewKeep.ts`): by layout, chart of the grid, ticker and
+  timeframe, in the account's settings (`ml.view`, the 200 looked at last), written when the chart has rested 0.6 s and at the end of the page or of the build. With the newest candle in view it is a distance from that candle (new candles come
+  in), otherwise its last date (it stays in the past, also when older candles are added); a price axis set by hand is kept in its unit and left to the auto-fit when no candle stands in it. A view equal to the default is not kept, so
+  Alt+R forgets it; a panel opened or a window resized changes neither the candles' width nor the right edge and is no zoom.
+- **Covers and does not:** a reload, a tab closed and opened, another ticker or timeframe and back, a saved layout, charts 2 to 4, a second device. Not kept: the axes of the indicator panes and the right axis (they fit themselves),
+  and the zoom of the other pages' charts.
+- **Checked:** `tests/data/view_keep.test.ts`; `kept_view_check.mjs` 1-5 on made-up bars; `test_layout_sign_in_browser.py` `test_a_zoom_is_there_when_the_tab_is_closed_at_once_and_opened_again` (EDGE whole, a second device);
+  `ticker_switch_check.mjs`, `tf_switch_parity.mjs`, `look_check11.mjs`.
+
+### M1095 — A drag or a zoom of the Terminal's chart does a third of its work for two legends that did not change (found 2026-12-24 by the main agent after the user's question: "kayaknya rada lag ya dibanding sebelumya?"; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
+
+- **Symptom:** the Terminal feels less smooth. Measured with the user's own 1H layout (five panes) on the beta's data, without a graphics card, one version against another.
+- **Not the last deploys (measured, work per frame at a 4x slower processor, hover / wheel / drag):** 23 December `f19fa3c4` 58 / 125 / 107 ms, `2d0e8307f` 58 / 117 / 106 ms, the beta 53 / 140 / 89 ms and 53 / 113 / 109 ms: the same within the
+  spread of two runs. Six ticker switches in the page do not make it heavier. Each indicator does: without any, 36 / 45 / 37 ms; the user's five against three of them, 24.2 against 18.8 ms a frame of a drag at normal speed (a frame of a 60 Hz screen allows 16.7).
+- **Verified cause of the waste (CPU profile of a drag):** a drag sends the crosshair on every frame. The chart's legend line (`app/flow.ts` `put`) read the page's sizes after writing its text each time, and the Broker inventory
+  panel (`app/broker.ts`) wrote its whole legend each time though the session under the pointer was the same; each made the browser lay the page out again, 0.5 s of a 3.8 s drag.
+- **General class (KS-13, PAGE_PERFORMANCE rule 3):** a listener of a per-frame event that writes the same thing again, or reads a size right after a write. It can come back with any legend, badge or table that follows the crosshair or the view
+  (Statistics, the Flow Timeline's figures, a synced chart of a grid).
+- **Solution (permanent):** the legend measures again only when the browser says that the width or its height changed (`ResizeObserver`); the panel writes only for another session.
+- **Effect:** the user's 1H layout, two runs each, the beta against the fix, work per frame: at normal speed a drag 22.7 to 18.2 ms, a wheel zoom 27.5 to 20.1 ms (its middle frame 33 to 17 ms), the layout part 3.4 to 0.6 ms; at a 4x slower processor a drag 111 to 87 ms, a wheel zoom 151 to 95 ms. Hover is the same (8.4 ms).
+- **Not covered:** the rest of a drag's work is the drawing of the panes, which grows with the indicators on. Measured, not changed: the grid reads its cell's box every frame (about 1.5 % of a drag).
+- **Checked:** `kept_view_check.mjs` 9 (a drag writes no legend over itself and reads no width after a write); a new width and a taller line still give the legend its room (`look_check11.mjs`).
+- **Lesson:** "it feels slower" is measured version against version with the reader's own layout frozen: the layout had two more indicators than the day before.
+
+### M1096 — A setting changed in the last second before a tab closes is lost at the next opening (found 2026-12-24 by the main agent while D27 was built; fixed in `482be09ed`, on the beta since `aaef6f9e` (2026-12-24, edge-bff `05a26f02`); tested by its author only)
+
+- **Symptom (by the code, and a browser test that fails without the fix):** a Terminal, Screener or Watchlist setting changed and the tab closed or reloaded within about a second is back at its older value.
+- **Verified cause:** `shared/edge-session.ts` `preferences()` sends a change to the account one second after the last one; a page that ends first never sends it, and the next opening writes the account's copy over the browser's newer one (`load`).
+- **General class (KS-12):** two copies of one state and no record of which is ahead. Every setting that follows the account had it (the 24 keys of `STORAGE` with `sync`): the indicators, the ticker, the Screener's last screen. Its sibling: with two tabs open, the
+  second tab's refused write (409) could put the older value over the newer one of the same browser.
+- **Solution (permanent, in the one module every page uses):** the browser remembers the account's version it was last level with (`edge-prefs-base`). The account still on that version and another value here: this browser's is the unsent change; it stays and is
+  sent. The account moved on: another device wrote, its value wins as before. After a 409 a value that moved on meanwhile is sent, not written over. Only for the same account (`uploadLocal`); a sign-out clears the record with the settings.
+- **Not covered:** a change never sent is on a second device only after this browser opens EDGE again.
+- **Checked:** `edge_session_phase1.test.ts` (unsent change, another device, unknown identity, two tabs), `test_storage_registry.py`, `test_layout_sign_in_browser.py`, `test_account_tabs_browser.py`.
+
+### M1097 — Leaderboard: seven figures or words that said something else (found 2026-12-24 by the check agents_20261224-all-r1, area 5, A5-F1 to F8, F10, F11; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** "Most consistent buying" put 13 of 20 buy days over 19 of 20 (F1); a stock foreigners only sold (ratio 0) drew a full bar and shrank every other bar to 2 px (F2); one suspended stock blanked its whole sector's "÷ value" (F3); four date labels
+  over each other and two sectors with one name at 390 px (F4, F5); a dot's label over a corner word (F6); "+60T" on an axis of plain values (F7); a chosen broker counted the whole Nego row: BB traded Rp 294 thousand of BBCA's Rp 78.7B and showed all of it
+  (F8); a Custom range named itself as "the one before" (F10); a net, a ratio and a score headed "Value" (F11).
+- **Verified cause:** F1: `shared/table-sort.ts` adds the ranks of the reader's clicked columns (UD250), and the page's own two-key orders went through the same rule. F2: `log10(0)` is minus infinity and became the scale. F3: `vals.every(fin) ? sum : null`. F8:
+  `nrPerStock` summed a row's value whenever the row held a chosen broker. F7, F10, F11: one format or label for two meanings.
+- **General class (KS-21, KS-14):** a figure or a word made for one meaning used for another. Others with the mechanism: every two-key default order (Participants, Nego rows; the Pattern Scan table already compares key by key), every log scale over a value
+  that may be 0, every sum that asks each part to exist. Not: the rank sums of columns the reader clicked, which the user chose.
+- **Solution (permanent, at the owner of each rule):** `orderInTurn` for an own order; a ratio of 0 stands at the end of its scale; a stock that did not trade adds nothing and only an all-empty sector has no value; `nrOwn` counts the chosen brokers' own part of
+  a row (the larger of bought and sold); `rpAxis` takes whether the axis is a net; `prevLabel`; each ranked measure names its column; labels that do not fit give way.
+- **Checked:** `leaderboard/tests/check24.test.ts`, 133 unit tests, the page on the beta's data at 1440 and 390. `LEADERBOARD_FORMULAS.md` 5.3, 5.6, 5.7. **Not covered:** the universe "IHSG" (M1113).
+
+### M1098 — Terminal: a coming dividend stood on yesterday's candle, a month was not a month on the weekly chart, and "updated" was the hour the page opened (found 2026-12-24 by the check agents_20261224-all-r1, area 3, A3-F2, F3, F5 to F7; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** BBRI's dividend of 4 January 2027 under the candle of 23 December (F2); Seasonality of September −3.54% on D and −9.02% on W (F3); "+0.0%" for months without data (F5); "Delayed 10 min · updated 23:56" on a day without a session (F6); "20-session"
+  in a weekly chart's tooltips (F7).
+- **Verified cause:** `candleOf` gave the last candle for every later date; the months were summed from the chart's own candles, and a weekly candle belongs to the month it starts in; an empty sum printed as 0; `changedAt` was set by the first snapshot, whatever the
+  age of its bar.
+- **General class (KS-21, KS-14):** a value worked out from what the page holds instead of from what the word says. Others: every event of the future (rights, meetings), every calendar figure read from W and M candles. Not: a chart's own candle statistics.
+- **Solution (permanent):** an event of the future stands past the last candle, as many sessions ahead as it is, and reads "Upcoming" (`slotsAhead`); a month's return is read from the daily closes on every timeframe (`monthReturns`); a month without data shows a dash;
+  the live snapshot carries its bar's time (`at_ms`, `app/live_prices.py`) and the note says that time, with its day when it is not today; the words follow the timeframe.
+- **Checked:** `timeframe`, `events`, `live_candles` unit tests, `test_live_prices.py`; on the beta's data September is −3.5% and October −4.4% on D and W, the dividend stands past the last candle. **Not covered:** the Backtest and the Screener have no calendar returns.
+
+### M1099 — Sector and Overview: a rank for a stock without a return, "Net buy" over a net sale, a line that starts with a separator (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F3, F5, F6; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** SURE has no 5D return and read "36 › 78, ▼42"; the Foreign net card said "Net buy · Regular" over −Rp 153.4B; the Rotation map's foot began "· names not shown".
+- **Verified cause:** `rankOf` puts a missing value last, and the Rank change window read that place as a rank (`xv-rs.ts`); two fixed texts.
+- **General class (KS-14, KS-21, KS-01):** the place a sort gives to "nothing" is not a figure. Others: every column that numbers the rows of a sort holding missing values; not looked for
+  beyond these two pages.
+- **Solution (permanent):** no rank and no change without a return on both dates; "Buy − sell · Regular"; the separator only between two parts.
+- **Checked:** the Sector's 193 and the Overview's 30 tests.
+
+### M1100 — Broker P&L: brokers that sold out disappeared from the past, small figures drawn at Rp 100M, an axis with another column's name (found 2026-12-24 by the check agents_20261224-all-r1, area 6, A6-F2 to F7; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** "Who holds the inventory" says its height is the lots held at each session, and lacked 24% of MMIX's on 13 October (F6); 490 stocks under Rp 100M all on the bottom line (F2); the x axis said "Close vs avg cost" and drew Depth (F3); the stock window's
+  last column cut by 14 px (F4); "118 brokers" for 87 brokers on 118 sides (F5); a Custom period of 2025 without its year (F7).
+- **Verified cause:** only broker-sides still holding at the period's end were stacked (`model.ts`); the scale keeps four decades and pinned the rest without saying so; labels written for another figure; the window's table wider than its box.
+- **General class (KS-18, KS-21):** a history made only from today's survivors. Others: any stacked history whose members are chosen by its last day; not looked for beyond this page.
+- **Solution (permanent):** sides that sold out are a layer of their own ("sold out since"), so each past day's height is all the lots then held; the bottom mark reads "≤Rp 100M"; "Avg depth below cost"; "broker-sides"; the table fits its box; a year other than the
+  data's is written.
+- **Checked:** `broker_pnl/tests/model_check24.test.ts`, 194 unit tests, the page on the beta's data.
+
+### M1101 — An indicator added in one Terminal tab was erased by the next change in another tab (found 2026-12-24 by the check agents_20261224-all-r1, area 10, A10-F1; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptom:** FL34 added in the MIKA tab was gone from the saved list after FL31 was added in the ANTM tab, from the layout saved on the account too.
+- **Verified cause:** chart 1 has one list for every tab (UD438 A), but each tab wrote the whole list it held from when it was opened (`app/indicators.ts` `save`).
+- **General class (KS-11, KS-12):** a page that writes back a whole shared record from an old copy. Others: the drawings already go one by one (M1003); the kept views go entry by entry (`data/viewKeep.ts`). Not: the list of a chart of the grid, which only its frame writes.
+- **Solution (permanent, in the one place that saves):** the list is read again before it is written and only this tab's changes go into it (`data/savedList.ts` `mergeSaved`); a tab shown again takes what the others changed, and does nothing when nothing changed. A pick
+  or colour the page chose by itself does not count as a change.
+- **Checked:** `tests/data/saved_list.test.ts`; two tabs in EDGE on the beta's data. **Not covered:** two browsers at once: the later save wins, as for every setting.
+
+### M1102 — Terminal indicators: two units on one axis, "5D" that was five candles, an index read as a stock, and starts that did not say or keep their day (found 2026-12-24 by the check agents_20261224-all-r1, areas 2 and 4, A2-F4, A4-F1 to F3, F6, F7, F9; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** with Net buy (rupiah) added, the five Broker Inventory lines (lots) lay flat (F1); "5D" on 1H showed one day's net, with the sign turned (F2); Loaders on IHSG compared an average buy of 294 with an index of 5,189: "+1,661.8%" (F3); Net buy cumulative said
+  Rp 5.4T on 1D and Rp 1.7T on 1H under one title (F6); "from 04 Jan 2016" over values from 2018 (F7); "from 28 Dec 2026, to 23 Dec 2026" (F9, A2-F4).
+- **Verified cause:** both drew on the main chart's right axis; the change counted candles; FL51 missing from `SINGLE_SECURITY`; the sum starts at the chart's first candle and the title did not say so; a start was held to the first broker day, not to the chart's
+  first candle, and moved even when the end came before it.
+- **General class (KS-21):** a figure whose unit, length or start depends on the chart, under words that do not. Others with the first mechanism: any two overlay indicators in different units, and a compared ticker beside one. Not: indicators in panes of their own.
+- **Solution (permanent):** the right axis belongs to the first shown indicator with a unit of its own; another unit takes a scale of its own, without labels (`settleRight`); days are counted by sessions on every timeframe; FL51 has nothing to show on an index; a
+  cumulative title says its first day; a start is moved to the chart's first candle, never past the end.
+- **Checked:** the Terminal's 2,242 unit tests, the beta's data on D and 1H.
+
+### M1103 — Terminal on a phone and in a grid: the legend covered the chart and names of indicators were gone (found 2026-12-24 by the check agents_20261224-all-r1, areas 2 and 4, A2-F2, A2-F7, A4-F4, A4-F5; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** at 390 px the legend of the user's layout ran from the top over the price pane, both lower panes and the dates, its fold button out of reach; the lower panes showed figures without a name; in a two-chart grid the same on "EDGE Extract", its values under
+  the axis.
+- **Verified cause:** the legend had no height of its own; a pane's name was allowed to shrink to nothing while its values and buttons were not.
+- **General class (KS-08, KS-01):** in a row that is too narrow, what identifies the row must be the last to go. Others with it: every pane row in a grid of three or four charts.
+- **Solution (permanent):** the legend ends with the price pane and scrolls, its fold button always in view; a name keeps at least a third of its row, the values end in "…"; on a phone a row's actions are behind one "…" button.
+- **Checked:** the user's layout at 390 px and in two charts on the beta's data (pictures in the scratchpad), `look_check11.mjs`.
+
+### M1104 — Watchlist and Pattern Scan: an error hidden by a good word, a filter that did nothing, a wrong first date (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F1, F3, F6, F8; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** adding several tickers failed and the page said "No new stock added" (F1); a box "seen forming" on its breakout day, after it was complete (F3); "To target ≥ 20%" kept 651 patterns that had reached theirs (F6); "Alt+A" white on white in the dark theme (F8).
+- **Verified cause:** the caller wrote its own message over the refusal's; `t_seen` is the breakout for a pattern announced only then; the filter asked active rows only; a fixed colour on a button that turns light.
+- **General class (KS-21, KS-24):** a result that has no answer is given one. Others checked: the single add, remove, rename and new list keep their errors.
+- **Solution (permanent):** a failed add returns "failed", not "none added"; the line stands only when the pattern was seen before its breakout; a closed pattern never answers a filter on the way left; the key hint takes the button's own ink.
+- **Checked:** `pattern_scan` 80 and `watchlist` 32 unit tests, the pages on the beta's data.
+
+### M1105 — Radar: the days counted every stock while the list showed one index, and later days could not be chosen without saying so (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F5, F7, F9; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** with LQ45 chosen the candidates said 0 stocks and the day's bar 7; on a past result date the later bars looked like the others and did nothing; "stayed · avg 0.0 days" when none stayed.
+- **Verified cause:** the bars read `radar-days`, which counts every stock (`app.ts` `counts`), the list read the chosen universe.
+- **General class (KS-24, KS-14):** a filter that reaches one part of the page only. Others: any universe picker over several cards; the Leaderboard's was checked by area 5 (the figures of every card
+  followed it).
+- **Solution (permanent):** within a universe the days are counted from the filter's own file (`model.ts` `countsIn`), the same rows the list reads; later days are faded and not clickable; no average without a stock.
+- **Checked:** `radar/tests/model.test.ts` (the counts equal the members listed on each day). **Not covered:** the days before the filter's file starts have no count within a universe.
+
+### M1106 — Alerts and addresses: "1.25e+11" in a message, the broker date never shown, a ticker typed in lower case opened another stock, an unknown address answered raw code (found 2026-12-24 by the check agents_20261224-all-r1, areas 1 and 10, A1-F5, A10-F2 to F5; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** as the title; a wrong address showed `{"error":{"code":"NOT_FOUND"…}}`; an unknown ticker (`?s=ZZZZ`) opened MAPI without a word.
+- **Verified cause:** the message format was `,.10g`; terminal-api's `/state` was not on edge-bff's list of forwarded addresses, and the page swallowed the refusal; `tabSymbol` accepted capitals only; the 404 of an address and of the API were one answer.
+- **General class (KS-24):** a refusal nobody sees. Others checked: the pages ask five of terminal-api's addresses (cut, logo, reference, state, and bundle as a POST), all on
+  the list now.
+- **Solution (permanent):** `figure()` writes every number of a message and an email the same way; `state` is forwarded (terminal-api answers each caller's own view, no file, no quota); a ticker is read in any case, an unknown one is named in a note; an address that names no
+  page gives a page with a way back, the API its JSON.
+- **Checked:** `tests/test_check24.py`, `test_terminal_access.py`, `test_two_users_every_route.py`, `tab.test.ts`.
+
+### M1107 — Backtest and Screener: a lenient luck test, results of no trades shown as zero, days left out without saying, conditions that hid half their settings (found 2026-12-24 by the check agents_20261224-all-r1, area 9, A9-F1 to F10; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** "Deflated Sharpe 42.0%" with 1 variant tried while the same result holds 0.00% over the owner's 1,213 (F2, the part of M457 never built); 0 trades out of sample shown as a win rate of 0.0% (F3); a histogram of 55 of 915 days (F1); "SMA (50): Golden cross"
+  without its 200 (F4); "state (kept as saved)" on a preset EDGE ships (F6); "Top N 3" on a condition that does not use it, "Foreign" never said (F7); a removed column left as "Column ↑" in the order (F8); a cut foot at 1152 px (F9); the strategy's line dark on dark
+  (F5); an axis 0, 1, 1, 2, 2 (F10).
+- **Verified cause:** `adapt.ts` read `robustness.deflated` only; an empty group filled with zeros; flat days dropped before the shares were worked out; one naming function that read the first indicator only and every setting whether used or not; the sort list not
+  cleaned; two colour variables, one outside the theme's layer.
+- **General class (KS-31, KS-14, KS-21):** a page that says less than the result it holds. Others with F3's mechanism: the in-sample, long and short groups without trades (the same function, fixed with it). Not: the worker's
+  figures, which hold null where nothing was measured.
+- **Solution (permanent):** the stricter of the two tests with whose trials it counts (K6 a); "—" without trades; the flat days said and counted; a condition on two of one indicator shows both, a kept comparison is written in words, a setting that has no part in the
+  condition is not named; a key whose column is gone goes too; the foot takes the lines it needs; whole steps on a count's axis.
+- **Checked:** `backtest/tests/check24.test.ts` and 154 unit tests, `screener/tests/page/forms.test.ts`, both pages on the beta's data at 1152 and 1440.
+
+### M1108 — Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, and a kept view that came back different (found 2026-12-24 by the check agents_20261224-all-r1, area 2, A2-F1, F3, F5, F6, F8 to F10; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** 95 of 975 instruments are not the first row of their own search (F1); a price axis set on Return was fitted again after a reload (F3); "16 Jan '19" on January 2026 (F5), two dates over each other; "Targe" at the price axis (F6); 52 candles shown, 68 after a
+  reload once a panel was opened (F8); the delay note over the dates on a phone (F9); "Undefined" as an index's sector (F10).
+- **Verified cause:** the rows kept the list's order, whatever matched, and Enter takes the first; the kept axis is in % and was compared with prices; the drawing library gives a line far to the left a label at the edge; the view is a count of candles and was not
+  written again when only the plot's width changed.
+- **General class (KS-04, KS-10, none):** a search without an order of its own (the Watchlist's puts a ticker that starts with the words first already); a mark for something out of view; a kept value compared in another unit.
+- **Solution (permanent):** the ticker typed whole first, then tickers it starts, then names, then the rest (`data/searchRank.ts`); the candles are read in % on Return; labels only for dates in view, side by side when close (`data/axisPills.ts`, the rule of the picked days);
+  the Target label stays inside the plot; the count follows the width; the note has a line of its own; the first line of the legend and the notes stand on the same veil as the other lines, so a pattern's name under them no longer mixes with their text.
+- **Checked:** `search_rank.test.ts`, `kept_view_check.mjs` (34), `ticker_switch_check.mjs`, the beta's data at 1440 and 390.
+
+### M1109 — Slow by work nobody needed: the candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found 2026-12-24 by the check agents_20261224-all-r1, area 1, A1-F1 to F3, F6; fixed in `19deaaa68`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptoms:** a 5M chart with the user's 13 drawings: 0.6 to 0.8 s without an answer while the pointer moves on a laptop four times slower (F1); a click to or from the Terminal's tab 0.5 s there (F2); a sort in Corporate Actions 119 to 325 ms (F3); the Pattern Scan list 31 to
+  42 ms a frame while scrolled (F6).
+- **Verified cause:** F1: `lightweight-charts-drawing` copies the series each time it asks for the bars, about 14 times a move, because EDGE gave it no `bars` of its own (435 copies of 6,103 candles in 30 moves; 0 with one copy kept). F2: the Terminal hides the left menu, so
+  every kept page changed its width, and the hidden ones refitted their tables. F3: 200 rows laid out, measured and laid out again. F6: 50 rows and every column written for the two or three rows that changed.
+- **General class (KS-13):** work that grows with what is held, not with what changed. Others with F1's mechanism: the drawing layers of the lower panes and of the Flow chart (fixed with it: one maker of the layer, `drawings.ts` `manager`). With F2's: every page of the shell.
+  With F6's: other windowed lists; the Broker P&L's was measured at 17 ms a frame. Not: a first drawing, which has to write everything.
+- **Solution (permanent):** one copy of the candles until the series changes (`data/barsOnce.ts`); a hidden page keeps the width it was shown at (`shared/workspace-tabs.ts`); a list in the same room takes the heights already measured (`table-fit.ts` `refillList`) and draws the
+  rows in view first; a scroll writes only the rows that come and go.
+- **Measured** (the beta's data, before → after): 5M hover at a 4x slower processor, longest 578-806 → 71-106 ms; 15M drag 460-537 → no long task; to and from the Terminal's tab at 4x 475-616 → 239-314 ms; Corporate Actions, 200 rows, sort 139-170 → 64-88 ms, period to All
+  231-265 → 152 ms; Pattern Scan's frame 31-42 → 17 ms; a switch to 5M 390-447 → 247-303 ms.
+- **Checked:** `bars_once.test.ts`, `test_workspace_tabs_browser.py`, the pages' look checks. **Not covered:** a timeframe switch still builds the whole chart (A1-F4, PAGE_PERFORMANCE.md section 5).
+
+### M1110 — "5D" and "1M" of a stock that was suspended cover months: TRUK +333% heads the Top Movers (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F1; kept by the user's choice, UD615 B; the words added in `3978a9560`, on the beta since `6ff7ab535` (2026-12-24, edge-bff `5b11288b`); tested by its author only)
+
+- **Symptom:** Overview, Top Movers 1M: TRUK +333.10%, BIKE +168.80%, IDEA +145.87%; Sector Analysis shows IDEA +37.1% and no figure for the other two. The Leaderboard and the Watchlist show the Overview's figures.
+- **Verified cause:** the Overview reads Feature 01 `return_5d_pct` and `return_20d_pct`, which count the stock's own trading days; TRUK's 20th day back is 18 September. The Sector page and the Custom ranges count the market's sessions.
+- **General class (KS-21):** one name for two countings. Every page that reads a return of Feature 01 has it; every figure over "own 20 days" (average value) is meant so and is not of the class.
+- **The user's choice (2026-12-24, "1 2 B"):** the counting stays, the pages say it. `shared/own-days.ts` holds the words once: the Overview's Top Movers ("By return · own last 20 trading days") and map, the Leaderboard's return columns and the f4 scatter, the Watchlist's 1M, 5D
+  and 3M (each with the whole sentence on hover).
+- **Not covered:** the figures themselves (TRUK still heads the list), and a stock whose days reach back is not marked one by one: the published files hold no date of their base.
+- **Checked:** `overview/tests/own-days.test.ts`, the three pages' unit tests, the Overview at nine widths and the Watchlist at three on the beta's data.
+
+### M1111 — PRDA's share count of 18 December divided by 5 instead of multiplied (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F4; the row corrected 2026-12-24 with `verification/price_gap_0917/jobs/shares_row_job.py`, live on the shared database; the guard open: UD621; tested by its author only)
+
+- **Symptom:** PRDA's market value is Rp 110.6B on 18 December, between Rp 2.87T and Rp 2.65T; its tile and its weight that day are 25 times too small.
+- **Verified cause:** `IDX_Shares_History` holds 187,500,002.8 shares on 18 December; 937.5 million before and 4,687.5 million after. The source is TradingView's row of that day.
+- **General class (KS-19):** a source's row on the day of a split. Any stock with a split on the day it is read; the price has a guard for it (Telegram "Basis harga lawan data broker"), the share count has none.
+- **Solution, the row (done, the user 2026-12-25: "prda sekalian dikerjakan bisa?"):** `shares_row_job.py` reads the splits of the named stocks from `idx_event_annotation` and corrects the ex-date's row only when the row before times the factor equals the row after and the ex-date's row equals the row before divided by it.
+  PRDA 2026-12-18: 4,687,500,000 shares, market value Rp 2.766T (was 110.6B), free float 24.21 % (was empty), in `IDX_Shares_History` and the price table. It is a step of `UPDATE_TABLE.md` part C2 now.
+- **Still open (UD621):** the guard in the loader, so that the next split is not stored turned round at all: a day whose count moves against its split's ratio is held back until the next day's count and reported. It changes the shared daily price cron.
+
+### M1112 — 21 funds count in the Radar's Broad and Liquid cuts (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F2; fixed by migration 20261225_010 (`b7448e94d`, applied on the shared database of both sites 2026-12-24); tested by its author only)
+
+- **Symptom:** the Broad cut of 23 December is Rp 918.9M over 852 instruments; over the 831 stocks alone it is Rp 993.2M, and Liquid Rp 12.30B instead of 12.06B. GOLD (S1) and PEGE (S2, S7) are listed only because of it.
+- **Verified cause:** `Radar_Measure.g2_eligible` takes every instrument of `IDX_Stock_Universe`, funds included (`database/migrations/20261114_005`); the Radar's documents say "saham".
+- **General class (KS-19):** a percentile over a population that is not the one named. The Screener's liquidity uses a fixed amount and is not of the class.
+- **Solution (permanent, UD616 A, the user 2026-12-25: "prda sekalian dikerjakan bisa?"):** the gate takes stocks only (`Security Type` = `stock`, read from the universe table, so a fund added later is out by itself). Every one of the Radar's days worked out again in date order (`verification/radar/redo_days_job.py`, `gates_change`). 282 dates, no fund in G2 on any of them (21 to 34 a day before); 23 December: Broad Rp 993.2M / 416 stocks, Liquid Rp 12.30B / 167, GOLD and PEGE gone. On the pages after the next publication (07:00 WIB 25 December).
+- **The same mechanism elsewhere (read in the code):** the Overview, the Leaderboard, the Watchlist, the Sector page and Broker P&L already take `Security Type` stock; the Screener's liquidity floor is a fixed amount.
+
+### M1113 — The stock list "IHSG" is described as every listed stock, and the index no longer is that: BEI took 381 stocks out of it (found 2026-12-24 by the check agents_20261224-all-r1, areas 5 and 7, A5-F9 and a note of area 7; the list is right, its description was not; the four descriptions corrected by migration 20261225_020 (`b7448e94d`, applied on the shared database of both sites 2026-12-24); tested by its author only)
+
+- **Symptom:** with the universe "IHSG" the Leaderboard says "287 of 376 stocks match", and BREN, that day's largest foreign net sale, is not in it (nor DSSA, BYAN, BRIS, BNGA, BDMN, PANI, DCII).
+- **Verified cause (2026-12-24, after the user's "4 A cek apa root cause"):** the exchange changed the index, not our loader. BEI leaves stocks of high shareholding concentration (HSC: ten holders with 92.5 % or more) out of the IHSG since 2 November 2026: 82 on that day, 296
+  on 13 November (Peng-00219/BEI.POP/11-2026), AUTO, DGIK and NSSS in December. Our list followed on 2026-12-13 (`Stock_List_Load_Log` run 3: 962 → 558, 404 out; run 4 put ANDA and BUAT back). All 383 codes BEI published are among the 404; with the three of December and
+  18 companies that no longer trade (SRIL, COWL, TELE, ...) that is every one of them. 560 members are left; BEI counts 522 less three: about 41 more in ours, most likely the Acceleration Board, which BEI never counted (not checked by name).
+- **Other lists of the same round, the same cause:** ISSI −266 (BEI: 266 on 1 December), DBX −271, MBX −129. Their descriptions ("every sharia stock listed") have the same fault.
+- **General class (KS-19):** a list taken from a source and described by what it was on the day it was seeded (`semantic_review_status` INFERRED, seeded 2026-11-09, a week after the first change). Not of the class: IHSG's own flow and turnover, which sum every symbol of the
+  broker summary (`Feature_Index_Entity` ALL_SOURCE_SYMBOLS), never this list.
+- **What option A would do (every listed stock under the name "IHSG"):** the choice would no longer be the index of that name, and every page has "All stocks" for it already. Not built; asked again with these facts.
+- **Solution (UD617 B, the user 2026-12-25: "prda sekalian dikerjakan bisa?"):** the four descriptions say what the lists hold (migration 20261225_020, `definition` and `definition_en` of IHSG, ISSI, MBX and DBX); the members stay as the source gives them. The share of HSC codes among those that left was read per list: IHSG 386 of 404, ISSI 252 of 266, MBX 102 of 129, DBX 257 of 271.
+- **Not covered:** the next change of an index's rule: a description is text somebody wrote; the member count beside it moves by itself.
+
+### M1114 — A bearish tight flag whose "Fails at" is below its breakout (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F4; open: asked, UD618)
+
+- **Symptom:** NCKL: breakout 808, invalidation 805, so the pattern fails before it breaks; 35 stored tight flags, 5 of them in play.
+- **Verified cause:** `chartpatterns/src/tightflag.ts` fits the flag's lower edge and extends it; when the edge climbs past the pull-back's high, it lies above the level that ends the pattern. The rule is followed as written.
+- **General class (none):** two levels of one pattern from two rules, never compared. Only the tight flags were counted.
+- **Proposed solution:** such a flag is not a pattern (it ends when its edge passes its own high). It changes which patterns are found, so CHART_PATTERNS.md section 6 applies: measured first, then the user's choice.
+
+### M1115 — A Terminal that leaves after a sign-out could write the last account's zoom back for the next one (found 2026-12-24 by the CI of `aaef6f9e`, two tests of edge-bff; fixed in `743875565`, on the beta since `0dc5ba13` (2026-12-24, edge-bff `4242efcd`); tested by its author only)
+
+- **Symptom:** the Backend tests of `aaef6f9e` were red on `test_c2_pagehide_reset` and `test_rights_first_paint_browser` (`ml.view`), the setting D27 brought. No case seen on the beta.
+- **Verified cause:** `app/keptView.ts` writes the view once more as the page closes. When another tab signs out, the browser's settings are cleared first and the page reloads after, so that last write came after the clean-up; the page had no `onReset`.
+- **General class (KS-28, KS-12):** a setting of the account written by a page that is already leaving. The other two writers of the kind (the drawings, the Screener's last screen) drop theirs on a reset; the test lists them all.
+- **Solution (permanent):** the kept view drops what it holds on a reset (`onReset`), and the first-paint test opens a chart left zoomed as one of its states.
+- **Checked:** both tests, `life.test.ts`. The same run had two browser tests red at their first try and green at the second, on a slow machine (`test_account_tabs_browser`, `test_alert_chart_browser` "without tabs"): the second red is not explained and stays under watch; it passed here seven of seven.
+
+### M1116 — The walk over terminal-api's relayed answers had no sample of the new address; a test of the account's tabs is red at its first try on the CI (found 2026-12-24 by the CI of `0dc5ba13`; the first fixed in `a752d6d65`, on the beta since `6ff7ab535` (2026-12-24, edge-bff `5b11288b`), tests only; the second read again 2026-12-25: M1120)
+
+- **Symptom:** Backend tests red: two tests of `test_decisions_small.py`, "GET state: add a sample path". `test_the_tabs_come_back_at_the_next_sign_in` red at its first try and green at its second, for the second run in a row.
+- **Verified cause (the first):** M1106 let edge-bff forward terminal-api's `/state`, and the walk that plants private values into every relayed answer names a sample per address; it was not run before the push. With the sample the walk passes: no private key or internal
+  address of that answer reaches a page.
+- **The second, not explained:** a tab changed in a second browser is not on the account within 12 s (the account stays on its first version). Not reproduced here in seven runs, three of them with the processor kept busy by 10 to 24 other programs. The test now says what the browser
+  holds and what became of its writes, so the next red names the step; the suspects are a write refused or lost once and not sent again (`shared/edge-session.ts` `put`: only the next change sends it) and a wait begun anew by each event (`workspace-tabs.ts` `accountSoon`).
+- **General class (KS-29, KS-12):** a gate that lists its cases, and an address added without its case; targeted tests chosen by the file changed miss a walk over the routes.
+- **Owner and trigger (the second):** the main agent; the next run of the CI that shows it red.
+
+### M1117 — A stock's history pulled again after a split did not reach the sector figures: Healthcare Providers fell 1.35% on 18 December on a fall of PRDA that did not happen (found 2026-12-24 while PRDA was pulled again; the figures corrected 2026-12-24, live on the shared database, and the step written into the procedure; tested by its author only)
+
+- **Symptom:** after PRDA's prices, Feature 01 and Feature 04 were right, `Feature_08_Group_Daily` still held 18 December as counted on 23 December: the industry Healthcare Providers −1.35 %, its index level lower on every later day.
+- **Verified cause:** `feature-04-worker` works Feature 08 out again only after a daily run that finished (`FEATURE08_DUE_SQL` reads `Monitoring_Feature04`), from five sessions before that run's date. The repair job of a split (`f04_job.py`) finishes no such run, and
+  `UPDATE_TABLE.md` part C2 did not name Feature 08.
+- **General class (KS-19):** a figure derived from a history that is rewritten outside the daily path. Same mechanism: the Radar and Broker P&L (both follow by their own stamps: broker data and the publisher's basis), Market Overview's older dates (named in the procedure
+  already). Not of the class: the splits of PPGL, PSSI, BMAS and RDTX (pulled again 11 December): Feature 08 was filled again in full on 15 December.
+- **Solution:** the step in part C2 (`backfill_job.py` from the market day before the ex-date, checked by the independent validator: 5 dates, 0 differences). Healthcare Providers −0.31 % and Healthcare +0.72 % on 18 December (were −1.35 % and −0.02 %).
+- **Not covered:** a person must still run the step. A worker that compares each date's Feature 01 and Feature 04 rows with its Feature 08 row would need no step; it reads every date's rows, so it is proposed with UD621, not built.
+
+### M1118 — The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again: RDTX at 12,800 on 23 November where the table says 640 (found 2026-12-24 while PRDA was pulled again; fixed in `5d9f85a75`, on the beta since `df5cf11e9` (2026-12-25, edge-bff `9825ad1d`), and run by terminal-publisher `21860291` (both sites' files) from its next publication; its first run after that, 03:16 UTC, built the Overview and Sector files whole (another session's record, with its upload `e6d6b5de`); tested by its author only)
+
+- **Symptom:** the published `overview-stocks` and `sector-stocks-*` files (both sites) hold the old scale before the ex-date for BMAS (274 dates), PPGL (203), PRDA (296), PSSI (266) and RDTX (237); the other 857 stocks are equal to the table on every date (compared
+  close by close, 300 dates, 2026-12-24). What shows it: the Overview's Custom period, and on Sector Analysis every return that starts before the ex-date (3M to 23 December: RDTX −95.7 % where Feature 01 has −17.6 %; PRDA −80.8 %, −3.9 %).
+- **Verified cause:** both files carry their history from the previous publication and read again only the three newest dates (`overview.stock_history`, `RECHECK_SESSIONS`; M442). A re-pull rewrites older dates. The way out was a manual republish that needs two
+  uploads of the publisher; after the re-pull of 11 December it was asked (UD230) and never done. A new formula did not help either: the raw closes are carried across a code change on purpose.
+- **General class (KS-20, KS-31):** a published history that is carried forward and never compared with its source. Same mechanism: the sector weights of the same files, the picker's 20 day files, the EMA counts. Checked and not of the class: the price packs (a changed year is
+  published by its stamp), EDGE algo (recomputes from the changed year), the Leaderboard and Broker P&L (read whole), the Watchlist (one date).
+- **Solution (permanent, in the publisher):** `overview.moved_stocks` compares every carried close with the table on every run, per stock by count and sum (one statement: 246,700 rows, 9,159 pages, 0.1 s warm on dev); a stock that differs is read whole, and every day file, weight and
+  EMA count is made again in that run. The same content is in both stamps (`closes_print`), so a re-pull is published by the next run whatever its age. No name, date or ratio is written anywhere: a filled gap, a corrected day or the next split are found alike.
+- **Not covered:** a foreign flow written again for an older date without a price change (Feature 06: the same comparison reads 1.3 GB, 19 s); the manual mode stays for it.
+- **Checked:** two tests over the two pages' whole path and five cases of the rounding; run read-only on the files published now it names exactly the five stocks (0.5 s), and none on files made from the table; the publisher's eight suites.
+- **Read on the published files (2026-12-25 12:37 UTC, from the bucket, read only, after the daily run of 12:05):** the run of 03:16 UTC wrote `overview-stocks` and exactly the five sector files that hold the five stocks (energy PSSI, finance BMAS, health PRDA, property RDTX, transport PPGL); every published close, 249,203 of 862 stocks over 300 days, and those of the eleven sector files equal the price table (the copies of 24 December, read before the fix, still name the five). `overview_stamp`'s last element is OVERVIEW_FORMULAS.md's `overview.py` fingerprint. The later daily runs found both unchanged.
+
+### M1119 — An alert's chart lost its layout, or its timeframe, when a setting was written a moment after the layout opened (found 2026-12-25 by the CI of `6ff7ab535` and `1cf04b966`, `test_a_toast_opens_the_same_way[without tabs]` red at its first tries; fixed in `2c2f31bba`, on the beta since `df5cf11e9` (2026-12-25, edge-bff `9825ad1d`); tested by its author only)
+
+- **Symptom:** "Open chart" on an alert's notification: the ticker and the timeframe are right, the button says "Layout" (none open) instead of the alert's layout. With a quick answer the layout stays and the timeframe is the layout's (1D), not the alert's (1W).
+- **Verified cause (the CI's exact text reproduced here on the old code):** a layout that opens is stored in the browser with a fingerprint of its settings, then the page loads again. One setting written after that and before the new page starts makes the fingerprint differ. The new page
+  took every difference for a change made on another device (UD538 A, `layoutAgainFirst`), read the layout again and, with no answer in 3 seconds or a failed one, left no layout open. **Not seen:** which write came late on the CI (the page being left, still finishing its work, or the
+  account's copy of a setting); both write these keys.
+- **General class (KS-20, KS-12):** a mark compared with a state others may write, and every difference read as one cause. Same mechanism: any layout opened from the Layout menu or the Alerts panel (the same `storeLayout`), with a slow or failed second read.
+- **Solution (permanent):** a layout this browser opened a moment ago (`ml.layout.rebase`) cannot have been changed by another device: it is put back from what the browser holds of it (`ml.layout.base`), nothing is asked, the timeframe stays the one it was opened on. A layout of an earlier visit is read from
+  the account as before.
+- **On the beta after the deploy (as admin, the account's writes stopped):** a setting changed and the timeframe set as an opening leaves them, every read of the layout refused, the page loaded again: the layout's name, its chart type and the timeframe stand, no read asked, no error.
+- **Checked:** `test_a_setting_written_late_does_not_take_the_layout_away` (a late write, and no answer to a second read): the CI's failure on the old code, green on the new; the alert, layout, sign-in and storage tests (22), 879 data tests of the Terminal.
+
+### M1120 — A change of a setting whose write got no answer was never sent again (found 2026-12-25 while the red test of M1116 was read; fixed in `2c2f31bba`, on the beta since `df5cf11e9` (2026-12-25, edge-bff `9825ad1d`); tested by its author only)
+
+- **Symptom:** the last change of a session (the open tabs, an indicator, the Screener's last screen) stays in this browser only; another browser opens on the older one. On the CI the tabs' change was in the browser and not on the account 12 seconds later (`test_the_tabs_come_back_at_the_next_sign_in`, three runs, always
+  green at the second try).
+- **Verified cause (by the code and a unit test):** `shared/edge-session.ts` `put` dropped a write without an answer, or answered 429 or 5xx, until the next change of that key. **Suspected, not seen:** that this is what happened on the CI; what became of the write was not recorded. The check: the test now hands
+  out the browser's events while it waits, so the next red run names the write's answer.
+- **General class (KS-12):** a failed write that nothing repeats. Same module, so every one of the 24 settings that follow the account. Not of the class: drawings and layouts, whose failed saves say so and stay marked unsaved.
+- **Solution (permanent):** such a write goes out again by itself after 5 seconds, then twice as long each time, at most a minute apart (or after the server's Retry-After), with the value of that moment; a newer change takes its place; a refusal (403, 422), a sign-out and an ended sign-in end it.
+
+### M1121 — The edge-bff tests took 51 minutes of the CI job's 60, and a slow runner ended them unfinished (found 2026-12-25: the run of `6ff7ab535` on `main` cancelled at 60 minutes, 96 % done, no failure until then; fixed in `2c2f31bba` and `df5cf11e9`, on `main` since `df5cf11e9` (2026-12-25); tested by its author only)
+
+- **Verified cause:** 1,872 tests in one job; three runs of the same code took 51.4, 51.6 and more than 57 minutes. The code itself was judged by the run of `1cf04b966` (the same edge-bff files): 1,869 passed.
+- **General class (KS-29):** a check that grows until its limit ends it. The other 23 jobs of that run took at most 2 minutes of their 5 to 30.
+- **Solution (permanent):** the job runs as two parts at once (`EDGE_TEST_SHARD`, whole test files, every other one by name), about 27 minutes each; a guard test holds that the parts together are every test file once. One line adds a third part.
+- **Its first run (the branch, 2026-12-25):** 15 and 35 minutes for the two jobs (951 and 918 tests), so 25 minutes are left where 9 were. Part 1 was red on `test_required_run.py`: it runs pytest on a file it writes elsewhere, and the split took that file for another part's. Fixed in `df5cf11e9`:
+  only this folder's files are divided, any other file belongs to every part.
+
+### M1124 — Every Stockbit round makes the publisher plan every event file again: the event table is deleted and written whole, and the file's stamp reads the write time (found 2026-12-24 from the publisher's log and the table; open: built in `229349e96` and taken out again in `33a738c48` on the user's word of 2026-12-25 (on hold; both commits are in `main` since `4d7a725b8`, so its code holds none of it); it ran on dev in terminal-publisher `e6d6b5de` from 03:04 to 04:35 UTC of 2026-12-25 (one run, 204.5 s, RAILWAY_CHANGELOG) until the upload `7cec717c` of `main`'s tree: PUBLISHER-SPEED-2 P3; the database part open, EXEC-PUBLISHER-SPEED-2 "Carried open parts")
+
+- **Symptom:** the run after the Stockbit round of 2026-12-24 spent 163 s in "event stamps read" (`changed 864`, `basis_measured 364`) and wrote the 864 event files' documents again (most with the same bytes, so not uploaded); the runs without a round read the same stamps in 4 to 8 s (`changed 0`). The study of 2026-12-16 saw the same after a round (18.8 minutes then).
+- **Verified cause:** `public.refresh_idx_event_annotation` deletes every row of `idx_event_annotation` and inserts them all again (`database/migrations/20261026_002_event_annotation_terms.sql:79-80`), so every row gets a new `ingestion_time`: on 2026-12-24 all 128,332 rows of all 1,024 tickers carry the hour 06:00 UTC (read from dev). The publisher's stamp of a ticker's events holds `max(ingestion_time)` beside a digest of the content (`apps/terminal-publisher/publisher.py` `EVENT_STAMPS_SQL`), so it changes for every ticker whether or not an event changed.
+- **Not separated yet:** how much of the 163 s is the broker basis measured again for 364 stocks (needed when a broker date arrives) and how much the stamps alone cause; the run after the fix shows it.
+- **General class:** a change stamp that reads when a row was written, on a table whose loader writes every row again: the publisher sees a change where there is none. A new source loaded by "delete all, insert all" (a reference list, cross-asset or macro series) would behave the same; a loader that writes only new or different rows (as `load_full_day.py` and the price loaders do) does not.
+- **Solution, the publisher's part (permanent, `229349e96`, EXEC-PUBLISHER-SPEED-2 P3; the user 2026-12-25: "Tambah P4 juga"):** `EVENT_STAMPS_SQL` no longer reads `max(ingestion_time)`; the stamp is `format;rows;last;content=<digest>`, the digest covering every published column and every column the broker basis reads (EXEC-EVENTS-STAMP). A stamp written before the change is compared without its `;ing=` part (`EVENT_STAMP_LOAD_TIME`), so the first run after the upload publishes nothing for it. The broker basis of an action within 60 days is still measured on every run, as before. Test: `tests/test_publisher.py` "an events stamp does not read the load time and an older stamp with it still matches".
+- **Open part (the database):** `refresh_idx_event_annotation` still deletes and writes every row a round (write-ahead log, a table rewrite). A function that writes only the rows that differ is a migration of its own, not built; owner the main agent, trigger: the first run after a round with P3 on dev (its `event stamps read` line shows what is left), then asked to the user (EXEC-PUBLISHER-SPEED-2 "Carried open parts").
+- **Lesson for new data (Part A):** a loader keeps a row it does not change; a publisher's stamp reads the content, or a write time only where the loader keeps that rule.
+
+### M1125 — The Backtest worker called a function it did not import: a run with a trade flow condition failed while loading (found 2026-12-24 by the author's own whole-run test, before any deploy; fixed in `fe8a2c07e`, in the Backtest worker since its upload `c29ce1af` (2026-12-25); tested by its author only)
+
+- **Symptom:** on the session branch (`693242e15`, EXEC-TRADE-FLOW-IND), a Backtest run whose condition reads a Trade Flow indicator (FL58-FL62) ended with `tradeFlowDays is not defined` as soon as a stock's trade flow file was read. Nothing was deployed: no user saw it.
+- **Verified cause:** `apps/backtest-worker/src/terminal.ts` `loadTicker` calls `tradeFlowDays` (the decoder of the dataset `trade_flow`, `backtest/src/core/datafile.ts`) and its import line named the type `TradeDays` only. The worker runs its TypeScript with Node's type stripping and has no type check, so a name that is not defined is found only when its line runs; the unit tests of the decoder and of the grammar did not pass through `loadTicker`.
+- **General class:** a worker source (backtest-worker, screener-worker, alert-worker: none has a type check) that names something it does not import or define; it loads and starts, and fails on the first request that reaches the line. A page source cannot have it: each page's build runs `tsc --noEmit`.
+- **Solution (permanent):** the import; and a test of the whole path, `tests/run.test.ts` "EXEC-TRADE-FLOW-IND: a trade flow condition through the worker" (a fake terminal-api with the dataset, the run's condition on exactly the days the formula gives). The three workers' sources were scanned once with the type checker for names used and not defined (a scratch `tsconfig` over their `src`): none besides this one.
+- **Not built, proposed:** that scan as a CI check of the three workers (names not defined and wrong argument counts only, since the workers' sources are not written to pass a full type check: 173 other messages today, most of them Node's own types). It needs the user's go (a new check that can turn a push red).
+- **Lesson:** a new path through a worker gets a test that runs the worker's own entry point (`runJob`, `runSignals`, the server's route), not only its parts.
+
+### M1126 — The data the Terminal, the Screener and the Backtest read waited for every page, and the price cross-section was built again on every run (found 2026-12-24 from the publisher's log; open: built in `229349e96` and taken out again in `33a738c48` on the user's word of 2026-12-25 (on hold; both commits are in `main` since `4d7a725b8`, so its code holds none of it); it ran on dev in terminal-publisher `e6d6b5de` from 03:04 to 04:35 UTC of 2026-12-25 (one run, 204.5 s, RAILWAY_CHANGELOG) until the upload `7cec717c` of `main`'s tree: PUBLISHER-SPEED-2 P2 and P4)
+
+- **Symptom:** in the run after the Stockbit round of 2026-12-24 the broker files were in the bucket at 08:33 UTC and the manifests that make a reader take them were written at 08:50, after every page (Broker P&L alone 225 s). And the `price` cross-sectional file (1.5 M rows, 13.7 MB) was read and encoded in every daily run, 55 to 73 s, `uploaded false` in the four runs of that day read line by line.
+- **Verified cause:** `Publisher._run` built the page families before it saved the manifests and state.json (one publication at the end of the run); and `XSECTION_REBUILT_BY` rebuilt `price` in every daily run, the stamps the plan had already read not being used for it.
+- **General class:** one publication at the end of a run makes the fast data wait for the slowest step, and a step without a cheap stamp of its source does its whole work again on every run. Every new dataset (trade flow, cross-asset, macro) meets the same two rules: its stamp is read while planning, and what the charts read is published before the pages.
+- **Solution (permanent, `229349e96`, EXEC-PUBLISHER-SPEED-2; the user 2026-12-25: "Tambah P4 juga"):** the layer is the publisher's run order and its own stamps; no reader changes. P4: after the manifests and the reference files a first state.json (`put_state`) carries every page as the last publication left it (the state a run with every page carried has always written) and names the pages to come (`pages_pending`, publisher-private); the pages follow; state.json is written again, with a new `finished_at` when a page's index changed, else with the first one's, so the readers act once. `check_publication` reports a state.json that still names pending pages as missing (a run killed in between). P2: a digest of the price stamps (`price_stamp`) is kept in state.json (`price_xsection_stamp`, publisher-private); a daily run whose digest equals it keeps the indexed file while its object is listed; the run with the full cleanup (07:30 WIB) always builds it, so every pack is still checked against the table once a day; a failed build clears the value.
+- **Covers / does not cover:** P4 moves the Terminal's, the Screener's and the Backtest's data ahead of the pages (about 5 minutes on a broker day); the pages themselves are as slow as before (Broker P&L's refresh is the database's work), and for those minutes a page is behind the chart. P2 saves about a minute on a run without a new price stamp; the price cron writes a new load time on the rows it upserts (`BACKTEST_END_TO_END.md`, the price loader), so a run after it builds the file as before.
+- **Risk:** a run now writes state.json twice; a reader that acts on a new `finished_at` (terminal-api's manifest cache, the Screener, Broker P&L, pattern and Backtest workers) acts twice in a run whose pages changed, the second time on the same data files. A pack the stamps missed is repaired by the 07:30 run instead of the next one.
+- **Tests:** `tests/test_radar.py` (the order of the two publications, the pages carried in the first, one `finished_at` when no page changed, a page's own mode publishing once, a run stopped among its pages); `tests/test_publisher.py` (the price file kept, built on a changed candle, by the cleanup run and when its object is gone, a failed build; the check tick).
+- **Where else the same rule applies, and where not:** the trade flow file and the intraday files (M1064) are kept on an unchanged stamp the same way; the `actions`, `mcap` and broker day files are still built or checked every run (together about 14 s of the 246 s that run spent on cross-sectional files); it does not apply to the reference files, which every run rewrites by design (their content keys already avoid a second put).
+
+### M1141 — The Screener guide's four line pointers into `edge-bff/app/screener.py` went stale: the CI job `screener-worker` red on `main` (found 2026-12-25 by the CI of `e4ccb0a42` and of `4d7a725b8`; fixed in `6589c01d3`, the pointers moved; on `main` and the beta since `46785067a`, 2026-12-25; tested by its author only)
+
+- **Symptom:** the job `screener-worker` failed on `main` at `e4ccb0a42` (two runs, 03:32 and 03:37 UTC) and again at `4d7a725b8` (04:02 on the branch, 04:17 UTC on `main`): 197 of 198 passed, the one red "every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line".
+- **Verified cause:** `79978a4ab` (another session, "a deploy of edge-bff no longer wakes the screener-worker") added three lines near the top of `apps/edge-bff/app/screener.py`; `SCREENER_ONBOARDING.md` lines 690, 718, 720 and 723 cite `:735`, `:666-699`, `:1032` and `:1100-1124` of that file, each now three lines early. The push of `4d7a725b8` (EXEC-TRADE-FLOW-IND) carried that state: this session's pointer check had run before its last merge of `main` and was not run again on the merged result.
+- **General class (KS-29):** a document that cites code by line number goes stale with any edit above the line, in whoever's commit; and a check run before a merge says nothing about the merged tree.
+- **Solution (permanent for these four):** the pointers moved by a diff mapping of the file (`:738`, `:669-702`, `:1035`, `:1103-1127`); the worker's pointer check answers no problem. No code of a service changes. On `main` since `46785067a` (2026-12-25), where the job is green.
+- **Lesson:** the pointer check (`apps/screener-worker/tests/doc-pointers`) is part of the targeted tests after every merge of `main`, not only after this session's own edits.
+
+### M1142 — Trade Flow Price Gap and Ticket Size Ratio were drawn in the engine's cycle colours, not as the mockup the user had seen (found 2026-12-25 by the user on the beta; fixed in `3acfbb976`, with the colours the user then chose, option B; on the beta since `46785067a`, edge-bff `cbdee185`, 2026-12-25; tested by its author only)
+
+- **Symptom:** on the beta the Price Gap line was purple and the Ticket Size Ratio line pink, plain lines without an area; the mockup of 2026-12-24 showed a blue line with a dashed median, and a line green above 1 and red below with a soft area. The user: "warnanya in terms of how it display visually tidak sama dengan mockup yang awalnya kamu kasih. Disamakan saja. Atau bisa nggak kamu kasih saya opsi warna-warna yang investment banking".
+- **Verified cause:** the registry entries of FL60 and FL62 gave no colour, so the Terminal's engine took the next colours of its six-colour cycle (`apps/edge-bff/terminal/src/app/indicators.ts` `regStyle`); FL58, FL59 and FL61 had a `draw` entry or sign colours and matched the mockup (compared on BBRI, all five, 2026-12-25). The build of 2026-12-24 was compared with the mockup for its values and settings, not pane by pane for its colours (KS-38).
+- **General class (KS-38):** a build drawn from an agreed mockup and checked against the rules and the numbers, not laid beside the mockup.
+- **Solution (permanent; the user 2026-12-25: "B", of four options shown; "yang saya pilih opsi B ini hanya berlaku untuk 2 indikator di atas ya, bukan seluruh indikator edge"):** a display file of the Terminal, `src/data/flowLook.json` (per Flow indicator id: fields merged into an output's drawing, its Reference line and its areas), read by `app/flowIndicators.ts`; it holds FL60 (line navy `#0B2545`, Reference line slate `#8D99AE` dashed) and FL62 (navy at or above 1, burgundy `#7A1F2B` below, a soft area to 1, the same Reference line) and nothing else. Three small general parts of the engine: a palette index from an output's side of a fixed level (`data/palette.ts` `{ of, level }`), an area between an output and a fixed number (`fills[].value`), a Reference line that keeps a colour its definition gives. The file is a registry of the release filter (`shared/release-filter.mjs`), so a public build holds no look of a lab indicator. `flowRegistry.json` is unchanged: no Screener or Backtest registry is rebuilt and no worker deploys.
+- **Covers / does not cover:** the two indicators, on every plot choice (line and bars) and with "Contrast colour above the line" still winning while it is on. No other indicator's colour changes. A colour the user set in the Style tab stays the user's.
+- **Checked (by the author):** the lab build on BBRI: the five panes beside the mockup (FL58, FL59, FL61 as the mockup; FL60 and FL62 as option B), with and without a Reference line, line and bars; the public build names neither id nor colour; Terminal tests 2,257 passed (`tests/data/palette_param.test.ts` two new), type check clean, `tests/test_releases.py` (its self-test now proves a registry file read even when all its entries are lab). `look_check11.mjs` not run: no heading, switch or control row changes, and its data folder is not in this container.
+### M1143 — The Terminal's indicator legend took the chart: 30 px a row on a white band, and a hidden indicator kept its figures (found 2026-12-25 by the user, beside TradingView's legend; fixed in `ef860d8cc`, on the beta since `ab3dc8c88` (2026-12-25, edge-bff `1be31190`); tested by its author only)
+
+> **Changed 2026-12-25 (UD655, `289e93928`, on the beta since `32af64fff`):** the user saw this density on the beta and chose otherwise ("yang ini terlihat aneh"): 10 px words, rows 24 px apart, the row's own veil back at 86 %, a hidden indicator's at 60 % with its figures. CHART_INTERACTIONS.md C21 holds the rule in force; what follows is the first solution.
+
+- **Symptom (the user, 2026-12-25, two screenshots with the legend boxed in red, BBRI on EDGE and HYPEUSDT on TradingView):** "Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu." Nine indicators covered about 270 px of the price chart's left; TradingView's seventeen took about 340 px.
+- **Verified cause (measured on the running page, `terminal/src/styles/terminal.css`):** a legend row was 24 px (`html.fit .chart-legend .ind-row{min-height:24px}`) with a 6 px gap (`.chart-legend{gap:6px}`), 30 px a row; in the EDGE frame every row lay on a white band 86 % opaque as wide as the row (`html.fit .ind-row{background:rgba(255,255,255,.86)}`), which faded the candles behind it; and a hidden indicator's row (`.off`) kept its values and its Band candles switch at 30 % opacity, so the row stayed as long as a shown one. The text was 12 px, as TradingView's: the size of the letters was not the cause (the 13 px first read from an earlier rule of the file was overridden by a later one).
+- **General class:** an overlay on a chart sized for its own controls (a row as tall as its buttons and filters plus a gap) and backed across its whole width, so every added item takes a fixed band of the plot whatever it has to say. The same would hold for any list drawn over a plot: a pane's own legend row, the legend line of a multi-chart cell, a list of compared tickers.
+- **Solution (permanent; the layer is the legend's own style, no page logic):** where a pointer hovers (`@media (hover:hover) and (pointer:fine)`), the price chart's legend rows are 20 px with no gap; the backing lies behind the name and the values only (62 % white); a hidden indicator's row is its name and its eye; the filters, small inputs and buttons a row shows under the pointer are as tall as the row, so no row moves. CHART_INTERACTIONS.md C21.
+- **Covers / does not cover:** every indicator of the price chart's legend, shown or hidden, released or lab, with or without a box. Not changed: a touch screen (its buttons are 30 px and a tap needs the room, design system rule 14); a pane's own row (one row a pane, 24 px); a row whose filters do not fit the legend's width still wraps them under it and moves the rows below while it is hovered (1152 px with four filters), as before.
+- **Risk and cost:** none on Railway. A row is as tall as its 20 px buttons, so a taller control added to a legend row later would move the rows again: the look check measures it.
+- **Verification:** look_check11 "legend (w1440, w1152)": rows 20 px apart and none taller, a hidden row's shown parts, the backing's colours, no row moved under the pointer on four rows. Side by side with the agreed mockup (`mk25`, scratchpad): the same on the eleven states compared.
+- **Where the same fix would apply, and where not:** a pane's legend row and the multi-chart cells' legend line could take the same density (asked with the next Terminal round, not changed here: the user's two screenshots are the price chart's legend); the Flow Timeline's head is a control row, not a list over a plot, and keeps its size.
+- **Lesson:** a list drawn over a plot is as tall as its text, backs only its text, and shows controls only for what is shown.
+
+### M1144 — The Screener guide's pointer into `edge-bff/app/main.py` went stale with this session's own edit: the CI job `screener-worker` red on `ab3dc8c88` (found 2026-12-25 by the CI of `ab3dc8c88`; fixed in `d256837fc`, the pointer moved; on `main` and the beta since `67cbeefb0` (2026-12-25, edge-bff `6cdc1c77`), the job `screener-worker` green there; tested by its author only)
+
+- **Symptom:** the job `screener-worker` of the look-ahead gate failed at `ab3dc8c88` (the run on the session branch, 05:49 UTC; the same commit is `main` since 06:13 UTC): one test red, "every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line": `SCREENER_ONBOARDING.md:690` cites `apps/edge-bff/app/main.py:1084` for `screeners.routes`, which stands on line 1087. No service is touched: the beta deployed and runs (`1be31190` SUCCESS); the test reads a document.
+- **Verified cause:** `693c8a822` (UD647, this session) added three lines inside `page_app` of `apps/edge-bff/app/main.py` (the hunk at line 910: no hints when the shell sent the reads ahead), so every line below moved by three. The pointer check was not run after that edit: it lives in `apps/screener-worker/tests`, and nothing at an edit of `edge-bff/app/main.py` names it. After the merge of `46785067a` it was skipped again, read as needed only when a merge touches `app/screener.py` (M1141's own case), though the guide cites other files too.
+- **General class (KS-29, the mechanism of M1141):** a document that cites code by line number goes stale with any edit above the line, in whoever's commit; the check that sees it runs in CI, but locally it is tied to no file it guards, so the author of the edit does not meet it before the push.
+- **Also found by reading, not by the check:** the same guide's range `main.py:872-938` (`page_app`) ended three lines early (941 now). The check reads the symbol on a pointer's first line only, so a range's end can go stale unseen.
+- **Solution (for these two, permanent):** `:1084` is `:1087`, `872-938` is `872-941`; the pointer check passes (2 of 2). **Not done, asked (UD652):** the general part: the files the guide cites are derived by the check itself, so the check (not a list of files) should be what a session runs after any edit; proposed: a `--write` mode of `doc-pointers.ts` that moves each pointer to the line its symbol now stands on when there is exactly one such line and reports the others, a range's end checked against the end of the cited definition, and the check run by the targeted tests of every push of `main` (the sync step 3 of AGENTS.md).
+- **Lesson:** after any edit that adds or removes lines in a file a guide cites by line, and after every merge of `main`, the pointer check runs on the result, whatever file changed; a skipped check is said in the deploy question, not discovered by CI.
+
+### M1145 — A read the shell sent with the click and the page did not ask stayed answered and unread for 20 s (found 2026-12-25 by the measurement on the beta after the deploy of `ab3dc8c88`; fixed in `068e9c543`, on the beta since `67cbeefb0` (2026-12-25, edge-bff `6cdc1c77`); tested by its author only)
+
+- **Symptom:** on the beta, Pattern Scan opened a second time in a browser: `/api/terminal/v1/reference/logos` left with the click (asked by the shell, `edge-workspace.js`), answered 200 after 0.17 s, and was never read; the request stayed open until the shell's 20 s limit. Nothing a person sees and nothing shown wrongly; the measurement never came to rest (no "complete" in 8 of 8 control openings of that page), and anything that waits for the network to be quiet would wait those 20 s.
+- **Verified cause (a probe of the opening with each request's asker, `open3/probe.cjs` in the session's scratch folder):** the page's kept list held `[reference/logos, stored]` before the press and `[stored]` after it. At its first opening the page read the logos list, so the address was noted (UD647 notes what a page asks); the page keeps that list by version, so at the next opening it does not ask for it, and the shell sends it all the same. An answer nobody took was ended only by the 20 s timer (`HOLD_MS`): the door had no moment at which an opening's untaken answers are given back.
+- **General class:** a list of what to send ahead, learned from the last opening, holds reads the page makes only under a condition (a file it keeps, a view it showed, a read after a write, the Terminal's `/bundle` text of another ticker or timeframe); each is sent once in vain. Every page behind the door and the Terminal's own path share it.
+- **Solution (permanent, at the door):** when an opening is over the page gives back everything that was sent for it and it did not take (`shared/opening-ask.ts` `endUntaken`: `pageOver` for a page, `keepReads` for the Terminal, and `keepAsk` when the page asks another `/bundle` text than the kept one). What was taken is no longer held, so naming all that was sent ends only the rest; the kept list is rewritten from what the page asked, so the next opening does not send it. **Covers:** every page that reads through the door, the Terminal. **Does not cover:** the one request itself at that opening (it has left before the page runs: the price of learning from the last opening); a frame whose page never runs (the 20 s timer, as before); two tabs opening the same page within the same moment (the second may ask a read itself: slower, never wrong).
+- **Verification:** `tests/data/page_ahead.test.ts` (three cases: ended at the end of the opening and once only, at the first press and after a write, nothing of another page and nothing outside the shell) and `tests/data/opening_ask.test.ts` (the Terminal's reads and its `/bundle` text); each fails on the code before the fix. Read on the beta after the deploy of `67cbeefb0`: the same probe on Pattern Scan shows `/reference/logos` ended 0.71 s after the press, when the page had rested, and gone from the kept list.
+- **Lesson:** a mechanism that sends something on a guess owns the moment the guess is known to be wrong; "it ends by itself after a while" is the fallback, not the rule.
+
+### M1146 — The ring over a starting page stayed over a page that had drawn: Corporate Actions, up to 0.5 s (found 2026-12-25 by the paired measurement on the beta after the deploy of `ab3dc8c88`; a first fix, `068e9c543`, on the beta since `67cbeefb0`, was not enough; fixed in `745bebb6a`, on the beta since `91184c1d1` (2026-12-25, edge-bff `a1e8c05b`); tested by its author only)
+
+- **Symptom:** on the beta with the reads sent with the click (UD647), Corporate Actions opened again had its rows in the page at about 0.55 s and stood under the shell's ring ("Loading Corporate Actions…", a cover over the whole page) until 0.96 s in the middle of eight openings, 1.13 s at most (250 ms added to every request, a kept browser). Before UD647 the ring went at 0.38 s over a page still without rows.
+- **Verified cause (`verification/page_load/ring_trace.cjs`: observers in the page, eight openings a version, alternating, the old shell code answered in place of the site's):** the ring went two painted frames after the frame's `load` event (`shared/workspace-tabs.ts` `painted`). When the answers are there before the page's script runs, the script draws the whole page at once and (a) `load` comes after the pictures of that drawing (0.86 to 1.0 s, where it came at 0.31 s when the script had nothing to draw yet), and (b) each of the two frames is a whole drawing of the page, 0.13 to 0.27 s. Which of the two orders happens changes from one opening to the next.
+- **What was wrong in the first account and the first fix:** the entry said the pictures alone held the ring; that was read from the code and one figure, not traced. `068e9c543` ended the wait for `load` (a) and kept the two frames (b), so the beta on `67cbeefb0` still held the ring 0.25 s over the drawn page in the middle, 0.41 s at most (0.41 and 0.53 s before it). Its test held back a picture on a light page, where two frames cost nothing. The figure "1.15 s" came from a poll outside the page, which waits while the page draws.
+- **General class:** a "has started" signal that waits for what the page draws from its data (its pictures, its frames) grows with whatever makes the data arrive sooner. Every page in a tab has it; the more a page draws at once, the longer.
+- **Solution (permanent, at the ring's rule):** the ring goes with the first node the page's own script adds to its document, at the latest at `DOMContentLoaded` (`whenDrawn`); `load` stays as the fallback. "Its own script": once the page's script stands in its body (the built pages end with it, so it runs while the document is still being read) or the document is parsed. The shell and the page are drawn by one thread in one frame, so the ring is gone in the frame that first shows the page. **Covers:** every page in a tab, the Terminal included (its own ring, the same look, takes over in the same frame: read frame by frame). **Does not cover:** the shell without tabs (no ring); the page's own drawing time.
+- **Read on the beta after the deploy of `91184c1d1`:** Corporate Actions, eight openings: the ring gone at 0.31 to 0.32 s, never over a drawn row; Radar, Watchlist, Broker P&L, Leaderboard and the Terminal, one opening each: 0.31 to 0.44 s, never more than 0.06 s after the page's first text.
+- **Verification on the real page before a deploy (the candidate answered in place of the site's shell code):** Corporate Actions, ten openings: the ring gone at 0.30 to 0.32 s and never over a drawn row; one opening each of Radar, Broker P&L, Pattern Scan, Watchlist, Leaderboard, Screener and the Terminal: never more than 0.05 s after the page's first text. `tests/test_page_ahead_browser.py::test_the_ring_over_a_page_goes_when_the_page_first_draws` holds back a picture, a deferred script and the rest of the document; the last two fail on the code of `67cbeefb0`. 48 browser tests of the shell, the tabs and the opening.
+- **Lesson:** a cause read from the code is suspected until it is traced on the page that showed it, and a fix of something seen on the real page is measured on that page before it is deployed, not after.
+
+### M1147 — A made-up host in every page's bundle: the CI job `edge-bff-pages` red on `ab3dc8c88` (found 2026-12-25 by the CI of `ab3dc8c88`; fixed in `0cfe23f2c`, on the beta since `67cbeefb0` (2026-12-25, edge-bff `6cdc1c77`); tested by its author only)
+
+- **Symptom:** the job `edge-bff-pages` (Backend tests, `main` at `ab3dc8c88`, job 159941319904) failed in the Leaderboard's suite: 132 passed, one red, "the production bundle has no fixture, preview or dummy machinery and no outside host". Nothing a person sees: no request goes to that host.
+- **Verified cause:** `pageKey` in `apps/edge-bff/shared/opening-ask.ts` (`693c8a822`, UD647, this session) took the path of an address with `new URL(src, 'http://edge.invalid')`; the base is only text for the parser, but every page takes the module in, so the text stands in every built bundle. Two pages check their bundle for a host that is not this site's (`leaderboard` and `pattern_scan`, `tests/bundle.test.mjs`); the job stopped at the first.
+- **Why it was not met before the push:** the pages' suites had passed on this machine. Those two tests read `static/<page>-app` and are skipped, or read an older build, when the page was not built from the code at hand; CI builds each page first. Which of the two happened here is suspected, not verified (the folders were gone after the container's restart).
+- **General class (KS-29):** a guard that reads a build's output says nothing about the source at hand unless the build is made first; and shared code is checked only by the pages that happen to have the guard.
+- **Solution (permanent):** the path is cut from the address as text (scheme and host, then query and fragment); no base. The guard for the class reads the source: `tests/data/page_ahead.test.ts` "the shared modules every page takes in name no host" goes over every `shared/*.ts`, built or not, so a new shared module is covered without a change; it names `http://edge.invalid` on the code before the fix. **Does not cover:** a host in a page's own code of the ten pages without the bundle test.
+- **Verification:** the pages built from the fixed code and their suites run as CI does (`npm run build`, then the suite), Leaderboard and Pattern Scan with their bundle tests among them.
+- **Lesson:** a change of `shared/` is tested as CI tests it: each page built, then its suite.
+
+### M1148 — A Screener test timed the caller's leaving by the clock: the CI job `edge-bff (2/2)` red on `67cbeefb0` (found 2026-12-25 by the CI of `67cbeefb0`; fixed in `e904d242c`, on `main` and the beta since `91184c1d1` (2026-12-25, edge-bff `a1e8c05b`) (a test only); tested by its author only)
+
+- **Symptom:** Backend tests on `main` at `67cbeefb0` (run 51747762878): one red, `tests/test_screener.py::test_a_run_its_caller_left_is_stopped_at_the_worker`, the stand-in worker saw no closed call within 5 s. The same commit's run on the session branch (51746046522) passed the same job; five of five here. The second time: M957 recorded it as a timing flake and changed nothing. Nothing a person sees: the application's code is untouched since.
+- **Verified cause:** the test's caller left 0.3 s after its request, whatever had happened by then. When edge-bff has not yet asked the worker (a slow runner), there is no call to the worker to close, so none is seen closed. Leaving after 4 ms instead of 0.3 s gives the same failure here, message for message. That the runner was that slow in the red run is inferred, not read.
+- **General class (KS-29):** a test that waits a fixed time for something another process does, instead of for the thing itself; it passes on a fast machine and fails now and then on a loaded one.
+- **Solution (permanent):** the stand-in worker says when a call has begun to wait (`worker.waiting`), and the caller leaves then; the worker holds the call for 30 s, so its closing is never confused with its end. **Does not cover:** other tests with a fixed wait (none known red).
+- **Verification:** three of three, and the whole file (43 passed). The test still fails when the call is not closed: `abandoned` stays empty for 20 s.
+- **Lesson:** a flake that comes back is a defect of the test: the second time it is fixed, not run again.
+
+### M1149 — A pale box over the bars of an indicator's own pane (found 2026-12-25 by the user on the beta, Trade Flow · Net Ratio; fixed in `289e93928`, on the beta since `32af64fff` (2026-12-25, edge-bff `7aeab20d`); tested by its author only)
+
+- **Symptom (the user, 2026-12-25, a zoomed screenshot):** "Kalau kamu lihat yang ditanda panahin, ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu tipis"; "1. tebal 2. dan sampai ke kanan". The upper part of the tall green bars was pale over the pane's whole width, the lower part in full colour.
+- **Verified cause, two parts:**
+  1. **The veil.** In the EDGE frame every legend row has a white veil, 86 % (`html.fit .ind-row`). A pane's title row was made as wide as the pane so that its filters stand at its right end (`max-width:none`), and its veil with it: words of about 340 px, a veil of 1,192 px (1440 px window), 24 px tall, 54 px with its filters. Shown by colouring the row's background red on the same pane: the red box is the pale one.
+  2. **The bars in it.** A pane keeps its title's room as its top margin, measured by `placeRow` and remembered in `inst.topMargin`. `ensureSeries` (a plot changed in the settings, Histogram to Line or back) and a registry indicator's rebuild put the margin back to 20 % and left the remembered value, so `placeRow` saw nothing to change: the highest bar went from 40 px to 13 px below the row's top and stayed there. A price axis stretched by hand gives the same picture without any defect. Which of the two it was on the user's screen is not known; six stocks opened fresh on the beta showed no bar under the veil.
+- **General class:** (1) a box made wider for one of its children carries its own fill along (KS-08); (2) a value remembered as applied, while other code replaces what it was applied to.
+- **Solution (permanent):** (1) the row has no fill; its name, its figures and its buttons have (`terminal.css`, EXEC-LEGEND-COMPACT); (2) the two places that set a pane's margins drop the remembered one, so `placeRow` measures again (`app/indicators.ts`). **Covers:** every indicator with its own pane, released or lab, at every width, a phone included; an axis stretched by hand. **Does not cover:** a bar exactly behind the title's words stays pale (the words must be read); the filters' boxes, which have their own fill while they show.
+- **Verification:** look_check11 "pane title": no veil on the row, one behind the words, name and figures on one line at 1440 and 960 px, the pane drawn the same after Line and back to Histogram. Before the fix: 40 px, then 13 and 14 px; after: 40, 39 and 40 px. Side by side with the agreed mockup: the same figures.
+- **Where the same fix would apply, and where not:** the legend's first line and the chart's notes have a veil as wide as their words already; a multi-chart cell uses the same rows and is covered. The Flow Timeline's legend stands above its plot, not on it.
+- **Lesson:** when a box is widened for its layout, look at what else it paints; and what is remembered as applied is dropped wherever the thing itself is replaced.
+
+### M1150 — Every indicator opened flat in the lower half of its own pane, and pointing at its title moved its bars (found 2026-12-25 by the user on the beta: EDGE Extract, Net Flow / Average Turnover, Concentration HHI; fixed in `643cdbc99`, on the beta since `d72736a0d` (2026-12-25, edge-bff `def7ef81`); tested by its author only)
+
+- **Symptom (the user, three pairs of screenshots, 1 as the chart opens and 2 after stretching the axis by hand):** "ada lagi masalah ini by default ... Sebenarnya indikator ini masih bisa diperlebar ... banyak space kosong yang sebenarnya bisa digunakan untuk membuat indikator terlihat lebih jelas." The second part was found while measuring the first: with the filters shown, pointing at a title moved the bars by 5 to 6 px.
+- **Verified cause:** the pane's top margin. `placeRow` kept the title row's height plus 22 px free, up to half of the pane, and never less than 20 %. A pane is 73 to 84 px tall with four or five indicators on a 1000 px window, so 46 px went to the title and the drawing had 44 % of the pane (measured on the built page: the highest bar 46 px under the top of a 112 px pane). The room dates from the time the title row had a veil as wide as the pane; since M1149 the veil lies behind the words only, and nobody asked again what the room was for. The movement: the row's height was read while its buttons showed (28, 46 or 52 px for the same row), and the margin followed it.
+- **General class:** (1) room kept for a part that has since become smaller (KS-02); (2) a layout figure read from an element in a state that passes (KS-09). Every indicator with a pane of its own, released or lab, at every timeframe.
+- **Solution (permanent), the user's choice B of two mockups ("Bangun pilihan B"):** one rule in one file, `terminal/src/app/paneRoom.ts`: 8 % where only words stand on the title row; under the row, up to 65 %, where something opaque stands on it (filter boxes) or its words take more lines (M1411's case); under the words in a chart too narrow for both; a row of cells as before. The row's height is the one at rest. No indicator is named: what stands on the row is read from the page.
+- **Covers:** all panes of all indicators, a new one included, one chart or several. **Does not cover:** what lies exactly behind the title's words is pale (the agreed price of B, seen on EDGE Extract, whose figures fill half of the row); the Flow Timeline and the price chart have their own rules; an axis the user stretched stays as stretched.
+- **Verification:** the build equals mockup B to the pixel (0 of 1,974,720 differ); tests/app/pane_room.test.ts (5); look_check11 "pane room": without filters the highest bar 9 px under the top of a 112 px pane (46 before), with filters under the boxes, no bar moved by the pointer; the section fails on the build before and on a plain 8 % for every case. The Terminal's suite: 2,399 passed; look_check11 and flupdate_check PASS. (look_check11 on the lab build first failed in two sections that knew only the public build: a button taken by its place from the end, a text of one build; corrected in `d72736a0d`, KS-29.)
+- **Lesson:** when a box loses its fill or its size, look for the room other code keeps for it; and a figure for the layout is read from the state at rest.
+- **Missed before the deploy, found by CI (2026-12-25 15:00 UTC, Backend tests of `de61b0058`):** `apps/edge-bff/tests/test_rights_first_paint_browser.py` (M1080) still asked for the title's height plus 22 px over every drawing: 4 tests red, the page right (55 px over the bars for a title of two lines). Written to the new rule, both ways, in `cc402300e`: 26 passed. It was not seen earlier because the tests run before the deploy were the Terminal's and the look checks, and the Backend tests of `d72736a0d` were cancelled on `main` and on the branch by later pushes.
+- **Lesson 2:** a changed rule is searched in the tests of every app (`apps/*/tests`, `verification/`) by the figure it changes, here `scaleMargins`, before the deploy is asked; a cancelled CI run is an unread one.
+
+
+<!-- M1240 to M1251 were M1190 to M1201 until the merge of `main` `b4e298511` (2026-12-26), whose own entries hold those numbers -->
+### M1240 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+
+- **Symptom (measured on the mockup):** (1) every press wrote the whole table again; a border's drag took 47 ms of style work a move at a 4x slower processor. (2) In the Add window 61 rows
+  broke their settings in the middle of a group. (3) On a touch screen the area of a preset's "!" covered the page, so other buttons did not answer. (4) "Try again" was in the page and not shown, and the broker list opened behind the window.
+- **Verified cause:** (1) `innerHTML` a part at a time; the panel's width was a CSS variable that every node under the grid inherits, so each move gave thousands of nodes a new style.
+  (2) `flex-wrap` over label and control pairs of unequal width. (3) `.hit` (edge-canonical.css) needs a positioned element; a class with `all:unset` in a later layer took the position away, and the 44 px box grew to the page. (4) two rules of the template's style sheet (`.stale .btn{display:none}`, a pop under the window's z-index).
+- **General class:** KS-13, KS-36, KS-04, KS-08. (1) holds for every page that drags a width through a variable; (3) for every control that takes `.hit` and unsets its look.
+- **Solution (permanent, in the mockup):** the text of a part is compared and only the nodes that differ are written; the width variable is registered `inherits:false` (`@property`), 5.5 ms a move; the settings stand in a grid under their columns;
+  a position given to each unset control; the two rules replaced. The page's own copies of the number formats, the sort rule and the search were replaced by the shared ones.
+- **Verification:** `gates.cjs` (performance at 940 stocks, slow and failed answers, gaps, whole rows, touch areas) and the KNOWN SLOP probe at 15 widths, light and dark: only the template's blue Add button is reported (KS-06). Tested by its author only.
+- **Seen after it was sent (the user, 2026-12-25: "gambar masih berantakan sih"):** the widths between 430 and 1152 px were on no list of the check, and the app's side panel is one of them: at 768 px a row of ticks stood past its card, at 1024 px the Add button was cut; two menus (More, Sectors) took the look of other parts because the menu's name was its class. Fixed the same day; measured at 620, 768, 900, 1024 and 1100 px, and every menu (`gates.cjs` look).
+- **Does not cover:** the pages that exist were not searched for (1) and (3); proposed as a search before the new page's stage 3.
+- **Lesson:** the checklist is run on a mockup before it is shown, not after the user asks; a touch area is tested by asking which element answers at each control's middle.
+- **Numbering:** written as M1151 on the branch; main's M1151 is the Terminal's ticker search, M1158 is main's too, so this one is M1240 (2026-12-26)
+
+### M1241 — A box ticked in the new Screener's filter bar went to another row (found 2026-12-26 by the user on version 1 of the HTML: "liat 1 dan 2 box merah saya cek malah pindah ke row paling awah"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+
+- **Symptom.** With "Hide stale" ticked, the box, its neighbours and the count of stocks moved from the first row of the bar to a third row that was not there before.
+- **Root cause (measured).** A choice changed the width of the bar's parts: "Reset filters" came into the row, and each button was as wide as its own text ("All sectors", "Consumer Non-Cyclicals +1"), so the row broke at another place. Version 2 had taken the
+  two boxes out of the row but kept the cause: over 18 widths and 12 choices, 1,206 of 4,320 positions of its controls changed.
+- **General class.** KNOWN SLOP KS-09: a control row whose parts are as wide as their state. Any bar of EDGE whose buttons show what is chosen, or that shows Reset, Clear or a count only at times.
+- **Solution.** Every filter button has a width of its own (its longest usual text; a longer one ends in "…" with the full text as its title, the "+2" always seen), Reset and "Near misses" keep their place when they have nothing to do, the two counts have room for three digits.
+  `gates.cjs still`: at 18 widths from 620 to 2,200 px no choice of a filter moves a control of the bar, of the results' head or of the page's head: 0 of 4,536.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and the same gate.
+- **Lesson.** A layout checked in its first state is not checked: each state a person can put it in is measured against the first.
+
+### M1242 — A blank band between the last row and the foot of the new Screener's table (found 2026-12-26 by the user on version 3 of the HTML: "ini ada gap warna merah dekat kolom bottom"; a mockup on made-up data; fixed in `7ad6016c1`)
+
+- **Symptom.** 16 stocks in a window with room for 18: two empty rows between the last stock and "1-16 of 16". With 2 stocks the band was over ten rows high.
+- **Root cause (measured).** `fitRows` gave the table's box a fixed height, the whole rows the window has room for, whatever the number of rows in it. In five windows with many, some, few and no stocks the band was up to 377 px.
+- **General class.** KNOWN SLOP KS-02 and KS-05: a box fitted to the window and not to what it holds. The same mechanism: "Rows 10" in a tall window, a search in the table, an answer with no stock. Not a case: the builder beside it, a panel of steady height on purpose.
+- **Solution.** The window's room is now the most the box may take (`max-height`), its height is its rows'; the card ends under its foot. The builder and the detail keep the window's height (`--fit`), so a short list does not squeeze them.
+  `gates.cjs look`: five windows, many, some, few and no stocks, 10 and 25 rows a page; it fails on the box of version 3.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and gate.
+- **Lesson.** The "whole rows" check only looked at a table with more rows than room; a list is measured with fewer rows than room too.
+
+### M1243 — The new Screener's HTML was slow to open: it carried the older Screener's whole engine (found 2026-12-26 by the user: "ini HTML statis, tapi load nya saja lumayan berat"; a mockup on made-up data; fixed in `7ad6016c1`)
+
+- **Symptom.** 1,895 KB; 0.6 s of work before the page stood still in the agent's container, 3.7 s on a processor four times slower.
+- **Root cause (measured).** The mockup's server was the older Screener's engine with its registries (about 1 MB of script), a catalog of 470 KB for it, and an invented market it computed on every opening; 138 KB of an older page's styles for one window. The page itself is 55 KB.
+- **General class.** KNOWN SLOP KS-13: work done at each opening that could be done once, when the file is made. The page of stage 3 does not have it: its figures come from the service.
+- **Solution.** The engine runs when the file is built, once, for how each filter's figures spread (`sample.ts`); the browser draws invented figures from that and the service's own code (`apps/screener-table/src/screen.ts`) answers over them (`dummy.ts`). Styles no element can use are left out (`purge.mjs`).
+  403 KB; the first stocks stand after 0.11 s, 0.57 s on the slower processor. `look.cjs`: 112 states of the page, 106 thousand elements, no style or place differs from the page with every style. `gates.cjs load` holds the size and the time.
+- **Also found.** `gates.cjs still` (M1241) read the filter row by a class the new row does not have, so since `e24b2e43f` it measured the heads only and passed (KNOWN SLOP KS-29). It reads the row's buttons again: none moves at 18 widths, and it fails when two buttons are given the width of their text.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** A mockup has a load budget like a page; and a check whose selector finds nothing must not pass.
+
+### M1244 — The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list (found 2026-12-26 by the user on version 4 of the HTML: "coba refer dari sisi alignment ke screener yang ada di main ... masih kurang rapi atau masih berantakan"; a mockup on made-up data; fixed in `d5de1b11e`, `8e607c00b`)
+
+- **Symptom.** A row's name, menus and button stood on its top edge beside taller settings; an indicator with one filter showed words that could not be changed ("Value now", "OBV vs its 20-day EMA") in the column of the menus; "Rp" pushed some numbers off the column's edge and "1000" was cut; the groups at the left did not follow the scroll.
+- **Root cause (measured).** Five columns aligned at their start, one of them empty or filled with words in 119 of 163 rows; the groups filtered the list instead of being its table of contents. The Screener on main had all of it right: rows centred, its condition column a menu in every row, a mark that follows the scroll.
+- **General class.** KNOWN SLOP KS-38 and KS-40: a window built anew beside one the user already uses, and not laid beside it. The same holds for every window of the new page that has a counterpart on main.
+- **Solution.** Condition is one column: one menu fills it, two share it; a signal has a menu too (Today, In the last). Units stand after the number. Name, condition, value and button on the row's middle; the settings as they were ("sudah bagus as is"). What a cell said in words is behind a "!" beside the name. The groups mark where the list is and a click goes there.
+  `gates.cjs look`: 163 rows in four windows, every part within 1.5 px of its row's middle, only menus in the condition, every number whole, 14 groups followed.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** Before a window is drawn for a page that replaces another, the other's is opened beside it.
+
+### M1245 — At 125% zoom a line of the rows showed over a head that stays (found 2026-12-26 by the author while fixing M1244, in the Add window and the results table of the new Screener's mockup; fixed in `d5de1b11e`)
+
+- **Symptom.** With the page at 125% (a usual laptop setting) one row of points of the text under it showed above "INDICATOR" while the list scrolled; 232 of 255 in the results table, 17 in the Add window.
+- **Root cause (measured).** The scrolling box starts between two points of the screen (146.75 px); its clip and the staying head round to different points.
+- **General class.** KNOWN SLOP KS-36: a staying head measured at 100% only. Any `position:sticky` head at the top of its scrolling box.
+- **Solution.** The head carries a shadow of its own colour 2 px upward. `gates.cjs look` compares the strip over both heads at three scroll places, at 125% and 150%.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. Not measured: the Screener on main and the other pages' heads.
+- **Lesson.** A head that stays is looked at in the zooms people use, not at 100% alone.
+
+### M1246 — The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah (found 2026-12-26 by the sub-agent that rewrote the words, the second part by the author while checking it; fixed in `8e607c00b`, on the beta since `ac7f499eb`, 2026-12-26)
+
+- **Symptom.** EDGE Big-Trade Spike (FL54): the four choices of "Marked when" gave one answer. Broker Inventory (FL23): "Top 3, in %" was labelled "lots"; and with "Top 3, today" or "One broker" its filter "Brokers adding" (how many brokers) was divided by a billion, so "more than 2" never passed.
+- **Root cause (verified).** FL54's choices carried no parameter (`"s": {}`) although the engine has `spike_method` and `z_threshold`. The unit of a setting was applied to every filter of the indicator, by the same expression written in seven files, the comparison with the old Screener included, so that comparison could not see it.
+- **General class.** KNOWN SLOP KS-23 (one rule written in many places, the check's copy among them) and KS-21. Another case: any indicator whose setting changes its unit and that has more than one filter. Not a case: an indicator with one filter.
+- **Solution.** FL54's choices name their method and limit (21 more series, 2,015); FL23's figure is a percent; `unitOf` in `src/keys.ts` is the one rule: a setting's unit belongs to the indicator's first filter only. A test fails when two choices of a setting ask the same, and holds FL23's units.
+- **Status.** Fixed on the branch; `table.test.ts` 5 and `service.test.ts` 7 pass, on the invented market only: the real files were not calculated again. Tested by its author only.
+- **Lesson.** A setting in a catalog is checked for having an effect; a check that shares the rule it checks proves nothing about it.
+
+### M1247 — The new Screener's menus could not be scrolled to their end (found 2026-12-26 by the user on version 5 of the HTML: "scroll bar itu tidak bisa di scroll sampai bawah"; a mockup on made-up data; fixed in `45357fef9`)
+
+- **Symptom.** In More, the last row of groups stayed half under the foot whatever a person did. Measured then: Presets and Radar too, 21 to 100 px short of their end.
+- **Root cause (verified).** The page places an open menu again when anything scrolls, and that listener heard the menu's own list as well. Placing it measures the list at its full height first (to end on a whole row): the browser then pushes the scroll up by the part of a row, and the next step starts from there.
+- **General class.** KNOWN SLOP KS-10: a redraw or a new fit that loses the reader's place. Any list that is measured again by a listener on the document while it is the one scrolling.
+- **Solution.** A scroll inside the menu no longer places it, and a fit puts the list back where it was. New gate `gates.cjs ends`: every list a person can scroll is wheeled to its end in three windows, one at 125%, and its last item then stands whole in it.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** The whole-row check looked at the top of each list; the end of a list is looked at too.
+
+### M1248 — The new Screener's builder was a white box down to the window's foot (found 2026-12-26 by the user on version 7 of the HTML: "juga ada kotak putih kosong, tidak terisi"; a mockup on made-up data; fixed in `759ea3508`)
+
+- **Symptom.** With two conditions the builder's card ended 270 px under its last button; with a saved screen, 550 px.
+- **Root cause (verified).** The fix of M1242 let the table end under its rows and kept the builder at the window's height on purpose (`--fit`). The same mechanism, left open for one card.
+- **General class.** KNOWN SLOP KS-02 and KS-24: a rule put right on one card and not on its neighbours.
+- **Solution.** Every card of the page is as tall as what it holds, at most to the window's foot; what is more scrolls inside and fades there. `gates.cjs look`: the builder with 0, 1, 2 and 12 conditions in five windows.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** A part kept as it was "on purpose" beside a fix is asked, not decided.
+
+### M1249 — The audit of the new Screener's page asked by the user (2026-12-26: "audit lagi deh seluruh tampilannya, gunakan UI UX design skill"; by the author with `ui-ux-pro-max`, `ux-audit`, axe-core and the KNOWN SLOP probe, in 57 states, light, dark and phone; fixed in `759ea3508`)
+
+- **Symptoms.** (1) From the table's head Tab went through two controls in each row, up to 50, before it left the table (UI_TABLES_LAYOUT.md T11). (2) One empty number marked both fields wrong. (3) Phone: fields under 16 px make iOS zoom in, Reset and Save left a third of their row empty, the last filters were narrower than the others, the count of stocks was gone, the Add window's hint was cut. (4) Radar and Columns told a screen reader they are lists of commands; two buttons had no name on a phone; the head of the watchlist column was empty; a heading jumped from 1 to 4; a new count was never said. (5) "Preset · Bandarmology" at 4.27:1. (6) Ticks of 14 px to click. (7) A condition's sentence broke before a "·" and inside "10 days". (8) The gear of a column touched the sort mark beside it; the gear's box had the browser's own arrows; an empty strip over the first saved screen; a column could be moved by dragging only.
+- **Root cause.** The page was measured for its layout and its speed; no check read its roles, names, Tab order and contrast.
+- **General class.** KNOWN SLOP KS-10 (Tab), KS-01 (breaks), KS-06 (contrast), KS-07 (arrows), and the accessibility of a new page.
+- **Solution.** Each put right in `page.ts`, `page.css`, `menus.css`, `window.css`: the row's keys are Enter, Space (tick) and W (watchlist), Shift and an arrow move a column. New part `checks.cjs keys` (17 checks). axe-core after it: nothing left but the mockup's own grey strip and a figure's red on a row under the pointer (4.48:1, the system's own token).
+- **Status.** Fixed on the branch in the mockup; tested by its author only. Not tried: a real phone, a real screen reader.
+- **Lesson.** The keyboard and the names are measured with the first build of a page, not at its end.
+
+### M1250 — Historical Volatility on a shorter timeframe is scaled by the 252 days of a year in the Screener on main (found 2026-12-26 by reading the code while the new Screener got its timeframes; open)
+
+- **Symptom.** With a 1h condition on I33 the current Screener multiplies the hourly spread by √252, so "a percent for one year" is about 2.6 times too small (√(1,765/252)); on 15m about 4.7 times. Not measured on the running worker.
+- **Root cause (read in the code).** `annualization_periods` is 252 by default (`terminal/src/calc/indicators.ts:302`). The Terminal gives it the candles a year of the chart (`terminal/src/app/indicators.ts` `tfDefault`, M1408); the Screener's pages and worker read `bars_per_year` and pass it to no formula.
+- **General class.** A default that follows the candles, taken as a constant where a formula runs on another timeframe. Backtest on intraday bars may do the same: not checked.
+- **Solution.** The new Screener takes the timeframe's own candles a year for every indicator with that parameter, from the registry (`apps/screener-table/src/calc.ts` `onFrame`; test: 600 drawn conditions equal the core asked with that number). The Screener on main is left as it is: shorter timeframes are lab there (the admin on the beta) and the new Screener replaces it (EXEC-SCREENER-SIMPLE stage 5).
+- **Status.** Open on main. The new Screener on the branch does not have it.
+- **Lesson.** A figure "per year" names its candles a year.
+
+### M1251 — A merge was pushed with its conflict marks still in four record files (2026-12-26, a session's branch, before any deploy; put right in `3bda6d4bf` minutes later)
+
+- **Symptom.** `d03d9e041` on the session branch held `<<<<<<<` and `>>>>>>>` in EXEC.md, KNOWN_SLOP.md, RECHECK.md and the ledger (no valid JSON). Nothing deploys from that branch; no code file was touched.
+- **Root cause.** The script that joins the two sides stopped on its own check, and the commands after it (`git add -A`, commit, push) stood in the same line without `&&`, so they ran all the same.
+- **General class.** A chain of shell commands whose later steps assume the earlier ones worked: any generate, check, commit, push line.
+- **Solution.** The files joined again from the two parents of the merge (JSON by its rows, never as text); the commit and the push now stand behind `set -euo pipefail` or `&&`, after a search for the marks.
+- **Status.** Fixed.
+- **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
+
+### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed in `4f977bc2d`; the four services run it since 2026-12-26 11:55 UTC; tested by its author only)
+
+- **Symptom.** `scripts/tests/test_notify_retry.py` failed on `main` (`500695d33`): asset-price-loader, asset-publisher, asset-redis-worker and idx-redis-worker read `TELEGRAM_NOTIFY_URL` and are in neither of its lists. No CI run was red.
+- **Root cause (verified in the code).** (1) The rule of M662 (tries over about 3 minutes, because telegram-monitor sleeps and a request can be lost while it wakes) is written into each sender by hand. The asset services came after it (2026-12-24, 2026-12-25): two copied the waits as a bare list, one waited 5, 20 and 60 s only. idx-redis-worker sent since 2026-12-10 with three tries 2, 4 and 8 s apart (its last wait after the last try): its daily check and its "feed silent" notice could be lost. None was lost so far (its log since 2026-12-12 read after the upload: seven messages, all sent; on 2026-12-22 the first try failed with URLError and the second passed).
+  (2) CI named the files of `scripts/tests` one by one; eleven files were named nowhere, this one among them.
+- **General class.** (1) A rule each service writes for itself, joined by a new service only when something catches it. (2) A guard test that no workflow runs guards nothing.
+- **Solution.** The four take `NOTIFY_RETRY_DELAYS` and are in the test's list; idx-redis-worker's two senders are one (`send_notice`). CI runs the whole folder `scripts/tests` (`backend-tests.yml`, 8 s in a clean shallow clone), so a file added later runs without being named. telegram-monitor keeps one notice per source and id (`ON CONFLICT`), so more tries never send twice.
+- **Covers / not.** Every sender of today and a new one. Not a notice that fails for more than about 3 minutes (logged). While idx-redis-worker's watch waits out a failed notice it does not look at the feed (at most about 6 minutes); what happened meanwhile is told after it.
+- **Status.** Uploaded 2026-12-26 (RAILWAY_CHANGELOG.md): asset-price-cron, asset-publisher, asset-redis-worker, idx-redis-worker. asset-price-loader, the same folder as the cron, takes it with its next use (it sends nothing).
+- **Lesson.** A new sender copies the constant's name, not its numbers; a test folder is run whole.
+
+### M1253 — The new Screener asked the browser whether it is seen, and gave up on a service that was starting (found 2026-12-26 by its author, reading the page against `main`'s page loading as the user asked; fixed in `2c6ab81ae` before the page was first on the beta; tested by its author only)
+
+- **Symptom.** (1) A New Screener tab of EDGE left open and come back to did not look for a newer publication. (2) While the service prepares its table the page said "could not open" at once.
+- **Root cause (verified).** (1) `visibilitychange` speaks of the browser's tab; a tab of EDGE put away is a frame the browser still calls visible (M1171, `shared/seen.ts`, on `main` since the same day). (2) The page did not use `shared/warming.ts`, the rule of the other pages that ask a service.
+- **General class.** A page built beside `main` keeps its own version of what `main` has made one rule. Other places read: Corporate Actions also listens to `visibilitychange`, but has a timer of its own for the new day, so it is not concerned.
+- **Solution.** `onSeen` of `shared/seen.ts`; every question to the service through `warmDelay` (its own wait, two minutes in all, the page says "The Screener is preparing its figures…").
+- **Verified.** In EDGE's shell with two tabs: away, no request in 2.5 s; back, the dates are read within 30 ms; a service that refuses twice opens by itself at the third ask. Opened and reloaded with 200 ms added to every request: nothing asked twice, the reads leave with the frame; the frame starts as Pattern Scan's and the Radar's do (435 to 460 ms).
+- **Lesson.** A feature built on a branch is read against `PAGE_LOAD_ARCHITECTURE.md` and `PAGE_PERFORMANCE.md` section 7 again after every merge of `main`, not once.
+
+### M1254 — CI red on `main`: a test imports a function from the file it was moved out of (found 2026-12-26 by its author at the merge of `f87f957e2`; fixed on `main` in `850777e02`; the beta's image holds no test and is not concerned)
+
+- **Symptom.** `screener-and-backtest-page` and `edge-bff (1/2)` failed on `f87f957e2`: `workspace-tabs.test.ts(6,98): error TS2459 ... 'instrumentsOf' locally, but it is not exported`. Behind it one expectation of the same file (a security without a sector: "Undefined") was out of date too.
+- **Root cause (verified).** `b21ab356f` (UD715 b) moved `instrumentsOf` from `shared/workspace-tabs.ts` to `shared/instruments.ts`; the shell module's tests live in `screener/tests/page/`, another page's folder, which that change did not run.
+- **General class.** A shared file's readers are more than the page being changed: the tests of `shared/` stand in several pages' folders (M1421 is the same class).
+- **Solution.** The test imports it from `shared/instruments.ts` and expects "Other", as UD715 b decided. Before a change of a `shared/` file is pushed: `grep -rl <its name> apps/edge-bff --include=*.ts`, and the type check of every page found.
+- **Status.** Fixed. The session that made the change fixed it on `main` in the same hour (`850777e02`, the note under M1176); this branch takes that version.
+
+### M1255 — A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px (found 2026-12-26 by its author in the side by side before the deploy; the agreed HTML had it too; fixed in `0d6f4a9f5` before the page was first on the beta; tested by its author only)
+
+- **Symptom.** Under the filter buttons stood an empty line of 37 px. On a 1366 px laptop "More" stood alone on a second line.
+- **Root cause (verified).** Reset keeps its room while no filter was changed (`visibility: hidden`, so that nothing moves when it appears: KNOWN SLOP KS-09). Where the row was a few pixels too short, that unseen button alone went to a second line.
+- **General class.** An element hidden with its room kept is still laid out: it can wrap, scroll or stretch what is around it. Elsewhere on this page: the counts of the results' head keep their room too, on a line of their own that holds seen text, so they are not concerned.
+- **Solution.** More, the count and Reset are one group that breaks together (`.fgr`), so a line of nothing cannot come at any width or text; under 1400 px the buttons are 2 to 14 px narrower, so the bar is one line from a 1366 px laptop on.
+- **Verified.** `verification/screener/new_screener/gates.cjs still`: every line of the bar holds something a person sees, 21 widths from 620 to 2200 px; it fails on the version before (1320 and 1352 px) and nothing moves when a filter is chosen.
+- **Lesson.** The earlier checks compared the build with the HTML, so a defect both had was not seen: a picture is also looked at for itself.
+
+### M1256 — On the beta the new Screener's logos lay over the table and the detail at the size of their files, and a watched stock's eye was a black blot (found 2026-12-26 by the user, with a picture, an hour after the page was put there; fixed in `527c3c806`, on the beta since `a3d2cf6ed`; tested by its author only)
+
+- **Symptom.** Logos of 218 px and more in circles of 24 px, over names and figures; the circle itself empty. The eye of a stock on the watchlist without its pupil.
+- **Root cause (verified).** The agreed HTML draws two letters in the circle. The images came with the page's connection to EDGE (stage 3), without a rule of their own: no size, and a circle that does not cut what is larger. The eye was filled with one colour, its pupil too.
+- **Why no check saw it.** The agent's copy of EDGE has no terminal-api, so no logo ever came: the page always fell back to letters. That was known and written in the notes of the build, but not said to the user in the question for the deploy nor after it, where it belonged. The checks compared the page with the HTML, which had no logo either.
+- **General class.** What only the real services bring (images, names of any length, an empty answer) is never drawn in a check that runs without them. The same for: a company without a logo, one whose image fails, long names, the watchlist.
+- **Solution.** An image fills its circle and is cut by it; the eye has an icon of its own with its pupil open. The HTML and every check now carry what stands around the page in EDGE, invented: logos of four sizes, one that fails, stocks without one, a watchlist.
+- **Verified.** `gates.cjs look`: each logo fills its circle, rows of one height, letters where there is none; the check fails on the rules before (512 px in 24). In EDGE's shell on real figures with logo files of five sizes: table, detail, dark, 1366, 1152 and 390 px.
+- **Lesson.** A part that could not be tried is named to the user before the deploy, not only in the notes.
+
+### M1257 — The new Screener's daily calculation could stop for good, or go stale, and nobody would be told (check round `agents_20261226-scr2-r1`, 2026-12-26: 3-1, 3-3, 3-5, 3-6, 3-7, 3-8, 4-4, 10-3; fixed in `34741caea`, on the beta since `36d4316f7`; tested by its author only)
+
+- **Symptom.** After a disk that was full once, every later round failed on the same file, with space back or not. A table file cut short was never made again: "not ready", with `/health` saying all is well. While terminal-api answered 401, 404 or 500 the old table stayed in use, `/health` said `ok`, no failure. A publication with a part of the stocks replaced the whole table. A file missed in a lenient round stayed missing until some other file changed.
+- **Root cause (verified, each reproduced).** `writevSync` returns a short count on a full disk and throws nothing; the short file was renamed to its final name, and a file that exists was used again whatever its size. The table in use was believed because its `table.json` was there. `look()` only logged a publication it could not read, and the count of failures began anew with each publication. Nothing read `/health`.
+- **General class.** A step that writes, reads or asks and believes the call, not its outcome; a health answer that names no age. The same for every service that keeps files on a volume.
+- **Solution.** Every byte is written or the file is taken away; a stock's file is used again only when it has the size its series ask for, the table only when `table.bin` has the size `current.json` names; else it is made again. On a disk almost full a round clears the stocks' files, which are only what it can reuse. A publication with under 90% of the stocks in use is refused. A file that could not be had is asked for again every ten minutes. `/health` says `ok: false` with the reason after 15 minutes without a readable publication, 45 with a newer one waiting, or three rounds failed in a row; the beta's edge-bff reads it every five minutes and tells Telegram once (`app/table_health.py`, source `Screener_Table_Health`), its end too.
+- **Verified.** `tests/service.test.ts` cuts the files, removes the publication and shrinks the market, and fails on the code before; `tests/test_table_health.py` and telegram-monitor's own tests hold the message. A full table of real data: 862 stocks, nothing waiting, 10 minutes on four cores. No leak over twelve tables (the checker's run).
+- **Not covered.** A real trading day with its four publications; a container killed for memory.
+
+### M1258 — Figures of the new Screener that were not what was asked for (check round `agents_20261226-scr2-r1`, 2026-12-26: 1-3, 2-1, 2-2, 2-3, 2-6, 4-1, 7-3, 7-4, 7-7, 10-1, 10-4, 7-13, 7-8, 7-9; fixed in `34741caea`, on the beta since `36d4316f7`; tested by its author only)
+
+- **Symptom.** "Top 3 buyers" and "One broker" of Days in a row, Share of all trading and Net buying rank (rupiah), and "Institutions" and "Retail" of Net lots, counted foreign trades only: share over 25% of the last 20 days gave 21 stocks, 480 with all trades. Selling with "Top 3 buyers" took the top sellers. "Unexplained price move" had no figure for any stock, and the page advised to make the condition easier. Micro cap held 42 stocks whose market cap is not known. Donchian under its low line showed a distance above it (22 of 57). "30 days" was 29. A close on its average counted as above, below or a crossing for the last digit of the arithmetic. An operator named `toString` passed every stock.
+- **Root cause (verified).** A choice that said nothing of whose trades it counts took the Terminal's own start, which is Foreign for five indicators and is shown there, not here. FL61 asked for 65 or 70 sessions of a file that holds 60. A null cap was read as 0. The distance of a line was measured to today's own band where both sides held. Thirty closes are 29 steps. A running sum gives 159.99999999999997. `op in ops` finds what every object has.
+- **General class.** A default of another page taken over without its words; a missing figure read as a number; equality of numbers that arithmetic has touched.
+- **Solution.** The choices name both investors, and `scripts/series.ts` refuses a list whose choice leaves it to a start that is not everybody; "Top 3 brokers" with the side it is of. FL61 compares with the 55 (10 days: 50) sessions before, which the file holds, TEMPORARY: 60 again when it holds 70 or more (UD927). The page says of a figure without data that it has none yet, from the service's own list. No cap, no size. The distance is to the line that was broken. 31 closes. Two sides a billionth apart are equal (`calc.ts` `even`), and so is a percent that small.
+- **Verified.** The checkers' own calculations from the published files run again on the new table: Share of all trading, Days in a row, Net lots 0 of 835 to 848 stocks different; SMA 20 and 5/20 crossings 0 different from exact arithmetic (13 before); 48 closes on their SMA, none above or below. 1,800 drawn conditions against the current Screener on an invented market: only sides a hair apart differ. The checkers found the other figures they recalculated equal: price and technical ones on 862 stocks, 586 drawn conditions on real data against the current Screener with 2 on the limit itself.
+- **Not covered.** The current Screener and the Terminal keep the last digit as it is (UD927).
+- **Found open by its author's own second look (2026-12-26, on `9e03977e1`, the user: "Apakah perbaikan sudah dijalankan untuk setiap temuan yang terdeteksi oleh subagent?"), fixed in `e980938a9`, on the beta since `d770942bf` ("Perbaiki & pasang"):** 2-9 in part: the row's note names the day a stock's broker data ends, the cell's own hint still names the market's day. The row now carries the last days of its own data (`late`), and the hint reads them.
+
+### M1259 — The new Screener's page said one thing and stood in another (check round `agents_20261226-scr2-r1`, 2026-12-26: 3-2, 3-4, 4-2, 4-3, 4-5, 4-6, 4-7, 2-7, 2-9, 5-1, 5-2, 5-3, 5-4, 5-5, 5-6, 5-7, 5-10, 5-11, 5-12, 5-13, 6-5, 7-6, 8-6, 9-1, 10-2, 10-5, 10-6; fixed in `34741caea`, on the beta since `36d4316f7`; tested by its author only)
+
+- **Symptom.** While a change waited for Screen now, a stock looked up was judged by the new conditions under the old words. A stock without a sector (21 of 862) stopped the page: old rows under "Up to date". "At least 2" with one condition switched off could not be screened. Enter in a number box of the Add window took the condition away. New data moved the dates over old rows; candles or a Radar list of the day before stood under today's date. A look-up that failed left the old stock on the page and the new one in the Terminal. A page open through the evening said "Up to date" on yesterday's figures. A page or a table older than the list of indicators read its settings by place in another list.
+- **Root cause (verified).** The page kept one ask, one set of dates and one picked stock for two things: what is on the table and what is being made. The rest are places where an answer was not waited for, a null was not expected, or a key pressed the button beside it.
+- **Solution.** The ask and the dates of the answer are kept with it, and the look-up, the detail, the Radar lines and the empty table's sentence read those. A stock is picked when its answer is here, and a later pick wins. The number of "at least" follows the conditions. Enter adds, only the button removes. The candles used have their day in the head, the Radar's lists theirs in the menu and, when older than the prices, in the head; a stock whose broker data or candles end earlier says so on its row. The page looks for new data every five minutes and when it is come back to. The list of indicators has a name for what its places mean (`shape`): a question from another one is refused with "Reload the page", and an indicator the table has under other settings has no figure until its own table is there.
+- **Verified.** `checks.cjs round` (27 steps) on the page with invented data; the same steps in EDGE's shell on real figures.
+- **Found open by its author's own second look (2026-12-26, on `9e03977e1`, the user: "Apakah perbaikan sudah dijalankan untuk setiap temuan yang terdeteksi oleh subagent?"), fixed in `e980938a9`, on the beta since `d770942bf` ("Perbaiki & pasang"):** 5-5: `ask()` gives `uni: S.uni` itself, so `lastAsk` changes with every click on a filter; a Radar list chosen and not screened stands in the detail with a cross. 5-6: `row()` of `screen.ts` says `near` for a stock with none of the conditions under Match Any (`met === need - 1` without the test `screen()` has), and the detail heads it "Why it almost passed". Now the ask holds a copy of the filters, and `almost` in `screen.ts` is the one rule for both (one condition short of several); the page's own copy of it went. The first report counted 5-5 and 5-6 as done because the round's repeat of the steps held neither: `checks.cjs round` has both now.
+
+### M1260 — Words of the new Screener that did not say what is calculated (check round `agents_20261226-scr2-r1`, 2026-12-26: 1-1, 1-2, 1-5, 2-4, 2-5, 2-8, 5-8, 7-1, 7-2, 7-5, 7-10, 7-11, 7-12, 7-14; fixed in `34741caea`, on the beta since `36d4316f7`; tested by its author only)
+
+- **Symptom.** "Distance to middle" of Bollinger, Keltner and Donchian is the place in the band, 0 to 100: "greater than 0%" passed 812 stocks, 664 of them under the middle. The "20-day" and "255-day average" of OBV, PVT, A/D, NVI and PVI are exponential ones. "Today's price" of the broker indicators is the close of the last broker day. Defaults that pass everybody (Big-Trade Guess 841 of 862). Two columns with one head.
+- **Root cause (verified).** The words were written beside the formulas, from the list of the Excel sheet, and no check compared the two.
+- **General class.** A name taken from a sheet, not from what is calculated; a default nobody tried on the market.
+- **Solution.** The names and explanations of 20 indicators say what is calculated; the figures stay as the current Screener has them. Every broker indicator's "!" names the day its "today" is, derived from the data. The defaults were run on the real market: those that passed everybody start on the figure or mark their own text speaks of. A sentence about months and years is left out on shorter candles. A head that another indicator would share carries its indicator's name, two of one indicator the setting that differs.
+- **Verified.** "Position in band" over 50 and "above the middle" give the same stocks: 148, 154, 184. The two figures of one name were read again on the page.
+
+### M1261 — A screen saved in one place could take away those saved in another (check round `agents_20261226-scr2-r1`, 2026-12-26: 5-9, 6-1, 6-2, 6-3, 6-4, 6-6, 6-7, 6-8, 6-9, 8-1; fixed in `34741caea`, on the beta since `36d4316f7`; tested by its author only)
+
+- **Symptom.** Two tabs or two devices: the second save removed the first one's screens, and the page said "saved". Over about 51,000 characters the account silently kept nothing more, and signing out erased what only the browser had. A tick in Columns removed the usual three for good when they had given way. A preset saved a second time replaced the first copy without a word.
+- **Root cause (verified).** The page wrote the list it had read when it opened; at a conflict of versions the shell took the server's value whole. The page counted characters, the account the bytes of the text in quotes. The columns were built from those shown.
+- **General class.** A list kept as one value and written whole by more than one place. Every other list among the account's keys is one tab's own state, where the newest wins as decided (D11).
+- **Solution.** A list of items is put together item by item from the version both sides had (`shared/edge-session.ts` `merge`, `mergeById`): what either side added or changed stays, what either took away goes. The page reads the list again before it writes, and follows the other tabs. The bytes are counted as the account counts them, and a full list says so. The columns chosen are those chosen. A screen with an indicator that is gone opens without it and names it.
+- **Verified.** `edge_session_phase1.test.ts` (two devices, a save during a save, a deletion on either side), `checks.cjs round` (two tabs).
+
+### M1262 — The new Screener on tablets, small laptops, by touch and by keyboard (check round `agents_20261226-scr2-r1`, 2026-12-26: 8-2, 8-3, 8-4, 8-5, 8-7, 8-8, 9-2, 9-3, 9-4, 9-5, 9-6, 9-7, 9-8, 9-9, 9-10, 9-11; fixed in `34741caea`, on the beta since `36d4316f7`; tested by its author only)
+
+- **Symptom.** Sideways scroll at 820 to 1,050 px and a table wider than its card at 1,280; the Add window taller than a phone held sideways; a swipe on the heads moved a column; the wheel over a number changed it; the keyboard's place lost after most actions; 37 choices cut so that two read alike; the table's foot in pieces with three sorts.
+- **Root cause (verified).** Widths between the ones listed were never opened, and the checks measured the choice each list starts with, not the others.
+- **Solution.** The head breaks where it lacks room; the detail goes under the table up to 1,275 px of the page; the window fits its height; a finger scrolls; a wheel leaves numbers alone; a redraw that takes the focus away gives it to what came in its place (`draw`, `land`); a long choice has its own line; heads keep a sign with its word.
+- **Verified.** Seven sizes from 360 to 1,100 px with every pill, 391 choices whole at 1,280 and 1,440, `gates.cjs` with all its parts and the speed limits.
+- **Not covered.** A real iPhone: menus of 12 to 13 px may make Safari zoom in when tapped (UD927).
+- **Found open by its author's own second look (2026-12-26, on `9e03977e1`, the user: "Apakah perbaikan sudah dijalankan untuk setiap temuan yang terdeteksi oleh subagent?"), fixed in `e980938a9`, on the beta since `d770942bf` ("Perbaiki & pasang"):** 8-8: at 175% zoom a line of the scrolled text still shows above the group's head in the Add window (125 of 225 scroll places; none at 110, 125, 150 and 200%). 8-5 in part: four heads still leave "%" alone on a line and four take four lines, of 366. Cause of the first, read from the pixels: the list starts at 136.75 points, and the browser rounds its edge apart from the edge of a head stuck in it, so nothing inside the list can cover the line: the line under the window's head now lies on the list's first point (`window.css` `.qwin-b::before`), and `gates.cjs zoom` measures 24 zooms and screens. A head joins its shortest neighbours until three pieces are left (`page.ts` `joined`): 366 heads, none of four lines, no sign alone.
+
+### M1263 — The Radar menu's switch stood in two lines, one choice over the other (the user's picture, 2026-12-26: "kenapa pillnya kaya gini, harusnya sebelahan right"; fixed in `e980938a9`, on the beta since `d770942bf`; tested by its author only)
+
+- **Symptom.** In the new Screener's Radar menu "Busier half" stood over "Busiest 20%" beside the words "Lists of Wed 23 Dec, among".
+- **Root cause (verified in the browser).** Two together. The shared switch may wrap (`.seg{flex-wrap:wrap}` in spec v1.2), so words beside it that grow (the date, added for the check round's 2-7) push its second choice down. And the menu was 300 px wide, not its 380: the rule `.mn.m-radar` lost to a rule with `#pop`.
+- **General class.** A control of one piece that its row may break; a width written with less weight than the rule it is to replace.
+- **Solution.** On this page no switch wraps or shrinks (`page.css` `.seg`): the words next to it give way. The menu is 400 px wide by a rule that holds.
+- **Covers / does not.** Every switch of the new Screener (the menu's, "All / Any / At least"). Other EDGE pages keep the spec's wrap: not measured here.
+- **Verified.** Every switch on one line at 1440, 1280, 1024, 768, 390 and 360 px; `checks.cjs round` holds it.
+
+### M1264 — The new Screener's mockup, which every look check reads, no longer opened (found 2026-12-26 on `ef91f1f82`; fixed in `d2fa47ecf`; tested by its author only)
+
+- **Symptom.** `checks.cjs` and `gates.cjs` ended in "Timeout 30000ms exceeded" on a mockup built from `main`. The page itself builds and runs.
+- **Root cause (verified).** UD665 gave the page a name its `vite.config.ts` defines (`__EDGE_IDS__`) and a second sheet (`shared/edge-mark.css`). `verification/screener/new_screener/build.mjs` bundles the page's sources with settings of its own: it knew neither, so the script stopped at its first line.
+- **General class (KS-23).** A second build of the same sources that repeats the first one's settings by hand.
+- **Solution (permanent).** The mockup reads the names from the page's `vite.config.ts` and the sheets from its `src/main.ts`; one more of either needs no change there.
+- **Does not cover.** No CI job builds the mockup: a break shows at the next look check.
+- **Verified.** `checks.cjs round`, `gates.cjs look`, `rows` and `zoom` pass on the page as `ef91f1f82` has it, the EDGE mark included.
+
+### M1265 — The filter whose page is open wore a black line in the Radar's stock panel, a mark no other chosen thing in EDGE has (the user's picture, 2026-12-27: "Jangan ada border hitam seperti itu karena tidak sesuai dengan standar Edge"; fixed in `db67aaa8c`, on the beta since `c3e0f16e7`; tested by its author only)
+
+- **Symptom.** In "Radar filters that found MKAP" the open filter's box ("Day 2") had a 1 px ink border.
+- **Root cause (verified).** `radar.css` `.fwr-t.on.me{border-color:var(--text)}` (UD659) was made for that row alone; the page's own chosen stock card has no line but a shadow (`.rc.on`), as the design system says of a chosen tile.
+- **General class (KS-06).** A state drawn for one part, not taken from the marks the page already has.
+- **Solution (permanent; the user's choice of four, UD928).** The box is raised as the chosen card is, without a line; in the dark theme it takes the fill of a chosen segment, where a shadow is not seen.
+- **Verified.** The panel drawn by the page itself beside the mockup, light and dark, for a filter that found the stock.
+
+### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A3-F1` [high, figures, cause verified] A weekly or monthly candle that contains a split gives a false Price Gap, and that false candle stays in the 20-candle value for 20 weeks or months. PRDA (1:5 on Friday 2026-12-18), week of 2026-12-14: -8.22% shown; -0.53% with the lots on one share basis; the largest of its other weeks is 3.46%. December 2026: -5.76% against -0.81%. *Cause:* The candle sums as-traded lots from before and after the split, then divides Rupiah by lots: a side that traded more on the pre-split days gets a price up to the split ratio higher. Code and recomputation follow the written formula and agree with each other; the document's claim about splits is wrong for W and M.
+  - `C1-F2` [high, figures, cause verified] A weekly or monthly candle that holds a share split mixes two share bases: PRDA (1:5 on 2026-12-18) week 51 gives a candle gap of -8.22% where one basis gives -0.53%; December gives -5.76% against -0.81%. The drawn value: 5W on the last candle -2.01% against -0.28%, 20W 0.78% against 0.86%, 5M 0.24% against 0.41%. FORMULAS.md section 4 and lab/index.ts say a split does not move it. *Cause:* The lots of the trade flow are as traded; the sums per candle are made before the per-candle price ratio, so a candle that straddles the ex-date averages prices of two bases.
+  - `C2-F1` [high, figures, cause verified] Weekly/monthly Price Gap is wrong once a split falls inside a candle, and stays wrong while that candle is in the window (20 weeks or months by default). RDTX W, default settings: week of 23 Nov 2026 reads 17.75% (2.66% with lots on one basis; week before 2.50%), still 15.73% on 21 Dec 2026. CUAN W week of 14 Jul 2025 reads 4.77% (0.52%). PRDA W with Sessions=1, week of 14 Dec 2026, reads -8.22% (-0.53%). Same stocks on the da… *Cause:* Lots before and after the ex-date are summed into one candle although they are on two share bases; FORMULAS.md section 4 ("both sides of one candle are on one share basis, so a split does not move it") is true for a daily candle only. Lots factors used for the "one basis" values were inferred from traded prices against the adjus…
+- **General class (KS-16, KS-19):** Any average price (Rupiah over lots) taken over several sessions of IDX_Stock_Flow_Daily, whose lots are as traded: today FL60 on W and M, in the Terminal and wherever a worker computes weekly or monthly candles; bonus shares and reverse splits do the same. FL58, FL59 and FL62 read no lots and are safe.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the user 2026-12-25: "untuk setiap temuan berat dan sedang. Lakukan pengecekan apakah masih relevan given main kondisi Jika masih relevan, feel free untuk lakukan perbaikan. Setiap perbaikan kamu verifikasi lagi, baru deploy ke main."): the option UD801 (A) taken under the user's order: the lots of the trade flow file are put on the newest share basis with the corporate actions the events file carries (`apps/edge-bff/shared/price-basis.ts` `tradedSteps`, `lotFactor`) before they enter a candle (`terminal/src/data/live.ts` `loadTradeFlow`), so every weekly, monthly and rolling average reads one basis; Rupiah and counts are untouched. The Backtest and the Screener compute the five on daily candles only, where one candle is one basis.
+- **Status:** fixed (3 findings: A3-F1, C1-F2, C2-F1) in `c0aff414a`, `35ef76c39`, tested by its author only: in the browser on the exported rows (the final build): PRDA W with Sessions 1, week of 14 Dec 2026, -0.53% (was -8.22%), and 0.86% at the default 20 weeks, the checkers' one-basis figures; unit tests of `price-basis`; the whole Terminal suite, 2,394 passed. RDTX and CUAN were not run (no exported rows). A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** Any average price (Rupiah over lots) taken over several sessions of IDX_Stock_Flow_Daily, whose lots are as traded: today FL60 on W and M, in the Terminal and wherever a worker computes weekly or monthly candles; bonus shares and reverse splits do the same. FL58, FL59 and FL62 read no lots and are s…
+
+### M1402 — The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (found 2026-12-25 by check round `agents_20261225-tf-r1`: B3-F6, B4-F8, B5-F12; fixed in `c0aff414a` on the beta since `f1190e7d0`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 12 parts: 2 high, 1 medium.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `B3-F6` [high, figures, cause verified] PRDA (1:5, ex-date 2026-12-18): prices are on the new scale, broker lots before 2026-12-16 on the old one, and the indicators mix them without a word. Shown -> on one basis: FL17 1,487 -> 638; FL18 2,944 -> 591; FL19 2,933 -> 589; FL20 -81.6% -> -8.4%; FL08 68.8 -> 4.0 (close 540). "Arti angka ini" of FL20 then says the close is 81.6% below the brokers' cost. The cost lines at 2,400-3,650 press the candles to the foot of the c… *Cause:* The Terminal computes from the lots as the broker file holds them; the Backtest puts them on the prices' basis first (apps/edge-bff/backtest/CONTRACT.md 13.2, brokerBasis / onPriceBasis). EXEC.md UD619 (open) asks this for the Broker Inventory window only; it records that the Terminal stays as traded by the user's word.
+  - `B4-F8` [high, figures, cause verified] After a split the pulled-again price history is on the new scale while the older broker lots stay on the old one: PRDA (1:5, ex 2026-12-18) reads "Buy VWAP Distance -63.7%" and "Buy VWAP 1,808" beside a price of 540. *Cause:* Broker lots of days before 2026-12-16 are pre-split lots; the publisher measures the factor (broker_basis) and only the Backtest applies it, the Terminal does not read the block.
+  - `B5-F12` [medium, figures, cause verified] On PRDA the broker costs are on the prices before the split and the chart on the prices after it: Sell VWAP Rolling 1,258 and Anchored 3,086 against a price of 540, lines at 2,400-3,500 squeeze the candles to the foot of the chart; Buy VWAP Distance reads -81.7%, Loaders "vs price" -79% to -82%. Nothing on the page says it. *Cause:* The Terminal reads broker lots and prices as traded and has no basis factor (calc/invPick.ts:33-34). Same root as the open question UD619 (ERRORS M450), which names only the Broker Inventory window; these four indicators are further places. The Backtest reads them on one basis.
+- **General class (KS-19, KS-24):** Every Terminal figure that divides Rupiah by lots, or compares lots per trade, over a period crossing a split, bonus share or rights issue (M450). In this third FL17-FL20 and FL08 are measured; by the formula also FL01, FL05, FL06, FL09 and the lot shares with rolling days or on a W/M candle that holds the split, and the reference lines of FL01: not measured.
+- **Read by the main agent (2026-12-25):** no file under `apps/edge-bff/terminal/src` reads the broker basis the publisher measures (searched for its field names); only `apps/backtest-worker/src/run.ts` and `terminal.ts` do. So the Terminal draws broker lots as filed and the Backtest converts them first: the finding is not an effect of the local stand-in.
+- **Solution** (the same go as M1401): the option UD802 (A) taken under the user's order, which answers UD619 the same way: the Terminal reads the publisher's own basis decision (`brokerSteps`, the function the Backtest uses) and puts the broker lots on the published prices' basis once, before every reader (`terminal/src/data/worker.ts` `onPriceBasis`): the Flow indicators, the Broker Inventory window and the right panel. A ticker without such an action keeps its columns as they are. This replaces the Terminal's earlier rule "lots as traded"; told to the user.
+- **Status:** fixed (3 findings: B3-F6, B4-F8, B5-F12) in `c0aff414a`, tested by its author only: in the browser on the exported rows of PRDA (the final build): FL17 638, FL19 589, FL20 -8.4%, FL08 4.0, exactly the figures checker B3 computed on one basis; the whole Terminal suite, 2,394 passed. A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** Every Terminal figure that divides Rupiah by lots, or compares lots per trade, over a period crossing a split, bonus share or rights issue (M450). In this third FL17-FL20 and FL08 are measured; by the formula also FL01, FL05, FL06, FL09 and the lot shares with rolling days or on a W/M candle that ho…
+
+### M1403 — Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (found 2026-12-25 by check round `agents_20261225-tf-r1`: A1-F1, A2-F1, C5-F2, A2-F3; fixed in `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 4 findings, 9 parts: 1 high, 2 medium, 1 low.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A1-F1` [high, data, cause verified] When the broker data has a session the trade flow table does not have yet, all five Trade Flow indicators give no value for every stock: 0 matches, while the catalog still says AVAILABLE and nothing on the page says why. With UD640 (no daily update) this starts at the first broker session after 2026-12-23. The page advises "Loosen a threshold"; the cell reason is NULL_AT_EVALUATION, whose words are "flat window, zero band widt… *Cause:* Every flow condition is evaluated at the last candle with BROKER rows; the trade flow indicators have no value on a candle without a trade flow row. Availability ignores the trade flow last date.
+  - `A2-F1` [medium, function, cause verified] A run or preview with an FL58-FL62 condition is accepted for sessions the trade flow does not cover. On those days the condition is silently off: no refusal, no warning, and the result says data through the price date. Both ends are affected: (1) after trade_flow_through, (2) before 2023-09-01 (or the stock's first trade flow session). *Cause:* The trade flow was added as a presence check only; the FLOW_DATA_THROUGH rule and the page's end date were not extended to the new dataset, and no warning covers a dataset that starts inside the period.
+  - `C5-F2` [medium, function, cause verified] When prices move past 2026-12-23 and the table does not (UD640 is known), the Screener and the Backtest do not say so. By the code, all five have no value on a candle without a trade flow row, so in the Screener every stock is empty at its last candle while the metrics stay "available", and in the Backtest a condition on them gives no signal after 2026-12-23 with no warning. The Terminal does say it: legend "No trade flow data… *Cause:* Availability is decided by "is there a file", not by comparing trade_flow_through with price_through; the date reaches the workers but is not carried to the answer.
+  - `A2-F3` [low, function, cause verified] On a session with trade flow but no broker row for the stock, FL58-FL62 have no value in the Backtest. The run also downloads the broker files it does not use, and a stock without a broker file cannot run a trade flow condition. *Cause:* The trade flow is read through the broker window's context and its missing-row mask.
+- **General class (KS-14, KS-16, KS-21):** A flow entry reading a second dataset (needs) is evaluated and declared available by the first dataset's dates; any future `needs` dataset, and any single stock with broker rows but no trade flow on its last session (HILL, SMMA, WIDI on 2026-12-23), is hit the same way.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): the options UD803 (A) and (B) together: a trade flow condition is evaluated at the last session its own dataset covers and the answer says that date (Screener `FLOW_LAGGED`, the condition's date); a Backtest run that ends after it is refused (`checkTradeThrough`), one that starts before the first session or a stock's own first session is told so (`FLOW_COVERAGE`); a run reads only the dataset its conditions need (`flowDataRead`), so the five no longer depend on broker rows. Derived from the registry's `needs`: a later dataset follows without code.
+- **Status:** fixed (4 findings: A1-F1, A2-F1, C5-F2, A2-F3) in `35ef76c39`, tested by its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed. A re-check by other agents waits for the user's approval, model and effort. The Backtest worker's part (a run past the covered period refused, only the needed dataset read) runs only after its upload (UD815).
+- **Lesson for new data and new indicators:** A flow entry reading a second dataset (needs) is evaluated and declared available by the first dataset's dates; any future `needs` dataset, and any single stock with broker rows but no trade flow on its last session (HILL, SMMA, WIDI on 2026-12-23), is hit the same way.
+
+### M1404 — The Screener's 60-session window: Unexplained Move and Up-Day Net differ from the Terminal, a limit skipped, conditions not offered, wording (found 2026-12-25 by check round `agents_20261225-tf-r1`: A1-F2, A1-F3, A1-F4, C3-F1, C3-F2, A1-F5, A1-F6, C3-F3; four of its five medium findings fixed in `35ef76c39`, `a081b6aa8` on the beta since `f1190e7d0`; 2 small findings fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 8 findings, 14 parts: 5 medium, 3 low.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A1-F2` [medium, figures, cause verified] Unexplained Move at the Screener's own default (5 / 55) differs from the Terminal at 5 / 55 on every stock compared (11 of 11). Over 769 stocks with 60 sessions: 292 differ by 0.005 or more, max 0.084 (GOTO 0.411 against 0.494), 4 change sign, none crosses 1.5. Any FL61 setting whose window + baseline = 60 is hit, and Up-Day Net at 60 sessions (Down days differ in 450 of 769; GOTO -22.24 against -16.27). *Cause:* The first candle of the 60-session window needs the close of the session before it, which the context leaves out although the price history has it; the depth probe counts 60, not 61, because the missing change is a 0 and not "no value".
+  - `A1-F3` [medium, function, cause verified] (a) A Slow condition over more than 60 sessions is accepted and gives nothing: slow_window 61 or 250, or a percentile of Slow over 41 or 55 sessions, answers 200 with 11 of 11 n/a instead of LIMIT_EXCEEDED (the same on Value is refused). (b) On the page a "Slow greater than" condition shows only "Sessions" (5), which does not change Slow; its own "Slow line over (sessions)" is never shown, so the person edits a number without… *Cause:* slow_window is shown "when slow is true", but slow is a display-only parameter that conditions do not carry. The rule therefore reads undefined: the probe leaves slow_window out of its length (no value, depth null, limit skipped) and the page hides the field.
+  - `A1-F4` [medium, function, cause verified] All seven Reference line conditions of Unexplained Move are "not offered" and stay so when Baseline sessions is lowered to 30, although the worker runs them (baseline 20 with Average, Percentile and SD over 20 gave the Terminal's answers). "Crosses above/below" is missing without a word for the same reason. The person has no way from the page. *Cause:* The default baseline is raised to fill all 60 sessions, leaving none for a Reference line, and the page decides what it offers once, at the catalog's setup.
+  - `C3-F1` [medium, figures, cause verified] At exactly the same settings the Screener's FL61 value differs from the Terminal's and the Backtest's formula on 644 of the 769 stocks that have a value on 2026-12-23 (Sum over 5, Baseline 55, the Screener's own default). Absolute difference in SD: median 0.0042, 90th percentile 0.017, over 0.01 on 143 stocks, largest 0.084 (GOTO 0.4944 against 0.4107). With Sum 1 / Baseline 59 the largest is 0.253 (GOTO 1.107 against 0.854) a… *Cause:* The Screener gives the formula only the 60 candles of the broker window, so the window's first candle has no close before it, although the snapshot holds that close. FL61 then counts that day's return as 0 % and FL59 leaves the day out. The default baseline is lowered to 55, so Sum + Baseline is exactly 60 and always reads that…
+  - `C3-F2` [medium, figures, cause verified] FL61 has no value in the Screener for 122 of the 891 stocks (14 %) for which the Terminal's formula at the same settings has one (88 of the 857 stocks that traded on 2026-12-23). They can never pass a condition on it, whatever their real figure. The same 122 are empty for any of the five at 60 sessions; at the other four indicators' defaults only 18 (FL58's value line: 3). *Cause:* The window is 60 market sessions; a stock that did not trade on even one of them has at most 59 candles, and the default (55 + 5) needs 60. The lowering leaves no margin.
+  - `A1-F5` [low, visual, cause verified] Trade Flow conditions are described as broker data: the preview says "Broker data of 2026-12-23", the limit message "60 sessions of broker data", the n/a words the same. The Price Gap description recommends "Percentile 50 atas 120 sesi", which the Screener refuses (139 sessions against 60). *Cause:* One set of flow words written for the broker rows; the Terminal's tip is reused as it is.
+  - `A1-F6` [low, visual, cause suspected] At 360 px the page scrolls sideways after a run: scrollWidth 388 against 360; the "Show preview" button ends at 388 px. Same with RSI and Top Brokers, so older than this release. 390, 1152 and 1440 px have no sideways scroll. *Cause:* The tools row does not wrap at 360 px.
+  - `C3-F3` [low, records, cause verified] The formula document does not say that the Screener computes FL61 with a baseline of 55 instead of 60. Only EXEC.md says it is lowered, without the number or its effect. With each side's own default on 2026-12-23 the two lists differ: at or above +1.5 SD the Terminal has 27 stocks and the Screener 23 (6 only in the Terminal, 2 only in the Screener); at or below -1.5 SD 15 against 12 (3 only in the Terminal). Largest difference… *Cause:* The rule K1 is general and was not written at the indicator it changes.
+- **General class (KS-04, KS-16, KS-21, KS-23, KS-24):** A value that reads close[t-1] at the first candle of a cut window, with a silent 0 for the missing one, so the depth probe undercounts; flow.ts:540 (automatic broker pick, closeReturn at the window start) has the same shape and was not measured.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): the close before a cut window is handed to the formula (`closeBefore`, `FlowContext.before`), so the first of the 60 candles has its price change; the depth probe reads a display-only parameter a condition needs, so a Slow window past 60 sessions is refused and its field is shown; the page decides which Reference line conditions it offers at the current settings (`optOff`), not at the catalog's; FORMULAS.md section 4 says why the Screener opens at 5 / 55. **Left:** C3-F2, 122 of 891 stocks without a value at that default: the cell gives the reason, a shorter default is UD808 (b). A1-F5 (its description's "120 sesi") and A1-F6 (older, 360 px) stay open.
+- **Status:** fixed (5 findings: A1-F2, C3-F1, A1-F3, A1-F4, C3-F3) in `35ef76c39`, `a081b6aa8`, tested by its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites. A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** A value that reads close[t-1] at the first candle of a cut window, with a silent 0 for the missing one, so the depth probe undercounts; flow.ts:540 (automatic broker pick, closeReturn at the window start) has the same shape and was not measured.
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `A1-F5`: the indicator's description names no window ("Percentile 50", not "atas 120 sesi"); "Broker data" was already "Trade flow data" since `f1190e7d0`. *Test:* the registry's generator and its test; the Screener page in a browser.
+  - `A1-F6`: the results' tools wrap (screener.css .rtools). *Test:* in a browser after a run at 360 and 390 px: page width 360 and 390, no sideways scroll.
+  - Not part of this go, as listed in UD813: `C3-F2`.
+
+### M1405 — An indicator's look: a saved style keeps the old look after a colour fix, cycle colours by position, legend and Style tab colours that disagree with the drawing (found 2026-12-25 by check round `agents_20261225-tf-r1`: C1-F1, B4-F2, B5-F3, C1-F5, C1-F8, B1-F11, B2-F7, C1-F12, C1-F13, C1-F14, C1-F6, C1-F7, B2-F13, B5-F16, C1-F18; its high and medium findings fixed in `c0aff414a` on the beta since `f1190e7d0`; 1 small finding fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 15 findings, 37 parts: 1 high, 4 medium, 7 low, 3 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `C1-F1` [high, visual, cause verified] A chart saved before 3acfbb976 keeps the old look after the colour fix: Price Gap stays purple #7928ca with an ink #171717 reference; Ticket Size Ratio keeps an ink #171717 reference and has no soft area to 1. So the fix does not reach whoever had the two on the chart, the user who reported it included, until they press Reset or remove and add the indicator. *Cause:* The Terminal saves an indicator's full style, defaults included; a saved style wins over a new default. Nothing tells a default colour from one the user chose, and the fix has no step for charts saved with the old defaults.
+  - `B4-F2` [medium, visual, cause verified] (legend row: recheck on `ab3dc8c88`) The legend value is amber for a negative value while its bars and its axis badge are purple. *Cause:* The legend applies the up/down rule to a series the chart draws in one colour.
+  - `B5-F3` [medium, visual, cause verified] (legend row: recheck on `ab3dc8c88`) The value in the legend has another colour than the bar and the axis tag it reads: Top Brokers - Imbalance "-0.15" is orange while the last bar and its tag are black with Contrast Color off; the second copy is red against amber bars. *Cause:* app/indicators.ts rowText (about 1995-1997) colours a hist value v >= 0 ? s.color : s.color2 without testing pt.o.lineInk; line 264 fills color2 with the contrast orange for lineInk outputs; the drawing (1303) uses c1 for lineInk.
+  - `C1-F5` [medium, visual, cause verified] The two colour buttons of Unexplained Move are named wrongly and the third colour is missing: "Positive" changes the grey bars inside the band, "Negative" changes the red bars at or above +1.5 (the positive ones), and the green bars at or below -1.5 cannot be changed. *Cause:* The Style tab knows palettes of two colours; a palette of three falls to the generic Positive/Negative pair while the drawing uses color for index 0 and color2 for index 1.
+  - `C1-F8` [medium, visual, cause verified] The slow line of Net Ratio is ink #171717 (the agreed look) only when FL58 is the first indicator on the chart; added after others it takes another colour of the cycle (blue #0070f3 after FL54, FL34, FL11, FL53, FL55). *Cause:* The cause of ERRORS M1142 (no colour given, so the engine's cycle decides) is still there in FL58; the author compared the panes with FL58 first on the chart.
+  - `B1-F11` [low, visual, cause verified] The VWAP line and both bands are the same ink colour, so the VWAP is not told apart; DC, KC and BB have an orange basis. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:254 (boundary lines take the base colour) and VWAP itself has no colour of its own.
+  - `B2-F7` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) Legend figures use the line colour as text: yellow #ffeb3b 1.22:1 (I63 WT1/WT2), #cfd3d7 1.51:1 (I59 Signal), #00e5a8 1.64:1 (I59), amber #f5a623 2.03:1 (I06, I21, I25, I38, I52 Signal), I62 average 2.03:1, I54 2.16:1, I66 2.78:1. The first three are close to unreadable at 12 px. *Cause:* The text takes the series colour as it is; the EDGE colours come from the user's Pine scripts.
+  - `C1-F12` [low, visual, cause verified] Three differences: bars inside the band #b0b8b4, agreed #c4c4c4; the legend figure inside the band in that pale grey (about 2:1 on white), the mockup had it in ink; no unit (the mockup wrote a sigma after the figure). *Cause:* The registry palette took the contrast grey of the engine; the legend takes the colour of the bar.
+  - `C1-F13` [low, visual, cause verified] With Plot Line the line, its tag and its legend figure are green whatever the sign (-12.6% in green), while the bars are red below 0. With bars, the Reference line is a 1 px #e53935 line over #f23645 bars and is hardly seen; its legend figure has the colour of the red bars too. *Cause:* One colour is kept for a line; the reference colour is the first of five not equal to a used colour, and #e53935 is not equal to #f23645, only close to it.
+  - `C1-F14` [low, visual, cause verified] The line and bars turn orange and grey, the area to 1 stays navy or burgundy under them, so four colours with two meanings are on the pane. *Cause:* refreshMulti paints `fills` with their own colours whatever the contrast.
+  - `C1-F6` [low, visual, cause verified] The colours of the default Ticket Size Ratio line cannot be changed (only a swatch "coloured by the indicator"), and colours set while Plot is Histogram are dropped when Plot goes back to Line; the area keeps navy/burgundy over bars of another colour. ERRORS M1142 says a colour set in the Style tab stays the user's: true for FL60 and for FL62 as bars only. *Cause:* A palette line was made for indicators whose colours are fixed by their source (EDGE KAMA), so tint() ignores the style's colours; the bars' palColor() reads them.
+  - `C1-F7` [low, visual, cause verified] After a colour is changed in the Style tab the bars and the value tag take it, the legend figure keeps the old colour (FL61 legend #b0b8b4 beside black bars; FL62 legend #7a1f2b beside purple bars). *Cause:* The legend reads the registry palette, the bars read the style first.
+  - `B2-F13` [note, visual, cause suspected] The four bar colours of MFI (BW) are explained neither in the legend nor in the settings description. *Cause:*
+  - `B5-F16` [note, visual, cause verified] (legend row: recheck on `ab3dc8c88`) The value of EDGE Block Frequency Anomaly and Unexplained Move is written in the bar's pale grey (#b0b8b4 on white, 2.0:1), EDGE Frequency Analyzer in #8f8f8f (3.2:1), the reference line values of FL60 and FL62 in #8d99ae (2.9:1). *Cause:* The legend value takes the drawing colour.
+  - `C1-F18` [note, visual, cause verified] Bars start at 0, so with values around 1 they are all nearly the same height and the part above or below 1 is small. On the line the segment that crosses 1 has one colour (that of its end), the mockup changed colour exactly at 1. UNVR 2026-12-22 reads 1.00x in burgundy (0.99999). *Cause:* A histogram has the base 0; the colour is per bar.
+- **General class (KS-06, KS-21, KS-23, KS-24, KS-38):** Terminal indicators, saved style over new defaults: any later change of a default colour, dash, area or guide of any indicator never reaches charts, layouts and presets already saved (ml.ind.v1, account layouts, presets).
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): the option UD805 (A), made general: a saved chart keeps only what differs from the defaults (`terminal/src/data/savedLook.ts`), so any later change of a default look or parameter reaches it; an entry saved whole before is read once, its values equal to the old default going to the new one (`lookRead`), the user's own colours kept. The legend, the bars, the axis tag and the Style tab read one colour rule (`palInk`); a palette of three named colours has three buttons; Net Ratio's slow line has its own ink wherever it stands in the list. **Left** (UD810 or low): B1-F11, B2-F7, C1-F12, C1-F13, C1-F14, C1-F6, B2-F13, B5-F16, C1-F18.
+- **Status:** fixed (6 findings: C1-F1, C1-F8, C1-F5, B4-F2, B5-F3, C1-F7) in `c0aff414a`, tested by its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below. A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** Terminal indicators, saved style over new defaults: any later change of a default colour, dash, area or guide of any indicator never reaches charts, layouts and presets already saved (ml.ind.v1, account layouts, presets).
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `B2-F13`: the settings window lists the four bar colours with their words. *Test:* in a browser: the key of Market Facilitation Index read.
+  - Not part of this go, as listed in UD813: `C1-F6`, `C1-F12`, `C1-F13`, `C1-F14`, `C1-F18`, `B2-F7`, `B5-F16`, `B1-F11`.
+
+### M1406 — A failed or refused data load is told as "no data" and is not asked again; a timeframe change asks for the trade flow files again (found 2026-12-25 by check round `agents_20261225-tf-r1`: A5-F1, B5-F10, C1-F4, A5-F2, B2-F16; its high and medium findings fixed in `c0aff414a` on the beta since `f1190e7d0`; 2 small findings fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 5 findings, 15 parts: 3 medium, 2 low.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A5-F1` [medium, function, cause verified] When the trade_flow request is refused (429) or the network drops it once, the legend says "No trade flow data for this ticker", which is untrue (BBRI has the data), and it is never asked again until the timeframe or the ticker is changed or the page reloaded. *Cause:* app/flowIndicators.ts wantTrade: every rejection that is not LockedData sets tradeState "missing" (the state of a stock without a file), and the state is asked only from "idle"; data/live.ts:669 loadTradeFlow keeps the rejected promise (tradeFlowP ||= ...). Same mechanism, already in the older code: insiderState (:301) and class…
+  - `B5-F10` [medium, function, cause verified] (legend row: recheck on `ab3dc8c88`) A failed load is told as something else. Trade flow file fails: FL58-FL62 say "No trade flow data for this ticker" (the data exists; nothing says to reload). Classification fails: Broker Strength (FL56) says "No broker classification published yet". Broker file fails: the boxes of Loaders (FL51) and Broker Inventory (FL52) say "Loading broker data" for good, and the Loaders legend is empty, while the other legends rightly say… *Cause:* app/flowIndicators.ts:325 and 302-304 map every rejection to "missing"; the boxes test only !ctx.flowRows at 533 and 586, never ctx.brokerFailed (used at 1004 for the legend).
+  - `C1-F4` [medium, function, cause verified] When the trade flow files cannot be downloaded (network cut, 403 of an expired link) all five say "No trade flow data for this ticker", a false statement about the stock, and nothing is asked again until the page is loaded again. *Cause:* One state "missing" for "none published" and "could not be read".
+  - `A5-F2` [low, performance, cause verified] With a Trade Flow indicator on the chart every timeframe change asks /bundle for trade_flow again for the same ticker, although PAGE_LOAD_ARCHITECTURE.md section 5 says the answer is kept "for the ticker while it is open". The files themselves are not downloaded again. *Cause:* data/live.ts: loadTradeFlow is a closure of one liveData() call, and a timeframe change calls liveData() again.
+  - `B2-F16` [low, function, cause verified] When the 1h/4h bars fail to load (connection lost or a 500) the row says "No 1h bars for BBRI - No 4h bars for BBRI", the same words as a stock without intraday data, and they are not asked again until the page is loaded again. *Cause:* Every rejection becomes "no data".
+- **General class (KS-13, KS-14, KS-21, KS-26):** A failed read shown as an absent value, and a rejection kept in a cache
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): "not published" and "could not be read" are two answers (`terminal/src/data/notPublished.ts`): only a 400, a 404 or a manifest without the file is "no data"; any other failure says "could not be loaded: reload the page", is not kept, and the trade flow is asked again after 4, 15 and 60 seconds. The same for the insider rows, the broker classification and the boxes of Loaders and Broker Inventory. **Left:** A5-F2 and B2-F16 (low).
+- **Status:** fixed (3 findings: A5-F1, C1-F4, B5-F10) in `c0aff414a`, tested by its author only: tests of the read (failed, not published, locked, asked again, kept once read); in the browser with the trade flow request blocked: "could not be loaded", and the figures by themselves once it answers. The same with the broker files blocked (FL01, FL52, the boxes of Loaders and Broker Inventory) and with the broker list blocked (FL56, FL34): each says it could not be loaded. A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** A failed read shown as an absent value, and a rejection kept in a cache
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `A5-F2`: the trade flow answer is kept while the ticker and its publication stay (live.ts KEPT_FLOW); PAGE_LOAD_ARCHITECTURE.md section 5 says it. *Test:* tests/data/opening_ask.test.ts: a timeframe change asks nothing, a load of the page does.
+  - `B2-F16`: a failed 1h or 4h read says it could not be loaded and is asked again after 4, 15 and 60 s. *Test:* in a browser with the reads cut: the sentence, then the values once they answer.
+
+### M1407 — No value, or nothing at all, without its reason (too little history, an index, a hidden output, a hand-picked group) (found 2026-12-25 by check round `agents_20261225-tf-r1`: B4-F10, C1-F3, C1-F9, A3-F4, B1-F8, B2-F9, B3-F7, B4-F12, B5-F4, B5-F5, C2-F2, B2-F19; its high and medium findings fixed in `c0aff414a`, `854b2477d` on the beta since `f1190e7d0`; 6 small findings fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 12 findings, 45 parts: 3 medium, 8 low, 1 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `B4-F10` [medium, figures, cause verified] GOTO monthly shows no line and says "All brokers over both investor types: always 70.0% (every buy has a seller): choose Foreign or Domestic", although 70.0% is a real, varying-by-stock result. *Cause:* A constant series is taken as proof that the measure is trivial; for FL35 (a count of days of one named broker) it is not.
+  - `C1-F3` [medium, function, cause verified] On Monthly, Unexplained Move at its default settings never has a value for any stock (it needs 65 months; the data starts 2023-09, 40 months) and its legend says only "No value: nothing to measure here", an empty pane with two dashed lines. A stock with 50 sessions on Daily reads the same. The reason (needs 65 candles, 40 so far) is not said. *Cause:* The note derives the number needed from the first candle that has a value; with no value anywhere there is none, and the last sentence is used.
+  - `C1-F9` [medium, function, cause verified] The Indicators menu offers all five on IHSG, and pressing Add does nothing: no row, no pane, nothing saved, no message. The ledger item says an index is not offered them. *Cause:* The rule "needs one security" has two homes and `needsTrade` was added to one.
+  - `A3-F4` [low, function, cause verified] Unexplained Move on the monthly chart at its defaults never has a value (it needs 65 months, the data holds 40), and the legend says "No value: nothing to measure here" instead of how much history it needs. *Cause:* firstValueAt = -1 falls through to the last sentence.
+  - `B1-F8` [low, function, cause verified] (legend row: recheck on `ab3dc8c88`) Too little history: empty legend and no line, no reason given. I58 on the same chart does say "Needs more months of history to settle (39 so far)". *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:124-128: the note exists only for indicators with a settle rule.
+  - `B2-F9` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) On monthly bars of BBRI (48 candles) Klinger, EDGE Stochastic and EDGE ATR Score draw nothing and the row shows the title alone; the same for any length longer than the history (RSI 5000). Nothing says there are too few candles. *Cause:* The registry indicators have no "needs N candles" note, while the page has one for other cases (Loading 1h bars; KAMA in the Screener work).
+  - `B3-F7` [low, function, cause verified] With Brokers = Selected (AK, ZP) the title says "AK, ZP" but the note says "Top 3 hold no net position since 05 Dec 2025": it names a group the user did not choose. *Cause:* apps/edge-bff/terminal/src/app/flowIndicators.ts:1015 always writes "Top ${p.top || 3}", whatever the scope.
+  - `B4-F12` [low, function, cause verified] With a baseline longer than the price history the legend shows nothing after the title: no figure and no reason. *Cause:* flowIndicators.ts:998-999: the history note is given only when the series has a first value (f >= 0); with none it returns an empty text.
+  - `B5-F4` [low, function, cause verified] (legend row: recheck on `ab3dc8c88`) Unticking "Show <output>" makes the legend give a false reason: "No value: nothing to measure here" (or "No value: fewer than 3 net buyers or sellers here" on FL48 and FL49), although the value exists and the user hid it. *Cause:* app/indicators.ts about 2008-2010 asks for the note when no value text is left and inst.on and a part is not hidden, without testing inst.style.out[k].on; app/flowIndicators.ts note() then falls to its last lines.
+  - `B5-F5` [low, function, cause verified] (legend row: recheck on `ab3dc8c88`) With Group = Chosen brokers and no broker yet the legend says "No value: nothing to measure here"; the other indicators say "Choose at least one broker" in the same state. *Cause:* app/flowIndicators.ts:73-80 emptyChoice looks only at p.brokers; FL57 keeps its list in p.list.
+  - `C2-F2` [low, visual, cause verified] When the chart has fewer candles than the indicator needs (65 by default), every candle says "No value: nothing to measure here" instead of "Needs 65 months of trade flow history (N so far)". On the monthly chart that is every stock (40 months of trade flow exist), so FL61 is always empty there and the text gives a wrong reason. *Cause:* The needed length is derived from the first candle that has a value; with none the note falls to the last sentence.
+  - `B2-F19` [note, function, cause verified] On IHSG the 16 volume based panels (I37-I41, I44-I53, I62) are left out of the chart and nothing on the chart says so; they come back unchanged on the next stock. *Cause:* The index file has no volume, so these definitions are not usable there and are parked.
+- **General class (KS-14, KS-16, KS-21, KS-23):** A guard infers a mathematical identity from the data being constant; also possible for any other all-broker measure flat over a short series.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): the formula itself is asked on a long made-up history how many candles it needs (`historyNeed`) and whether a figure is constant by its rule (`alwaysConstant`), and only the indicator's own value counts as a value (`firstValueAt`: an optional mark beside it does not), so a chart without any value says "Needs 65 months of trade flow history (40 so far)", and a figure that is equal by chance is drawn; one rule says which indicators need a stock (`oneSecurity`, from the registry's `needs`), read by the chart and the menu, so an index is not offered them. **Left** (low): B1-F8, B2-F9, B3-F7, B5-F4, B5-F5, B2-F19.
+- **Status:** fixed (6 findings: B4-F10, C1-F3, C1-F9, A3-F4, C2-F2, B4-F12) in `c0aff414a`, `854b2477d`, tested by its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says "Needs 65 months of trade flow history (40 so far)", FL27 at a baseline of 1,000 says "Needs 1005 days of history (948 so far)", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it. A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** A guard infers a mathematical identity from the data being constant; also possible for any other all-broker measure flat over a short series.
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `B1-F8`: the need is asked of the formula on a made-up history (data/historyNeed.ts). *Test:* in a browser on BREN monthly: 50, 98, 113 and 56 months, 39 so far; tests/data/setting_words.test.ts for every indicator.
+  - `B2-F9`: as B1-F8, any Length included (up to 5,000). *Test:* as B1-F8; RSI 5000 says 5,001.
+  - `B3-F7`: the note names the brokers the title names. *Test:* in a browser: "AK, ZP hold no net position".
+  - `B5-F4`: with every output switched off nothing is explained. *Test:* in a browser: Unexplained Move with its line off, the title alone.
+  - `B5-F5`: any broker list in use and empty says "Choose at least one broker". *Test:* in a browser: Group Activity Bubbles, Chosen brokers.
+  - `B2-F19`: a chart note names the indicators that need volume. *Test:* in a browser on IHSG with OBV, CMF, MFI, RVOL.
+
+### M1408 — Historical Volatility reads another figure after a timeframe change: the shared registry is changed and not restored (found 2026-12-25 by check round `agents_20261225-tf-r1`: B2-F1; fixed in `c0aff414a` on the beta since `f1190e7d0`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 1 findings, 2 parts: 1 high.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `B2-F1` [high, figures, cause verified] The same HV on the same chart reads another figure depending on where it was added. BBRI: added on D then 1H reads 7.31 (added on 1H: 19.35); 15M 3.75 (17.76); W 87.30 (39.65); M 137.08 (29.91). And after a visit to M, a NEW HV added on D takes 12 periods and reads 6.31 where the right daily figure is 28.93. *Cause:* (a) the factor is saved as an ordinary parameter, so the timeframe default only reaches a newly added indicator; (b) the default is written into the shared registry object and never put back for D, while the page is rebuilt in place (no reload) on a timeframe change.
+- **General class (KS-12, KS-21):** A parameter default that depends on the timeframe is stored as if the user chose it, and is written into a shared module object that outlives the rebuild; anything that adjusts IND_REG per timeframe has it (VWAP Anchor uses fitAnchor: same storage, not in this part).
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): the periods of a year are worked out at every build from the chart's timeframe (`tfDefault`) and never written into the shared registry; a value that is one of those defaults is not saved as the user's choice.
+- **Status:** fixed (1 findings: B2-F1) in `c0aff414a`, tested by its author only: in the browser on BBRI (the final build), changed D, W, M, 1H, D: 28.93, 39.65, 29.91, 19.35 and 28.93 again, each with its own periods of a year; a saved 252 opens as the default. A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** A parameter default that depends on the timeframe is stored as if the user chose it, and is written into a shared module object that outlives the rebuild; anything that adjusts IND_REG per timeframe has it (VWAP Anchor uses fitAnchor: same storage, not in this part).
+
+### M1409 — Reset in the Broker Inventory settings empties the indicator until the view changes (found 2026-12-25 by check round `agents_20261225-tf-r1`: B5-F1, B4-F9; fixed in `c0aff414a` on the beta since `f1190e7d0`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 2 findings, 3 parts: 1 high, 1 medium.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `B5-F1` [high, function, cause verified] (legend row: recheck on `ab3dc8c88`) Reset (then Ok) in the settings dialog of Broker Inventory empties the indicator: every broker line disappears, the box says "No broker on this list: no broker traded in this period, or pick one in the right panel" with Auto-pick still ON, and the legend says "No value: nothing to measure here". Both sentences are false. It stays so until the visible period changes or the page is reloaded. *Cause:* app/indicators.ts:2641-2650 (reset) sets inst.params = defaults(def.inputs), which drops brokers_auto, but leaves inst.autoAt; growStep (1791-1802) returns at line 1793 because the period key equals inst.autoAt, so the 3 + 2 rule is never asked again; app/flowIndicators.ts compute returns {} for an empty drawn list.
+  - `B4-F9` [medium, function, cause verified] Reset in the Broker Inventory settings empties the indicator: all lines disappear and the row says "No value: nothing to measure here". *Cause:* indicators.ts:2641 Reset replaces params (brokers_auto is lost) while growStep (~1786) returns early because inst.autoAt still equals the period in view, so the picks are not made again.
+- **General class (KS-11):** A cached "already done for this key" mark survives a reset of the state it describes
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): "already read for this period" counts only while the parameters still hold what was read, so Reset (or any replacement of the parameters) asks the automatic list again.
+- **Status:** fixed (2 findings: B4-F9, B5-F1) in `c0aff414a`, tested by its author only: in the browser on BBRI (the final build): after Reset, and after a reload, the five automatic brokers YU LG XL ZP AK stay; no unit test (the code lives in the page's closure). A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** A cached "already done for this key" mark survives a reset of the state it describes
+
+### M1410 — Narrow widths in the Terminal: legend names and figures cut, a row action off the screen, the Ok button outside the settings dialog (found 2026-12-25 by check round `agents_20261225-tf-r1`: B1-F2, B2-F2, B3-F1, B3-F2, B4-F4, B5-F11, B5-F7, C1-F10, B1-F10, B2-F15, B2-F3, B3-F3, B3-F4, B4-F15, B5-F8, C1-F16; its high and medium findings fixed in `c0aff414a`, `f2fdc11f4` on the beta since `f1190e7d0`; 4 small findings fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 16 findings, 130 parts: 8 medium, 8 low.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `B1-F2` [medium, visual, cause verified] The Ok button is pushed out of the dialog: the footer needs 329 px in a 300 px box, so Ok hangs over the dialog's right edge and the screen edge margin. *Cause:* apps/edge-bff/terminal/src/styles/terminal.css:744 and 806 (46785067a): .idlg-foot is a flex row that never wraps; the phone rule only narrows padding and was sized for 390 px.
+  - `B2-F2` [medium, visual, cause verified] (legend row: recheck on `ab3dc8c88`) The value in the pane legend is cut to "…" for almost every panel indicator, single short numbers included: at 390 px 25 of 45 lose part of the value ("−1…" for CMO −16.7), at 360 px 39 of 45 (RSI 47.5 loses 10 px). A legend with several outputs shows only the first letters (MACD −6.7 Signal 15.7 Histogram −22.4 cut by 228 px at 390). *Cause:* terminal.css:1646-1648 (since 19deaaa68, ERRORS M1103): on a phone the title keeps min 56 px and up to 55 % while the value has flex 1 1 0 and min-width 0, so the figure gives way before the title; the wide rule (1640-1641) does the opposite.
+  - `B3-F1` [medium, visual, cause verified] (legend row: recheck on `ab3dc8c88`) RECHECK ON ab3dc8c88. At 390 and 360 px the 17 pane indicators (FL01-FL08, FL10-FL16, FL20, FL21) show their name in 40-81 px of 288-461: FL01, FL02, FL05, FL06 and FL08 all read "Transa...". At 360 px the figure is cut too on 13 of them (value box 39 px of 42-88: FL01-FL05, FL07, FL11-FL16, FL20); at 390 px only FL02 (69 of 88). *Cause:* apps/edge-bff/terminal/src/styles/terminal.css:1628-1629: the name may shrink to 40 px and the value to 55% while the Filters button keeps its room; the rule of M1103 (a name keeps a third of its row) excludes rows with a Filters button.
+  - `B3-F2` [medium, interaction, cause verified] (legend row: recheck on `ab3dc8c88`) RECHECK ON ab3dc8c88. In the Filters panel of the 17 pane indicators the row of actions is 410 px wide in a panel of 374 px (390) or 344 px (360): "Remove" runs off the screen (ends at x = 429; at 360 it is not visible and "Save as preset" is cut). The price-chart ones measured (FL09, FL17, FL19) fit. The x left of the pane still removes it. *Cause:* apps/edge-bff/terminal/src/styles/terminal.css:1624 (.ind-act has no flex-wrap) with the white-space:nowrap of :1627 inherited by the buttons.
+  - `B4-F4` [medium, visual, cause verified] (legend row: recheck on `ab3dc8c88`) On a phone the figure itself is cut with an ellipsis, so the value cannot be read without a tap, and the name shrinks to 40 px. *Cause:* Name, value and buttons share one line and the value may shrink (terminal.css:1604-1624, `.ind-narrow`). ERRORS M1103 says "the values end in ..." while the known-slop rule KS-01 forbids an ellipsis on a figure: the two rules disagree.
+  - `B5-F11` [medium, visual, cause verified] On a 360 px screen the foot of the indicator settings dialog is 29 px wider than its room: the Ok button ends 11 px outside the dialog card, over the dimmed page. Whole at 390. The date beside "Arti angka ini" is cut too (204 px of text in 197; trade flow 223 in 202). *Cause:* The four buttons (Reset, Save as preset, Cancel, Ok) stand on one line without wrapping (indicators.ts:2204, .idlg-foot).
+  - `B5-F7` [medium, visual, cause verified] (legend row: recheck on `ab3dc8c88`) At 390 px the names and values of the pane indicators are cut so far that they no longer tell what is drawn: name boxes of 40-98 px for texts of 142-533 px ("Fore...", "EDGE Fre..." and "EDGE Blo...", the five Trade Flow panes all begin "Trade Flow ..." and cannot be told apart), values cut to 38-71 px ("Net ...", "41....", "Up ..."). At 360 px the value box is 25 px for FL46. *Cause:* styles/terminal.css 1605-1650 (.ind-narrow rows on one line, name min-width 40/56 px and max-width 55%, value max-width 55%, ellipsis) with the controls keeping their width.
+  - `C1-F10` [medium, visual, cause verified] All five legends read "Trade Flow · ..." (97 of 166-275 px at 390, 80 px at 360), so the panes cannot be told apart, and the figure is cut: at 390 FL58, FL59 and FL60 (37 px box for 176, 217, 42 px), at 360 all five (24 px box). A cut figure reads "0.2..." or "0...". *Cause:* The row is only as wide as the plot, and the five names share their first 13 characters, which take the whole width of the title.
+  - `B1-F10` [low, visual, cause suspected] (legend row: recheck on `ab3dc8c88`) A figure breaks onto the line after its name ("Candle A / High 2,960", "(Bearish / Entry) 0.0"). *Cause:* the name-value pair is not kept on one line (not traced to a CSS rule)
+  - `B2-F15` [low, visual, cause verified] The Ok button ends at 359.4 px while the dialog ends at 348 px: it sticks out 11 px over the dark backdrop, against the screen edge. The footer needs 330 px, its room is 300 px. At 375 px it fits the dialog edge to within 4 px but not its padding; 390 px is right. *Cause:* terminal.css:744 and 806: one no-wrap row of four buttons sized for 390 px; overflow is visible.
+  - `B2-F3` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) Eight outputs in one line: title cut by 140 px at rest, on hover title cut by 259 px and values by 11 px. The other 44 fit. *Cause:* The legend prints every visible output, two of them the BULL/BEAR markers whose figure is 0.0 on nearly every bar (see F5).
+  - `B3-F3` [low, visual, cause verified] At 360 px the Ok button stands about 10 px outside the dialog (12-348), on both tabs; "Arti angka ini" breaks over two lines and its summary is cut by 7 px. It can still be pressed. At 390 px it fits. *Cause:* Shared footer of four buttons (apps/edge-bff/terminal/src/app/indicators.ts:2204) with nowrap labels (apps/edge-bff/terminal/src/styles/terminal.css:806, sized for 390 px).
+  - `B3-F4` [low, visual, cause suspected] The row "Block Money Candidate" (switch, colour, width) is 3 px wider than the dialog body can hold: the arrow edge of the width list is cut. Seen in passing: a width in px is offered for arrows; whether it changes the arrow was not tested. *Cause:* The body is 15 px wider inside than its box with the long label beside two controls. The width list comes from apps/edge-bff/terminal/src/app/indicators.ts styleMulti (every kind but hist and bubble).
+  - `B4-F15` [low, visual, cause suspected] When the browser window is made narrow with the window open, its right edge and Close button run past the screen. *Cause:* The width is limited to the viewport but the left position is kept.
+  - `B5-F8` [low, visual, cause verified] At 390 and 360 px the colour key stacks in four lines in the middle of the pane, is cut on its right ("Both accur", "Foreign ab", "Domestic a") and covers the bars (row 75 px high in the pane). *Cause:* .ind-keys is inline-flex wrap (terminal.css:2028) inside the narrow value cell; no narrow rule for it.
+  - `C1-F16` [low, visual, cause verified] The Ok button ends at 359.4 px while the dialog ends at 348 px: 11.4 px stick out of its box (all indicators with the Save as preset button). In the Style tab of FL62 the thickness list of the Reference line ends at 350 px and is cut. *Cause:* The footer's four buttons and gaps need about 330 px and do not wrap in 300 px.
+- **General class (KS-01, KS-04):** a control row sized for 390 px overflows at 360 px
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): UD806: a figure is shown whole or not at all, never cut; the name gives way by its parts (settings, then family, then its own word: `terminal/src/data/titleParts.ts`), and at 480 px and below the figures stand under the name. This replaces the phone rule of ERRORS M1103 (the main agent's choice under the user's order, in line with known-slop KS-01; told to the user). The Filters panel's actions wrap, and the settings dialog's foot fits 360 px. **Left** (low): B1-F10, B2-F3, B3-F4, B4-F15.
+- **Status:** fixed (12 findings: B1-F2, B2-F2, B3-F1, B3-F2, B4-F4, B5-F7, B5-F11, C1-F10, B2-F15, B3-F3, C1-F16, B5-F8) in `c0aff414a`, `f2fdc11f4`, tested by its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px "Trade Flow · Net Ratio" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests. A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** a control row sized for 390 px overflows at 360 px
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `B1-F10`: on a phone a name and its figure go to the next line together. *Test:* in a browser at 390 px: every pair on one line.
+  - `B2-F3`: the row fits: a mark reads Yes or No, the figures give up no width. *Test:* in a browser at 1152 px, hovered: title and values cut by 0 px.
+  - `B3-F4`: a mark has no thickness list, so the row fits. *Test:* in a browser: the dialog's body 396 of 396 px.
+  - `B4-F15`: a window that stood whole stays whole when the page shrinks (floatwin.ts onViewport). *Test:* in a browser, 1440 to 800 px: 0 to 800.
+
+### M1411 — Things drawn over one another on a pane (chips, badges, labels, the fold arrow) and small interaction slips (found 2026-12-25 by check round `agents_20261225-tf-r1`: B4-F11, B4-F3, B4-F5, B1-F6, B2-F10, B2-F11, B2-F6, B4-F16, B4-F6, B4-F7, B5-F13, B5-F14, B5-F15, B5-F9, B1-F12, B2-F17, B3-F9; its high and medium findings fixed in `c0aff414a` on the beta since `f1190e7d0`; 10 small findings fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 17 findings, 52 parts: 3 medium, 11 low, 3 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `B4-F11` [medium, visual, cause suspected] With a reference line on, or the default band of FL34, the axis badges overlap and the indicator's own last value is covered. *Cause:* Badges of close values are not spread enough in a pane of about 74 px.
+  - `B4-F3` [medium, visual, cause verified] (legend row: recheck on `ab3dc8c88`) The pane row wraps to two lines and its filter chips cover the plotted line or bars near the pane top. *Cause:* The row is laid over the plot and wraps; the plot reserves no room for a second line (terminal.css:1192-1224, 1474).
+  - `B4-F5` [medium, visual, cause suspected] The last-value badges of the lowest brokers are pushed below the pane and cut or lost, and broker code tags overlap. *Cause:* The badges are spread to avoid each other without a limit at the pane bottom.
+  - `B1-F6` [low, visual, cause suspected] The last value is labelled twice, on the left PRICE axis among prices and again in the blank right margin, with a precision other than the legend's (193.34M against 193.3M; 205.36M against 205.4M). *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:1238 turns lastValueVisible on for a series outside the overlay zone; the volume scale is an overlay scale, so the label is drawn on both sides (the second half is inferred).
+  - `B2-F10` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) With 8 panels each pane is 36 px high at 1440x900 and 28 px at 1152x720 while its legend row is 24 px: the lines and the BULL/BEAR labels lie under the legend text, only one or two of up to six last-value labels fit, and there is no minimum height or scroll. *Cause:* No lower limit for an open pane's height.
+  - `B2-F11` [low, interaction, cause verified] After the price/first-pane border is dragged up by 80 px (row 365 -> 285), Move down followed by Ctrl+Z restores the order but not the height (back to 365). Hiding a pane or adding an overlay keeps it. *Cause:* layoutPanes sets the default stretch factors again on every reorder.
+  - `B2-F6` [low, visual, cause verified] Signals close in time print their labels over one another: three BEAR labels in Aug-Sep 2026 are partly hidden, one reads "BEA", another "B". *Cause:* Every signal draws a filled text label with no collision rule.
+  - `B4-F16` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) Broker and Rank by on the pane row use the browser's own black arrow beside chips with a grey chevron. *Cause:* Two kinds of control in one row.
+  - `B4-F6` [low, visual, cause verified] The left axis shows two badges in the series colour, "0.0%" and the last value "-3.3%"; the zero line reads as a second last value. *Cause:* The zero line of the left scale has an axis label in the series colour.
+  - `B4-F7` [low, visual, cause suspected] The last-value badge half covers an axis tick label. *Cause:* Tick labels under a chip are not hidden on indicator panes (CHART_INTERACTIONS C1).
+  - `B5-F13` [low, interaction, cause verified] With two boxes open, dragging one also moves the other, which the user did not touch, and it lands partly under the dragged one. *Cause:* indicators.ts:1452-1500 placeBox: a box with no place of its own is laid out again with the count and widths of the boxes still unplaced (stack, stackW), so when one is placed by hand the other is centred alone.
+  - `B5-F14` [low, visual, cause suspected] (legend row: recheck on `ab3dc8c88`) With all seven lines on at 390 px the algo legend takes 240 of the Flow chart's 334 px (one entry per line), so the bars and the lines are left with less than 90 px; the last-value tag of the bars stands beside the legend. *Cause:* The legend wraps above the plot with no cap or fold for narrow screens.
+  - `B5-F15` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) The legend shows Valley divergence as a square, the same shape as Correlation break and Below cost; in the EDGE algo menu it is a dot. *Cause:* styles/terminal.css:110 and 234 ".flow-legend i{border-radius:2px}" is more specific than algo.css ".ea-dot{border-radius:50%}".
+  - `B5-F9` [low, visual, cause suspected] The first label of the pane's right axis loses its end under the fold chevron: Rotation (FL50) reads "+75.00" without its % at 1440; at 390 "+80.0" (FL50), "+20.0" + half a % (FL45). *Cause:* app/indicators.ts:1052-1061: the opaque chevron stands over the axis unless the axis is narrower than 62 px; the top margin (1078-1083) is counted from the row height, not from the label drawn beside the chevron.
+  - `B1-F12` [note, visual, cause suspected] Labels are drawn over each other and cut at the plot edge: IB against IB BREAK, "BULL DIV" over "SL", "Po..." under "Potential Continuation Down", Swing labels cut at the right edge at 390 px, the newest included. *Cause:* labels are placed without looking at each other; for the Pine conversions this follows the source
+  - `B2-F17` [note, visual, cause suspected] On BBRI daily the axis under every pane reads "Feb Mar 2 May 4 Jul": April and June 2026 appear as "2" and "4" with no month name. Chart-wide, not of the indicators. *Cause:* Suspected: March and May 2026 have fewer sessions than the library's minimum spacing between labels, so the month label is dropped and the next free day is drawn; no tickMarkFormatter is set.
+  - `B3-F9` [note, visual, cause suspected] Twice, while the machine was overloaded, the collapse arrow of the FL01 pane stood at the left of the y-axis over a tick label (about x = 1,325 instead of 1,380). Four quiet repeats of three panes and four of one pane did not show it. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:1047-1060: the place depends on the axis width when the row is placed (under 62 px, 60 as default, goes left), and :1086 places again only when the pane or the row changes size, not when the axis widens.
+- **General class (KS-07, KS-08, KS-12, KS-23):** Overlapping axis labels.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): labels that share an edge are placed by one rule (`terminal/src/data/labelStack.ts`): whole, inside the pane, clear of each other, the lowest in rank left out when there is no room; a pane with a reference line or a band labels its own values with it. The row's height is reserved above the plot also when it wraps, up to 65 % of a low pane: in a pane lower than about 80 px (six panes at 1152 x 820) the filters still lie on the bars, which is B2-F10's question (UD810). **Left** (low or UD810): the other fourteen.
+- **Status:** fixed (3 findings: B4-F3, B4-F5, B4-F11) in `c0aff414a`, tested by its author only: unit tests of the placing (crowded, at both ends, no room); in the browser on the final build FL23, FL34 and four panes with a reference line at 1152 px: each value whole and clear of the others. A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** Overlapping axis labels.
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `B1-F6`: Vol SMA and Vol EMA have no axis label; the legend has the figure. *Test:* in a browser.
+  - `B2-F11`: a dragged height is kept by its pane (paneShare). *Test:* in a browser and look_check11 (UD813): dragged, moved, Undo, hidden, folded.
+  - `B2-F17`: a day's label names its month (chartTime.ts dayTick), on every chart. *Test:* in a browser: "2 Apr", "4 Jun"; unit test.
+  - `B4-F6`: the left zero line has no axis label. *Test:* in a browser on FL29.
+  - `B4-F7`: an axis label a last-value badge would cover is left out (clearTicks). *Test:* in a browser on FL25, FL29, FL34, FL35, FL40, FL50.
+  - `B5-F9`: an axis label the fold chevron would cover is left out, one that fits beside it stays. *Test:* in a browser on FL50 and RSI.
+  - `B4-F16`: the pane selects take the chips' chevron. *Test:* in a browser on FL26, FL33, FL37.
+  - `B5-F13`: a box not dragged stays where it is (boxPin). *Test:* in a browser and look_check11 (UD813): Broker Inventory dragged, Loaders still.
+  - `B5-F14`: on a phone the EDGE algo legend's list folds into one row (UD810). *Test:* in a browser at 390 and 360 px: legend 108 px instead of 268; look_check11.
+  - `B5-F15`: Valley's mark is a circle in the legend too. *Test:* in a browser.
+  - Not part of this go, as listed in UD813: `B1-F12`, `B2-F6`, `B2-F10`, `B3-F9`.
+
+### M1412 — Indicator settings that do nothing, round with a false reason or accept crossed values (found 2026-12-25 by check round `agents_20261225-tf-r1`: B1-F1, B2-F14, B1-F3, B1-F4, B1-F5, B1-F7, B2-F18, B4-F13, B5-F6, B1-F13, B3-F5; its high and medium findings fixed in `c0aff414a` on the beta since `f1190e7d0`; 8 small findings fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 11 findings, 41 parts: 2 medium, 7 low, 2 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `B1-F1` [medium, function, cause verified] The Opacity choice (100/75/50/25%) does nothing to the drawn patterns. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:1391-1398 (46785067a): op is applied to the plain segments of the drawing; the pattern painter app/cpDraw.ts uses its own alphas and never reads the style opacity.
+  - `B2-F14` [medium, figures, cause verified] Still open since ERRORS M328 (2026-11-01) and M256: "Reference Method" (rolling_sma, same_time_of_day) and "Include Current Bar" can be changed but no value changes the figure; the switch is off by default while the calculation always includes the current bar, and the title prints "rolling_sma". *Cause:* The registry carries two workbook parameters the calculation never reads.
+  - `B1-F3` [low, function, cause verified] The thickness choice (1-4 px) is offered for mark outputs but changes nothing on the chart. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:1254-1275: the mark branch passes text, colour and size to the label, never s.width.
+  - `B1-F4` [low, function, cause verified] Clearing a number field and leaving it silently puts the registry default, not the value it had (SMA 50, cleared, becomes 20, no note). The Flow indicators' fields keep the value and say so. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:2256 (non-finite -> v = f.def) and 2259 (the note is skipped when typed is empty).
+  - `B1-F5` [low, function, cause verified] A decimal in range is rounded but explained with the wrong reason: 20.5 gives "Set to 21: the allowed range is 1-5000". *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:2259: one message for rounding and for clamping.
+  - `B1-F7` [low, figures, cause verified] The anchor chosen for daily bars stays on monthly: with "Month" each period is one bar, so VWAP = Upper = Lower and the band has no width, with no message. The same with "Session" on daily. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:111-115: fitAnchor corrects only the default when the indicator is added, never a stored anchor on a timeframe change.
+  - `B2-F18` [low, function, cause verified] EDGE ATR Score takes an upper bound below its lower bound (upper 0 with lower 30, lower 100 with upper 70) and EDGE SMI MTF an overbought level below its oversold level (-100 with -40) without a message, so the bands and the state colours turn over; the fast/slow lengths have such a check. *Cause:* ORDER_KEYS has no pair for bounds and levels.
+  - `B4-F13` [low, function, cause verified] A decimal typed in a whole-number field is rounded with a false reason: "Set to 3: the allowed range is 2-250" after typing 2.5. *Cause:* Rounding and clamping share one message.
+  - `B5-F6` [low, function, cause verified] The note under a refused value is not a sentence: "Set to 100,000,000: the allowed range is above 0 or more". It should say only "above 0". *Cause:* app/indicators.ts:2259 joins "above <min>" (minExclusive) and " or more" (no max).
+  - `B1-F13` [note, function, cause verified] (a) SMA/EMA Smoothing Type, Length and BB StdDev act only after the smoothing lines are ticked in Style; nothing says so. (b) Multipliers have no upper bound: Supertrend factor 999999 gives -59,692,855. *Cause:* (a) smoothing outputs are off by default; (b) no max in the registry
+  - `B3-F5` [note, function, cause verified] A decimal typed in a whole-number field is rounded with a reason that is not the reason: 2.5 in Top N says "Set to 3: the allowed range is 1-20", though 2.5 is inside the range. The words "whole numbers only" are missing. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:2256-2259: Math.round, then the note of the range for any change.
+- **General class (KS-21, KS-22, KS-23):** a style control offered that the drawing ignores
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): the Opacity of the chart patterns dims every fill, line and word by the same share; the two RVOL settings the calculation never read (open since M328 and M256) are no longer offered or named (`terminal/src/data/unreadParams.ts`: the formula stays as the user decided 2026-10-25, today's volume in the average). A test asks every parameter of every price indicator whether it changes the answer. **Left** (low or UD810): the other nine.
+- **Status:** fixed (2 findings: B1-F1, B2-F14) in `c0aff414a`, tested by its author only: `chart_patterns_paint.test.ts` (opacity) and `params_read.test.ts` (every parameter of every indicator). A re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** a style control offered that the drawing ignores
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `B1-F3`: a mark offers no thickness. *Test:* in a browser on Inside Bar and FL09.
+  - `B1-F4`: an emptied field keeps its number and says so (data/fieldNote.ts). *Test:* unit tests; in a browser and look_check11.
+  - `B1-F5`: rounding has its own words. *Test:* unit tests; in a browser and look_check11.
+  - `B3-F5`: as B1-F5, the same field on every indicator. *Test:* unit tests.
+  - `B4-F13`: as B1-F5, the same field on every indicator. *Test:* unit tests.
+  - `B5-F6`: a bound the value must be above is named once, the value stays. *Test:* unit tests; in a browser on EDGE Frequency Analyzer.
+  - `B2-F18`: two bounds of one indicator may not cross, by their names (boundPairs). *Test:* in a browser on EDGE ATR Score and EDGE SMI MTF; unit test over the registry.
+  - `B1-F13`: the smoothing fields say which lines they act on while those are off; a multiplier is 100 at most. *Test:* in a browser on SMA and Supertrend; unit test over the registry.
+  - Not part of this go, as listed in UD813: `B1-F7`.
+
+### M1413 — Names, units and number formats that do not say what the figure is (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F3, B4-F1, B5-F2, A3-F5, B1-F9, B2-F4, B2-F5, B2-F8, B4-F14, C1-F11, C1-F15, C2-F3, B2-F12, B3-F8, C2-F4, C2-F5; its high and medium findings fixed in `c0aff414a` on the beta since `f1190e7d0`; 8 small findings fixed in `0a8098665`, `88cf47529` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 16 findings, 31 parts: 3 medium, 9 low, 4 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A3-F3` [medium, figures, cause verified] When the value equals its average exactly, the candle can still be marked above (or below) the average. GOTO, FL60 default with Average 20: value 0 and average 0 on 55 sessions from 2026-07-15 to 2026-10-01, every one marked above the line (average stored as -1.9e-16). *Cause:* meanOfLast keeps rounding residue of values that already left the window, and the comparison has no tolerance; the SD band (pastBand, 1e-9) and the averages of indicators.ts (M741) were given one, this path was not.
+  - `B4-F1` [medium, visual, cause verified] (legend row: recheck on `ab3dc8c88`) The broker button on the pane row reads "None" while five automatically chosen brokers are drawn and named beside it (YU LG XL ZP AK). *Cause:* typedSummary() receives the token string "auto_c" (automatic list), not a list, and answers None.
+  - `B5-F2` [medium, function, cause verified] (legend row: recheck on `ab3dc8c88`) Flow Ratio's title says only "Top 3" whatever "rank Top-N by" is: ranked by net buyers, net sellers, gross buyers or gross sellers the title is letter for letter the same while the value is 41.6%, 0.3%, 41.8%, 10.5%. Two copies on one chart cannot be told apart. *Cause:* app/flowIndicators.ts:232-238 ratioSideText writes `Top ${top}` and never reads p[pre+"rank"]; line 1110 says "both sides in short"; TITLE_SKIP (224) also skips num_*/den_*.
+  - `A3-F5` [low, figures, cause verified] While the price does not move, %K and %D take values between 0 and 100 that are only rounding residue. INDICATOR_SPEC.md says 0 on a zero range. GOTO at Rp 50: %K 88.9 on 2026-06-02 and 06-03, 11.1 on 06-17; 52 such sessions; YULE 8. *Cause:* kRsi moves by 1 ulp from bar to bar when gain and loss shrink together; kFastK divides by that range. M741 fixed averages and deviations of flat windows, not this.
+  - `B1-F9` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) Marks read "0.0" / "1.0" ("Inside bar 0.0 Break up 0.0"), and I61 shows a bare "0.0" with no name. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:2003: the comment says "a mark reads Yes/No" but falls back to def.format, which gives one decimal; a single first output gets no name (1965).
+  - `B2-F4` [low, figures, cause verified] The figure reads "28.93" and its axis "40.00" though it is a percent; every other percent indicator (ROC, BBW, NATR, PPO, PVO, VROC, TRIX) shows "%". *Cause:* Order of the tests in unitFormat.
+  - `B2-F5` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) The two signals read "BULL 0.0 BEAR 0.0" (1.0 on a signal bar) instead of Yes/No as the code comment promises and as a state should read. *Cause:* Registry markers carry no Yes/No format.
+  - `B2-F8` [low, figures, cause verified] The legend and the last-value label read "0.00" although the bars differ (axis up to 0.000008). On D/W/M the figure is written as 2.78e-7. *Cause:* Raw price range / volume (rupiah per share) on a stock with millions of shares per bar is below the guard; the unit needs a scale. *Corrected 2026-12-25 (the main agent, the 1h rows of BBRI read beside the page):* the 0.00 on 1h is right, the last hourly bar (09:00 UTC, the closing auction) holds one price, so high minus low is 0; the other 1h bars read 6.44e-7, 0.00000156. What stays is the notation.
+  - `B4-F14` [low, visual, cause verified] (legend row: recheck on `ab3dc8c88`) FL37 is titled "Net Flow Percentile" while it shows a z-score, and with a reference line its percentile rank is labelled "Rupiah 55.6". *Cause:* The output label is the unit part of the name; the name does not follow the statistic.
+  - `C1-F11` [low, visual, cause verified] Small percentages change their number of decimals: Up days reads "0.0759%" beside "-25.5%", Price Gap reads "0.0635%" (BBRI W) and "-0.051%" (PRDA D) where 2 decimals were agreed; the axis beside it has 1 and 2. *Cause:* The shared number format gives significant digits to a value below 0.1.
+  - `C1-F15` [low, visual, cause verified] On W and M the figures count weeks and months, but the labels still say "Up days" / "Down days", "Slow line over (sessions)", "Sum over (sessions)", "Baseline sessions" beside "Weeks"/"Months", and "Arti angka ini" of FL61 says "60 sesi sebelumnya" on Weekly. The title of FL58 never names the slow line's period (20 or 250 read the same). *Cause:* relabel() changes the label "Sessions" only; the output labels and that sentence are fixed text.
+  - `C2-F3` [low, figures, cause verified] A value below 0.1 is written with 3 significant digits, so one line changes between 1-2 and 3-5 decimals: FL59 BBRI 23 Dec 2026 "0.0759%" beside "−25.5%"; FL60 "0.0178%" beside "0.23%" although its registry entry says 2 decimals; FL61 "−0.00536". Trailing zeros go too ("0.051%"). *Cause:* The Terminal-wide rule "below 0.1 keeps three significant digits" (Design Spec v1.2 in specFormat.ts) is applied before the indicator's own decimals. It is the documented rule, not a wrong figure.
+  - `B2-F12` [note, visual, cause suspected] (legend row: recheck on `ab3dc8c88`) "Di Length", "Adx Smoothing" and "Rsi Length" are written with the initials in small letters (indRegistry.json:635, 645), and titles carry raw values: "EOM (14, 1000000)", "EDGE Block Money (close, 1, 100000000, ...)", "RVOL (20, rolling_sma)". *Cause:* Labels generated from the parameter key.
+  - `B3-F8` [note, visual, cause suspected] Two figures of one line have different decimals: FL13 "0.12" beside its average "0.0859" (19 Jun 2026), FL14 "-0.029" beside "-0.0308". *Cause:* Not read in the code.
+  - `C2-F4` [note, figures, cause suspected] A ratio just below 1 reads "1.00×" while its line and area take the "below 1" burgundy. *Cause:* Text is rounded to 2 decimals, the colour compares the unrounded value.
+  - `C2-F5` [note, figures, cause verified] "20D" counts candles, and a stock has no candle on a day without a trade, so the window can span months. MPRO: median 30 calendar days, at most 104, 68 on its newest candle; BBMD at most 92; DSSA 59; MINA 64. *Cause:* The price history is sparse; the formula document says candles, the settings field says Sessions. Same for every windowed indicator of the Terminal.
+- **General class (KS-07, KS-15, KS-21, KS-22):** Every one of the 33 Flow indicators with the parameter ref, in the Terminal contrast, the Screener and Backtest conditions Above/Below the Average line, on stocks whose value stays constant (price at Rp 50, one-sided days).
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): a value within rounding of its average is neither above nor below it, in the one function the Terminal, the Screener and the Backtest share; the broker button names the brokers drawn; Flow Ratio's title names its ranking ("Top 3 net buyers"). **Left** (low, UD807 or UD810): the other thirteen.
+- **Status:** fixed (3 findings: A3-F3, B4-F1, B5-F2) in `c0aff414a`, tested by its author only: `ref_line.test.ts` (a value equal to its average) and title tests; the button named YU LG XL ZP AK in the browser. A re-check by other agents waits for the user's approval, model and effort. The Backtest worker and the alert-worker read the average rule only after their uploads (UD815).
+- **Lesson for new data and new indicators:** Every one of the 33 Flow indicators with the parameter ref, in the Terminal contrast, the Screener and Backtest conditions Above/Below the Average line, on stocks whose value stays constant (price at Rp 50, one-sided days).
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `B1-F9`: a mark reads Yes or No after its name, alone too. *Test:* in a browser and look_check11.
+  - `B2-F5`: as B1-F9. *Test:* in a browser on EDGE Extract.
+  - `B2-F4`: Historical Volatility reads with %, on the axis too. *Test:* in a browser: 28.9%.
+  - `B2-F8`: Market Facilitation Index reads per 1M shares while its scale is 1; the value is not changed. *Test:* in a browser: 0.28 per 1M shares on BBRI D.
+  - `B2-F12`: parameter labels and choices in words, derived from the registry (shared/param-words.ts), in the Backtest too. *Test:* unit tests over the registry; in a browser.
+  - `B4-F14`: the title and the value's name follow the statistic. *Test:* in a browser: "Net Flow Z-score", "Z-score −0.0148".
+  - `C1-F15`: every "days" and "sessions" of a label, an output's name and the definition counts weeks or months on W and M; the slow line's window is in the title. *Test:* in a browser on PRDA W.
+  - `C2-F5`: the field says what it counts, and the sentence names the first day of a window that spans far more than its candles. *Test:* in a browser on MPRO (15 Oct to 22 Dec 2026) and BBRI (unchanged); unit test.
+  - Not part of this go, as listed in UD813: `C1-F11`, `C2-F3`, `C2-F4`, `B3-F8`, `A3-F5`.
+
+### M1414 — One session without a trade count empties Ticket Size Ratio for every later candle (latent) (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F2, C1-F17; fixed in `c0aff414a` on the beta since `f1190e7d0`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 2 findings, 3 parts: 1 medium, 1 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A3-F2` [medium, function, cause verified] After ONE session without a trade count, FL62 has no value on every later candle, for good, not only on the windows that read that session. Latent today: the table holds 0 NULL counts in 884,658 rows. *Cause:* A NaN put in a running (prefix) sum poisons the whole rest of the array.
+  - `C1-F17` [note, function, cause verified] One session without a count (bf or sf null) empties FL62 for every later candle, not only for the windows that read it, against FORMULAS.md. Latent: the table holds 0 rows with a null count today. *Cause:* NaN is added into a running sum and never leaves it.
+- **General class (KS-14):** A missing value carried as NaN through a prefix sum. The broker grid (calc/flow.ts build, column miss) counts missing rows separately and is right; the trade flow sums are the only copy of the wrong form I found. The Terminal, the Screener and the Backtest share it.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): a missing count empties only the windows that read it (the running sums count their gaps).
+- **Status:** fixed (2 findings: A3-F2, C1-F17) in `c0aff414a`, tested by its author only: `trade_flow.test.ts`: one null count, Sessions 1 and 5, the value back after the window. A re-check by other agents waits for the user's approval, model and effort. The Backtest worker and the alert-worker carry it only after their uploads (UD815).
+- **Lesson for new data and new indicators:** A missing value carried as NaN through a prefix sum. The broker grid (calc/flow.ts build, column miss) counts missing rows separately and is right; the trade flow sums are the only copy of the wrong form I found. The Terminal, the Screener and the Backtest share it.
+
+### M1415 — Access and alerts around a lab item: the alerts path does not check the indicator, lab names in public answers and bundles (found 2026-12-25 by check round `agents_20261225-tf-r1`: A4-F1, A4-F2, A4-F3, A4-F4, A4-F6, A4-F7, A4-F5, A4-F8, A4-F9, C5-F7; its high and medium findings fixed in `35ef76c39` on the beta since `f1190e7d0`; 1 small finding fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 10 findings, 12 parts: 2 medium, 4 low, 4 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A4-F1` [medium, function, cause verified] The alert-worker code on main accepts an alert on FL58-FL62 sent directly, although every output of the five has the alert kind 'none'. Such an alert is saved but can never fire, because the worker loads no trade flow. Latent: the worker running now (e8eead8b, code 69a5c110) does not know the five and refuses them; the next upload of alert-worker from main opens it. *Cause:* apps/alert-worker/src/conditions.ts refuseRefs (l.165-181) and checkSubject refuse only `requires` or compute other than terminal; they read neither the kind none nor needs:'trade_flow'.
+  - `A4-F2` [medium, access, cause verified] The alerts API does not check whether the account holds the indicator: a Paid account on the live path creates an alert on a lab indicator (FL58, FL55, I63) by a direct request, answer 201. Not reachable on the live site today (it has no alerts API, 404); it opens when alerts are promoted. *Cause:* alerts.py neither checks the items of the conditions nor sends an allow list, as the Screener and Backtest paths do (app/allow.py).
+  - `A4-F3` [low, access, cause verified] The live site tells a guest that the lab dataset exists: GET /api/terminal/v1/manifest/BBCA answers "trade_flow":{"locked":true,"capability":"terminal.dataset:trade_flow"}. No data is given. *Cause:* apps/terminal-api/app/main.py l.1005-1047 lists every dataset of the manifest, whatever its stage.
+  - `A4-F4` [low, access, cause verified] After a promotion the live administrator can read the lab dataset trade_flow: edge-bff forwards the request with datasets '*', although can('terminal.dataset:trade_flow') is False on live. The written rule says lab is off on the live site for everyone, the admin's * included. *Cause:* The admin branch returns before the stage is read.
+  - `A4-F6` [low, access, cause verified] The public Terminal bundle of the beta carries the names and descriptions of a lab feature: 'EDGE algo · Followers' and 'EDGE algo · Absorbers' (8 matches of 'EDGE algo'). The live bundle does not have them; the next promotion would bring them. Not part of the Trade Flow work. *Cause:* The texts are compiled in; the menu hides them at run time (l.578) and the release filter covers registry files only.
+  - `A4-F7` [low, access, cause verified] Eleven public page bundles of the beta name the lab tab's capability pattern_scan.view, with the words 'a lab tab's page' and its storage entry. Absent on live today; the next promotion would bring it. *Cause:* build-shell.mjs strips the capability only from static/edge-session.js; the page apps bundle the module as written.
+  - `A4-F5` [note, access, cause verified] On a beta with multi-user on, a Paid account would hold the lab dataset trade_flow through {"all": true}, while it does not hold FL58-FL62. Unreachable today: the beta has multi-user off, the owner only. *Cause:* {"all": true} holds every lab and released item; the five are held back another way.
+  - `A4-F8` [note, function, cause verified] Two tests of tests/test_terminal_access.py failed twice on this loaded machine and all 20 pass with the start-up warm-up held back: they are timing dependent, the product's refusals are right. *Cause:* The warm-up (5 s after start, main.py l.379-387) adds calls that the tests count.
+  - `A4-F9` [note, function, cause verified] terminal-api of the live site (6c739f7f) answers 400 to any /bundle that names trade_flow, also mixed with price. At a promotion terminal-api-live must run the new code before edge-bff-live. The Terminal asks trade_flow alone, so its opening is not affected. *Cause:* The older code knows a fixed list of datasets.
+  - `C5-F7` [note, access, cause verified] A visitor on the live site receives, in GET /api/terminal/v1/manifest/BBCA, `"trade_flow": {"locked": true, "capability": "terminal.dataset:trade_flow"}`. No file, date or figure. By UD215 A a data set's name may be public, so this is recorded, not called a defect; it is the one trace of the release found on the live site in this area. *Cause:* The shared terminal-api lists all manifest datasets, locked ones by name.
+- **General class (KS-24, KS-27, KS-29, KS-30):** A 'not offered' rule held in the dialog only; the worker, reached by a direct request, does not hold it (also for any other output of kind none). No test sends a none output to the worker (dialog-contract.test.ts tests offered outputs).
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): the alert-worker refuses an output the dialog does not offer (kind none, or a dataset it does not load), read from the same list as the dialog; edge-bff checks every item of an alert against the account's rights and the release stages (`app/allow.py`), on create, change and preview, as the Screener's and the Backtest's paths do. **Left:** the other eight (low or note; UD809).
+- **Status:** fixed (2 findings: A4-F1, A4-F2) in `35ef76c39`, tested by its author only: the alert-worker's tests (83 passed) and `test_alerts.py` with `test_allow.py` (51 passed), the new cases among them; not with the real worker over HTTP. A re-check by other agents waits for the user's approval, model and effort. Only the rights check of edge-bff runs; the alert-worker's refusal runs after its upload (UD815).
+- **Lesson for new data and new indicators:** A 'not offered' rule held in the dialog only; the worker, reached by a direct request, does not hold it (also for any other output of kind none). No test sends a none output to the worker (dialog-contract.test.ts tests offered outputs).
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `A4-F8`: no page warm-up starts inside a test (conftest.py). *Test:* the two tests and their file; the full suite is CI's.
+  - Not part of this go, as listed in UD813: `A4-F3`, `A4-F4`, `A4-F5`, `A4-F6`, `A4-F7`, `A4-F9`, `C5-F7`.
+
+### M1416 — The publisher's trade flow step: a failed step deletes files still named, the state says more than was published, the stamp and verify miss changes (found 2026-12-25 by check round `agents_20261225-tf-r1`: C4-F1, C4-F2, C4-F3, C4-F4, C3-F4, C4-F5, C4-F6; its high and medium findings fixed in `35ef76c39`, `a081b6aa8` in `main` since `f1190e7d0`, waiting for the publisher's upload (UD815); 2 small findings fixed in `0a8098665` in `main` since `5f09d535b`, waiting for the publisher's upload (UD815); tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 7 findings, 12 parts: 1 medium, 3 low, 3 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `C4-F1` [medium, data, cause verified] When the trade flow step fails after it has already rebuilt some ticker-years, the run deletes the old files of those ticker-years although the manifests in the bucket still name them. Those stocks' trade flow downloads then point at objects that no longer exist, until a later run succeeds. Not seen live (the 04:42 run had no failure); reproduced on the test fakes. *Cause:* The except branch loses the tickers already changed in memory, while replaced_keys treats the in-memory manifest as the published one.
+  - `C4-F2` [low, data, cause verified] state.json gives the table's newest date as trade_flow_through even when the trade flow step failed and published nothing. On a first fill that fails, the Backtest would offer the five indicators with no file behind them. *Cause:* The date comes from the table, not from what was published.
+  - `C4-F3` [low, data, cause verified] The stamp that decides whether a year is rebuilt holds rows, last date, newest ingestion_time and the value sum. A change of lots or trade counts that does not move ingestion_time is not seen; nor is a change of the file's own form (columns, units, the 60-session window of the Screener file), which a daily run would leave in the old form until the table changes. *Cause:* The stamp leaves out part of what the file depends on.
+  - `C4-F4` [low, function, cause verified] verify mode cannot prove that the trade flow files equal the table: it compares rows, first and last date, buy plus sell value and the sum of the counts. Lots are not compared, swapped buy and sell sides would pass, and a stock with rows but no file is not reported. *Cause:* Sums of both sides instead of each column, and no check from the table's side.
+  - `C3-F4` [note, data, cause verified] The same rows give the same bytes only on the same Python line: rebuilt with Python 3.12 all 3,470 files are identical; with Python 3.13 all 3,470 have another sha256, though the JSON inside (checked on BBRI 2026 and the cross-section) is identical. *Cause:* The 'operating system' byte of the gzip header differs by Python version.
+  - `C4-F5` [note, data, cause verified] A run in mode packs (or another mode that rewrites manifests without the trade flow step) after the table gains a date writes the new date as the manifest's trade_flow data_through while the file still ends on the older one; state.json keeps the older date. *Cause:* The manifest date is the table's, whatever the mode maintained.
+  - `C4-F6` [note, records, cause suspected] The table's 2,269 unpublished codes are left out by one rule (not a non-index row of IDX_Stock_Universe). The rule fits, but trade_flow.py only says "every published stock", and the mode text says "7,000 files" where the real number is 3,470. Three codes traded on 2026-12-23 and are in the table but not in the universe: BUAT, ANDA, WSKT, and none of them has a daily price row either, so EDGE does not show them. *Cause:* The universe list is upkept apart from this release.
+- **General class (KS-20, KS-29):** Any publisher step that edits manifests per ticker and swallows an exception with `return set()`: publish_edge_algo (publisher.py, except branch) has the same shape by reading, not run.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): the publisher deletes only files that no saved manifest names: a manifest changed in memory but not put is put, or its old files are kept (`Publisher.unsaved`); after a failed trade flow step, and in a mode without that step, the manifest and state.json keep the date of the last whole publication. **Left:** C4-F3, C4-F4, C3-F4 (low or note) and C4-F6 (UD811).
+- **Status:** fixed (3 findings: C4-F1, C4-F2, C4-F5) in `35ef76c39`, `a081b6aa8`, tested by its author only: tests that fail the step half way and in the algo step (both fail on the old code: the manifest named a deleted file), and a mode without the step after the table gained a session; publisher suite 417 passed, the SQL tests on a throwaway Postgres 37 passed. A re-check by other agents waits for the user's approval, model and effort. NOT RUNNING yet: all of it is terminal-publisher's code, which runs after its upload (UD815).
+- **Lesson for new data and new indicators:** Any publisher step that edits manifests per ticker and swallows an exception with `return set()`: publish_edge_algo (publisher.py, except branch) has the same shape by reading, not run.
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), in `main` since `5f09d535b`, waiting for the publisher's upload (UD815), tested by their author only:
+  - `C4-F3`: the stamp holds the sum of every column, the counts present and the file's form. *Test:* tests/test_trade_flow.py: each column changed alone, two sides swapped, a new form; the statement run on dev for one stock.
+  - `C4-F4`: verify compares every column on its own, for the broker files too, and reports a year the table holds and no file does. *Test:* tests/test_trade_flow.py; the statement run on dev for one stock.
+  - Not part of this go, as listed in UD813: `C4-F6`, `C3-F4`.
+
+### M1417 — IDX_Stock_Flow_Daily: partial days in its first five months, one fetch time on every row, catalog and schema records (found 2026-12-25 by check round `agents_20261225-tf-r1`: C5-F1, C5-F3, C5-F4, C5-F5, C5-F6; texts of the published file and of FORMULAS.md fixed in `35ef76c39` in `main` since `f1190e7d0`, the catalog text prepared as a migration that is not applied; the days themselves are UD804; the schema document refreshed in `e50ac6ffb` and on dev)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 5 findings, 10 parts: 1 medium, 3 low, 1 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `C5-F1` [medium, data, cause verified] For the first five months the source holds only part of the day for dozens of small codes, or no row. The gap was measured before the load and is written in EXEC.md, the README and the migration header, but NOT where a reader of the data finds it: Table_Catalog/Column_Catalog say "the whole day", the published files' `means` says "the whole day", FORMULAS.md section 4 does not mention it, and nothing marks the affected days. T… *Cause:* The source is incomplete before 2024-02-07; the known limit was recorded in the plan and the migration header only.
+  - `C5-F3` [low, data, cause verified] All 884,658 rows carry one source_fetched_at, 2026-12-25 03:48:46 UTC: the moment the files were staged for the load job, not when they were read from Stockbit (pulled 2026-12-24). The catalog defines the column as "When the row was read from the source". *Cause:* A file modification time used as the fetch time, lost when the file is copied.
+  - `C5-F4` [low, records, cause verified] The catalog says the codes are "stocks, and the other traded codes (warrants, rights)". The table holds no code of the form -R; its largest group by count is not named: 2,078 ten-character structured-warrant codes (170,491 rows). ETFs are not named either (45 X* codes and R-LQ45X). No column or note says how to tell the kinds apart (join IDX_Stock_Universe; 191 of the 1,097 other codes are not in it). *Cause:* The definition was written from an assumption about the source's codes, not from the loaded list.
+  - `C5-F5` [low, records, cause verified] DATABASE_SCHEMA.md does not contain IDX_Stock_Flow_Daily, and Database_Table_Status has no row for it. DATABASE_CHANGELOG.md says the schema file "follows by the daily workflow", but that workflow has never succeeded, so it will not follow. *Cause:* The record relies on a job known to be broken (R33, waiting for the user).
+  - `C5-F6` [note, data, cause verified] The load left no row in a PostgreSQL load log and no quality row per date; the evidence is in DATABASE_CHANGELOG.md and the job log only. Harmless for a one-off backfill, needed when the daily step (UD640) is built. *Cause:* Not built; the header of the migration does not list items 21 (log) and 28 as open.
+- **General class (KS-19, KS-30):** A known source gap written in a plan but not in the catalog, the file or the page: every consumer of a table (Terminal, Backtest, any later AI onboarding) reads it as complete. Part A item 15a asks that the identity and the period it fails in be in the description.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution** (the same go as M1401): C5-F1: `apps/terminal-publisher/trade_flow.py` `means` and FORMULAS.md section 4 say that some small stocks have part of the day, or no row, from 2023-09-01 to 2024-02-06; `database/migrations/20261225_110_idx_stock_flow_daily_source_limit.sql` writes the same into Table_Catalog, Column_Catalog and the table's comment (no row changes), tried on a throwaway Postgres (applies once, a second run refused by its own check), NOT APPLIED: a change of the shared database waits for the user (UD814). **Left:** what the indicators do with those days (UD804); C5-F3, C5-F4, C5-F6 (low, note) and C5-F5 (UD811).
+- **Status:** partly fixed (C5-F1's texts), the rest open. The published file's text changes with the publisher's upload (UD815), the catalog's with the migration (UD814).
+- **Lesson for new data and new indicators:** A known source gap written in a plan but not in the catalog, the file or the page: every consumer of a table (Terminal, Backtest, any later AI onboarding) reads it as complete. Part A item 15a asks that the identity and the period it fails in be in the description.
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), on the beta since `5f09d535b`, tested by their author only:
+  - `C5-F5`: DATABASE_SCHEMA.md and Database_Table_Status refreshed on dev (18 tables and views added); the daily workflow that should do it is red for want of a secret only the user can set (R33). *Test:* the job's document read back whole, the status row read back through pgweb.
+  - Not part of this go, as listed in UD813: `C5-F1`, `C5-F3`, `C5-F4`, `C5-F6`.
+
+### M1418 — The Backtest around Trade Flow: broker-lot warnings on a run that reads no broker lots, thin parts of the gate, sensitivity steps, a self-test outside CI (found 2026-12-25 by check round `agents_20261225-tf-r1`: A2-F2, A2-F4, A2-F6, A2-F5; 3 small findings fixed in `0a8098665`, `88cf47529` in `main` since `5f09d535b`, the broker-lot notes (A2-F2) waiting for the backtest-worker's upload (UD815), A2-F5 open; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 4 findings, 8 parts: 3 low, 1 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A2-F2` [low, figures, cause verified] A run whose only Flow condition is a trade flow indicator is given the broker-lot warnings FLOW_BASIS_CHANGE and FLOW_LOTS_RESTATED, and its trades the flag "flow" (Flow distorted), around a corporate action, although FL58-FL62 read no broker row and each ratio is on one share basis. *Cause:* The distortion notes treat every Flow id as reading broker lots; the registry's needs: trade_flow is not read there.
+  - `A2-F4` [low, records, cause verified] The five are in the gate with every parameter, but four parts are thinner than AGENTS.md states: (1) flow-grammar.test.ts varies the Reference line numbers without choosing their line, so those variants repeat the default; (2) the "engine as a whole" test has no trade flow case; (3) the gate's trade flow fixture has no missing session, no missing count and no late start; (4) run.test.ts claims "a stock without a trade flow fil… *Cause:* The helpers and the engine cases predate the dataset.
+  - `A2-F6` [low, records, cause verified] scripts/screener/check_backtest_untouched.test.mjs fails 1 of 11: test 4, "a release stays within its ids". No workflow runs this file, so the red is not seen. The tripwire itself answers OK. *Cause:* SMA gained the smoothing outputs and the test's replacement formula was not changed with it.
+  - `A2-F5` [note, figures, cause verified] At a threshold of 0 the grid steps by 1, and around 1.1 it steps by 0.22: most columns lie outside the indicator's usual range and have no trade. *Cause:* One step rule for every grammar threshold, whatever the unit's scale.
+- **General class (KS-24, KS-29):** A rule written for "all Flow indicators read broker rows" applied to Flow indicators of another dataset.
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), in `main` since `5f09d535b`, the broker-lot notes (A2-F2) waiting for the backtest-worker's upload (UD815), tested by their author only:
+  - `A2-F2`: the broker warnings and flags only for a series that reads the broker files. *Test:* the checker's own case on today's code: no warning, no flagged trade; tests/flow-grammar.test.ts with and without a broker condition.
+  - `A2-F4`: the gate's four gaps closed: a parameter goes with its choice, an engine case of the trade flow, missing sessions, counts and a late start in the fixture, a stock without a file named. *Test:* the look-ahead suite, flow-grammar 8 of 8, run.test.
+  - `A2-F6`: the test's formula returns every output; the file runs in the look-ahead workflow. *Test:* the file, 11 of 11.
+  - Not part of this go, as listed in UD813: `A2-F5`.
+- **Status:** fixed (3 findings) in `0a8098665`, `88cf47529`, tested by their author only; a re-check by other agents waits for the user's approval, model and effort.
+- **Lesson for new data and new indicators:** A rule written for "all Flow indicators read broker rows" applied to Flow indicators of another dataset.
+
+### M1419 — Records and documents behind the code after the Trade Flow release; two CI jobs of main red after another session's push (found 2026-12-25 by check round `agents_20261225-tf-r1`: A5-F5, A3-F6, A5-F3, A5-F4, A5-F6, A3-F7, A5-F7, A5-F8, B1-F14; its medium finding no longer applies; 6 small findings fixed in `0a8098665` in `main` since `5f09d535b`, A5-F6, A5-F8 a note, nothing to fix; tested by its author only)
+
+- **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 9 findings, 22 parts: 1 medium, 4 low, 4 note.
+- **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
+  - `A5-F5` [medium, records, cause suspected] After that push main is red again on two CI jobs: screener-worker (the mechanism of M1141: a pointer of SCREENER_ONBOARDING.md:690 into edge-bff/app/main.py:1084 is stale) and edge-bff-pages (a bundle test meets a web address). *Cause:* Pointer: that push edits app/main.py above the cited line and the guide was not moved with it. Bundle: shared/opening-ask.ts:71 of that push has new URL(src, "http://edge.invalid"), now bundled into the pages; the page whose test it is (leaderboard or pattern_scan have this regex) was not isolated.
+  - `A3-F6` [low, records, cause verified] The document is behind the registry in four places: (a) the reference line is on "28 today", the registry has it on 33; (b) FL53-FL57 have no row in it; (c) FL24, FL25, FL29 and FL48 are named "Bandar Balance", the registry says "Top Brokers"; (d) the FL23 and FL52 rows say the "4 + 3 rule" while its section 2 and the code (invPick.ts:38, MOVERS 3, SELLERS 2) say "3 + 2". *Cause:* Hand-written document; a search of the .py, .ts, .mjs and .yml files finds two comments that cite it and no test that compares it with the registry.
+  - `A5-F3` [low, records, cause verified] The execution still says nothing is deployed, after everything was: (a) heading "go menyiapkan di branch ... migrasi, load data dan setiap deploy menunggu konfirmasi" (line 29388); (b) "Steps (state 2026-12-24 ...; nothing applied on dev, nothing deployed)" with T3 "not applied on dev, not uploaded" (29421, 29427); (c) "Nothing reads it yet: the next step is the deploys of UD639" (29474); (d) "What waits for the user" lists th… *Cause:* The register and the changelogs were updated at each deploy, the execution section was not.
+  - `A5-F4` [low, records, cause verified] Three more sentences are out of date: BACKTEST_END_TO_END.md:92 "nothing is published before migration 20261224_100 is applied" (it is applied and published); EXEC.md:17526 UD644 "the first runs' log still to be read" (RAILWAY_CHANGELOG holds the first run); ERRORS M1141 body (23124) "Not done: the push to main that turns the job green" under a heading that says it is on main. *Cause:* Status sentences inside bodies are not covered by record_status.py, which reads headings.
+  - `A5-F6` [low, records, cause verified] The beta answers ab3dc8c88; origin/main's deployed_commits.json still says 4d7a725b8 and its RAILWAY_CHANGELOG has no entry for this deploy. 53a06f7a3 (not on main) says 46785067a, right for its time, so it needs a merge and a new value. *Cause:* The deploy was not yet recorded.
+  - `A3-F7` [note, figures, cause verified] Three conventions are not written: (a) FL61 counts a candle without trade flow inside its windows as x = 0 with its real price change, while the shared rule says such a candle adds nothing; (b) KVO starts its cumulative measure at the second bar's range alone (the usual start adds the first bar's: BBRI 2023-03-21 648.7 M against 947.6 M, the difference fades); (c) Stochastic %K is hidden until %D exists (2 bars), against "null… *Cause:* Document leaves the convention open; the code is consistent with its stated sources (the reference engine, TA-Lib).
+  - `A5-F7` [note, records, cause suspected] Two headings carry the id M412 (lines 5997 and 6025), the same subject; older than this release. *Cause:* Not examined.
+  - `A5-F8` [note, records, cause suspected] Two deployments of 2026-12-25 had no record in any .md when read (05:4x UTC): asset-price-loader redeploy 203f2f12 (05:27:50) and an upload fafda4d3 (05:25:49) to service 778645f5-b005-4623-8b57-d581050d9874, whose id is in no document. That session may record them later. *Cause:* Unknown.
+  - `B1-F14` [note, records, cause verified] The repository look check fails 8 lines (colour box, 4 screens x 2) although the box is right: it opens the second-to-last colour button, which on the lab build is now a Band candles colour with no Opacity/Thickness/Line style rows. *Cause:* verification/terminal_api/terminal_look/look_check11.mjs:914-915 picks btns.nth(count - 2); the Band candles rows were added after the lines.
+- **General class (KS-29, KS-30):** Documents that cite line numbers go stale with any edit; the check is not run on the merged tree
+- **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
+- **Solution:** A5-F5 no longer applies: the two red jobs were fixed by the session that made the push (M1144, M1147), and every check run of `main` at `91184c1d1` is green (read 2026-12-25). BACKTEST_END_TO_END.md's sentence of A5-F4 corrected in `a081b6aa8`; the other records stay open (low, note).
+- **Status:** open.
+- **Lesson for new data and new indicators:** Documents that cite line numbers go stale with any edit; the check is not run on the merged tree
+- **The small findings, fixed 2026-12-25** (UD813, the user 2026-12-25: "Kerjakan A, B, 6, 13"), in `main` since `5f09d535b`, tested by their author only:
+  - `A3-F6`: FORMULAS.md brought up to the registry and held to it by scripts/tests/test_flow_formulas_doc.py. *Test:* that test.
+  - `A3-F7`: the three conventions are written (FORMULAS.md, INDICATOR_SPEC.md). *Test:* read against the code.
+  - `A5-F3`: the execution's four places say what was done. *Test:* read.
+  - `A5-F4`: the three sentences are current. *Test:* read.
+  - `A5-F7`: the empty second heading is gone, its commit kept in the one that has the entry. *Test:* no id is used twice.
+  - `B1-F14`: the look check opens the button by its name. *Test:* look_check11 on the lab build.
+  - Not part of this go, as listed in UD813: `A5-F6`, `A5-F8`.
+
+### M1420 — Two notes a user cannot read: a Screener refusal that is not drawn, a settings note under its field's border (found 2026-12-25 by the main agent while taking the pictures of group A, UD813; fixed in `0a8098665` on the beta since `5f09d535b`; tested by its author only)
+
+- **Symptoms (both reproduced in a browser on the build of `f2fdc11f4`/`f1190e7d0`, rows exported from dev):** (a) Screener, Trade Flow · Price Gap, "Above the Percentile line", Custom, "Percentile over the last (sessions)" typed 60 or 120 and left: "Screen now" goes dead ("Fix the highlighted field of a condition") and no field is highlighted, no reason stands on the card; 40 and 41 are taken. After any redraw of the card (its switch off and on) the right sentence appears ("The Screener holds the last 60 sessions of trade flow data and ... reads 139 at these settings ..."). (b) Terminal, an indicator's settings: the note under a number field ("Set to 21: the allowed range is 1–5000") is drawn over the field's lower border, which strikes through the words.
+- **Root cause (verified in the code):** (a) `apps/edge-bff/screener/src/builder.ts` `onBuilderField`, the parameter branch: `checkCard(c)` may set an error on another key of the card (`op`), then the page is refreshed with `conds-light`, which does not redraw the card; the branch of the other fields (the end of the same function) already asks `S.errors[c.id]` first and redraws. (b) `apps/edge-bff/terminal/src/styles/terminal.css` `.idlg-clamp{margin:-10px 0 6px}` pulls the note up into the field.
+- **General class:** (a) a refusal computed on one field and shown on another needs the whole card redrawn: every parameter whose value makes the chosen condition unavailable (all Flow indicators with a Reference line, the price indicators whose sessions pass the data held). (b) every number field with a note (price and Flow).
+- **Solution (permanent; the go of UD813):** (a) the parameter branch redraws when the card has or had an error, one rule for both branches; (b) the note stands below the field, measured by the look check (the note's top is not above the field's bottom).
+- **Status:** fixed; checked in a browser: the Screener with 40, 60 and 120 sessions typed (no text, then the refusal at 60 and 120), the Terminal's note 0 px under its field at 1440 px (look_check11, block UD813).
+- **Lesson:** a check that reads only the state (`S.errors`) passes while the page is silent: the test asks that a dead button has a visible reason.
+
+### M1421 — CI red after a push: a shared test fixture changed without the other tests that read it (found 2026-12-25 by the CI after the deploy of UD817; a test only; fixed in `761ada2c3`, on `main` since `a6609b0d` (2026-12-25); tested by its author only)
+
+- **Symptom (CI of `aa4b4120f`, 15:17 UTC; the same line on `main`, `de61b0058`):** Backtest look-ahead gate, backtest-worker, `tests/flow-defaults.test.ts` "a card at the Backtest's numbers …": 267 series compared, 29 without a value (at most a tenth allowed). The run of the deployed commit on `main` had been cut short by the next push.
+- **Root cause (verified: the empty series listed):** the small findings' commit gave the trade flow of the gate's fixture (`tests/lookahead/fixture.ts` `tradeRows`) the holes of the published data (M1418, A2-F4), one session in 67 among them; an SD band needs 120 sessions in a row, so the 15 SD series of FL58 to FL62 had no value in this test (14 broker ones never had). The author ran the gate's own suites, not this other reader of the fixture.
+- **General class:** a shared fixture changes and only the tests its author had in mind are run. Same mechanism: every reader of `tests/lookahead/fixture.ts` (six files of the backtest-worker, three of the alert-worker) and of `apps/edge-bff/tests/e2e_people.py`. Not covered: a test with a fixture of its own.
+- **Solution (permanent):** the test fills the trade flow's gaps as it already filled the broker's (`filledTrade`); the fixture keeps its holes for the gate. No product code changed.
+- **Status:** fixed; flow-defaults 3 passed; the fixture's other readers that had not been run (intraday, grammar, point-in-time; the alert-worker's three) 70 passed, none failed. The other red of the same CI, `test_rights_first_paint_browser.py`, is M1150's, fixed in its session.
+- **Lesson:** before a commit that changes a fixture or a helper, list its readers (`grep -rl`) and run them all; a push that cuts another run short leaves that commit unread: read the same code on the branch.
+
+### M1422 — Pattern Scan: the second stock clicked in the list waits for its chart (found by the user, 2026-12-26; fixed in `c573208ca`, `87f6d6378`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`); tested by its author only)
+
+- **Symptom (the user 2026-12-26):** "ketika kita klik satu ticker dan kita klik ticker yang lain, di table ticker kedua yang diklik take some time to load data yang di chartnya."
+- **Root cause (verified in the code, `pattern_scan/src/api.ts` `bundleBars`; the times are the beta's own records, not measured on this page):** nothing is read before the click. A click asks `/api/terminal/v1/bundle` (about 0.16 s), downloads the stock's published files with their whole history, checks, opens and draws them; each stock again. Reading them ahead is no answer: every stock counts against the account's limits (`terminal.quota`, 30 stocks and 60 files an hour by default).
+- **General class:** a list that picks what a chart draws, whose data is read one item at a time, whole, and only at the click. Same mechanism, not changed here: the Screener's and the Watchlist's charts, and the Terminal's symbol change where the stock is not kept in the browser yet. Not in the class: a page whose list and chart come in one file (Radar).
+- **Solution (permanent):** the pattern-worker holds every stock's bars while it scans, so it hands over the ones each chart's first view needs (`shared/candle-pack.ts`, `patterns.ts` `candlesOf`); edge-bff keeps them beside the newest result (`edge_bff.pattern_scan_candles`, migration `20261226_010`) and answers them for up to 60 stocks at once within the plan's rights (`GET /api/pattern-scan/v1/candles`); the page reads those of the rows in view and the next 20 before a click (`src/ahead.ts`). The whole history is read only once the pointer, a finger or the focus is on the chart, and joins it without moving the view.
+- **Does not cover:** results stored before the deploy; another timeframe under Candles; a pattern longer than the kept candles: these take the old road.
+- **Status:** built and measured in the sandbox: a click to the chart 279 → 6 ms with files made to take 250 ms, no file read while the list is browsed (`check.mjs` IN1); the packs of 170 stocks of real prices open to the very candles the scan read. To be measured on the beta after the deploy.
+- **Lesson:** what the first view needs is prepared where the data is already in memory, and read for the rows in view before a click; the whole is read when it is used.
+
+### M1423 — The new Pattern Scan layout: a menu cut on a phone, a hovered count in the wrong colour, a sort mark past the edge, a chart card that grows as its candles come, a crosshair that stays (found 2026-12-26 by the main agent's look check before any deploy; fixed in `b1e878565`, `d1140c2a1`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`); tested by its author only)
+
+- **Symptom and root cause (each measured in the browser):** (1) at 390 px the Pattern menu ended 164 px past the screen: a panel placed from its button's left edge, whatever room is right of it. (2) The heatmap's tile under the pointer kept its green or red count on the full green or red (contrast 1.5; the agreed mockup has it light): the hover rule weighed less than the tile's own colour rule. (3) At 1152 px with three columns sorted the last head's "▼3" passed the list's edge by 1.1 px: the room was measured without the gap that a class added later puts before the mark. (4) On a phone the chart's card grew 20 px once its candles came, and the list under it moved: the price line is empty while loading and takes two lines when filled. (5) After the whole history joined the chart, the crosshair stayed when the pointer left: the chart was bound again and no longer knew the pointer was on it. (6) Now and then the crosshair's price was measured in a glide's first frame (1 of 6 wheel turns at a 4x slower processor), before the changes of this day too. (7) In the "All columns" window cells were cut ("15m" read "1…", "−30.2…") and 60 px stood blank under its notes: the shared window opens at 99 % of its size for 0.14 s (`shared/expand-window.css` `xwIn`), and the table measured its columns in that moment; the list took 12 rows whatever the window's height. (8) On a phone the line of keys under the list ended 36 px past the screen, and two of the heatmap's names were cut by 3 to 4 px at 360 px.
+- **General class:** a size, place or colour that holds in the state it was made in and not in the next one (narrower, hovered, sorted, filled, joined). The same mechanism elsewhere: any panel under a button (`popIn` now places Pattern and More; the other pages' menus are not measured here), any hover rule beside a state rule, any line that is empty while loading. (7) is known for the lists' heights since the Leaderboard's windows (`shared/table-fit.ts` `fitList` waits for the window to rest); this table measures its columns itself.
+- **Solution (permanent):** `src/app.ts` `popIn`; `pattern_scan.css` (one hover rule over both states; two lines kept for the price line on a phone); `src/table.ts` `MARK_GAP`; `src/chart.ts` (`show` tells the new drawing where the pointer is; `showHover` leaves the crosshair alone from a gesture's first event); `table.ts` `grown` (a width measured in a box that is still opening is read at its laid out size; the shared window stays as it is) and the window's list as tall as the window (`fill`); the keys' words left out on a phone.
+- **Status:** fixed; `check.mjs` PM1, HM1, HD1 (every cell of the list and the window whole), B1, IN1 and G2 (three runs of three) hold each; the known-slop probe finds nothing at 390 and 360 px.
+- **Lesson:** a new layout is measured in every state its parts take, hovered and while loading too, not only as it stands when it opens: the first comparison with the mockup, only as the page opens, had been equal to the pixel and showed none of these; the second, in ten states, found (7).
+
+### M1424 — The new Pattern Scan page and its kept candles against the architecture of a page's load: a request too long for the click's door, work done twice at an opening, a border drag over its budget, prices read from the database at every request, the engine's identity left behind (found 2026-12-26 by the main agent when the user asked for the check, before any deploy; fixed in `c8eef0700`, `87b43ec35`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`); tested by its author only)
+
+- **How found:** the user, before the deploy: "Coba kamu cek arsitektur sekarang dan ensure arsitektur itu tidak berubah, tapi branch inilah yang harus menyesuaikan arsitektur tersebut." PAGE_LOAD_ARCHITECTURE.md, PAGE_PERFORMANCE.md rules 1 to 12 and their guards read against the branch; the opening measured in the shell against `origin/main`.
+- **Symptom and root cause (each measured or read in the code):** (1) the kept candles were asked one request a timeframe, and one for 60 stocks of mixed timeframes would pass the 400 characters of the door that sends a page's reads with the click (`shared/opening-ask.ts` `READ`); 20 rows more than drawn were asked. (2) `/stored`, asked at every start at a fixed address, was not registered as a first read (section 7 item 3; so on `main` too). (3) An opening did its work twice, 205 ms against 80 on `main`: the list was drawn for the width the page had before its layout stood and again for the right one; the heatmap was drawn once a family to see which fit. (4) A border's drag cost 82 ms of layout and style a move (budget 25): the sizes were written as an inherited custom property, so everything was styled again, and the heatmap, the list and the filters were fitted on every move. (5) The packs held had no bound. (6) `catalog/chart_patterns.json` still named the engine before the pattern-worker's rows carried candles: after a deploy no stored scan would have been of the engine edge-bff names, and every Screen would have scanned again. (7) A shared module (`shared/expand-window.css`) had been changed for this page, and a rule of its own written into PAGE_LOAD_ARCHITECTURE.md. (8) Every request for the kept candles read them from PostgreSQL: against principle 1 of the road every price follows, written down on `main` the same day (PAGE_PERFORMANCE.md section 7.2, `3efc08c89`: no request of a person reads a price from the database).
+- **General class:** a new page part is built and compared with its mockup, and the rules of the system it stands on are checked last. Same mechanism: any new page, tab or read (section 7's list); any size written as a custom property high in a page; any generated file whose source is a folder.
+- **Solution (permanent):** one request for every timeframe (`GET /candles?profile=&4h=…&1D=…`), of the rows drawn, at most 600 packs held; `/stored` registered beside its route (`FIRST_READ`); the columns chosen before the first drawing, the open families counted with the shared list's own measure (`listMetrics`); the sizes on the two grids, everything fitted once the border rests (`split.ts`, `table.ts` `hold`); the identity rebuilt; the shared window as on `main`, the document's own rules only; the candles held in edge-bff's memory (`KeptCandles`), the table read only beside the requests, the answer naming the scan it is of.
+- **Status:** the guards pass (`test_first_reads.py`, `test_opening_ahead_browser.py`, `test_two_users_every_route.py`, `door.test.mjs`, `check.mjs` SP2, `test_no_request_reads_candles_from_the_database_a_restart_fills_the_memory_beside_them`); an opening against `main`: PAGE_PERFORMANCE.md section 5, Pattern Scan. To be measured on the beta.
+- **Lesson:** before a page is compared with its mockup, run section 7 of PAGE_LOAD_ARCHITECTURE.md and the guards it names, and measure its opening beside `main` in the shell.
+
+### M1425 — Pattern Scan: a filter that differs from its default has a black border and bold words, and the browser's lists stand otherwise than the buttons beside them (found by the user on the beta, 2026-12-26; fixed in `180946130`, on the beta since `c2e442e2f` (2026-12-26, edge-bff `4bbcf9a6`); tested by its author only)
+
+- **Symptom:** the user's picture: "Ascending Triangle" and "Liquidity: ≥ 1B" in a black border, "Stage: Active" beside them in the grey one; "kenapa ... malah ada border hitam.. coba sesuaikan dengan EDGE design kita". Seen on it too: the words of the browser's lists 4 px further in than the buttons', their chevron thicker.
+- **Verified root cause:** the page's own rule `.tfl .chg{border-color:var(--text);font-weight:var(--fw-semibold)}`, put on every filter that differed from its default (`app.ts` `controls`): a state the design system does not have (rule 2: selected is a shadow or a fill; no ink border on a control). It came with the layout's mockup v3 and was built as drawn; the mockup was compared with the page, not with the design system. The lists: `select` with the browser's own arrow and inset, beside `.sel-b` buttons with the page's icon.
+- **General class:** a mark of a page's own for a state every page has. Looked for on every EDGE page's CSS: no other page puts an ink border on a changed filter (the new Screener's changed filters keep the grey one); ink borders stand on chosen cards and lines (Radar, Sector, Backtest, the new Screener's menus), which are choices in a list, not filters.
+- **Solution (permanent):** the rule and its class are gone; a filter says its choice in its words, More counts its own, Reset shows when one differs. One rule gives every filter of the page, list or button, the same inset and the thin chevron the Terminal's and the Screener's menus have. `test_ui_consistency.py` `test_a_changed_filter_draws_no_dark_line` reads every page's CSS (the pages derived from the folders).
+- **Status:** fixed; `check.mjs` FB1 compares every filter of the bar at 1440, 1152 and 390 px, chosen or not.
+- **Lesson:** a mockup the user agreed is still checked against the design system's list of states before it is built.
+
+### M1426 — Pattern Scan: the "Invalidation" or "Target" label lies on the candles although the chart has a free place (found 2026-12-26 by the main agent's look check, when Liquidity from 1B brought other patterns to the top of the list; fixed in `b7ec63fc9`, on the beta since `c2e442e2f` (2026-12-26, edge-bff `4bbcf9a6`); tested by its author only)
+
+- **Symptom:** on 7 of 927 charts of the made-up screen, all of them cups, the invalidation's label covers the candles beside the breakout while the plot is empty a few rows on. On the beta since the first view of D5 (EXEC-REFINE-23DEC).
+- **Verified root cause:** two, in `chart.ts` `placeKept`. (1) A clear place was looked for within 72 px of the level's line only; without one there the label took its first place, candles or not, and the places farther on were never asked whether they were clear. (2) A label kept its place at every drawing while no other label stood there; it was chosen again only after a zoom or a drag, so a chart drawn again in another size (a filter that changes the list, a border dragged, a window resized) held a place that had come over the candles.
+- **General class:** a search that stops at its first group and falls to "anything", and a choice kept past the state it was made in (KS-11). The same function places every level's label (Target, Invalidation, "Your target"), so both are covered. The pattern's name has its own places and is left out when none is free: not affected. The Terminal's labels are drawn by its own code: not looked at here.
+- **Solution (permanent):** the nearest clear place is searched over the whole plot before any place on the candles; a place is kept only while the view moves or while it is clear.
+- **Status:** fixed: 0 of 927 charts; `check.mjs` C10b now takes patterns of every type the made-up screen holds, eight of each cup, as well as the first 25 (126 charts; 4 fail on the code before).
+- **Lesson:** a check of "the first N rows" tests what the default order and filters happen to put there: it takes its samples by type.
+
+### M1427 — Pattern Scan and Alerts: the settings icon is a sun (found by the user on the beta, 2026-12-26: "masa ikonnya matahari"; fixed in `6a318894b`, on the beta since `8fe5cc079` (2026-12-26, edge-bff `2247c0ec`); tested by its author only)
+
+- **Symptom:** the icon of "Detection settings" reads as a sun.
+- **Verified root cause:** the page's own symbol `i-gear`: a circle with eight separate rays, no teeth. The Alerts page had the same drawing; the new Screener has a true gear.
+- **General class:** an icon drawn by hand in a page under a name another page draws otherwise (KS-07). Looked for: every symbol whose name holds "gear" in every page's `index.html`: three, two of them this sun.
+- **Solution (permanent):** the new Screener's gear in both pages. `test_ui_consistency.py` `test_every_page_draws_one_settings_icon` compares the drawing over every page.
+- **Covers / does not:** the gears; other icons that several pages draw under one name are not compared.
+
+### M1428 — Pattern Scan: a running screen looks as if it stood still, and shows nothing for eight minutes (found by the user on the beta, 2026-12-26: "kok kayaknya nggak bergerak ya. Lama amat ya progresnya"; the display fixed in `6a318894b`, on the beta since `8fe5cc079` (2026-12-26, edge-bff `2247c0ec`); the speed: ten threads since 12:34 UTC that day, not measured yet, EXEC CP246; tested by its author only)
+
+- **Symptom:** after Screen the page keeps its old list; only a small percentage in the button changes. The user's screen of 12:14 UTC took 8 min 8 s for the four timeframes of Strict.
+- **Verified root cause, the display:** the server's answer while a scan runs gave one mean share, and the page waited for the last timeframe before it showed any: 1D was finished after 1 min 29 s and stored, unseen for 6 min 38 s more.
+- **Verified root cause, the time:** the worker computes with `PATTERN_THREADS` = 2; it used 1.6 to 2.3 cores the whole time, with memory at half its limit, so the scan is held by its threads, not by data or memory. The first 58 s went into waking the worker and reading three price files again: its disk cache goes with the container when it sleeps.
+- **General class:** a long job that reports one figure and hands over nothing until its last part ends. Others that run long for a person: a backtest (its own progress), the Screener (seconds). Not looked at here.
+- **Solution:** (display, permanent) the 202 answer names each timeframe's share (`timeframes`), the page fills the timeframes' buttons, says how long is left from the pace of the last 45 s, and reads the stored results each time a timeframe ends; the chart of a pattern of another timeframe is left as it is. (time) `PATTERN_THREADS` 2 to 10 on pattern-worker (`6eadb32b`; the user: "untuk kita pakai 10 prosesor saja"); the first Screen with them is to be measured.
+- **Status:** `check.mjs` S4, `model.test.ts` (the time left), `test_pattern_scan.py` (the shares).
+
+### M1429 — Pattern Scan: "Liquidity:" without its value, the filter's words cut (found 2026-12-26 by the main agent on the user's picture of the beta; fixed in `84ed29994`, on the beta since `6eb104e32` (2026-12-26, edge-bff `1dae3342`); tested by its author only)
+
+- **Symptom:** with Continuation Up, Stage Forming and Reset shown, in a list about 1,000 px wide, the Liquidity filter reads "Liquidity:"; its "≥ 1B" is gone.
+- **Verified root cause:** the line's shape was chosen from its width alone (800 and 1,010 px), whatever words it held; the browser's lists were the only parts that could shrink, so longer words beside them took their room and cut the text without a mark.
+- **General class:** a layout fitted to the screen, not to its content (KS-05, KS-01). The same page's list measures its columns; this line did not. Other pages' filter lines were not measured here.
+- **Solution (permanent):** no part of the line shrinks; the shape is the first, of five, whose measured need for the words chosen fits (a new one, `snug`, takes a little less room before the timeframes fold into a list). The need is measured once for a set of words; a resize only compares.
+- **Status:** fixed; `check.mjs` FB2: all patterns, the longest name and Continuation Up at 16 widths of the window from 1,990 to 1,060 px, every filter's words whole.
+
+### M1430 — Pattern Scan: a Loose Screen ends in "cannot be reached" and stores nothing (found 2026-12-26 by the main agent reading back the user's Screen; on the beta since `394d2ea03`, its candles' part; fixed in `83bef6b57`, on the beta since `e6c92fe26` (2026-12-26, edge-bff `e57197cc`); tested by its author only)
+
+- **Symptom:** the user's Loose Screen of 12:55 UTC. The worker finished the four timeframes in 2 min 21 s; the table still holds the old engine's Loose results. The page stopped asking 23 s after it began.
+- **Verified root cause:** at 12:56:04 the worker answered 1D with 200 and edge-bff answered the page 503 (Railway's http log). edge-bff reads at most 16 MB of one worker answer once inflated (`screener.py` `WORKER_ANSWER_BYTES`), a bound set far above the Screener's capped answers; the pattern-worker speaks through the same client and does not cap its own. Since CP241 its answer carries every stock's candles, five times their stored size as JSON: 1D of Strict came to about 15 MB and passed, 1D of Loose (10,340 patterns) to about 18 MB and did not. A test with a 17 MB answer gives the same 503 on the code before. The refusal wrote no log line; and the page took one failed answer as the end of the whole screen, so the other three timeframes, finished later, were never asked for.
+- **Why it was not seen before:** the tests' answers are small, Strict was the only profile run on the beta after the deploy, and the size of the largest answer was not measured when the candles were added to it.
+- **General class:** a bound borrowed from another producer, whose reason does not hold for this one (KS-39), and a change checked on one of two sibling paths (KS-24). Looked for: the other users of the Screener's client: the Screener itself (its worker caps its answers at 2 MB). The Leaderboard and Broker P&L have a client and bounds of their own (64 MB). The scheduled scans take the same road: Loose would have failed on Monday.
+- **Solution (permanent):** the client takes its bound from who it speaks for (`answer_bytes`); the pattern-worker's is 64 MB, about four times its largest answer; an answer that cannot be read is said in the log with its size and the bound; the page asks again after a lost answer, four times in a row at most.
+- **Status:** fixed: `test_pattern_scan.py` (a 17 MB answer stored, a refusal logged), `api.test.ts` (lost polls). Seen on the beta: the user's Loose Screen of 13:18 UTC, four timeframes stored with their candles.
+- **Lesson:** when an answer gains a part, its largest case is measured against every bound on its road before the deploy.
+
+### M1431 — The script that makes edge-bff's database login refuses since the candles' table exists (found 2026-12-26 by the main agent running the Screener's server tests; on `main` since `394d2ea03`; fixed in `83bef6b57`, on the beta since `e6c92fe26` (2026-12-26, edge-bff `e57197cc`); tested by its author only)
+
+- **Symptom:** `scripts/provision_edge_bff_login.py` stops with "EDGE has unexpected reachable relations"; every test of a provisioned login is red.
+- **Verified root cause:** migration `20261226_010` grants `edge_bff.pattern_scan_candles` to `edge_bff_runtime`; the script keeps the exact list of the tables that role may reach, and the table was not added to it. The running services are not touched: their login exists and has the grants.
+- **Why it was not seen:** the tests run before the deploy were the page's and the scan's; the Backend tests on `main` that hold it were cancelled by newer pushes each time since, so no run told it.
+- **General class:** a new table and the lists that name every table (KS-24). The other list, the grants' record (`test_cdb_grants_and_records.py`), passes.
+- **Solution (permanent):** the table with its three rights (SELECT, INSERT, DELETE) as a migration's group of its own.
+- **Lesson:** a migration of `edge_bff` runs the provisioned login tests (`pytest -k provisioned`) before it is applied; a cancelled CI run is no answer.
+### M1432 — A tight flag breaks out upwards on a new low, its invalidation above its entry (found 2026-12-26 by checker E1 (agents_20261226-cp-consistency-r1, E1-1); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** BRIS 1h, Strict, 2024-09-20 16:00: a flat bar at 3,030, down from 3,090 and a new low, confirms a bullish tight flag at 3,025 with its invalidation at 3,060. On samples of real bars 2 to 6 of 100 shown tight flags in Strict and 6 to 12 in Loose had the breakout on the wrong side of the invalidation; the page's list and the Terminal's signal read them.
+- **Verified root cause:** the pullback's falling line (least squares, raised) is extended past the bars it was fitted on; `core.ts` `step` asked only for a close beyond the line, never that the line still stands beyond the level that ends the pattern. Measured before and after on the same bars: 14 to 0, 74 to 0 (daily), 20 to 0, 84 to 0 (1h).
+- **General class:** a rule every family needs, left to each family's own line (KS-23). Looked for: flags, pennants, triangles, wedges, head and shoulders (one flag in 242 on the sample): the guard stands in the shared step, so all are covered.
+- **Solution (permanent):** `core.ts`: a breakout counts only while its line stands beyond the pattern's invalidation; else the pattern waits (a new low moves its line, or its time runs out), and is not listed meanwhile.
+- **Status:** fixed: `tests/consistency.test.ts` (five walks on which the old engine breaks the rule, both profiles).
+- **Lesson:** two levels of one pattern are held to each other where every family passes.
+
+### M1433 — A screen left by its page: one failing timeframe ends the scans of the others (found 2026-12-26 by checker E5 (agents_20261226-cp-consistency-r1, E5-1, E5-2); the fault on the beta since `558195912`; fixed in `91f917e21`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** with 1D failing at the worker and 4h still scanning, the server gave up after half a minute and 4h was never stored; and when the first ask of one timeframe failed, the others were not followed at all.
+- **Verified root cause:** `PatternScan.finish` counted failures per round of all timeframes, and `step` raised as soon as one failed; `start_scan` raised before it held the screen. The test of CP250 passed because its second timeframe ended in the first round.
+- **General class:** a count kept for a group where each member needs its own (KS-24), and a test whose fixture ends too soon to show it (KS-29). Looked for: the scheduled scans gather each timeframe apart.
+- **Solution (permanent):** failures are counted on each timeframe; the failure is raised to the page only when nothing else goes on; the screen is held as soon as one timeframe is taken.
+- **Status:** fixed: `test_pattern_scan.py`, two tests that fail on the code before.
+- **Lesson:** a test of "one fails, the others go on" keeps the others going longer than the failure is counted.
+
+### M1434 — Pattern Scan: Strict or Loose highlighted over the other profile's patterns (found 2026-12-26 by checkers E4 and E5 (agents_20261226-cp-consistency-r1, E4-2, E5-6); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** Loose pressed while a Strict screen runs: the segment says Loose, the list, the heatmap and the price pill stay Strict, also after the screen ends. The same when the stored Loose screen cannot be read.
+- **Verified root cause:** `app.ts` `setProfile` moved the choice first, returned while a screen ran, and nothing read the chosen profile afterwards; a failed read did not put the choice back.
+- **General class:** a control moved before what it controls (KS-21). Looked for: the timeframe, stage and pattern filters act on the rows held, at once.
+- **Solution (permanent):** the stored screen of the profile chosen is read at once, also while a screen runs; the running screen's answer shows only while its profile is the one chosen, else a toast says it is stored; a failed read puts the choice back.
+- **Status:** fixed: look check S5 (fails on the page before).
+- **Lesson:** a control's state is what the data under it says, not what was pressed.
+
+### M1435 — Pattern Scan's server: a screen of the publication before, a slot that is never run again, old candles kept (found 2026-12-26 by checker E5 (agents_20261226-cp-consistency-r1, E5-3, E5-4, E5-5); fixed in `91f917e21`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** (1) with a new publication named by terminal-api and the worker still on the one before, a Screen stored and showed the old one; (2) terminal-api unreadable at 11:00: the scans of that slot never ran; (3) a result whose row was claimed earlier has a smaller id, and the other site kept the candles of the older result.
+- **Verified root cause:** (1) the rule stood in the scheduled scans only; (2) the loop marked the slot as begun whatever its run answered; (3) `KeptCandles.refresh` took the greater id for the newer result, while the table orders by publication. All three proven with the fake worker; how often each happens on Railway is not measured.
+- **General class:** a rule on one of two paths, and an order read from an id (KS-20, KS-24).
+- **Solution (permanent):** one rule (`behind`) for both paths, a Screen waits at most two minutes; a slot that could not run is tried again every five minutes, one that left a timeframe failed at most three times, nothing scanned twice; the table's own order decides which candles are the newest.
+- **Status:** fixed: `test_pattern_scan.py`, three tests that fail on the code before.
+- **Lesson:** what is newest is asked of the data's own time, never of a row's number.
+
+### M1436 — Loose misses triples that Strict shows (found 2026-12-26 by checker E1 (agents_20261226-cp-consistency-r1, E1-2); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** BRIS 1D (2018-12) and BANK 1h (2025-05): a triple in Strict, nothing in Loose; about 1 of 100 double, triple and head and shoulders patterns.
+- **Verified root cause:** five points whose middle stands out by 0.15 to 0.2 of the height are a head and shoulders in Loose, whose other rules then refuse them; they were read one way only.
+- **General class:** a wider limit that takes a shape away from another reading. The same with cups (E1-3: 2 to 5 of 100 Strict cups are missing in Loose): not changed, since every remedy tried adds 10 to 15 % more cups to Loose: the user's decision (EXEC CP253).
+- **Solution (permanent):** between the two limits the points are read both ways, each by its own rules (`headClear`). Strict is unchanged, Loose gains about 2 of 100.
+- **Status:** fixed: `tests/consistency.test.ts`.
+- **Lesson:** a profile that is wider in every limit is checked to hold what the narrower one shows.
+
+### M1437 — The same pattern read otherwise when mirrored, a continuation nobody was shown, one top reported twice (found 2026-12-26 by checkers E1 and E2 (agents_20261226-cp-consistency-r1, E1-4, E2-2, E2-3); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** (1) BBTN 1D: a close exactly on a line waits in the bullish reading and breaks out in the mirrored one; (2) UNTR 1D: a short continuation confirmed although no bar had listed it (about 2 of 1,000); (3) MIDI 4h: an ended short reading stood beside the one of the same top that broke out (about 3 of 1,000).
+- **Verified root cause:** (1) a comparison decided by the last bit of a rounding; (2) the blade's reach was read on bars before the pole's end was known; (3) the two readings have two keys, one with a breakout and one without.
+- **General class:** comparisons of computed prices (KS-15) and one rule in two places (KS-23). The sideways channel stays one-sided where the user decided it (CP222).
+- **Solution (permanent):** figures nearer than a billionth of themselves are one, in `check` and `beyondLine` (first built as a fixed amount, which `price_unit.test.ts` refused on the branch: a small coin's prices are all smaller); a short continuation breaks out only when its rules passed on a bar before; an ended reading joins whichever reading of its top is shown.
+- **Status:** fixed: `tests/consistency.test.ts` (walks on which the old engine breaks each).
+- **Lesson:** a type and its mirror are compared on prices with decimals too.
+
+### M1438 — Terminal, Chart Patterns: target labels on each other and under the chart's note, a removed pattern in the help, and two checks that no longer ran (found 2026-12-26 by checker E3 (agents_20261226-cp-consistency-r1, E3-1, E3-2) and by the main agent while mending them; fixed in `91f917e21`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** (1) with several living targets at one level the third label lay on the second or under "Data through ..."; (2) the indicator's help still said "36 tipe" and "base" after CP217; (3) `i68_hide_check.mjs` stopped with no result and `i68_settings_check.mjs` failed, unseen.
+- **Verified root cause:** (1) a label had two places to try; (2) the types were taken out of the lists and not of the sentences; (3) the checks' made-up series held a living pattern only by chance, which the engine's changes ended, and no workflow runs them.
+- **General class:** words beside a list that is derived (KS-30), a check outside CI (KS-29).
+- **Solution (permanent):** (1) further places, nearest first; (2) the sentences corrected; (3) one shared series (`i68_rows.mjs`) that ends where the Terminal's own rule finds a living pattern.
+- **Status:** fixed: `chart_patterns_paint.test.ts`, `chart_patterns_draw.test.ts`, `chart_patterns_hide.test.ts` (in CI); both browser checks pass, 69 and 71.
+- **Lesson:** a check that runs nowhere is worth what its last run was; its fixture at least is tested in CI.
+
+### M1439 — Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (found 2026-12-26 by checkers E4 and E5 (agents_20261226-cp-consistency-r1, E4-3 to E4-8, E5-7); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** (1) sorting a column cut the line under the list from 34 to 20 px and pushed it out of the All columns window; (2) at 1096 and 390 px 21 of 108 charts had a label on candles though a place was free (M1426 checked 1440 only); (3) Reset alone on a second line at 1384 px; (4) "15m data is not available ...; screened 15m, 1h ..."; (5) the empty list named a "quality" filter that is gone; (6) the heatmap's counts could not be reached by the keyboard.
+- **Verified root cause:** (1) the sort line appears without the list being measured again; (2) a label tried named places only; (3) nothing kept Reset company when it alone did not fit; (4) the note joined the last screen's timeframes with the missing ones; (5) words of a filter taken out by CP95; (6) no key handled a count.
+- **General class:** a size read once (KS-05), a check at one width (KS-36).
+- **Solution (permanent):** the list is measured after a sort; a label takes any free place of the plot, the nearest first, before it is laid on candles; More goes down with Reset; the note names a timeframe once; arrows, Enter and Space on the heatmap's counts.
+- **Status:** fixed: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).
+- **Lesson:** a rule about free room is measured at the narrow widths first.
+
+### M1440 — Records and derived files behind the code: the pattern documents, the engine's identity, two registries (found 2026-12-26 by checkers E1, E2, E3 and E5 (agents_20261226-cp-consistency-r1, E1-5, E2-1, E2-4 to E2-6, E3-5, E3-6, E5-8 to E5-10); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
+
+- **Symptom:** CHART_PATTERNS.md gave one profile's limits as both, an old setting's name and an old count; the contract lacked a field and named a type that does not exist; the access matrix, the worker's README and railway.ts told an older state; the form of the candles kept with a result was not in the engine's identity; and the Backtest's and Screener's registries were not rebuilt with I68's words in `91f917e21` (the branch only, put right in `4d700c47b`).
+- **Verified root cause:** sentences written by hand beside values a script derives; the identity followed the engine's folder and not what the worker's row rules load from edge-bff.
+- **General class:** KS-30; KS-20 for the identity.
+- **Solution (permanent):** the documents corrected; the sideways limits as a table a test holds to the code; the identity follows the row rules' own imports from edge-bff; both registries rebuilt.
+- **Status:** fixed: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.
+- **Lesson:** after a change of the Terminal's indicator list both registries are rebuilt in the same commit, also for words alone.
+
+
+### M1460 — Foreign × Domestic window: a click on a point of the map selected another session's row where two points stood close, while the hover at that pixel named the point clicked (found 2026-12-25 by `look_check11.mjs` "UD188 map window"; fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); tested by its author only)
+
+- **Numbered:** M1128 in the fix commit's message, then M1144 and M1151 on the session branch `claude/gallant-heisenberg-c6myqh`; M1460 since the merge of `main` `2617d1e3a` (2026-12-26), where those numbers belong to other sessions. The same commit also held a fix of the check's "codes in boxes" lines: `main` fixed them on its own in `5aee3e20d` (M1157, the same cause), so that part was dropped at the merge and `main`'s kept.
+- **Symptom:** a click on the middle of the point of 30 Nov (BBRI, 20 sessions, rolling 5D, Top 3) selected the row of 10 Dec, 4.9 px away; the hover's axis chips at the same pixel read 30 Nov's values (+1.47%, −5.17%).
+- **How often (measured 2026-12-26 on the build of `main` `2617d1e3a`, BBRI's rows through 2026-12-23):** every point clicked once in nine settings (1D, 5D, 20D × Top 3, 5, 10; 20 sessions): 29 of 180 clicks selected another session, 2.4 to 8.5 px away: 4 of 60 at 1D, 6 of 60 at 5D, 19 of 60 at 20D (a longer rolling period moves the points less from day to day, so they stand closer).
+- **Verified cause (the page):** two rules for what the pointer is on. The hover read the nearest point within 12 px (`fdMap.ts` `fdCross`). The click (`popout.ts`, the map's `onclick`) took `e.target.closest('.fdw-pt[data-i]')`: the topmost of the transparent circles the canvas map's svg held, one per point, `max(6, r + 2)` px in radius (9 px for the newest point), stacked in the sessions' order; the nearest point was asked only when no circle was hit.
+- **It was hidden, not fixed, on `main`:** `aa4b4120f` made the look step click a point clear of the others by 14 px ("two may lie 5 px apart: the click takes the one on top"); the line turned green and no entry named the page.
+- **General class:** one question, "which item is the pointer on", answered by two mechanisms in one chart: a pointer target larger than its mark, stacked in drawing order, and a distance rule (KS-23). It shows on some days' data and not on others.
+- **Solution (permanent, the page):** one rule, `fdNearest` in `fdMap.ts`: the point whose middle is nearest within 12 px, the later of two on the same spot. The hover (the window's and the right panel's map) and the window's click both ask it; the per-point circles are removed. The reach did not change.
+- **Covers / does not cover:** every click and tap on the window's map, at any zoom. The newest point is drawn larger (7 px): inside its ink but nearer to another point's middle, hover and click both name the other point; they agree. Not covered, read in the code and not measured (PLAN.md SCATTER-PICK, UD940): the Sector scatters and Broker P&L's Depth vs size.
+- **Tests:** `tests/data/fd_split.test.ts`, four new (made-up points); three of them go red when the old rule or the circles are put back. `look_check11.mjs` "UD188 map window": the points read where the canvas drew them; a point without a twin, then both points of the closest pair: the hover's chips, the row the click selects, the chips the selection holds. The step fails on a build without the fix.
+- **After the merge with `main` `2617d1e3a`:** the same 180 clicks: 0 wrong (29 on `main`'s build the same hour; the hover named the point under it 180 of 180 times on both). The full `look_check11` PASS with fresh rows, run as three parts that hold every block once (381 s); the changed map step fails on `main`'s build at both widths (30 Nov clicked, 10 Dec selected). Terminal vitest 2,536.
+- **Status:** fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); the script the beta serves is the build tested, byte for byte; not on the live site (`6c739f7fc`); tested by its author only.
+- **Lesson:** what the hover names and what a click selects come from one function; a check changed to step around a failing sample first says why the sample failed.
+
+### M1461 — A pane of one row of cells (Net Flow Streak's Strip) stood 1.4 times as high as its rows, the space taken from the price chart (found 2026-12-26 while building UD665; fixed in `1d4c6257f`, on the beta since `ef91f1f82` (2026-12-26, edge-bff `008be4ed`); tested by its author only)
+
+- **Symptom:** the Strip's pane was 85 to 97 px high where its title row and cells need 60; the price chart lost the difference. The new Blocks form showed it more (137 px for 97).
+- **Verified root cause (the page's own trace of `layoutPanes`):** the pane heights 236 and 97 added up to 333 of the chart's 472 px. `open` counted the panes that are not folded before the rows-only panes joined the folded ones, so each was counted twice: as an open pane's share and as its own px. The library spreads the shares over the whole height, so every pane grew by the missing part.
+- **Second cause:** the panes were laid out again on a new chart height only when one was folded, though a rows-only pane has a height in px too.
+- **General class:** one item in two sums (a share and a fixed part) of a total that must add up. Folded panes and rows-only panes share the rule.
+- **Solution (permanent):** `terminal/src/app/indicators.ts` `layoutPanes` counts the open panes after both kinds are known; the resize watch asks for rows-only panes as well, two frames later, when the chart has its new size.
+- **Tests:** measured in the browser: 60 px for Strip, 97 for Blocks, alone and together; `tests/app/strip_blocks.test.ts` holds the height each form asks for.
+- **Status:** on the beta since `ef91f1f82`; tested by its author only.
+- **Lesson:** when a layout mixes shares and fixed heights, check that they add up to the whole.
+
+### M1462 — The beta's image did not build: the new Screener's page config read two files its image stage does not copy (found 2026-12-26 at the deploy of UD664 and UD665; fixed in `ef91f1f82`, on the beta since `ef91f1f82` (2026-12-26, edge-bff `008be4ed`); the guard in `e36b0e98c`; tested by its author only)
+
+- **Symptom:** edge-bff deployment `b6453437` (`b768d316f`) FAILED in 40 seconds: `ENOENT … /build/terminal/src/data/indRegistry.json` from `screener2/vite.config.ts`. The beta kept running the version before it; nobody saw a fault. The branch's image check (edge-bff-image.yml, `a451ec853`) was red for the same reason and had not been read, as CI is read at the end.
+- **Verified root cause:** the EDGE mark's list of ids (UD665) was read in the page's config with `readFileSync`. The stage `screener2` of `apps/edge-bff/Dockerfile` copies its own folder, `shared/`, `releases.json` and one format file, not the Terminal's registries. Every local build runs in the whole repository, where the files are there.
+- **Why the guard of M919 was silent:** `scripts/check_image_imports.mjs --stages` follows imports. A file read from the disk is not one.
+- **General class:** a page build that reads a file by a way the stage guard cannot follow; any of the 14 page stages could meet it.
+- **Solution (permanent):** the config imports the two registries, so the walk sees them, and the stage copies them. The guard refuses a page config that reads from the disk and says to import the file.
+- **Not covered:** a file read by a module the config imports (`shared/release-filter.mjs` reads `catalog/releases.json`, which every stage copies); the image check in CI covers that.
+- **Tests:** `apps/edge-bff/tests/test_page_stage_imports.py` (the failed config refused; an import without its COPY line refused; with it, passed); the failed version of the file run through the guard: refused. The page built from the stage's files alone: the same bytes as the build that was tested.
+- **Status:** on the beta since `ef91f1f82`; the guard on `main` since `bbbea72cc`; tested by its author only.
+- **Also (2026-12-26):** the new COPY line made `tests/test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` fail (it lists every copied file), so `main`'s backend tests are red from `ef91f1f82`, as are the line pointers of SCREENER_ONBOARDING.md (`publisher.py` moved with UD664; right again since `bbbea72cc`); its list is right again in `0c5ed1961`, on `main` since `bbbea72cc`.
+- **Lesson:** run `tests/test_page_stage_imports.py` before a deploy that touches a page's build.
+
+### M1463 — Backtest, "Add a condition": the list of the strategy's conditions at the right stayed empty while the stock's prices were not there (found 2026-12-26 while looking at UD666; fixed in `0c5ed1961`, on the beta since `bbbea72cc` (2026-12-26, edge-bff `bf1cf5f0`); tested by its author only)
+
+- **Symptom:** with the prices of the chosen stock not loaded yet, or refused, a condition added in the window raised `Cannot read properties of undefined (reading 'dates')`; the bar at the right had no title, no count and no cards.
+- **Verified root cause:** `backtest/src/condwin.ts` `stat` read the stock's days with a guard for a stock that is not loaded, and one line later called `signalsFor`, which reads the same days without one. The error stopped the drawing of the whole list.
+- **General class:** two reads of data that may be missing, one guarded. The page's other callers of `signalsFor` were read: they ask only for a stock that is loaded.
+- **Solution (permanent):** no signals are asked for a stock that is not loaded; the card then says what it says for a series not computed yet.
+- **Tests:** seen in the browser with the prices refused: the list stands with its count and no error is raised; the page's 156 tests.
+- **Status:** on the beta since `bbbea72cc`; tested by its author only.
+- **Lesson:** look at a page with its data refused, not only with it there.
+
+### M1464 — `catalog/chart_patterns.json` was not written again when the formula file changed: `main`'s generated-files check is red, and the beta reads an old name of the pattern engine (found 2026-12-26 by CI on `ef91f1f82`; fixed in `9ab2f04a4`, on the beta since `bbbea72cc` (2026-12-26, edge-bff `bf1cf5f0`); tested by its author only)
+
+- **Symptom:** "Generated files are current" failed on `ef91f1f82`: the file named the engine `cp-8ac68c19e356ff94`, the pattern-worker deployed the same hour is `cp-323c5731059472d1`.
+- **Verified root cause:** the identity hashes the engine's files, `terminal/src/calc/indicators.ts` among them; UD664 put two marker lines there (`6aee62af7`). The check that says so is in `scripts/tests/test_registries_current.py`, which the agent left out whole of its run before the deploy, because one of its five tests (the Screener's registry) takes 10 to 20 minutes. The other four take 3 seconds.
+- **What it did on the beta:** no figure changed: the engine computes the same patterns. Pattern Scan takes its stored results for fresh until its first scan reports the new engine, then as before (`pattern_scan.py` `engine_now`).
+- **General class:** a slow test in a file of quick ones, and the whole file skipped for it.
+- **Solution:** the file is written again. Before a deploy: `python3 -m pytest -q scripts/tests/test_registries_current.py -k "not screener"`, and the Screener's registry check in the background.
+- **Tests:** the four quick checks of that file.
+- **Status:** on the beta since `bbbea72cc`; tested by its author only.
+- **Also (2026-12-26, CI on `bbbea72cc`):** two tests of `tests/test_decisions_small.py` fail on `main` since UD664's routes came in (`a040e0027`): the walk that proves no relay shows a private value had no sample for `/api/v1/volatile/…`. Before that deploy the file had ended with an error the agent put down to two runs on one database and did not run again. The samples are there in `d207a95b0`, on `main` since `9980620c0`: the walk reaches both routes and finds nothing private. No code of the site changed.
+- **Lesson:** leave out a slow test by its name, never its file; an error in a run is run again alone before a deploy, never explained away.
+
+### M1465 — BUAT, ANDA and WSKT trade on the exchange and are nowhere in EDGE; the broker round drops their rows and the IHSG's broker totals miss them (found 2026-12-27 by the user; the three stocks' prices and indicators in since 2026-12-27; the broker round's fill uploaded (stockbit-updater `3d865de1`), its first round not run; how a later listing enters by itself open, UD667; tested by its author only)
+
+- **Symptom:** no price, chart, Screener row or broker figure for BUAT (listed 9 December), ANDA (15 December) and WSKT (trading again since 23 December, after its suspension of 2023-05-08).
+- **Verified root cause (code and data, 2026-12-27):** nothing adds a code to `IDX_Stock_Universe`: its rows come from hand-written migrations (`20261105_004`, `20261115_002`). Every loader and page reads its codes from there. The broker round takes the list, the codes with prices and the codes with recent broker rows (`broker_import.py:119-126`); a four-letter code in none of the three is dropped (`activity_fetch.py:153`), which only a log line says (`symbols_outside_round`). A new listing is in none of them, so it can never enter by itself. ANDA-W, a longer code, is kept.
+- **It was seen before:** EXEC-STOCKBIT-ACTIVITY's test of 2026-12-13 names BUAT among the dropped codes, and the daily member list of the IHSG holds ANDA and BUAT with `in_universe` false. Neither reaches a person.
+- **A figure affected:** the IHSG's own broker totals sum every code of `IDX_Broker_Summary` (`backfill_index_features.py:180`), so 9 to 23 December are too low by the turnover of the three. Estimate from price times volume: most on 9 December, about Rp 0.36T against Rp 6.05T stored.
+- **General class (KS-19):** a list of instruments taken once from a source and read as complete. The same holds for a stock back from a long suspension, a fund's listing, and later coins, metals or foreign shares added by hand (`ASSET_PRICE_ONBOARDING.md`).
+- **Solution (proposed, permanent):** the daily price run compares the exchange's list with ours and handles or reports a new code; the broker round fills a (date, code) that has volume and no broker row. EXEC-NEW-LISTINGS N1 to N7.
+- **Covers / does not cover:** new listings, funds and stocks trading again. Not a code that changes its name, nor the sector of a new stock, which a person confirms.
+- **Status:** BUAT, ANDA and WSKT are in the stock list with prices and indicators (2026-12-27, migration `20261227_010`). The broker round's fill (`9c860b2cd`, `holes`, `fill_day`) is uploaded (stockbit-updater `3d865de1`, 2026-12-27); their broker rows and the IHSG's totals follow with the first round. The daily comparison with the exchange's list is not built (UD667). Tested by its author only.
+- **Lesson for new data:** a list others read needs a process that keeps it current, and a row dropped for not being on it is told to a person, not only to a log.
+
+### M1466 — The price tool refused a stock's history that had not changed: TradingView gives two versions of one adjusted volume, a fraction of a share apart (found 2026-12-27 while adding WSKT; fixed in the tool; tested by its author only)
+
+- **Symptom:** `scripts/backfill_idx_price_ticker.py` refused WSKT's write twice: "Source fingerprint differs from approved preflight; no write performed". Nothing was written.
+- **Verified root cause (two full recordings of 1,290 bars):** one value differs, the volume of 2020-12-02: 168826597.0 in one, 168826597.89452836 in the other. Within one job every answer is equal (40 of 40); which version comes changes from job to job, so it goes with the server that answers. The tool's fingerprint compared every digit.
+- **General class:** an equality check on numbers a source computes. It can meet every stock whose history is adjusted for a split or a rights issue (volumes then have fractions); not one that was never adjusted, such as BUAT and ANDA.
+- **Solution (permanent):** the fingerprint takes dates, prices and bar times as given and the volume to six significant digits (`source_fingerprint`). Both recordings now give one mark.
+- **Covers / does not cover:** every later history written with this tool. A changed price, date or a volume that really changed is refused as before.
+- **Tests:** `scripts/tests/test_price_fingerprint.py`.
+- **Status:** in the tool since this commit; it runs by hand only, nothing to deploy; tested by its author only.
+- **Lesson:** before a guard is passed or lowered, record both answers and look at what differs.
+
+### M1467 — The AI Screener screened again after a condition was taken off and did not say so; "coba lagi, sudah saya hapus" was answered with a question (the user's picture, 2026-12-27; fixed in `d3ce45eaa`, on the beta since `ea3d70621`, 2026-12-27; tested by its author only)
+
+- **Symptom:** the user took a screen of about ten conditions down to three, saw the same "Belum ada yang cocok", wrote "coba lagi sudah saya hapus", and was asked "Yang sudah dihapus yang mana?" with three choices, two of them conditions still there.
+- **Verified root cause (code):** (1) `ai_screener/src/page.ts` `off()` asks the service again at each x; `view.ts` `sentence()` tells of a change only where stocks match, so with none before and none after the page looks as if nothing had happened. (2) `turns()` sends the screen as it stands; neither the page nor `chat.ts` `question()` says that a person changed it, so the model has nothing to read "sudah saya hapus" by.
+- **General class:** a result worked out again that looks the same as before, and a change made by hand that the other reader of the state is not told of. The same can meet the Screener page's own filters (they say "Screen now" and count, so they do not), an alert's or a watchlist's edit read by an AI, and the Monitor if an answer's parts become editable.
+- **Solution (permanent):** a condition taken off or put back asks nothing: the old result is set back and "Screen now" stands under the conditions (the user's own change to the mockup); after it the answer says it was screened again and with how many conditions. What was taken off stays in sight and goes back with one press. The model is told what was taken off (`Turn.gone`, `chat.ts` `question()`), and the same screen asked again is told so by the page (`view.ts` `same()`). Where nothing matches, how many stocks each condition costs (`ask.ts` `loosen()`).
+- **Covers / does not cover:** every part of a screen, the Radar's lists and the ranking included. An edit made in the Screener page after "Open in Screener" is not known to the chat.
+- **Tests:** `view.test.ts`, `chat.test.ts`, `service.test.ts`; the page walked through on real figures with its requests counted (6 for 3 questions, 2 presses and "coba lagi"); the questions d1, d2, d8 and d9 of the trial, both levels right.
+- **Status:** on the beta since 2026-12-27 09:41 UTC, commit `d3ce45eaa`; tested by its author only.
+- **Lesson:** an action that can end in the same picture has to say that it ran.
+
+### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; the Radar's part fixed in `d3ce45eaa`, on the beta since `ea3d70621`, 2026-12-27; the rest open: UD932)
+
+- **Symptom:** "semua radar" became all 7 lists at once: 0 stocks, where 19 of the user's 252 are in one of them. Of 90 questions with several sides 58 were answered as asked, 24 not in full with the part named, 8 wrong without a word: x17, x18, x36 ("A atau B, dan C" as any of the three: 274 stocks where 6 are right), x27, x32 (the Radar), x64 ("hari ini" on 1-hour candles as the last candle: 0 stocks where 15 are right), x66 ("sempat di bawah 30" as a crossing down: 33 of 38), x87 ("urutkan dari RSI terendah" lost the condition of before).
+- **Verified root cause:** `screen.ts` has one logic for all conditions (`Ask.logic`), takes several Radar lists as all of them (`inside()`), has no negation and no list of stocks; the near misses it does have (`RadarPick.near`) are not in the model's form (`chat.ts` `SCHEMA`). The model then writes the nearest thing that can be written, and its note is its own word: nothing checks that a question's "atau", "bukan" or "minimal" is in the screen.
+- **What is not wrong:** the figures. 71 of the screens were put together again from plain screens of one condition: none different (`wide_read.ts`).
+- **General class:** a form that cannot hold what is asked, filled in all the same. The same in the Screener page itself, the alerts' conditions, and the Backtest's rules where they share the one logic; not in a question the form can hold, however many indicators it has (14 of the 15 with one indicator split in two or more were right; the other compares two figures).
+- **Solution (permanent), the Radar:** `uni.radar_min` says in how many of the lists chosen a stock must be; the model has it, with one entry "any" for all the lists; the Screener's Radar menu has it as "Every list / Any list". Questions d3 to d7 and d10 of the trial, both levels right.
+- **Proposed, not built, the rest:** the form learns the other things (UD932), so the words can be kept; the note is no longer the only guard. Put off by the user ("Mockup dulu saja").
+- **Status:** the Radar's part on the beta since 2026-12-27 09:41 UTC, commit `d3ce45eaa`, tested by its author only; the rest open (EXEC.md UD932).
+- **Lesson:** test a reader of questions with what its form cannot hold, not only with what it can.
+
+### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed in `77a00b48c`, on the beta since `ea3d70621`, 2026-12-27)
+
+- **Symptom:** "Backend tests" red: `edge-bff (1/2)` (`test_table_rove.py`, `test_terminal_room_browser.py` at 1152 x 720), `edge-bff (2/2)` (`test_3f_public_bundles.py`), `edge-bff-pages` (the Terminal's `public-entries` and `coverage`). The page itself worked.
+- **Verified root cause (the logs):** (1) `ai_screener/src/main.ts` did not import `shared/table-rove.ts`, so its table was as many Tab stops as rows; it had arrow keys of its own. (2) `shared/import-walk.mjs`, which three suites walk every page with, could not resolve Vite's `?raw` (the models' logos). (3) The beta's menu has one lab tab more and runs past 720 px on the Monitor: it scrolls, as it is made to; the test had the number of tabs of 19 December in it.
+- **General class:** a check over every page that a new page's own tests do not name, so a targeted run leaves it out. The same can meet the next page, and the next lab tab.
+- **Solution (permanent):** the page imports the shared module and has no keys of its own; the walk reads Vite's suffixes (`?raw`, `?url`, `?inline`) as the file they name; the test asks for scrolling under 700 px and leaves 720 px to the number of lab tabs. `reference/new-page.md` names the checks every page is held to.
+- **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
+- **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
+
+### M1498 — The AI Screener: "semua radar" after a screen dropped the screen's conditions (found 2026-12-27 in the trial, question d3, two runs of four; the user: "Perbaiki semua radar"; fixed in `a826f5e41`, on the beta since `b0aa5b3c9`, 2026-12-27)
+
+- **Symptom:** after a screen of a flow condition "semua radar" gave every stock of the Radar instead of those of the screen that are in it. Nothing on the page said that the condition had gone.
+- **Verified root cause (19 short questions, `follow.mjs`):** the rules of a question that goes on showed "Yang bank saja" and the like, and the rules of the Radar an example that stands alone, so the model took any mention of the Radar for a new question: 5 of 7 with the Radar lost the conditions (DeepSeek Low; 4 of 7 with High), 0 of 7 with a sector, an index, a group, a size or "likuid". "sekarang cari saham bank" kept them, the other way round.
+- **General class:** a short question that only names which stocks, after a screen; every list `stocks` has, and those to come.
+- **Solution (permanent):** (1) the rule says it of every list, with what starts a new screen; (2) the service writes the conditions in force right before the question, from the request itself (`chat.ts` `question`); (3) whatever the question was read as, the page shows the conditions of the screen before that an answer with none of its own left out ("Left out"), and one press puts each back, screened again without the model (`view.ts` `leftOut`).
+- **Not covered:** an answer that has a condition of its own and dropped an earlier one says so only by its chips.
+- **Status:** on the beta (`b0aa5b3c9`, screener-table `ba903dae`); tested by its author only: `follow.mjs` High 19 of 19, Low 18 (before: 13 and 13), chat.test.ts, view.test.ts, the page in a browser.
+- **Lesson:** a rule shown by examples is read as far as its examples go: name the class, and show the page what a reading left out.
+
+### M1484 — The AI Screener: the example "Saham yang trade flow-nya mirip BBCA" showed initials where the company's logo belongs (found 2026-12-27 by the user on the beta; fixed in `1a3e25811`, on the beta since `b0aa5b3c9`, 2026-12-27)
+
+- **Symptom:** the user's picture: the example's pill with "BB" on the beta, while the answers' tables have their logos.
+- **Verified root cause (code and a browser):** the examples are drawn when the page opens; the list of logos comes a moment later, and the page then drew only the answers again (`page.ts`, `talk.forEach(paint)`). A question already asked and a pill in the field had the same gap.
+- **General class:** a picture whose address comes later than what shows it; every place that draws a stock's face.
+- **Solution (permanent):** a stock's face carries its code, and when the list comes every face on the page takes its logo where it stands (`view.ts` `logosCame`); nothing is drawn anew.
+- **Status:** on the beta (`b0aa5b3c9`, screener-table `ba903dae`); tested by its author only (view.test.ts; a browser with a list that comes late: the example, the question asked, the field, the list an @ opens, and a logo that fails).
+- **Lesson:** what comes late is put into everything drawn before it, not into the part one had in mind.
+
+### M1485 — The AI Screener's table of the nearest stocks: a head of three lines beside those of two and one, and a logo lower than the code beside it (found 2026-12-27 by the user on the beta, two pictures; fixed in `1a3e25811`, on the beta since `b0aa5b3c9`, 2026-12-27)
+
+- **Symptom:** "kolomnya kurang rapih": "Aggressive buys − sells (20 days)" stood in three lines, the others in two, the short heads at the bottom under an empty band; the words "compared with" took the room of the column Last. "logonya harus sejajar dengan tulisan BBCA": the logo of a pill stood lower than its code, and the pill lower than the words beside it.
+- **Verified root cause:** the figures' heads wrapped freely at 84 to 112 px, so their length decided their lines; the pill was put on the middle of the line (`vertical-align: middle`), which is not its base line, and the middle of a line is half a pixel under the middle of capital letters.
+- **General class:** a head whose lines depend on its words; a picture beside capitals centred on the line and not on the letters.
+- **Solution (permanent):** a figure's head is its name and, under it, the days or who, never more (`view.ts` `headOf`); the heads stand in the middle of their row and over the middle of their figures, which keep one right edge among themselves (`page.ts` `gaps`; the user: "Supaya middle atau align center"); the stock compared with shows 100%; a pill stands on the base line of its text and its logo on the middle of the capitals.
+- **Status:** on the beta (`b0aa5b3c9`, screener-table `ba903dae`); tested by its author only, in a browser at five widths: heads 47 px and 36 px, the gaps of a table equal (16, 19 or 33 px), the logo's middle 0.00 px from the letters' in an example, the field and a question asked, on a computer and on a phone.
+- **Lesson:** measure a picture beside words against the letters, not against the line.
+
+### M1486 — The price of a stock whose broker or trade data ends before the others' was not a price: the new Screener and the AI Screener showed "—", and "price from" left the stock out (found 2026-12-27 by the agent in a picture of its own page, PTPP; fixed in `16d89b0bc`, on the beta since `b0aa5b3c9`, 2026-12-27)
+
+- **Symptom:** PTPP stood in an answer of the AI Screener with "—" under Last beside a change of −2.42%. In the table of 23 December 29 of 862 stocks were so (ABDA, ALTO, BBMD, BTPN, FIRE, IGAR, KDSI, MORA, PTPP ...); 25 of them had not traded for some time, four had. Wrong from this too: the Screener's filter "price from" (such a stock never passed), a sort by Last, the card of one stock.
+- **Verified root cause:** `build.ts` writes a stock's row as one object from four (`{...r, ...lines, ...own1, ...calendar.rows}`). Since `b70768f24` (2026-12-27, the days of one stock) the fourth names the day a stock's own broker and trade data end `last`; the first names the price `last`. The later one wins, without a word, only where a stock has such a day: read on the table itself, `last` was `{"flow": 58, "trade": 58}`.
+- **General class:** objects from several places spread into one: a name two of them use is lost silently, and only in the rows that carry both.
+- **Solution (permanent):** the calendar's part stands under a key of its own (`cal`), so no name of it can meet one of the row's; `screen.ts` `dayOf` reads it there. The row's form is new (`ROWS` 6): the service makes its table again from the kept figures at its next start, without calculating them.
+- **Status:** on the beta (`b0aa5b3c9`, screener-table `ba903dae`); tested by its author only: `service.test.ts` now has a stock whose trade data ends four days early, and holds every row's price against the published close and that stock's figures against their own last day. Read back on the service after the deploy (job `2b26a730`): 865 of 865 stocks have a number under Last, and "price from 1" takes them all.
+- **Lesson:** a new per-stock fact goes under a key of its own; the test market must hold a stock that differs from the others in what is added.
+
+### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f`, migration `20261227_040`, applied 2026-12-27 (`36418d1c0`); tested by its author only)
+
+- **Symptom:** the step took 992 s for 892 stocks, the old way 1,174 to 1,322 s. The shadow round `fadcb7a7` had measured 58 s for 880 stocks, and the user was told "about 1 minute" on 2026-12-27.
+- **Verified root cause:** `refresh_feature_02_batch` first deletes the rows it will write again, with the bound `u.p_from IS NULL OR r.date >= u.p_from` in a join with the list of stocks. PostgreSQL cannot use such a bound as an index condition: it reads every stored row of the stock since 2016 and throws nearly all away. Measured by reading only (`EXPLAIN ANALYZE`, 08:32 UTC): four stocks, 559,576 rows and 26,403 pages read to find 381 rows, 18.1 s; the same bound written plainly, four other stocks of the same size, 294 pages, 0.06 s. 4.5 s a stock over 892 stocks and four connections is about 1,000 s, the step's own time. Its counters say the same: 930 scans of the main index read 43.6 of the table's 47.2 million rows.
+- **Why the measurement before missed it:** in SHADOW the new way calls the insert alone, into an empty table: the delete was never part of what was timed.
+- **Corrected here:** this entry first named the size of the table and the memory limit as the cause ("the rows go into a table whose pages are not in memory"). The pages read were the table's, but the delete read them, not the write.
+- **General class (KS-13, KS-39):** an optional bound written as "is empty OR ..." on a joined list is no bound for the index; and a step timed without all its parts. `refresh_feature_06_batch` has the same delete (201 s against 81 s in SHADOW). The one-stock functions `refresh_feature_02` and `refresh_feature_06` have the form with a plain parameter, which the planner resolves before it plans; no other function in `database/migrations` joins a list this way (searched 2026-12-27).
+- **Solution (permanent):** migration `20261227_040`: stocks without a start date in a delete of their own, the others by date, with the batch's earliest date as a plain bound. Same rows deleted and written, same locks; the formula (`feature_02_insert`, `feature_06_insert`) is not touched.
+- **Covers / does not cover:** the delete of both features. The rest of the step (computing and writing) stays at about what SHADOW measured, 1 and 1.5 minutes; to be read in the first round that runs it.
+- **Tests:** `apps/stockbit-updater/test_feature_batch_delete.py` on a scratch PostgreSQL: the rows equal those of the functions before in five cases (one date, a date each, whole history, both, a stock without rows), with damaged rows put right; the delete reads at most 100 rows where the old bound reads 13,640.
+- **Status:** applied 2026-12-27 09:57 UTC after its check on real data (UD668: ten stocks refreshed in a rolled-back transaction, 20,669 rows equal, 4.5 s where the old delete alone took about 45 s); the step's time in a whole round is read in the next one; tested by its author only.
+- **Lesson:** a gain is told as measured only when all of the step was measured where it will run.
+
+### M1472 — One index with a new member made the round read ten years for all 76 indexes (found 2026-12-27 in the round `75a363d8`; the figures are right, the round is about an hour and a half longer; a fix waits in `68b0ba9ac`, held by the user; open)
+
+- **Symptom:** the step of the indexes, sectors and groups, 41 minutes on 15 December, read `IDX_Broker_Summary` month by month from January 2016 (132 months, 10 to 45 seconds each) and, by broker, from August 2022, for every one of the 76.
+- **Verified cause (the round's own `plan` event, 07:39:38 UTC):** WSKT entered the stock list today and has broker rows from 2016 to 2023, so the sector index IDXINFRA has another history and is computed again from the start: "member history changed after its dates were staged: WSKT recorded 2026-12-27 (raw rows on 2016-01-04)". That is right and asked for (UD580). But `run_raw` takes one range of months for all the entities it is given: with one first fill among them it was the first broker date, and the window by broker began a year before IDXINFRA's first row. The other 75 needed only their warmup from 31 July 2025.
+- **Also in that plan:** the 75 were read from raw because the stage (`index_stage.staged_date`) began five dates later than this round's first changed date, 9 December. That mends itself: the stage keeps the older dates and grows with every round.
+- **General class (KS-13):** one work order whose range is the widest need of any item in it. It meets every returning stock (a suspended one that trades again: WSKT now), a stock whose sector is corrected and a list whose past members change. A true new listing does not meet it: BUAT and ANDA have no rows before the round's first changed date.
+- **Solution (proposed, held):** `raw_groups` (`scripts/backfill_index_entities.py`): the continuing entities share one read of their window, the first fills another of their own. The formulas, checks and writes of an entity are untouched.
+- **Covers / does not cover:** the real run and the SHADOW one. The one entity still reads its whole history, which its cumulative nets need. IHSG has its own path and is not concerned.
+- **Tests:** `scripts/tests/test_index_stage_plan.py` `test_a_first_fill_does_not_make_the_continuing_entities_read_its_history` (the ranges each group reads and stages).
+- **Status:** open. The user, 2026-12-27: "Percepatan 1 saja lakukan apabila ujinya lulus." (UD668): not installed; the code and its test were taken off the branch so that no upload carries them, and wait in commit `68b0ba9ac` (`git cherry-pick`). Before it is installed: a dry run on real data compared with the stored rows. Asked again before the next stock with a past enters the list.
+- **Lesson:** adding a stock with a past is a job of another size than adding a new one: the plan says so before the round.
+
+### M1473 — The Terminal's IHSG and six index broker files kept the figures from before a round that rewrote older dates only (found 2026-12-27 by the check agents_20261227-data-r1, A2-1; fixed in `c0748fd8c`, in the publisher since 2026-12-27 12:11 UTC (`1ab0ac2b`); tested by its author only)
+
+- **Symptom:** the round `75a363d8` added BUAT, ANDA and WSKT to 9 to 23 December. The index tables were right at once; the Terminal's files for IHSG, IDXNONCYC, IDXENERGY, IDXINFRA, IDXSMCCOM, DBX and GDANANTARA stayed those of 24 December: IHSG's buy value of 9 December Rp 6,051.9 bn for Rp 6,423.3 bn, its foreign net of 21 December -246.3 for -238.1 bn. The Backtest reads the same files.
+- **Verified cause:** `daily` wrote a broker file again only when its table held a date newer than the published one (`broker_through`, `broker_index_through`). The round's dates were not newer. The day files, one per date, already followed the finished rounds (`broker_rounds`).
+- **General class (KS-20, KS-24):** a change detector that sees new dates and not rewritten ones, on one of two paths. Any fill of an older date meets it, for stocks too: the per-stock files of the three new stocks needed `broker-range` by hand on the same day.
+- **Solution (permanent):** `changed_broker_years`: the ticker-years with a newer date or with a date of `changed_dates` of a round finished since the last run (state.json `broker_files_checked_at`), stocks and indexes in one rule; the content decides whether a file is put.
+- **Covers / does not cover:** every date a round of the updater rewrote. A table changed by hand still needs `broker-range`. The broker basis of a corporate action is not measured again for an older date.
+- **Tests:** `apps/terminal-publisher/tests/test_publisher.py` `test_daily_writes_the_broker_files_of_a_date_a_round_rewrote`.
+- **Lesson:** `broker-range` by hand after a fill is no longer a step of a new listing.
+
+### M1474 — The Terminal wrote dates its figures did not have: a period's end past the broker data, days of 2023 without their year, a month's return over 43 months (found 2026-12-27 by the check agents_20261227-data-r1, A3-1, A3-2, A2-3 to A2-5; fixed in `c0748fd8c`, on the beta since `a2efdf401` (2026-12-27, edge-bff `a620cd60`); tested by its author only)
+
+- **Symptom:** (1) Loaders' head and title read "to 23 Dec" while the broker data ended on the 22nd, every evening between the prices and the broker round. (2) WSKT: the Foreign x Domestic window's rows and Loaders' tooltips read "05 May" beside "23 Dec", 2023 and 2026. (3) Statistics, Seasonality: WSKT's December held -6.9% from May 2023; also TGUK and RSGK. (4) Twelve events of 2023 to 2026 on WSKT's one candle under the head "25 May 2023". (5) The range's hover title ended on a weekly candle's first day.
+- **Verified cause:** each text took the candle's date (the view's last, a group's first) or dropped the year without asking what the figure covers; a month's return took the previous candle for the previous month.
+- **General class (KS-21, KS-16):** a date written from the axis for a figure from another list of dates.
+- **Solution (permanent):** `endWithin` (a period that follows the view ends no later than the broker data), `trailDays` and the tooltip's day with the year when the span crosses one (as the Broker Inventory's axis), `monthsApart` (no month return over months without a candle), a group's first and last day, the range's own end.
+- **Covers / does not cover:** a picked end keeps the date the person picked. The windows' counting of a stock's own days is the user's choice (UD615 B, asked again: UD670).
+- **Tests:** `tests/app/period_words.test.ts`, `tests/data/timeframe.test.ts`; the look check on the build.
+
+### M1475 — Catalog texts behind the code: "no automatic worker" for tables every round computes, "last 5 sessions" without whose (found 2026-12-27 by the check agents_20261227-data-r1, A1-1, A1-2; fixed in `c0748fd8c`, migration `20261227_050`, applied 2026-12-27; tested by its author only)
+
+- **Symptom:** `Table_Catalog.update_rule` of Feature 02, 03 and the six `_INDEX` tables says no worker refreshes them; 50 columns of Feature 06 say "sessions" without saying the ticker's own.
+- **Verified cause:** the texts were written at the first fills (September, October) and not when the Stockbit round took the tables over.
+- **General class (KS-30):** a text about how a table is kept, in another place than the code that keeps it.
+- **Solution (permanent):** migration `20261227_050`, text only. The schema document follows with its next refresh.
+
+### M1476 — "Foreign net 5D" and "20D" count the stock's own days and only the returns said so; Pattern Scan's last screen in the reader's own clock (found 2026-12-27 by the check agents_20261227-data-r1, A5-2, A5-3, A4-1; fixed in `c0748fd8c`, on the beta since `a2efdf401` (2026-12-27, edge-bff `a620cd60`); tested by its author only)
+
+- **Symptom:** WSKT, one day after 3.5 years: "Foreign net 5D" -Rp 2.80 bn on the Watchlist and the Overview's map, the first week of May 2023. For ordinary stocks the figure differs from the market's sessions for 4 (5D), 13 (1M) and 40 (3M) of 865. Pattern Scan's "Last screen" had no zone and was the browser's hour, beside bar times in WIB.
+- **Verified cause:** the words of UD615 B (M1110) were given to the returns alone; Feature 06's sums, the volume average, the volatility and the high of Feature 01 count the same way.
+- **General class (KS-24, KS-21):** a wording fix on one figure of a kind, its siblings left out.
+- **Solution (permanent):** `shared/own-days.ts` `ownPeriodIn` knows a stored figure over own days by its name: the Watchlist says it on every such column and chip, the Overview's map for both metrics. `wibTime` for the scan.
+- **Covers / does not cover:** words only, as the user chose; the figures are asked again for a long suspension (UD670).
+- **Tests:** `overview/tests/own-days.test.ts`, `pattern_scan/tests/model.test.ts`; the look checks of the Watchlist (46 of 46) and the Overview.
+
+### M1477 — Intraday candles on another price scale than the daily ones, a session or two around a split (found 2026-12-27 by the check agents_20261227-data-r1, A2-2; the family of M668; the 20 stock-days written 2026-12-27, UD669; the daily check in the publisher `a09bcefb` and telegram-monitor `45643c74` since 2026-12-27, `956b76b93`; tested by its author only)
+
+- **Symptom:** RDTX (1:20, ex 24 November 2026): the 5m to 4h candles of 23 November stand at 32, the daily candle at 640. Over the whole history, 1,207,806 stock-days: 20 stock-days of 12 stocks are more than 25% off the daily close (RDTX, CBRE 30 October and 2 November 2026, COCO 8 July 2026, WGSH 31 March 2026, BUAH, SAMF, KEJU, KDSI, PUDP, JECC, SONA, SPMA); 71 of 53 stocks more than 3%.
+- **Verified:** the stored rows (`price_stock_idx_intraday`) against `Price_Stock_Indonesia_IDX`, 2026-12-27. **Suspected:** a source that adjusts its history a session late (M668's cause); not compared with the source, its daily quota was used up.
+- **General class (KS-19):** two series of one stock, each right alone, never compared with each other.
+- **Also seen while fixing (2026-12-27):** the scale can change inside a session (BUAH 20 October 2025 opens at 717.5 and stands at 360 from 14:00) and in some timeframes only (CBRE 30 October 2026: 1h and 4h off, 5m and 15m right), so a session is not multiplied as a whole. RDTX's 32 is 12,800 divided by 20 twice: the source adjusted those bars once too often, so pulling them again brings them back.
+- **Solution (permanent):** `verification/price_gap_0917/jobs/intraday_scale_job.py` measures each bar against the day's daily low and high and puts only what is off on the daily scale (UPDATE_TABLE.md part C, step 2b); the publisher compares, on every daily run, the sessions of every series written since the last one with their daily candle (`publisher.INTRADAY_SCALE_SQL`, 3%) and the daily Telegram "Basis harga lawan data broker" lists what is off until it is right. The scope is read from the loader's own change record, so a new stock, timeframe or repair job is covered.
+- **Written (the user's go, UD669 A, 2026-12-27 12:25 UTC):** the 20 stock-days, 513 bars, the old rows in `migration_archive.index_feature_rows` under snapshot `82b4e7a5-d5dd-48a4-b9ff-64580c8ee643`; the intraday Feature 01 and 04 of the 12 stocks calculated again (32 series, 96,822 and 141,275 rows). Read back over the whole table: none of the 20 is further than 3% from its daily candle.
+- **Covers / does not cover:** 55 stock-days outside the 20 are more than 3% off as well, written before the check existed and so not listed by it: 25 stand on another scale (13 stocks: CBRE 27 to 29 October 2026, ELPI, PEGE, CSIS, IMJS, BUVA, MINA, BEEF, GMFI, UFOE, TPMA, SDRA, PALM), a question of their own (EXEC.md UD671); 30 lack some of their bars, which no scaling repairs.
+- **Tests:** `test_intraday_scale_job.py`, `test_publisher.py` (the daily run lists a session until it is right), `test_restart.py` (the statement on a PostgreSQL), `test_telegram_monitor.py`.
+
+### M1478 — A stock back after a long suspension: figures "of 5 days" and patterns that reach over it (found 2026-12-27 by the check agents_20261227-data-r1, A3-3, A4-1, A4-2, A5-1; fixed in `fd0e52fe7` for the pages of figures and Pattern Scan, UD670, in the publisher and the Screeners' services since 2026-12-27 12:16 UTC; the Terminal and the Radar open; tested by its author only)
+
+- **Symptom:** WSKT traded on 23 December 2026 for the first time since 5 May 2023. Return 5D -18.3%, value a day Rp 4.07 bn (that day Rp 0.22 bn; the Leaderboard's Rp 11 m), so it passes the Screeners' liquidity filter; the F x D 5D and Net Flow Streak join May 2023; Pattern Scan, run on its bars, lists patterns confirmed in March to May 2023 as active and one broken out on 23 December from March 2023. It is the only stock of the 865 whose window is this long (872 market days for "5D"; the next longest "20D" is 68).
+- **Verified cause:** every window counts the stock's own rows (UD615 B), and the scan its bars by position.
+- **The user's choice (UD670, 2026-12-27, "Pasang semua saran"):** after more than 60 market days without a trade a stock's windows start again: figures over several days empty until it has enough new days, patterns from new bars only; "1D" stays, as the exchange counts it.
+- **Solution (permanent):** one rule in two homes, their numbers held equal by a test: `screener/src/core/restart.ts` (the workers' snapshot and intraday frames hold a stock's bars from the day it came back while it has fewer than 252 of them; Pattern Scan never reads an older bar) and `apps/terminal-publisher/restart.py` (the Overview's returns, foreign nets and EMA marks, the Watchlist's window columns, the Leaderboard's 5D and 1M, EDGE Volatile's liquidity). On 23 December: WSKT for every window; AKKU, BIKE and XSPI (45 to 49 new days) from 3M on; TGUK, RSGK, WMPP, PPRO, SQMI, NINE, RAFI, SUPR and BSWD for the long averages alone.
+- **Covers / does not cover:** the stored Features keep their values. The Terminal draws a stock's whole history, its suspension on the axis and the dates beside its windows (M1474); its indicators read over the gap as TradingView's do. The Radar's measures read over it too: WSKT meets its gate after five new sessions, so this is decided before then (EXEC.md UD670). The Backtest is not touched.
+- **Tests:** `screener/tests/restart.test.ts`, `screener-worker/tests/snapshot.test.ts`, `pattern-worker/tests/patterns.test.ts`, `terminal-publisher/tests/test_restart.py` (the statement on a PostgreSQL).
+- **Lesson:** a rule chosen on one size of a case (TRUK, 68 days) is asked again when a case of another size comes (WSKT, 868).
+
+### M1483 — A new listing stopped the new Screener's table: no new table from the moment BUAT, ANDA and WSKT were published (found 2026-12-27 by the agent in the service's log after a deploy; fixed in `b5e728d8b`, in `screener-table` `886f85f6` since 2026-12-27 12:43 UTC; tested by its author only)
+
+- **Symptom:** `screener-table` logged TABLE_FAILED ("Cannot read properties of undefined (reading 'ticker')") at every round and kept the table of the publication of 00:36 UTC. The page answered from it, a day's data old at the most, without the three new stocks.
+- **Verified cause:** the build joins one file per stock and group of figures. `calc-thread.ts` makes no file of a timeframe for a stock without a candle of it, and `build.ts` took every stock to have one (`d!.ticker`). The three stocks have daily candles since 27 December and intraday ones only from Monday's 17:30 WIB loader run. Reproduced by a test with a stock three days old.
+- **General class:** one part of a stock's data arrives later than another; a reader that takes both for granted fails for all stocks at once. The screener-worker and the pattern-worker loaded the same publication without a failure (their logs, 12:40 UTC); the other readers were not read for it.
+- **Solution (permanent):** a stock without a file of a group is left out of that group's series, as a stock without a value already is. The guard "at least 90% of the stocks" stays.
+- **Covers / does not cover:** every timeframe and every group (trade flow, broker figures), for any new or returning stock. A publication without any stock in a group is refused as before.
+- **Also (my mistake, the same hour):** the fix was first uploaded from a branch 38 commits behind `main`, over another session's upload of a minute before (`6a0bdb0b`, 12:38 UTC). It stood for four minutes, until `main` was merged and the service uploaded again (`886f85f6`). The check for new commits had printed them, and the upload ran in the same command: a check whose answer decides the next step belongs in a command of its own, or must stop it.
+- **Lesson (for `NEW_STOCK_ONBOARDING.md`):** after a new stock's first publication, read the log of every service that reads the published files.
+
+### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
+
+- **Symptom:** (1) a drag across the rank chart fills the table with the stocks of the range, and the grey band goes when the button is released: "di bagian screenshot 1 ini kita tidak tahu bagian mana ini in terms of the posisi". (2) With a range picked over 1D, pressing 1M keeps "112 stocks" and names others (AVJL → AEUK became AXOU → AJEC, made-up data). (3) With a range at the low end picked over 1M (595 stocks), pressing 1D (557) empties the window: "Waiting for data. Cannot read properties of undefined (reading 't')", with a Try again that gives the same.
+- **Verified root cause (each seen on the build of `main` `eedb74cea`):** (1) `charts.ts` `drawDist` drew the range only while the pointer was down and hid it in `onpointerup`, although C14 (the user 2026-12-11) keeps a picked range marked; the rank chart had its drag before that rule and its row in section 5 of `CHART_INTERACTIONS.md` did not name the gap. (2, 3) `windows.ts` kept the range as two positions (`WS.range = [x, y]`) and read them from whatever ranking stood there next; nothing tied them to the ranking they were picked on.
+- **General class:** KS-11: a pick stored as positions in a list and not ended when the list changes. The same would come from a filter, a new publication or the panel's own switch, on every ranked window (f1, f2, f3, f5, f6, p4, b2), not only a period. Looked for elsewhere: the page's other picks (a stock, a sector, a day) are kept by name or date.
+- **Solution (permanent):** the range is drawn from the window's state at every drawing (`DistSpec.picked`): a blue band with its edges and two pills, the first and the last stock with their ranks (the user's option "B"), through a zoom, a redraw and Show chart, until Clear range. The state holds the names of the stocks the range was drawn over; a ranking that has others there lets the range go. The table follows while the drag moves; Escape gives the range before the drag back and leaves the window open. A click listener that gathered one more copy per redraw on the panel is bound to the title line instead.
+- **Covers / does not cover:** every ranked window, whatever changes the ranking. A range is not carried to the "same" stocks of another window: they are not neighbours there.
+- **Tests:** `leaderboard/tests/scope.test.ts` (the pills never touch nor leave the chart, 508 ranges); look check RG1 (the mark after the release against the table's title, the chart's two ends, a zoom, Escape, a click, Show chart, Clear range, another window).
+- **Status:** fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); not on the live site; tested by its author only.
+- **Lesson:** a pick is kept by what was picked, not by where it stood; a rule that says "stays marked" is checked on every chart that already had the gesture, not only on the one it was written for.
+
+### M1493 — The current Screener offered conditions its worker refuses, for the indicators of the lab: one number of days for a whole indicator, and a code name in a test's words (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY at the release of FL53-FL62: the page's tests read a lab item for the first time; fixed in `d7f410371`, on the beta since `e8e3e1c11`, 2026-12-27; tested by its author only)
+
+- **Symptom:** on the beta's current Screener, EDGE Block Frequency Anomaly "Volume z-score crosses above", EDGE Frequency Analyzer's percentile compared with its average, and others were offered and then refused ("reads 60 sessions ... and its operators 5 more, 65 in all; the Screener holds the last 60"); Group Activity Bubbles' bubble at its own 120 candles was refused always (M636, A3-8), and its bubble mark was offered as a series to compare its net lots with. EDGE SMI Multitimeframe's tests read "smi1 above smi2".
+- **Verified root cause:** (1) the catalog gives a flow indicator one number of sessions, its first output's (`screener-worker/src/catalog.ts` `depthAt`), and the page counted the room of every output from it; FL54's average reads 55, its z-score 60. (2) A length or look-back named so ("FA Average Length", "Z-Score Lookback", "Past candles") was no number of days to the page. (3) The rule that fits a built-in baseline to the days held read the key `baseline` alone; FL57 calls it `lookback`. (4) The second series of a comparison was chosen by unit, not by the types the comparison takes. (5) The words of I67's tests were written with the outputs' keys in `screener-overlay.json`.
+- **General class:** a rule read from an indicator's first output, or from one spelling of a setting. The page's tests run on the released list, so an item's first release is the first time they see it.
+- **Solution (permanent):** the catalog names each output that reads another number of days (`output_depth`, `flowmetrics.ts` `outputDepths`) and the page judges a condition, a measure and a second series by it (`entries.ts` `flowOwnDepth`, `operators.ts` `readsOf`); lengths and look-backs count as days; the baseline, under either name, is fitted by the output that reads the most, one number for the card and the answer; a comparison offers only series it takes; I67's tests say "SMI +1 above SMI +2".
+- **Covers / does not cover:** every flow indicator of the registry and a new one. At settings other than the defaults the page's number stays an estimate and the worker decides, as before. The new Screener has its own list and was not touched.
+- **Tests:** `screener/tests/page/flow.test.ts` (every condition the page offers is accepted, all 58 indicators), `flow-ref.test.ts`, `plain-words.test.ts`; the fixture now holds a trade flow, so FL58-FL62 are compared with the Terminal bit for bit in the core's tests too.
+- **Lesson for new data:** a new indicator with outputs of different lengths needs nothing by hand; its settings that count days say so in their label.
+
+### M1496 — Three engines would not have started with the released indicators: the formula file and the chart pattern engine loaded each other, and one image lacked files (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the tests before the deploy to the beta; made in stage 3 on the session branch; fixed in `b463b3027`, on the beta since `e8e3e1c11`, 2026-12-27; tested by its author only)
+
+- **Symptom:** on the branch only. `broker-pnl-worker`: "Cannot find module .../calc/mtf", 20 files missing from its image. The chart pattern engine and the pattern-worker: "Cannot access 'END_KINDS' before initialization" in 15 of 15 and 2 of 15 suites. A push to `main` deploys the pattern-worker by itself. The branch's own GitHub runs had said it (`52095547123`, `52095547125`, red since stage 3) and nobody read them: a branch without a deploy has no CI watch, and the deploy's preparation did not look back.
+- **Verified root cause:** stage 3 moved the formulas of I61-I68 from the lab module into `calc/indicators.ts`. That file loaded no module before; with I67 and I68 it loaded `calc/mtf.ts` and the chart pattern engine. The engine reads its ATR and bands from that same file, so the two loaded each other and the one a process loaded first decided whether it started. The Broker P&L engine loads the file through the Backtest core and copies a short list of files.
+- **General class:** a shared file many programs load gains a dependency; every program that loads it gains it too, those built from a list of files and those the new dependency itself stands on. The same holds for `calc/flow.ts`, `backtest/src/core`, `screener/src/core/contract.ts` and `edge-bff/shared`.
+- **Solution (permanent):** I61-I68 stand in `calc/edgeIndicators.ts`, which loads `indicators.ts`, `mtf.ts` and the engine and is loaded by none of them; `calc/indicators.ts` is again, byte for byte, the file `main` has. So the Backtest's registry, the Broker P&L engine and the chart pattern engine's identity (`cp-323c5731059472d1`) are those the beta runs: no stored pattern scan goes stale. The catalog's `output_depth` (M1493) left `screener/src/core/contract.ts` for `flowmetrics.ts` for the same reason. Tests that held the rights before the user's decisions were brought to them (`test_broker_pnl_criteria.py`, `test_r2_trace_beta_live.py`, the rail of `test_backtest.py` and `test_screener.py`).
+- **Tests:** `scripts/tests/test_image_imports.py` `test_the_formula_modules_do_not_load_each_other_in_a_circle` (fails on the old layout), the image test beside it, the engines' own suites.
+- **Lesson for new data:** before a deploy is asked for, read the finished GitHub runs of the branch it comes from; a red one is known then, not after.
+
+### M1495 — A new chart pattern engine tried on the beta would have shown its results on the live site, because both sites keep them in one table (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY stage 4, before the live site had Pattern Scan; fixed in `076d62e53`, on the beta since `e8e3e1c11`, 2026-12-27; tested by its author only)
+
+- **Symptom:** none seen: the live site has no Pattern Scan yet. Read from the code: a scan is stored in `edge_bff.pattern_scan_results`, one row a data version and engine, and each site shows the newest one whatever engine made it. A copy of the pattern-worker that the beta alone uses would be the newest on the live site too.
+- **Verified root cause:** `app/pattern_scan.py` `PatternStore` was made for one worker shared by both sites (CP56, CP60 B); nothing says which worker made a row.
+- **General class:** two sites on one database, and a part that is tried on one of them. Every table an engine's results are written to is such a road; alerts carry their site, the Backtest's jobs too, the other engines store on their own volume.
+- **Solution (permanent):** a site that asks a worker of its own (`pattern-worker-<site>`, read from the address) marks its rows with it before the engine's name, and reads, claims, counts, cleans and answers from its own rows alone; such scans are no news of the port. What a copy left goes a week after its last scan. No migration.
+- **Tests:** `tests/test_pattern_scan.py` `test_a_copy_of_the_worker_tried_on_the_beta_is_not_felt_on_the_live_site`.
+- **Lesson for new data:** an engine that writes to the shared database gets the same before it has a copy (LIVE_PROMOTION.md section 1b).
+
+### M1494 — The New Screener's guard read a question's conditions alone, so another part of the question could name an indicator the reader's list holds back (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY at the merge of `main`; made in stage 2 on the session branch; fixed in `a8162dcb2`, on the beta since `e8e3e1c11`, 2026-12-27; tested by its author only)
+
+- **Symptom:** a Paid account that writes a question by hand with `rank: {c: {i: "I54", ...}}` would have been answered with the figure of EDGE Volatile's original, whose public face alone it may have; the same for an indicator still in the lab. The page never sends such a question. `main` added `like` (the figures two stocks are compared by) the same day, a second way in. Never on the beta or the live site.
+- **Verified root cause:** `app/screener2_rights.py` `checked` compared the indicators of `conds` with the reader's list and passed the rest of the question on; the service knows no person and answers whatever is named.
+- **General class:** a guard that lists the places where a protected thing may be named; a new field of the service's language is a new hole until somebody remembers the guard.
+- **Solution (permanent):** every part of a question that names an indicator, at any depth, is checked against the reader's list (`named`), so a field added later is covered. The bar's filters a question may leave out are compared with the service's own list of them by a test.
+- **Tests:** `tests/test_screener2_rights.py` (a ranking, a comparison and a field nobody has thought of yet, each with a held-back indicator; the service is never asked).
+- **Lesson for new data:** a guard walks the whole question; it does not list its places.
+
+### M1492 — The same defect as M1469, found by two sessions on the same day (a page's import of a picture as text stopped the checks of the public files); `main`'s fix was taken at the merge of 2026-12-27, and this number holds nothing else
+
+### M1491 — The new Screener's public file named the original of EDGE Volatile, which only a public face may stand for (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY at the scan of the public files; made in stage 2 on the session branch; fixed in `c0aa4ad32`, on the beta since `e8e3e1c11`, 2026-12-27; tested by its author only)
+
+- **Symptom:** `tests/test_3f_public_bundles.py` `test_no_public_file_says_how_a_served_indicator_works` found I54's own name in the New Screener's bundle. Never on the beta or the live site.
+- **Verified root cause:** the list of public faces, the original's name with its stand-in ("EDGE Market Temperature"), lay in `apps/edge-bff/screener2/src/public.json`, a file the page is built from; the server reads it to hold the original back.
+- **General class:** a list of what must stay hidden, kept in a file the page ships. The same holds for a lab tab's words, a held-back preset's definition and any list of "not for the public" ids.
+- **Solution (permanent):** the faces moved to `apps/edge-bff/catalog/screener2_faces.json`, read by `app/screener2_rights.py` alone; the page's file keeps only what every reader may see. The scan passes on every built page.
+- **Lesson for new data:** what is kept from a reader is listed where only the server reads.
+
+### M1490 — A visitor's and a Free account's pages load by a longer road than a paying account's, on the live site and on `main` alike (found 2026-12-27 by the user: "masalahnya tidak login dan free in terms of bagaimana website di load. Itu masih lambat sekali"; fixed in `0c345bedb`, on the beta since `e8e3e1c11`, 2026-12-27; tested by its author only)
+
+- **Symptom:** a visitor's Overview, Sector Analysis, Radar, Screener and Watchlist show their figures after about 2.0-2.2 s on the first visit and 1.5-1.7 s on the next (200 ms added per request, `verification/page_load/README.md` "A page opened by a visitor"). `main` is no faster than the live site's older code: 1,490 against 1,493 ms for Overview. So moving `live` alone does not cure it (the agent had listed it as the cure the same day).
+- **Verified root cause:** seven requests wait for one another: the shell's document, the session (401), `auth/guest`, the example's index asked by the shell, the frame's document, the same index asked again by the frame, the files (waterfall of the Overview on `main`, 2026-12-27). The early hints of M651, M653, UD601 and UD647 are given to a session only: `main.py` `shell_page` adds the frame's files only with a session cookie, `shell_files.hints` returns none without a holder of `<tab>.view`, `edge-app.js` `openingAhead` leaves out the guest identity, and `ExampleTabPage` starts the frame only when the example's index answered.
+- **Also verified:** the first example read after a quiet spell waited for the server: Overview 1.7 s, Sector Analysis 2.5 s, Watchlist 1.3 s, then 0.02 s (edge-bff-live's HTTP log, 2026-12-27 05:33 UTC). From the code, not measured apart: `examples.py` cuts each example at its first request per publication and process, and `warm_pages` fills the page files' caches, not the examples.
+- **General class:** a speed-up tied to one kind of reader. Every road that is not `<tab>.view` misses it: the examples, the visitor's Terminal, the Free account's tabs, and any page that gets an example later (the new Screener has none yet).
+- **Solution (permanent, `0c345bedb`; the user's go 2026-12-27: "Mulai tahap 1, A1 B1"):** the server names the first reads by what the reader sees of the tab (`principal.py` `Auth.reader` and `tab_state`; `shell_files.py` mechanism 3), so an example's page has four waits in a row, not seven; the examples are cut within 60 s of a publication (`examples.py` `keep_ready`); a visitor's Terminal sends its last request with the shell, and the 401 of "nobody is signed in" no longer drops it (`edge-client.js` `reset`).
+- **Found while fixing, same mechanism of waiting:** the Terminal's first view waited for the refusal of the alerts' settings and of the drawings for a reader without the right (now answered in the page from the access it holds, `layoutsApi.ts` `savedClient` `right`); the Watchlist's example read its index twice in a row (`watchlist/src/api.ts`).
+- **Measured (200 ms per request, medians of three, `main` against the fix, the next visit):** a visitor's example pages 1,481-1,701 → 870-897 ms, the visitor's Terminal 1,389 → 875; a Free account 1,282-1,493 → 871-894, its Terminal 1,016 → 867 (`verification/page_load/README.md`).
+- **Also, on the visitor's new first page (B1):** the Sign in icon stood 7 px left of its circle's middle, and the Overview's two date pills touched; both fixed.
+- **Does not cover:** the browser's first download of the scripts (the first visit 1.1-1.2 s, the Terminal 1.8); the distance to the server; the page files of a new publication for a Paid reader, warmed only at a start (UD234); the live site's own server time, measured after the deploy.
+- **Tests:** `tests/test_reader_hints.py` (every tab for a visitor, a Free and a Paid account; the examples ready before a request; the rights named by the Terminal equal the routes'), `tests/test_visitor_road_browser.py` and `tests/test_opening_ahead_browser.py` (each read asked once, in Chromium), `ticker_switch_check.mjs`.
+- **Status:** fixed in `0c345bedb`, on the branch, not deployed; tested by its author only.
+- **Lesson:** a load change is measured for every kind of reader, not only for the admin who uses the beta.
+### M1480 — The coins' live service could not read 币安人生USDT, and on the first of a month it would have stopped for every coin (found 2026-12-27 by a trial with all 322 contracts, before their load; fixed in `43538f5f2`, in the services since 2026-12-27 08:10 UTC; tested by its author only)
+
+- **Symptom:** in a trial of `asset-derivative-feed` with the 322 contracts on a scratch database, CRYPTO:CMC38590 (`币安人生USDT`) got no price, open interest, ratio, liquidation or funding from TradingView (`no_series` … `SymbolError`), and its daily futures file failed (`file_failed` … `UnicodeEncodeError`). The ten coins in production are not touched.
+- **Verified root cause:** (1) TradingView names the contract `BIANRENSHENGUSDT`; the service asked for Binance's own name. (2) `archive.get` handed an address with Chinese letters to `urllib`, which takes ASCII only; `correct_spot` encoded its own address, `correct_futures` and the monthly funding file did not. (3) The monthly funding read stood outside the `try` of its loop, and `tick` catches only `OSError` and `psycopg.Error`: read in the code, the `UnicodeEncodeError` would have ended the process at the first check of January, and again after every restart.
+- **General class:** a name two sources write differently, encoded by each caller instead of by the one function that sends it; and one item's failure that ends the work of all. The same mechanism: the history loader (its file lists encode the name, so it was right already), any later pair in another script, spot or futures.
+- **Solution (permanent):** `archive.get` encodes every address; `derivatives.TV_NAME` is derived from `ARCHIVE_NAME`; a coin's funding file that fails is logged and asked again the next time, the other coins go on. In the same commit the quality table is counted again only for the months the day's files touch (6.2 s to 0.5 s on 8.7 million rows): with 322 coins it would have read both tables whole at every round that found a file.
+- **Covers / does not cover:** a pair whose TradingView name differs and is not in `ARCHIVE_NAME` still has no series there; the log names it (`no_series`).
+- **Tests:** `test_a_pair_in_any_script_is_read_everywhere_and_one_bad_file_stops_nobody`, `test_the_quality_of_the_touched_months_equals_a_whole_count`; the trial again: 322 of 322 contracts.
+- **Status:** in asset-price-loader `d562a368` and asset-derivative-feed `6f73f796` since 2026-12-27; the ten coins they hold do not meet the case, the 322 will.
+- **Lesson:** before a list grows, run the whole list once against a scratch database: ten coins could not show it.
+
+### M1481 — Binance's monthly candle files are short for 23-27 December 2021 (RAYUSDT, CVXUSDT spot): their daily files are whole (found 2026-12-27 while loading the 5 minutes; handled for the 5-minute tables, loaded 2026-12-27; OPEN for the stored hours)
+
+- **Symptom:** the twelve 5-minute candles of an hour did not add up to the stored hour: RAYUSDT spot 95 of 744 hours of December 2021, CVXUSDT spot 70.
+- **Verified root cause:** the source. For those days `RAYUSDT-5m-2021-12.zip` holds less volume than `RAYUSDT-5m-2021-12-23.zip` and its neighbours, the 1m monthly file too; the daily 5m, 1m and 1h files agree with one another. The monthly **1h** file is short as
+  well in a few hours (BTCUSDT and ETHUSDT spot 7 each over their whole history, counted by the load): CVXUSDT 25 December 00:00 (1.095 coins, the daily files 2,152.889) and 26 December 16:00 (6.42, 1,099.368), RAYUSDT 24 December 21:00 (2.1, 6,623.4), all UTC. Apart from that, Binance's 5m and 1h futures files differ in up to 7 hours per contract, daily and monthly alike (29 January 2025 01:00-03:00 UTC on every contract looked at): no better source, the 5 minutes are kept and counted (`hours_off`).
+- **What it touches:** `asset_taker_1h` holds those three hours short. `asset_price` 1h passed the comparison with the same monthly file, so its candles of those hours are likely short too; not read back.
+- **General class:** a monthly archive file taken for whole because it has every row. Any pair and timeframe of those days can have it, the 5m to 1h candles of the step `archive` (UD567) included; not counted.
+- **Solution (permanent, for the 5 minutes):** `derivatives_5m` proves each hour, reads a day that fails again from its daily file, and takes an hour over the stored one when both daily files agree.
+- **Open:** the stored hours of `asset_taker_1h` and `asset_price` for 23-27 December 2021, every coin: count them against the daily files, then replace. The check that would confirm it: the same comparison over the 244 spot pairs.
+- **Tests:** `test_a_monthly_file_that_lacks_volume_gives_way_to_the_daily_one`, `test_an_hour_stored_short_gives_way_to_two_daily_files_that_agree`.
+- **Lesson:** a file with all its rows can still lack volume; compare two timeframes of one source, not only the row count.
+
+### M1482 — A push to `main` carried 109 files nobody had asked for: a `cd` failed and the commands after it ran in another folder (found by the agent 2026-12-27, a minute after the push; undone on `main` in `51ad3d42c`)
+
+- **Symptom:** `main` `6fc08550` held the assistant's skills and guides of the session branch (`.claude`: EGM and one file of ponytail). A commit without them stood ready in a worktree of its own.
+- **Verified root cause:** the command line began with `cd /home/user/saniti/../../tmp/...`, which names `/home/tmp`; the shell went on after the failed `cd` and `git push origin HEAD:main` took the branch's head. Nothing between the `cd` and the push looked at what was about to go.
+- **General class:** a step with an outward effect that relies on the folder an earlier step was to set. Any push, upload (`deploy.sh` archives `HEAD` of the folder it runs in) or `git reset` in a chain.
+- **Reach:** no service reads the files; the beta deployed the intended code, every other service skipped. The files are off `main` again, `.claude` byte for byte as at `36418d1c`.
+- **Solution (the way of working):** a push to `main` runs only after the folder was compared (`cd ... || exit 1`), the head's parent is `origin/main` and the file list of `git diff --name-only origin/main HEAD` was read; the push after it was made so.
+- **Lesson:** check what is about to leave, not what was meant to.
+
+### M1497 — Funding Rate (running) and Liquidations of a coin start on 1 December 2026 (BTC) on every timeframe, the daily chart too: the load asked its source for the 5 minutes only (found by the user 2026-12-27 on the beta; OPEN: the longer candles are there and not loaded)
+
+- **Symptom:** BTC's running funding rate has values from 1 December 2026 and its liquidations from 23 November, on 5M as on D, W and M. The paid rate (the indicator's setting Show, Paid rate) is whole since January 2020.
+- **Verified root cause:** Binance publishes no history of either; TradingView is the only source of both and gives an anonymous session a bounded number of candles per series and timeframe. `derivatives.py` `recent` asks for the 5-minute series alone, and every timeframe is
+  summed from the 5 minutes, so the bound of the shortest candle became the bound of all.
+- **Measured (2026-12-27, anonymous, BTCUSDT; first candle):** 5m 30 November (funding), 23 November (liquidations); 15m 1 October 2026; 30m and 1h 1 January 2026; 4h 1 January 2024; 1D 30 March 2020 and 18 July 2020. HYPEUSDT 4h and 1D since its listing, 30 May 2025; PEPE 4h since 1 January 2024.
+  Where both are there, a longer candle equals the 5 minutes under it: 1h, 4h and 1D of BTC and HYPE, 9,303 candles of the three series, none differs (the funding rate: its last value).
+- **General class:** a figure from a source bounded per candle count, asked at one timeframe and summed to the others. The same for open interest and the ratio if they ever came from TradingView alone (today Binance's archive has them), and for any new series of that source.
+- **Solution (proposed, permanent):** the load also takes each longer timeframe's own candles before the 5 minutes begin, in a table of their own (`asset_price` keeps its timeframes the same way); the publisher uses the 5 minutes where they are and those before them. Not covered: the 5-minute chart
+  itself, which stays as far back as the source gives it and grows from here on.
+- **Lesson for new data (Part A):** ask a bounded source how far back it goes at every timeframe a page shows, not only at the one that is stored.

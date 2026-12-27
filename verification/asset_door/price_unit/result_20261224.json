@@ -1,0 +1,177 @@
+{
+ "date": "2026-12-24",
+ "base": "eb917687 (the formulas before the fix)",
+ "runs": 8560,
+ "values_compared": 68888946,
+ "series": {
+  "idx:BBCA": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "idx:CLAY": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "idx:DEWI": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "idx:GOTO": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "idx:IHSG": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "idx:ISEA": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "idx:KOCI": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "idx:UNVR": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "syn:flat50": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "syn:flat1": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "syn:price1to9": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "syn:adjusted": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "syn:frac": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "sub1:GOTO/128": {
+   "outputs_that_differ": 12,
+   "bars_per_output": {
+    "ema.smooth_upper": 2,
+    "ema.smooth_lower": 2,
+    "alpha_kama.kama": 52,
+    "alpha_extract.bdo": 25,
+    "alpha_extract.signal": 25,
+    "alpha_extract.lower": 25,
+    "alpha_extract.lower_extreme": 25,
+    "alpha_extract.bull": 2,
+    "alpha_price_structure_v2.confirmed_high": 2,
+    "alpha_price_structure_v2.swing_high": 3,
+    "alpha_price_structure_v2.developing_price": 3,
+    "alpha_price_structure_v2.swing_state": 3
+   }
+  },
+  "sub1:flat50/128": {
+   "outputs_that_differ": 31,
+   "bars_per_output": {
+    "ema.smooth_upper": 24,
+    "ema.smooth_lower": 24,
+    "adx.adx": 1696,
+    "adx.plus_di": 26,
+    "adx.minus_di": 26,
+    "rsi.rsi": 26,
+    "rsi.smooth_ma": 1039,
+    "rsi.smooth_upper": 1060,
+    "rsi.smooth_lower": 1059,
+    "stoch_rsi.k": 81,
+    "stoch_rsi.d": 586,
+    "alpha_kama.kama": 1651,
+    "alpha_kama.color_index": 147,
+    "alpha_kama.color_state": 123,
+    "alpha_kama.long": 3,
+    "alpha_kama.short": 3,
+    "alpha_extract.bdo": 1495,
+    "alpha_extract.signal": 1574,
+    "alpha_extract.upper": 1097,
+    "alpha_extract.upper_extreme": 1097,
+    "alpha_extract.lower": 1379,
+    "alpha_extract.lower_extreme": 1378,
+    "alpha_extract.bull": 4,
+    "alpha_extract.bear": 4,
+    "alpha_price_structure_v2.confirmed_high": 4,
+    "alpha_price_structure_v2.swing_high": 904,
+    "alpha_price_structure_v2.developing_price": 22,
+    "alpha_price_structure_v2.swing_state": 15,
+    "alpha_price_structure_v2.high_unbroken": 894,
+    "alpha_price_structure_v2.break_high": 1,
+    "alpha_price_structure_v2.break_any": 1
+   }
+  },
+  "sub1:BBCA/2^30": {
+   "outputs_that_differ": 12,
+   "bars_per_output": {
+    "sma.smooth_upper": 2099,
+    "sma.smooth_lower": 2099,
+    "ema.smooth_upper": 2097,
+    "ema.smooth_lower": 2097,
+    "bollinger.upper": 1526,
+    "bollinger.lower": 1526,
+    "bollinger_pctb.percent_b": 1526,
+    "bollinger_width.bandwidth": 1526,
+    "stddev.stddev": 1526,
+    "alpha_volatile.direction": 1,
+    "alpha_volatile.outside_down": 1,
+    "alpha_volatile.outside_any": 1
+   }
+  },
+  "coin:BTCUSDT_1d": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "coin:PEPEUSDT_1d": {
+   "outputs_that_differ": 9,
+   "bars_per_output": {
+    "sma.smooth_upper": 904,
+    "sma.smooth_lower": 904,
+    "ema.smooth_upper": 925,
+    "ema.smooth_lower": 925,
+    "bollinger.upper": 408,
+    "bollinger.lower": 408,
+    "bollinger_pctb.percent_b": 408,
+    "bollinger_width.bandwidth": 408,
+    "stddev.stddev": 408
+   }
+  },
+  "coin:ZILUSDT_1d": {
+   "outputs_that_differ": 0,
+   "bars_per_output": {}
+  },
+  "coin:PEPEUSDT_4h": {
+   "outputs_that_differ": 20,
+   "bars_per_output": {
+    "sma.smooth_upper": 7244,
+    "sma.smooth_lower": 7244,
+    "ema.smooth_upper": 7280,
+    "ema.smooth_lower": 7280,
+    "bollinger.upper": 4489,
+    "bollinger.lower": 4489,
+    "bollinger_pctb.percent_b": 4489,
+    "bollinger_width.bandwidth": 4489,
+    "stddev.stddev": 4489,
+    "alpha_volatile.direction": 3,
+    "alpha_volatile.outside_up": 1,
+    "alpha_volatile.outside_any": 3,
+    "alpha_volatile.back_in_up": 2,
+    "alpha_volatile.back_in_any": 4,
+    "alpha_volatile.outside_down": 3,
+    "alpha_volatile.back_in_down": 4,
+    "alpha_kama.kama": 2518,
+    "alpha_kama.color_index": 10,
+    "alpha_kama.long": 2,
+    "alpha_kama.color_state": 2
+   }
+  }
+ }
+}

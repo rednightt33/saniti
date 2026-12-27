@@ -22,7 +22,7 @@ import type { HistoryClass, IndicatorRef, MetricRef, ParamMap, PatternRef, Price
 import { ScreenerError } from './errors.ts';
 import { METRICS_CATALOG, metricSpec, resolveCatalogParams, transformSpec } from './catalog.ts';
 import type { OperatorMeasure } from './catalog.ts';
-import { BAR_FIELDS, FLOW_READS, screenerIndicator, screenerOutput } from './registry.ts';
+import { BAR_FIELDS, FLOW_READS, flowDataOf, screenerIndicator, screenerOutput } from './registry.ts';
 import type { BarField, ParamOptions } from './registry.ts';
 import { resolveIndicator, resolveSeries } from './metrics.ts';
 import type { ResolvedSeries, TickerBars, TickerCalc } from './metrics.ts';
@@ -461,7 +461,7 @@ function withFlow(r: ResolvedSeries, fn: string, args: Record<string, unknown>, 
   const fromStart = flows.some(o => o.flowFromStart !== false) || operandReach(fn, args, 0, operands[0]?.kind) === null;
   const over = LOCAL.includes(fn) ? lookbackSessions(fn, args) : 0;
   const priceSides = [...flows.flatMap(o => o.flowPriceSides ?? []), ...operands.filter(o => o.flowDepth === undefined), ...ownPriceReads(fn, args)].map(s => readOver(s, over));
-  return { ...r, ...kind, flowDepth: depth, flowOwn: own, flowReads: FLOW_READS.filter(x => reads.has(x)), flowFromStart: fromStart, flowPriceSides: priceSides };
+  return { ...r, ...kind, flowDepth: depth, flowOwn: own, flowReads: FLOW_READS.filter(x => reads.has(x)), flowData: [...new Set(flows.flatMap(flowDataOf))], flowFromStart: fromStart, flowPriceSides: priceSides };
 }
 /** The transforms that read the close themselves, besides their operands (pct_distance, band_position, vs_index). */
 const READS_CLOSE = ['pct_distance', 'band_position', 'vs_index'];

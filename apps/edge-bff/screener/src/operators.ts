@@ -22,7 +22,7 @@
    are the card's own conditions ("Detected", "Detected (event)"), so the operator offers the window tests that count
    the sessions it is detected (ever, K of N, in a row), each over the pattern's own test on every session. */
 import type { CatalogOperators, MetricRef, OperatorTestKey, ParamMap, ParamValue, Test, TestFormSpec, ValueOp } from './core/contract.ts';
-import { defaultParams, flowBudget, flowExactBudget, flowOutputs, flowSessions, optionText, paramError, testTakes, wholeKind, type Entry, type EntryParam } from './entries.ts';
+import { defaultParams, flowBudget, flowExactBudget, flowOutputs, flowSessions, flowWords, optionText, paramError, testTakes, wholeKind, type Entry, type EntryParam } from './entries.ts';
 import { formatOfMetric, formatOfOutput, fmtValue, nf, type ValueFormat } from './format.ts';
 
 /** A card's operator: the series (the indicator output), the measure ('none' or a transform fn) with its arguments,
@@ -112,17 +112,20 @@ export function testSessions(ops: CatalogOperators, op: OpState): number {
 }
 /** the broker sessions left at this setup, the page's estimate (null: not a flow entry, or not known): a hint and the
     defaults a field opens with, never a refusal */
-const budgetOf = (e: Entry, params?: ParamMap) => e.flow ? flowBudget(e, params ?? defaultParams(e)) : null;
+const budgetOf = (e: Entry, output: string | string[], params?: ParamMap) => leastOf([output].flat().map(o => e.flow ? flowBudget(e, params ?? defaultParams(e), o) : null));
 /** the same at the catalog's own setup only, where it is the worker's figure (what the lists may leave out) */
-const exactOf = (e: Entry, params?: ParamMap) => e.flow ? flowExactBudget(e, params ?? defaultParams(e)) : null;
+const exactOf = (e: Entry, output: string | string[], params?: ParamMap) => leastOf([output].flat().map(o => e.flow ? flowExactBudget(e, params ?? defaultParams(e), o) : null));
+const leastOf = (b: (number | null)[]): number | null => b.some(x => x == null) ? null : Math.min(...b as number[]);
+/** the outputs an operator reads: its own, and the second series it is compared with (secondOptions) */
+const readsOf = (op: OpState): string[] => [op.output, ...(op.by.startsWith('out:') ? [op.by.slice(4)] : [])];
 /** the estimated most of the measure's session argument with this test on this setup (K1) */
 function measureMax(ops: CatalogOperators, e: Entry, op: OpState, params?: ParamMap): number | null {
-  const B = budgetOf(e, params), m = op.measure === 'none' ? undefined : measureOf(ops, op.measure);
+  const B = budgetOf(e, readsOf(op), params), m = op.measure === 'none' ? undefined : measureOf(ops, op.measure);
   return B == null || !sessionArg(m) ? null : Math.floor((B - testSessions(ops, op)) / perUnit(m));
 }
 /** the estimated most of the test's sessions (within, the window's N) with this measure on this setup (K1) */
 function testMax(ops: CatalogOperators, e: Entry, op: OpState, params?: ParamMap): number | null {
-  const B = budgetOf(e, params);
+  const B = budgetOf(e, readsOf(op), params);
   return B == null ? null : B - measureSessions(ops, op) - (testOf(ops, op.test)?.length && op.cmp.startsWith('crosses_') ? 1 : 0);
 }
 /** A measure's arguments at their defaults; on a flow series the session argument opens within half of the sessions
@@ -147,13 +150,13 @@ export function defaultOp(ops: CatalogOperators, e: Entry, output = defaultOutpu
     if (plainOffered(ops, e, output, params) || !offered.length) { const t = testsFor(ops, e, base, params); return withTest(ops, e, base, t[0]?.key ?? 'value', params) }
     return withMeasure(ops, e, base, offered[0].fn, params);
   }
-  return { output, measure: m.fn, margs: argDefaults(m, budgetOf(e, params)), by: '', test: 'value', cmp: m.default.cmp, value: m.default.value, value2: '', n: '', k: '' };
+  return { output, measure: m.fn, margs: argDefaults(m, budgetOf(e, output, params)), by: '', test: 'value', cmp: m.default.cmp, value: m.default.value, value2: '', n: '', k: '' };
 }
 /** The operator with another measure: its arguments' defaults, then the test (kept when it still applies, else the
     first one offered) with the values that suit the new measure (withTest). */
 export function withMeasure(ops: CatalogOperators, e: Entry, op: OpState, fn: string, params?: ParamMap): OpState {
   const m = fn === 'none' ? undefined : measureOf(ops, fn);
-  const next: OpState = { ...op, measure: m ? m.fn : 'none', margs: argDefaults(m, budgetOf(e, params)), by: m?.second ? secondOptions(e, op.output, params)[0]?.key ?? '' : '', cmp: m?.default.cmp ?? op.cmp };
+  const next: OpState = { ...op, measure: m ? m.fn : 'none', margs: argDefaults(m, budgetOf(e, op.output, params)), by: m?.second ? secondOptions(e, op.output, params)[0]?.key ?? '' : '', cmp: m?.default.cmp ?? op.cmp };
   const tests = testsFor(ops, e, next, params);
   return withTest(ops, e, next, tests.some(t => t.key === next.test) ? next.test : tests[0]?.key ?? 'value', params);
 }
@@ -231,7 +234,7 @@ function plainOps(e: Entry, op: OpState, t: OpTest): string[] | null {
     flow series only the tests its output type takes (not_on) and, for a test that reads sessions at the catalog's own
     setup, while the broker sessions leave one (K1, the worker's depth). */
 export function testsFor(ops: CatalogOperators, e: Entry, op: OpState, params?: ParamMap): OpTest[] {
-  const unit = resultUnit(ops, e, op, params), type = resultType(ops, e, op, params), B = exactOf(e, params), used = measureSessions(ops, op);
+  const unit = resultUnit(ops, e, op, params), type = resultType(ops, e, op, params), B = exactOf(e, readsOf(op), params), used = measureSessions(ops, op);
   return ops.tests.filter(t => (t.key !== 'rank' || (!(t.not_on_units || []).includes(unit) && !(t.not_on_levels && isLevel(e, op, params))))
     && (!type || !(t.not_on || []).includes(type)) && (t.key !== 'cross' || testTakes(ops, 'cross', type, true))
     && (B == null || !(t.within || t.length) || used + 1 <= B) && opsFor(e, op, t, params).length > 0);
@@ -250,7 +253,7 @@ export function opsFor(e: Entry, op: OpState, t: OpTest, params?: ParamMap): str
   const type = e.flow && e.ops && t.key !== 'rank' ? resultType(e.ops, e, op, params) : null;
   const whole = t.key === 'value' && op.measure === 'none' && !!seriesOf(e, op.output, params)?.whole;
   // a cross counted inside a window reads the session before its first one too (K1: at least two sessions left)
-  const B = t.length && e.ops ? exactOf(e, params) : null, crossRoom = B == null || B - measureSessions(e.ops!, op) >= 2;
+  const B = t.length && e.ops ? exactOf(e, readsOf(op), params) : null, crossRoom = B == null || B - measureSessions(e.ops!, op) >= 2;
   return t.ops.filter(o => ((o !== 'eq' && o !== 'ne') || whole) && (plain === null || plain.includes(FAMILY[o] ?? o))
     && (!type || testTakes(e.ops, CMP_TEST(o), type, CMP_TEST(o) === 'cross')) && (crossRoom || !o.startsWith('crosses_')));
 }
@@ -261,7 +264,9 @@ export const opsOf = (t: OpTest): string[] => t.ops.filter(o => o !== 'eq' && o 
     level). key: 'out:<output>' or 'price:<field>'. */
 export function secondOptions(e: Entry, output: string, params?: ParamMap): { key: string; label: string }[] {
   const all = seriesList(e, params), o = all.find(x => x.key === output); if (!o) return [];
-  const outs = all.filter(x => x.key !== output && x.drawn && !x.ref && x.unit === o.unit && x.comparable === o.comparable)   // a reference test is a 0/1, no series to compare with
+  // a reference test is a 0/1, no series to compare with; nor is an output of a type the comparison does not take (FL57's bubble mark beside its net lots)
+  const refused = (e.ops?.measures || []).filter(m => m.second).flatMap(m => m.not_on);
+  const outs = all.filter(x => x.key !== output && x.drawn && !x.ref && !(x.type && refused.includes(x.type)) && x.unit === o.unit && x.comparable === o.comparable)
     .map(x => ({ key: `out:${x.key}`, label: x.label }));
   const prices = o.comparable === 'close' ? ['close', 'open', 'high', 'low'] : o.comparable === 'volume' ? ['volume'] : [];
   return [...outs, ...prices.map(f => ({ key: `price:${f}`, label: f.charAt(0).toUpperCase() + f.slice(1) }))];
@@ -271,7 +276,7 @@ export function secondOptions(e: Entry, output: string, params?: ParamMap): { ke
     only where the output has a second series of its unit; on a flow series only the measures its output type takes
     (not_on) and, at the catalog's own setup, that fit the broker sessions it leaves (K1, the worker's depth). */
 export function measuresFor(ops: CatalogOperators, e: Entry, output: string, params?: ParamMap): Measure[] {
-  const type = e.flow || isSignal(e) ? seriesOf(e, output, params)?.type : null, B = exactOf(e, params);
+  const type = e.flow || isSignal(e) ? seriesOf(e, output, params)?.type : null, B = exactOf(e, output, params);
   return ops.measures.filter(m => (!m.second || secondOptions(e, output, params).length > 0) && !(type && m.not_on.includes(type)) && (B == null || minSessions(m) <= B));
 }
 /** The words of a row's "Operator…" choice (its title): what the operator offers on this entry; a pattern's the window
@@ -413,7 +418,7 @@ export function opErrors(ops: CatalogOperators, e: Entry, op: OpState, withinMax
   // what the setup itself leaves is the worker's to judge (its refusal is shown on the card)
   const S0 = flowSessions(e), arg = sessionArg(m);
   if (S0 != null) {
-    const held = (what: string) => `${what}: the Screener holds the last ${S0} sessions of broker data, so no condition on it reads more (right: ${Math.max(1, Math.floor(S0 / 2))}; wrong: ${S0 + 1}).`;
+    const held = (what: string) => `${what}: the Screener holds the last ${S0} sessions of ${flowWords(e)}, so no condition on it reads more (right: ${Math.max(1, Math.floor(S0 / 2))}; wrong: ${S0 + 1}).`;
     if ((t.within || t.length) && !out['o.n'] && Number.isFinite(num(op.n)) && num(op.n) > S0) out['o.n'] = held('Sessions');
     if (arg && !out[`o.a.${arg.key}`] && Number.isFinite(Number(op.margs[arg.key])) && Number(op.margs[arg.key]) * perUnit(m) > S0) out[`o.a.${arg.key}`] = held(arg.label || arg.key);
   }

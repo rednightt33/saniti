@@ -17,9 +17,9 @@ gate, the derived counts, the Screener overlay test), then released by Part B st
 on-site steps (Part A 11-13, Part B 5-8) were not run (no deploy); the formula test of Part A step 7 is there because the
 run showed that the page tests never see a lab formula. The files and lines it changed are cited.
 
-**Ids in this guide (updated 2026-12-06).** The examples say I54 (and FL53): the ids of the dry run of 2026-11-23.
-I54-I60 are now the seven Pine indicators released on 2026-11-26 (EXEC-PINE-INDICATORS), and the registry holds I01-I60
-with 122 outputs and FL01-FL52. A new indicator takes the next free id read from the registry (I61 and FL53 on 2026-12-06);
+**Ids in this guide (updated 2026-12-27).** The examples say I54 (and FL53): the ids of the dry run of 2026-11-23.
+I54-I60 are now the seven Pine indicators released on 2026-11-26 (EXEC-PINE-INDICATORS), I61-I68 and FL53-FL62 were released together on
+2026-12-27 (EXEC-LIVE-PARITY stage 3), and no indicator is lab. A new indicator takes the next free id read from the registry (I69 and FL63 on 2026-12-27);
 read every "I54" below as that id, and every count as the registry's count on the day.
 
 **Read with it:**
@@ -154,6 +154,13 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    see a lab formula. Add `terminal/tests/calc/<key>.test.ts` that imports `../../src/lab/index.ts` and checks the
    formula against the reference of Part 0 (known values, the first valid bar, nulls, flat and short series), as the
    parity tests of SCREENER_ONBOARDING §2.11 Step 3 do.
+   A formula that compares prices, or a difference, a range or a variance of prices, with a small fixed number takes
+   the bar's price unit (`calc/indicators.ts` `unitOf`: the `u` of `pineGt` and its siblings and of `isZero`), so it
+   answers the same for a coin at 0.000004 as for a share at 4,000. The unit always comes from `unitOf`, never from a
+   number worked out in the formula: it is never 0 (a price of exactly 0, as a yield that touches zero has, takes the
+   unit 1), and a tolerance of 0 lets 0 / 0 through. `terminal/tests/calc/price_unit.test.ts` runs every
+   registry indicator, the lab ones included, with its prices in two units and fails on one that answers differently
+   (ERRORS M1130); nothing is added there for a new indicator.
 8. **Not yet:** the AI formula reference (`scripts/terminal_indicator_spec.py`) stays without the row while the
    indicator is lab (the AI is shared by both sites); see Part B step 6.
 9. **The tests that cover what changed** (the whole suites run in CI on push):
@@ -231,7 +238,10 @@ Only when the user names the indicator ("I54 boleh ke live"); never on a schedul
    - move `DEFAULTS.<key>` into the `DEFAULTS` object and `F.<key>` into the `F` map of `terminal/src/calc/indicators.ts`
      (the `DEFAULTS` object and the `F` map), and remove both from `terminal/src/lab/index.ts` (leave its comment and `export {};`);
      a `DRAWINGS.<key>` or `SETTLE.<key>` line (Part A step 3) moves with them, into `calc/indicators.ts` `DRAWINGS` or
-     the `SETTLE` object of `calc/settle.ts`, or the public build draws the indicator without it;
+     the `SETTLE` object of `calc/settle.ts`, or the public build draws the indicator without it. A formula that reads another module
+     (another timeframe's bars `calc/mtf.ts`, the chart pattern engine) goes into `calc/edgeIndicators.ts`, where I61-I68 stand:
+     `calc/indicators.ts` loads no module, because engines built from a short list of files load it (ERRORS M1496;
+     `scripts/tests/test_image_imports.py`);
    - `releases.json`: its stage `released`;
    - `npm run registry` in `apps/backtest-worker` and `apps/edge-bff/screener`, then `registry:check` in both;
    - the release pins (the page tests count the public registry, which now holds it): `terminal/tests/calc/edge.test.ts`
@@ -240,7 +250,14 @@ Only when the user names the indicator ("I54 boleh ke live"); never on a schedul
      (the indicator and output counts, the shape counts of "keeps the shapes of report 6.9.1", the catalog counts),
      `screener/tests/core/metrics.test.ts` (the output count), `screener/tests/page/plain-words.test.ts` (the indicator
      count); the dry run of 2026-11-23 changed exactly these (53 to 54, 76 to 77, `osc` 25 to 26),
-     and the release of I54-I60 on 2026-11-26 moved them from 53 to 60 indicators and 76 to 122 outputs (EXEC.md EXEC-PINE-INDICATORS);
+     the release of I54-I60 on 2026-11-26 moved them from 53 to 60 indicators and 76 to 122 outputs (EXEC.md EXEC-PINE-INDICATORS), and that of
+     I61-I67 on 2026-12-27 from 60 to 67 and 137 to 242 (EXEC-LIVE-PARITY; the shapes line, osc and the total of `overlay` too);
+   - what else names a lab item in words or by place (found at the release of 2026-12-27): the Alerts menu's pins (`terminal/tests/data/ind_menu.test.ts`,
+     `ref_line.test.ts`), the public face of a served indicator (never in a page's source: `catalog/screener2_faces.json`), a "Beta" mark in
+     `apps/screener-table/catalog.json`, an indicator whose values cannot be added over many stocks (`flowIndicators.ts` `SINGLE_SECURITY`), and every comment
+     or document that gives the lab module as the formula's home (`git grep "lab/index"`);
+   - a port of a Pine script is run against the script itself on TradingView before the release, flat stretches and prices with decimals included
+     (`terminal/tests/calc/pine_epsilon.test.ts`): the script's written comparisons take Pine's tolerance, its built-in crossings are exact (ERRORS M741, M746);
    - the Screener golden (`screener/tests/core/golden-grammar.test.mjs`) keeps every recorded case and lets new ones in;
      record the new indicator's cases with `GOLDEN_UPDATE=1 npx vitest run tests/core/golden-grammar.test.mjs` in this
      commit;
@@ -294,7 +311,9 @@ indicator; these replace its steps 1-8:
    templates, at most two sentences each, one per broker scope or line, their slots those of
    `apps/edge-bff/terminal/src/data/flowMeaning.ts` SLOTS, which fills them in `meaningParas`; `check_texts` refuses a
    text that breaks a rule, `terminal/tests/data/flow_meaning.test.ts` one whose slot or template no choice fills); the
-   script writes the definition to `flowRegistry.json` `tip` and the rest to `terminal/src/data/flowTexts.json`; its menu family is the name's
+   script writes the definition to `flowRegistry.json` `tip` and the rest to `terminal/src/data/flowTexts.json`; a colour of its own in the
+   Terminal (a line, its Reference line, an area) goes in `terminal/src/data/flowLook.json`, a display file the registries are
+   not built from (the user 2026-12-25, ERRORS M1142: a colour change rebuilds no registry and deploys no worker); its menu family is the name's
    head before ` · ` looked up in `FAMILY_OF` (`Share`, `Transaction Size`, `Transactions`, `Activity Spike`,
    `Concentration HHI`, `Concentration Top-N`, `Top Brokers`, `Buy VWAP`, `Sell VWAP`, `Implied Cost`, `Flow Ratio`, the
    `Net Flow` names; any other head is `Other`); each spreadsheet word must be in `LABELS`, `OPTIONS`, `UNIT` or `PLACE`
@@ -336,6 +355,23 @@ indicator; these replace its steps 1-8:
    tests (check of steps 2-3, P2: `terminal/tests/data/pane_filters.test.ts` holds the final proposal's counts for
    FL01-FL52 and a rule for every later one, `flow.test.ts` the order, `screener/tests/core/catalog.test.ts` follows the
    generated registry). Preview: the rule of Part C step 0.
+9. **A Flow indicator that reads another dataset than the broker rows** (EXEC-TRADE-FLOW-IND, 2026-12-24: FL58-FL62 read
+   the stock's trade flow, the dataset `trade_flow`). The entry says so in the registry, `"needs": "trade_flow"`
+   (`scripts/build_flow_registry.py` `trade_flow_indicators`), and everything else is derived from that field, never from
+   a list of ids: the Terminal asks the dataset the first time such an indicator is drawn and says in the legend why
+   there is no value (`app/flowIndicators.ts` `wantTrade`, `note`); the Screener's validation answers `REQUIRES_DATA`
+   while the snapshot has no `tradeflow` file (`screener/src/core/validate.ts`, `screener-worker/src/snapshot.ts`
+   `tradeStore`); the Backtest refuses the condition with `FLOW_UNAVAILABLE` while the publication has no
+   `trade_flow_through`, and otherwise asks the dataset for the run's stocks (`backtest-worker/src/validate.ts`,
+   `run.ts`). Its formula reads `c.trade` (`calc/flow.ts` `TradeFlow`: per candle the Rupiah, lots and trades of the
+   aggressive buys and sells, `has` 1 where the stock has a row) and gives no value on a candle without it. A new
+   dataset of this kind adds: its value of `needs` in `screener/scripts/build-screener-registry.mjs` and
+   `screener/src/core/registry.ts`, its field of `FlowContext`, the publisher's files (per ticker for the Terminal and
+   the Backtest, one cross-section file of the newest 60 sessions for the Screener), terminal-api's `BUNDLE_DATASET`
+   and edge-bff's `terminal_access.DATASETS` (terminal-api deployed first), its stage in `catalog/releases.json` (kind
+   `dataset`), the fixture of the look-ahead gate (`tests/lookahead/fixture.ts` `tradeRows`) and the probe's synthetic
+   data (`screener/src/core/flowprobe.ts` `probeTrade`). A family whose every indicator is lab is left out of the public
+   registry with them (`shared/release-filter.mjs` `groups`).
 
 ## Part C: on the live site for the admin only (preview), on the user's OK
 
@@ -345,7 +381,8 @@ yang bisa lihat, user paid tidak bisa lihat" (EXEC-MU-ACCOUNTS "A preview releas
 not: the admin (`*`, or an account given its id) sees and runs it on both sites; paid, free and guest accounts never see
 it, nor an account whose family value is `{"all": true}` (UD28) (the menus leave it out, the catalogs do not list it,
 the workers refuse it); its definition and formula are in the public page files, so anyone reading those files can see
-them. A formula that must stay private stays lab. The live site must run a commit at or after `fb4a5c3c` (the code of
+them. A formula that must stay private stays lab, or
+is drawn for everyone from figures the site computes (LIVE_PROMOTION.md §3 "A served display", EDGE Volatile). The live site must run a commit at or after `fb4a5c3c` (the code of
 the preview stage; LIVE_PROMOTION.md §7), so the first preview item's promotion moves that code too; LIVE_PROMOTION.md
 §4's first table names this path.
 

@@ -27,6 +27,7 @@ import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
 import { bindCondition, conditionSignal } from '../../edge-bff/screener/src/core/condition.ts';
 import type { BoundCondition } from '../../edge-bff/screener/src/core/condition.ts';
 import { METRICS_CATALOG } from '../../edge-bff/screener/src/core/catalog.ts';
+import { FLOW_DATA_WORDS } from '../../edge-bff/screener/src/core/contract.ts';
 import type { ConditionDef, Test } from '../../edge-bff/screener/src/core/contract.ts';
 import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 import { FLOW_BY_ID, readsFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
@@ -154,14 +155,44 @@ export function checkAlertTest(test: unknown, field: string, limits: GrammarLimi
       try { ns.push(checkTest({ test: t }, field, limits)) }
       catch (e) { throw asAlert(e, parts.renames[k]) }
     });
-    return parts.build(ns);
+    return offered(parts.build(ns), `${field}.test`);
   }
   valueShape(test, `${field}.test`);
   // the grammar's binding: every reference resolved (ids, outputs, parameters complete, the length caps), the sides'
   // units comparable, the channel's and the cross's own rules; its test is the normalized one
-  try { return bindCondition({ id: 'check', enabled: true, test } as unknown as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }).test as Test }
+  let bound: Test;
+  try { bound = bindCondition({ id: 'check', enabled: true, test } as unknown as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }).test as Test }
   catch (e) { throw asAlert(e) }
+  return offered(bound, `${field}.test`);
 }
+
+/** ERRORS M1415: what the dialog does not offer the worker does not take either, however the request came. Read on the
+    normalized condition (every output named): an output whose kind is `none` in shared/alert-output-kinds.json, the file
+    the dialog is built from, has no alert (a set of lines, a band's edge, a level that is drawn). */
+function offered<T>(x: T, field: string): T {
+  for (const r of flowRefs(x, field)) noAlert('flows', String(r.ref.metric), r.ref.output, `${r.field}.output`);
+  walkRefs(x, field, (v, f) => { if (v.kind === 'indicator') noAlert('indicators', String(v.indicator), v.output, `${f}.output`) });
+  return x;
+}
+function noAlert(group: 'indicators' | 'flows', id: string, output: unknown, field: string): void {
+  const kinds = KIND_OF[group][id];
+  if (!kinds || typeof output !== 'string' || kinds[output] !== 'none') return;
+  const right = Object.keys(kinds).filter(o => kinds[o] !== 'none');
+  bad(field, `${field}: ${id}'s output ${output} has no alert (it is only drawn on the chart); use ${right.length ? `one of ${right.join(', ')} (right: "${right[0]}"; wrong: "${output}")` : 'a price field, an indicator or another Flow output'}.`, { allowed: right });
+}
+/** Every object of a condition with its field, outside in. */
+function walkRefs(x: unknown, field: string, see: (v: Record<string, unknown>, f: string) => void): void {
+  if (Array.isArray(x)) return x.forEach((y, k) => walkRefs(y, `${field}[${k}]`, see));
+  if (!isObj(x)) return;
+  see(x, field);
+  for (const [k, w] of Object.entries(x)) if (k !== 'kind') walkRefs(w, `${field}.${k}`, see);
+}
+/** Why a Flow entry has no value on every bar an alert reads; null when it has one. `needs` names a dataset beside the
+    broker data (the trade flow) that this worker does not load, so the entry would be read without a value, for ever
+    silent (ERRORS M1415). */
+type FlowEntry = { id: string; compute?: string; requires?: string; needs?: keyof typeof FLOW_DATA_WORDS };
+const notPerBar = (e: FlowEntry | undefined): string | null => !e ? null : e.requires ? `it needs data not published: ${e.requires}`
+  : e.needs ? `it reads the ${FLOW_DATA_WORDS[e.needs]}, which alerts do not read yet` : e.compute !== 'terminal' ? "it is the Screener's own entry on its broker window" : null;
 
 /** The references of a test the alert cannot read on every bar (a universe attribute, a cross-section value or rank: a
     screen-date value), and the Flow entries with no per-bar value (the Backtest's refusals, grammar.ts flowRefusal). */
@@ -174,8 +205,8 @@ function refuseRefs(test: unknown, field: string): void {
     if (typeof v.kind === 'string' && NOT_A_SERIES.has(v.kind))
       bad(`${f}.kind`, `${f}: a ${v.kind} reference is a value on the screen date only, so an alert cannot read it on every bar; use a price field, an indicator or a Flow output.`);
     if (v.kind === 'flow' && typeof v.metric === 'string' && !isD(v.metric)) {
-      const e = FLOW_BY_ID[v.metric] as { id: string; compute?: string; requires?: string } | undefined;
-      if (e && (e.requires || e.compute !== 'terminal')) bad(`${f}.metric`, `${f}.metric: ${e.id} has no value on every bar of the stock (${e.requires ? `it needs data not published: ${e.requires}` : "it is the Screener's own entry on its broker window"}); use a Terminal Flow indicator.`);
+      const e = FLOW_BY_ID[v.metric] as FlowEntry | undefined, why = notPerBar(e);
+      if (why) bad(`${f}.metric`, `${f}.metric: ${e!.id} has no value on every bar of the stock (${why}); use another Terminal Flow indicator (right: "FL24").`);
     }
     for (const [k, w] of Object.entries(v)) if (k !== 'kind') todo.push([w, `${f}.${k}`]);
   }
@@ -203,11 +234,13 @@ export function checkSubject(x: unknown, field: string, limits: GrammarLimits = 
   // the refusal of the Screener's own entries, which it is not (ERRORS E2-05: a drawing on FL18-FL20, FL44, FL45 was refused)
   if (x.kind === 'flow' && isD(x.metric)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
   for (const r of flowRefs(x, field)) {
-    const e = typeof r.ref.metric === 'string' ? FLOW_BY_ID[r.ref.metric] as { id: string; compute?: string; requires?: string } | undefined : undefined;
-    if (e && (e.requires || e.compute !== 'terminal')) bad(`${r.field}.metric`, `${r.field}.metric: ${e.id} has no value on every bar of the stock (${e.requires ? `it needs data not published: ${e.requires}` : "it is the Screener's own entry on its broker window"}); use a Terminal Flow indicator.`);
+    const e = typeof r.ref.metric === 'string' ? FLOW_BY_ID[r.ref.metric] as FlowEntry | undefined : undefined, why = notPerBar(e);
+    if (why) bad(`${r.field}.metric`, `${r.field}.metric: ${e!.id} has no value on every bar of the stock (${why}); use another Terminal Flow indicator (right: "FL24").`);
   }
-  try { return resolveSeries(x as never, field, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG, oneStock: true }).ref as unknown as Record<string, unknown> }
+  let ref: Record<string, unknown>;
+  try { ref = resolveSeries(x as never, field, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG, oneStock: true }).ref as unknown as Record<string, unknown> }
   catch (e) { throw asAlert(e) }
+  return offered(ref, field);
 }
 
 /* ERRORS T-01: "Appears" on an event output (1 on each bar it happens) is the output on this bar. The dialog wrote it before

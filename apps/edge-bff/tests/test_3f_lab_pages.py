@@ -175,11 +175,20 @@ def test_a_preview_item_shuts_the_lab_build_only_when_a_build_carries_its_kind(s
         assert [served(c, p) for p, _ in LAB_APPS] == [expected] * len(LAB_APPS)
 
 
+def on_live():
+    """What the live site answers for each page with a lab build: its public build, or nothing for a page of the beta only
+    (principal.BETA_ONLY_PAGES: the Backtest, EXEC-LIVE-PARITY stage 3); never a lab build."""
+    from app.principal import BETA_ONLY_PAGES
+    out = [(404, 404) if p.removesuffix('-app') in BETA_ONLY_PAGES else ('public', 404) for p, _ in LAB_APPS]
+    assert ('public', 404) in out, 'no page with a lab build is served on the live site: this test checks nothing'
+    return out
+
+
 def test_on_the_live_site_nobody_gets_a_lab_build(settings, store, built):
     with TestClient(create_app(live_of(settings), store, FakeOrc())) as c:
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)
+        assert [served(c, p) for p, _ in LAB_APPS] == on_live()
         sign_in_admin(c, store)
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)             # '*' included
+        assert [served(c, p) for p, _ in LAB_APPS] == on_live()             # '*' included
 
 
 def tab_statuses(c, prefix):
@@ -276,7 +285,7 @@ def test_on_the_live_site_even_a_principal_holding_admin_access_gets_no_lab_code
     monkeypatch.setattr(principal.Principal, 'can', lambda self, cap: True)
     with TestClient(create_app(live_of(settings), store, FakeOrc())) as c:
         sign_in_admin(c, store)
-        assert [served(c, p) for p, _ in LAB_APPS] == [('public', 404)] * len(LAB_APPS)
+        assert [served(c, p) for p, _ in LAB_APPS] == on_live()
         for tab in sorted(releases.CURRENT.tabs()):
             with_lab(monkeypatch, tab=tab)
             assert tab_statuses(c, f'{tab}-app') == (404, 404), tab
@@ -343,7 +352,9 @@ def test_the_real_lab_builds_are_served_whole_to_the_owner_and_not_at_all_to_a_v
             # (a page that asks nothing at once, the Alerts page, has no hints: its lab document as built)
             lab_doc = (getattr(main, lab) / 'index.html').read_text()
             assert page.text == (with_hints(lab_doc, first) if first else lab_doc), prefix
-            assert first or prefix not in WITH_WORKER, prefix                                   # the Terminal's and Backtest's
+            # the Backtest's catalog is named; the Terminal's first reads come from the shell (UD601 steps 1 and 2,
+            # PAGE_LOAD_ARCHITECTURE.md section 3), so its lab document is served as built
+            assert bool(first) == (prefix == 'backtest-app'), (prefix, first)
             files = named(c, prefix, page.text)
             assert prefix not in WITH_WORKER or any(f.endswith('.js') and 'worker' in f for f in files), files   # its Web Worker
             probe = c.get(f'/{prefix}/lab/assets/{LAB_PROBE}')                                  # L11: the owner's 200

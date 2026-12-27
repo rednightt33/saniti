@@ -1,0 +1,58 @@
+# The AI Screener's trial (EXEC-SCREENER-SIMPLE UD929)
+
+93 questions as people type them (68 first, 25 written after the first answers were read), asked of each model and reasoning level through the service's own code (`apps/screener-table/src/chat.ts`, `model.ts`), and graded by what the answers find. The user 2026-12-27: "Mulai bangun /
+Model kita mulai dari DeepSeek atau Xiaomi saja."
+
+| File | What |
+|---|---|
+| `questions.mjs` | the questions, and for each every right answer: a screen, "ask" or "cannot" |
+| `names.ts` | writes `names.json` (not in Git): the names of sectors, indices, groups and brokers from a table on this machine; no stock, no figure |
+| `run.sh <params.json> <log>` | runs `trial.ts` on orc-test-runner; `{"runs": ["deepseek-low", "xiaomi-off", "deepseek-high", "xiaomi-on"], "ids": []}`. The key is a Railway reference to market-ai-orc's `OPENROUTER_API_KEY`, set for the run only |
+| `grade.ts <folder> [log ...]` | on a table of this machine: how many are right, the seconds, the cost, and each wrong answer in full. Without a log: that every right answer can be asked |
+
+An answer is right when it is one of the right screens or finds exactly the same stocks. Change the prompt, run it again, and write the figures here.
+
+## Results, 27 December 2026
+
+| Round | Questions | DeepSeek V4.1 Flash, High | DeepSeek, Low | MiMo V2.6 Flash, On | MiMo, Off |
+|---|---|---|---|---|---|
+| 1 | the first 68 | 66 right; 2.2 s; US$ 1.03 per 1,000 | 64; 1.8 s; 0.99 | 66; 2.0 s; 0.18 | 54; 1.5 s; 0.12 |
+| 2 | 93, the 25 new ones unseen | 92; 1.6 s; 0.41 | 90; 1.5 s; 0.32 | 90; 1.8 s; 0.14 | 76; 1.6 s; 0.16 |
+| 3, the rules as they are now | 93 | **93; 2.0 s; 0.53** | not run | 89; 2.9 s; 0.25 | not run |
+
+Seconds: the median; 9 of 10 answers came within 3.4 s (DeepSeek High) and 5.2 s (MiMo On) in round 3. Of the 25 unseen questions of round 2 DeepSeek High read 25, DeepSeek Low and MiMo On 24 each. All rounds together cost US$ 0.34.
+So the page starts with DeepSeek V4.1 Flash, High; MiMo starts with its reasoning on.
+
+What round 1 taught, put right for every indicator and not for the question alone:
+- a number's sign and size were not in the dictionary ("within 5% of its high" became below 5; the figures are negative): every number now carries where most stocks are today (`screen.ts` `range`), read from the table;
+- a setting's unit stood inside the choice's own words, and was copied with it: notes stand in `{}` now, and are read away;
+- DeepSeek's answers came from 12 providers, each paid for the whole dictionary once: `session_id` keeps one, which made it three times cheaper and faster at the end of the range;
+- the group a figure is compared with is not a filter; a triangle without a direction breaks up; "above average" is above 1; whoever buys, without days, is 5 days.
+
+Limits: the questions are the author's own, in Indonesian (one in English); real ones will differ. Chart patterns are graded by the screen, not by the stocks. Round 3 ran on rules written after round 2, so its 93 is no measure of unseen questions; round 2's 25 are.
+
+## 90 questions with several sides, 27 December 2026 (`wide.mjs`, read with `wide_read.ts`; params `"set": "wide"`)
+
+The user gave 90 questions to find the Screener's weak places. What a right answer is was written before any answer was read; one answer each, DeepSeek High, US$ 0.06, 4.0 s the middle one, 9 of 10 within 11.5 s.
+
+| | Questions | Which |
+|---|---|---|
+| answered as asked | 58 | all others; one indicator split in two or more: 14 of 15 |
+| not in full, and said so | 24 | x8, x40, x80 (a figure against a figure), x16, x19-x23, x28, x29, x31 (or inside and; not; the Radar), x35, x41, x46, x56, x58, x61, x68-x71, x79, x81 |
+| wrong without a word | 8 | x17, x18, x36 (or inside and), x27, x32 (the Radar), x64, x66, x87 (a rule for the model) |
+
+71 of the screens were put together again from plain screens of one condition: none different. Chart patterns and group averages are not among them (`live_check.py` reads those).
+
+## After UD931, the same day
+
+Ten questions more about the Radar's lists and conditions taken off by hand (`questions.mjs` d1 to d10): 103 in all, on the rules as they are now. DeepSeek High 103 of 103 (2.4 s, US$ 0.53 per 1,000), DeepSeek Low 103 of 103 (2.6 s, 0.54); US$ 0.11.
+The ten were written with the rule they try, so they show that it works, not how it does on unseen words. The four misreadings of the 90 that need a rule of their own (x46, x64, x66, x87) are not put right yet (UD932).
+
+## Slips of the hand, and short questions after a screen (27 December; params `"set": "typo"`, `"set": "follow"`)
+
+`typo.mjs`, 28 questions as people type them, without @ ("cari saham bang, infra", "saham batubra yang asngnya beli 3 hri", "yp, mandiri, asing"): DeepSeek High 28, Low 28. `follow.mjs`, 19 short questions after a screen ("semua radar", "bank", "lq45", and five that start anew): High 13 and Low 13 before ERRORS M1498, 19 and 18 after it.
+
+## One stock beside the others, the same day (`like.mjs`; params `"set": "like"`)
+
+Twenty questions about another stock's figure, the stocks like it, the days of one stock, the filters it is in, stocks named, text selected and a code that is not there: DeepSeek High 20 of 20 (1.8 s), Low 20 of 20 (1.4 s). Nineteen were added after the deploy of 27 December (l21 to l39: one figure "seperti" a stock with a day, a slip in a code, the letters a company is called by, stocks, sectors, industries, indexes, groups, a preset, a Radar list, a pattern and a broker chosen with @): all right, High and Low. Before the feature the first four were asked: four times "cannot".
+The 103 of before again on the longer rules (61,000 characters): High 102, Low 102; both read "sideways" in t12 as an ADX below 20 besides the squeeze, and say so. That can be meant; the key was left as it is. US$ 0.10 for all.

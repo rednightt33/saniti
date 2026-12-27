@@ -52,10 +52,14 @@ export function fyv(v: number): string {
 /* ================= dates (ISO strings, UTC) ================= */
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const dt = (iso: string) => new Date(iso + 'T00:00:00Z');
-/** 9 Nov */
-export const fD = (iso: string | undefined | null) => (iso ? `${dt(iso).getUTCDate()} ${MON[dt(iso).getUTCMonth()]}` : '—');
+/** the year of the page's data (its prices' date, state.ts): a date of another year is written with its own (ERRORS M1100: a
+    Custom range of 2025 read "1 Oct – 28 Nov" as this year's) */
+let YEAR = 0;
+export const dataYear = (iso: string | undefined | null) => { YEAR = iso ? +iso.slice(0, 4) : 0 };
+/** 9 Nov; 9 Nov 2025 when that is not the data's year */
+export const fD = (iso: string | undefined | null) => (iso ? `${dt(iso).getUTCDate()} ${MON[dt(iso).getUTCMonth()]}${YEAR && dt(iso).getUTCFullYear() !== YEAR ? ' ' + dt(iso).getUTCFullYear() : ''}` : '—');
 /** 9 Nov 2026 */
-export const fDY = (iso: string | undefined | null) => (iso ? `${fD(iso)} ${dt(iso).getUTCFullYear()}` : '—');
+export const fDY = (iso: string | undefined | null) => (iso ? `${dt(iso).getUTCDate()} ${MON[dt(iso).getUTCMonth()]} ${dt(iso).getUTCFullYear()}` : '—');
 /** Mon 9 Nov */
 export const fDW = (iso: string | undefined | null) => (iso ? `${WD[dt(iso).getUTCDay()]} ${fD(iso)}` : '—');
 export const addDays = (iso: string, k: number) => { const x = dt(iso); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10) };
@@ -429,6 +433,9 @@ export function invLayers(positions: readonly Pos[], o: { n: number; minShare?: 
   const free = Math.max(0, n - kept.length), top = big.filter((p, i) => keep.has(p.key) || big.slice(0, i).filter(q => !keep.has(q.key)).length < free);
   return { hold, top, rest: hold.filter(p => !top.includes(p)), tot };
 }
+/** the broker-sides that held lots in the period and hold none at its end: the chart's "Other" counts them, so its height is what
+    was held at each session (ERRORS M1100: MMIX's stack read 1,018K on 13 Oct, 1,340K held) */
+export const invGone = (positions: readonly Pos[]): Pos[] => positions.filter(p => !(p.inv > 0) && !!p.invS && (p.invS as ArrayLike<number> & { some(f: (v: number) => boolean): boolean }).some(v => v > 0));
 
 /* ================= the rows of the table from the published files ================= */
 /** {column: index} of a columnar document; a column it lacks is -1 (its value reads null) */

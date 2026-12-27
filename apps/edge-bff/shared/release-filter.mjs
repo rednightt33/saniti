@@ -24,6 +24,8 @@ import { fileURLToPath } from 'node:url';
 export const EDGE_BFF = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const RELEASES = path.join(EDGE_BFF, 'catalog', 'releases.json');
 
+/** The public faces the Screener and the Backtest offer (app/served.py; screener/src/core/served.ts). */
+const SERVED_FACES = 'screener/src/core/served.json';
 const asList = (key) => ({ list: d => d[key], put: (d, l) => ({ ...d, [key]: l }) });
 /** Every file a page may import that names items, by its path under apps/edge-bff: a list of entries with their ids
     (`list`, or several lists with their kinds), or an object keyed by item id (`keyed`). terminal/tests/lab/coverage.test.mjs
@@ -34,10 +36,14 @@ const asList = (key) => ({ list: d => d[key], put: (d, l) => ({ ...d, [key]: l }
     here, so the proof builds hold these four too. */
 export const REGISTRIES = [
   { file: 'terminal/src/data/indRegistry.json', kind: 'indicator', list: d => d, put: (d, l) => l },
-  { file: 'terminal/src/data/flowRegistry.json', kind: 'flow_indicator', ...asList('indicators') },
+  // EXEC-TRADE-FLOW-IND: `groups`, a list of group names beside the entries ([its key, the entry field that names one]):
+  // a name no kept entry uses is left out with them (a family whose every indicator is lab is not in a public file)
+  { file: 'terminal/src/data/flowRegistry.json', kind: 'flow_indicator', ...asList('indicators'), groups: ['families', 'family'] },
   // EXEC-TERMINAL-REFINE R7: the Flow indicators' list lines and "Arti angka ini" templates, keyed by id (generated beside
   // flowRegistry.json by scripts/build_flow_registry.py)
   { file: 'terminal/src/data/flowTexts.json', keyedParts: [['indicators', ['flow_indicator']]] },
+  // the Terminal's own colours of a Flow indicator, keyed by id (data/flowLook.json, the user 2026-12-25)
+  { file: 'terminal/src/data/flowLook.json', keyedParts: [['indicators', ['flow_indicator']]] },
   // its indicators and, apart, the Terminal-only rows (EXEC-CHART-PATTERNS CP55 B: `terminal_only`, I68): both named by id
   { file: 'backtest/src/core/backtest-registry.json', lists: [['indicators', 'indicator'], ['terminal_only', 'indicator']] },
   { file: 'backtest/src/core/candle-registry.json', kind: 'candle_pattern', ...asList('patterns') },
@@ -55,9 +61,14 @@ export const REGISTRIES = [
   // that names an item, by key, id or a reference field, and that no entry here covers.
   { file: 'screener/src/core/flow-kinds.json', keyedParts: [['indicators', ['flow_indicator']], ['screener_entries', ['flow_indicator']]] },
   { file: 'screener/src/core/screener-overlay.json', keyedParts: [['indicators', ['indicator']]], lists: [['overrides', 'indicator', 'indicator'], ['cost_reviews', 'indicator', 'indicator']] },
+  // UD666: the public face of an indicator whose original is the admin's (servedFace below is the Terminal's own)
+  { file: 'screener/src/core/served.json', keyedParts: [['indicators', ['indicator']]] },
   // EXEC-TERMINAL-ALERTS A2: each output's alert kind, keyed by indicator and Flow id (the Terminal's alert dialog reads it)
   { file: 'shared/alert-output-kinds.json', keyedParts: [['indicators', ['indicator']], ['flows', ['flow_indicator']], ['flow_params', ['flow_indicator']], ['price_levels', ['indicator']], ['one_way', ['indicator']]] },
 ];
+
+/** the registry whose entries may have a `served` part (servedFace) */
+const SERVED_IN = 'terminal/src/data/indRegistry.json', SERVED_FORMULAS = 'terminal/src/calc/indicators.ts';
 
 /** The release stages of an item (app/releases.py STAGES). */
 export const STAGES = ['lab', 'preview', 'released'];
@@ -125,7 +136,37 @@ export function filtered(spec, doc, { lab, stages }) {
   }
   const list = spec.list(doc);
   if (!Array.isArray(list)) throw new Error(`release filter: ${spec.file} has no list of entries where it is expected`);
-  return spec.put(doc, list.filter(keep(spec.kind)).map(mark(spec.kind)));
+  const kept = list.filter(keep(spec.kind)).map(mark(spec.kind)), out = spec.put(doc, kept);
+  if (!spec.groups) return out;
+  // the group names the kept entries use, in their order; one no kept entry uses goes with the entries it grouped
+  const [key, field] = spec.groups;
+  if (!Array.isArray(doc[key])) throw new Error(`release filter: ${spec.file} has no list "${key}" (its groups)`);
+  return { ...out, [key]: doc[key].filter(g => kept.some(e => e[field] === g)) };
+}
+
+/** UD664 (the user 2026-12-26: "Original hanya untuk admin"): an entry with a `served` part is drawn, for everyone but the admin,
+    from figures the site computes. A public build holds that part alone: what says the entry's name and place, and the part over
+    everything else, so no output, setting or text of the original is in a file a visitor downloads. UD666 (the same day, "yes pls"):
+    every page's public build, not the Terminal's only, and no other registry of a page says anything of such an entry (dropServed:
+    the Backtest's own registry held its settings); the Screener's and the Backtest's conditions on it come with the catalog. */
+const NAMED = ['id', 'cat', 'collections', 'name', 'key', 'short', 'zone', 'position', 'release'];
+export const servedFace = e => e && e.served ? { ...Object.fromEntries(NAMED.filter(k => k in e).map(k => [k, e[k]])), ...e.served, served:true } : e;
+
+/** and its formula, which stands between `/*@served <key> ...` and `/*@/served*\/` in SERVED_FORMULAS: the page has no use for it */
+export function withoutServed(code) {
+  const out = code.replace(/\/\*@served [\s\S]*?\/\*@\/served\*\//g, '');
+  if (/@\/?served/.test(out)) throw new Error(`release filter: ${SERVED_FORMULAS}: a served formula has no end mark, or no start`);
+  return out;
+}
+
+/** a registry other than the Terminal's without the entries of the indicators `ids` (those with a `served` part) */
+export function dropServed(spec, doc, ids) {
+  if (spec.file === SERVED_IN || spec.file === SERVED_FACES || !ids.size) return doc;
+  let out = doc;
+  for (const [key, kinds] of spec.keyedParts ?? []) if (kinds.includes('indicator'))
+    out = { ...out, [key]: Object.fromEntries(Object.entries(out[key]).filter(([id]) => !ids.has(id))) };
+  for (const [key, kind, field = 'id'] of spec.lists ?? []) if (kind === 'indicator') out = { ...out, [key]: out[key].filter(e => !ids.has(e?.[field])) };
+  return out;
 }
 
 /** The Vite plugin: it loads each registry filtered for the build (lab: every entry; else the released and preview
@@ -135,7 +176,7 @@ export function filtered(spec, doc, { lab, stages }) {
     builds every page with its own configuration on a copy of apps/edge-bff whose registries hold fixture items, and
     finds each one only where it belongs. */
 export function releaseFilter({ lab = false } = {}) {
-  let stages = null;
+  let stages = null, faced = null;
   const byPath = new Map(REGISTRIES.map(spec => [path.join(EDGE_BFF, spec.file), spec]));
   return {
     name: 'edge-release-filter',
@@ -143,11 +184,18 @@ export function releaseFilter({ lab = false } = {}) {
     buildStart() { stages = readStages() },
     load(id) {
       const file = id.split('?')[0];
+      // the tests run on the page's own configuration and check the formula itself: it is left out of builds only
+      if (!lab && !process.env.VITEST && file === path.join(EDGE_BFF, SERVED_FORMULAS)) return withoutServed(fs.readFileSync(file, 'utf8'));
       const spec = byPath.get(file);
       if (!spec) return null;
       stages ??= readStages();
       const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
-      return JSON.stringify(filtered(spec, doc, { lab, stages }));
+      const out = filtered(spec, doc, { lab, stages });
+      if (lab) return JSON.stringify(out);
+      // the tests make the server's catalog from the registries, so those stay whole there; the Terminal's shows its face
+      if (process.env.VITEST && spec.file !== SERVED_IN) return JSON.stringify(out);
+      faced ??= new Set(JSON.parse(fs.readFileSync(path.join(EDGE_BFF, SERVED_IN), 'utf8')).filter(e => e.served).map(e => e.id));
+      return JSON.stringify(spec.file === SERVED_IN ? out.map(servedFace) : dropServed(spec, out, faced));
     },
   };
 }

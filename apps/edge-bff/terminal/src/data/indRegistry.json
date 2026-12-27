@@ -4019,7 +4019,58 @@
 "tip": "Jarak harga penutupan dari moving average, dengan pita Z dan desil dari riwayat jaraknya sendiri.",
 "info": "EDGE Volatile mengukur seberapa jauh close dari moving average-nya dalam rupiah. Titik merah berarti jarak itu keluar dari pita rata-rata plus minus Z kali standar deviasi jarak selama periode lookback.",
 "display": "Titik jarak, desil dan pita Z di panel terpisah",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"served": {
+"req": "C",
+"unit": "percent",
+"outs": [
+{
+"k": "up",
+"label": "Oversold",
+"r": "histogram",
+"role": "histogram",
+"vis": true,
+"w": 1,
+"rule": "",
+"cond": ""
+},
+{
+"k": "dn",
+"label": "Overbought",
+"r": "histogram",
+"role": "histogram",
+"vis": true,
+"w": 1,
+"rule": "",
+"cond": ""
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Whole market",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Whole market",
+"This stock"
+]
+}
+],
+"guides": [
+0.0
+],
+"guideStyle": {
+"color": "#bdbdbd",
+"width": 1,
+"style": "solid"
+},
+"fill": null,
+"tip": "Hijau saat harga jatuh jauh dari biasanya (Oversold), merah saat naik terlalu jauh (Overbought).",
+"info": "Batang hijau ke atas berarti Oversold: harga turun jauh dari kebiasaannya. Batang merah ke bawah berarti Overbought: harga naik jauh dari kebiasaannya. Whole market menunjukkan berapa persen saham likuid yang Oversold dan Overbought hari itu; This stock menunjukkan saham ini saja, dalam lima tingkat. Keduanya bukan tanda beli atau jual.",
+"display": "Batang hijau dan merah di panel terpisah"
+}
 },
 {
 "id": "I55",
@@ -6938,7 +6989,7 @@
 "vis": false,
 "w": 1,
 "rule": "single_line",
-"cond": "1 on the session a bullish chart pattern of a type ticked in Patterns (flag, triangle, double bottom, cup, base and the others of the EDGE engine) confirms its breakout with a close beyond its line, else 0.",
+"cond": "1 on the session a bullish chart pattern of a type ticked in Patterns (flag, triangle, double bottom, cup and the others of the EDGE engine) confirms its breakout with a close beyond its line, else 0.",
 "colors": [
 "#089981"
 ],
@@ -7050,19 +7101,6 @@
 ]
 },
 {
-"label": "Base",
-"rows": [
-[
-"rally_base_rally",
-"drop_base_drop"
-],
-[
-"drop_base_rally",
-"rally_base_drop"
-]
-]
-},
-{
 "label": "Sideways channel",
 "rows": [
 [
@@ -7140,10 +7178,6 @@
 "bearish_tight_flag": "Bearish Tight Flag",
 "continuation_up": "Continuation Up",
 "continuation_down": "Continuation Down",
-"rally_base_rally": "Rally-Base-Rally",
-"drop_base_drop": "Drop-Base-Drop",
-"drop_base_rally": "Drop-Base-Rally",
-"rally_base_drop": "Rally-Base-Drop",
 "resistance_breakout": "Resistance Breakout",
 "support_breakdown": "Support Breakdown",
 "ascending_triangle_up": "Ascending Triangle",
@@ -7179,8 +7213,6 @@
 "bearish_pennant",
 "bearish_tight_flag",
 "continuation_down",
-"drop_base_drop",
-"rally_base_drop",
 "support_breakdown",
 "ascending_triangle_down",
 "descending_triangle_down",
@@ -7205,8 +7237,6 @@
 "bullish_pennant",
 "bullish_tight_flag",
 "continuation_up",
-"rally_base_rally",
-"drop_base_rally",
 "resistance_breakout",
 "ascending_triangle_up",
 "descending_triangle_up",
@@ -7270,7 +7300,7 @@
 ],
 "guides": [],
 "fill": null,
-"tip": "Pola chart (triangle, rectangle, double bottom, flag, cup, base dan lainnya) yang sedang terbentuk atau sudah breakout, dengan target dan invalidation.",
-"info": "Mesin pola EDGE (36 tipe) membaca candle chart ini bar demi bar. Setiap pola ditulis Potential: bentuk dari harga, bukan kepastian. Arahkan kursor ke pola untuk detailnya; klik untuk menandainya. Diuji pada 1D, 4h dan 1h; aktif di semua timeframe."
+"tip": "Pola chart (triangle, rectangle, double bottom, flag, cup dan lainnya) yang sedang terbentuk atau sudah breakout, dengan target dan invalidation.",
+"info": "Mesin pola EDGE (32 tipe) membaca candle chart ini bar demi bar. Setiap pola ditulis Potential: bentuk dari harga, bukan kepastian. Arahkan kursor ke pola untuk detailnya; klik untuk menandainya. Diuji pada 1D, 4h dan 1h; aktif di semua timeframe."
 }
 ]

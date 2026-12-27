@@ -114,7 +114,7 @@ TICKER                     +0.55%      ← ticker bold; 1D change green/red/ink 
 
 ## 5. The filters (what each column means)
 
-Thresholds are Loose / **Standard** / Strict. Gate and the universe G2 apply to all. Full definitions and evidence:
+Thresholds are Loose / **Standard** / Strict. Gate and the universe G2 (stocks only since 2026-12-24: no fund or ETF, ERRORS M1112) apply to all. Full definitions and evidence:
 `SCREENER_LIBRARY.md` (sections 2, 3, 9, 11, 12, 13).
 
 | Id | Name | Question | Conditions (Standard) | Sort | Own columns |

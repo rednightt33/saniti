@@ -8,6 +8,7 @@
    the added assets' timelines, their overlay scales), set where the module creates a chart (main.ts), so a new chart or pane
    takes it without a line of its own. */
 import { WHOLE_LABELS } from '../../../shared/lw-axis';
+import { dayTick } from '../data/chartTime';
 
 export const PRICE_TICK_DENSITY = 2.5;
 
@@ -18,7 +19,7 @@ const DENSE = { tickMarkDensity: PRICE_TICK_DENSITY, ...WHOLE_LABELS };
 export function densePriceAxes<T extends { createChart: (...a: any[]) => any }>(L: T): T {
   return { ...L, createChart: (...a: any[]) => {
     const chart = L.createChart(...a);
-    chart.applyOptions({ rightPriceScale: DENSE, leftPriceScale: DENSE, overlayPriceScales: DENSE });
+    chart.applyOptions({ rightPriceScale: DENSE, leftPriceScale: DENSE, overlayPriceScales: DENSE, timeScale: { tickMarkFormatter: dayTick } });   // a day's label names its month (M1411)
     return chart;
   } };
 }

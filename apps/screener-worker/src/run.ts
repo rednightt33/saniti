@@ -33,12 +33,13 @@ import type { DataVersions, ResolvedSeries, SeriesContext, SeriesSource, Tail, T
 import { costEstimate, costTracker } from '../../edge-bff/screener/src/core/plan.ts';
 import type { CostTracker, PlanCondition } from '../../edge-bff/screener/src/core/plan.ts';
 import { SBY_ID, SCREENER_REGISTRY } from '../../edge-bff/screener/src/core/registry.ts';
+import { beyondFace, servedProblem } from '../../edge-bff/screener/src/core/served.ts';
 import { CANDLE_IDS } from '../../edge-bff/backtest/src/core/candles.ts';
 import { DAILY, isIntradayTf, tfMinutes } from '../../edge-bff/backtest/src/core/timekey.ts';
 import { conditionTf, runScreen } from '../../edge-bff/screener/src/core/screen.ts';
 import type { ScreenEnv, ScreenFrame } from '../../edge-bff/screener/src/core/screen.ts';
 import { applyUniverse } from '../../edge-bff/screener/src/core/universe.ts';
-import { FLOW_BY_ID, FLOW_PRESENCE } from '../../edge-bff/screener/src/core/flowmetrics.ts'; import { isRefParam } from '../../edge-bff/terminal/src/calc/flow.ts';
+import { FLOW_BY_ID, FLOW_PRESENCE, TRADE_PRESENCE } from '../../edge-bff/screener/src/core/flowmetrics.ts'; import { isRefParam } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { argsRead, operandReach, resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
 import { definitionHash, validateDefinition } from '../../edge-bff/screener/src/core/validate.ts';
 import type { ValidateContext } from '../../edge-bff/screener/src/core/validate.ts';
@@ -83,7 +84,9 @@ export interface Envelope { client_order: { page: string; seq: number } | null; 
    - limits: a plan's ceilings, only the keys of CONTEXT_LIMITS (edge-bff's allow.py WORKER_LIMITS: max_timeframes,
      EXEC-MULTI-TIMEFRAME UD179 B, when the plan sets screener.max_timeframes); each takes min(the worker's own SCREENER_*
      ceiling, the value) for this request (effectiveLimits). A PLAN_ONLY limit has no ceiling of the worker's own: the
-     plan's value is the limit, absent none. */
+     plan's value is the limit, absent none.
+   - served (UD666; absent: none): the indicators the account has the public face of (screener core served.ts): a setting or another output of
+     one is refused by gateSent, and a definition told back is without its settings. */
 export const KNOWN_RIGHTS: readonly string[] = [POINT_IN_TIME_RIGHT];
 export const ALLOW_KINDS = ['indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'timeframe'] as const;
 export type AllowKind = typeof ALLOW_KINDS[number];
@@ -116,13 +119,15 @@ export const CONTEXT_LIMITS: Readonly<Record<ContextLimitName, number>> = Object
   max_cpu_ms: 1, owner_cpu_ms: 1, owner_inflight: 1, max_conditions: 1, max_metric_filters: 0, max_counts: 1, max_timeframes: 1,
 });
 export type ContextLimits = Partial<Record<ContextLimitName, number>>;
-export interface Context { rights: string[]; allow: Allow; limits: ContextLimits }
+export interface Context { rights: string[]; allow: Allow; limits: ContextLimits; served?: readonly string[] }
 const badContext = (field: string, message: string) => refuse('INVALID_CONTEXT', message, field);
 export function parseContext(c: unknown): Context {
   if (c === undefined) throw badContext('context.allow', `The body has no context: edge-bff sends context {rights, allow, limits} on every call; ${ALLOW_HOW}.`);
   if (!obj(c)) throw badContext('context', 'context must be an object {rights?, allow, limits?} set by edge-bff.');
-  for (const k of Object.keys(c)) if (!['rights', 'allow', 'limits'].includes(k)) throw badContext(`context.${k}`, `context.${k} is not a field of the context; send only rights, allow, limits.`);
-  return { rights: contextRights(c.rights), allow: contextAllow(c.allow), limits: contextLimits(c.limits) };
+  for (const k of Object.keys(c)) if (!['rights', 'allow', 'limits', 'served'].includes(k)) throw badContext(`context.${k}`, `context.${k} is not a field of the context; send only rights, allow, limits, served.`);
+  const wrong = servedProblem(c.served);
+  if (wrong) throw badContext('context.served', `context.served ${wrong}.`);
+  return { rights: contextRights(c.rights), allow: contextAllow(c.allow), limits: contextLimits(c.limits), ...(c.served === undefined ? {} : { served: c.served as string[] }) };
 }
 function contextRights(v: unknown): string[] {
   if (v === undefined) return [];
@@ -337,8 +342,11 @@ export function gate(definition: unknown, e: Pick<Envelope, 'rights' | 'allow'>,
     naming the item's outputs and parameters; an item outside allow (an unknown id included: allow lists only held ids)
     is now refused here, by its id only, so those answers reach only a principal holding the item. `gate` runs again on
     the normalized definition (a default or a synonym the normalizer fills). */
-export function gateSent(definition: unknown, e: Pick<Envelope, 'rights' | 'allow'>, field = 'definition'): void {
+export function gateSent(definition: unknown, e: Pick<Envelope, 'rights' | 'allow' | 'served'>, field = 'definition'): void {
   gate(definition, e, field);
+  // UD666: an indicator the account has the public face of, by its conditions only; asked here alone, as the normalizer fills its settings in
+  const more = beyondFace(definition, field, e.served ?? []);
+  if (more) throw refuse('INVALID_CONDITION', more.message, more.field);
 }
 
 function schema(b: Record<string, unknown>): void {
@@ -447,6 +455,8 @@ export const COST_ALPHA = 0.2;          // weight of a new measurement in plan.t
 /** The cost key of the broker-data series (flowmetrics.ts FLOW_PRESENCE: the candles of a ticker with broker data, read
     once per ticker before its first flow series). */
 export const PRESENCE_KEY = `flow:${String((FLOW_PRESENCE.ref as { metric: string }).metric)}`;
+/** The same of the trade flow's series (TRADE_PRESENCE): one row a session, observed on its own. */
+export const TRADE_PRESENCE_KEY = `flow:${String((TRADE_PRESENCE.ref as { metric: string }).metric)}`;
 /** The cost key of a ticker's window context (flowmetrics.ts contextOf: its rows into FlowRows, once per view, timed
     apart by the thread's meter, snapshot.ts ThreadSnapshot.contexts). */
 export const CONTEXT_KEY = 'flow:context';
@@ -514,6 +524,7 @@ export function costUnits(ref: unknown, sessions = BROKER_DAY_SESSIONS, reach?: 
     // its grid of brokers x (N + 2) cells. The broker-data series reads the rows' dates once.
     case 'flow': {
       const id = String(ref.metric), e = FLOW_BY_ID[id];
+      if (`flow:${id}` === TRADE_PRESENCE_KEY) return [{ key: TRADE_PRESENCE_KEY, costClass: 'O(N)', length: 1 }];
       if (`flow:${id}` === PRESENCE_KEY) return [{ key: PRESENCE_KEY, costClass: 'O(N)', length: 1, flow: { rows: 1, brokers: 0 } }];
       const p = obj(ref.params) ? ref.params : {};
       const choices = (e?.params ?? []).filter(q => q.condition && (q.kind === 'select' || q.kind === 'bool') && !isRefParam(q)).map(q => `${q.key}=${String(p[q.key] ?? q.default)}`);   // EXEC-FL-SD-REF: not the Reference line's choice (a test over the computed series, not a computation)

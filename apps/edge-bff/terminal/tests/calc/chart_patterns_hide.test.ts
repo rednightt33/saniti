@@ -8,6 +8,7 @@ import { MOCKUP, instance, walk } from './cp_instances';
 import { CP_AXIS_MAX, CP_EDGE_INSET, cpAxis, cpHit, cpPaint } from '../../src/app/cpDraw';
 import { CP_LEAVE_MS, CP_SWITCH_MS, CpHover, cpDates, cpEntry, cpHiddenOf, cpHide, cpNextSel, cpScope, cpShow } from '../../src/app/cpHide';
 import { DRAWINGS, F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
 const W = 560, H = 300, CHAR = 7;
 function recorder() {
@@ -43,6 +44,15 @@ function range(B: { L: number[]; H: number[] }, A: number, last: number) { let l
 const withTarget = (drawn: any, v1: number, g = drawn.g, key = drawn.key) => ({ ...drawn, g, key, target: { ...drawn.target, v1 } });
 const P = (drawing: any, list: any[], o: { hidden?: string[]; line?: boolean; conv?: (v: number) => number; levels?: boolean } = {}) =>
   ({ list, high: drawing.high, low: drawing.low, close: drawing.close, off: 0, conv: o.conv ?? ((v: number) => v), line: !!o.line, hidden: new Set(o.hidden ?? []), on: { levels: o.levels ?? true } });
+
+describe('the made-up series of the I68 browser checks (verification/terminal_api/terminal_look/i68_rows.mjs)', () => {
+  /* no workflow runs those checks: when the engine moved, their series held no living pattern and they stopped with no result, unseen
+     (check round 2026-12-26, E3-2) */
+  it('still holds a living pattern whose target alone widens the price axis', async () => {
+    const { living, walk } = await import('../../../../../verification/terminal_api/terminal_look/i68_rows.mjs' as string);
+    const x = living(DRAWINGS, cpAxis); expect(x.length).toBeGreaterThan(3000); expect(x.length).toBeLessThanOrEqual(walk().length);
+  }, 60000);
+});
 
 describe('CP84 (1): the price axis takes the targets in view, by at most 1.3 times the candles\' range', () => {
   const { drawing, drawn, B } = instance('double_bottom'), last = B.C.length - 1, A = last - 80, [lo, hi] = range(B, A, last), span = hi - lo;

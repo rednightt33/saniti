@@ -472,6 +472,41 @@
     "none": "{v} artinya pada {date}, {group} {net_act} {v_abs} di market board {board}. Gelembung muncul setiap hari yang punya beli atau jual bersih, makin besar net lot makin besar gelembungnya.",
     "hidden": "Tanpa gelembung pada {date} artinya net lot {group} hari itu belum memenuhi aturan Show when."
    }
+  },
+  "FL58": {
+   "list": "Selisih beli agresif dan jual agresif dibanding seluruh transaksi agresif, dalam persen.",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya {period} nilai beli agresif {more_less} nilai jual agresif sebesar {v_abs} dari seluruh transaksi agresif saham ini. Makin jauh dari 0, makin berat sebelah tekanannya."
+   }
+  },
+  "FL59": {
+   "list": "Selisih beli dan jual agresif yang dihitung hanya pada hari harga naik (atau hari turun).",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya pada hari-hari harga naik dalam {W} hari terakhir sampai {date}, nilai beli agresif {more_less} nilai jual agresif sebesar {v_abs} dari transaksi agresif hari-hari itu. Bandingkan dengan garis Down days untuk melihat siapa yang lebih agresif saat harga turun."
+   }
+  },
+  "FL60": {
+   "list": "Selisih harga rata-rata pembeli agresif dan penjual agresif, dalam persen.",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya {period} pembeli agresif membayar rata-rata {v_abs} {above_below} harga yang diterima penjual agresif. Bandingkan dengan nilai biasanya saham ini, bukan dengan saham lain."
+   }
+  },
+  "FL61": {
+   "list": "Seberapa jauh harga bergerak melebihi yang bisa dijelaskan oleh trade flow-nya sendiri.",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya {period} harga saham ini bergerak {v_abs} simpangan baku {above_below} yang dijelaskan oleh trade flow-nya, diukur dari {baseline} sesi sebelumnya. Makin jauh dari 0, makin besar bagian pergerakan harga yang tidak didukung flow."
+   }
+  },
+  "FL62": {
+   "list": "Ukuran rata-rata satu transaksi beli agresif dibanding satu transaksi jual agresif.",
+   "facts": "none",
+   "meaning": {
+    "all": "{v} artinya {period} satu transaksi beli agresif rata-rata {v_num} kali ukuran satu transaksi jual agresif. Di atas 1 pembeli yang bertransaksi lebih besar, di bawah 1 penjual."
+   }
   }
  }
 }

@@ -10,6 +10,7 @@
      price/{ticker}/{year}, pack/{ticker}/price          dataset price | price-pack       d,o,h,l,c,v (v null: an index)
      broker/{ticker}/{year}, pack/{ticker}/broker-archive dataset broker | broker-archive d,b,i,m,bv,sv,bl,sl; gap
      events/{ticker}/all                                 dataset events                   EVENT_COLUMNS (d, role, family, type, ...)
+     trade_flow/{ticker}/{year}                          dataset trade_flow               d,bv,sv,bl,sl,bf,sf (EXEC-TRADE-FLOW-IND)
      ref/tickers, ref/brokers                            no dataset                       ticker,name,type, then the groupings
                                                                                           (sector,industry; PF6) / code,name,type
    Broker units: bv, sv in IDR; bl, sl lots (verification/backtest/FLOW_DATA_CHECK.md). The index is IHSG (the one
@@ -161,6 +162,42 @@ export function priceSeries(ticker: string, docs: Columnar[]): PriceSeries {
   }
   if (!dates.length) throw new DataError('DATA_MISSING', `No price bar is published for ${ticker}.`, ticker);
   return { ticker, dates, bars: { O, H, L, C, V, T: dates }, dropped };
+}
+
+/* ---- trade flow (EXEC-TRADE-FLOW-IND) ---------------------------------------------------------------------------- */
+/* publisher.py trade_flow_doc: dataset 'trade_flow', one row per session: the Regular board's trades of the whole day by
+   the side whose order came last, bv and sv the aggressive buys' and sells' Rupiah, bl and sl their lots as traded, bf
+   and sf their trades (null where the source has no count). */
+export const TRADE_FLOW_COLUMNS = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const;
+/** A ticker's trade flow by session, in date order, as the Screener's flow series read it
+    (screener/src/core/flowmetrics.ts TradeDaysLike); bf and sf NaN where the file has no count. */
+export interface TradeDays { dates: string[]; bv: Float64Array; sv: Float64Array; bl: Float64Array; sl: Float64Array; bf: Float64Array; sf: Float64Array }
+/** Trade flow documents (yearly files, in any order) -> the ticker's sessions. Every date a real 'YYYY-MM-DD', the merged
+    rows strictly increasing by date (a date twice or out of order is DATA_INTEGRITY), Rupiah and lots finite and not
+    negative, a count a whole number of 0 or more or null. No document, or no row: an empty series (a ticker without
+    trade flow is not an error: the indicators that read it have no value on it). */
+export function tradeFlowDays(ticker: string, docs: Columnar[]): TradeDays {
+  const isDate = dateCheck();
+  const parts = docs.map((doc, k) => {
+    const what = `${ticker} trade flow file ${k + 1}`;
+    kind(doc, ['trade_flow'], ticker, what);
+    const [d, bv, sv, bl, sl, bf, sf] = cols(doc, TRADE_FLOW_COLUMNS, what);
+    return { what, first: d.length ? String(d[0]) : '', d, v: [bv, sv, bl, sl], n: [bf, sf] };
+  }).filter(p => p.d.length);
+  const dates: string[] = [], V: number[][] = [[], [], [], [], [], []];
+  let prev = '';
+  for (const p of byFirstDate(parts)) for (let k = 0; k < p.d.length; k++) {
+    const day = p.d[k];
+    if (!isDate(day)) throw integrity(`${p.what}: ${JSON.stringify(day)} is not a date.`, ticker);
+    if (prev && !((day as string) > prev))
+      throw integrity(`${ticker}: trade flow date ${day as string} ${day === prev ? 'appears twice' : `comes after ${prev}`} in the published files.`, ticker);
+    prev = day as string;
+    p.v.forEach((a, j) => { const x = a[k]; if (!fin(x) || x < 0) throw integrity(`${p.what}: ${TRADE_FLOW_COLUMNS[1 + j]} of ${prev} is ${JSON.stringify(x)}, not a number of 0 or more.`, ticker); V[j].push(x) });
+    p.n.forEach((a, j) => { const x = a[k]; if (x !== null && !(fin(x) && Number.isInteger(x) && x >= 0)) throw integrity(`${p.what}: ${TRADE_FLOW_COLUMNS[5 + j]} of ${prev} is ${JSON.stringify(x)}, not a whole number of 0 or more or null.`, ticker); V[4 + j].push(x === null ? NaN : x as number) });
+    dates.push(prev);
+  }
+  const f = (a: number[]) => Float64Array.from(a);
+  return { dates, bv: f(V[0]), sv: f(V[1]), bl: f(V[2]), sl: f(V[3]), bf: f(V[4]), sf: f(V[5]) };
 }
 
 /* ---- intraday price (EXEC-MULTI-TIMEFRAME F0) ------------------------------------------------------------------ */

@@ -6,8 +6,13 @@
      /api/terminal/v1/reference/logos, /logo/<T>  the Terminal's issuer logos (as apps/edge-bff/terminal/src/data/live.ts)
    A refusal keeps edge-bff's {error: {code, field, message}}: the page shows its message, which names the fix. */
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../shared/edge-session.ts';
+import { pageAhead, pageRead } from '../../shared/opening-ask.ts';   // UD647: a read the shell sent ahead is taken, and noted for the next opening
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import type { AddAnswer, CreateBody, ListsAnswer, WList, WatchlistApi, WatchlistIndex } from './types.ts';
+
+/* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+   when it sent them ahead, and noted for the next opening */
+edge.ahead = pageAhead();
 
 export class WatchlistError extends Error {
   constructor(public code: string, message: string, public status: number, public field?: string) { super(message) }
@@ -76,7 +81,7 @@ export const live: WatchlistApi = {
 const EXAMPLE = '/api/v1/examples/watchlist';
 async function exampleJson<T>(url: string): Promise<T> {
   let r: Response;
-  try { r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
+  try { r = await pageRead(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
   catch { throw new WatchlistError('OFFLINE', OFFLINE, 0) }
   let data: any = null;
   try { data = await r.json() } catch { data = null }
@@ -88,13 +93,22 @@ async function exampleJson<T>(url: string): Promise<T> {
 }
 const exampleFile = <T>(name: string, sha: string) => exampleJson<T>(`${EXAMPLE}/file/${enc(name)}?sha=${enc(sha)}`);
 const viewOnly = (): never => { throw new WatchlistError('EXAMPLE', 'This is an example: sign in or upgrade to change it.', 403) };
+/* the page asks the list and the stocks at once, and both start from the index: one read for the two, of one publication (ERRORS
+   M1490: each asked its own, the second after the first); asked again once it has answered, so a later reading is a new one */
+let indexRead: Promise<WatchlistIndex> | null = null;
+const exampleIndex = () => indexRead ??= exampleJson<WatchlistIndex>(`${EXAMPLE}/index`).finally(() => { indexRead = null });
+const exampleLists = async (index: WatchlistIndex): Promise<ListsAnswer> => {
+  const e = index.files['watchlist-lists'];
+  if (!e) throw new WatchlistError('EXAMPLE_NOT_READY', 'The example list is not ready yet.', 404);
+  return exampleFile<ListsAnswer>('watchlist-lists', e.sha256);
+};
 export const example: WatchlistApi = {
-  index: () => exampleJson<WatchlistIndex>(`${EXAMPLE}/index`),
+  index: exampleIndex,
   file: exampleFile,
   lists: async () => {
-    const index = await exampleJson<WatchlistIndex>(`${EXAMPLE}/index`), e = index.files['watchlist-lists'];
-    if (!e) throw new WatchlistError('EXAMPLE_NOT_READY', 'The example list is not ready yet.', 404);
-    return exampleFile<ListsAnswer>('watchlist-lists', e.sha256);
+    try { return await exampleLists(await exampleIndex()) }
+    // a newer publication replaced the file meanwhile: from the index as it is now, once
+    catch (e) { if (e instanceof WatchlistError && e.status === 409) return exampleLists(await exampleIndex()); throw e }
   },
   create: async () => viewOnly(), rename: async () => viewOnly(), setIndicators: async () => viewOnly(),
   setIndicatorsAll: async () => viewOnly(), remove: async () => viewOnly(), addTickers: async () => viewOnly(),

@@ -1,6 +1,6 @@
 # Rumus Radar (dev)
 
-<!-- explained-for: feature_07_below_percentile=159754d9ef7ace0cf3550ee42252debd, feature_07_robust_z=d1fe81a0de4be41621702bcea79466d3, feature_07_rule_version=cd41aa9aefc7dc9807be3466a74d27a6, refresh_feature_07=1073ab6d3793846a7ca8727a597d570e, refresh_feature_07_day=a032a5372e79594e9d6b38f812bd57bf -->
+<!-- explained-for: feature_07_below_percentile=159754d9ef7ace0cf3550ee42252debd, feature_07_robust_z=d1fe81a0de4be41621702bcea79466d3, feature_07_rule_version=cd41aa9aefc7dc9807be3466a74d27a6, refresh_feature_07=1073ab6d3793846a7ca8727a597d570e, refresh_feature_07_day=b587887443594f50f7fe38567e557c2f -->
 
 Dokumen ini menjelaskan **setiap rumus halaman Radar yang berjalan di dev**, dengan bahasa sederhana dan contoh angka
 asli. Pakai dokumen ini sebagai rujukan saat ingin mengubah ambang, atau saat bertanya kenapa sebuah saham masuk atau
@@ -40,6 +40,14 @@ Langkah 2, per tanggal: siapa yang ikut dihitung (universe G2, gerbang Luas/Liku
 Langkah 3, aturan:      tiap filter S1–S8 dicek syarat A, B, C, D untuk tiap tingkat (Longgar/Standar/Ketat)
                         → Feature_07_Radar_Result: hit, near (kurang satu), left (keluar)
 ```
+
+Di halaman, tiap filter tampil dengan ikon dan namanya, bukan kodenya (user 2026-12-26, UD659). Kode S1 sampai S8 di dokumen
+ini tetap nama resmi di tabel aturan; di halaman ia muncul saat ikonnya disorot. Ikonnya menggambarkan aturannya
+(`apps/edge-bff/radar/src/marks.ts`): S1 batang terakhir menembus garis batas, S2 garis menanjak, S3 lingkaran dengan satu
+potong besar, S6 alat ukur di sisi tinggi, S6Δ alat ukur yang sama dengan panah naik, S7 batang di atas dan di bawah garis, S8
+satu puncak di garis datar. Kotak saham di halaman satu filter memuat baris "Radar filters that found …": semua filter di
+tempat yang tetap, menyala dengan lama harinya bila menemukan saham itu pada tanggal hasil, dengan tingkat dan gerbang yang
+sedang dipilih; satu syarat kurang (near) dihitung tidak ditemukan.
 
 Publisher lalu menulis hasilnya ke file, dan halaman Radar menampilkannya. Riwayat yang disimpan adalah 250 tanggal
 hasil terakhir; pemilih tanggal di halaman menampilkan 20 tanggal terakhir. Hasil Radar tertinggal sejauh data broker
@@ -138,12 +146,13 @@ hari ekstrem:
 
 Saham ikut dihitung pada suatu tanggal kalau tiga syarat ini terpenuhi semua:
 
-- saham ada di `IDX_Stock_Universe` (waran dan right tidak ikut);
+- saham biasa di `IDX_Stock_Universe` (`Security Type` = `stock`): waran, right, reksa dana dan ETF tidak ikut. Sampai
+  24 Desember 2026 reksa dana dan ETF ikut dihitung dan menurunkan kedua batas gerbang (M1112);
 - punya minimal **5 sesi Regular dalam 16 tanggal pasar terakhir**. Tanggal dan sesi ini dibaca dari Feature 06. Tanggal
   pasar = hari dengan transaksi Regular saham mana pun;
 - jendela 5 sesinya lengkap (`total_buy_5d` tidak kosong).
 
-Contoh 9 Nov: **855 saham**. CSMI dan XSPI bertransaksi hari itu, tetapi hanya punya 2 sesi Regular dalam 16 tanggal,
+Contoh 9 Nov: **832 saham**. CSMI dan XSPI bertransaksi hari itu, tetapi hanya punya 2 sesi Regular dalam 16 tanggal,
 jadi tidak ikut.
 
 ### 4.2 Gerbang G3: Luas (Broad) dan Likuid (Liquid)
@@ -152,11 +161,11 @@ Gerbang menyaring saham menurut **total beli 5 sesi** (`total_buy_5d`) di antara
 
 | Gerbang | Lolos kalau | 9 Nov |
 |---|---|---|
-| **Luas** | total beli 5 sesi ≥ median (P50) → separuh teratas | batas Rp 1,85 M; 428 saham |
-| **Likuid** | total beli 5 sesi ≥ P80 → 20% teratas | batas Rp 17,61 M; 171 saham |
+| **Luas** | total beli 5 sesi ≥ median (P50) → separuh teratas | batas Rp 1,96 M; 416 saham |
+| **Likuid** | total beli 5 sesi ≥ P80 → 20% teratas | batas Rp 18,40 M; 167 saham |
 
 Batas dihitung ulang setiap tanggal (persentil linear, seperti numpy). Halaman menampilkan batasnya, misalnya
-"≥ Rp 1.85B / 5 days".
+"≥ Rp 1.96B / 5 days".
 
 ### 4.3 Peringkat S2
 
@@ -224,7 +233,7 @@ Tanda di kartu:
 | Tanda | Arti |
 |---|---|
 | **New** | Hari pertama hit (`run_day` = 1). |
-| **Day N** | Hit N tanggal hasil berturut-turut di filter, tingkat dan gerbang yang sama. |
+| **Day N** | Hit N tanggal hasil berturut-turut di filter, tingkat dan gerbang yang sama. Arahkan kursor ke tandanya (sejak 26 Desember 2026): hari pertamanya, lalu perubahan harga saham dan IHSG dari penutupan hari pertama itu sampai tanggal hasil. Contoh: Day 3 pada 7 Desember berarti hari pertamanya 3 Desember. Harga hanya dihitung sampai 20 hari ke belakang; lebih lama dari itu barisnya tidak ditampilkan. |
 | **+N** | Saham yang sama juga hit di N kolom filter lain pada pilihan yang sama. |
 | **Watch** | S8 hit tanpa syarat C (lihat atas). |
 | **Outlier** | Ada catatan kehati-hatian (`flag`). Isinya salah satu atau keduanya (lihat di bawah tabel). |
@@ -303,6 +312,6 @@ Angka kedua (`a / b`) adalah `threshold2`: S1 Ketat = persentil / z minimum; S6�
 | `feature_07_robust_z` | `d1fe81a0de4be41621702bcea79466d3` |
 | `feature_07_rule_version` | `cd41aa9aefc7dc9807be3466a74d27a6` |
 | `refresh_feature_07` | `1073ab6d3793846a7ca8727a597d570e` |
-| `refresh_feature_07_day` | `a032a5372e79594e9d6b38f812bd57bf` |
+| `refresh_feature_07_day` | `b587887443594f50f7fe38567e557c2f` |
 
 <!-- radar-live:end -->

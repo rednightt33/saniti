@@ -1,0 +1,34 @@
+# CP223: sideways channels marked by eye on the plain charts of tag E7 (--windows 30 --tag E7 --seed 17), before any output of the engine on them, by the rule
+# of the user's sketch and the public consensus: turns that alternate between the two lines, five or more, each leg most of the box's height.
+# window first last upper lower sure points (P: five or more such turns; M: fewer, or legs that stop short). points: u upper, l lower line, the bar on the ruler
+f01 2 33 69 38 P l3,u12,l17,u20,l25,u28
+f01 118 146 8.5 1.5 M l120,u122,l125,u131,l133
+f02 70 102 41 34 M u71,l80,u87,l98
+f03 76 116 91.5 78 M u77,l81,u100,l102
+f04 74 98 46 24 P l77,u82,l85,u87,l90,u92,l94,u96
+f05 34 72 64.5 43.5 P l34,u37,l42,u48,l59,u67
+f06 33 73 69 44 M l37,u44,l53,u62
+f06 78 97 46 28 M l79,u83,l86,u91,l94
+f06 98 124 43 11 M l100,u101,l107,u114,l117,u118,l122
+f07 38 82 41 9 M l49,u53,l57,u62,l65,u77
+f07 119 141 39 19 M l121,u127,l131,u133,l139
+f08 28 53 77 59 P u30,l34,u35,l39,u44,l50
+f14 56 100 88 46 M l58,u60,l71,u78,l87,u93
+f14 101 124 51.5 43.5 P u104,l107,u109,l115,u119,l122
+f15 82 142 75.5 43 P l85,u97,l103,u113,l125,u139
+f17 94 127 23 1 M u95,l98,u102,l116,u119
+f18 67 107 76 55 M l67,u74,l80,u88,l92,u95
+f19 48 115 43.5 35 M l54,u66,l84,u104
+f20 99 130 31 13.5 P u100,l102,u104,l107,u109,l116,u119,l121,u124
+f21 96 124 74 47 M l98,u100,l107,u115
+f21 125 149 65 56 M l128,u130,l132,u134,l136
+f23 22 51 30 17.5 M l25,u34,l42,u45
+f24 84 149 81 57 M u89,l119,u129,l133
+f25 66 95 21 12 P l67,u71,l76,u79,l85,u88,l90
+f25 2 28 17 11 P u7,l14,u17,l21,u28
+f27 115 140 25 15.5 P l115,u120,l123,u126,l127,u131,l134,u137
+f28 96 114 30 17 M u98,l100,u104,l107,u109,l111,u113
+f29 7 28 29 15 P l7,u8,l10,u15,l19,u24,l28
+f29 40 88 25 4 P l44,u47,l52,u56,l65,u69,l73,u83
+f30 17 36 14.5 2.5 P l17,u20,l22,u23,l28,u31,l34
+f30 111 138 93 81 P u111,l113,u118,l129,u132,l135,u136

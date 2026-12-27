@@ -59,7 +59,7 @@ RECORD = r"""
       layout: vis(id('layoutBtn')) ? id('layoutBtn').textContent.trim() : 'hidden',
       style: document.querySelector('#styleGroup .active')?.dataset.style || '', mode: document.querySelector('#modeGroup .active')?.dataset.mode || '',
       legend: document.querySelector('.chart-legend')?.innerText || '',
-      chart: !!document.querySelector('#chart canvas'), dates: dates(),
+      chart: !!document.querySelector('#chart canvas'), dates: dates(), candles: dates().split(' to ').map(Number).reduce((a, b) => Math.round(b - a), 0),
     };
   };
   // the dates on the chart, as the first and last candle's place
@@ -152,6 +152,8 @@ STATES = {
         'ml.ind.v1': json.dumps(IND), 'ml.ind.filters': '0', 'ml.assets.v1': '[{"ticker":"TLKM","opts":{"flow":true}}]',
         'ml.assets.flow.h.TLKM': '140', 'ml.assets.defaults': '{}', 'ml.draw.magnet': '1'}, {}),
     'an indicator maximised': ({'ml.ind.v1': json.dumps(IND), 'ml.chart.max': '1'}, {}),
+    # EXEC-REFINE-23DEC D27: the dates and the price axis a chart was left on (data/viewKeep.ts: 60 candles, the last ten out of view)
+    'a chart left zoomed': ({'ml.view': json.dumps({'|0|BBRI|d': {'n': 60, 'e': -10}, '|0|TLKM|d': {'n': 60, 'e': -10}})}, {'candles': 60}),
 }
 # the settings that decide nothing of the first view, with the reason
 NO_VIEW = {
@@ -260,17 +262,19 @@ def recorded(page, who):
     page.wait_for_timeout(700)
     view['reset'] = frame.evaluate('''() => { const n = document.getElementById('chart').__smoothNav, r = n?.chart.timeScale().getVisibleLogicalRange();
         return r ? [r.from, r.to] : null }''')
-    # a pane's legend and the room its scale keeps for it (indicators.ts placeRow): [legend px, room px]
+    # a pane's legend, the room its scale keeps over the drawing and what decides it (paneRoom.ts): filter boxes on the row, a narrow chart
     view['rooms'] = frame.evaluate('''() => { const c = document.getElementById('chart').__smoothNav?.chart; if (!c) return [];
         return c.panes().slice(1).flatMap((p, k) => { const er = p.getHTMLElement().getBoundingClientRect();
           const row = [...document.querySelectorAll('.ind-row')].find(r => { const t = r.getBoundingClientRect().top; return r.offsetHeight && t >= er.top - 2 && t < er.bottom });
           if (!row) return []; let m; try { m = c.priceScale('right', k + 1).options().scaleMargins.top } catch (_) { return [] }
-          return [[row.offsetHeight, Math.round(m * er.height), Math.round(er.height)]] }) }''')
+          return [{ legend:row.offsetHeight, room:Math.round(m * er.height), pane:Math.round(er.height), narrow:document.documentElement.classList.contains('ind-narrow'),
+            boxes:[...row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some(b => b.offsetWidth > 0) }] }) }''')
     return view
 
 
-def judge(view, who):
-    """KS-33: nothing but the ring before the page is shown; shown complete; nothing changes after. Returns the state."""
+def judge(view, who, own_view=False):
+    """KS-33: nothing but the ring before the page is shown; shown complete; nothing changes after. Returns the state.
+    `own_view`: the chart was left on dates of its own, so it does not open on what Reset chart view shows."""
     assert view['first'], f'{who}: the page was never shown (html.view-pending stayed)'
     assert view['frames'], f'{who}: the page was never pending: it was drawn from its first frame'
     assert not view['early'], f'{who}: seen before the page was ready: {view["early"]}'
@@ -279,11 +283,15 @@ def judge(view, who):
     assert first['chart'] and first['sym'] not in ('', 'hidden'), f'{who}: shown before it was complete: {first}'
     assert not view['changes'], f'{who}: shown, then changed (ms after it was shown, how many, which): {view["changes"]}'
     # the opening range was set while the chart was wider than it is shown: 225 days on the screen, 252 asked (M1080)
-    if view['reset']:
+    if view['reset'] and not own_view:
         opened = [float(v) for v in first['dates'].split(' to ')]
         assert all(abs(a - b) < 1 for a, b in zip(opened, view['reset'])), f'{who}: opened on the candles {opened}, Reset chart view shows {view["reset"]}'
-    for legend, room, pane in view['rooms']:                # placeRow gives at most half of the pane
-        assert room >= min(legend + 22, pane * .5) - 3, f'{who}: a pane keeps {room} px above its lines for a legend of {legend} px'
+    for r in view['rooms']:
+        # UD657 (ERRORS M1150): under filter boxes, words of more than one line (M1080, M1411) or, in a narrow chart, any words;
+        # beside a title of one line the drawing reaches 8 % under the pane's top, and no room is kept that nothing needs
+        under = r['legend'] + 9 if r['boxes'] or r['legend'] > 30 else r['legend'] + 4 if r['narrow'] else 0
+        need = max(r['pane'] * .08, min(under, r['pane'] * (.65 if under > r['legend'] + 4 else .5)))
+        assert abs(r['room'] - need) <= 3, f"{who}: a pane keeps {r['room']} px above its lines, {need:.0f} needed: {r}"
     return first
 
 
@@ -393,7 +401,7 @@ def test_the_page_opens_as_it_was_left(live, chromium, state):
     keys, expected = STATES[state]
     page = signed_in(chromium, live, 'kept_' + re.sub(r'\W+', '_', state.lower())[:16].strip('_'), paid=True)
     keep(page, keys)
-    first = judge(recorded(page, state), state)
+    first = judge(recorded(page, state), state, own_view='ml.view' in keys)
     assert {k: first[k] for k in expected} == expected, f'{state}: {first}'
 
 
@@ -484,7 +492,7 @@ def test_a_panes_lines_stay_below_its_legend(live, chromium, late):
                 'ml.grid': json.dumps({'a': '2h', 'active': 0, 'max': False, 'sync': {}, 'cells': {'1': {'s': 'TLKM'}}})})
     view = recorded(page, 'the legend')
     judge(view, 'the legend')
-    assert any(legend > 40 for legend, _, _ in view['rooms']), f'no legend of two lines: the test proves nothing: {view["rooms"]}'
+    assert any(r['legend'] > 40 for r in view['rooms']), f'no legend of two lines: the test proves nothing: {view["rooms"]}'
 
 
 def test_a_part_later_than_the_wait_does_not_keep_the_chart_back(live, chromium):

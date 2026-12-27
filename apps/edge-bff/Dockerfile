@@ -167,6 +167,36 @@ COPY catalog/releases.json /build/catalog/releases.json
 COPY pattern_scan/ ./
 RUN npm run build
 
+# EXEC-SCREENER-SIMPLE stage 3 (the user 2026-12-26: "Mulai sambungkan data"): the new Screener's page (screener2/, TypeScript + Vite; its
+# figures come from the screener-table service through /api/screener2/v1) is built here into ../static/screener2-app. Not kept in git.
+FROM node:22-slim AS screener2
+WORKDIR /build/screener2
+COPY screener2/package.json screener2/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+# 3f round 2: every page build applies the release filter (shared/release-filter.mjs), which stops without this file
+COPY catalog/releases.json /build/catalog/releases.json
+# the number formats it shares with the current Screener (they move to shared/ when that page goes: stage 5)
+COPY screener/src/format.ts /build/screener/src/format.ts
+# UD665: which indicators are EDGE's own, read as the page is built (screener2/vite.config.ts)
+COPY terminal/src/data/indRegistry.json terminal/src/data/flowRegistry.json /build/terminal/src/data/
+COPY screener2/ ./
+RUN npm run build
+
+# EXEC-SCREENER-SIMPLE UD929 (the user 2026-12-27: "Mulai bangun"): the AI Screener's page (ai_screener/, TypeScript + Vite; its answers come from the
+# screener-table service through /api/ai-screener/v1) is built here into ../static/ai_screener-app. Not kept in git.
+FROM node:22-slim AS ai_screener
+WORKDIR /build/ai_screener
+COPY ai_screener/package.json ai_screener/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+COPY catalog/releases.json /build/catalog/releases.json
+# the glyphs, names and stages of a chart pattern are Pattern Scan's own
+COPY pattern_scan/src/model.ts pattern_scan/src/types.ts /build/pattern_scan/src/
+COPY static/model-logos /build/static/model-logos
+COPY ai_screener/ ./
+RUN npm run build
+
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist page (watchlist/, TypeScript + Vite, the approved light mockup
 # watchlist_light_mockup.html) is built here into its dist/ and copied into static/watchlist-app. It shares no source with
 # the other pages and computes no figure: every number is the publisher's (watchlist/watchlist-stocks.*.json.gz), relayed
@@ -221,6 +251,10 @@ COPY catalog ./catalog
 # EXEC-MU-ACCOUNTS re-check R1-35 (user 2026-11-19, "1a"): the Screener catalog, at its repository place beside app/, whose
 # universe entries naming their row field are allowed to every principal (app/catalog.py shown_attributes, read at start)
 COPY screener/src/core/screener-metrics.json ./screener/src/core/screener-metrics.json
+# UD666: the public face of an indicator whose original is the admin's (app/served.py)
+COPY screener/src/core/served.json ./screener/src/core/served.json
+# the new Screener's starting filters, the page's own file (app/screener2_rights.py; its public faces are in catalog/)
+COPY screener2/src/public.json ./screener2/src/public.json
 COPY static ./static
 COPY --from=terminal /build/static/terminal-app ./static/terminal-app
 COPY --from=terminal /build/static/terminal-app-lab ./static/terminal-app-lab
@@ -234,10 +268,12 @@ COPY --from=corp_actions /build/static/corp_actions-app ./static/corp_actions-ap
 COPY --from=broker_pnl /build/static/broker_pnl-app ./static/broker_pnl-app
 COPY --from=leaderboard /build/static/leaderboard-app ./static/leaderboard-app
 COPY --from=pattern_scan /build/static/pattern_scan-app ./static/pattern_scan-app
+COPY --from=screener2 /build/static/screener2-app ./static/screener2-app
+COPY --from=ai_screener /build/static/ai_screener-app ./static/ai_screener-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=alerts /build/alerts/dist ./static/alerts-app
 COPY --from=alerts /build/alerts/dist-lab ./static/alerts-app-lab
 COPY --from=admin /build/admin/dist ./static/admin-app
-RUN useradd --uid 10001 --create-home edge && chmod -R a+rX /app/app /app/catalog /app/screener /app/static
+RUN useradd --uid 10001 --create-home edge && chmod -R a+rX /app/app /app/catalog /app/screener /app/screener2 /app/static
 USER edge
 CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-access-log", "--no-proxy-headers"]

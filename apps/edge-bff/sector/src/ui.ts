@@ -47,13 +47,16 @@ export const footNow = (el: HTMLElement, fallback: string) => esc((el as FootEl)
     card's foot that follows the chart's view (the in-view count, the hint that names hide at this zoom, the dates shown) sits
     in a `.vw` slot that holds, hidden, its longest form (`longest`): the foot takes the same lines whatever the view shows, and
     no text is cut (check 1: a legend's text is never cut with "…") */
-export const footView = (el: HTMLElement, longest: string) => `<span class="vw"><span class="ph" aria-hidden="true">${esc(longest)}</span><span data-view>${esc((el as FootEl).__fview ?? '')}</span></span>`;
+/** the slot stands a gap away from the words before it, and takes a line of its own where they fill theirs: it never starts
+    with their separator (ERRORS M1099) */
+const noLead = (t: string) => t.replace(/^\s*·\s*/, '');
+export const footView = (el: HTMLElement, longest: string) => `<span class="vw"><span class="ph" aria-hidden="true">${esc(noLead(longest))}</span><span data-view>${esc((el as FootEl).__fview ?? '')}</span></span>`;
 /** the hidden longest form of a slot: one-digit numbers written with two (a day of the month, a count) */
 export const longestOf = (t: string) => t.replace(/(^|[^\d.,])(\d)(?![\d.,])/g, (_, a: string, d: string) => a + '0' + d);
 export function viewText(v: HTMLElement, text: string) { if (v.textContent !== text) v.textContent = text }
 export function footSet(el: HTMLElement, text: string, view = '') {
   const f = $('[data-foot]', el); if (!f) return;
-  (el as FootEl).__foot = text; (el as FootEl).__fview = view;
+  view = noLead(view); (el as FootEl).__foot = text; (el as FootEl).__fview = view;
   const v = $('[data-view]', el);
   /* while a chart of the card glides (C15, shared/chart-zoom.ts data-glide) its in-view count changes every frame; the legend
      changes once, when the glide ends, so the card's size changes once (the card is drawn again at most three times in two

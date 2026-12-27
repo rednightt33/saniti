@@ -39,8 +39,9 @@ describe('the condition window\'s EDGE view over the public catalog', () => {
     for (const e of es.filter(x => shown.includes(x.key))) expect(inView({ g: e.group, e }, e.group), e.key).toBe(true);
   });
   it('a lab EDGE indicator is in neither view of the public build', () => {
+    // none is lab since 2026-12-27 (EXEC-LIVE-PARITY stage 3): the next one is held here, and a planted one in every page's build by
+    // tests/test_3f_public_bundles.py
     const lab = ALPHA.filter(id => STAGE.get(id) !== 'released');
-    expect(lab.length).toBeGreaterThan(0);
     expect(es.filter(e => lab.includes(e.key))).toEqual([]);
   });
 });

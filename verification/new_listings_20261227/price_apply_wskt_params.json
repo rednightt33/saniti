@@ -1,0 +1,11 @@
+{
+ "mode": "APPLY",
+ "start": "2018-01-02",
+ "end": "2026-12-23",
+ "tickers": [
+  "WSKT"
+ ],
+ "fingerprints": {
+  "WSKT": "26ede2ec9b60c88ab9043a9b8f2c0a7f6440132b9d11ed546fec1106ea0e472f"
+ }
+}

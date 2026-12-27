@@ -104,6 +104,31 @@ def test_no_public_file_carries_a_lab_item_of_the_release_file():
     assert leaks(files, lab_markers()) == []
 
 
+def original_words():
+    """UD666: what only the original of an indicator with a `served` part says (its registry entry: settings, outputs, texts), so any of
+    it in a public file tells how it works. A word another entry or its own public face has too is no mark."""
+    def words(x):
+        return {w for v in x.values() for w in words(v)} if isinstance(x, dict) else {w for v in x for w in words(v)} if isinstance(x, list) else {x} if isinstance(x, str) else set()
+    entries = json.loads((EDGE / 'terminal/src/data/indRegistry.json').read_text())
+    faces = json.loads((EDGE / 'screener/src/core/served.json').read_text())
+    shared = words([e for e in entries if not e.get('served')]) | words([e['served'] for e in entries if e.get('served')]) | words(faces) | {'name', 'key'}
+    marks = {w for e in entries if e.get('served') 
+             for w in words([e['params'], e['tip'], e['info'], e['display'], [{k: v for k, v in o.items() if k != 'label'} for o in e['outs']]])}
+    return {m for m in marks - shared if '_' in m or ' ' in m}                 # not a plain word, nor an output's label ("Inside the band"): others say them too
+
+
+def test_no_public_file_says_how_a_served_indicator_works():
+    marks = original_words()
+    assert {'z_multiplier', 'Rolling Lookback', 'upper_z'} <= marks, sorted(marks)
+    built = [root for root in PUBLIC_BUILDS if root.is_dir()]
+    if len(built) < len(PUBLIC_BUILDS):
+        missing('pages not built (npm run build in each)')
+    found = leaks(files_of(*built) + shell_files(), marks)
+    assert found == [], 'shared/release-filter.mjs servedFace, dropServed and withoutServed leave these out of a public build'
+    lab = [f for root in LAB_BUILDS if root.is_dir() for f in root.rglob('*.js')]
+    assert leaks(lab, {'z_multiplier'}), 'control: the lab builds hold the original'
+
+
 def test_the_scan_finds_a_marker_planted_in_a_public_file(tmp_path):
     """The scan's self-test on a file of its own: a whole token is found, a part of a longer name is not."""
     planted = tmp_path / 'index-abc.js'
@@ -124,11 +149,11 @@ def libraries():
 
 
 def copy_of_edge(dest):
-    """A copy of the pages' sources, the libraries they import, shared/ and catalog/ (every file git tracks or would
+    """A copy of the pages' sources, the libraries they import, shared/, catalog/ and the models' logos (every file git tracks or would
     track) under dest/apps/edge-bff, each page's node_modules linked to the repository's."""
     repo = EDGE.parents[1]
     names = subprocess.run(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
-                            *[f'apps/edge-bff/{d}' for d in (*pages(), *libraries(), 'shared', 'catalog')]],
+                            *[f'apps/edge-bff/{d}' for d in (*pages(), *libraries(), 'shared', 'catalog', 'static/model-logos')]],     # the logos: imported by the AI Screener
                            cwd=repo, capture_output=True, check=True).stdout.decode().split('\0')
     for rel in filter(None, names):
         if (repo / rel).is_file():

@@ -13,6 +13,7 @@
    as edge-bff does once the scheduled scans stored them, CP56, PS-R12: the page opens with them and screens on Screen
    only), stale=<tf> (that timeframe's stored scan is not of the newest data: `fresh` false). /__asks counts the requests
    (`stored`: the timeframes each GET /stored asked, PS-R14). */
+import { packCandles, packFrom } from '../../../shared/candle-pack.ts';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
@@ -27,8 +28,10 @@ export function serve(o = {}) {
   const dist = join(app, '..', 'static', 'pattern_scan-app'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   const M = build({ stocks: o.stocks ?? 900, held: o.held });
-  const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '', stored: true, stale: '' };
-  const asks = { scan: 0, poll: 0, bars: 0, bodies: [], bundles: [], stored: [], storedProf: [] };
+  /** edge-bff's shares of a running scan (CP246): the timeframes finish one after the other, 1D first, 15m last */
+  const shares = (tfs, p) => { const o = ['1D', '4h', '1h', '15m'].filter(t => tfs.includes(t)), q = p * o.length; return Object.fromEntries(o.map((t, i) => [t, i < Math.floor(q) ? 1 : +Math.min(0.99, Math.max(0.04, q * 0.7 - i * 0.55)).toFixed(3)])) };
+  const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '', stored: true, stale: '', packs: true, packdelay: 0 };
+  const asks = { scan: 0, poll: 0, bars: 0, packs: [], bodies: [], bundles: [], stored: [], storedProf: [] };
   /* the published files: a stock's bars of a timeframe as the publisher writes them (1D: d,o,h,l,c,v; intraday: t the bar's
      open in UTC seconds), gzip JSON, by their sha256 */
   const files = new Map(), OFFSET = 7 * 3600;
@@ -66,14 +69,14 @@ export function serve(o = {}) {
         const key = keyOf(tfs, prof);
         if (done.has(key)) return json(200, { state: 'done', key, result: M.result(tfs, prof) });
         if (!scans.has(key)) scans.set(key, { tfs, prof, left: cfg.polls });
-        return json(202, { state: 'running', key, progress: 0.05 });
+        return json(202, { state: 'running', key, progress: 0.05, timeframes: shares(tfs, 0.05) });
       }
       const sm = p.match(/^\/api\/pattern-scan\/v1\/scan\/([0-9a-f]+)$/);
       if (sm) {
         asks.poll++;
         if (cfg.lost) { cfg.lost = false; scans.delete(sm[1]); return err(404, 'NOT_FOUND', 'This screen is no longer known. Screen again.') }
         const s = scans.get(sm[1]); if (!s) return err(404, 'NOT_FOUND', 'This screen is no longer known. Screen again.');
-        if (s.left > 0) { s.left--; return json(202, { state: 'running', key: sm[1], progress: 0.4 + 0.5 * (1 - s.left / Math.max(1, cfg.polls)) }) }
+        if (s.left > 0) { s.left--; const p = 0.4 + 0.5 * (1 - s.left / Math.max(1, cfg.polls)); return json(202, { state: 'running', key: sm[1], progress: p, timeframes: shares(s.tfs, p) }) }
         done.add(sm[1]); return json(200, { state: 'done', key: sm[1], result: M.result(s.tfs, s.prof) });
       }
       // CP70 B: the chart's candles from the stock's published files (terminal-api's /bundle, relayed by edge-bff)
@@ -89,6 +92,16 @@ export function serve(o = {}) {
         if (d.timeframe) datasets.intraday = cfg.locked === 'intraday' ? { timeframe: tf, locked: true, capability: 'terminal.dataset:intraday' }
           : { timeframe: tf, utc_offset_seconds: OFFSET, timezone: 'Asia/Jakarta', files: [fileOf(tk, tf)].filter(Boolean).map(f => ({ ...f, year: null, part: 'current' })) };
         return json(200, { ticker: tk, kind: 'equity', datasets, timeframes: {} });
+      }
+      // CP241: the candles kept since the scan, of the stocks asked (packs=0: none kept, a scan before them; packdelay=<ms>)
+      if (p === '/api/pattern-scan/v1/candles') {
+        const prof = u.searchParams.get('profile'), want = ['15m', '1h', '4h', '1D'].map(tf => [tf, (u.searchParams.get(tf) || '').split(',').filter(Boolean)]).filter(x => x[1].length); asks.packs.push({ prof, tickers: want.flatMap(([tf, t]) => t.map(x => `${tf}:${x}`)) });
+        if (cfg.packdelay) await new Promise(r => setTimeout(r, cfg.packdelay));
+        if (cfg.packs === 'fail') return err(503, 'PATTERN_SCAN_UNAVAILABLE', 'The pattern scan service did not answer.');
+        const candles = {}; if (cfg.packs) for (const [tf, tks] of want) { const by = new Map(), out = candles[tf] = {}; for (const x of M.result([tf], prof).patterns) by.set(x.ticker, [...(by.get(x.ticker) || []), x]);
+          for (const t of tks) { const b = by.has(t) && M.bars(t, tf); if (!b) continue; const at = new Map(b.t.map((k, i) => [k, i])), n = b.t.length;
+            const spans = by.get(t).map(x => { const xs = [x.t_start, ...x.anchors.map(a => a.t)].map(k => at.get(k)).filter(i => i !== undefined); return xs.length ? [Math.min(...xs), Math.max(...xs)] : [n - 1, n - 1] }), pk = packCandles(b.t, b.o, b.h, b.l, b.c, packFrom(spans, n)); if (pk) out[t] = pk } }
+        return json(200, { profile: prof, versions: Object.fromEntries(want.map(([tf]) => [tf, M.result([tf], prof).timeframes[tf].data_version]).filter(x => x[1])), candles });
       }
       // CP56: the stored results of the timeframes asked (each with its `fresh`), or none (stored=0: before any scan is stored)
       if (p === '/api/pattern-scan/v1/stored') {

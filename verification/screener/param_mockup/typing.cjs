@@ -1,0 +1,51 @@
+/* the typed numbers used as a person does: keys, caret, empty, wrong, quick picks, menus, saved screens, timeframes, phone */
+const { chromium } = require('playwright'), chk = require('./chk.json'), rc = require('./r-chk.json');
+(async () => {
+  const b = await chromium.launch(); let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', t); };
+  const start = async (w, h, x = {}) => { const p = await b.newPage({ viewport: { width: w, height: h }, ...x }); p.setDefaultTimeout(4000); p.on('pageerror', e => ok(false, 'page error ' + e.message)); await p.goto('file://' + __dirname + '/screener_mockup.html'); await p.waitForTimeout(250);
+    const n = async () => parseInt(await p.locator('#big').innerText()), ev = (f, a) => p.evaluate(f, a);
+    const op = async id => { await ev(id => { act = []; draft.clear(); keys = []; openG = new Set([byId[id].g]); openU = null; q = ''; draw(); }, id); await p.click(`[data-open="f${await ev(i => byId[i].i, id)}"]`); };
+    const type = async (sel, t) => { await p.click(sel, { clickCount: 3 }); await p.keyboard.press('Control+A'); await p.keyboard.type(t, { delay: 15 }); };
+    return { p, n, ev, op, type }; };
+  const T = new Set(await (async () => { const { p, ev } = await start(1384, 900); const t = await ev(() => D.T); await p.close(); return t; })());
+  const truth = f => { const i = chk.findIndex(c => Object.entries(f).every(([k, v]) => c[k] === v)); return rc[i].m.filter(t => T.has(t)).length; };
+  await Promise.all([async () => {
+    const { p, n, ev, op, type } = await start(1384, 900);
+    await op('I13'); await type('[data-len="n"]', '37'); ok(await n() === 267, 'a length alone filters nothing: ' + await n());
+    await type('[data-own="v"]', '61.3'); ok(await ev(() => document.activeElement.dataset.own === 'v' && document.activeElement.value === '61.3' && document.activeElement.selectionStart === 4), 'the box keeps the focus, the text and the caret');
+    await p.selectOption('[data-op]', 'xa'); ok(await n() === truth({ ind: 'I13', n: 37, k: 'xa', v: 61.3, w: 3 }), `RSI 37 rises above 61.3 within 3 days: ${await n()}, worker ${truth({ ind: 'I13', n: 37, k: 'xa', v: 61.3, w: 3 })}`);
+    await p.selectOption('[data-set="0"]', '4'); ok(await n() === truth({ ind: 'I13', n: 37, k: 'xa', v: 61.3, w: 20 }), `the same within 20 days: ${await n()}, worker ${truth({ ind: 'I13', n: 37, k: 'xa', v: 61.3, w: 20 })}`);
+    await type('[data-len="n"]', '137'); await p.selectOption('[data-op]', 'xb'); await type('[data-own="v"]', '50'); ok(await n() === truth({ ind: 'I13', n: 137, k: 'xb', v: 50, w: 20 }), `RSI 137 falls below 50 within 20 days: ${await n()}`);
+    ok((await p.locator('.chip').innerText()).startsWith('RSI 137 Falls below 50'), 'its chip: ' + (await p.locator('.chip').innerText()));
+    await op('I01'); await type('[data-len="n"]', '137'); await p.click('[data-c="8"]'); await type('[data-len="n2"]', '200'); ok(await n() === truth({ ind: 'I01', n: 137, k: 8, n2: 200 }), `SMA 137 above SMA 200: ${await n()}, worker ${truth({ ind: 'I01', n: 137, k: 8, n2: 200 })}`);
+    ok((await p.locator('.tw th').allInnerTexts()).some(t => t.trim() === 'SMA 137/200'), 'the column says SMA 137/200');
+    await op('I02'); await type('[data-len="n"]', '63'); await p.click('[data-c="2"]'); ok(await n() === truth({ ind: 'I02', n: 63, k: 2, w: 3 }), `price crosses above EMA 63 within 3 days: ${await n()}`);
+    await p.click('[data-ql="100"]'); ok(await n() === truth({ ind: 'I02', n: 100, k: 2, w: 3 }) && await p.locator('[data-len="n"]').inputValue() === '100', `the button 100 sets the length: ${await n()}`);
+    await p.close();
+  }, async () => {
+    const { p, n, ev, op, type } = await start(1384, 900);
+    await op('I13'); await p.click('[data-c="1"]'); ok(await p.locator('[data-own="v"]').inputValue() === '30' && await p.locator('[data-op]').inputValue() === 'lt', 'a ready choice fills the boxes: Below 30'); const r = await n();
+    await p.click('[data-own="v"]'); await p.keyboard.press('End'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); ok(await p.locator('[data-own="v"]').inputValue() === '32' && await n() >= r && await p.locator('.c[aria-checked="true"]').count() === 0, `arrow keys step it to 32: ${r} -> ${await n()}`);
+    await type('[data-own="v"]', '45'); await p.click('[data-c="5"]'); ok(await p.locator('[data-c="5"]').getAttribute('aria-checked') === 'true' && await p.locator('[data-own="v"]').inputValue() === '70', 'one click on a ready choice right after typing takes it');
+    await type('[data-own="v"]', 'abc'); ok(await p.locator('.own .bad').isVisible() && await n() === 267, 'letters: a message, no filter: ' + await p.locator('.own .bad').innerText());
+    await p.locator('[data-own="v"]').fill(''); ok(await n() === 267 && await p.locator('.own .bad').count() === 0 && await p.locator('.chip').count() === 0, 'an empty box: no filter, no message, no chip');
+    await type('[data-own="v"]', '40'); await p.selectOption('[data-op]', 'between'); await type('[data-own="v"]', '40'); await type('[data-own="w"]', '30'); ok((await p.locator('.own .bad').innerText()).includes('smaller'), 'between 40 and 30: ' + await p.locator('.own .bad').innerText()); await type('[data-own="w"]', '55'); ok(await n() > 0 && await n() < 267, 'between 40 and 55: ' + await n());
+    for (const v of ['0', '251', '12.5', 'x']) { await type('[data-len="n"]', v); ok(await p.locator('.bd > .bad').isVisible(), `length ${v}: ${await p.locator('.bd > .bad').innerText()}`); } await p.keyboard.press('Tab'); ok(await p.locator('[data-len="n"]').inputValue() === '12' && await p.locator('.bd > .bad').count() === 0 && await p.locator('[data-len="n"]').getAttribute('aria-invalid') === null, 'leaving the box brings the last good length back: ' + await p.locator('[data-len="n"]').inputValue());
+    await op('adv20_idr'); const N = []; for (const t of ['7.5B', '7,5b', 'Rp 7500M', '7500000000', '7,500,000,000']) { await type('[data-own="v"]', t); N.push(await n()); } ok(new Set(N).size === 1 && N[0] === 111, 'five ways to write Rp 7.5B: ' + N); await p.keyboard.press('Tab'); ok(await p.locator('[data-own="v"]').inputValue() === '7.5B', 'left, it reads ' + await p.locator('[data-own="v"]').inputValue());
+    await op('hi52'); await p.click('[data-c="1"]'); const five = await n(); ok(await p.locator('[data-own="v"]').inputValue() === '5' && (await p.locator('.ow2 .un').innerText()) === '% below', '"≤5% below" reads At most 5 % below'); await type('[data-own="v"]', '7'); ok(await n() >= five, `at most 7% below: ${await n()} (5%: ${five})`);
+    await op('return_rank'); await p.click('[data-c="1"]'); ok(await p.locator('[data-own="v"]').inputValue() === '20', '"Top 20%" reads Top 20'); await type('[data-own="v"]', '15'); ok(await n() > 0 && (await p.locator('.chip').innerText()).includes('Top 15%'), await p.locator('.chip').innerText() + ': ' + await n());
+    await p.close();
+  }, async () => {
+    const { p, n, ev, op, type } = await start(1384, 900);
+    await op('I13'); await type('[data-len="n"]', '37'); await type('[data-own="v"]', '52.5'); const a = await n(); await op2('FL24'); async function op2(id) { await ev(id => { openG.add(byId[id].g); openU = 'f' + byId[id].i; panel(); reveal(); }, id); }
+    await p.click('[data-set="0"]').catch(() => {}); await p.keyboard.press('Escape'); await type('[data-own="v"]', '3.3'); const two = await n(); ok(two < a && await p.locator('.chip').count() === 2, `two typed filters: ${a} -> ${two}`);
+    await p.click('#save'); await p.fill('#sn', 'My numbers'); await p.keyboard.press('Enter'); await p.click('#clr'); ok(await n() === 267, 'cleared'); await p.click('#scrb'); ok(await p.locator('[data-p="m0"] em').innerText() === String(two), 'the saved screen counts ' + two); await p.click('[data-p="m0"]'); ok(await n() === two && (await p.locator('.chips').innerText()).includes('RSI 37') && (await p.locator('.chips').innerText()).includes('3.3%'), 'opened again: ' + (await p.locator('.chips').innerText()).replace(/\n/g, ' '));
+    await op('I13'); await p.selectOption('[data-set="tf"]', '1'); await type('[data-own="v"]', '55'); ok(await n() < 267 && await n() > 0, 'RSI 14 on 4h above 55: ' + await n()); await type('[data-len="n"]', '37'); ok(await p.locator('.np').isVisible(), 'RSI 37 on 4h: ' + await p.locator('.np').innerText());
+    await op('FL29'); await p.selectOption('[data-om]', '1'); ok(await ev(() => document.activeElement.dataset.own === 'v'), 'another measure: the cursor goes to its number'); await type('[data-own="v"]', '4'); ok((await p.locator('.chip').innerText()).includes('Net balance at least 4%'), await p.locator('.chip').innerText());
+    await op('I13'); await type('[data-own="v"]', '60'); await p.click('[data-again]'); await type('[data-len="n"]', '7'); await type('[data-own="v"]', '70'); ok(await p.locator('.chip').count() === 2, 'the filter twice with two lengths: ' + (await p.locator('.chips').innerText()).replace(/\n/g, ' ')); await p.close();
+  }, async () => {
+    for (const w of [390, 360]) { const { p, n, type } = await start(w, 844, { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); await p.tap('#clr'); await p.tap('.fopen'); await p.fill('#fq', 'rsi'); await p.locator('.f .m').filter({ hasText: /^RSI/ }).first().tap(); await p.locator('[data-len="n"]').fill('37'); await p.selectOption('[data-op]', 'between'); await p.locator('[data-own="v"]').fill('45'); await p.locator('[data-own="w"]').fill('60');
+      const r = await p.evaluate(() => ({ side: document.documentElement.scrollWidth - innerWidth, cut: $$('.own *,.set *,.qk *').filter(e => e.getBoundingClientRect().right > innerWidth - 8).length, h: Math.min(...$$('.num,.own .sel').map(e => e.getBoundingClientRect().height)) })); ok(r.side <= 0 && !r.cut && r.h >= 36, `${w} px: RSI 37 between 45 and 60 ${JSON.stringify(r)}, ${await p.locator('#sheetgo').innerText()}`); await p.locator('.own').scrollIntoViewIfNeeded(); await p.screenshot({ path: `ph${w}.png` }); await p.close(); }
+  }].map(f => f().catch(e => ok(false, e.message.split('\n')[0]))));
+  await b.close(); console.log(bad ? bad + ' FAIL' : 'all ok'); process.exit(bad ? 1 : 0);
+})();

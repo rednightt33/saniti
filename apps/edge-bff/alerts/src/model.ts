@@ -167,7 +167,8 @@ const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page o
   email_suppressed: 'Email not sent: the address refuses mail', email_expired: 'Email not sent: expired',
   telegram_not_linked: 'Telegram not sent: not linked', telegram_blocked: 'Telegram not sent: the bot is blocked', telegram_failed: 'Telegram failed', telegram_expired: 'Telegram not sent: expired',
   // UD467: a firing that read broker data after the schedule closed waits for its next opening; one whose alert stopped first
-  deferred: 'Held until the schedule opens', stopped: 'Not sent: the alert stopped first', too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended' };
+  deferred: 'Held until the schedule opens', stopped: 'Not sent: the alert stopped first', too_late: 'Not sent: too late', plan_ended: 'Not sent: plan ended',
+  plan_item: 'Not sent: not in your plan' };
 /** the ways of an alert in this page's order (ALERTS_PAGE_MOCKUP: the sound beside the notices it plays with), from the one
     list (shared/alert-words.ts CHANNELS) */
 export const WAYS = CHANNELS.flatMap(k => k === 'browser' ? [k, 'sound' as const] : [k]);

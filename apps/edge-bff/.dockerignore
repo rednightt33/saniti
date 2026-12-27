@@ -46,6 +46,14 @@ pattern_scan/node_modules
 pattern_scan/tests
 pattern_scan/dist*
 static/pattern_scan-app
+screener2/node_modules
+screener2/tests
+screener2/dist*
+static/screener2-app
+ai_screener/node_modules
+ai_screener/tests
+ai_screener/dist*
+static/ai_screener-app
 watchlist/node_modules
 watchlist/tests
 watchlist/dist*

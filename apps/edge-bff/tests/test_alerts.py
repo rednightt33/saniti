@@ -235,6 +235,8 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
 
 
 class _P:
+    capabilities, grants, kinds = frozenset({'*'}), {}, {}                 # every catalog item (allow.allow_of)
+
     def __init__(self, emails=None, alerts=True):
         self.emails, self.alerts = emails, alerts
 
@@ -271,6 +273,38 @@ def test_email_limits_per_person_none_for_everyone_and_a_lapsed_plan(app, store)
     # a plan that no longer holds alerts: logged, nothing sent
     s.apply({'firing_id': 'g9', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(alerts=False), now=when + timedelta(minutes=11))
     assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'plan_ended', 'browser': 'plan_ended', 'email': 'plan_ended'}
+
+
+def test_an_alert_reads_only_items_the_account_holds(app, store, monkeypatch):
+    """ERRORS M1415: the alerts API checks each catalog item of the conditions, as the Screener's and the Backtest's do: a
+    direct request on an item outside the plan is refused before the worker reads it, a change or a resume too, and what
+    an alert made before the plan changed fires is logged and not sent."""
+    flow = {'kind': 'test', 'test': {'kind': 'value', 'metric': {'kind': 'transform', 'fn': 'change', 'args': {'bars': 1},
+                                                                 'of': {'kind': 'flow', 'metric': 'FL24', 'output': 'value'}}, 'op': 'gt', 'value': 0}}
+    kept = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[RSI_CROSS, flow])).json()
+    assert kept['status'] == 'active'
+    held = {'indicator': ['I13'], 'flow_indicator': [], 'candle_pattern': [], 'screener_metric': [], 'timeframe': []}
+    monkeypatch.setattr(A.allow, 'allow_of', lambda p, worker: held)
+    asked = len(app.calls)
+    path = 'conditions[1].test.metric.of.metric'
+    for send in (lambda: app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[RSI_CROSS, flow])),
+                 lambda: app.patch(f'/api/v1/alerts/{kept["alert_id"]}', headers=app.h, json={'conditions': [RSI_CROSS, flow]}),
+                 lambda: app.patch(f'/api/v1/alerts/{kept["alert_id"]}', headers=app.h, json={'status': 'active'})):
+        r = send()
+        assert r.status_code == 403, r.text
+        e = r.json()['error']
+        assert (e['code'], e['field'], e['details']['id'], e['details']['capability']) == ('CAPABILITY_REQUIRED', path, 'FL24', 'terminal.flow_indicator:FL24')
+        assert e['message'].startswith(f'{path}: the Flow indicator FL24 is not included in your plan. To keep the alert')
+    assert len(app.calls) == asked, 'the worker is not asked'
+    drawing = {**ON_LINE, 'subject': {'kind': 'indicator', 'indicator': 'I01'}}
+    assert app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[drawing])).json()['error']['field'] == 'conditions[0].subject.indicator'
+    # what the plan holds is made; renaming or pausing the one it no longer holds stays possible
+    assert app.post('/api/v1/alerts', headers=app.h, json=alert()).status_code == 201
+    assert app.patch(f'/api/v1/alerts/{kept["alert_id"]}', headers=app.h, json={'name': 'kept'}).status_code == 200
+    # its firing: in the log, nothing sent; one that waited for its schedule likewise
+    s = A.AlertStore(store, 'beta')
+    s.apply({'firing_id': 'p1', 'alert_id': kept['alert_id'], 'values': {}}, _star)
+    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'plan_item', 'browser': 'plan_item', 'email': 'plan_item'}
 
 
 def test_a_firing_for_a_bar_closed_over_an_hour_before_goes_to_the_log_only(app, store):
@@ -735,6 +769,39 @@ def test_ud467_a_held_firing_whose_alert_stopped_or_whose_custom_window_moved(ap
     assert s.deliver_due(_star, now=wib(18, 13, 0)) == 1
     with store.connect() as c:
         assert c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('c1',)).fetchone()['sent'] == {'toast': 'stopped', 'browser': 'stopped'}
+
+
+def test_a_firing_read_before_the_expiry_is_not_lost_when_the_alert_expires_meanwhile(app, store):
+    # check round agents_20261226-all-r1 B10-F3 (ERRORS M1199): the expiry is written before a firing is handed over (up to one exchange),
+    # and a firing held by its schedule waits past it: both fired in time and are sent; one read after the expiry is not
+    s = A.AlertStore(store, 'beta')
+    wib = lambda d, h, mi: datetime(2026, 12, d, h, mi, tzinfo=A.WIB)
+    end = wib(17, 23, 59)
+    def expired(a):
+        with store.connect() as c:
+            c.execute("UPDATE edge_bff.alerts SET expires_at=%s, status='expired' WHERE alert_id=%s", (end, a['alert_id']))
+    sent = lambda fid: next((e['sent'] for e in store_rows(store) if e['firing_id'] == fid), None)
+    fire = lambda fid, a, at, now, **more: s.apply({'firing_id': fid, 'alert_id': a['alert_id'], 'values': {}, 'detected_at': at.timestamp() * 1000, **more}, _star, now=now)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': False, 'schedule': {'mode': '24/7'}})).json()
+    expired(a)
+    assert fire('x1', a, end - timedelta(seconds=5), end + timedelta(seconds=5)) is not None and sent('x1') is not None
+    assert fire('x2', a, end + timedelta(seconds=2), end + timedelta(seconds=5)) is None and sent('x2') is None
+    # held to the next morning, after the alert's end
+    custom = {'mode': 'custom', 'days': [1, 2, 3, 4, 5], 'from': '09:00', 'to': '12:00'}
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': False, 'schedule': custom})).json()
+    fire('x3', b, wib(17, 19, 5), wib(17, 19, 5), data_date='2026-12-17')
+    assert set(sent('x3').values()) == {'deferred'}
+    expired(b)
+    assert s.deliver_due(_star, now=wib(18, 9, 0)) == 1 and not set(sent('x3').values()) & {'stopped', 'deferred'}
+    # stopped by the person: nothing, whenever it was read
+    c_ = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar')).json()
+    app.patch(f'/api/v1/alerts/{c_["alert_id"]}', headers=app.h, json={'status': 'paused', 'revision': c_['revision']})
+    assert fire('x4', c_, end - timedelta(seconds=5), end) is None
+
+
+def store_rows(store):
+    with store.connect() as c:
+        return c.execute('SELECT firing_id, sent FROM edge_bff.alert_events').fetchall()
 
 
 def test_l3_a_state_is_saved_onto_the_revision_it_was_read_under(app, store):

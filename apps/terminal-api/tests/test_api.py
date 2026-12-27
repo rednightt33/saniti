@@ -2,6 +2,7 @@
 import copy
 import datetime as dt
 import json
+import time
 from contextlib import contextmanager
 
 import pytest
@@ -37,13 +38,15 @@ class FakeStore:
         self.admin = []
         self.events = []
         self.txs = 0
+        self.waited, self.recorded = [], []
         self.hours = {}                                  # terminal.usage_hour: (sid, hour_start) -> counters
         self.hour = NOW.replace(minute=0, second=0, microsecond=0)
 
     @contextmanager
-    def tx(self):
+    def tx(self, records=False):
         self.txs += 1
         self.events.append(('tx',))
+        self.waited.append(not records)                  # whether this transaction's commit waits for the disk
         access, hours = len(self.access), copy.deepcopy(self.hours)
         try:
             yield None
@@ -73,6 +76,7 @@ class FakeStore:
                            sum(a['bytes'] for a in mine), sum(1 for a in mine if a['kind'].startswith('history')))
 
     def log_access(self, c, sid, kind, ticker, ip, dataset=None, year=None, key=None, bytes_=0, keys=None):
+        self.recorded.append(self.waited[-1])            # whether the transaction of this row waits for the disk
         self.access.append({'sid': sid, 'kind': kind, 'ticker': ticker, 'key': key or (keys[0] if keys else None),
                             'keys': keys, 'files': len(keys) if keys else 1, 'bytes': bytes_, 'dataset': dataset})
 
@@ -222,6 +226,15 @@ def env():
         'expires_at': (NOW + dt.timedelta(days=30)).isoformat()})
     assert r.status_code == 201, r.text
     return client, store, bucket
+
+
+def until(test, seconds=5):
+    """waits for what another thread does"""
+    for _ in range(int(seconds * 200)):
+        if test():
+            return True
+        time.sleep(0.005)
+    return False
 
 
 def sign_in(client, password='correct horse battery'):
@@ -410,7 +423,8 @@ def test_bundle_gives_every_file_of_the_ticker_in_one_call_with_the_same_countin
     assert b['datasets']['events']['files'][0]['year'] is None and b['expires_in_seconds'] == 120
     assert b['datasets']['broker']['data_through'] == '2026-08-31'
     assert len(store.access) == 1 and store.access[0]['files'] == 13 and store.locks == 1   # one row counts 13 files
-    assert store.access[0]['bytes'] == 6 * 2000 + 6 * 250_000 + 9000 and store.pruned == 90
+    assert store.access[0]['bytes'] == 6 * 2000 + 6 * 250_000 + 9000
+    assert until(lambda: getattr(store, 'pruned', None) == 90)        # on a thread of its own (ERRORS M1172)
     r = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']})
     assert list(r.json()['datasets']) == ['price'] and sum(a['files'] for a in store.access) == 19
 
@@ -438,6 +452,7 @@ def test_bundle_grants_the_reference_files_of_an_opening_in_its_own_transaction(
     bucket.state_doc = refs_state('tickers', 'brokers')
     sign_in(client)
     plain = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']}).json()   # the account is read, the audit pruned
+    assert until(lambda: getattr(store, 'pruned', None) == 90)
     store.locks, store.txs, store.access = 0, 0, []
     store.lock_subscriber = lambda c, sid: setattr(store, 'locks', store.locks + 1)
     ask = {'ticker': 'BBCA', 'datasets': ['price'], 'references': ['tickers', 'brokers', 'logos', 'nothing', 'tickers']}
@@ -587,13 +602,32 @@ def test_bundle_gives_a_bonds_yield_and_price_packs_and_says_it_is_a_bond(env):
     assert client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']}).json()['kind'] == 'equity'
     # M327: the page's first request asks for every dataset at once (a remembered ticker may be a bond); the bound is the
     # number of datasets, not a fixed 3
-    every = ['price', 'broker', 'events', 'yield']
+    every = ['price', 'broker', 'events', 'yield', 'trade_flow']      # EXEC-TRADE-FLOW-IND: the fifth dataset
     for ticker in ('ID10Y', 'BBCA'):
         r = client.post(f'{API}/bundle', json={'ticker': ticker, 'datasets': every, 'packs': True})
         assert r.status_code == 200, (ticker, r.text)
     assert 'yield' in client.post(f'{API}/bundle', json={'ticker': 'ID10Y', 'datasets': every, 'packs': True}).json()['datasets']
     r = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': every + ['price']})
     assert r.status_code == 400 and r.json()['fields'][0]['field'] == 'datasets'
+
+
+def test_bundle_gives_a_stocks_trade_flow_years_and_no_file_for_a_ticker_without_them(env):
+    """EXEC-TRADE-FLOW-IND: the dataset `trade_flow` is yearly files under the manifest's datasets, answered as any
+    dataset's files and counted; a ticker without it answers the dataset with no file (the page then has none)."""
+    client, store, bucket = env
+    sign_in(client)
+    year = lambda y, n: {'key': f'v1/trade_flow/BBCA/{y}.json.gz', 'sha256': n * 64, 'bytes': 7000, 'rows': 236}
+    bucket.manifests['BBCA']['datasets']['trade_flow'] = {'data_through': '2026-10-30', 'first_year': 2023,
+                                                          'files': {'2025': year(2025, 'a'), '2026': year(2026, 'b')}}
+    r = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['trade_flow']})
+    assert r.status_code == 200, r.text
+    ds = r.json()['datasets']['trade_flow']
+    assert [f['year'] for f in ds['files']] == [2025, 2026] and ds['data_through'] == '2026-10-30'
+    assert all(f['url'] and f['sha256'] and f['bytes'] == 7000 for f in ds['files'])
+    assert store.access[-1]['files'] == 2
+    del bucket.manifests['BBCA']['datasets']['trade_flow']
+    none = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['trade_flow']})
+    assert none.status_code == 200 and none.json()['datasets']['trade_flow']['files'] == []
 
 
 PROXY_KEY = 'p' * 40
@@ -723,11 +757,16 @@ def test_bucket_state_keeps_the_last_read_publication(monkeypatch):
                          'broker_behind_sessions': 1,                       # only the publication fields
                          'xsection': {'price': XSECTION['price']},          # and the index's well-formed entries
                          'refs': None,                                      # a run before the reference index
-                         'intraday': None}                                  # and before EXEC-MULTI-TIMEFRAME F1
-    state.update(finished_at='run-2', broker_through='2026-10-27', xsection=XSECTION)
+                         'intraday': None,                                  # and before EXEC-MULTI-TIMEFRAME F1
+                         'trade_flow_through': None}                        # and before EXEC-TRADE-FLOW-IND
+    state.update(finished_at='run-2', broker_through='2026-10-27', xsection=XSECTION, trade_flow_through='2026-10-27')
     assert b.state()['finished_at'] == 'run-1'                              # within the check interval
     clock[0] += 61
     assert b.state()['finished_at'] == 'run-2' and b.state()['broker_through'] == '2026-10-27'
+    assert b.state()['trade_flow_through'] == '2026-10-27'                  # EXEC-TRADE-FLOW-IND: a date as text
+    state.update(finished_at='run-3', trade_flow_through={'not': 'a date'})
+    clock[0] += 61
+    assert b.state()['finished_at'] == 'run-3' and b.state()['trade_flow_through'] is None   # anything else is not served
     assert b.state()['xsection'] == XSECTION                                # the index of the same read
     del state['xsection']
     clock[0] += 61
@@ -880,7 +919,8 @@ def test_state_returns_xsection_when_state_json_holds_it_and_still_answers_the_b
              'xsection': {**XSECTION, 'price': {**XSECTION['price'], 'stamp': 'publisher-only'}}}
     client, store = gateway_client(s3_bucket(state))
     s = client.get(f'{API}/state', headers=GATEWAY).json()
-    assert s == {**publication, 'xsection': XSECTION, 'refs': None, 'intraday': None}   # each entry's five fields only
+    assert s == {**publication, 'xsection': XSECTION, 'refs': None, 'intraday': None,
+                 'trade_flow_through': None}                      # each entry's five fields only
     # what apps/backtest-worker/src/terminal.ts publication() reads is unchanged
     assert {k: s[k] for k in ('finished_at', 'price_through', 'broker_through')} == \
         {k: publication[k] for k in ('finished_at', 'price_through', 'broker_through')}
@@ -891,7 +931,7 @@ def test_state_returns_xsection_when_state_json_holds_it_and_still_answers_the_b
     del state['xsection']                                                  # the same app, a state without an index
     client2, _ = gateway_client(s3_bucket(state))
     assert client2.get(f'{API}/state', headers=GATEWAY).json() == {**publication, 'xsection': None, 'refs': None,
-                                                                    'intraday': None}
+                                                                    'intraday': None, 'trade_flow_through': None}
 
 
 # EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07): the intraday cross-sectional files and state.json `intraday`
@@ -914,7 +954,8 @@ def test_state_serves_the_intraday_field_and_xsection_grants_the_intraday_files(
              'intraday_xsection_stamps': {'5m': '0123456789abcdef', '1h': None}}
     client, store = gateway_client(s3_bucket(state))
     s = client.get(f'{API}/state', headers=GATEWAY).json()
-    assert s == {**publication, 'xsection': {**XSECTION, **INTRADAY_XSECTION}, 'refs': None, 'intraday': INTRADAY}
+    assert s == {**publication, 'xsection': {**XSECTION, **INTRADAY_XSECTION}, 'refs': None, 'intraday': INTRADAY,
+                 'trade_flow_through': None}
     assert 'intraday_xsection_stamps' not in s                              # publisher-private
     r = client.post(f'{API}/xsection', headers=GATEWAY, json={'names': ['intraday-5m', 'intraday-1h', 'price']})
     assert r.status_code == 200, r.text
@@ -1106,7 +1147,7 @@ def test_inactive_account_is_refused_at_the_grant(monkeypatch):
     store.events.clear()
     assert client.post(f'{API}/bundle', headers=GATEWAY, json={'ticker': 'BBCA'}).status_code == 200
     # one transaction: the lock, then the account read (a process's first grant prunes after it, in its own)
-    assert store.events[:4] == [('tx',), ('lock', 1), ('account', 'sub@example.com'), ('tx',)]
+    assert until(lambda: store.events[:4] == [('tx',), ('lock', 1), ('account', 'sub@example.com'), ('tx',)])
     # deactivated by the administrator through another process (this process's cache is not cleared)
     store.subs[1]['active'] = False
     assert client.get(f'{API}/manifest/BBCA', headers=GATEWAY).status_code == 200            # reads: up to 60 s more
@@ -1150,6 +1191,7 @@ def test_read_routes_reuse_the_account_for_60_seconds(monkeypatch):
     assert (lookups(), store.txs) == (2, 3)                     # 61 s after the check: read once more
     # one transaction per grant once the account is known (the first grant of a process also prunes, once)
     client.post(f'{API}/bundle', headers=BACKTEST, json={'ticker': 'BBCA', 'datasets': ['events']})
+    assert until(lambda: getattr(store, 'pruned', None) == 90)
     before = store.txs
     for _ in range(3):
         assert client.post(f'{API}/bundle', headers=BACKTEST, json={'ticker': 'BBCA', 'datasets': ['events']}).status_code == 200
@@ -1316,7 +1358,7 @@ def test_railway_declares_the_healthcheck_and_a_key_variable_for_every_service_a
                 r"\('([a-z0-9-]+)@" + re_.escape(SERVICE_DOMAIN) + r"',[^\n]*\n[^\n]*'service'\)", block)):
             made.setdefault(m.group(1), path.name)
     services = sorted(made)
-    assert services == ['alert-worker', 'backtest-worker', 'broker-pnl-worker', 'screener-worker']   # alert-worker: UD340 A
+    assert services == ['alert-worker', 'backtest-worker', 'broker-pnl-worker', 'screener-table', 'screener-worker']   # alert-worker: UD340 A
     assert made == SERVICE_ACCOUNT_MIGRATIONS
     for name in services:
         assert f'{service_variable(name)}: preserve()' in body, name
@@ -1501,7 +1543,8 @@ def test_radar_lists_and_grants_its_files_to_the_gateway_in_one_audit_row():
     assert (row['ticker'], row['dataset'], row['files'], row['bytes']) == (quota.REF, 'radar', 2, 120_000)
 
 
-def test_radar_refuses_a_subscriber_session_and_every_service_key():
+def test_radar_refuses_a_subscriber_session_and_every_service_key_not_named_for_it():
+    """EXEC-SCREENER-SIMPLE stage 3: screener-table alone reads the family (tests/test_screener_table.py)."""
     bucket = radar_rack()
     client, store, _ = services_client(bucket)
     for headers in (SCREENER, BACKTEST):
@@ -1509,7 +1552,7 @@ def test_radar_refuses_a_subscriber_session_and_every_service_key():
                      lambda h: client.post(f'{API}/radar', headers=h, json={'names': ['radar-meta']})):
             r = call(headers)
             assert r.status_code == 403 and r.json()['error'] == 'gateway_only', r.text
-            assert 'EDGE gateway key only' in r.json()['message'] and 'Fix:' in r.json()['message']
+            assert 'the EDGE gateway key and the service key of screener-table only' in r.json()['message'] and 'Fix:' in r.json()['message']
     direct = TestClient(client.app, base_url=PRIVATE, headers={'origin': ORIGIN})
     assert sign_in(direct).status_code == 200
     assert direct.get(f'{API}/radar').json()['error'] == 'gateway_only'

@@ -1,0 +1,5 @@
+{
+ "what": "The code of an instrument on EDGE: a page's ticker, a URL part, a file name (EXEC-CRYPTO-PAGES D2, the user 2026-12-24). An IDX code is `idx`; an asset of the asset door is CLASS:CODE, `asset` (Postgres-Assets asset_catalog.asset_id, CHECK asset_catalog_asset_id_code). A copy of a rule in code is compared with this file by scripts/tests/test_instrument_codes.py.",
+ "idx": "^[A-Z0-9]{1,12}$",
+ "asset": "^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$"
+}

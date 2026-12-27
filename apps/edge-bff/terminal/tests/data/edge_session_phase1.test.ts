@@ -2,7 +2,7 @@
    migration of the marks and stamps of the same login), and the account preferences (registry `sync`) are copied to the
    server with GET/PUT /api/v1/preferences (B1b's routes, mocked here). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkUser, identityOf, LAST_LOGIN_KEY, noteIdentity, preferences, sessionClient, SYNC_KEYS, STORAGE } from '../../../shared/edge-session';
+import { checkUser, identityOf, LAST_LOGIN_KEY, mergeById, noteIdentity, preferences, sessionClient, SYNC_KEYS, STORAGE } from '../../../shared/edge-session';
 import { ownCopy, stampCopy } from '../../src/data/drawingsApi';
 
 function memoryStorage() {
@@ -109,6 +109,46 @@ describe('account preferences (contract 4b)', () => {
     await preferences(s, { delayMs:0 }).load({ uploadLocal:false });
     expect(s.calls.filter(c => c.method === 'PUT')).toEqual([]);
   });
+  /* ERRORS M1096: the tab closed right after a change, before the write went out */
+  it('a change the page ended before sending is sent at the next opening, not written over', async () => {
+    const s = server({ 'scr.last':{ value:'{"a":1}', version:3 }, 'ml.my':{ value:'[1]', version:2 } });
+    await preferences(s, { delayMs:0 }).load({ uploadLocal:true });
+    local.setItem('scr.last', '{"a":2}');                                     // no note: the page is gone
+    const p = preferences(s, { delayMs:0 }); await p.load({ uploadLocal:true });
+    expect(local.getItem('scr.last')).toBe('{"a":2}');
+    await vi.waitFor(() => expect(s.rows.get('scr.last')).toEqual({ value:'{"a":2}', version:4 }));
+    expect(s.calls.filter(c => c.method === 'PUT').map(c => c.key)).toEqual(['scr.last']);
+    // another device wrote since: its value wins, as in a 409
+    local.setItem('scr.last', '{"a":3}'); s.rows.set('scr.last', { value:'{"other":true}', version:9 });
+    await preferences(s, { delayMs:0 }).load({ uploadLocal:true }); expect(local.getItem('scr.last')).toBe('{"other":true}');
+    // a state of unknown identity is never sent
+    local.setItem('scr.last', '{"a":4}');
+    await preferences(s, { delayMs:0 }).load({}); expect(local.getItem('scr.last')).toBe('{"other":true}');
+  });
+  it('a 409 of a second tab does not write an older value over the newer one of this browser', async () => {
+    const s = server({ 'scr.last':{ value:'{"a":1}', version:3 } }), p = preferences(s, { delayMs:0 });
+    await p.load({ uploadLocal:true });
+    s.rows.set('scr.last', { value:'{"a":2}', version:4 });                   // the first tab's write
+    const send = s.send; let once = true;
+    (s as any).send = async (u: string, i: any) => { if (once && i?.method === 'PUT') { once = false; local.setItem('scr.last', '{"a":3}') } return send(u, i) };
+    local.setItem('scr.last', '{"a":2.5}'); p.note('scr.last');
+    await vi.waitFor(() => expect(s.rows.get('scr.last')).toEqual({ value:'{"a":3}', version:5 }));
+    expect(local.getItem('scr.last')).toBe('{"a":3}');
+  });
+  it('ERRORS M1261: a list of saved screens written by two devices keeps the screens of both; a deletion on either side holds', async () => {
+    const A = { id:'a', n:1 }, B = { id:'b', n:1 }, C = { id:'c', n:1 }, D = { id:'d', n:1 }, J = JSON.stringify, key = 'scrn.saved';
+    const s = server({ [key]:{ value:J([A, B]), version:1 } }), p = preferences(s, { delayMs:0 });
+    await p.load(); s.rows.set(key, { value:J([C, B]), version:4 });           // the other device added C and took A away
+    local.setItem(key, J([D, A, { ...B, n:2 }])); p.note(key);                 // this one added D and changed B
+    await vi.waitFor(() => expect(s.rows.get(key)).toEqual({ value:J([D, { ...B, n:2 }, C]), version:5 }));
+    expect(local.getItem(key)).toBe(J([D, { ...B, n:2 }, C]));                 // the page reads it from the storage event
+    // a save made while the first is on its way is not lost, nor does it take the other side's place
+    s.rows.set(key, { value:J([C, B, A]), version:9 }); const send = s.send; let once = true;
+    (s as any).send = async (u: string, i: any) => { if (once && i?.method === 'PUT') { once = false; local.setItem(key, J([{ id:'e' }, D, { ...B, n:2 }, C])) } return send(u, i) };
+    local.setItem(key, J([D, { ...B, n:2 }, C, { id:'x' }])); p.note(key);
+    await vi.waitFor(() => expect(JSON.parse(s.rows.get(key)!.value as string).map((x: any) => x.id).sort()).toEqual(['a', 'b', 'c', 'e']));   // D was taken away over there
+    expect(mergeById(null, '{"not":"a list"}', '[]')).toBeNull(); expect(mergeById('[]', J([A]), J([B]))).toBe(J([A, B]));
+  });
   it('a change is written a moment later with its version; a 409 takes the server value', async () => {
     const s = server({ 'scr.last':{ value:'{"a":1}', version:1 } });
     const p = preferences(s, { delayMs:0 });
@@ -195,6 +235,32 @@ describe('account preferences (contract 4b)', () => {
     await p.load();                                                           // account B, which keeps no tabs
     let_go(); await new Promise(r => setTimeout(r, 10));
     expect(p.state.has(TABS)).toBe(false);
+  });
+  it('M1120: a write without an answer, or answered 503, goes out again by itself, once per try and with the value of then', async () => {
+    const s = server({ [TABS]:{ value:'"old"', version:1 } }), fates: ('no answer' | 503)[] = ['no answer', 'no answer', 503], sent: string[] = [];
+    const send = async (url: string, init: RequestInit = {}) => {
+      if (init.method !== 'PUT') return s.send(url, init);
+      sent.push(JSON.parse(String(init.body)).value);
+      const fate = fates.shift();
+      if (sent.length === 3) local.setItem(TABS, '"b"');                       // the value moves on while the third is on its way
+      if (fate === 'no answer') throw new TypeError('Failed to fetch');
+      return fate ? answer(fate, { error:{ code:'X' } }) : s.send(url, init);
+    };
+    const p = preferences({ send:send as any }, { delayMs:0, retryMs:5 });
+    await p.load(); local.setItem(TABS, '"a"'); p.note(TABS);                  // one change, nothing after it
+    await vi.waitFor(() => expect(s.rows.get(TABS)).toEqual({ value:'"b"', version:2 }));
+    await new Promise(r => setTimeout(r, 60));
+    expect(sent).toEqual(['"a"', '"a"', '"a"', '"b"']);                        // through: nothing more
+    fates.push('no answer'); local.setItem(TABS, '"c"'); p.note(TABS);
+    await new Promise(r => setTimeout(r, 2)); p.stop();                        // signed out before the second try
+    await new Promise(r => setTimeout(r, 40));
+    expect(sent.length).toBe(5); expect(s.rows.get(TABS)?.value).toBe('"b"');
+  });
+  it('M1120: a refusal of the server (403, 422) is not sent again', async () => {
+    const s = server(); let tries = 0;
+    const p = preferences({ send:(async (url: string, init: RequestInit = {}) => { if (init.method === 'PUT') { tries++; return answer(422, { error:{ code:'PREFERENCE_LIMIT' } }) } return s.send(url, init) }) as any }, { delayMs:0, retryMs:5 });
+    await p.load(); local.setItem(TABS, '"a"'); p.note(TABS);
+    await new Promise(r => setTimeout(r, 40)); expect(tries).toBe(1);
   });
   it('without the route (404: switch off) nothing is read or written; after stop() nothing more is sent', async () => {
     const off = server({}, 404);

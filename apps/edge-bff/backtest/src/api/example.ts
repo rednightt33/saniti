@@ -13,6 +13,7 @@
    (the worker computed them on the whole history; no broker file is sent). Nothing else is asked: no Terminal data, no
    job. The page stays still (shared/example-view.ts): a click asks to sign in or to upgrade. */
 import type { BacktestRequest, BacktestResultCore, Catalog, Condition, JobStatus, SignalTrack } from '../core/contract.ts';
+import { pageRead } from '../../../shared/opening-ask.ts';   // UD647: a read the shell sent ahead is taken, and noted for the next opening
 import { ApiFailure, type BacktestApi, type Card, type TickerBars, type TickerEvents } from './types.ts';
 import { PUBLISHED_TEXTS } from './texts.ts';
 import { toWire } from './compute.ts';
@@ -25,7 +26,7 @@ interface Index { finished_at: string | null; as_of: string; files: Record<strin
 
 async function getJson<T>(url: string): Promise<T> {
   let r: Response;
-  try { r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
+  try { r = await pageRead(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
   catch { throw new ApiFailure('The example could not be reached. Check the connection and reload the page.', 'NETWORK') }
   let body: any = null;
   try { body = await r.json() } catch { body = null }

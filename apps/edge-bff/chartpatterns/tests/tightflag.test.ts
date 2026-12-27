@@ -161,7 +161,8 @@ test('CP68 A: on 15m keys every other family reports what it reports on 1h keys 
   const sig = (r: ScanResult) => Object.fromEntries(Object.entries(patternSignals(r)).map(([k, a]) => [k, Array.from(a).flatMap((v, i) => v ? [i] : [])]));
   const facts = (r: ScanResult) => r.patterns.filter(p => !TIGHTS.has(p.type)).map(p => [p.type, p.stage, p.times.start, p.times.firstSeen, p.times.confirmed, p.times.outcome, p.duplicateOf === null]);
   for(const B0 of [B, mirror(B, 260)]){
-    const hour = scanPatterns(withKeys(B0, keysOf(n, 60)), FLAG_V0), quarter = scanPatterns(withKeys(B0, keysOf(n, 15)), FLAG_V0);
+    const cfg = { ...FLAG_V0, minBarMinutesLowerTf: 0 };                  // the rule on Lower TF patterns (CP214) has its own test, lowertf.test.ts
+    const hour = scanPatterns(withKeys(B0, keysOf(n, 60)), cfg), quarter = scanPatterns(withKeys(B0, keysOf(n, 15)), cfg);
     assert.ok(hour.patterns.some(p => TIGHTS.has(p.type)) && !quarter.patterns.some(p => TIGHTS.has(p.type)));
     assert.deepEqual(facts(quarter), facts(hour));
     const a = sig(quarter), b = sig(hour);
@@ -173,5 +174,19 @@ test('CP68 A causal: on 15m and 1h keys a scan of the bars so far gives what the
   for(const minutes of [15, 60]) for(const B0 of [fromCloses(TIGHT), mirror(fromCloses(TIGHT), 260)]){
     const B = withKeys(B0, keysOf(B0.C.length, minutes)), full = scanPatterns(B, ONLY), n = B.C.length;
     for(let t = 50; t < n; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), ONLY), t), knownBy(full, t), `${minutes}m cut ${t}`);
+  }
+});
+
+test('of two readings of one top the one from the pole\'s farther start is shown while it waits, as at the breakout: the pole and its target do not change on the breakout bar (core rank; CP204 (5), ERRORS M1337)', () => {
+  /* a rise with a two-bar pause near its start (a nearer start at the pause's low), a top at 126, a pullback, the breakout */
+  const c: number[] = []; for(let i = 0; i < 30; i++) c.push(100 + (i % 4 < 2 ? 0.3 : -0.3));
+  let v = 100; for(const [to, n] of [[104, 8], [103, 3], [126, 8], [122, 4], [134, 6]] as const){ const s = (to - v) / n; for(let i = 1; i <= n; i++) c.push(v + s * i); v = to }
+  const up = { O: c.map((x, i) => i ? c[i - 1] : x), C: c, H: c.map((x, i) => Math.max(x, i ? c[i - 1] : x) + 0.2), L: c.map((x, i) => Math.min(x, i ? c[i - 1] : x) - 0.2), V: c.map(() => 1000), T: c.map((_, i) => 'b' + String(i).padStart(4, '0')) };
+  const down = { ...up, O: up.O.map(x => 260 - x), C: up.C.map(x => 260 - x), H: up.L.map(x => 260 - x), L: up.H.map(x => 260 - x) };
+  for(const B of [up, down]){
+    const at = (n: number) => scanPatterns(Object.fromEntries(Object.entries(B).map(([k, a]) => [k, a.slice(0, n)])) as typeof B, { ...FLAG_V0, families: ['tight_flag'] }).patterns.filter(p => p.anchors.some(a => a.role === 'pole_end' && a.index === 48));
+    const waits = at(53), broke = at(54), seen = (l: typeof waits) => l.filter(p => !p.duplicateOf).map(p => [p.id, p.levels.target]);
+    assert.equal(waits.length, 2); assert.ok(waits.every(p => p.stage === 'forming') && waits.some(p => p.id.endsWith(':near')) && broke.every(p => p.times.confirmed === 53));
+    assert.equal(seen(waits).length, 1); assert.ok(!String(seen(waits)[0][0]).endsWith(':near')); assert.equal(seen(waits)[0][0], seen(broke)[0][0]);
   }
 });

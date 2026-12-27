@@ -322,6 +322,61 @@ await step('UD488 A the cue follows a resize: 1152, then 2560 (the table fits), 
   c = await cue(); must(c.over > 0 && c.r, `1152 again: ${JSON.stringify(c)}`);
 });
 
+/* ---------- UD658 item 1: what "Day N" counts, on the tag (the user 2026-12-25) ---------- */
+const tip = () => page.evaluate(() => { const t = document.querySelector('.runtip'), r = t.getBoundingClientRect(); return t.hidden ? null : { text: t.innerText.replace(/\s+/g, ' '), rows: t.querySelectorAll('.r').length, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
+  over: (e => e && t.contains(e) === false)(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) } });
+const tagAt = async (sel, last = false) => { const all = page.locator(sel), l = last ? all.last() : all.first(); await l.scrollIntoViewIfNeeded(); await settle(150); const b = await l.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await settle(120); return b };
+for (const theme of ['light', 'dark']) await step(`UD658 the Day N tag says its days in a row, its first day and the change since, on the board, the table and the cards (${theme})`, async () => {
+  for (const [route, v, box] of [['#/radar', null, '#kb'], ['#/filter/S1', 'table', '#tb'], ['#/filter/S1', 'cards', '#cg']]) {
+    if (v) await openV(1440, route, v, theme, { data: 'madeup' }); else await open(1440, route, theme, { data: 'madeup' });
+    const sel = `${box} .tag[data-run]:not(.new)`, n = await page.locator(sel).first().getAttribute('data-run'); await tagAt(sel); const t = await tip();
+    must(t && t.inside && t.rows === 3 && t.text.includes(`Found ${n} result days in a row`) && /First day/.test(t.text) && /Price since [+−]?[\d.]+%/.test(t.text) && /IHSG since [+−]?[\d.]+%/.test(t.text), `${box}: ${JSON.stringify(t)}`);
+    await page.keyboard.press('Escape'); must(!(await tip()), `${box}: still there after Escape`);
+    await page.mouse.move(5, 5); await tagAt(`${box} .tag.new[data-run]`); const w = await tip(); must(w && w.inside && w.rows === 1 && w.text.includes('New: not in this filter on the previous result day.'), `${box} New: ${JSON.stringify(w)}`);
+    await page.mouse.move(5, 5); await settle(100); must(!(await tip()), `${box}: still there after the pointer left`);
+  }
+});
+await step('UD658 the tag at the window\'s foot has its card above it; a scroll takes it away; the board\'s button says the day', async () => {
+  await open(1440, '#/radar', 'light', { data: 'madeup' }); const b = await tagAt('#kb .tag[data-run]', true), t = await tip(); must(t?.inside, JSON.stringify([b, t]));
+  await page.mouse.wheel(0, -200); await settle(200); await page.mouse.move(5, 5); must(!(await tip()), 'after a scroll');
+  const names = await page.$$eval('#kb .ki', k => k.filter(x => x.querySelector('.tag[data-run]')).map(x => [x.querySelector('.tag[data-run]').textContent, x.getAttribute('aria-label')])); must(names.length && names.every(([d, a]) => a.endsWith(d === 'New' ? ', new today' : `, ${d.toLowerCase()}`)), JSON.stringify(names.slice(0, 3)));
+});
+await step('UD658 by touch the tag opens its stock as before, without a card left behind (390)', async () => {
+  await open(390, '#/radar', 'light', { data: 'madeup', touch: true }); await page.locator('#kb .tag[data-run]').first().tap(); await settle(500); must(!(await tip()), JSON.stringify(await tip())); must(/#\/filter\//.test(page.url()), page.url());
+});
+
+/* ---------- UD659: the icons in place of the codes, the row "filters that found it" and its card (the user 2026-12-26) ---------- */
+await step('UD659 no filter code is written on the page: the board and every filter, table and cards; each filter has its icon', async () => {
+  const seen = () => page.evaluate(() => ({ codes: (document.body.innerText.match(/(?<![\w\u0394])S\d\u0394?(?![\w\u0394])/g) || []), names: [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).filter(t => /(?<!\w)S\d(?!\w)/.test(t)), title: document.title }));
+  await open(1440); const b = await seen(); must(!b.codes.length && !b.names.length, `board: ${JSON.stringify(b)}`); must((await page.locator('.kh svg.fm').count()) === FILTERS.length, 'an icon on every filter card');
+  for (const f of FILTERS) for (const v of ['table', 'cards']) { await openV(1440, `#/filter/${f}`, v); const t = await seen(); must(!t.codes.length && !t.names.length && !/S\d/.test(t.title), `${f} ${v}: ${JSON.stringify(t)}`); must(await page.locator('h1 svg.fm').count() === 1, `${f}: the heading's icon`) }
+});
+const row = () => page.$$eval('#pv .fwr-t', b => b.map(x => ({ id: x.dataset.fw, on: x.classList.contains('on'), me: x.classList.contains('me'), press: x.matches('button,a,[tabindex]') || getComputedStyle(x).cursor !== 'default', day: x.querySelector('i').textContent, x: x.getBoundingClientRect().left, r: x.getBoundingClientRect().right })));
+for (const [w, touch] of [[1440, false], [1152, false], [390, true]]) await step(`UD659 the stock's box: every filter in its place, lit where the board lists the stock, inside the box (${w})`, async () => {
+  await open(w, '#/radar', 'light', { touch }); const on = await page.$$eval('#kb .ki', k => k.map(x => [x.dataset.open, x.dataset.stock, x.querySelector('[data-run]')?.textContent]));
+  const many = Object.entries(Object.groupBy(on, k => k[1])).sort((a, b) => b[1].length - a[1].length)[0][0], from = on.filter(k => k[1] === many);
+  await open(w, `#/filter/${from[0][0]}?s=${many}`, 'light', { touch }); const r = await row(), box = await page.evaluate(() => { const b = document.getElementById('pv').getBoundingClientRect(); return [b.left, b.right] });
+  must(r.map(x => x.id).join() === FILTERS.join(), `the order: ${r.map(x => x.id)}`); must(r.filter(x => x.on).map(x => `${x.id} ${x.day}`).join() === from.map(k => `${k[0]} ${k[2]}`).join(), JSON.stringify([many, r, from]));
+  must(r.filter(x => x.me).map(x => x.id).join() === from[0][0] && r.every(x => !x.press) && r.every(x => x.x >= box[0] && x.r <= box[1]), JSON.stringify([r, box]));
+  must((await page.textContent('#pv .fwr-n')) === `${from.length} of ${FILTERS.length}`, 'the count');
+  // to read, not to press: a click or a tap on each box leaves the page as it is
+  const at = page.url(); for (const x of r) await page.locator(`#pv [data-fw="${x.id}"]`)[touch ? 'tap' : 'click'](); await settle(200); must(page.url() === at && (await page.textContent('#pv h3')) === many, page.url());
+});
+for (const theme of ['light', 'dark']) await step(`UD659 the card of a box: the filter's name, what it looks for and whether it found the stock; back after a scroll (${theme})`, async () => {
+  await open(1440, '#/filter/S1', theme); const t = await page.textContent('#pv h3'), r = await row(), over = async id => { const b = await page.locator(`#pv [data-fw="${id}"]`).boundingBox(); await page.mouse.move(b.x + 8, b.y + 8); await settle(80); return tip() };
+  await page.locator('#pv .fwr').scrollIntoViewIfNeeded(); await settle(150);
+  for (const x of r) { const c = await over(x.id); must(c && c.inside && !c.rows && c.text.includes(x.on ? `Found ${t} ` : `Did not find ${t} on `), `${x.id}: ${JSON.stringify(c)}`);
+    const h = await page.evaluate(() => { const t = document.querySelector('.runtip'), s = [...t.children].map(e => e.innerText.trim()); return { n: s.length, full: s.every(Boolean), icon: !!t.querySelector('.fw-h svg.fm'), low: Math.min(...[...t.querySelectorAll('b,p,.fw-s')].map(e => { const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(n => n / 255).map(n => n <= .03928 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] }, a = lum(getComputedStyle(e).color), b = lum(getComputedStyle(t).backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) })) } });
+    must(h.n === 3 && h.full && h.icon && h.low >= 4.5, `${x.id}: ${JSON.stringify(h)}`) }
+  await page.evaluate(() => document.dispatchEvent(new Event('scroll', { bubbles: true }))); await settle(60); must(!(await tip()), 'a scroll puts it away'); await page.mouse.move(...(await page.locator('#pv [data-fw="S8"]').boundingBox().then(b => [b.x + 14, b.y + 14]))); await settle(80); must(await tip(), 'and a move on the same box brings it back');
+  await page.keyboard.press('Escape'); must(!(await tip()), 'after Escape');
+});
+await step('UD659 by touch a box, lit or grey, says its card and opens nothing (390)', async () => {
+  await open(390, '#/filter/S1', 'light', { touch: true }); const u = page.url(), r = await row();
+  for (const b of [r.find(x => !x.on), r.find(x => x.on)]) { await page.locator(`#pv [data-fw="${b.id}"]`).tap(); await settle(250); const c = await tip(); must(c?.inside && c.text.includes(b.on ? 'Found ' : 'Did not find ') && page.url() === u, JSON.stringify([b.id, c, page.url()])) }
+  await page.touchscreen.tap(12, 300); await settle(150); must(!(await tip()), 'a tap elsewhere puts it away');
+});
+
 console.log(done.join('\n'));
 if (fails.length) { console.error(`\ncheck3: ${fails.length} failed\n` + fails.join('\n')); process.exitCode = 1 } else console.log(`\ncheck3: ${done.length} steps passed`);
 await browser.close(); local?.srv.close();

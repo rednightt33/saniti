@@ -1,10 +1,9 @@
 /* EXEC-CHART-PATTERNS: the engine's entry points. The causal replay and the life cycle are core.ts; the shapes are the
    families (flag.ts: Bullish and Bearish Flag, the channel flag; tightflag.ts: the tight flag; reversal.ts: Double and Triple Top / Bottom, Head and Shoulders and its
-   inverse; consolidation.ts: Triangle, Rectangle, Falling and Rising Wedge; cup.ts: Cup and Handle and its inverse; sideways.ts: the sideways channel's Resistance Breakout and Support Breakdown). Research stage: wired into no page or worker, the profile uncalibrated (config.ts). */
+   inverse; consolidation.ts: Triangle, Rectangle, Falling and Rising Wedge; cup.ts: Cup and Handle and its inverse; sideways.ts: the sideways channel's Resistance Breakout and Support Breakdown). Research stage no longer (this line said "wired into no page or worker, the profile uncalibrated" until 2026-12-25, re-check rc1 B3-12): the pattern-worker (Pattern Scan) and the Terminal's indicator I68 run it; the limits of the wedges, the doubles and triples and the continuation are derived from the user's gallery answers (calibration.ts), the other values are the first profile's (config.ts). */
 import type { Bars } from '../../terminal/src/calc/indicators.ts';
 import type { PatternConfig } from './config.ts';
 import { patternSignals as signalsOf, scan, type Detector } from './core.ts';
-import { base } from './base.ts';
 import { consolidation } from './consolidation.ts';
 import { cup } from './cup.ts';
 import { flag } from './flag.ts';
@@ -14,7 +13,7 @@ import { tightFlag } from './tightflag.ts';
 import { wave } from './wave.ts';
 import { PATTERN_TYPES, type PatternType, type ScanResult } from './types.ts';
 
-const DETECTORS: Record<string, Detector> = { flag, tight_flag: tightFlag, reversal, consolidation, cup, base, wave, sideways };
+const DETECTORS: Record<string, Detector> = { flag, tight_flag: tightFlag, reversal, consolidation, cup, wave, sideways };
 /** Scan one stock's bars of one timeframe for the profile's pattern families (core.ts `scan`). */
 export function scanPatterns(bars: Bars, config: PatternConfig): ScanResult {
   const r = scan(bars, config, (config?.families ?? []).filter(f => DETECTORS[f]).map(f => DETECTORS[f]));

@@ -98,3 +98,33 @@ describe('a hidden series converts prices on the scale the eye reads', () => {
     expect(a.priceToCoordinate(100)).toBe(300);               // a removed series is not read
   });
 });
+
+/* ERRORS M1190: an overlay scale ends with its last series; the one a series comes back to is told what the first had been */
+describe('a hidden series comes back to its overlay scale as it was told to be', () => {
+  // as the library: an overlay scale is made for the first series on it, with margins of its own, and ends with the last
+  const DEF = { top:.2, bottom:.1 };
+  const chartWith = () => {
+    const scales = new Map<string, any>([['0|left', { scaleMargins:DEF }], ['0|right', { scaleMargins:DEF }]]), series: any[] = [];
+    const sync = () => { const live = new Set(series.map(s => s.k())); for (const k of live) if (!scales.has(k)) scales.set(k, { scaleMargins:DEF }); for (const k of [...scales.keys()]) if (!live.has(k) && !/left|right/.test(k)) scales.delete(k) };
+    const api = (k: () => string) => ({ options:() => scales.get(k()), applyOptions:(o: any) => { const s = scales.get(k()); if (s) Object.assign(s, o) } });
+    return parkHiddenSeries({ addSeries:(_t: any, o: any, pane = 0) => { const s: any = { o:{ priceScaleId:'right', ...o }, k:() => `${pane}|${s.o.priceScaleId}`, getPane:() => ({ paneIndex:() => pane }), applyOptions:(x: any) => { Object.assign(s.o, x); sync() }, priceScale:() => api(s.k) }; series.push(s); sync(); return s },
+      priceScale:(id: string, pane = 0) => api(() => `${pane}|${id}`) } as any) as any;
+  };
+  const m = (s: any) => s.priceScale().options().scaleMargins, BAND = { top:.82, bottom:0 };
+  it('the volume keeps its band, however often it is hidden, and when it was born hidden', () => {
+    const c = chartWith(), v = c.addSeries('h', { priceScaleId:'volume' }); c.priceScale('volume').applyOptions({ scaleMargins:BAND }); expect(m(v)).toEqual(BAND);
+    for (let i = 0; i < 2; i++) { v.applyOptions({ visible:false }); v.applyOptions({ visible:true }); expect(m(v)).toEqual(BAND) }
+    const d = chartWith(), h = d.addSeries('h', { priceScaleId:'volume', visible:false }); d.priceScale('volume').applyOptions({ scaleMargins:BAND }); h.applyOptions({ visible:true }); expect(m(h)).toEqual(BAND);
+  });
+  it('any overlay scale, told by its series or while hidden, each pane its own; the axes are left alone', () => {
+    const c = chartWith(), a = c.addSeries('a', { priceScaleId:'own' }), b = c.addSeries('b', { priceScaleId:'own' }, 1), r = c.addSeries('r', { priceScaleId:'right' });
+    a.priceScale().applyOptions({ scaleMargins:{ top:0, bottom:0 } }); b.priceScale().applyOptions({ scaleMargins:{ top:.5, bottom:0 } });
+    a.applyOptions({ visible:false }); b.applyOptions({ visible:false }); c.priceScale('own', 1).applyOptions({ scaleMargins:{ top:.6, bottom:0 } });
+    a.applyOptions({ visible:true }); b.applyOptions({ visible:true }); expect([m(a), m(b)]).toEqual([{ top:0, bottom:0 }, { top:.6, bottom:0 }]);
+    r.applyOptions({ visible:false }); r.applyOptions({ visible:true }); expect(m(r)).toEqual(DEF);
+  });
+  it('a scale another series still holds is not told again', () => {
+    const c = chartWith(), v = c.addSeries('h', { priceScaleId:'volume' }), sma = c.addSeries('l', { priceScaleId:'volume' }); c.priceScale('volume').applyOptions({ scaleMargins:BAND });
+    v.applyOptions({ visible:false }); expect(m(sma)).toEqual(BAND); v.applyOptions({ visible:true }); expect([m(v), m(sma)]).toEqual([BAND, BAND]);
+  });
+});

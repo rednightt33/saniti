@@ -22,7 +22,7 @@ import path from 'node:path';
 import { Calc, installGrammar } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { CANDLE_IDS } from '../../edge-bff/backtest/src/core/candles.ts';
 import type { AllowKind } from './access.ts';
-import type { GrammarEvaluator, Signal, TestCondition } from '../../edge-bff/backtest/src/core/conditions.ts';
+import type { FlowNotes, GrammarEvaluator, Signal, TestCondition } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
 import { bindCondition, conditionSignal } from '../../edge-bff/screener/src/core/condition.ts';
 import type { BoundCondition } from '../../edge-bff/screener/src/core/condition.ts';
@@ -234,7 +234,10 @@ function sharedKey(c: Calc, traded: boolean): string | null {
   // the window's dates and every price in it: a Calc whose window differs in either builds its own
   let h = 0;
   for (let i = lo; i < hi; i++) for (const a of [c.bars.O, c.bars.H, c.bars.L, c.bars.C, c.bars.V]) { const v = Number(a[i]); h = (Math.imul(h, 31) + (Number.isFinite(v) ? Math.round(v * 1e4) : 7)) | 0 }
-  return `${traded}|${!!c.meta.carryFlow}|${lo}|${hi}|${dates[lo] ?? ''}|${dates[hi - 1] ?? ''}|${h}`;
+  // EXEC-TRADE-FLOW-IND: and the trade flow it carries (its sessions and their totals), so a Calc with other sessions builds its own
+  const T = b?.trade; let th = 0;
+  if (T) for (let k = 0; k < T.dates.length; k++) th = (Math.imul(th, 31) + Math.round(T.bv[k] + 3 * T.sv[k]) % 1000003) | 0;
+  return `${traded}|${!!c.meta.carryFlow}|${lo}|${hi}|${dates[lo] ?? ''}|${dates[hi - 1] ?? ''}|${h}${T ? `|${T.dates.length}|${T.dates[T.dates.length - 1] ?? ''}|${th}` : ''}`;
 }
 function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
   const b = c.meta.broker;
@@ -249,7 +252,8 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
   if (!f) {
     const cols = traded ? b.columns.traded ?? b.columns : b.columns, first = cols.rows ? cols.dates[0] : null, last = cols.rows ? cols.dates[cols.dates.length - 1] : null, memo = new Map<string, FlowOut>();
     const dates = c.meta.dates ?? [], lo = first === null ? 0 : (() => { let i = 0; while (i < dates.length && dates[i] < first) i++; return i })();
-    const notes = traded ? { depth: 0 as number | null, distorted: new Set<number>() } : c.flowNotes ??= { depth: 0, distorted: new Set<number>() };
+    // the notes on the broker files are the run's only once a series of them is computed (a run on another dataset alone has none)
+    const own0: FlowNotes = { depth: 0, distorted: new Set<number>() }, notesOf = () => traded ? own0 : c.flowNotes ??= own0;
     // Stage C2 (lens 1 F4): the window's sessions with a broker row; on a session without one (a source gap) a Flow value
     // is empty, as on the data up to that session (the window then ends at the session before)
     const rowDay = new Set(cols.dates), N = (() => { let i = lo; while (i < dates.length && last !== null && dates[i] <= last) i++; return i - lo })();
@@ -259,15 +263,21 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
     for (let k = 0; k < cols.rows; k++) { const b0 = cols.brokers[cols.B[k]], d0 = firstAt.get(b0); if (d0 === undefined || cols.D[k] < d0) firstAt.set(b0, cols.D[k]) }
     const at = new Map(dates.slice(lo, lo + N).map((d, j) => [d, j]));
     const firstIn = (code: string) => { const d = firstAt.get(code); return d === undefined ? undefined : at.get(cols.dates[d]) };
+    // ERRORS M1403: the trade flow's own sessions (the run's rows of it)
+    const T = b.trade?.dates.length ? { first: b.trade.dates[0], last: b.trade.dates[b.trade.dates.length - 1] } : null;
     let ctx: FlowContext | undefined, computed = false;
     const set = (k: string, out: FlowOut) => {
       const key = JSON.parse(k) as [string, string, Record<string, FlowParamValue>, string?, number?], [, id, params] = key, e = FLOW_BY_ID[id];
-      for (const s of Object.values(out)) {
+      // an entry of the trade flow reads no broker row: a session without one says nothing of it (its kernel leaves the
+      // sessions without trade flow empty)
+      const own = !!e?.needs;
+      if (!own) for (const s of Object.values(out)) {
         if (key.length === 5) { if (noRow[key[4]!]) s.fill(null) }
         else for (let j = 0; j < s.length && j < N; j++) if (noRow[j]) s[j] = null;
       }
-      for (const o of key.length === 5 ? [] : e?.outputs ?? []) {
-        const d = indicatorDepth(e, o.key, params);
+      if (!own) notesOf();
+      for (const o of own || key.length === 5 ? [] : e?.outputs ?? []) {
+        const notes = notesOf(), d = indicatorDepth(e, o.key, params);
         if (notes.depth !== null) notes.depth = d === null ? null : Math.max(notes.depth, d);
         // a sided line the parameters do not draw (Buy only, say) has no key: nothing to mask
         let key: string;
@@ -302,6 +312,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
       return memo.get(k);
     };
     f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set }, ...(c.meta.carryFlow ? { carry: true } : {}),
+      ...(T ? { trade: () => b.trade, tradeWindow: T } : {}),  // EXEC-TRADE-FLOW-IND: the sessions the run loaded for this ticker
       meter: { context: <T>(build: () => T): T => { const x = build(); ctx = x as unknown as FlowContext; return x } } };
     map.set(c, f);
     if (share) {
@@ -354,7 +365,10 @@ function pointInTime(c: Calc, r: ResolvedSeries, s: ArrayLike<number | null | un
   return out;
 }
 const flowBind = (f: TickerFlow | undefined): FlowBindContext | undefined => f && ({ sessions: Number.MAX_SAFE_INTEGER, first: f.first, last: f.last, complete: true,
-  classification: Object.keys(f.classification).length > 0, allDates: true });
+  classification: Object.keys(f.classification).length > 0, allDates: true,
+  /* EXEC-TRADE-FLOW-IND: a run reads the trade flow only when the publication carries it (validate.ts refuses the
+     condition otherwise); a stock without sessions of it has an empty series, as one before its first broker day */
+  tradeFlow: true });
 
 /** The test of a kind-'test' condition checked by the Screener's validation and normalized (parameters complete), or
     the refusal. A reference kind without a per-day value is refused with its reason (CONDITION_UNAVAILABLE). */
@@ -431,10 +445,16 @@ function noteReach(c: Calc, series: readonly ResolvedSeries[], full: (r: Resolve
 /** The bars where a Flow series an entry condition reads is distorted (basis.ts basisDistorted over the series' own
     window, flowDepth with its operators; the per-day guard when it reads a broker price, a registry id of the family
     "Buy VWAP & Implied Cost" or a price unit in its key): FlowNotes.entry, the trades' `flow` flag. */
+/** Whether a series reads the broker files: a Flow series, unless every indicator it names is made from another dataset (the
+    registry's `needs`: the trade flow). The broker basis, the broker sessions read and the notes on them speak of the broker
+    files alone (ERRORS M1418, A2-F2: a run on trade flow conditions only was given FLOW_BASIS_CHANGE, FLOW_LOTS_RESTATED
+    and "Flow distorted" trades around a rights issue). */
+const readsBrokerFiles = (r: ResolvedSeries): boolean => { if (!readsFlow(r)) return false; const ids = r.key.match(/FL\d+/g) ?? []; return !ids.length || ids.some(id => !FLOW_BY_ID[id]?.needs) };
 function noteEntryFlow(c: Calc, series: readonly ResolvedSeries[], full: (r: ResolvedSeries) => ArrayLike<number | null | undefined>): void {
+  if (!series.some(readsBrokerFiles)) return;
   const notes = c.flowNotes ??= { depth: 0, distorted: new Set<number>() }, entry = notes.entry ??= new Set<number>();
   for (const r of series) {
-    if (!readsFlow(r)) continue;
+    if (!readsBrokerFiles(r)) continue;
     const s = full(r), depth = (r as { flowDepth?: number | null }).flowDepth, offDays = (r.key.match(/FL\d+/g) ?? []).some(id => BROKER_PRICE.has(id));
     for (let i = 0; i < s.length; i++) {
       const v = s[i];
@@ -486,7 +506,7 @@ export function grammarEvaluator(limits: GrammarLimits = GRAMMAR_DEFAULTS): Gram
       // within or window length (FlowNotes.depth, the run's FLOW_PRE_2021)
       if (flow && c.flowNotes && c.flowNotes.depth !== null) {
         const extra = (test.kind === 'event' ? (test as { within: number }).within : test.kind === 'window' ? (test as { length: number }).length : 1) - 1;
-        for (const r of seriesOf(b)) if (readsFlow(r)) {
+        for (const r of seriesOf(b)) if (readsBrokerFiles(r)) {
           const d = (r as { flowDepth?: number | null }).flowDepth;
           c.flowNotes.depth = d === null || d === undefined ? null : Math.max(c.flowNotes.depth ?? 0, d + extra);
           if (c.flowNotes.depth === null) break;

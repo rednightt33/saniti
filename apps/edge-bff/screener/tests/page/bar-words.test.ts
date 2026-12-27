@@ -62,7 +62,7 @@ describe('the cell texts', () => {
   it("the cell's tooltip names the event's age in the bars of the timeframe", () => {
     const x = cell({ event_date:'2026-12-09', bars_ago:3 });
     expect(cellTitle(x, [], '2026-12-09')).toContain('(3 sessions ago)');
-    expect(cellTitle(x, [], '2026-12-09', false, '1h')).toContain('(3 bars ago)');
+    expect(cellTitle(x, [], '2026-12-09', null, '1h')).toContain('(3 bars ago)');
   });
   it("a window operator's count, and an event card's cell, on 1h", () => {
     const e = entry('I13'), ops = e.ops!;

@@ -14,6 +14,8 @@
    ========================================================================== */
 
 import REG from '../data/flowRegistry.json' with { type: 'json' };
+import { sma } from './indicators';
+import { blockSpikes } from './edgeIndicators';
 import { fdQuadrant, fdShown } from './fd';
 import { InvPick, LIST_MAX, closeReturn } from './invPick';
 import { GROUPS, TYPE_INVESTORS, listOfParams, parseEntry, parseList, typedInvestors, type PickEntry } from '../../../shared/broker-entries';
@@ -39,15 +41,40 @@ export interface FlowRows {
   has: Uint8Array;          // 1 when the candle has at least one broker row
 }
 export interface InsiderRow { t: number; value: number }  // candle, signed value (BUY +, SELL -)
+/** EXEC-TRADE-FLOW-IND: a stock's trade flow per candle (the published dataset `trade_flow`: the Regular board's trades of
+    the whole day split by the side whose order came last, the aggressive buys and the aggressive sells), each measure
+    added over the candle's sessions: Rupiah (bv, sv), lots (bl, sl) and trades (bf, sf; NaN where the source has no
+    count). has[t] = 1 on a candle with a published row; a candle without one is never read as 0. */
+export interface TradeFlow { has: Uint8Array; bv: Float64Array; sv: Float64Array; bl: Float64Array; sl: Float64Array; bf: Float64Array; sf: Float64Array }
+/** TradeFlow from plain day rows (tests, and callers with row objects). `candleOf` maps a date to its candle (or -1);
+    the rows of one candle are added. */
+export function tradeFlow(rows: { d: string; bv: number; sv: number; bl: number; sl: number; bf?: number | null; sf?: number | null }[], N: number, candleOf: (d: string) => number): TradeFlow {
+  const T: TradeFlow = { has:new Uint8Array(N), bv:new Float64Array(N), sv:new Float64Array(N), bl:new Float64Array(N), sl:new Float64Array(N), bf:new Float64Array(N), sf:new Float64Array(N) };
+  for (const r of rows) {
+    const t = candleOf(r.d); if (t < 0 || t >= N) continue;
+    T.has[t] = 1; T.bv[t] += r.bv || 0; T.sv[t] += r.sv || 0; T.bl[t] += r.bl || 0; T.sl[t] += r.sl || 0;
+    T.bf[t] += r.bf == null ? NaN : r.bf; T.sf[t] += r.sf == null ? NaN : r.sf;
+  }
+  return T;
+}
 export interface FlowContext {
   rows: FlowRows;
   dates: string[];          // the candles' first session dates
   close: Series;
+  /** the close of the candle before the first one, for a caller whose candles are a window cut from a longer history (the
+      Screener); absent: the first candle is the first there is. A value that reads the close before a candle asks
+      closeBefore (below), never close[t - 1]: at a window's first candle that is a missing close, told as "no change"
+      (ERRORS M1404) */
+  before?: Num;
   volume: Series;
   insider: InsiderRow[];
   classification: Record<string, string>;  // broker code -> Institutional-heavy | Retail-heavy | Mixed | Niche
   index?: boolean;          // EXEC-IHSG-FLOW: the rows are an index's market aggregate (FL28 reads them, not the volume)
+  trade?: TradeFlow | null; // EXEC-TRADE-FLOW-IND: the stock's trade flow on the candles (absent or null: not loaded, or none published)
 }
+
+/** the close of the candle before t: the caller's own when t is the first candle of its window */
+export const closeBefore = (c: Pick<FlowContext, 'close' | 'before'>, t: number): Num => t > 0 ? c.close[t - 1] ?? null : c.before ?? null;
 
 const BOARD_INDEX: Record<string, number> = { Regular:0, Nego:1, Cash:2, Tunai:2 };
 const INVESTOR_INDEX: Record<string, number> = { Foreign:0, Domestic:1 };
@@ -520,7 +547,7 @@ export function autoInventoryBrokers(ctx: FlowContext, p: FlowParams): string[] 
       P.traded(R.bv[i]);
       if (okI.has(R.inv[i])) P.row(R.b[i], R.inv[i], R.bv[i], R.sv[i], R.bl[i], R.sl[i]);
     }
-    P.end(closeReturn(ctx.close[k], k > 0 ? ctx.close[k - 1] : null));
+    P.end(closeReturn(ctx.close[k], closeBefore(ctx, k)));
   }
   return P.pick().codes;
 }
@@ -1120,8 +1147,11 @@ export function refRead(x: Series, c: RefChoice): RefRead {
     return { line:upper, lower, above, below, out };
   }
   const line = c.kind === 'avg' ? meanOfLast(x, c.n) : percentileOfLast(x, c.n, c.q);
-  const side = (f: (v: number, l: number) => boolean): Series => x.map((v, t) => v === null || line[t] === null ? null : f(v, line[t] as number) ? 1 : 0);
-  return { line, lower:null, above:side((v, l) => v > l), below:side((v, l) => v < l), out:null };
+  /* ERRORS M1413 (A3-F3): the band's tolerance (pastBand) here too: a running mean keeps the rounding of values that left
+     its window, so a value equal to its line read above or below it (GOTO, a flat 0 against an average of -1.9e-16) */
+  const side = (f: (v: number, l: number, eps: number) => boolean): Series => x.map((v, t) => {
+    const l = line[t]; return v === null || l === null ? null : f(v, l, 1e-9 * Math.max(1, Math.abs(l))) ? 1 : 0 });
+  return { line, lower:null, above:side((v, l, eps) => v > l + eps), below:side((v, l, eps) => v < l - eps), out:null };
 }
 
 /** the outputs a reference line is drawn for: the indicator's own series, not its helper lines */
@@ -1134,8 +1164,10 @@ export const isRefParam = (q: { key: string; when?: Record<string, unknown> }): 
 export const REF_TESTS = ['above', 'below', 'out'] as const;
 export type RefTest = typeof REF_TESTS[number];
 /* derived from the registry, never a list of ids: every indicator with the parameter `ref`, each of its own series */
+/* EXEC-TRADE-FLOW-IND: an entry may name them itself (`ref_outputs`: its own series among several lines, e.g. the fast
+   line but not the slow one, a value but not the state that colours it) */
 const REF_KEYS: Record<string, string[]> = Object.fromEntries((REG as any).indicators.filter((r: any) => r.params.some((q: any) => q.key === 'ref'))
-  .map((r: any) => [r.id, r.outputs.filter((k: string) => !REF_SKIP.has(k))]));
+  .map((r: any) => [r.id, Array.isArray(r.ref_outputs) ? r.outputs.filter((k: string) => r.ref_outputs.includes(k)) : r.outputs.filter((k: string) => !REF_SKIP.has(k))]));
 /** the series of indicator `id` a reference line is drawn for (none without the parameter `ref`) */
 export const refKeysOf = (id: string): readonly string[] => REF_KEYS[id] || [];
 
@@ -1152,3 +1184,234 @@ function withRefTests(id: string, out: FlowOut, p: FlowParams): FlowOut {
   }
   return out;
 }
+
+/* ==== EXEC-LIVE-PARITY stage 3 (the user 2026-12-27: "B. Buka semua, termasuk indikator baru", "Mulai tahap 3"): FL53-FL62 released, their formulas
+   moved here from src/lab/index.ts as they were (lab since 2026-12-06 to 2026-12-24). ==== */
+const K = flowKit;
+/* ==== EXEC-ALPHA-INDICATORS: the Flow indicators FL53-FL56 (lab since 2026-12-06), from the broker rows ==== */
+
+/** FA of each candle from p's boards (every broker, both investor types; each trade counted once, on its buy side): the
+    lots bought x 100 shares / the buy transactions^3 x the display multiplier, summed over the candle first (the
+    specification's rule 4: never an average of smaller FAs). Missing where the candle has no broker row, a row without
+    its transaction count, or no transaction. `vol` is the same shares, for FL54's z-score. */
+export function faOf(c: FlowContext, p: FlowParams): { fa: Series; vol: Series } {
+  const R = c.rows, g = K.grid0({ ...p, investors: null }), k = Number(p.multiplier), fa = K.series(R.N), vol = K.series(R.N);
+  if (!(Number.isFinite(k) && k > 0)) return { fa, vol };
+  for (let t = 0; t < R.N; t++) {
+    if (!R.has[t]) continue;
+    vol[t] = K.aw(g, 'bl', t, t) * 100;
+    if (K.cmiss(g, null, t, t)) continue;
+    const f = K.aw(g, 'bf', t, t);
+    if (f > 0) fa[t] = (vol[t] as number) / f ** 3 * k;
+  }
+  return { fa, vol };
+}
+/** The q-th percentile (0-100, linear interpolation between the closest ranks: Excel PERCENTILE.INC, Pine
+    ta.percentile_linear_interpolation) of the last n values up to t, t included; missing unless all n are present. */
+export function percentileLine(x: Series, n: number, q: number): Series {
+  const out: Series = new Array(x.length).fill(null);
+  if (!(q >= 0 && q <= 100)) return out;
+  let run = 0;
+  for (let t = 0; t < x.length; t++) {
+    run = x[t] === null ? 0 : run + 1;
+    if (run < n) continue;
+    const w = (x.slice(t - n + 1, t + 1) as number[]).sort((a, b) => a - b), h = (n - 1) * q / 100, lo = Math.floor(h);
+    out[t] = lo + 1 < n ? w[lo] + (h - lo) * (w[lo + 1] - w[lo]) : w[lo];
+  }
+  return out;
+}
+const flag = (x: Series, line: Series): Series => x.map((v, i) => v === null || line[i] === null ? null : above(v, line[i] as number) ? 1 : 0);
+
+/* FL53 EDGE Frequency Analyzer (the user: "bisa dikalkulate dulu baru nanti di indikator tersebut kita bisa tambahkan
+   average line, rolling percentile"): FA, its average (SMA) and its rolling percentile line, each adjustable, and
+   whether FA is above each line */
+registerFlow('FL53', (c, p) => {
+  const { fa } = faOf(c, p), average = sma(fa, K.int(p.avg, 20)), pctl = percentileLine(fa, Math.max(2, K.int(p.pct_window, 40)), Number(p.pct));
+  return { fa, average, pctl, above_avg: flag(fa, average), above_pctl: flag(fa, pctl) };
+});
+/* FL54 EDGE Block Frequency Anomaly (the user's "B ... jadi saya bisa contrast"): I62's rules on FL53's FA and the same
+   broker volume, so the orange bar of the two can be compared */
+registerFlow('FL54', (c, p) => {
+  const { fa, vol } = faOf(c, p);
+  const { fa_average, ...rest } = blockSpikes(fa, vol, { ...p, average_length: K.int(p.average_length, 55), z_length: K.int(p.z_length, 60) });
+  return { fa, average: fa_average, ...rest };
+});
+/** The Rupiah net buy (buy value - sell value) of the brokers C (null: every broker) on grid g over the last W candles */
+const netOver = (c: FlowContext, p: FlowParams, g: ReturnType<typeof K.grid0>, C: number[] | null) => {
+  const value = K.each(c.rows, K.W(p, 50), (a, t) => K.cw(g, C, 'bv', a, t) - K.cw(g, C, 'sv', a, t));
+  return { value, zero: value.map(v => v === null ? null : 0) };
+};
+/* FL55 Foreign Strength (the user's answer "Total rupiah net buy"): the foreign investors' net buy in Rupiah, every
+   broker, over the rolling period; its zero line carries the zones (green above, red below) */
+registerFlow('FL55', (c, p) => netOver(c, p, K.grid0({ ...p, investors: ['Foreign'] }), null));
+/* FL56 Broker Strength (the user's answer "Satu kelompok"): the same for one broker group, the institutional-heavy (the
+   default) or the retail-heavy list, each list editable and reset to today's classification as FL34's; an empty list
+   draws nothing, never a 0 */
+registerFlow('FL56', (c, p) => {
+  const R = c.rows, retail = p.group === 'retail';
+  const want = new Set(K.resolveBrokers(c, retail ? p.retail : p.inst, () => K.classBrokers(c, retail ? 'Retail-heavy' : 'Institutional-heavy')));
+  if (!want.size) return { value: K.series(R.N), zero: K.series(R.N) };
+  return netOver(c, p, K.grid0(p), R.brokers.map((b, k) => want.has(b) ? k : -1).filter(k => k >= 0));
+});
+
+/* ==== UD185: FL57 Group Activity Bubbles (lab since 2026-12-10) ====
+   The user 2026-12-09/10: "ketika ada satu investor group atau broker atau the broker group, membeli atau menjual, maka ada
+   bubble di candle"; "seberapa besar mereka net buy dan net sell in LOT. Kalau besar maka makin besar"; "ambang relatif bisa
+   di adjust top X % dan X prev sessions ... Minimal lot. Tanpa ambang." `net`: the group's net lots of the candle (bought
+   minus sold, the chosen boards and investor types); `shown`: 1 when the candle passes the rule, 0 when it does not (null
+   while it cannot be told). Relative reads only the N earlier candles that have a value, never t's later ones. */
+export function bubbleShown(net: Series, rule: string, topPct: number, n: number, minLots: number): Series {
+  const out: Series = new Array(net.length).fill(null);
+  /* CHK1210-A3-7: the N earlier candles WITH a value (a candle without broker rows is skipped, it does not start the count
+     again); CHK1210-A3-3: the rank in whole numbers ((100 - X) x N / 100), a float product fell one rank short */
+  const past: number[] = [];
+  for (let t = 0; t < net.length; t++) {
+    const v = net[t];
+    if (v === null) continue;
+    if (rule === 'none') out[t] = v !== 0 ? 1 : 0;
+    else if (rule === 'min') out[t] = v !== 0 && Math.abs(v) >= minLots ? 1 : 0;
+    else if (past.length >= n) {
+      const h = past.slice(past.length - n).sort((a, b) => a - b), q = Math.min(n - 1, Math.floor((100 - topPct) * n / 100 + 1e-9));
+      out[t] = v !== 0 && Math.abs(v) >= h[q] ? 1 : 0;
+    }
+    past.push(Math.abs(v));
+  }
+  return out;
+}
+registerFlow('FL57', (c, p) => {
+  const R = c.rows, g = K.grid0(p), net = K.series(R.N), group = String(p.group ?? 'investor');
+  const list = group === 'inst' ? K.resolveBrokers(c, p.inst, () => K.classBrokers(c, 'Institutional-heavy'))
+    : group === 'retail' ? K.resolveBrokers(c, p.retail, () => K.classBrokers(c, 'Retail-heavy'))
+    : group === 'list' ? K.resolveBrokers(c, p.list, () => []) : null;
+  /* EXEC-FL-UPDATE (UD270): the chosen list may name each broker's investor type, or a group (shared/broker-entries.ts) */
+  const C = group === 'list' ? K.selected(g, R, list) : list ? R.brokers.map((b, k) => list.includes(b) ? k : -1).filter(k => k >= 0) : null;
+  if (!C || C.length) for (let t = 0; t < R.N; t++) if (R.has[t]) net[t] = K.cw(g, C, 'bl', t, t) - K.cw(g, C, 'sl', t, t);
+  const pct = Number(p.top_pct), minLots = Number(p.min_lots);
+  return { net, shown: bubbleShown(net, String(p.rule ?? 'relative'), pct >= 1 && pct <= 100 ? pct : 20, Math.max(2, K.int(p.lookback, 120)), Number.isFinite(minLots) && minLots >= 0 ? minLots : 100000) };
+});
+
+/* ==== EXEC-TRADE-FLOW-IND: the five Trade Flow indicators (lab since 2026-12-24) ====
+   The user 2026-12-24: "kita bisa mulai dulu dari indikator trade flow yang tadi sudah kamu buat mockupnya ... ready di
+   terminal, screener Dan backtest". They read the stock's trade flow (FlowContext.trade, calc/flow.ts TradeFlow): per
+   candle the Rupiah, lots and trades of the aggressive buys (B) and the aggressive sells (S), the side whose order came
+   last, Regular board, the whole day. Formulas and evidence: verification/stockbit_intraday_flow/README.md, "Indicator
+   candidates", and indicator_study/ (s3, s5, s7); each value at a candle reads that candle and earlier ones only.
+   Shared rules: no value on a candle without trade flow, nor while a window reaches before the first candle that has
+   it; inside a window a candle without trade flow adds nothing; a ratio whose divisor is 0 has no value. */
+type TradeMeasure = 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf';
+interface TradeSums { N: number; first: number; has: Uint8Array; pre: Record<TradeMeasure, Float64Array>; miss: Partial<Record<TradeMeasure, Int32Array>>; day(m: TradeMeasure, t: number): number }
+const tradeMemo = new WeakMap<object, TradeSums>();
+/** the trade flow of the call's candles with running sums (one pass per context); null when the context carries none. A
+    count the source lacks (NaN) is counted beside the sum (`miss`), never added to it: added, one such candle left every
+    later candle without a value, not only the windows that read it (ERRORS M1414, A3-F2) */
+function tradeOf(c: FlowContext): TradeSums | null {
+  const T = c.trade, N = c.rows.N;
+  if (!T || T.has.length < N) return null;
+  let s = tradeMemo.get(T);
+  if (!s || s.N !== N) {
+    let first = N; for (let t = 0; t < N; t++) if (T.has[t]) { first = t; break }
+    const pre = {} as Record<TradeMeasure, Float64Array>;
+    const miss: TradeSums['miss'] = {};
+    for (const m of ['bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const) {
+      const a = new Float64Array(N + 1); let gone: Int32Array | null = null;
+      for (let t = 0; t < N; t++) {
+        const v = T.has[t] ? T[m][t] : 0, ok = Number.isFinite(v);
+        a[t + 1] = a[t] + (ok ? v : 0);
+        if (!ok) gone ??= new Int32Array(N + 1).fill(0);
+        if (gone) gone[t + 1] = gone[t] + (ok ? 0 : 1);
+      }
+      pre[m] = a; if (gone) miss[m] = gone;
+    }
+    s = { N, first, has: T.has, pre, miss, day: (m, t) => T.has[t] ? T[m][t] : 0 };
+    tradeMemo.set(T, s);
+  }
+  return s;
+}
+/** the sum of measure m over the candles a..t; NaN when one of them has no figure of m */
+const tsum = (s: TradeSums, m: TradeMeasure, a: number, t: number) => { const g = s.miss[m]; return g && g[t + 1] > g[a] ? NaN : s.pre[m][t + 1] - s.pre[m][a] };
+/** for every candle with trade flow whose window of W candles lies inside the data: fn(window start, candle) */
+function eachTrade(c: FlowContext, W: number, fn: (s: TradeSums, a: number, t: number) => Num): Series {
+  const out = K.series(c.rows.N), s = tradeOf(c);
+  if (s && W >= 1) for (let t = 0; t < s.N; t++) { const a = t - W + 1; if (s.has[t] && a >= s.first) out[t] = fn(s, a, t) }
+  return out;
+}
+const pct = (a: number, b: number): Num => { const v = K.div(a, b); return v === null ? null : 100 * v };
+/** 100 x (B - S) / (B + S) in Rupiah over the last W candles */
+const netRatio = (c: FlowContext, W: number): Series => eachTrade(c, W, (s, a, t) => { const B = tsum(s, 'bv', a, t), S = tsum(s, 'sv', a, t); return pct(B - S, B + S) });
+/** the candle's direction against the close before it: 1 up, -1 down, 0 flat or not known (no close on either) */
+const candleDir = (c: FlowContext, t: number) => { const x = c.close[t], y = closeBefore(c, t); return x === null || y === null ? 0 : x > y ? 1 : x < y ? -1 : 0 };
+
+/* FL58 Trade Flow · Net Ratio: the net of the aggressive buys over all aggressive trades, in %, over the window; its slow
+   line the same over a longer window */
+registerFlow('FL58', (c, p) => ({ value: netRatio(c, K.W(p, 5)), slow: netRatio(c, K.int(p.slow_window, 20)) }));
+
+/* FL59 Trade Flow · Up-Day Net: the same net ratio counted only on the candles of the window that closed above the close
+   before them (`value`), and only on those that closed below it (`down`); no value while the window holds no such candle
+   with a trade */
+registerFlow('FL59', (c, p) => {
+  const one = (dir: 1 | -1) => eachTrade(c, K.W(p, 20), (s, a, t) => {
+    let B = 0, S = 0;
+    for (let k = a; k <= t; k++) if (candleDir(c, k) === dir) { B += s.day('bv', k); S += s.day('sv', k) }
+    return pct(B - S, B + S);
+  });
+  return { value: one(1), down: one(-1) };
+});
+
+/* FL60 Trade Flow · Price Gap: per candle the average price the aggressive buyers paid over the average price the
+   aggressive sellers got, minus 1 (a candle needs lots on both sides; its sessions' lots are on one share basis, put
+   there by the caller (shared/price-basis.ts tradedSteps, ERRORS M1401), so a split inside a weekly or monthly candle does
+   not move it), then the mean over the window weighted by each candle's traded Rupiah, in % */
+registerFlow('FL60', (c, p) => ({ value: eachTrade(c, K.W(p, 20), (s, a, t) => {
+  let num = 0, den = 0;
+  for (let k = a; k <= t; k++) {
+    const B = s.day('bv', k), S = s.day('sv', k), bl = s.day('bl', k), sl = s.day('sl', k);
+    if (!(B > 0 && S > 0 && bl > 0 && sl > 0)) continue;
+    num += ((B / bl) / (S / sl) - 1) * (B + S); den += B + S;
+  }
+  return pct(num, den);
+}) }));
+
+/* FL61 Trade Flow · Unexplained Move: how far the price moved beyond what its own trade flow explains. Per candle x = the
+   net ratio of the candle as a fraction (0 without a trade) and y = the close's change in % (limited to +-35, 0 where a
+   close is missing). The line y = a + b x is fitted on the F candles BEFORE the candle (least squares), the candle's
+   residual is y - (a + b x), and the value is the sum of the last W residuals over (the sample standard deviation of y
+   over the last F candles x sqrt(W)): in standard deviations. `zone` is 1 at or above +level, 2 at or below -level, else 0
+   (the Terminal's colours). */
+export const MOVE_LIMIT = 35;
+registerFlow('FL61', (c, p) => {
+  const N = c.rows.N, W = K.W(p, 5), F = Math.max(3, K.int(p.baseline, 60)), level = Number(p.level) > 0 ? Number(p.level) : 1.5;
+  const value = K.series(N), zone = K.series(N), s = tradeOf(c);
+  if (!s) return { value, zone };
+  const x = new Float64Array(N), y = new Float64Array(N);
+  for (let t = 0; t < N; t++) {
+    const B = s.day('bv', t), S = s.day('sv', t); x[t] = B + S > 0 ? (B - S) / (B + S) : 0;
+    const a = c.close[t], b = closeBefore(c, t); y[t] = a === null || b === null || !b ? 0 : Math.max(-MOVE_LIMIT, Math.min(MOVE_LIMIT, 100 * (a / b - 1)));
+  }
+  const run = (v: (t: number) => number) => { const a = new Float64Array(N + 1); for (let t = 0; t < N; t++) a[t + 1] = a[t] + v(t); return a };
+  const px = run(t => x[t]), py = run(t => y[t]), pxx = run(t => x[t] * x[t]), pxy = run(t => x[t] * y[t]), pyy = run(t => y[t] * y[t]);
+  const over = (q: Float64Array, a: number, t: number) => q[t + 1] - q[a];
+  /* the residual of candle k, its line fitted on k - F .. k - 1 */
+  const res = new Float64Array(N).fill(NaN);
+  for (let k = s.first + F; k < N; k++) {
+    const a = k - F, mx = over(px, a, k - 1) / F, my = over(py, a, k - 1) / F, vx = over(pxx, a, k - 1) / F - mx * mx;
+    if (!(vx > 1e-12)) continue;
+    const b = (over(pxy, a, k - 1) / F - mx * my) / vx;
+    res[k] = y[k] - (my - b * mx + b * x[k]);
+  }
+  for (let t = s.first + F + W - 1; t < N; t++) {
+    if (!s.has[t]) continue;
+    let sum = 0; for (let k = t - W + 1; k <= t; k++) sum += res[k];
+    const a = t - F + 1, my = over(py, a, t) / F, sd = Math.sqrt(Math.max(0, (over(pyy, a, t) - F * my * my) / (F - 1)));
+    if (!Number.isFinite(sum) || !(sd > 0)) continue;
+    const v = sum / (sd * Math.sqrt(W));
+    value[t] = v; zone[t] = v >= level ? 1 : v <= -level ? 2 : 0;
+  }
+  return { value, zone };
+});
+
+/* FL62 Trade Flow · Ticket Size Ratio: the Rupiah per aggressive buy trade over the Rupiah per aggressive sell trade,
+   each summed over the window first; no value where a count is missing or a side has no trade */
+registerFlow('FL62', (c, p) => ({ value: eachTrade(c, K.W(p, 20), (s, a, t) => {
+  const b = K.div(tsum(s, 'bv', a, t), tsum(s, 'bf', a, t)), q = K.div(tsum(s, 'sv', a, t), tsum(s, 'sf', a, t));
+  return b === null || q === null ? null : K.div(b, q);
+}) }));

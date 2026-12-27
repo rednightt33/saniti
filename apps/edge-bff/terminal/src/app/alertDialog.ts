@@ -117,7 +117,10 @@ export function expiryOf(choice: string, date: string, now = new Date()): string
   const wib = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
   if (choice === 'day') return `${wib}T23:59:00+07:00`;
   if (choice === 'week') return new Date(now.getTime() + 7 * 86400_000).toISOString();
-  if (choice === 'month') { const d = new Date(now); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString() }
+  /* the same day of the next month in WIB, its last day where it has none (31 January gives 28 February; setUTCMonth ran on into
+     March: check round agents_20261226-all-r1 B10-F4) */
+  if (choice === 'month') { const d = new Date(now.getTime() + 7 * 3600_000), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
+    d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return new Date(d.getTime() - 7 * 3600_000).toISOString() }
   if (choice === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(date)) return `${date}T23:59:00+07:00`;
   return null;
 }

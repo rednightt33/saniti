@@ -130,22 +130,27 @@ export const FLOW_REASONS = {
   none: 'It needs the broker data, which this publication does not carry yet.',
   loading: (sessions: number): string => `The broker data is still loading (${sessions} session${sessions === 1 ? '' : 's'} loaded so far); flow conditions run once every session of the window is loaded, usually within a few minutes.`,
   classification: 'It needs the brokers\' classification (institutional or retail), which this publication does not carry yet.',
+  trade_flow: 'It needs the trade flow (the aggressive buys and sells of each stock), which this publication does not carry yet.',
 };
 /** A flow entry of the generated registry as a catalog entry (P5_FLOW.md sections 2 and 3): group Flow, kind flow, the
     registry's name, unit and tip, the Feature_Catalog fields in plain words (a screener version's or entry's own formula
     and misuse words, flow-kinds.json), params empty (its parameters are flow.params). Availability is the broker
     window's (validate.ts availabilityOf). */
 export function flowMetric(f: FlowRegistryEntry): MetricDefinition {
-  const general = 'The broker data covers the last sessions the Screener loads, and the value follows the setup chosen (the regular board by default, as on the Terminal); a value in rupiah or lots scales with the stock\'s size.';
+  /* EXEC-TRADE-FLOW-IND: an entry that reads the trade flow says so (it has no broker, board or investor choice) */
+  const trade = f.needs === 'trade_flow';
+  const general = trade ? 'The trade flow covers the regular board of the last sessions the Screener loads; it says which side was the aggressive one that day, not who traded, and it is a reading of pressure, not a forecast.'
+    : 'The broker data covers the last sessions the Screener loads, and the value follows the setup chosen (the regular board by default, as on the Terminal); a value in rupiah or lots scales with the stock\'s size.';
   return {
     id: f.id, group: 'Flow', kind: 'flow', label: f.name, short: f.name, params: [], tests: ['value', 'state', 'event'], unit: f.unit,
-    formula: f.formula ?? `The Terminal's ${f.name} (${f.family}) computed on the stock's broker data of the sessions the Screener loads, on the stock's own trading days.`,
+    formula: f.formula ?? (trade ? `The Terminal's ${f.name} computed on the stock's trade flow (the aggressive buys and sells of the regular board) of the sessions the Screener loads, on the stock's own trading days.`
+      : `The Terminal's ${f.name} (${f.family}) computed on the stock's broker data of the sessions the Screener loads, on the stock's own trading days.`),
     interpretation: f.tip || f.name,
     misuse: f.misuse ? `${f.misuse} ${general}` : general,
     evidence: f.version === 'screener' ? 'apps/edge-bff/screener/src/core/flow-kinds.json (the Screener\'s version, flowscreener.ts on the Terminal\'s flow.ts), verification/screener/P5_FLOW.md section 3'
       : 'apps/edge-bff/terminal/src/data/flowRegistry.json (the Terminal\'s flow.ts), verification/screener/P5_FLOW.md',
     requires: null, decision: null, applies_to: null,
-    unavailable_reason: f.requires ? FLOW_REASONS[f.requires] : FLOW_REASONS.none,
+    unavailable_reason: f.requires ? FLOW_REASONS[f.requires] : trade ? FLOW_REASONS.trade_flow : FLOW_REASONS.none,
     flow: f,
     ...(flowAdminOnly(f) ? { access: 'admin' as const } : {}),
   };

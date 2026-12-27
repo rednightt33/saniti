@@ -4,12 +4,13 @@
 // 12 px above, 22 px below; the bars of the card's window, the price range over the bars and the target with 20 % below and
 // 34 % above). The chart's coordinate answers whole bars only, as lightweight-charts 5.2 does.
 import { describe, expect, it } from 'vitest';
-import { INSTANCES, MOCKUP, instance, walk } from './cp_instances';
+import { INSTANCES, cardStart, instance, walk } from './cp_instances';
 import { CP_DOT, CP_LABEL, cpAxis, cpHit, cpPaint } from '../../src/app/cpDraw';
 import { DRAWINGS } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
-const FAMCOL: Record<string, string> = { flag: '#e8890c', continuation: '#7928ca', base: '#17348c', sideways: '#a16207', triangle: '#2962ff', reversal: '#0e8f7e', cup: '#c026d3' };
-const famOf = (t: string) => /flag|pennant/.test(t) ? 'flag' : /continuation/.test(t) ? 'continuation' : /_base_/.test(t) ? 'base' : /resistance|support/.test(t) ? 'sideways'
+const FAMCOL: Record<string, string> = { flag: '#e8890c', continuation: '#7928ca', sideways: '#a16207', triangle: '#2962ff', reversal: '#0e8f7e', cup: '#c026d3' };
+const famOf = (t: string) => /flag|pennant/.test(t) ? 'flag' : /continuation/.test(t) ? 'continuation' : /resistance|support/.test(t) ? 'sideways'
   : /triangle|rectangle|wedge/.test(t) ? 'triangle' : /double|triple|head/.test(t) ? 'reversal' : 'cup';
 const W = 560, H = 300, L = 8, R = 62, T = 12, Bm = 22, PW = W - L - R, PH = H - T - Bm, CHAR = 7;
 
@@ -29,7 +30,7 @@ function recorder() {
 }
 /** the card's frame of a type (mockup v1's `draw`: the window's bars, the price range) and a chart that answers whole bars */
 function frame(type: string) {
-  const { drawing, drawn, B } = instance(type), A = MOCKUP[type].A, last = B.C.length - 1, n = last - A + 1, slots = n + 9;
+  const { drawing, drawn, B } = instance(type), A = cardStart(type), last = B.C.length - 1, n = last - A + 1, slots = n + 9;
   let lo = Infinity, hi = -Infinity; for(let i = A; i <= last; i++) { lo = Math.min(lo, B.L[i]); hi = Math.max(hi, B.H[i]) }
   const tgt = drawn.target.v1; lo = Math.min(lo, tgt); hi = Math.max(hi, tgt); const rg = hi - lo; lo -= rg * 0.2; hi += rg * 0.34;
   const X = (i: number) => L + (i - A + 0.5) / slots * PW, Y = (p: number) => T + (hi - p) / (hi - lo) * PH;
@@ -37,9 +38,9 @@ function frame(type: string) {
   return { X, Y, ts, drawing, drawn, B, A, last };
 }
 /** the instance alone painted (the walk's other patterns of its type left out), unless a drawing is given */
-function paint(type: string, o: { hot?: number | null; sel?: number | null; sels?: Set<number>; locked?: Set<number>; on?: Record<string, boolean>; drawing?: any; fr?: any } = {}) {
+function paint(type: string, o: { hot?: number | null; sel?: number | null; sels?: Set<number>; locked?: Set<number>; on?: Record<string, boolean>; drawing?: any; fr?: any; op?: number } = {}) {
   const fr = o.fr ?? frame(type), d = o.drawing ?? { ...fr.drawing, patterns: [fr.drawn] }, { c, ops } = recorder();
-  const prim: any = { d: { patterns: { list: d.patterns, high: d.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: true, points: true, levels: true, ...(o.on || {}) } } },
+  const prim: any = { d: { patterns: { ...(o.op === undefined ? {} : { op: o.op }), list: d.patterns, high: d.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: true, points: true, levels: true, ...(o.on || {}) } } },
     chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: (v: number) => fr.Y(v) }, sel: o.sel ?? null, sels: o.sels, lockedG: o.locked, hot: o.hot ?? null, hits: [] };
   for(const layer of ['bg', 'mid', 'top'] as const) cpPaint(prim, c, W, H, layer);
   return { ops, prim, fr };
@@ -55,6 +56,14 @@ const MEAS = (t: string) => /^continuation_|_tight_flag$/.test(t);
 
 describe('CP82: I68\'s painter, every type', () => {
   it('the 36 instances scanned', () => { for(const t of TYPES) expect(instance(t).drawn, t).toBeTruthy() }, 120000);
+  it('ERRORS M1412: the Style tab\'s Opacity dims every fill, stroke and word by the same share, and 100 % is the drawing as it was', () => {
+    for(const t of TYPES.slice(0, 12)) {
+      const one = paint(t).ops, dim = paint(t, { op: 0.4 }).ops, full = paint(t, { op: 1 }).ops; expect(full).toEqual(one);
+      const al = (ops: any[]) => ops.filter(q => typeof q.globalAlpha === 'number').map(q => q.globalAlpha);
+      expect(al(dim).length).toBe(al(one).length); expect(al(one).length).toBeGreaterThan(3);
+      al(dim).forEach((a, k) => expect(a, `${t} ${k}`).toBeCloseTo(0.4 * al(one)[k], 9));
+    }
+  }, 120000);
   it('no breakout dot, no invalidation; the words: the name without an arrow, the points, "Target" without its price', () => {
     for(const t of TYPES) {
       const { ops } = paint(t), { drawn } = instance(t), words = texts(ops).map(q => q.t);
@@ -200,6 +209,20 @@ describe('CP82: the Style switches and an ended pattern', () => {
   });
 });
 
+describe('several living targets at one level (check round 2026-12-26): no label on another, none under the chart\'s notes', () => {
+  for(const [name, dy] of [['in the plot', 0], ['above the plot', 400]] as const) it(`five of them, ${name}`, () => {
+    const fr0 = frame('double_bottom'), five = [0, 1, 2, 3, 4].map(k => ({ ...fr0.drawn, g: 100 + k, key: `k${k}` })), at = fr0.Y(fr0.drawn.target.v1), note = [0, 0, W, 20];
+    const fr = { ...fr0, Y: (p: number) => fr0.Y(p) - (dy ? at + dy * 0.1 : at - 24) };       // the target just under the note, or past the top edge
+    const { c } = recorder(), prim: any = { d: { patterns: { list: five, high: fr0.drawing.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: false, points: false, levels: true } } },
+      chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: fr.Y }, sel: null, hot: null, hits: [], avoid: [note] };
+    for(const layer of ['bg', 'mid', 'top'] as const) cpPaint(prim, c, W, H, layer);
+    const bs = [...prim.targets, ...prim.edges].map((x: any) => x[1]) as number[][]; expect(bs.length).toBe(5);
+    const over = (a: number[], b: number[]) => Math.min(a[2], b[2]) > Math.max(a[0], b[0]) && Math.min(a[3], b[3]) > Math.max(a[1], b[1]);
+    bs.forEach((b, i) => { expect(over(b, note), `label ${i} under the note`).toBe(false); expect(b[1]).toBeGreaterThanOrEqual(2); expect(b[3]).toBeLessThanOrEqual(H - 2);
+      bs.slice(i + 1).forEach((o, k) => expect(over(b, o), `${i} on ${i + 1 + k}`).toBe(false)) });
+  });
+});
+
 describe('CP83: the name stays whole inside the plot', () => {
   it('a name with how the pattern ended, its first point near either edge, slides in rather than being cut', () => {
     for(const t of ['double_bottom', 'bullish_flag', 'rising_wedge']) {
@@ -267,6 +290,12 @@ describe('CP88 B (the user 2026-12-19: "Pakai opsi B"): a selected pattern draws
       expect(words(paint(t, { fr, drawing }).ops), t).not.toContain('Target');
       const sel = words(paint(t, { fr, drawing, sel: ended.g }).ops);
       expect(sel.some(w => w === 'Target' || w === 'Target ↑' || w === 'Target ↓'), t).toBe(true);
+    }
+  });
+  it('CP253 (2): a living pattern\'s target before its breakout reads "Target if broken", after it "Target", as Pattern Scan words them', () => {
+    for(const t of ['double_bottom', 'bullish_flag', 'continuation_down']) {
+      const fr = frame(t), at = (p: any) => words(paint(t, { fr, drawing: { ...fr.drawing, patterns: [p] } }).ops).filter(w => /^Target/.test(w));
+      expect(at(fr.drawn), t).toEqual(['Target']); expect(at({ ...fr.drawn, breakout: null }), t).toEqual(['Target if broken']);
     }
   });
   it('never broken out: no target unless selected; selected: the target it would have had, "Target if broken"', () => {

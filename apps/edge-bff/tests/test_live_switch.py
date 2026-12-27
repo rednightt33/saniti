@@ -76,7 +76,10 @@ def test_a_tab_is_lab_only_when_the_shell_keeps_it_from_visitors():
     # live site never offers it whatever commit `live` runs)
     # 'alerts' (EXEC-TERMINAL-ALERTS UD328, the user 2026-12-17: "328 A": built on the branch, enters `main` released with
     # the user's go for that deploy (M2); the visitors' and the default plan hold its card, alerts.teaser, 20261217_013)
-    assert released == {'terminal', 'backtest', 'screener', 'watchlist', 'radar', 'overview', 'support', 'sector',
+    # 'screener2' (EXEC-LIVE-PARITY stage 2, the user 2026-12-27: "yang ada di live nanti hanya new screener, old screener
+    # tidak ada"; the current one is a beta-only page, principal.BETA_ONLY_PAGES)
+    # 'pattern_scan' (EXEC-LIVE-PARITY stage 3, the user 2026-12-27: "tidak ada yang disembunyikan semuanya 1:1", "Mulai tahap 3")
+    assert released == {'terminal', 'backtest', 'screener', 'screener2', 'pattern_scan', 'watchlist', 'radar', 'overview', 'support', 'sector',
                         'corp_actions', 'broker_pnl', 'leaderboard', 'alerts'}, (
         f'the released tabs are {sorted(released)}: a new tab enters "released" only with the user\'s go and with this '
         'list (LIVE_PROMOTION.md section 3; 3f round 2, TRC2-8)')

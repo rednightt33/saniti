@@ -13,6 +13,7 @@
    edge-alert-open the Terminal reads once (shared/edge-session.ts STORAGE). */
 import { sortClick, sortMark, sortNote, orderRows, type SortKey } from '../../shared/table-sort.ts';
 import { cachedIssuerLogos, issuerLogoIcon } from '../../shared/issuer-logos.ts';
+import { everySeen } from '../../shared/seen.ts';
 import { TELEGRAM_WORDS, justLinked, linkScreen, phaseButton, telegramDefault, telegramOn, telegramWho, linkedOn, type LinkScreen, type TelegramState } from '../../shared/telegram-link.ts';
 import { AlertsError, type Api } from './api.ts';
 import * as M from './model.ts';
@@ -460,9 +461,7 @@ export function start(api: Api, PAGE: HTMLElement) {
   function lastSymbol() { try { return localStorage.getItem('ml.symbol') } catch { return null } }
 
   /* the list and the log again every 60 s while the page is seen (a firing comes from the alert worker at any time) */
-  let timer = 0;
-  const tick = () => { clearTimeout(timer); timer = window.setTimeout(async () => { if (document.visibilityState === 'visible' && !MENU && !document.querySelector('.backdrop')) await reload(); tick() }, 60_000) };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !MENU && !document.querySelector('.backdrop')) void reload() });
+  everySeen(60_000, () => { if (!MENU && !document.querySelector('.backdrop')) void reload() });
   /* check round r2 P-03: EDGE hands each firing to its open pages (edge-app.js fired()), so the Log, the counts and a once
      alert's status follow the toast at once instead of at the next minute (a menu or a window open: the minute's reading) */
   let pushed = 0;
@@ -481,5 +480,5 @@ export function start(api: Api, PAGE: HTMLElement) {
     try { const t = top ?? window; t.history.replaceState(t.history.state, '', t.location.pathname + t.location.search) } catch { /* not ours */ }
     if (h === '#log') { tab = 'log'; render() } else void settingsDialog();
   }
-  return { async boot() { await reload(); tick(); fromAddress() }, rerender: () => render() };
+  return { async boot() { await reload(); fromAddress() }, rerender: () => render() };
 }

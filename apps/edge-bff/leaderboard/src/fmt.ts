@@ -16,9 +16,10 @@ export function rpCol(v: number | null | undefined): string {
   return `${sign(v)}Rp ${(Math.abs(v) / 1e3).toFixed(1)}K`;
 }
 /** a short axis amount ("+10B", "−1T", "+500K"): a tick at a round step drops its zero decimals, and an amount under
-    Rp 1 million keeps its K (the shared `amount` reads "0" there, which would name several ticks alike) */
-export function rpAxis(v: number): string {
-  const a = Math.abs(v), s = sign(v);
+    Rp 1 million keeps its K (the shared `amount` reads "0" there, which would name several ticks alike). `net` false: a value
+    traded, which has no direction, takes no "+" (M1097) */
+export function rpAxis(v: number, net = true): string {
+  const a = Math.abs(v), s = net || v < 0 ? sign(v) : '';
   const n = (x: number) => (Number.isInteger(+x.toFixed(2)) ? x.toFixed(0) : x.toFixed(x < 10 ? 1 : 0));
   return a >= 1e12 ? `${s}${n(a / 1e12)}T` : a >= 1e9 ? `${s}${n(a / 1e9)}B` : a >= 1e6 ? `${s}${n(a / 1e6)}M` : a === 0 ? '0' : `${s}${n(a / 1e3)}K`;
 }

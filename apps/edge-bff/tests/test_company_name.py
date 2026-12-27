@@ -19,6 +19,7 @@ READERS = {
     'broker_pnl/src/model.ts': 'name: companyName(s.name ?? null) || s.t',              # EXEC-BROKER-PNL P5 (meta stocks)
     'leaderboard/src/data.ts': 'if (nm) name.set(t, companyName(nm))',                  # EXEC-LEADERBOARD (overview-meta)
     'pattern_scan/src/model.ts': 'readRows = (rows: Row[]) => rows.map(r => ({ ...r, name: companyName(r.name ?? null) }))',   # EXEC-CHART-PATTERNS F3 (the scan's rows)
+    'screener2/src/live.ts': 'const named = <T extends Row | null>(r: T): T => (r ? { ...r, name: companyName(r.name ?? null) } : r)',   # EXEC-SCREENER-SIMPLE stage 3
     'screener/src/state.ts': 'name:companyName(u.name)',
     'screener/src/preview.ts': 'name:companyName(r.name)',
     'backtest/src/picker.ts': 'const nameOf = (s: Stock) => companyName(s.name)',
