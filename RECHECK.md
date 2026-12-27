@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 236 item
+## Fitur baru menunggu cek pertama: 237 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -249,6 +249,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-at` | The AI Screener: a name chosen with @ (stocks, sectors, industries, indexes, groups, Radar lists, presets, indicators, patterns, brokers); a slip in a code asked about | `bb89a80de`, `c9f2d4398`, `4ac37cd11` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-efficient` | The AI Screener: questions with slips and without @; a question read once; a late answer asked for again; sectors and industries together | `0a58fde33` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-history` | The AI Screener: each person's search history beside the chat; the days of the data behind a small "!" | `2529194a4` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-explain` | The AI Screener says what a figure, a pattern, a Radar list or a broker means | `555eb8678` | branch |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | beta |
@@ -3665,9 +3666,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 166 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 236 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 237 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2279** |
+| **Total** | | **2280** |
 
 Dari 166 baris `open`, 99 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
