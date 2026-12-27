@@ -59,5 +59,4 @@ A change over 5 or 10 days is compared with a number, not crossed: the 21 days k
 The stocks wait for Screen now (UD916): a change asks the server only how many stocks the filters leave, once after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
 Not measured: the real server and network (stage 0), a first visit (`PAGE_LOAD_ARCHITECTURE.md` section 7).
 
-`ask_page/` (UD929): `node build.mjs out.html` writes the AI Screener as a page of its own in EDGE's frame (the rail with its button), over this page's invented figures: the chat as a 400 px panel, made larger by its button, the
-Monitor's model picker under the question, the conditions as understood, and "Open in Screener". What reads the question is a handful of patterns, not a model; the seconds and the cost under an answer are invented. Chart patterns are in it as Pattern Scan's 32 types and "any bullish / bearish" (`patterns.ts`, through `../build.mjs --with=`): entries of the dictionary, their stage as the choice, over an invented table of patterns, so "Open in Screener" carries them; a row opens Pattern Scan. It goes when the page is built.
+The mockups of the AI Screener (UD929: `ask_options/`, `ask_page/`) are in Git history up to `cfd585c25`: the page is built (`apps/edge-bff/ai_screener`).

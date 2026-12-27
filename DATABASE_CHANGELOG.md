@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2026-12-27 — UD929: the AI Screener tab's right (IDX Postgres)
+
+- **The user's go (2026-12-27):** "Pasang ke beta" (RAILWAY_CHANGELOG.md holds the question).
+- **`20261227_020_edge_bff_ai_screener_capability.sql`** (sha256 `b0d55b6c…`), on orc-test-runner with `migration_job.py`: rehearsed (job `f96fd416`, rolled back), then applied (job `db3a0e40`, 08:08 UTC). Expand-only, one row.
+- **Read back:** `edge_bff.capabilities` holds `ai_screener.view` (a flag, no data scope; 83 rows in all); no row of `plan_capabilities` names it, so only the admin's `*` opens the tab.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`).
+
 ## 2026-12-27 — EXEC-NEW-LISTINGS: BUAT, ANDA and WSKT in the stock list, with prices and indicators (UD667, ERRORS M1465, M1466)
 
 - **The user's go:** "Tambahkan ketiganya" (2026-12-27), to the question that named the stock list, the prices and the indicators. BUAT (listed 9 December), ANDA (15 December), WSKT (trading again since 23 December). Jobs on orc-test-runner, one at a time, `DATABASE_URL` removed after each; logs in `verification/new_listings_20261227/`.

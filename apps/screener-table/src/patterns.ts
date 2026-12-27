@@ -1,9 +1,8 @@
 /* Chart patterns in the Screener (UD929; the user 2026-12-27: "result dari pattern scan diturunkan dalam bentuk table. Nah, table itu dibuat visible ke AI"). Pattern Scan finds them and
    keeps its newest scan of each timeframe; edge-bff hands those rows over (PUT /v1/patterns) and they are kept here as a small file of their own, beside the table: a scan has its own hour.
    Each type of the engine is one more indicator of the catalog, its stage the choice, so a condition reads it as any other. Names, stages and types are the page's own
-   (pattern_scan/src/model.ts): a type the engine adds is here by itself. No pattern is computed here. */
-import fs from 'node:fs';
-import path from 'node:path';
+   (pattern_scan/src/model.ts): a type the engine adds is here by itself. No pattern is computed here, and no file is read (scans-file.ts): the Screener's mockup runs
+   screen.ts in a browser. */
 import { PATTERNS, STAGES } from '../../edge-bff/pattern_scan/src/model.ts';
 import { DAY } from './keys.ts';
 
@@ -42,6 +41,3 @@ export function readScans(body: any): Scans {
     const rows = x.rows.flatMap((r: any, k: number): Pattern[] => { if (!Array.isArray(r) || typeof r[0] !== 'string' || typeof r[1] !== 'string') return no(`${tf}.rows[${k}]`, 'A row is [ticker, type, stage, breakout, target, to_breakout, age].'); const d = dir.get(r[1]); return d && (KEPT as readonly string[]).includes(r[2]) ? [{ t: r[0], k: r[1], d, st: r[2], b: num(r[3]), g: num(r[4]), to: num(r[5]) === null ? null : num(r[5])! * 100, age: num(r[6]) ?? 0 }] : [] });
     return [tf === '1D' ? DAY : tf, { version: x.version, as_of: x.as_of, finished_at: x.finished_at, rows }] }));
 }
-const fileOf = (dir: string) => path.join(dir, 'patterns.json');
-export function loadScans(dir: string): Scans { try { return JSON.parse(fs.readFileSync(fileOf(dir), 'utf8')) } catch { return {} } }
-export function saveScans(dir: string, s: Scans): void { const f = fileOf(dir); fs.writeFileSync(`${f}.tmp`, JSON.stringify(s)); fs.renameSync(`${f}.tmp`, f) }

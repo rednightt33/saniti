@@ -31,7 +31,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
-| `src/patterns.ts` | Pattern Scan's types as indicators, and its newest scans as edge-bff hands them over |
+| `src/patterns.ts`, `src/scans-file.ts` | Pattern Scan's types as indicators, and its newest scans as edge-bff hands them over; the file they are kept in |
 | `src/chat.ts`, `src/model.ts`, `src/ask.ts`, `src/words.ts` | the AI Screener: the dictionary and the reading of what the model wrote; the call through OpenRouter; a question from start to answer with its limits; a condition in words |
 
 **Timeframes** (the user 2026-12-26: "daily 4H1H dan 15M, tapi setelah pasar tutup", "setiap indikator itu bisa dipilih spesifik dia mau pakai time frame yang mana"). `catalog.json` `timeframes` lists them;
