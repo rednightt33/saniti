@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the derivatives' history of HYPE
+
+- **The user's words:** "Coba sekarang tambahkan juga untuk HYPEUSDT deh"; stopped by the user before the live service was started again ("Sebelum menambahkan hype, coba kamu rekomendasikan dulu deh 10 ticker").
+- **asset-price-loader `be1a1325`** (CLI upload of `ffdd8f68`; `LOADER_STEPS` `derivatives,derivatives_5m`, `LOADER_ONLY` CRYPTO:HYPE, `LOADER_CUTOFF` 2026-12-27T00:00Z): 5 of 5 series, 211,885 rows, ended 09:01:48 UTC. No other service changed; asset-derivative-feed `6f73f796` still
+  holds ten coins, so HYPE's rows end with 26 December until it starts again.
+
 ## 2026-12-27 — UD929: the AI Screener on the beta (a lab tab, the admin only), chart patterns in the new Screener, Pattern Scan at 20:30 too; `screener-table` `76980d4d`, the beta (`edge-bff` `8727387f`) on `cfd585c25`
 
 - **The user's words (2026-12-27):** "Pasang ke beta", to "Pasang AI Screener ke beta sekarang?", asked with what moves (a right in the database, the Screener's service with the OpenRouter key, the beta's EDGE), the trial's figures, and that the live site does not change.
