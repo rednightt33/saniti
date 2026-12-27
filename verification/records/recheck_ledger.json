@@ -62743,6 +62743,84 @@
    "finding": "ERRORS M1509 symptom (the user, with screenshots of the live site): the window that asks to sign in has one look on the Overview and another on Corporate Actions, \"Saya tidak tahu lagi ada berapa versi\"; the word \"Example\" stands on the strip over the page.",
    "author_test": "By its author only: the browser tests named in M1509; pictures before and after on the live site's data.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1509"
+  },
+  {
+   "key": "feature/strategy-engine",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "S0-S1a",
+   "title": "The strategy engine: the stages, signals, nearness, score and trade ends of the setups of setups.json",
+   "finding": "To check: each rule of HYPEUSDT_STRATEGIES.md 8.2 and 8.3 against apps/strategy-worker/src (the group of red dots, the standby's end, what may fall on one candle, the stop from the first dot, 1% and 2%, the ATR's candle, the time limit, the 2R emergency stop); no candle after the one read changes a stage, a score or a signal; candles missing, corrected or late; the published files and the live ones joined at a day's and a month's end; Redis or terminal-api silent, refusing or slow; a restart in the middle of a standby and of an open trade.",
+   "errors": [],
+   "fix_commits": [
+    "a1e5498ca",
+    "3cb04bf3c",
+    "411181d4c"
+   ],
+   "fix_note": "apps/strategy-worker/src, setups.json",
+   "runs_on": "branch",
+   "author_test": "By its author only: npm test (31), scripts/parity.ts on real KuCoin candles equal to the document, the real process on made-up sources.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Status\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/strategy-paper",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "S1b",
+   "title": "The paper trades, limits, settings, pause and Telegram messages of the Strategy Monitor",
+   "finding": "To check: the size, the result in percent, R and dollars recalculated by hand; every reason a signal is skipped for and their order; the day's loss across midnight WIB; two edge-bff at once; a signal seen late, gone and back; the settings' limits, a second tab, the pause while a signal comes; one message for the setups that signal together; an account that is not the admin, and the live site.",
+   "errors": [],
+   "fix_commits": [
+    "707baaabd",
+    "411181d4c"
+   ],
+   "fix_note": "apps/edge-bff/app/strategy.py, app/telegram_alerts.py compose, database/migrations/20261227_100_edge_bff_strategy.sql",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_strategy.py (13, one with the real worker), tests/test_strategy_browser.py.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Status\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/strategy-page",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "S2",
+   "title": "The Strategy Monitor's page",
+   "finding": "To check: beside mockup v4 at the laptop widths and on a phone, light and dark; the chart's gestures, a new candle and a running price while zoomed; every list empty, long and sorted; the keyboard through both tabs; the settings window; the engine starting, silent and stopped; the words of each state.",
+   "errors": [],
+   "fix_commits": [
+    "411181d4c"
+   ],
+   "fix_note": "apps/edge-bff/strategy_monitor, pattern_scan/src/split.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, vitest (20), the slop probe, the mockup and the page measured side by side at 1440 px, light and dark.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Status\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
