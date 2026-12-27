@@ -3,6 +3,7 @@
    invalid parameters. */
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F, type Bars, type Out } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
 /* indRegistry of 03-terminal-right-panel.html (line 770): key -> id, output keys, parameter defaults */
 const REGISTRY: Record<string, { id: string; outs: string[]; defs: Record<string, any> }> = {
@@ -67,9 +68,22 @@ const REGISTRY: Record<string, { id: string; outs: string[]; defs: Record<string
   alpha_kama: { id: 'I58', outs: ['kama', 'ema_x', 'color_index', 'color_state', 'long', 'short'], defs: { kama_length: 89, kama_factor_1: 0.66, kama_factor_2: 0.0645, smoothing_method: 'T3', smoothing_length: 3, vhf_adaptive: true, linear_regression: false, gradient_lookback: 14, ema_length: 20 } },
   alpha_extract: { id: 'I59', outs: ['bdo', 'signal', 'upper', 'upper_extreme', 'lower', 'lower_extreme', 'bull', 'bear', 'positive'], defs: { ma_type: 'EMA', source: 'Close', ma_length: 23, median_length: 4, atr_length: 14, smooth_length: 5, dynamic_window: 120, dynamic_smooth: 10, dynamic_expansion: 0.2, signal_multiplier: 1.5 } },
   alpha_divergence: { id: 'I60', outs: ['bull_div', 'bear_div', 'buy_a', 'swing_high', 'swing_low'], defs: { swing_mode: 'Original (SMI extreme)' } },
+  // I61-I68, released 2026-12-27 (EXEC-LIVE-PARITY stage 3)
+  alpha_price_structure: { id: 'I61', outs: ['break_high', 'swing_high', 'swing_low', 'high_class', 'low_class', 'structure', 'confirmed_high', 'confirmed_low'], defs: { smi_k_length: 14, smi_d_length: 5, smi_ema_length: 5, smi_threshold: 40 } },
+  alpha_block_money: { id: 'I62', outs: ['fa', 'fa_average', 'spike', 'fa_spike', 'z_spike', 'vol_z', 'fa_ratio'], defs: { freq_source: 'close', freq_divisor: 1, display_multiplier: 100000000, average_length: 55, accumulation_multiplier: 3, z_length: 60, z_threshold: 2, spike_method: 'Volume Z-Score' } },
+  alpha_stochastic: { id: 'I63', outs: ['wt1', 'wt2', 'ob', 'os', 'middle', 'wt1_color', 'wt2_color', 'cross_ob', 'cross_ob_up', 'cross_ob_down', 'cross_os', 'cross_os_up', 'cross_os_down', 'x_above_ob', 'x_above_ob_up', 'x_above_ob_down', 'x_below_os', 'x_below_os_up', 'x_below_os_down', 'cross_ob_or_os', 'x_ob_or_os', 'in_ob', 'in_os', 'in_ob_or_os', 'mid_up', 'mid_down'], defs: { show_pullback: true, pullback_tuner: 5, ob_level: 60, os_level: -60 } },
+  alpha_price_structure_v2: { id: 'I64', outs: ['break_high', 'break_low', 'break_any', 'confirmed_high', 'confirmed_low', 'swing_high', 'swing_low', 'developing_price', 'swing_state', 'high_unbroken'], defs: { smi_k_length: 14, smi_d_length: 5, smi_ema_length: 5, smi_threshold: 20, one_signal_per_level: true } },
+  alpha_sma_band: { id: 'I65', outs: ['sma', 'upper', 'lower', 'distance_pct', 'above_upper', 'below_lower', 'outside', 'inside', 'leave_up', 'leave_down', 'leave_any', 'back_in_from_above', 'back_in_from_below', 'back_in_any'], defs: { sma_length: 50, band_pct: 1 } },
+  alpha_atr_score: { id: 'I66', outs: ['score', 'atr_ratio_pct', 'upper', 'lower', 'below_lower', 'above_upper', 'outside', 'between', 'cross_up_upper', 'cross_down_lower', 'cross_any', 'cross_down_upper', 'cross_up_lower'], defs: { atr_length: 14, lookback: 100, upper_band: 70, lower_band: 30 } },
+  alpha_smi_mtf: { id: 'I67', outs: ['smi1', 'smi1_ema', 'smi2', 'smi2_ema', 'smi3', 'smi3_ema', 'smi1_ob', 'smi1_os', 'smi1_out', 'smi2_ob', 'smi2_os', 'smi2_out', 'smi3_ob', 'smi3_os', 'smi3_out', 'both_ob', 'both_os', 'both_out', 'all_ob', 'all_os', 'all_out', 'x12_ob', 'x12_ob_up', 'x12_ob_down', 'x12_os', 'x12_os_up', 'x12_os_down'], defs: { k_length: 10, d_length: 3, smi_ema_length: 3, ob_level: 40, os_level: -40, tf1: '1h', tf2: '4h', tf3: 'daily' } },
+  chart_patterns: { id: 'I68', outs: ['breakout_up', 'breakout_down'], defs: { show: 'Every pattern', status: 'All', hidden_types: [], profile: 'Strict' } },
 };
 /* registry parameters the calculation does not read (fixed by the spec or informational) */
-const IGNORED = ['bop.source', 'adr.timeframe', 'rvol.reference_method', 'rvol.include_current_bar', 'obv.calculation_parameters', 'pvt.calculation_parameters', 'adl.calculation_parameters'];
+const IGNORED = ['bop.source', 'adr.timeframe', 'rvol.reference_method', 'rvol.include_current_bar', 'obv.calculation_parameters', 'pvt.calculation_parameters', 'adl.calculation_parameters',
+  // what the drawing shows, not what is calculated (calc/indicators.ts CP_VIEW)
+  'chart_patterns.show', 'chart_patterns.status'];
+/* I67 reads other timeframes too, so a lost bar does not start it again: the bars whose window holds it have no value (ERRORS M735) */
+const KEEPS_ON = ['alpha_smi_mtf'];
 const KEYS = Object.keys(REGISTRY);
 
 /* ---- synthetic bars ---- */
@@ -93,8 +107,8 @@ const last = (o: Out, k: string) => o[k][o[k].length - 1];
 const finiteOrNull = (o: Out) => Object.entries(o).every(([k, a]) => k === '_breaks' || a.every(v => v === null || Number.isFinite(v)));
 
 describe('registry coverage', () => {
-  it('has the 60 registry keys and no other', () => {
-    expect(KEYS).toHaveLength(60);
+  it('has the 68 registry keys and no other', () => {
+    expect(KEYS).toHaveLength(68);
     expect(Object.keys(F).sort()).toEqual([...KEYS].sort());
   });
   it.each(KEYS)('%s returns every registry output, aligned to the bars', key => {
@@ -202,7 +216,7 @@ describe('missing inputs', () => {
       expect(finiteOrNull(o), k).toBe(true);
       for (const out of REGISTRY[k].outs) {
         expect(o[out][90], `${k}.${out} on the missing bar`).toBeNull();
-        expect(o[out].slice(91), `${k}.${out} after the missing bar`).toEqual(fresh[out]);
+        if (!KEEPS_ON.includes(k)) expect(o[out].slice(91), `${k}.${out} after the missing bar`).toEqual(fresh[out]);
       }
     }
   });

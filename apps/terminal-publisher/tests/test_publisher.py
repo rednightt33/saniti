@@ -86,6 +86,8 @@ class FakeConn:
         self.stock_lists = list(STOCK_LISTS)
         # ERRORS M668: open price_scale_break rows (ticker, ratio, old_through, first_seen); None: the table is missing
         self.scale_breaks = []
+        self.off_scale = []                 # INTRADAY_SCALE_SQL's rows (ERRORS M1477); None: the statement fails
+        self.scale_asked = []
         # EXEC-TRADE-FLOW-IND: IDX_Stock_Flow_Daily rows (ticker, date, buy value, sell value, buy lots, sell lots, buy
         # trades, sell trades, written at); None: before migration 20261224_100
         self.trade = None
@@ -192,6 +194,12 @@ class FakeConn:
             bars = self._bars(*params)
             return [(len(bars), int(bars[0][2].timestamp()) if bars else None, int(bars[-1][2].timestamp()) if bars else None,
                      float(sum(b[6] for b in bars)))]
+        if sql == pub.INTRADAY_SCALE_SQL:
+            if self.off_scale is None:
+                raise pub.psycopg.errors.QueryCanceled('statement timeout')
+            asked = dict(zip(zip(params['tickers'], params['timeframes']), params['since']))
+            self.scale_asked.append(asked)
+            return [x for x in self.off_scale if (x[0], x[1]) in asked and x[2] >= asked[x[0], x[1]].date().isoformat()]
         if sql == pub.INTRADAY_CHANGES_SQL:
             return [c for c in self.changes if c[3] > params[0]]
         # EXEC-MULTI-TIMEFRAME F1: the intraday cross-sectional statements
@@ -2533,6 +2541,38 @@ def test_a_correction_before_the_current_period_rebuilds_the_archive_and_a_same_
     puts = len(bucket.puts)
     run('daily', conn=same, bucket=bucket)
     assert [k.split('/')[2].split('.')[0] for k in bucket.puts[puts:] if k.startswith('intraday/')] == ['5m-2026-10']
+
+
+def test_a_daily_run_lists_the_intraday_sessions_off_the_daily_scale_until_they_are_right(monkeypatch):
+    """ERRORS M1477 (UD669, the user 2026-12-27): the sessions of the series written since the last run are compared with the
+    daily candle from their first changed session on; one that is off is compared again on every run until it is right."""
+    monkeypatch.setattr(pub, 'wait', lambda s: None)
+    _, _, bucket = run('intraday', conn=intraday_conn())
+    later, sent = NOW + dt.timedelta(hours=12), []
+    monkeypatch.setattr(pub, 'post_notify', lambda payload, event: sent.append(payload['details']))
+    conn = intraday_conn(changes=[('BBCA', '5m', INTRADAY[2][2], later), ('BBCA', '1h', INTRADAY[2][2], later)], now=later)
+    day = INTRADAY[2][2].astimezone(JKT).date().isoformat()
+    conn.off_scale = [('BBCA', '1h', day, 20.0, 20.0, 1.0), ('BBCA', '5m', day, 1.05, 1.0, 1.02), ('BBCA', '5m', '2020-01-02', 2.0, 2.0, 2.0)]
+    p, _, _ = run('daily', conn=conn, bucket=bucket)
+    off = [{'ticker': 'BBCA', 'date': day, 'timeframes': ['1h', '5m'], 'kind': 'scale', 'ratio': 20.0}]
+    assert p.intraday_off == off == bucket.get_json('state.json')['intraday_off']
+    assert {k: v.isoformat() for k, v in conn.scale_asked[0].items()} == {('BBCA', tf): f'{day}T00:00:00+07:00' for tf in ('5m', '1h')}
+    pub.notify_basis('2026-11-02', [], [], p.intraday_off)
+    assert sent == [{'date': '2026-11-02', 'total': 0, 'items': [], 'intraday': off, 'intraday_total': 1}]
+    idle = intraday_conn(changes=[], now=later + dt.timedelta(days=1))             # nothing written since: only what is listed
+    idle.off_scale = None
+    assert run('daily', conn=idle, bucket=bucket)[0].intraday_off == off           # a check that cannot run keeps the list
+    idle.off_scale = []
+    assert run('daily', conn=idle, bucket=bucket)[0].intraday_off == [] and list(idle.scale_asked[0]) == [('BBCA', '1h'), ('BBCA', '5m')]
+    assert bucket.get_json('state.json')['intraday_off'] == [] and not run('daily', conn=idle, bucket=bucket)[0].intraday_off
+    assert len(idle.scale_asked) == 1                                              # nothing listed, nothing written: no statement
+    # inside the day's low and high with another close: bars are missing; a high above the day's: another scale
+    kinds = {(1.05, 1.0, 1.02): ('bars', 1.05), (0.84, 0.84, 0.84): ('scale', 0.84), (1.0, 2.3455, 1.0): ('scale', 2.3455), (1.0, 1.0, 0.05): ('scale', 0.05)}
+    for ratios, (kind, ratio) in kinds.items():
+        idle.off_scale = [('BBCA', '1h', day, *ratios)]
+        q = pub.Publisher(idle, bucket, today=TODAY)
+        q.market_tz = JKT
+        assert [(x['kind'], x['ratio']) for x in q.intraday_scale([('BBCA', '1h', INTRADAY[2][2])], [])] == [(kind, ratio)]
 
 
 def test_a_daily_run_without_a_recent_intraday_publication_republishes_every_series(monkeypatch):

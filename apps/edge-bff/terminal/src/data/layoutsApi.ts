@@ -67,10 +67,15 @@ const PRIMED_MS = 15_000;                                    // an answer older 
 const openings: (() => void)[] = [];
 /** the page is shown: every read after it asks again */
 export const endOpeningReads = () => openings.forEach(end => end());
-export const savedClient = (BASE: string, what: string) => {
+/** `right`: the capability every route of BASE requires (the server's, app/<file>.py CAPABILITY). A read of a reader whose access
+    lacks it is refused here as the server would, without the round trip: the visitor's and the Free account's first view
+    waited for a refusal known before it was asked (ERRORS M1490). Without a readable access the server decides, as before */
+export const savedClient = (BASE: string, what: string, right?: string) => {
   const flying = new Map<string, Promise<Answer>>(), primed = new Map<string, { answer: Promise<Answer>; at: number }>();
   const ask = async (method: string, path: string, body?: unknown): Promise<Answer> => {
     const headers: Record<string, string> = {};
+    if (method === 'GET' && right && edge.access() && !edge.can(right))
+      return { status:403, ok:false, text:JSON.stringify({ error:{ code:'CAPABILITY_REQUIRED', message:'', details:{ visitor:edge.guest } } }), retry:null };
     if (method !== 'GET') { flying.clear(); primed.clear(); await token(); headers['content-type'] = 'application/json' }
     try {
       const res = await edge.send(BASE + path, { method, headers, body:body === undefined ? undefined : JSON.stringify(body) });
@@ -102,7 +107,7 @@ export const savedClient = (BASE: string, what: string) => {
   return call;
 };
 const BASE = '/api/v1/terminal/layouts';
-const call = savedClient(BASE, 'layout');
+const call = savedClient(BASE, 'layout', 'terminal.layouts');
 
 /** EXEC-DRAW-PANES: a write sent as the page goes away (keepalive; no answer read), for any saved object of the account */
 export const sendOnLeave = (url: string, method: string, body: unknown) => {

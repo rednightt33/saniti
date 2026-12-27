@@ -207,6 +207,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .tabs button.on,.tabs button[aria-selected="true"]{background:var(--sel);color:var(--text)}
 
 /* Pill (status/angka) dan Tog (chip filter yang bisa diklik) */
+.pills{display:inline-flex;gap:var(--s-3);flex-wrap:wrap}   /* the two data-date pills apart, as on the Watchlist and Sector Analysis */
 .pill{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 var(--s-4);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-semibold);background:var(--sel);color:var(--text-2);white-space:nowrap}
 .pill.pos{background:var(--green-bg);color:var(--green-tag)}
 .pill.neg{background:var(--red-bg);color:var(--red-tag)}

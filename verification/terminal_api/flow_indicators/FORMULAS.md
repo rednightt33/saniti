@@ -206,7 +206,7 @@ the sell order it met (the buyer took the offer), an aggressive sell the other w
 the day, or no row, for 31 to 38 of the published stocks a month (2,151 stock-dates; every date from 2024-02-07 is whole):
 a value whose window reaches into those months reads what the source has (ERRORS M1417; what to do with them is the user's
 question UD804). There is no broker, market board or investor type choice.
-The formulas are in `apps/edge-bff/terminal/src/lab/index.ts` while lab; the study they come from is
+The formulas are in `apps/edge-bff/terminal/src/calc/flow.ts` (released 2026-12-27, EXEC-LIVE-PARITY stage 3); the study they come from is
 `verification/stockbit_intraday_flow/README.md` ("Indicator candidates") and `indicator_study/`.
 
 Shared rules:

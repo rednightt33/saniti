@@ -74,6 +74,9 @@ describe('screener-metrics.json', () => {
     // the classification
     const at = (w: { sessions: number; complete: boolean; classification: boolean }) => availabilityMap({}, METRICS_CATALOG, undefined, { first: '2026-08-10', last: '2026-11-03', ...w });
     const needs: Record<string, string> = { FL31: FLOW_REASONS.insider, ksei_net: FLOW_REASONS.ksei };
+    // an entry of the trade flow waits for that data set, whatever the broker window holds (EXEC-TRADE-FLOW-IND)
+    for (const m of flows) if (m.flow!.needs === 'trade_flow') { needs[m.id] = FLOW_REASONS.trade_flow; expect(availabilityMap({}, METRICS_CATALOG, undefined, { first: '', last: '', sessions: 0, complete: false, classification: false, tradeFlow: true }).get(m.id)).toEqual({ availability: 'AVAILABLE', reason: null }) }
+    expect(Object.keys(needs).length).toBeGreaterThan(2);
     for (const m of flows) expect([m.id, none.get(m.id)]).toEqual([m.id, { availability: 'REQUIRES_DATA', reason: needs[m.id] ?? FLOW_REASONS.none }]);
     const loading = at({ sessions: 38, complete: false, classification: true }), ready = at({ sessions: 60, complete: true, classification: true }), noClass = at({ sessions: 60, complete: true, classification: false });
     expect(loading.get('FL24')).toEqual({ availability: 'REQUIRES_DATA', reason: 'The broker data is still loading (38 sessions loaded so far); flow conditions run once every session of the window is loaded, usually within a few minutes.' });

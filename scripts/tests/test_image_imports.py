@@ -42,3 +42,39 @@ def test_the_node_services_are_found():
 def test_every_module_the_start_command_loads_is_in_the_image(dockerfile):
     run = subprocess.run(['node', str(CHECK), dockerfile], cwd=ROOT, capture_output=True, text=True)
     assert run.returncode == 0, run.stdout + run.stderr
+
+
+# a module's relative imports that load at run time (the rule of apps/pattern-worker/src/version.ts RUNTIME_IMPORTS: type-only ones load nothing)
+RUNTIME = re.compile(r"""^\s*(?:import\s*|(?:import|export)\s+(?!type\b)[^'"`;]*?from\s*)['"](\.{1,2}/[^'"]+)['"]""", re.M)
+
+
+def loads(module):
+    code = re.sub(r'/\*.*?\*/', '', module.read_text(encoding='utf-8'), flags=re.S)
+    code = re.sub(r'^\s*//.*$', '', code, flags=re.M)
+    for spec in RUNTIME.findall(code):
+        base = (module.parent / spec).resolve()
+        found = next((p for p in (base, base.with_name(base.name + '.ts'), base / 'index.ts') if p.is_file()), None)
+        if found and found.suffix == '.ts':
+            yield found
+
+
+def test_the_formula_modules_do_not_load_each_other_in_a_circle():
+    """ERRORS M1496: the chart pattern engine reads the formula file, and the formula file was made to read the engine: which of the two a
+    service loaded first decided whether it started ("Cannot access 'END_KINDS' before initialization"). No circle among the formulas and
+    the engine, and the formula file loads nothing: the engines built from a short list of files load it."""
+    edge = ROOT / 'apps' / 'edge-bff'
+    todo, graph = [*(edge / 'terminal/src/calc').glob('*.ts'), *(edge / 'chartpatterns/src').rglob('*.ts')], {}
+    while todo:
+        m = todo.pop()
+        if m not in graph:
+            graph[m] = list(loads(m))
+            todo += graph[m]
+    assert graph[edge / 'terminal/src/calc/indicators.ts'] == []
+    assert len(graph[edge / 'terminal/src/calc/edgeIndicators.ts']) >= 3      # the pattern above reads the imports
+
+    def circle(m, path):
+        if m in path:
+            return [p.name for p in path[path.index(m):]]
+        return next((c for n in graph[m] if (c := circle(n, [*path, m]))), None)
+    found = {tuple(sorted(c)) for m in graph if (c := circle(m, []))}
+    assert found == set(), found

@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import IND from '../../src/data/indRegistry.json';
 import { F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
 const N = 300;
 function bars() {

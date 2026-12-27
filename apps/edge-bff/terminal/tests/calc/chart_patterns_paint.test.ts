@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { INSTANCES, cardStart, instance, walk } from './cp_instances';
 import { CP_DOT, CP_LABEL, cpAxis, cpHit, cpPaint } from '../../src/app/cpDraw';
 import { DRAWINGS } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
 const FAMCOL: Record<string, string> = { flag: '#e8890c', continuation: '#7928ca', sideways: '#a16207', triangle: '#2962ff', reversal: '#0e8f7e', cup: '#c026d3' };
 const famOf = (t: string) => /flag|pennant/.test(t) ? 'flag' : /continuation/.test(t) ? 'continuation' : /resistance|support/.test(t) ? 'sideways'

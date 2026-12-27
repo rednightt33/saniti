@@ -56,7 +56,10 @@
   // a sign-in that waits for the admin's authenticator code (403 MFA_REQUIRED, a pending session): its CSRF token, when
   // the refusal carries one (details.csrf_token), for the /mfa page's enrol and verify writes
   const pending = {csrf:''};
-  const reset = () => { try { window.EdgeWorkspace?.dropOpening(); } catch { /* not loaded */ } auth = null; entered = false; models = {data:null, failed:false, pending:null}; followers.forEach(close => close()); followers.clear(); dispatchEvent(new Event('edge-auth')); };
+  // ERRORS M1490: the page load's session read of a visitor's browser answers 401 like an ended session's; what it sent ahead
+  // is no account's (the mark says so and nobody was signed in on this page), so it stays the page's
+  const visitorHere = () => { try { return !auth && ES()?.lastLogin() === ES()?.GUEST_IDENTITY; } catch { return false; } };
+  const reset = () => { try { if (!visitorHere()) window.EdgeWorkspace?.dropOpening(); } catch { /* not loaded */ } auth = null; entered = false; models = {data:null, failed:false, pending:null}; followers.forEach(close => close()); followers.clear(); dispatchEvent(new Event('edge-auth')); };
   async function api(path, body, method = body === undefined ? 'GET' : 'POST', retried = false) {
     const headers = method === 'GET' ? {} : { 'X-CSRF-Token':auth?.csrf_token || pending.csrf || '', ...(body === undefined ? {} : {'Content-Type':'application/json'}) };
     const res = await fetch('/api/v1' + path, { method, headers, credentials:'same-origin', ...(body === undefined ? {} : {body:JSON.stringify(body)}) });
@@ -127,10 +130,12 @@
       hiddenTabs: Array.isArray(d?.hidden_tabs) ? d.hidden_tabs.filter(t => typeof t === 'string') : [],
       // WORKSPACE-TABS: whether this site shows several pages in tabs (the beta; the live site on the user's request)
       workspaceTabs: d?.workspace_tabs === true,
+      // B1 (the user 2026-12-27): the tab a visitor sees at the site's own address, null where it has no visitors
+      visitorHome: typeof d?.visitor_home === 'string' && /^[a-z][a-z0-9_]{0,31}$/.test(d.visitor_home) ? d.visitor_home : null,
       // the footer's Privacy and Terms links (EXEC option A, 2026-11-20): an address only when set, else none shown
       legal: {privacy: legalUrl(d?.legal?.privacy), terms: legalUrl(d?.legal?.terms)}}))
     .catch(() => ({multiuser:false, registration:false, prelaunch:false, guests:false, upgradeContact:null, hiddenTabs:[],
-      workspaceTabs:false, legal:{privacy:null, terms:null}}))
+      workspaceTabs:false, visitorHome:null, legal:{privacy:null, terms:null}}))
     .then(c => { hiddenTabs = c.hiddenTabs; legal = c.legal; return c; }));
   let hiddenTabs = [], legal = {privacy:null, terms:null};
   let visitor = null, visitorRead = null;

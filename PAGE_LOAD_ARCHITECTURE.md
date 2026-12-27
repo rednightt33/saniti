@@ -28,8 +28,9 @@ Three kinds of page reach their data differently:
 - **Page-file pages** (Overview, Sector Analysis, Radar, Watchlist, Corporate Actions, Broker P&L, Leaderboard): an
   index, then files by name and sha256, through `apps/edge-bff/app/pages.py` (`PageFiles`).
 - **Worker pages** (Screener, Backtest): a catalog and answers from a worker, through `app/screener.py` and
-  `app/backtest.py`. The new Screener (EXEC-SCREENER-SIMPLE, a lab tab) the same way from the screener-table service, through
-  `app/screener2.py`: its list and dates are first reads (section 3), its questions are POSTs.
+  `app/backtest.py`. The new Screener (EXEC-SCREENER-SIMPLE) the same way from the screener-table service, through
+  `app/screener2.py`: its list and dates are first reads (section 3), its questions are POSTs. Its example is that service's answer to one
+  ready-made screen, kept by edge-bff (`app/examples.py` `Screener2Latest`, EXEC-LIVE-PARITY stage 2), so no visitor asks the service.
 - **The Terminal**: per-ticker bundles and cuts from terminal-api (`apps/edge-bff/terminal`; the user: "Terminal jangan
   disentuh").
 
@@ -125,6 +126,15 @@ service and a few reads of the account, and it could ask only once its document 
   (`edge.ahead`): the alerts list was read five times an opening.
 Guard: `tests/test_opening_ahead_browser.py` (every storage call and request of a held frame, every address read, no
 figures for a session that is not there), `terminal/tests/data/opening_ask.test.ts`.
+
+*A visitor's Terminal takes the same road (ERRORS M1490, 2026-12-27).* The mark of a visitor's browser (`GUEST_IDENTITY`) sends its kept
+`/bundle` and reads too, without a write token (a visitor has no session); the 401 of the session read no longer drops them
+(`static/edge-client.js` `reset`). And no reader waits for a refusal known beforehand: a read of the account's saved objects (alerts, drawings,
+layouts, presets, watchlists) whose right the access does not hold is answered in the page (`terminal/src/data/layoutsApi.ts` `savedClient`, `right`),
+where the first view used to wait for the 401 or 403. `tests/test_opening_ahead_browser.py`, `tests/test_reader_hints.py`.
+
+**The site's own address shows a visitor the Market Overview's example** (B1, the user 2026-12-27: "A1 B1"; `principal.py` `VISITOR_HOME`, told to the shell by
+`auth/config` `visitor_home`), so `/` carries that page's hints; `/login` stays the form, and so does `/` in a browser whose last session was an account's.
 
 **The Terminal is shown once, complete (UD600, the user's go 2026-12-24; ERRORS M1080, KNOWN SLOP KS-33;
 `terminal/src/app/firstView.ts`).** Its document shows only the loading ring (`<html class="view-pending">`) until the page
@@ -271,6 +281,19 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
   Screener's catalog and universe, `screener/src/api/live.ts` `conditional`), and the browser does the revalidation.
 - A hint is consumed only inside the document that carries it. A `prefetch` in the shell is not reused by the frame
   (measured in Chromium), which is why the frame's document carries its own.
+- **The hints follow what the reader opens, not whether there is a session** (ERRORS M1490, the user's go 2026-12-27: "Mulai tahap 1").
+  Before, a visitor and a Free account got none of them and an example's page waited for seven requests in a row (the document, the
+  session, `auth/guest`, the example's index asked by the shell, the frame's document, the index again, the files); now four. The server
+  asks who reads (`principal.py` `Auth.reader`: the session's account, or the guest plan where the request carries no session cookie,
+  kept 30 s) and what that reader sees of the tab (`tab_state`):
+  - a tab it opens: as above;
+  - its **example**: the shell's document names the example's index and the frame's files; the frame's document (`?example=1`) names the
+    index and the example's files, by the sha256 this process holds (`examples.py` `held`, `first_read(..., example=True)`);
+  - a lock page, or no tab: nothing of the page. A visitor's document also names `auth/guest`, which the shell reads next.
+  The rule names no tab: a tab that gets an example is covered by its route. `tests/test_reader_hints.py` walks every tab for a visitor, a
+  Free and a Paid account; `tests/test_visitor_road_browser.py` sees each read asked once in Chromium.
+- **An example is ready before it is asked for** (M1490): `Examples.keep_ready` (every 60 s, where accounts sign in) cuts the
+  examples of a new publication; before, the first visitor after one waited 1.3 to 2.5 s.
 - Not hinted: a read whose address depends on the page's state (the Backtest's and the Terminal's `/bundle`, a POST for
   the shown ticker; the Terminal's drawings of the shown ticker). The Terminal's leave with the shell instead, as its last
   opening asked them (section 2, "The Terminal's opening travels with the shell").

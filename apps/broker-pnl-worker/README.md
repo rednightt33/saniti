@@ -223,6 +223,9 @@ screener-worker's `SCREENER_IDLE_POLL_S`); a missing or invalid variable stops t
 
 ## Deploy (proposed; each step waits for the user's confirmation, AGENTS.md "Deploys")
 
+**From the lock on (LIVE_PROMOTION.md section 1b; `python3 scripts/engine_lock.py` says whether it holds) this engine serves the live site and is deployed from branch `live` only: never `railway up` to it. A change
+is tried on a copy, `broker-pnl-worker-beta`, uploaded as below under that name.**
+
 A new service, not GitHub-connected at first (a CLI upload from the repository root, as the backtest-worker), declared in
 `.railway/railway.ts` (commented block) once it exists.
 1. terminal-publisher (CLI upload): the broker day files from 2025-01-02 and the meta's factor in full. Its next daily

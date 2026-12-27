@@ -8,7 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F, pineSma } from '../../src/calc/indicators';
 import { probeMtf } from '../../src/calc/mtf';
-import { PINE_EPS, pineLt, pineNe, smiOfBars, smiV2 } from '../../src/lab/index';
+import { PINE_EPS, pineLt, pineNe } from '../../src/calc/indicators';
+import { smiOfBars, smiV2 } from '../../src/calc/edgeIndicators';
 
 const N = 1470, UPTO = 1469;
 function synthetic() {
@@ -132,6 +133,33 @@ describe('the released Pine ports equal TradingView on flat and moving bars (UD2
     for (const [k, want] of Object.entries(TV_PORTS[div])) { expect(k in got, k).toBe(true); near(got[k], want) }
     const kama = F.alpha_kama(S, DEFAULTS.alpha_kama), kd = d(kama.kama), lf = fl(kama.long), sf = fl(kama.short);
     [kd.n, kd.s, kd.w, lf.n, lf.w, sf.n, sf.w].forEach((x, i) => near(x, TV_KAMA[div][i]));
+  });
+});
+
+/* UD263 (EXEC-LIVE-PARITY stage 3): I61, I63, I65 and I66 against the user's scripts "Nic - HH LL", "Nic- Oscilator WT1 V5", "Nic - SMA Percent Band
+   (Adjustable)" and "Nic - ATR Score (All Alert States)" read from the user's account, and I62's rules written in Pine, run on TradingView on 2026-12-27
+   (IDX:BBCA 1D, calc_bars_count 1470) on the same bars, as integers and divided by 3, over bars 0-1468: [how many, the sum of the values, the sum of
+   bar x value], or [how many, the sum of the bars] of a yes/no output. The volume of these bars is 100 to 9,700 on a walk and 5,000 on a flat bar. */
+const TV_2712: Record<number, Record<string, number[]>> = {
+  1: { swing_high: [1269, 1241146, 1034373691], swing_low: [1433, 1382320, 1035712587], break_high: [0, 0],
+       wt1: [1372, -59567.63153217578, -58511419.252662964], wt2: [1370, -59550.487603854206, -58537920.98507612], wt1_color: [1372, 3054, 3137127], cross_os: [10, 11179], x_below_os: [7, 3966], wt2_color: [780, 792474], in_os: [781, 793149], in_ob: [0, 0],
+       below_lower: [37, 15815], above_upper: [0, 0], score: [1357, 35887, 12700286], score_above: [334, 111961], score_below: [964, 932381], cross_up_upper: [1, 277], cross_down_lower: [2, 766],
+       fa_average: [1415, 760689.1886657717, 585101148.0188757], z_spike: [13, 9958], fa_spike: [0, 0] },
+  3: { swing_high: [1269, 413715.3333333381, 344791230.3333334], swing_low: [1433, 460773.333333334, 345237529], break_high: [0, 0],
+       wt1: [1372, -59905.08041956031, -58733334.09542712], wt1_color: [1372, 3074, 3151101], cross_os: [10, 11174], x_below_os: [7, 3966], in_os: [786, 796644],
+       below_lower: [37, 15815], above_upper: [0, 0], score: [1357, 35887, 12700286], score_below: [964, 932381], z_spike: [13, 9958], fa_spike: [0, 0] },
+};
+describe('I61, I62, I63, I65 and I66 equal TradingView on flat and moving bars (UD263)', () => {
+  for (const div of [1, 3]) it(`bars divided by ${div}`, () => {
+    let s = 12345; const nx = () => (s = (75 * s + 74) % 65537), V: number[] = [];
+    for (let i = 0; i < N; i++) { nx(); const r2 = nx(); nx(); V.push((i >= 30 && i < 80) || (i >= 200 && i < 260) || i >= 1400 ? (r2 % 97 + 1) * 100 : 5000) }
+    const S = { ...syntheticBy(div), V }, run = (k: string) => F[k](S, DEFAULTS[k]), score = run('alpha_atr_score');
+    const got: Record<string, readonly V[]> = { ...run('alpha_block_money'), ...run('alpha_price_structure'), ...run('alpha_stochastic'), below_lower: run('alpha_sma_band').below_lower, above_upper: run('alpha_sma_band').above_upper,
+      score: score.score, score_above: score.above_upper, score_below: score.below_lower, cross_up_upper: score.cross_up_upper, cross_down_lower: score.cross_down_lower };
+    for (const [k, want] of Object.entries(TV_2712[div])) {
+      const x = want.length === 3 ? dig(got[k], 0, UPTO) : fl(got[k]);
+      ('s' in x ? [x.n, x.s, x.w] : [x.n, x.w]).forEach((v, i) => { expect(Math.abs((v as number) - want[i]), `${k}[${i}]: ${v} against ${want[i]}`).toBeLessThanOrEqual(1e-9 * Math.max(1, Math.abs(want[i]))) });
+    }
   });
 });
 

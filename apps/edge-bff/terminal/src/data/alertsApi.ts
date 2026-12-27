@@ -35,7 +35,7 @@ export interface AlertEvent {
 export interface AlertList { alerts: Alert[]; held: number; line_held?: number; unread: number; limits: Limits }
 export interface Limits { alerts: number; line_alerts?: number; emails_day: number | null; conditions: number; plan_limited?: boolean }
 
-const call = savedClient('/api/v1/alerts', 'alert');
+const call = savedClient('/api/v1/alerts', 'alert', 'terminal.alerts');
 export const alertsApi = {
   /** the opening page's reads, asked before the chart is there (main.ts askEarly) */
   prime: () => { call.prime(''); call.prime('/settings') },

@@ -5,8 +5,8 @@
 // prices, the no-op PullBack switch, the middle level and causality. INDICATOR_BETA_TO_LIVE.md Part A step 7: the page
 // tests run the public build and never see a lab formula.
 import { describe, expect, it } from 'vitest';
-import '../../src/lab/index.ts';
 import { F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 import { closedBars, mask, tv, tvBars } from './tradingview/parity';
 
 type N = number | null;

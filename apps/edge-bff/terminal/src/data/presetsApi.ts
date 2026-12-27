@@ -7,7 +7,7 @@ export interface PresetConfig { params: Record<string, unknown>; style?: Record<
 export interface Preset { preset_id: string; name: string; def_id: string; config: PresetConfig; summary: string; favorite: boolean;
   revision: number; created_at: string; updated_at: string; used_at: string }
 
-const call = savedClient('/api/v1/terminal/presets', 'preset');
+const call = savedClient('/api/v1/terminal/presets', 'preset', 'terminal.presets');
 export const newPresetId = () => 'ipr_' + [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 export const presetsApi = {
   list: () => call<{ presets: Preset[]; limit: number }>('GET', ''),

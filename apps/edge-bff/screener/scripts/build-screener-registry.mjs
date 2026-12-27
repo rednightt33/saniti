@@ -63,6 +63,8 @@ export const PATHS = {
   base: 'apps/edge-bff/backtest/src/core/backtest-registry.json',
   terminal: 'apps/edge-bff/terminal/src/data/indRegistry.json',
   calc: 'apps/edge-bff/terminal/src/calc/indicators.ts',
+  // the formulas of I61-I68, a module of their own (ERRORS M1496); in F once the loader or the import above has run
+  calcEdge: 'apps/edge-bff/terminal/src/calc/edgeIndicators.ts',
   coreRegistry: 'apps/edge-bff/backtest/src/core/registry.ts',
   hash: 'apps/edge-bff/backtest/src/core/hash.ts',
   overlay: 'apps/edge-bff/screener/src/core/screener-overlay.json',
@@ -1591,7 +1593,7 @@ export async function build({ against = null } = {}) {
     screener_registry_version: '',
     registry_version: base.registry_version,
     generated_by: PATHS.generator,
-    sources: Object.entries({ base: PATHS.base, terminal: PATHS.terminal, calc: PATHS.calc, overlay: PATHS.overlay, oracle: PATHS.spec, generator: PATHS.generator,
+    sources: Object.entries({ base: PATHS.base, terminal: PATHS.terminal, calc: PATHS.calc, calc_edge: PATHS.calcEdge, overlay: PATHS.overlay, oracle: PATHS.spec, generator: PATHS.generator,
       flow_registry: PATHS.flowRegistry, flow_kinds: PATHS.flowKinds, flow_calc: PATHS.flowCalc, flow_probe: PATHS.flowProbe, flow_screener: PATHS.flowScreener,
       candle_registry: PATHS.candleRegistry, candles: PATHS.candles, effective: PATHS.effective })
       .map(([role, file]) => ({ role, file, sha256: sha256(fs.readFileSync(at(file))) })),

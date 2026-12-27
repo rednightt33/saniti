@@ -231,12 +231,16 @@ def database():
             # EXEC-ALERT-TELEGRAM (UD543, UD544): an account's Telegram chat, its link codes and the messages to send
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql').read_text())
-            # EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's capability, held by no plan
+            # EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's capability
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_screener2_capability.sql').read_text())
             # EXEC-SCREENER-SIMPLE UD929: the AI Screener tab's capability, held by no plan
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_020_edge_bff_ai_screener_capability.sql').read_text())
+            # EXEC-LIVE-PARITY stage 2: what a plan may do on the new Screener, and its rows
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_060_edge_bff_screener2_rights.sql').read_text())
+            # EXEC-LIVE-PARITY stage 3: the paid plan opens the Leaderboard, Broker P&L and Pattern Scan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_070_edge_bff_paid_opens_every_page.sql').read_text())
             # EXEC-SCREENER-SIMPLE UD938: the AI Screener's search history
-            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_060_edge_bff_ai_screener_history.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_080_edge_bff_ai_screener_history.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
@@ -378,6 +382,14 @@ class FakeOrc:
 # needs the lab build points its folder there itself (test_3f_lab_pages).
 DOCKERFILE = Path(__file__).resolve().parents[1] / 'Dockerfile'
 COPIED_BUILD = re.compile(r'^COPY --from=\S+ /build/(\S+) \./static/(\S+)\s*$', re.M)
+
+
+def offer_beta_pages(monkeypatch, *tabs):
+    """A site that still offers pages the live site has not (principal.BETA_ONLY_PAGES; the current Screener and the Backtest since EXEC-LIVE-PARITY):
+    what those pages do for a paying account is held for the day a site offers them. Before the app is made."""
+    from app import auth_flows, main as edge_main, principal
+    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS'), (auth_flows, 'BETA_ONLY_PAGES')):
+        monkeypatch.setattr(module, name, getattr(module, name) - set(tabs or ('screener', 'backtest')))
 
 
 def image_builds():

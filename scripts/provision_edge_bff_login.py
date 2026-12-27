@@ -96,7 +96,7 @@ LAYOUT_DRAWING_TABLES = set(LAYOUT_DRAWING_GRANTS)
 # sequence grant
 TELEGRAM_GRANTS = {t:{'SELECT','INSERT','UPDATE','DELETE'} for t in ('telegram_links','telegram_link_codes','telegram_outbox')}
 TELEGRAM_TABLES = set(TELEGRAM_GRANTS)
-# EXEC-SCREENER-SIMPLE UD938 (migration 20261227_060): a person's AI Screener conversations are read, added, extended and deleted
+# EXEC-SCREENER-SIMPLE UD938 (migration 20261227_080): a person's AI Screener conversations are read, added, extended and deleted
 AI_HISTORY_GRANTS = {'ai_screener_history':{'SELECT','INSERT','UPDATE','DELETE'}}
 AI_HISTORY_TABLES = set(AI_HISTORY_GRANTS)
 # a table of a later migration is held to exactly its grants, TRUNCATE included

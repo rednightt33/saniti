@@ -7,7 +7,8 @@ Screener from a table of its own and reads no database, so edge-bff gives it the
 
 Every EVERY_SECONDS the newest stored scans are compared with what the service says it holds (GET /v1/patterns: the version of each
 timeframe); only what differs is read and sent, so a scan that ends, a service made anew and one that was away are the same case. Nothing
-is scanned here and no worker is woken. Run by the beta only, where the tabs that read it are (a lab tab: releases.json)."""
+is scanned here and no worker is woken. Every site that serves Pattern Scan runs it: the stored scans are one table for both, so the second
+site to look finds the service already holding them."""
 import asyncio
 import json
 import logging

@@ -1,5 +1,5 @@
 """The AI Screener's search history, each person's own (EXEC-SCREENER-SIMPLE UD938; the user 2026-12-27: "untuk setiap user [...] dibuat
-search history-nya juga"). edge_bff.ai_screener_history (migration 20261227_060) holds one row per conversation: its questions, each with what
+search history-nya juga"). edge_bff.ai_screener_history (migration 20261227_080) holds one row per conversation: its questions, each with what
 it was read as (the conditions, or the one stock), how many stocks were found and up to three of their codes; no list of stocks, no figure.
 
 A question is written down after its answer has gone out, so the history never holds an answer back, and one that cannot be written is told in

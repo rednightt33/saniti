@@ -159,16 +159,15 @@ def test_each_plan_sees_of_each_tab_what_its_own_rows_say(settings, store, site_
                 assert state_of(found, tab) == expected(plan, tab, site_live), (key, tab, site_live)
 
 
-def test_the_leaderboards_card_is_for_the_visitor_and_the_default_plan_and_nobody_opens_it_on_the_live_site(settings, store):
-    """The user's table (2026-12-15): Leaderboard = card "Sign in" (not signed in), upgrade box (Free), hidden for Paid
-    and for the admin, whose page stays on the beta."""
+def test_the_leaderboards_card_is_for_the_visitor_and_the_default_plan_and_the_others_open_it(settings, store):
+    """The user's table (2026-12-15) gave the card "Sign in" to a visitor and the upgrade box to Free; Paid and the admin, from whom it was hidden,
+    open it since EXEC-LIVE-PARITY stage 3 (2026-12-27: "tidak ada yang disembunyikan semuanya 1:1")."""
     app = create_app(live(settings), store, FakeOrc())
     with TestClient(app) as c:
         for key, (plan, found) in principals(app, store, c).items():
-            want = LOCKED if plan['for_guests'] or plan['is_default'] else ABSENT
+            want = LOCKED if plan['for_guests'] or plan['is_default'] else OPEN
             assert state_of(found, 'leaderboard') == want, key
-        # the public answer still says the site serves no Leaderboard page; the card is the plan's, not the site's
-        assert 'leaderboard' in c.get('/api/v1/auth/config').json()['hidden_tabs']
+        assert 'leaderboard' not in c.get('/api/v1/auth/config').json()['hidden_tabs']
         assert c.get('/api/v1/leaderboard/index', headers=VISITOR).status_code in (401, 404)
 
 
@@ -179,30 +178,30 @@ def test_star_is_never_read_as_a_teaser(settings, store):
         admin = next(found for plan, found in principals(app, store, c).values() if '*' in plan['held'])
     assert not [k for k in admin.capabilities if k.endswith('.teaser')]
     assert all(tab_state(admin, tab) in (OPEN, ABSENT) for tab in tabs(store))
-    assert tab_state(admin, 'leaderboard') == ABSENT and tab_state(admin, 'monitor') == ABSENT
-    assert tab_state(admin, 'backtest') == OPEN
+    # the Backtest and the current Screener are pages of the beta only (EXEC-LIVE-PARITY stages 2 and 3)
+    assert {tab_state(admin, t) for t in ('monitor', 'backtest', 'screener')} == {ABSENT} and tab_state(admin, 'leaderboard') == OPEN
 
 
 def test_a_teaser_of_a_tab_the_release_file_does_not_list_is_never_held_on_the_live_site():
     assert principal_module.beta_only('monitor.teaser') and principal_module.beta_only('admin.teaser')
     assert principal_module.beta_only('nosuchtab.teaser')
-    assert not principal_module.beta_only('leaderboard.teaser') and principal_module.beta_only('leaderboard.view')
+    assert not principal_module.beta_only('leaderboard.teaser') and principal_module.beta_only('backtest.view')
     assert not principal_module.beta_only('corp_actions.teaser')
 
 
-def test_after_the_rights_change_the_backtest_is_absent_for_everyone_but_the_admin(settings, store, backtest_removed):
-    """The user, 2026-12-15: "Remove kecuali tuk admin."; "Fully gone". Derived, not listed: every plan without '*'."""
+def test_after_the_rights_change_the_backtest_is_absent_for_everyone(settings, store, backtest_removed):
+    """The user, 2026-12-15: "Remove kecuali tuk admin."; "Fully gone"; and 2026-12-27: "edgefinance.id tidak ada backtest", the admin too."""
     app = create_app(live(settings), store, FakeOrc())
     with TestClient(app) as c:
         seen = principals(app, store, c)
         assert len(seen) >= 4
         for key, (plan, found) in seen.items():
-            assert state_of(found, 'backtest') == (OPEN if '*' in plan['held'] else ABSENT), key
+            assert state_of(found, 'backtest') == ABSENT, key
             # and nothing else moved: every other tab is what the plan's rows say
             for tab in tabs(store):
                 assert state_of(found, tab) == expected(plan, tab, True), (key, tab)
-        # the server refuses what the shell no longer shows: the example's files and the page's routes
-        assert c.get('/api/v1/examples/backtest/index', headers=VISITOR).status_code == 403
+        # the site has none of it: the example's files and the page's routes
+        assert c.get('/api/v1/examples/backtest/index', headers=VISITOR).status_code == 404
     assert not db(store, "SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'backtest.%%'")
     assert db(store, "SELECT count(*) AS n FROM edge_bff.capabilities WHERE capability_key LIKE 'backtest.%%'")[0]['n'] >= 4
 

@@ -325,3 +325,21 @@ def test_without_tabs_the_request_leaves_with_the_session(live, chromium):
     drawn(page)
     order = [e[0] for e in of(page, 'frame', 'session', 'bundle')]
     assert order.index('bundle') < order.index('frame') and order.count('bundle') == 1, order
+
+def test_a_visitors_terminal_asks_ahead_and_never_for_what_it_may_not_have(live, chromium):   # noqa: F811
+    """ERRORS M1490: the visitor's Terminal by the same road (no session, so no token), and no read of a saved object whose
+    right the visitor does not hold (its refusal was waited for before the page showed)"""
+    page = opened(chromium)
+    page.goto(live.origin + '/terminal')
+    drawn(page)
+    assert page.evaluate("JSON.parse(localStorage.getItem('ml.open.ask')).asks[0][0]") == ''
+    again(page)
+    drawn(page)
+    order = [e[0] for e in of(page, 'frame', 'bundle')]
+    assert order == ['bundle', 'frame'], page.events
+    read = [d for k, d in page.events if k == 'read']
+    once = [u for u in read if '/live/' not in u]             # the hourly candle is asked again by its own clock
+    assert len(once) == len(set(once)), read
+    # neither asked nor refused: the account's saved objects (what the harness does not serve, a live price or a list, aside)
+    saved = ('api/v1/alerts', 'api/v1/terminal/', 'api/v1/watchlist')
+    assert [e for e in page.events if e[0] in ('read', 'refused') and e[1].startswith(saved)] == [], page.events

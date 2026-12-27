@@ -122,6 +122,7 @@ def watchlist_files():
         W.EVENTS_SQL: [(TICKERS[1], 'DIVIDEND', '2026-11-27', 'CUM_DATE'), (TICKERS[25], 'RUPS', '2026-12-03', 'MEETING_DATE')],
         W.RADAR_FILTERS_SQL: [('S1', 'S1', 'Heavy foreign accumulation', 1), ('S7', 'S7', 'Institutions in, retail out', 8)],
         W.RADAR_SQL: [(TICKERS[0], 'S1'), (TICKERS[2], 'S7')],
+        W.restart.SQL: [],                                    # UD670: no stock of the example is back after a long suspension
     }
     run = lambda sql, params: [(len(TICKERS),) * 3] if sql == W.COUNTS_SQL else answers[sql]
     return W.build(run)

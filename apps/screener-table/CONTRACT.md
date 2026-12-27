@@ -2,7 +2,8 @@
 
 Caller: edge-bff only, on the private network. Every `/v1` call sends `x-screener-table-key`; `x-screener-owner`
 (16 characters of 0-9 a-f, the owner's tag) gives each person a budget of their own. Who may use the Screener and its
-beta indicators is decided by edge-bff before it asks; this service knows no accounts.
+beta indicators, and what a plan may do there (ready-made screens, own filters, stocks shown, conditions, saved screens), is decided by
+edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.py`); this service knows no accounts.
 
 | Route | Answer |
 |---|---|
