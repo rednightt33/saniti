@@ -126,3 +126,21 @@ on 5M with three years of brokers: 64 MB at the opening, 203 after eight changes
   (register UD199).
 - A local server and an added delay are not a real line. The beta is measured again after the push of `main`
   (PAGE_PERFORMANCE.md section 5).
+
+## A page opened by a visitor (ERRORS M1490, 2026-12-27)
+
+`visitor_front.py <checkout> <port>` runs a checkout's own edge-bff as the live site (no database) and answers `/api/` with the live site's public visitor
+answers, kept in memory; the pages are built first (`npm ci`, `npm run build`, the `dist` folders copied to `static/<page>-app` as the Dockerfile does).
+`PROTO=1` adds the early hints a visitor does not get. `node visitor_ab.mjs <pages> <rounds> <out.jsonl>` opens each page twice in a new browser
+(first, again), the two versions in turns, 200 ms and 20 Mbit/s per request; ports 8102 (`main`) and 8103 (`PROTO=1`). Medians in ms until the page shows its figures:
+
+| Page | live `6c739f7fc`, first / again (3 rounds) | `main` `fb6bbcd06`, first / again (3) | prototype on `main`, first / again (2) |
+|---|---|---|---|
+| Overview | 1,978 / 1,493 | 1,998 / 1,490 | 1,174 / 878 |
+| Sector Analysis | 2,109 / 1,480 | 2,107 / 1,489 | 1,637 (1,208-2,066) / 872 |
+| Radar | 1,991 / 1,502 | 1,998 / 1,526 | 1,347 (1,162-1,532) / 908 |
+| Screener | 2,039 / 1,474 | 2,048 / 1,483 | 1,128 / 874 |
+| Watchlist | 2,163 / 1,699 | 2,173 / 1,699 | 1,412 / 1,067 |
+| Terminal, BBCA | 2,233 / 1,320 | 2,337 / 1,389 | 2,210 (1,908-2,512) / 1,223 |
+
+The server's own time is not in these figures (the answers come from memory); a signed-in Free account was not measured.
