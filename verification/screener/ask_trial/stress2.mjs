@@ -4,12 +4,12 @@ const w = (window, x = {}) => ({ set: [...(x.who ? [`who=${x.who}`] : []), ...(w
 const rsi = (op, v, x) => c('I13', 'n1', op, v, x), sma = (n, op = 'above', x = {}) => c('I01', 'l1', op, null, { set: [`period=${n}`], ...x }), fnet = (op, v, d = '5 days') => c('fnet', 'n1', op, v, w(d)), pct = (op, v, d = '5 days', x = {}) => c('FL11', 'n1', op, v, w(d, x)), held = (op, v, p, x = {}, f = 'n1') => c('pnl_held', f, op, v, pp(p, x)), net = (op, v, p, x = {}, f = 'n1') => c('pnl_net', f, op, v, pp(p, x)), sides = (op, v, p, x = {}) => c('pnl_sides', 'n1', op, v, pp(p, x));
 const quad = (pick, x = {}) => c('sec_map', 's1', 'is', null, { ...pp('', x), pick, within: 1 }), r = (i, f, order, x = {}, count = 10) => ({ i, f, set: [], broker: null, tf: 'daily', change: 0, order, count, ...x }), roc = (op, v, p = '21') => c('I17', 'n1', op, v, { set: [`period=${p}`] }), banks = { industries: ['Banks'] };
 export const Q = [
-  // a part joined by atau
-  ['a1', 'RSI di bawah 40, dan YP atau CC net buy 5 hari', 'ask'],
+  // a part joined by atau: asked back until 27 December 2026, a group since (UD946)
+  ['a1', 'RSI di bawah 40, dan YP atau CC net buy 5 hari', [{ c: [rsi('below', 40), { ...pct('above', 0, '5 days', B('YP')), group: 'a' }, { ...pct('above', 0, '5 days', B('CC')), group: 'a' }] }]],
   ['a2', 'saham bank atau energi yang RSI-nya di bawah 40', [{ c: [rsi('below', 40)], s: { industries: ['Banks'], sectors: ['Energy'] } }]],
   ['a3', 'asing net buy 5 hari, dan RSI di bawah 30 atau di atas 70', ['ask', { c: [fnet('above', 0), c('I13', 'n1', 'outside', 30, { v2: 70 })] }, { c: [pct('above', 0), c('I13', 'n1', 'outside', 30, { v2: 70 })] }]],
   ['a4', 'sektornya leading atau RSI di bawah 30', [{ c: [quad('Leading'), rsi('below', 30)], logic: 'any' }]],
-  ['a5', 'mayoritas broker untung dan (golden cross atau breakout 1 tahun)', 'ask'],
+  ['a5', 'mayoritas broker untung dan (golden cross atau breakout 1 tahun)', [c('macross', 's1', 'is', null, { set: ['pair=50 and 200'] }), c('I01', 'l2', 'crosses_above', null, { set: ['period=50'], second: '200' })].map(x => ({ c: [sides('below', 50), { ...x, group: 'a' }, { ...c('breakout', 's1', 'is', null, { set: ['period=1 year'] }), group: 'a' }] }))],
   // the sector of a stock
   ['b1', 'saham yang satu sektor dengan WIFI dan RSI-nya di bawah 50', [{ c: [rsi('below', 50)], s: { sectors: ['of WIFI'] } }]],
   ['b2', 'yang seindustri dengan ANTM, mana yang asingnya untung', [{ c: [held('above', 0, '', { who: 'Foreign' })], s: { industries: ['of ANTM'] } }]],
@@ -23,9 +23,9 @@ export const Q = [
   ['d2', 'dalam 6 bulan CC akumulasi dan masih rugi lebih dari 10%', [{ c: [net('above', 0, '6 months', B('CC')), held('below', -10, '6 months', B('CC'))] }]],
   ['d3', 'broker OD ambil untung di atas 20 miliar dan masih pegang dengan posisi untung, setahun ini', [{ c: [c('pnl_taken', 'n1', 'above', 20, pp('This year', B('OD'))), held('above', 0, 'This year', B('OD'))] }]],
   // what is not, or cannot be said
-  ['e1', 'saham selain bank yang RSI-nya di bawah 30', 'eye'],
-  ['e2', 'saham yang tidak ada di radar mana pun', 'eye'],
-  ['e3', 'saham yang bukan LQ45 tapi market cap di atas 50 triliun', 'eye'],
+  ['e1', 'saham selain bank yang RSI-nya di bawah 30', [{ c: [rsi('below', 30)], s: { without: ['industry:Banks'] } }]],
+  ['e2', 'saham yang tidak ada di radar mana pun', [{ c: [], s: { radar: [{ list: 'any', level: 'Standard', days: '' }], radar_min: 0 } }]],
+  ['e3', 'saham yang bukan LQ45 tapi market cap di atas 50 triliun', [{ c: [], s: { cap_from: 50, without: ['index:LQ45'] } }, { c: [c('cap', 'n1', 'above', 50)], s: { without: ['index:LQ45'] } }]],
   ['e4', 'saham yang belum pernah turun minggu ini', 'eye'],
   ['e5', 'saham yang asingnya tidak rugi', [{ c: [held('above', 0, '', { who: 'Foreign' })] }]],
   ['e6', 'saham yang RSI-nya tidak di bawah 50', [{ c: [rsi('above', 50)] }]],

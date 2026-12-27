@@ -4,7 +4,7 @@ export interface May { /** any ready-made screen, not only the one the page open
 /** no plan above it: the mockup, and the admin */
 export const FULL: May = { presets: true, filters: true, rows: false, conditions: 20, saved: Infinity, backtest: true };
 /** the page's controls (data-a) that change what a screen asks, or open what does */
-const CHANGES = new Set(['add', 'quick', 'rename', 'clear', 'logic', 'loosen', 'card', 'on', 'dup', 'del', 'reset', 'save', 'mine', 'lclear', 'cap', 'adv', 'price', 'tog', 'hid', 'radar', 'rnear', 'radclr', 'rmin', 'onlyclr', 'liquid', 'ureset', 'setbr', 'noavg', 'ain', 'aout']);
+const CHANGES = new Set(['add', 'quick', 'rename', 'clear', 'logic', 'loosen', 'card', 'on', 'dup', 'del', 'reset', 'save', 'mine', 'lclear', 'cap', 'adv', 'price', 'tog', 'hid', 'radar', 'rnear', 'radclr', 'rmin', 'onlyclr', 'liquid', 'ureset', 'setbr', 'noavg', 'ain', 'aout', 'or', 'delg', 'outg', 'lmode', 'notclr']);
 /** the menus that only show or choose what is on the page */
 const PLAIN = new Set(['presets', 'cols', 'na']);
 /** the right a press needs and the account does not hold, or '' */

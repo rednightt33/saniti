@@ -64,7 +64,7 @@ def routes(app, auth, screener2, store):
         turns = await run_in_threadpool(history.turns, p.owner_key, history_id)
         again = [{k: t.get(k) for k in ('kind', 'ask', 'stock')} for t in turns]
         answers = said(await screener2.ask(request, p, 'POST', '/v1/ask/again', {'turns': again}))['answers']
-        return {'id': history_id, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), 'answer': {**a, 'language': t['language'], 'note': ''}}
+        return {'id': history_id, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
                                             for t, a in zip(turns, answers)]}
 
     @app.delete(BASE + '/history')

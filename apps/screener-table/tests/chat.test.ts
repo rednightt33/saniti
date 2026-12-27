@@ -2,7 +2,7 @@
    model's own names with the way out, tried once more, and never more than that. */
 import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
-import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, lost, slip, tell, unset, type Said } from '../src/chat.ts';
+import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, plainly, question, read, systemPrompt, either, lost, slip, tell, unset, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
@@ -45,7 +45,7 @@ test('the Radar: in any of its lists, in at least so many, in every one; told ba
   let a = R([one('any')], 1); assert.equal(Object.keys(a.uni.radar).length, n); assert.equal(a.uni.radar_min, 1); assert.deepEqual([back(a).radar, back(a).radar_min], [[one('any')], 1]); assert.equal(R([one('any')]).uni.radar_min, 1); assert.equal(R([one('any')], null).uni.radar_min, 1); assert.equal(R([one('Any')], 2).uni.radar_min, 2);
   // a list without the level asked keeps its own; every list at once is told by its lists
   a = R([one('any', 'Strict', 'new')], 1); assert.equal(a.uni.radar.S8?.l ?? 'Standard', 'Standard'); assert.equal(a.uni.radar.S1.l, 'Strict'); assert.equal(a.uni.radar.S1.run, 'new'); a = R([one('S1'), one('S7')], null); assert.equal(a.uni.radar_min, null); assert.deepEqual(back(a).radar, [one('S1'), one('S7')]);
-  a = R([one('S1'), one('S7')], 1); assert.equal(a.uni.radar_min, 1); assert.deepEqual(read(said({ stocks: { ...none, ...back(a) } }), cat, S).ask, a); assert.throws(() => R([one('S1')], 3), (e: any) => e.field === 'stocks.radar_min' && /1 to 1, or null/.test(e.message)); assert.equal(R([one('S1')], 1).uni.radar_min, null);
+  a = R([one('S1'), one('S7')], 1); assert.equal(a.uni.radar_min, 1); assert.deepEqual(read(said({ stocks: { ...none, ...back(a) } }), cat, S).ask, a); assert.throws(() => R([one('S1')], 3), (e: any) => e.field === 'stocks.radar_min' && /1 to 1, null for every one, or 0/.test(e.message)); assert.equal(R([one('S1')], 1).uni.radar_min, null);
 });
 test('the sector or the industry of a stock is the table\'s own, also as the average compared with; a stock that is not here is asked about', () => {
   assert.deepEqual(get({ conditions: [C({})], stocks: { ...none, sectors: ['of BBBB'] } }).uni.sec, ['Energy']); assert.deepEqual(get({ conditions: [C({})], stocks: { ...none, industries: ['of @aaaa', 'Coal'] } }).uni.ind, ['Banks', 'Coal']); assert.deepEqual(get({ conditions: [C({ v: null, average_of: 'industry:of AAAA' })] }).conds[0].avg, { k: 'ind', n: 'Banks' });
@@ -76,6 +76,17 @@ test('a ranking by an indicator a condition has with settings names its own; non
   const sent: any[] = [], bad = said({ conditions: [c({ set: ['who=Domestic'] })], rank: rank() }), r = await question('domestik beli gede-gedean', [], cat, S, async m => { sent.push(m); return { text: JSON.stringify(bad), cut: false, ms: 1, tokens: { in: 1, cached: 0, out: 1 }, usd: 0, provider: '' } });
   assert.equal(r.calls.length, 2); assert.match(r.refused[0], /^rank.set: /); assert.equal(r.result.kind, 'screen');
 });
+test('a part joined by atau is a group, what is left out a list, what is not so is_not; told back the same', () => {
+  const A = (group: string | null, x: Record<string, unknown> = {}) => C({ group, ...x }), gs = (x: Record<string, unknown>) => { const a = get(x); return [a.logic, a.conds.map(c => c.g ?? '')] };
+  assert.deepEqual(gs({ conditions: [C({}), A('a'), A('a', { v: 20 })] }), ['all', ['', 'g1', 'g1']]); assert.deepEqual(gs({ conditions: [A('B'), A('b', { v: 20 }), A('c'), A('c', { v: 20 })] }), ['all', ['g1', 'g1', 'g2', 'g2']]); assert.deepEqual(gs({ logic: 'any', conditions: [A('a'), A('a', { v: 20 }), C({ v: 80 })] }), ['any', ['g1', 'g1', '']]);
+  // one group for the whole screen says "any of them", however the screen was joined; a letter on one alone, or the word null, says nothing
+  assert.deepEqual(gs({ logic: 'any', conditions: [A('a'), A('a', { v: 20 })] }), ['any', ['', '']]); assert.deepEqual(gs({ conditions: [A('a'), A('a', { v: 20 })] }), ['any', ['', '']]); assert.deepEqual(gs({ conditions: [A('a'), C({ v: 20 })] }), ['all', ['', '']]); assert.deepEqual(gs({ conditions: [A('null'), A('null', { v: 20 })] }), ['all', ['', '']]);
+  const without = (...xs: string[]) => get({ conditions: [C({})], stocks: { ...none, without: xs } }).uni.not; assert.deepEqual(without('industry:Banks', 'sector:of BBBB', 'stock:aaaa'), { ind: ['Banks'], sec: ['Energy'], only: ['AAAA'] }); assert.equal(without(), undefined);
+  no({ stocks: { ...none, without: ['Banks'] } }, 'stocks.without[0]', /a kind and a name/); no({ stocks: { ...none, without: ['industry:Bnks'] } }, 'stocks.without[0]', /There is no "Bnks"/); no({ conditions: [C({})], stocks: { ...none, industries: ['Banks'], without: ['industry:Banks'] } }, 'stocks.without', /asked for and left out at once/); assert.throws(() => without('stock:ZZZZ'), WhichStock);
+  const x = get({ conditions: [C({ i: 'macross', f: 's1', op: 'is_not', v: null, within: 5 })] }).conds[0]; assert.deepEqual([x.op, x.n], ['out', 5]); no({ conditions: [C({ op: 'is_not' })] }, 'conditions[0].op', /a number: above, below/);
+  assert.equal(get({ stocks: { ...none, radar: [{ list: 'any', level: 'Standard', days: '' }], radar_min: 0 } }).uni.radar_min, 0);
+  const a = get({ conditions: [C({}), A('a'), A('a', { v: 20 }), C({ i: 'macross', f: 's1', op: 'is_not', v: null, within: 5 })], stocks: { ...none, without: ['industry:Banks', 'stock:BBBB'], radar: [{ list: 'any', level: 'Standard', days: '' }], radar_min: 0 } }), t = tell(a, cat); assert.deepEqual(t.conditions.map(c => c.group), [null, 'a', 'a', null]); assert.deepEqual(t.stocks.without, ['industry:Banks', 'stock:BBBB']); assert.deepEqual(read(said(t as any), cat, S).ask, a);
+});
 test('sectors and industries together are the stocks of any of them; an industry narrows its own sector', () => {
   const rows = [['A', 'Financials', 'Banks'], ['B', 'Financials', 'Insurance'], ['C', 'Infrastructures', 'Toll roads'], ['D', 'Energy', 'Coal'], ['E', 'Energy', 'Oil'], ['F', 'Industrials', 'Holding'], ['G', 'Energy', 'Holding']].map(([ticker, sector, industry]) => ({ ticker, sector, industry })), of = (sec: string[], ind: string[]) => { const f = (Screener.prototype as any).trades.call({ rows }, sec, ind); return rows.filter(f).map(r => r.ticker).join('') };
   assert.deepEqual([of([], []), of(['Financials'], []), of([], ['Coal', 'Banks'])], ['ABCDEFG', 'AB', 'AD']);
@@ -98,6 +109,19 @@ test('the dictionary holds every indicator, every list and nothing a person did'
 });
 
 const reply = (x: unknown, more: Partial<Reply> = {}): Reply => ({ text: typeof x === 'string' ? x : JSON.stringify(x), cut: false, ms: 5, tokens: { in: 1, cached: 0, out: 1 }, usd: .001, provider: 'x', ...more });
+test('a question that says "atau" and a screen without a choice: asked for once, with the way out', async () => {
+  const three = [C({}), C({ i: 'I17' }), C({ i: 'FL26', op: 'above', v: 2 })], a = (x: Record<string, unknown> = {}) => get({ conditions: three, ...x }), q = 'RSI di bawah 30 dan (naik atau asing beli)';
+  const e = either(q, a())!; assert.equal(e.field, 'logic'); assert.match(e.message, /"\(?naik atau asing".*"group":"a"/); assert.equal(either(q, a({ logic: 'any' })), null); assert.equal(either(q, a({ conditions: [three[0], ...three.slice(1).map(c => ({ ...c, group: 'a' }))] })), null);
+  // a number or two names joined by it is no choice between conditions
+  assert.equal(either('RSI 30 atau lebih rendah dan naik', a()), null); assert.equal(either('saham bank atau batu bara yang RSI-nya di bawah 30 dan naik', a({ stocks: { ...none, industries: ['Banks', 'Coal'] } })), null); assert.equal(either('RSI di bawah 30 atau di atas 70, dan naik', a({ conditions: [C({ op: 'outside', v: 30, v2: 70 }), three[1]] })), null); assert.equal(either('RSI di bawah 30 dan naik', a()), null);
+  let n = 0; const r = await question(q, [], cat, S, async () => { n++; return reply(said({ conditions: three })) }, 'P'); assert.deepEqual([r.result.kind, n, r.refused.length], ['screen', 2, 1], 'the second answer stands');
+});
+test('what the screen above used is asked about as "screen", with what else is meant; without a screen above it is refused; no id stands in what the person reads', async () => {
+  const seen: Message[][] = [], go = async (what: string[], turns: any[]) => question('standar deviasi yang dipakai apa?', turns, cat, S, async m => { seen.push([...m]); return reply(said({ answer: 'explain', what })) }, 'P'), turn = { q: 'before', ask: get({ conditions: [C({})] }) };
+  let a = await go(['screen', 'I32'], [turn]); assert.deepEqual([a.result.kind, (a.result as any).above, (a.result as any).things.map((x: any) => x.id), a.calls.length], ['explain', true, ['I32'], 1]); a = await go(['screen'], [turn, { q: 'x', said: 'Yang mana?' }]); assert.deepEqual([(a.result as any).above, (a.result as any).things], [true, []]); a = await go(['I32'], [turn]); assert.equal((a.result as any).above, undefined);
+  a = await go(['screen'], []); assert.equal(a.result.kind, 'unread'); assert.match(a.refused[0], /^what: There is no screen above/);
+  assert.equal(plainly('Yang ada hanya net buying terhadap masa lalunya (lb_unusual), bukan FL58.', cat), 'Yang ada hanya net buying terhadap masa lalunya, bukan Aggressive buys − sells.'); assert.equal(plainly(' Saham yang breakout, 20 hari di S&P500 ', cat), 'Saham yang breakout, 20 hari di S&P500'); assert.equal(plainly(null, cat), '');
+});
 test('one call when the answer can be read; the refusal goes back once, then it is given up', async () => {
   const seen: Message[][] = [], asked = (xs: Reply[], turns: any[] = []) => question('q', turns, cat, S, async m => { seen.push([...m]); return xs.shift()! }, 'P');
   const good = said({ conditions: [C({})] }), bad = said({ conditions: [C({ set: ['period=15'] })] }); let a = await asked([reply('```json\n' + JSON.stringify(good) + '\n```')]); assert.equal(a.result.kind, 'screen'); assert.equal(a.calls.length, 1);

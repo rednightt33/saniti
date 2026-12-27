@@ -11,7 +11,7 @@ import json
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
-from app import ai_screener, pattern_scan, pattern_table
+from app import ai_screener, ai_screener_history, pattern_scan, pattern_table
 from app.main import create_app
 from app.screener import ScreenerWorker, owner_tag
 from conftest import FakeOrc
@@ -167,6 +167,8 @@ def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, serv
     assert {k: turn[k] for k in ('q', 'kind', 'language', 'ask', 'n', 'top')} == {
         'q': 'RSI di bawah 30', 'kind': 'screen', 'language': 'id', 'ask': ASK, 'n': 4, 'top': ['BBBB', 'DDDD', 'AAAA']}
     assert 'cells' not in json.dumps(kept['turns']) and 'usd' not in json.dumps(kept['turns']), 'no figure and no cost is kept'
+    # what was left out of a question stays said when it is read again (ERRORS M1510)
+    assert ai_screener_history.turn_of('x', {'kind': 'days', 'note': 'n' * 400, 'ask': ASK, 'stock': 'BBCA'})['note'] == 'n' * 300 and 'note' not in turn
     # the next question of the conversation; the stock the others are like is not one of those found
     service.answers['/v1/ask'] = screen(2, ('BBCA', 99), ('EEEE', 1), like={'t': 'BBCA'})
     call(app, 'POST', '/ask', {**QUESTION, 'q': 'yang mirip BBCA', 'chat': CHAT}, app.h)

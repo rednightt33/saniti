@@ -39,6 +39,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-36]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks
   only between whole groups and its lines share one edge (no group alone at the far side of a line, no half-empty line);
   each list scrolled under its sticky head shows no row inside the head's band (`UI_TABLES_LAYOUT.md` L9).
+- [ ] **[KS-36]** A page's filter bar is one line at every width from 1152 px up: with less room its parts give way in a designed
+  order, no button goes under another (`UI_TABLES_LAYOUT.md` L9; the probe's `filter-bar-on-two-lines`).
 - [ ] **[KS-01]** Every new label, column head, figure, button, tab and placeholder reads whole on one line at every width
   and the smallest panel; a sentence does not leave one or two words alone on its last line; a "…" only where the page's
   rule ends a long name with it, never on a figure or a head.

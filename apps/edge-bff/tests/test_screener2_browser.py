@@ -188,6 +188,74 @@ def test_paid_has_every_ready_made_screen_its_own_conditions_and_its_number_of_s
     assert wrong == []
 
 
+def test_conditions_joined_in_part_and_stocks_left_out(site, chromium, store):
+    """UD946 (the user 2026-12-27: "Bangun keduanya", "Pakai pilihan A"): the button + Or, the box of a group, Exclude in a list, None for the Radar."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')
+    own = "() => { const p = window.__p, c = (i, x) => p.make(p.cat.indicators.find(y => y.id === i), x); p.load('Mine', null, { cards: [c('I13', { v: 100 }), c('I17', { op: 'gt', v: -99 })] }); p.go(); p.now() }"
+    frame.locator('#app').evaluate(own)
+    said = lambda: frame.locator('#app').evaluate("() => { const a = window.__p.ask(); return [a.logic, a.conds.map(c => c.i + (c.g ? '^' + c.g : '')), a.uni.not, a.uni.radar_min] }")   # noqa: E731
+    frame.locator('.gr').wait_for(state='detached')
+    assert frame.locator('#condList > .cd > .or1').all_inner_texts() == ['Or', 'Or']
+    # + Or opens the window at the indicator it stands beside; the same condition again is not taken, another value is
+    frame.locator('#condList > .cd').nth(1).locator('.or1').click()
+    frame.locator('.qwin-h strong', has_text='enough in place of').wait_for()
+    row = frame.locator('.qrow[data-ai="I17"]')
+    row.locator('.qact').click()
+    assert 'there already' in frame.locator('#toast').inner_text()
+    row.locator('input[data-k="v"]').fill('5')
+    row.locator('.qact').click()
+    page.keyboard.press('Escape')
+    assert said() == ['all', ['I13', 'I17^g1', 'I17^g1'], {}, None]
+    assert frame.locator('.gr-h b').inner_text() == 'Any of these' and frame.locator('.gr .cd').count() == 2 and frame.locator('.jn').inner_text() == 'or'
+    frame.locator('#head [data-a="now"]').click()
+    frame.locator('.gr-f span b').wait_for()
+    assert frame.locator('.met b').first.inner_text().endswith('/2') and frame.locator('.met').first.locator('.sq2 .sq').count() == 2
+    assert frame.locator('.why2 .anyh').count() == 1 and frame.locator('.why2 .in').count() == 2
+    # the words turn with Match
+    frame.locator('[data-a="logic:any"]').click()
+    assert frame.locator('.gr-h b').inner_text() == 'All of these' and frame.locator('.jn').inner_text() == 'and'
+    frame.locator('[data-a="logic:all"]').click()
+    # one taken away leaves no group, and comes back into it
+    frame.locator('.gr [data-a^="del:"]').first.click()
+    assert said()[1] == ['I13', 'I17'] and frame.locator('.gr').count() == 0
+    frame.locator('#toast [data-a="undo"]').click()
+    assert said()[1] == ['I13', 'I17^g1', 'I17^g1']
+    # a sector left out, moved to the other side, and None for the Radar
+    frame.locator('[data-a="menu:sec"]').click()
+    frame.locator('[data-a="lmode:sec:out"]').click()
+    name = frame.locator('.mo-tl b').first.inner_text()
+    frame.locator('.mo-tl').first.click()
+    frame.locator('.mo-tl.no').wait_for()
+    assert said()[2] == {'sec': [name]} and frame.locator('.f-sec .fbt').inner_text() == f'Not {name}'
+    frame.locator('[data-a="lmode:sec:in"]').click()
+    frame.locator('.mo-tl').first.click()
+    assert said()[2] == {} and frame.locator('.mo-tl.on').count() == 1
+    frame.locator('[data-a="lclear:sec"]').click()
+    page.keyboard.press('Escape')
+    frame.locator('[data-a="menu:radar"]').click()
+    frame.locator('[data-a="rmin:none"]').click()
+    frame.locator('.radl button').nth(1).click()
+    assert said()[3] == 0 and frame.locator('.f-radar .fbt').inner_text() == 'Not Radar'
+    shot(page, 'paid_joined')
+    assert wrong == []
+
+
+def test_the_filter_bar_is_one_line_on_every_laptop(site, chromium, store):
+    """UD956 (the user 2026-12-27: "kotak merah pindahkan ke sebelah tulisan 865 stocks. Ensure alignment", then "jangan sampai tumpang tindih atas
+    bawah begini ya"): the filters, the count, Reset and Save screen on one line, the two at the cards' right edge, and the page's head on its own."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')
+    for wide in (1920, 1728, 1536, 1440, 1366, 1280):
+        page.set_viewport_size({'width': wide, 'height': 800})
+        page.wait_for_timeout(120)
+        m = frame.locator('#bar').evaluate("""bar => { const xs = [...bar.querySelectorAll('.frow button, .frow .bx-n')].filter(e => e.offsetWidth), mid = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 },
+          right = e => e.getBoundingClientRect().right; return { lines: new Set(xs.map(e => Math.round(mid(e) / 6))).size, out: right(bar.querySelector('[data-a="save"]')) - right(bar.querySelector('.frow')),
+          edge: right(document.querySelector('#head [data-a="add"]')) - right(bar), words: ['reset', 'save'].map(a => bar.querySelector(`[data-a="${a}"]`).innerText.trim()).join(), count: bar.querySelector('#cnt').innerText, head: document.querySelectorAll('#head [data-a="reset"], #head [data-a="save"]').length } }""")
+        assert m['lines'] == 1 and abs(m['out']) < 1 and abs(m['edge']) < 1 and m['head'] == 0, (wide, m)
+        assert wide < 1366 or m['words'] == 'Reset,Save screen', (wide, m)      # the user, with a picture of the bar's end: "jadi kaya screenshot terlampir"
+        assert wide < 1440 or ' of ' in m['count'], (wide, m)
+    assert not wrong, wrong
+
+
 def test_a_plan_that_may_not_change_opens_every_ready_made_screen_and_nothing_else(site, chromium, store):
     put(store, 'screener2.change_filters', None)
     put(store, 'screener2.rows', 5)

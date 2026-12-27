@@ -105,3 +105,42 @@ the provider's (EXEC.md UD945).
 
 What it taught stands in ERRORS M1507 and EXEC.md (EXEC-SCREENER-SIMPLE, "The stress test"). Three slips are now found by the program and asked for once, whatever the model: an amount in the wrong unit (`slip`), a stock that the question names and the screen has not (`lost`), a ranking that forgot
 the settings of its condition (`unset`). They cost a second call only when they happen.
+
+## What is left out, and conditions joined in part, 27 December 2026 (UD946, `joined.mjs`)
+
+33 questions, their answers written before any was asked ("saham selain bank yang RSI-nya di bawah 40, dan YP atau CC net buy 5 hari", "RSI di bawah 30 dan golden cross, atau breakout", "saham yang tidak ada di radar mana pun", and five that go on from a screen).
+
+| Round | DeepSeek, High | DeepSeek, Low |
+|---|---|---|
+| 1 | 33 of 33; 2.7 s | 33 of 33; 2.4 s |
+
+With these the Screener answers what it had to ask back or to leave out before: in `stress.mjs` and `stress2.mjs` seven such questions have a right answer now in place of "ask" or a reading by eye.
+The other sets again with the rules of this day (27 December 2026, evening; low / high; median 1.3 to 2.1 s, about US$ 0.35 per 1,000 questions, most of the dictionary kept by the provider):
+
+| set | low | high |
+|---|---|---|
+| questions | - | 103 of 103, then 102 of 103 |
+| follow | 31 of 31 | 31 of 31 |
+| pnl | 34 of 35 | 35 of 35 |
+| sector | 28 of 28 | 28 of 28 |
+| leaderboard | 20 of 20 | 20 of 20 |
+| like | - | 38 of 39 |
+| typo | - | 27 of 28, then 28 of 28 (a name alone, "bolinger squeze", was told what it means: it wants the stocks now) |
+| stress | 64 of 65 | 65 of 65 |
+| stress2 | 53 of 53 | 53 of 53 |
+| explain | read: 23 answers, each from the catalog's own text | read |
+| joined | 33, 33, then 31 of 33 | 33 of 33, three times |
+
+What was wrong was wrong once in a set, never twice the same: "asing" left out of a floating loss, a day left out of "looks like TLKM on 21 December" (said in the note), and on low "di atas MA50 dan (golden cross atau breakout)" without its "atau". The program asks the model once more now where a question says "atau" and nothing in the screen is a choice (`chat.ts` `either`).
+
+### What is left out is said, and questions about the result (`unsaid.mjs`, 27 December 2026, ERRORS M1510)
+
+Twenty questions: a part that is not in the data ("di luar std band", "ex dividen minggu depan"), and questions for what the result above used ("standard deviation yang dipakai apa?", "kenapa cuma 5 hari?"). `noted`: a screen whose note says what was left out; `above`: the program tells the screen above; `meaning`: what a thing means.
+
+| round | low | high |
+|---|---|---|
+| 1, before the rule of the screen above | 14 asked: the notes were all there (the page dropped them); the five questions about the result answered with what an indicator is | - |
+| 2 | 20 of 20; 1.5 s | 19 of 20; 1.7 s |
+| 3, with seven names alone ("golden cross", "bolinger squeze") | 27 of 27 | 26 of 27 |
+
+The one on high asks which trade flow is meant, without the word that no band is there.
