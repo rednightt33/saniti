@@ -46,6 +46,9 @@ runner_free() {
   [ -n "$latest" ] || { echo "DEPLOYMENT_LIST_FAILED"; return 5; }
   last_id=${latest% *}; last_status=${latest#* }
   [ "$last_id" = none ] && return 0
+  # ERRORS M1501: a job's script reads the log to its end and only then takes its variable off the runner, some 20 to 90 s after
+  # JOB_EXIT; a job set up in between lost its DATABASE_URL to that clean-up. A variable still there means a script still at work
+  held "$1" "$2" "$3" && { echo "RUNNER_BUSY $last_id: the script of the last job has not taken its variable off yet (ERRORS M1501)"; return 5; }
   case "$last_status" in
     FAILED|CRASHED|REMOVED|SKIPPED) return 0 ;;
     SUCCESS)
@@ -53,6 +56,14 @@ runner_free() {
       echo "RUNNER_BUSY $last_id: its job has not finished; wait for JOB_EXIT (ERRORS M210/M227/M322)"; return 5 ;;
     *) echo "RUNNER_BUSY $last_id ($last_status): wait until it finishes (ERRORS M210/M227)"; return 5 ;;
   esac
+}
+# held <project> <environment> <service>: a runner job's own variable is on the service and the last job started within 15 minutes
+# (later it is left over from a script that was stopped, and the next job sets and removes it). Names only; no value is printed
+held() {
+  timeout 60 railway deployment list -p "$1" -e "$2" -s "$3" --json 2>/dev/null \
+    | python3 -c "import sys,json,datetime as D;d=json.load(sys.stdin);t=D.datetime.fromisoformat(d[0]['createdAt'].replace('Z','+00:00'));sys.exit(0 if D.datetime.now(D.timezone.utc)-t<D.timedelta(minutes=15) else 1)" 2>/dev/null \
+    && timeout 60 railway variable list -p "$1" -e "$2" -s "$3" --json 2>/dev/null \
+    | python3 -c "import sys,json;sys.exit(0 if {'DATABASE_URL','TERMINAL_PROXY_KEY'}&set(json.load(sys.stdin)) else 1)" 2>/dev/null
 }
 # ERRORS M1501: two sessions that find the runner free within the same seconds both start; Railway keeps the later deployment and
 # removes the earlier, whose log then never gets an end line. replaced <project> <environment> <service> <deployment>: returns 0

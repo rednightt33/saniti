@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,7 @@ FAKE_RAILWAY = """#!/bin/bash
 # stands in for the Railway CLI: the deployment list and one deployment's log, from the test's environment
 case "$1 $2" in
   "deployment list") printf '%s' "$FAKE_LIST" ;;
+  "variable list") printf '%s' "$FAKE_VARS" ;;
   logs*) printf '%s' "$FAKE_LOG" ;;
 esac
 """
@@ -123,3 +125,22 @@ def test_a_job_another_deployment_replaced_is_seen(tmp_path, status, gone):
 def test_every_runner_script_looks_for_a_replaced_job():
     for script in CALLERS:
         assert 'replaced $P $E $S "$id"' in script.read_text(), script
+
+
+@pytest.mark.parametrize('minutes, names, free', [
+    (1, ['DATABASE_URL', 'OTHER'], False),          # the last job ended, its script has not cleaned up yet
+    (1, ['TERMINAL_PROXY_KEY'], False),
+    (1, ['OTHER'], True),
+    (60, ['DATABASE_URL'], True),                   # left over from a script that was stopped
+])
+def test_a_job_waits_for_the_clean_up_of_the_one_before(tmp_path, minutes, names, free):
+    """ERRORS M1501: the script of the job before took DATABASE_URL off the runner after the next job had set it."""
+    (tmp_path / 'railway').write_text(FAKE_RAILWAY)
+    (tmp_path / 'railway').chmod(0o755)
+    made = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat().replace('+00:00', 'Z')
+    env = {**os.environ, 'PATH': f'{tmp_path}:{os.environ["PATH"]}', 'FAKE_LOG': 'Starting Container\nJOB_EXIT 0\n',
+           'FAKE_LIST': json.dumps([{'id': 'dep-1', 'status': 'SUCCESS', 'createdAt': made}]),
+           'FAKE_VARS': json.dumps({n: 'a-secret' for n in names})}
+    run = subprocess.run(['bash', '-c', f'. "{GUARD}"; runner_free p e s'], env=env, capture_output=True, text=True)
+    assert (run.returncode == 0) is free, run.stdout
+    assert 'a-secret' not in run.stdout + run.stderr
