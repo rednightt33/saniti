@@ -25590,6 +25590,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** in the tool since this commit; it runs by hand only, nothing to deploy; tested by its author only.
 - **Lesson:** before a guard is passed or lowered, record both answers and look at what differs.
 
+### M1467 — Feature 02 is no faster in a real round than before: the 58 seconds that spoke for the batch way were measured on a small copy (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right, the time is not what was promised; open)
+
+- **Symptom:** the step takes about 118 seconds for every 100 stocks (400 of 892 in 525 s), so about 20 minutes, as the old way did (1,174 to 1,322 s). The shadow round `fadcb7a7` had measured 58 s for 880 stocks, and the user was told "about 1 minute" on 2026-12-27.
+- **Verified cause (measured during the step, 07:21 UTC):** it waits for the disk. The database uses 0.1 to 0.3 of its 4 processors, its memory stands at the 2 GB limit, and of 33,167 pages read from disk in 13 seconds 28,944 (87 %) belong to `Feature_02_Broker_Rolling` itself: the rows go into a table of 15 GB with its indexes, whose pages are not in memory. In SHADOW the batch way wrote the same rows into `shadow."Feature_02_Broker_Rolling"`, a table that holds only those rows, right after the old way had read the same source pages.
+- **General class (KS-39):** a speed-up measured beside the work and not in its place: another target size, a warm cache. The same holds for Feature 06's 81 s of that table; the INDEX figures came from jobs of their own and are proved by the first round that uses them.
+- **Solution:** none yet; proposed after the round's whole times are in. The ways differ in what they touch: fewer or smaller indexes on the table, a table cut by year, or more memory while the round runs.
+- **Covers / does not cover:** no figure is wrong: the two ways gave equal rows on 118,863 rows.
+- **Lesson:** a gain is told as measured only when it was measured where the work will run.
+
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 
 - **Symptom:** (1) a drag across the rank chart fills the table with the stocks of the range, and the grey band goes when the button is released: "di bagian screenshot 1 ini kita tidak tahu bagian mana ini in terms of the posisi". (2) With a range picked over 1D, pressing 1M keeps "112 stocks" and names others (AVJL → AEUK became AXOU → AJEC, made-up data). (3) With a range at the low end picked over 1M (595 stocks), pressing 1D (557) empties the window: "Waiting for data. Cannot read properties of undefined (reading 't')", with a Try again that gives the same.
