@@ -1,5 +1,5 @@
 /* What the trial's answers find, on a table of this machine: node grade.ts <the service's folder> [log ...]. An answer is right when it is one of the right screens, or finds exactly the stocks one of
-   them finds (chart patterns: the screen itself, no scan is read here). Without a log it checks that every right screen can be asked. Stocks are read, none is printed. */
+   them finds (not where that is none; chart patterns: the screen itself, no scan is read here). Without a log it checks that every right screen can be asked. Stocks are read, none is printed. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { read } from '../../../apps/screener-table/src/chat.ts';
@@ -25,7 +25,7 @@ const short = (a: Ask) => [...a.conds.map(c => `${c.i}.${c.f} ${c.op}${c.v ?? ''
 const told = (r: any) => r.kind === 'screen' ? short(r.result.ask) + (r.result.note ? `  «${r.result.note}»` : '') : r.kind === 'ask' ? `ask «${r.result.question}» ${r.result.choices.map((c: any) => c.title).join(' / ')}` : r.kind === 'cannot' ? `cannot ${r.result.missing} «${r.result.note}»` : r.kind + ' ' + (r.error ?? JSON.stringify(r.refused)).slice(0, 300);
 for (const run of runs) {
   const xs = [...new Map(rows.filter(r => r.run === run).map(r => [r.id, r])).values()] as any[], wrong: string[] = []; let right = 0;
-  for (const r of xs) { const w = by.get(r.id)! as any, a = r.result?.ask as Ask | undefined, ok = r.kind === 'screen' ? w.asks.some((g: Ask) => bare(g) === bare(a!) || !pat(g) && !pat(a!) && found(g) === found(a!)) : w.words.includes(r.kind); if (ok) right++; else wrong.push(`  ${r.id.padEnd(4)} ${w.q}\n        -> ${told(r)}`) }
+  for (const r of xs) { const w = by.get(r.id)! as any, a = r.result?.ask as Ask | undefined, ok = r.kind === 'screen' ? w.asks.some((g: Ask) => bare(g) === bare(a!) || !pat(g) && !pat(a!) && !!found(g) && found(g) === found(a!)) : w.words.includes(r.kind); if (ok) right++; else wrong.push(`  ${r.id.padEnd(4)} ${w.q}\n        -> ${told(r)}`) }
   const ms = xs.map(r => r.ms).filter(Boolean).sort((a, b) => a - b), usd = xs.reduce((s, r) => s + (r.usd ?? 0), 0), tok = xs.flatMap(r => r.tokens ?? []), mean = (k: string) => Math.round(tok.reduce((s: number, t: any) => s + t[k], 0) / Math.max(1, tok.length));
   console.log(`\n${run}: ${right} of ${xs.length} right; median ${(ms[ms.length >> 1] / 1000).toFixed(1)} s, 9 of 10 within ${(ms[Math.floor(ms.length * .9)] / 1000).toFixed(1)} s; $${usd.toFixed(4)} in all, $${(usd / xs.length * 1000).toFixed(2)} per 1,000; tokens in ${mean('in')} (cached ${mean('cached')}), out ${mean('out')}; second tries ${xs.filter(r => r.refused?.length).length}`);
   console.log(wrong.join('\n'));

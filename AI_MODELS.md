@@ -62,7 +62,7 @@ Nilai seperti `self.settings.ai_model` atau `slot.model` dibaca dari setelan di 
 
 | Fungsi | Untuk apa | Model | Reasoning | Maks. token keluaran | Alat | Keluaran terstruktur | Penyedia / sesi |
 |---|---|---|---|---|---|---|---|
-| `model.ts:callModel` | AI Screener (EXEC-SCREENER-SIMPLE UD929, halaman lab di beta): satu pertanyaan bahasa sehari-hari diubah menjadi syarat Screener. Model hanya menulis syarat; layanan memeriksanya dan mengambil sahamnya. Satu panggilan, paling banyak dua bila jawaban pertama ditolak pemeriksaan. | `deepseek/deepseek-v4.1-flash (low, high, max; bawaan low) atau xiaomi/mimo-v2.6-flash (off, on; bawaan off)` | `reasoning(level)` | `12000` | - | `json_schema screen` | `{ require_parameters: true }` |
+| `model.ts:callModel` | AI Screener (EXEC-SCREENER-SIMPLE UD929, halaman lab di beta): satu pertanyaan bahasa sehari-hari diubah menjadi syarat Screener. Model hanya menulis syarat; layanan memeriksanya dan mengambil sahamnya. Satu panggilan, paling banyak dua bila jawaban pertama ditolak pemeriksaan. | `deepseek/deepseek-v4.1-flash (low, high, max; bawaan high) atau xiaomi/mimo-v2.6-flash (off, on; bawaan on)` | `reasoning(level)` | `12000` | - | `json_schema screen` | `{ require_parameters: true } ; session_id=kept` |
 
 ## Setelan (nama variabel dan bawaan kode)
 

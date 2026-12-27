@@ -167,7 +167,7 @@ def typescript_sites() -> list[dict]:
                           "line": text.count("\n", 0, body.start()) + 1, "model": " atau ".join(offered) or given["model"],
                           "reasoning": given.get("reasoning", ""), "max_output_tokens": _constant(text, given.get("max_tokens", "")),
                           "tools": "", "text": f"json_schema {form.group(1)}" if form else "",
-                          "provider": given.get("provider", ""), "session_id": ""})
+                          "provider": given.get("provider", ""), "session_id": f"session_id={given['session_id']}" if "session_id" in given else ""})
     return sites
 
 

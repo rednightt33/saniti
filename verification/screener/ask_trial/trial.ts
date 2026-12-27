@@ -9,7 +9,7 @@ import { Screener } from '../../../apps/screener-table/src/screen.ts';
 import { Q, saidOf } from './questions.mjs';
 
 const here = import.meta.dirname, names = JSON.parse(fs.readFileSync(path.join(here, 'names.json'), 'utf8')), cat = withPatterns(JSON.parse(fs.readFileSync(path.join(here, '../../../apps/screener-table/catalog.json'), 'utf8'))) as any;
-const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: [], same: {}, waiting: {}, empty: [], ...names.meta } }, at: new Map(), read: () => null } as any, cat), { names: (f: string) => names.lists[f] });
+const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: [], same: {}, waiting: {}, empty: [], ...names.meta } }, at: new Map(), read: () => null } as any, cat), { names: (f: string) => names.lists[f], range: (i: string, f: string) => names.ranges?.[`${i}.${f}`] ?? null });
 const prompt = systemPrompt(cat, S), key = (process.env.OPENROUTER_API_KEY ?? '').trim(), only = (process.env.TRIAL_RUNS ?? '').split(',').filter(Boolean), ids = (process.env.TRIAL_IDS ?? '').split(',').filter(Boolean), say = (x: unknown) => console.log('OUT ' + JSON.stringify(x));
 const runs = MODELS.flatMap(m => m.levels.map(level => ({ m, level, run: `${m.id.split('/')[0]}-${level}` }))).filter(x => only.includes(x.run));
 say({ key: key ? key.includes('$') ? 'a reference not resolved' : 'there' : 'missing', prompt: prompt.length, runs: runs.map(x => x.run), questions: Q.length });

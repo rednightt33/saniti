@@ -23,13 +23,13 @@ export const SCHEMA = obj({ answer: one('screen', 'ask', 'cannot'), language: on
 
 /* ---- the dictionary: the catalog's own words ---- */
 type Cat = { indicators: any[]; radar: any[]; missing: [string, string][]; timeframes: string[] };
-const filterOf = (f: any) => f.kind === 'number' ? `${f.k} number "${f.l}"${f.u ? ` in ${f.u}` : ''}${f.x ? ', can cross' : ''}${f.ch ? ', change' : ''}` : f.kind === 'line' ? `${f.k} line "${f.l}"${f.two ? ' (needs second)' : ''}` : `${f.k} ${f.st ? 'state' : 'event'} "${f.l}"${f.pick ? ` pick ${f.pick.map((p: any) => `${p.v}=${p.t}`).join(', ')}` : ''}`;
-const setOf = (p: any) => `${p.k}: ${p.o.map((o: any, k: number) => `${o.t}${o.u ? ` (${o.u})` : ''}${o.b ? ' (needs broker)' : ''}${k === p.d ? '*' : ''}`).join(' | ')}`;
+const filterOf = (f: any, range?: [number, number] | null) => f.kind === 'number' ? `${f.k} number "${f.l}"${f.u ? ` in ${f.u}` : ''}${range ? ` [${range[0]} to ${range[1]}]` : ''}${f.x ? ', can cross' : ''}${f.ch ? ', change' : ''}` : f.kind === 'line' ? `${f.k} line "${f.l}"${f.two ? ' (needs second)' : ''}` : `${f.k} ${f.st ? 'state' : 'event'} "${f.l}"${f.pick ? ` pick ${f.pick.map((p: any) => `${p.v}=${p.t}`).join(', ')}` : ''}`;
+const setOf = (p: any) => `${p.k}: ${p.o.map((o: any, k: number) => `${o.t}${k === p.d ? '*' : ''}${o.u || o.b ? ` {${[o.u ? `figure in ${o.u}` : '', o.b ? 'needs broker' : ''].filter(Boolean).join(', ')}}` : ''}`).join(' | ')}`;
 export function dictionary(cat: Cat, S: Screener): string {
   const M = S.meta(false) as any, out: string[] = [], groups = [...new Set(cat.indicators.map(i => i.sub))] as string[];
   for (const g of groups) { const xs = cat.indicators.filter(i => i.sub === g), plain = xs.every(i => i.f.length === 1 && !i.p.length && i.f[0].kind === 'signal');
     out.push(`## ${g}${plain ? ` (each has the one filter ${filterOf({ ...xs[0].f[0], l: xs[0].f[0].pick ? xs[0].f[0].l : 'seen' })}; no settings)` : ''}`);
-    for (const i of xs) out.push(plain ? `${i.id} | ${i.n}${g === GROUP ? '' : ` | ${i.desc}`}` : `${i.id} | ${i.n}${i.id in M.day_only ? ' [daily only]' : ''} | ${i.desc} | ${i.f.map(filterOf).join('; ')}${i.p.length ? ` | ${i.p.map(setOf).join('; ')}` : ''}`) }
+    for (const i of xs) out.push(plain ? `${i.id} | ${i.n}${g === GROUP ? '' : ` | ${i.desc}`}` : `${i.id} | ${i.n}${i.id in M.day_only ? ' [daily only]' : ''} | ${i.desc} | ${i.f.map((f: any) => filterOf(f, S.range(i.id, f.k))).join('; ')}${i.p.length ? ` | ${i.p.map(setOf).join('; ')}` : ''}`) }
   const called = new Map<string, string>((M.lists ?? []).map((l: any) => [l.code, l.name])), names = (f: string) => S.names(f).map(x => plain(called.get(x) ?? x) === plain(x) ? x : `${x} (${called.get(x)})`).join(' | ');
   out.push('## Radar lists (stocks.radar)', ...cat.radar.map((r: any) => `${r.id} | ${r.n} | ${r.why} | levels ${r.lv.map((l: any) => l[0]).join(', ')}`), '## stocks.sectors', names('sector'), '## stocks.industries', names('industry'), '## stocks.indices', names('indices'), '## stocks.groups (conglomerates and owners)', names('groups'), '## Brokers', M.brokers.map((b: any) => `${b.code} ${b.name}`).join(' | '), '## Not in the data', cat.missing.map((m: any) => m[0]).join(' | '));
   return out.join('\n');
@@ -47,11 +47,11 @@ const RULES = `You turn a question about Indonesian stocks (IDX) into a screen: 
 - op: a number takes above, below, between, outside, and crosses_above or crosses_below only where the filter says "can cross". A line takes above, below, crosses_above, crosses_below: the first side against the second ("Price vs SMA" above: the price is above the SMA). An event or a state takes is.
 - v and v2: the number to compare with, in the filter's unit: "Rp B" is miliar (billion), "Rp T" is triliun (trillion), "Rp M" is juta (million). A line, an event and a state take null. "above" is strictly above: for a count, "minimal 3 hari" is above 2.
 - within: how many candles back a crossing or an event may be, 1 (today, the last candle) to ${WITHIN}. "hari ini" 1, "minggu ini" 5, "bulan ini" 20, not said 5. A state takes 1. Otherwise null.
-- set: only the settings that differ from the default (marked *), each "name=choice" with a choice written in the dictionary. A length that is not offered: take the nearest one and say so in note.
+- set: only the settings that differ from the default (marked *), each "name=choice" with a choice written in the dictionary, without what stands in {}. A length that is not offered: take the nearest one and say so in note.
 - broker: the two-letter code when a setting's choice "needs broker", else null. second: the slow length of a filter that "needs second", else null. pick: one of the filter's picks, else null.
 - tf: "daily", or the shorter candles the user names ("4 jam" 4h, "1 jam" 1h, "15 menit" 15m). A timeframe named for one thing is not that of the others. An indicator marked [daily only] takes daily.
 - change: 0, or 5 or 10 to compare the figure's change over that many candles (only where the filter says "change").
-- average_of: null, or to compare a number with the average of a group instead of v: "all", "own sector", "own industry", "index:LQ45", "sector:Energy", "industry:Banks", "group:Astra", with a name of the lists. Then op is above or below and v is null.
+- average_of: null, or to compare a number with the average of a group instead of v: "all", "own sector", "own industry", "index:LQ45", "sector:Energy", "industry:Banks", "group:Astra", with a name of the lists. Then op is above or below and v is null. The group is only what the figure is compared with: narrow stocks to it only when the user asks for stocks of that group too.
 
 Right: {"i":"I13","f":"n1","op":"below","v":30,"v2":null,"within":null,"set":[],"broker":null,"second":null,"pick":null,"tf":"daily","change":0,"average_of":null}
 Wrong: {"i":"RSI","f":"rsi","op":"<","v":"30","set":["length=14 days"]}: i is not an id, f is no filter of it, op is not one of the words, v is a text, the setting is called period and has no such choice.
@@ -68,17 +68,17 @@ Right: RSI below the average of bank stocks: {"i":"I13","f":"n1","op":"below","v
 - logic: "all" unless the user says atau/or ("any") or "minimal 2 dari" ("some", with need). need is 1 otherwise. At most ${MAX_CONDITIONS} conditions. Add no condition the user did not ask for.
 
 # What the words usually mean
-- RSI without a length is 14. Oversold (jenuh jual) is RSI below 30, overbought (jenuh beli) above 70. Uptrend: price above its 50-day SMA. Golden cross: SMA 50 crosses above SMA 200. Volume naik, volume tinggi: vol_ratio above 1.5; volume meledak, spike: volspike.
-- asing: foreign investors. Net buy asing: fnet above 0; without days take 5 days. N hari berturut-turut: FL26. Seminggu is 5 days, sebulan 20 days, hari ini 1 day. Domestik, institusi, ritel: FL56 by type of broker, FL11 and FL26 for foreign, domestic, top buyers or one broker.
+- RSI without a length is 14. Oversold (jenuh jual) is RSI below 30, overbought (jenuh beli) above 70. Uptrend: price above its 50-day SMA. Golden cross: SMA 50 crosses above SMA 200 (I01 l2, period=50, second 200), death cross the other way. Volume di atas rata-rata: vol_ratio above 1. Volume naik, volume tinggi: vol_ratio above 1.5; volume meledak, spike: volspike.
+- asing: foreign investors. Net buy asing: fnet above 0. Whoever buys (foreigners, one broker, institutions), without days take 5 days, not the default. N hari berturut-turut: FL26, above N-1 for buying (4 days: above 3) and below -(N-1) for selling (4 days: below -3). Seminggu is 5 days, sebulan 20 days, hari ini 1 day. Domestik, institusi, ritel: FL56 by type of broker, FL11 and FL26 for foreign, domestic, top buyers or one broker.
 - bandar: the few biggest buying brokers against the biggest sellers: FL24, top 3, 10 days, above 6 for a clear lead. Used alone ("lagi diakumulasi bandar") it has several readings: ask, with choices like the big brokers buying net, foreigners buying day after day, volume up while the price stays flat.
-- Naik or turun X% hari ini: chg_1d_pct; over 5 days: I17 with period 5. Breakout without a pattern's name: breakout. Near its 52-week high: hi52 above -5.
-- A chart pattern (flag, wedge, double bottom, cup and handle, triangle...): its cp_ id, tf daily when none is named (say so in note). Pick: hampir breakout, siap breakout, menunggu breakout = awaiting; sudah breakout = confirmed; masih terbentuk = forming; target tercapai = reached; nothing said = active. "pola bullish" or "pola naik" without a name: cp_any_bullish. A candle's name (hammer, engulfing, doji...) is a candlestick pattern, an event.
+- Naik or turun X% hari ini: chg_1d_pct; over 5 days: I17 with period 5. Breakout without a pattern's name: breakout. Near its 52-week high: hi52 above -5. Saham gocap: last between 50 and 50.
+- A chart pattern (flag, wedge, double bottom, cup and handle, triangle...): its cp_ id, tf daily when none is named (say so in note). Pick: hampir breakout, siap breakout, menunggu breakout = awaiting; sudah breakout = confirmed; masih terbentuk = forming; target tercapai = reached; nothing said = active. A triangle or a rectangle without a direction is the one that breaks up (its id ends in _up); do not ask. "pola bullish" or "pola naik" without a name: cp_any_bullish. A candle's name (hammer, engulfing, doji...) is a candlestick pattern, an event.
 
 # A question that goes on
 Earlier turns come before the question, each with the screen it gave. "Yang bank saja", "yang sudah breakout", "kalau di harian?", "tambahkan ..." change that screen: write the whole new screen, the kept conditions included. A new subject starts a new screen.
 
 # Dictionary
-Each line: id | name | what it is | filters | settings. The default choice of a setting carries *.
+Each line: id | name | what it is | filters | settings. The default choice of a setting carries *. [a to b] after a number is where most stocks are today: it shows its sign and its size (a distance below a high is negative: within 5% of it is above -5).
 `;
 export const systemPrompt = (cat: Cat, S: Screener): string => RULES + dictionary(cat, S);
 
@@ -93,10 +93,10 @@ export function read(said: Said, cat: Cat, S: Screener): Turned {
   const by = new Map(cat.indicators.map(i => [i.id, i as Ind])), no = (f: string, m: string): never => { throw new Refused(f, m) };
   const called = new Map<string, string>(((S.table.file.meta.lists ?? []) as any[]).map(l => [plain(l.name), l.code])), nameOf = (field: string, x: string) => S.names(field).find(y => plain(y) === plain(x) || y === called.get(plain(x)));
   const place = (i: Ind, set: unknown, at: string): Record<string, number> => { const p: Record<string, number> = {}; if (!Array.isArray(set)) return p;
-    for (const [k, x] of set.entries()) { const [, key, word] = /^\s*([^=]+?)\s*=\s*(.*?)\s*\*?\s*$/.exec(String(x)) ?? [], q = i.p.find(y => same(key, y.k) || same(key, y.l)); if (!q) no(`${at}set[${k}]`, i.p.length ? `${i.n} has no setting ${show(key ?? x)}. Write "name=choice" with one of: ${i.p.map(setOf).join('; ')}.` : `${i.n} has no settings: leave set [].`);
+    for (const [k, x] of set.entries()) { const [, key, word] = /^\s*([^=]+?)\s*=\s*(.*?)\s*\*?\s*(?:\{[^}]*\})?\s*$/.exec(String(x)) ?? [], q = i.p.find(y => same(key, y.k) || same(key, y.l)); if (!q) no(`${at}set[${k}]`, i.p.length ? `${i.n} has no setting ${show(key ?? x)}. Write "name=choice" with one of: ${i.p.map(setOf).join('; ')}.` : `${i.n} has no settings: leave set [].`);
       const n = q!.o.findIndex(o => same(word, o.t)); if (n < 0) no(`${at}set[${k}]`, `${i.n}, ${q!.k} has no choice ${show(word)}. Take the nearest of: ${q!.o.map(o => o.t).join(' | ')}.`); p[q!.k] = n } return p };
   const cond = (c: any, at: string, id: string, rank = false): any => {
-    const i = by.get(c?.i) ?? no(`${at}i`, `There is no indicator ${show(c?.i)}. Use an id from the start of a line of the dictionary, for example I13 for RSI.`) as never as Ind, f = i.f.find(x => x.k === c.f) ?? no(`${at}f`, `${i.n} has no filter ${show(c.f)}. It has: ${i.f.map(filterOf).join('; ')}.`) as never as Filter;
+    const i = by.get(c?.i) ?? no(`${at}i`, `There is no indicator ${show(c?.i)}. Use an id from the start of a line of the dictionary, for example I13 for RSI.`) as never as Ind, f = i.f.find(x => x.k === c.f) ?? no(`${at}f`, `${i.n} has no filter ${show(c.f)}. It has: ${i.f.map(f => filterOf(f)).join('; ')}.`) as never as Filter;
     const p = place(i, c.set, at), code = typeof c.broker === 'string' ? c.broker.trim().toUpperCase() : ''; if (code) for (const q of i.p) { const b = q.o.findIndex(o => o.b); if (b >= 0 && p[q.k] === undefined) p[q.k] = b }
     if (rank) return { i: i.id, f: f.k, p, br: code, sh: c.change ?? 0, tf: c.tf };
     const op = OPS[c.op]?.[f.kind === 'number' ? 0 : 1] || (f.kind === 'signal' && c.op === 'is' ? 'in' : ''); if (!op || (f.kind === 'signal') !== (op === 'in')) no(`${at}op`, `op is ${show(c.op)}. ${i.n}, ${f.l} is ${f.kind === 'number' ? 'a number: above, below, between or outside' : f.kind === 'line' ? 'a line: above, below, crosses_above or crosses_below' : 'an event or a state: is'}.`);

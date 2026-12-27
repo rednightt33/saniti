@@ -1,17 +1,20 @@
 /* One call of a model through OpenRouter (chat completions, a strict JSON form). The models offered are the two the user named for the AI Screener (2026-12-27: "Model kita mulai dari DeepSeek atau
    Xiaomi saja."); how each takes its reasoning is that of market-ai-orc (app/model_choices.py): a level for DeepSeek, on or off for MiMo. OpenRouter chooses the provider; only one that takes the JSON
-   form is asked (`require_parameters`). No question, answer or key is written to the log. */
+   form is asked (`require_parameters`), and questions with the same dictionary go to the one that has read it (`session_id`, as market-ai-orc's conversations): kept words cost a third to a fiftieth. No question, answer or key is written to the log. The first model and each one's
+   level are the trial's best (verification/screener/ask_trial, 27 December 2026). */
+import crypto from 'node:crypto';
 export interface Message { role: 'system' | 'user' | 'assistant'; content: string }
 export interface Reply { text: string; /** the answer reached the limit of its length */ cut: boolean; ms: number; tokens: { in: number; cached: number; out: number }; usd: number; provider: string }
 export interface Model { id: string; name: string; levels: string[]; level: string }
-export const MODELS: Model[] = [{ id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', levels: ['low', 'high', 'max'], level: 'low' }, { id: 'xiaomi/mimo-v2.6-flash', name: 'MiMo V2.6 Flash', levels: ['off', 'on'], level: 'off' }];
+export const MODELS: Model[] = [{ id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', levels: ['low', 'high', 'max'], level: 'high' }, { id: 'xiaomi/mimo-v2.6-flash', name: 'MiMo V2.6 Flash', levels: ['off', 'on'], level: 'on' }];
 export const reasoning = (level: string) => level === 'on' || level === 'off' ? { enabled: level === 'on' } : { effort: level };
 /** a reply's length, its reasoning included: a full screen is about 700 tokens */
 const LONGEST = 12_000;
 export class ModelError extends Error { readonly code: string; readonly status: number | null; constructor(code: string, message: string, status: number | null = null) { super(message); this.code = code; this.status = status } }
 export interface Client { url: string; key: string; timeoutMs: number; fetch?: typeof fetch }
 export async function callModel(c: Client, model: string, level: string, messages: Message[], schema: unknown): Promise<Reply> {
-  const t0 = performance.now(), body = JSON.stringify({ model, messages, reasoning: reasoning(level), max_tokens: LONGEST, temperature: 0, response_format: { type: 'json_schema', json_schema: { name: 'screen', strict: true, schema } }, provider: { require_parameters: true }, usage: { include: true } });
+  // the same for everyone who asks of one dictionary; it names no person
+  const kept = `screen-${crypto.createHash('sha256').update(messages[0]?.content ?? '').digest('hex').slice(0, 16)}`, t0 = performance.now(), body = JSON.stringify({ model, messages, reasoning: reasoning(level), max_tokens: LONGEST, temperature: 0, response_format: { type: 'json_schema', json_schema: { name: 'screen', strict: true, schema } }, provider: { require_parameters: true }, session_id: kept, usage: { include: true } });
   for (let k = 0; ; k++) {
     const left = c.timeoutMs - (performance.now() - t0); let r: Response, text: string;
     try { r = await (c.fetch ?? fetch)(`${c.url}/chat/completions`, { method: 'POST', headers: { authorization: `Bearer ${c.key}`, 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(Math.max(1, Math.ceil(left))) }); text = await r.text() }
