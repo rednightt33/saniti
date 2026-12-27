@@ -26007,7 +26007,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_guest.py` `test_a_visitor_never_holds_everything_whatever_the_guest_plans_rows_say`.
 - **Lesson for new data:** none.
 
-### M1533 — The Strategy Monitor's page said what was not so, cut what mattered, and did not ask again after one failed read (found 2026-12-27 by the check round of the page, H1 to H26; fixed in `c3e9b90e`, on the branch; tested by its author only)
+### M1533 — The Strategy Monitor's page said what was not so, cut what mattered, and did not ask again after one failed read (found 2026-12-27 by the check round of the page, H1 to H26; fixed in `c3e9b90e` and `69534eaa`, on the branch; checked again by its author at the user's word)
 
 - **Symptom:** "Buys at the next open" while the orders were paused; "10,000" in the balance saved as $10; the fourth condition cut off on a window 650 to 730 px high; a long list back at its top and the keyboard's row lost at every candle; one failed read left the chart empty and the history on "Loading…"; four of six legend switches gone under 575 px;
   prices of eight decimals and "Time left" cut; ink lines on the dark card at 1.1:1; the keys zooming past the data; a refused save out of sight on a phone; a green "Live" with the engine silent. The full list: `agents_20261227-strategy/H1` to `H26` in the re-check ledger.
@@ -26020,7 +26020,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch.
 - **Lesson:** a page's check needs the second coin, the low window, the failed read and the paused engine, not only the state the mockup shows.
 
-### M1532 — The strategy engine: a condition named by the wrong road, one ticker that starved the others, and a typing error that ran as another setup (found 2026-12-27 by the check round of the engine, E1 to E10; fixed in `667fcdf8`, on the branch; tested by its author only)
+### M1532 — The strategy engine: a condition named by the wrong road, one ticker that starved the others, and a typing error that ran as another setup (found 2026-12-27 by the check round of the engine, E1 to E10; fixed in `667fcdf8`, on the branch; checked again by its author at the user's word)
 
 - **Symptom:** 31 of 103 signals of Merah D were stored with "Breakout 5m" though Bull div and Buy A had met the condition; a ticker whose files fail kept every ticker after it without candles; `side: "belwo"` ran as the upper side and `pattern: "bullish_engulfing"` stopped every setup at the first candle, both past the start check; an emptied Redis took the
   candles back a day. The rules themselves are right: an independent reading of HYPEUSDT_STRATEGIES.md 8.2 and 8.3 gave the same 430 signals and trades on real candles and 1,711 on made-up ones, 0 differences.
@@ -26031,7 +26031,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch.
 - **Lesson:** a file that is data is checked field by field, or its typing errors are features.
 
-### M1531 — The Strategy Monitor's server: a dead engine that nobody was told of, and figures that changed after the fact (found 2026-12-27 by the check round of the paper trades, P1 to P9, and of the engine, E3 and E9; fixed in `667fcdf8`, on the branch; tested by its author only)
+### M1531 — The Strategy Monitor's server: a dead engine that nobody was told of, and figures that changed after the fact (found 2026-12-27 by the check round of the paper trades, P1 to P9, and of the engine, E3 and E9; fixed in `667fcdf8`, on the branch; checked again by its author at the user's word)
 
 - **Symptom:** with the worker down, a restart of edge-bff (every deploy is one) ended the message "Strategy engine stopped" for good, and so did a worker that could not read its files; a setup raised to a new version would list the last three days again as "seen late"; "Closed today" kept yesterday's loss while the engine was silent; a skip read "8 trades were open"
   after the limit was changed from 3 to 8; the risk of a trade held back by its leverage was the setting's, not its own.

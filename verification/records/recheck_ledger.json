@@ -63932,11 +63932,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: test_the_stop_is_told_by_an_edge_bff_that_started_after_it",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "restart edge-bff with the worker down, and the worker with terminal-api refusing: one message each, and one when it is back",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -63959,11 +63967,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: test_a_setup_taken_off_or_raised_to_a_new_version",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "raise a version and add a setup: nothing before that moment is listed",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -63986,11 +64002,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: service.test.ts \"Redis silent while a new publication comes\"",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "with E7",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64013,11 +64037,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: test_a_setup_taken_off_or_raised_to_a_new_version (the part on a setup taken off); a ticker taken off: the log and the README rule",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "a setup taken off while its trade is entering; a ticker taken off with an open trade",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -64040,11 +64072,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: test_the_size_never_passes_the_leverage",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "risk 10%, leverage 1: the risk is what the size loses",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -64067,11 +64107,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: test_the_day_moves_on_while_the_worker_is_silent",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "midnight WIB with the worker down",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -64094,11 +64142,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: test_an_answer_that_cannot_be_read_is_no_answer",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "answers of a wrong shape: reachable false, the stop told",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -64121,11 +64177,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: test_a_stop_farther_than_allowed_at_the_price_it_buys; 407 real signals judged at the close and at the next open: 0 differ",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "an entry whose stop is over 2% at the open",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -64148,11 +64212,19 @@
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: view.test.ts; test_the_size_never_passes_the_leverage",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own tests run again on the fixed code against PostgreSQL (test_a to test_d, 17 cases): each printed what the finding says should come out"
+    }
+   ],
    "recheck_action": "change the limits and the balance: old rows read the same",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -64176,11 +64248,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: engine.test.ts \"one dot of two\"; view.test.ts; look check H10. The figure stays high (the price is still under the band); the words now say 1 of 2",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "the row and the tooltip in the hour after the first dot",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64204,11 +64284,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: engine.test.ts \"a condition with two roads\"",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "stored facts and rows of D signals of both roads",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64231,11 +64319,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: as P1",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "as P1",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -64258,11 +64354,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: service.test.ts \"a ticker whose files fail\"",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "two failing tickers before a good one",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64285,11 +64389,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: setups.test.ts \"a typing error in a condition\"; service.test.ts \"a setup that cannot be computed\"",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "wrong fields of every kind stop the start by name",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64312,11 +64424,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: setups.test.ts \"a typing error in a condition\"",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "as E5",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64339,11 +64459,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: as P3",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "as P3",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64366,11 +64494,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: service.test.ts \"an emptied Redis or a hole\"",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "an emptied hash, a hole in the middle, then recovery",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64393,11 +64529,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: as P8",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "as P8",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
@@ -64420,11 +64564,19 @@
    "fix_note": "apps/strategy-worker/src",
    "runs_on": "branch",
    "author_test": "By its author only: no code change: the research measured it the same way (one of 103 signals of D); STRATEGY_FORMULAS.md section 1 now says it",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own scripts run again on the fixed code: the independent reading (430 of 430 signals and trades on real candles, 863 of 863 on made-up ones with and without holes), the cut data (1,327 points), 40,000 trade ends, the short side; opener, dpath, sources, emptied, toofar, edges; 528 mistakes made in setups.json one by one, each refused by name"
+    }
+   ],
    "recheck_action": "the wording against HYPEUSDT_STRATEGIES.md 8.3",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
@@ -64447,11 +64599,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H1",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64474,11 +64634,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H2",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64501,11 +64669,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H3",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64528,11 +64704,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H4",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64555,11 +64739,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H5",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64582,11 +64774,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H6",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64609,11 +64809,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H7",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64636,11 +64844,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H8",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64664,11 +64880,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: test_the_size_never_passes_the_leverage; the tooltip and STRATEGY_FORMULAS.md section 6 by reading",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64691,11 +64915,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H10",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64713,16 +64945,32 @@
     "M1533"
    ],
    "fix_commits": [
-    "c3e9b90e"
+    "c3e9b90e",
+    "69534eaa"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H11",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs; left: the chart stayed on the trade that ended, but the keyboard's place was lost"
+    },
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 2,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author: look/check.mjs lines H11, added for it, on 69534eaa"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64745,11 +64993,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H12",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64772,11 +65028,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H13",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64799,11 +65063,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H14",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64821,16 +65093,32 @@
     "M1533"
    ],
    "fix_commits": [
-    "c3e9b90e"
+    "c3e9b90e",
+    "69534eaa"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H15",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs; left: a key pressed while the view glided back after 0 was undone by the glide"
+    },
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 2,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author: look/check.mjs lines H15, added for it, on 69534eaa"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64853,11 +65141,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H16",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64880,11 +65176,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H17",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64907,11 +65211,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H18",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64934,11 +65246,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H19",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64961,11 +65281,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H20",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -64988,11 +65316,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H21",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -65015,11 +65351,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H22",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -65037,16 +65381,32 @@
     "M1533"
    ],
    "fix_commits": [
-    "c3e9b90e"
+    "c3e9b90e",
+    "69534eaa"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H23",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs; left: after a click on the window's title Shift+Tab could leave the window"
+    },
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 2,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author: look/check.mjs lines H23, added for it, on 69534eaa"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -65069,11 +65429,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H24",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -65096,11 +65464,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H25",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "measure it again at the widths of the finding",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
@@ -65123,11 +65499,19 @@
    "fix_note": "apps/edge-bff/strategy_monitor/src",
    "runs_on": "branch",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H26",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261227-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-27",
+     "evidence": "By the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\" the checker's own browser scripts run again on the built page (set2, rev, states, skip, tip, closes, quick, many, fail2, kz, kz2, lg, scroll, candle, clip, dark, vis, mem, kb) and look/check.mjs"
+    }
+   ],
    "recheck_action": "the label at 390 px; \"Time left\" and the \"Buy\" pill stay out of the phone's table, as in the agreed mockup",
-   "tested_out_by": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-27: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,

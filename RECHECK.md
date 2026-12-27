@@ -271,7 +271,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
 
-## Menunggu uji ulang: 1398 item
+## Menunggu uji ulang: 1353 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -627,7 +627,6 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 37 | 0 | 37 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 45 | 0 | 0 | 45 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3733,62 +3732,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-crypto-audit/agent5-F15` | DV17 Style tab names the green colour 'Net buy' although green marks SELLING absorbed (net selling) | `a9ff14553` | beta | M1527 | 0 |
 | `agents_20261227-crypto-audit/agent5-F16` | Short Accounts (and Long/Short 'Short %') bars are GREEN for more short, while Liquidations' info promises green is always long and red always short | `a9ff14553` | beta | M1527 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (45)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `agents_20261227-strategy/P1` | The message "Strategy engine stopped" is never sent when edge-bff or the worker restarts while the engine is dead | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/P2` | A raised version or a new setup lists past signals as "seen late" | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/P3` | With Redis-Assets silent, newer publications are not read | `667fcdf8` | branch | M1532 | 0 |
-| `agents_20261227-strategy/P4` | A trade the worker cannot follow stays for ever, silently | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/P5` | "If all stops hit" overstates the loss where the leverage holds the size back | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/P6` | "Closed today" keeps yesterday's figure while the worker is silent | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/P7` | A wrong answer of the worker (HTTP 200) counts as the worker answering | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/P8` | The 2% limit of the stop is not read again at the entry price | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/P9` | Skip reasons and the leverage of old trades are written with today's settings | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/E1` | One dot of two reads as "nearer than on 99%" | `667fcdf8`, `c3e9b90e` | branch | M1532 | 0 |
-| `agents_20261227-strategy/E2` | Merah D says "Breakout 5m" when Bull div then Buy A met it | `667fcdf8`, `c3e9b90e` | branch | M1532 | 0 |
-| `agents_20261227-strategy/E3` | An engine that never read a candle since its restart is never reported | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/E4` | One ticker whose files fail blocks every ticker after it | `667fcdf8` | branch | M1532 | 0 |
-| `agents_20261227-strategy/E5` | A wrong setup passes the start check, then stops everything at the first tick | `667fcdf8` | branch | M1532 | 0 |
-| `agents_20261227-strategy/E6` | Condition fields are not checked, so a typing error runs as another setup | `667fcdf8` | branch | M1532 | 0 |
-| `agents_20261227-strategy/E7` | With Redis failing, newer publications are not computed | `667fcdf8` | branch | M1532 | 0 |
-| `agents_20261227-strategy/E8` | A Redis that answers with no rows takes candles back | `667fcdf8` | branch | M1532 | 0 |
-| `agents_20261227-strategy/E9` | "Over 2%, not taken" is judged on the signal's close, not the buy price | `667fcdf8` | branch | M1531 | 0 |
-| `agents_20261227-strategy/E10` | An entry exactly at the moment the standby ends is taken | `c3e9b90e` | branch | M1532 | 0 |
-| `agents_20261227-strategy/H1` | "Buys at the next open" of a signal paper did not take | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H2` | A thousands separator saves the wrong amount: 10,000 becomes $10 | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H3` | On a low window the fourth condition is cut off | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H4` | A long Setups list jumps back to the top | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H5` | The keyboard focus is lost on every new candle | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H6` | A failed chart read is never asked again | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H7` | One failed read leaves the history on "Loading…" | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H8` | Four of six legend switches vanish on common laptops | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H9` | "If all stops hit" does not say what it counts | `667fcdf8`, `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H10` | The "How near" tooltip states a percentage that is not one | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H11` | The chosen trade ends and an unrelated old one is shown | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H12` | "Time left" is cut | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H13` | Small prices are cut off the chart | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H14` | In the dark theme the entry and break lines are nearly invisible | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H15` | Keyboard zoom and pan have no limits | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H16` | On a phone a refused save looks like nothing happened | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H17` | A green "Live" while the engine does not answer | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H18` | A signal the candles no longer give is marked nowhere | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H19` | An ended session is not said on an open page | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H20` | "−2.0%, over 2% away" contradicts itself | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H21` | A skipped signal's steps drop the fourth condition | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H22` | Skipped signals stand under "Bought" | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H23` | The settings window closes when a text selection ends outside, and Esc does nothing after a click beside a field | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H24` | Trades being bought are counted beside an empty list; the pause does not say they are still bought | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H25` | While another coin loads its name stands over the old coin's candles | `c3e9b90e` | branch | M1533 | 0 |
-| `agents_20261227-strategy/H26` | On a phone the size in the settings has no label | `c3e9b90e` | branch | M1533 | 0 |
-
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1398 |
-| `fixed` | diuji ulang agen lain: beres | 414 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1353 |
+| `fixed` | diuji ulang agen lain: beres | 459 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
