@@ -1,0 +1,5 @@
+/* the strip of the mockup itself, not of the page */
+.mock{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 24px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:12.5px;line-height:18px}.mock b{font-weight:600}
+.mock button{all:unset;cursor:pointer;padding:5px 10px;border-radius:8px;color:var(--text-2);white-space:nowrap}.mock button:hover{background:var(--hover);color:var(--text)}.mock button[aria-pressed=true]{background:var(--text);color:var(--surface)}.mock button:focus-visible{outline:2px solid var(--focus-ring)}
+.ms{display:flex;flex-wrap:wrap;gap:4px}.mock .dk{margin-left:auto}
+@media(max-width:760px){.mock{padding:8px 12px}.mock .dk{margin-left:0}}

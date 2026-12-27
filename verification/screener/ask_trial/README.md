@@ -30,3 +30,15 @@ What round 1 taught, put right for every indicator and not for the question alon
 - the group a figure is compared with is not a filter; a triangle without a direction breaks up; "above average" is above 1; whoever buys, without days, is 5 days.
 
 Limits: the questions are the author's own, in Indonesian (one in English); real ones will differ. Chart patterns are graded by the screen, not by the stocks. Round 3 ran on rules written after round 2, so its 93 is no measure of unseen questions; round 2's 25 are.
+
+## 90 questions with several sides, 27 December 2026 (`wide.mjs`, read with `wide_read.ts`; params `"set": "wide"`)
+
+The user gave 90 questions to find the Screener's weak places. What a right answer is was written before any answer was read; one answer each, DeepSeek High, US$ 0.06, 4.0 s the middle one, 9 of 10 within 11.5 s.
+
+| | Questions | Which |
+|---|---|---|
+| answered as asked | 58 | all others; one indicator split in two or more: 14 of 15 |
+| not in full, and said so | 24 | x8, x40, x80 (a figure against a figure), x16, x19-x23, x28, x29, x31 (or inside and; not; the Radar), x35, x41, x46, x56, x58, x61, x68-x71, x79, x81 |
+| wrong without a word | 8 | x17, x18, x36 (or inside and), x27, x32 (the Radar), x64, x66, x87 (a rule for the model) |
+
+71 of the screens were put together again from plain screens of one condition: none different. Chart patterns and group averages are not among them (`live_check.py` reads those).

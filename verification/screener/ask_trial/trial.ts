@@ -6,8 +6,10 @@ import { SCHEMA, question, read, systemPrompt } from '../../../apps/screener-tab
 import { MODELS, ModelError, callModel, type Reply } from '../../../apps/screener-table/src/model.ts';
 import { withPatterns } from '../../../apps/screener-table/src/patterns.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
-import { Q, saidOf } from './questions.mjs';
+import { saidOf } from './questions.mjs';
 
+// which questions: the 93, or the 90 with several sides
+const { Q } = await import(process.env.TRIAL_SET === 'wide' ? './wide.mjs' : './questions.mjs') as { Q: any[] };
 const here = import.meta.dirname, names = JSON.parse(fs.readFileSync(path.join(here, 'names.json'), 'utf8')), cat = withPatterns(JSON.parse(fs.readFileSync(path.join(here, '../../../apps/screener-table/catalog.json'), 'utf8'))) as any;
 const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: [], same: {}, waiting: {}, empty: [], ...names.meta } }, at: new Map(), read: () => null } as any, cat), { names: (f: string) => names.lists[f], range: (i: string, f: string) => names.ranges?.[`${i}.${f}`] ?? null });
 const prompt = systemPrompt(cat, S), key = (process.env.OPENROUTER_API_KEY ?? '').trim(), only = (process.env.TRIAL_RUNS ?? '').split(',').filter(Boolean), ids = (process.env.TRIAL_IDS ?? '').split(',').filter(Boolean), say = (x: unknown) => console.log('OUT ' + JSON.stringify(x));
@@ -16,7 +18,7 @@ say({ key: key ? key.includes('$') ? 'a reference not resolved' : 'there' : 'mis
 for (const { m, level, run } of runs) {
   const xs = Q.filter(x => !ids.length || ids.includes(x[0] as string)), t0 = Date.now();
   const askOne = async (x: any) => {
-    const [id, q, , before] = x, turns = (before ?? []).map(([bq, s]: any) => ({ q: bq, ask: read(saidOf(s) as any, cat, S).ask })), replies: Reply[] = [];
+    const [id, q, , before] = x, turns = (before ?? []).map(([bq, s]: any) => typeof s === 'string' ? { q: bq, said: s } : { q: bq, ask: read(saidOf(s) as any, cat, S).ask }), replies: Reply[] = [];
     try {
       const a = await question(q, turns, cat, S, async ms => { const r = await callModel({ url: 'https://openrouter.ai/api/v1', key, timeoutMs: 90_000 }, m.id, level, ms, SCHEMA); replies.push(r); return r }, prompt);
       say({ run, id, kind: a.result.kind, result: a.result, language: a.language, refused: a.refused, ms: a.calls.reduce((s, r) => s + r.ms, 0), usd: a.calls.reduce((s, r) => s + r.usd, 0), tokens: a.calls.map(r => r.tokens), by: a.calls.map(r => r.provider) });

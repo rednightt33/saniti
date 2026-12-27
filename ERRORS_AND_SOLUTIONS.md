@@ -25593,6 +25593,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** in the tool since this commit; it runs by hand only, nothing to deploy; tested by its author only.
 - **Lesson:** before a guard is passed or lowered, record both answers and look at what differs.
 
+### M1467 — The AI Screener screened again after a condition was taken off and did not say so; "coba lagi, sudah saya hapus" was answered with a question (the user's picture, 2026-12-27; open: a mockup sent, UD931)
+
+- **Symptom:** the user took a screen of about ten conditions down to three, saw the same "Belum ada yang cocok", wrote "coba lagi sudah saya hapus", and was asked "Yang sudah dihapus yang mana?" with three choices, two of them conditions still there.
+- **Verified root cause (code):** (1) `ai_screener/src/page.ts` `off()` asks the service again at each x; `view.ts` `sentence()` tells of a change only where stocks match, so with none before and none after the page looks as if nothing had happened. (2) `turns()` sends the screen as it stands; neither the page nor `chat.ts` `question()` says that a person changed it, so the model has nothing to read "sudah saya hapus" by.
+- **General class:** a result worked out again that looks the same as before, and a change made by hand that the other reader of the state is not told of. The same can meet the Screener page's own filters (they say "Screen now" and count, so they do not), an alert's or a watchlist's edit read by an AI, and the Monitor if an answer's parts become editable.
+- **Solution (proposed, not built):** the answer says it was screened again and with how many conditions; what was taken off stays in sight; the model is told what was taken off; where nothing matches, what is found without each condition.
+- **Status:** open, waits for the user's answer (EXEC.md UD931).
+- **Lesson:** an action that can end in the same picture has to say that it ran.
+
+### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; open: UD932)
+
+- **Symptom:** "semua radar" became all 7 lists at once: 0 stocks, where 19 of the user's 252 are in one of them. Of 90 questions with several sides 58 were answered as asked, 24 not in full with the part named, 8 wrong without a word: x17, x18, x36 ("A atau B, dan C" as any of the three: 274 stocks where 6 are right), x27, x32 (the Radar), x64 ("hari ini" on 1-hour candles as the last candle: 0 stocks where 15 are right), x66 ("sempat di bawah 30" as a crossing down: 33 of 38), x87 ("urutkan dari RSI terendah" lost the condition of before).
+- **Verified root cause:** `screen.ts` has one logic for all conditions (`Ask.logic`), takes several Radar lists as all of them (`inside()`), has no negation and no list of stocks; the near misses it does have (`RadarPick.near`) are not in the model's form (`chat.ts` `SCHEMA`). The model then writes the nearest thing that can be written, and its note is its own word: nothing checks that a question's "atau", "bukan" or "minimal" is in the screen.
+- **What is not wrong:** the figures. 71 of the screens were put together again from plain screens of one condition: none different (`wide_read.ts`).
+- **General class:** a form that cannot hold what is asked, filled in all the same. The same in the Screener page itself, the alerts' conditions, and the Backtest's rules where they share the one logic; not in a question the form can hold, however many indicators it has (14 of the 15 with one indicator split in two or more were right; the other compares two figures).
+- **Solution (proposed, not built):** the form learns the four things (UD932), so the words can be kept; the note is no longer the only guard.
+- **Status:** open, waits for the user's answer (EXEC.md UD932).
+- **Lesson:** test a reader of questions with what its form cannot hold, not only with what it can.
+
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 
 - **Symptom:** (1) a drag across the rank chart fills the table with the stocks of the range, and the grey band goes when the button is released: "di bagian screenshot 1 ini kita tidak tahu bagian mana ini in terms of the posisi". (2) With a range picked over 1D, pressing 1M keeps "112 stocks" and names others (AVJL → AEUK became AXOU → AJEC, made-up data). (3) With a range at the low end picked over 1M (595 stocks), pressing 1D (557) empties the window: "Waiting for data. Cannot read properties of undefined (reading 't')", with a Try again that gives the same.
