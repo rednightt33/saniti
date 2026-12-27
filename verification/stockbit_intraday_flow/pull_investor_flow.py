@@ -6,6 +6,8 @@ domestic flow = the full-day flow (pull_full_day.py) - foreign flow; it is not s
 A date is kept only when: no row of the wrong side or investor; the foreign totals equal the full-day file's foreign_value; every
 result lies between 0 and the stock's flow (value, lots, trades); and three stocks read directly equal the subtraction.
 A window of the day already read is kept in OUT_DIR_windows until its date is written, so a stopped date goes on where it was (M1424).
+When the source answers no trades by stock, the third check cannot be made: the date is not written, its windows stay, and a later run
+checks it from them (M1425).
 An expired token is read again from Railway every 5 minutes; a Stockbit round that runs goes first; 3 failed dates in a row stop it."""
 import csv,gzip,json,os,random,shutil,sys,threading,time
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +17,10 @@ R='/order-trade/running-trade'; A='RUNNING_TRADE_ACTION_TYPE_'; V='RUNNING_TRADE
 hm=lambda m:f'{m//60:02d}:{m%60:02d}'; EDGE=[480,541]+list(range(546,961,6))+[963,969,1020]
 stat={'req':0,'429':0,'other':0,'empty':0,'kept':0}; lock=threading.Lock(); pause=[0.0]; f=lambda x:float(str(x or 0).replace(',',''))
 class Expired(Exception): pass
+class Unanswered(Exception): pass
+def by_stock(d,sym):
+    """does the source answer a stock's own trades now? sym traded on d, so an empty list means its stock filter is out (M1425)"""
+    return bool(ask({'date':d,'limit':100,'sort':'ASC','order_by':'RUNNING_TRADE_ORDER_BY_TIME','symbols':[sym]}))
 def rupiah(t):
     """a trade's value. The source writes 0 on whole dates (2026-05-06, ERRORS M1423); price x lots x 100 is the same figure
     (3,000 of 3,000 trades of six other dates, 2026-12-26)."""
@@ -64,6 +70,8 @@ def window(d,buyer,a,b,keep):
     o=read(d,buyer,True,a,b); os.makedirs(os.path.dirname(g),exist_ok=True)
     with gzip.open(g+'.part','wt') as h: json.dump([[i,*x] for i,x in o.items()],h)
     os.replace(g+'.part',g); return o
+def windows(): return [(i,a,b) for a,b in zip(EDGE,EDGE[1:]) for i in (0,1)]
+def all_kept(d,keep): return all(os.path.exists(os.path.join(keep,d,f'{int(i==0)}_{a}_{b}.json.gz')) for i,a,b in windows())
 def total(o):
     r={}
     for c,v,l in o.values(): x=r.setdefault(c,[0,0,0]); x[0]+=v; x[1]+=l; x[2]+=1
@@ -80,7 +88,7 @@ def date(d,fulldir,ex,keep):
     for s in ('buy','sell'):
         x=[t for t in set(T)|set(F['top_'+s]) if T.get(t,{}).get(s+'_value') and abs(f(F['top_'+s].get(t,[0])[0])-f(T[t][s+'_foreign_value']))>=1]
         if x: raise RuntimeError(f'{d}: foreign {s} total differs from the full-day file on {len(x)} codes, first {x[:3]}')
-    W=[(i,a,b) for a,b in zip(EDGE,EDGE[1:]) for i in (0,1)]; P=({},{})
+    W=windows(); P=({},{})
     for (i,_,_),o in zip(W,ex.map(lambda w:window(d,w[0]==0,w[1],w[2],keep),W)): P[i].update(o)
     P=[total(x) for x in P]; out={}; why=[]
     for t in sorted(set(T)|set(F['top_buy'])|set(F['top_sell'])|set(P[0])|set(P[1])):
@@ -97,8 +105,12 @@ def date(d,fulldir,ex,keep):
     if not S: raise RuntimeError(f'{d}: no stock to check directly')
     J=[(t,i) for t in S for i in (0,1)]
     for (t,i),o in zip(J,ex.map(lambda x:read(d,x[1]==0,False,sym=x[0]),J)):
+        same=lambda o:all(abs(x-y)<1 for x,y in zip(total(o).get(t,[0,0,0]),out[t][2*i]))
+        if same(o): continue
+        if not by_stock(d,t): raise Unanswered(t)   # the check could not be made: neither passed nor refused
+        o=read(d,i==0,False,sym=t)                  # the filter may have come back in between: once more, then it counts
         a=total(o).get(t,[0,0,0]); b=out[t][2*i]
-        if any(abs(x-y)>=1 for x,y in zip(a,b)): raise RuntimeError(f'{d}: {t} {SIDE[i]} read directly {a}, by subtraction {b}')
+        if not same(o): raise RuntimeError(f'{d}: {t} {SIDE[i]} read directly {a}, by subtraction {b}')
     return out,S
 def round_runs():
     r=pgq.q("SELECT count(*) FROM public.\"Monitoring_Stockbit_Update\" WHERE status='RUNNING' AND started_at>now()-interval '6 hours' AND updated_at>now()-interval '10 minutes'")
@@ -110,11 +122,12 @@ def new_token():
     sb._T=t; return True
 def main():
     out,fulldir,a,b=sys.argv[1:5]; limit=float(sys.argv[5]) if len(sys.argv)>5 else 6400; os.makedirs(out,exist_ok=True)
-    D=sorted((n[:10] for n in os.listdir(fulldir) if n.endswith('.csv.gz') and a<=n[:10]<=b),reverse=True); t0=time.time(); bad=done=0; keep=out.rstrip('/')+'_windows'; left=lambda:limit-(time.time()-t0)
+    D=sorted((n[:10] for n in os.listdir(fulldir) if n.endswith('.csv.gz') and a<=n[:10]<=b),reverse=True); t0=time.time(); bad=done=waiting=0; out_now=False; keep=out.rstrip('/')+'_windows'; left=lambda:limit-(time.time()-t0)
     with ThreadPoolExecutor(3) as ex:
         for n,d in enumerate(D,1):
             g=os.path.join(out,d+'.csv.gz')
             if os.path.exists(g): continue
+            if out_now and all_kept(d,keep): waiting+=1; continue
             while left()>0:
                 w=0
                 while round_runs() and left()>0:
@@ -126,6 +139,8 @@ def main():
                     print('the token was refused (401): waiting for a new one',flush=True)
                     while not new_token() and left()>0: time.sleep(300)
                     continue
+                except Unanswered as e:
+                    print('NOT CHECKED',d,': the source answers no trades by stock now (',e,'); its windows stay, the date waits',flush=True); bad=0; o=None; out_now=True; waiting+=1
                 except RuntimeError as e: print('FAILED',str(e)[:400],flush=True); bad+=1; o=None; shutil.rmtree(os.path.join(keep,d),ignore_errors=True)   # refused: read again in full
                 break
             else: print('time is up: start again to go on',flush=True); break
@@ -137,5 +152,5 @@ def main():
                 for t,z in o.items(): w.writerow([d,t]+[round(x,2) for y in z for x in y])
             os.rename(g+'.part',g); done+=1; shutil.rmtree(os.path.join(keep,d),ignore_errors=True)
             print(n,'of',len(D),d,round(time.time()-t1),'s',{k:stat[k]-q[k] for k in stat},'checked directly',S,flush=True)
-    print('end: files',sum(x.endswith('.csv.gz') for x in os.listdir(out)),'of',len(D),'written now',done,round(time.time()-t0),'s',flush=True)
+    print('end: files',sum(x.endswith('.csv.gz') for x in os.listdir(out)),'of',len(D),'written now',done,'read and waiting for the check',waiting,round(time.time()-t0),'s',flush=True)
 if __name__=='__main__': main()
