@@ -19,6 +19,7 @@ SENDERS = (
     'apps/asset-publisher/publisher.py',
     'apps/asset-redis-worker/worker.py',                # long-running, but each notice is sent once
     'apps/idx-redis-worker/idx_redis_worker.py',        # the same
+    'apps/asset-derivative-feed/worker.py',             # the same
 )
 # readers of TELEGRAM_NOTIFY_URL that do not send once and end, with the reason the schedule does not apply
 EXEMPT = {
