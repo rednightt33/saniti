@@ -1,0 +1,10 @@
+JOB_EXIT 1
+JOB_NOT_DECLARED no DATABASE_URL
+Traceback (most recent call last):
+  File "/job/job.py", line 28, in <module>
+    fetcher = source.StockbitFetcher(os.environ['STOCKBIT_TOKEN'], 45, .25, 1000)
+                                     ~~~~~~~~
+~~^^^^^^^^^^^^^^^^^^
+  File "<frozen os>", line 715, in __getitem__
+KeyError: 'STOCKBIT_TOKEN'
+Starting Container
