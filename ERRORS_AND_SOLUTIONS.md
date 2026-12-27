@@ -25814,6 +25814,21 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Also (my mistake, the same hour):** the fix was first uploaded from a branch 38 commits behind `main`, over another session's upload of a minute before (`6a0bdb0b`, 12:38 UTC). It stood for four minutes, until `main` was merged and the service uploaded again (`886f85f6`). The check for new commits had printed them, and the upload ran in the same command: a check whose answer decides the next step belongs in a command of its own, or must stop it.
 - **Lesson (for `NEW_STOCK_ONBOARDING.md`):** after a new stock's first publication, read the log of every service that reads the published files.
 
+### M1509 — A visitor asked to sign in met three shapes and five sentences, and the word "Example" (found by the user 2026-12-27; fixed on the branch; tested by its author only)
+
+- **Symptom:** the user, with screenshots of the live site: "bisa nggak dibuat jadi konsisten? Sign in window-nya ada yang seperti ini ... Kemudian ada yang juga yang versi corporate action. Saya tidak tahu lagi ada berapa versi", and "seharusnya tidak ada kata-kata example, hapus saja". Read on the live site as a visitor (15 places):
+  a strip over the five pages shown with the data of one day (a pill "Example", a sentence, a button); a window (the button at the right) with a sentence for those pages, another for the Terminal's locked parts, another for the mailbox; and a card in the page for the five closed pages (larger title, buttons at the left, "Open the
+  Terminal" beside "Sign in"), with a fourth sentence. An account whose plan lacks the page met the same shapes with the upgrade's words.
+- **Verified root cause:** `static/edge-app.js` drew the window (`LockedDialog`, track guest) and the page's card (`LockedTabPage`, 3e) each with its own parts, words and styles, and the example mode added its own words to the window (`EdgeLabels.example.dialog*`). Nothing compared them.
+- **General class (KS-07):** one message drawn anew for each place it appears in. The same: a refusal, an empty state, a loading ring.
+- **Solution (permanent):** one function writes the box (`lockBox`: title, sentence, parts, the main button at the right) for the window and for the page, one style (`.lock-box`), one sentence for every place ("This needs an EDGE account. Registration opens soon."; with registration open "Sign in, or create one."). The strip says what the page shows and the day
+  of its data, without the pill; the word "example" stands in no text a person reads on the live site's pages (the Watchlist's, the Sector's and the Screener's refusals too). In the page the button "Open the Terminal" is gone for a visitor (the Terminal is in the rail); an account keeps it as its main button.
+- **With it, the user the same day:** "ini cukup hourly prices as of aja, last 730 days tidak usah ada": the Terminal's line of the history window is gone (it came with M829's stack of notes, which stays). A chart of a visitor or a Free account starts two years back without saying so.
+- **Tests:** `tests/test_3e_locked_tabs_browser.py` `test_the_box_that_asks_to_sign_in_is_one_wherever_it_stands` (broker data, another stock, the mailbox and two closed pages: the same sentence, buttons, width, corners and letters, as computed by the browser; it found three differences while it was built), `test_3e_example_browser.py`,
+  `test_live_terminal_locked.py`, `test_rights_first_paint_browser.py`.
+- **Does not cover:** the sign-in page itself (`/login`), a page of its own; the sentences of a session that ended.
+- **Lesson for new data:** none.
+
 ### M1508 — A Paid account is refused at 300 data files an hour in ordinary use, and the Terminal then stands empty for minutes (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY while comparing the live site's speed with the beta; fixed the same day in the shared database, `20261227_090`, 15:40 UTC, no deploy; tested by its author only)
 
 - **Symptom:** on app.edgefinance.id, signed in as Paid: after some twenty minutes of opening pages, stocks and timeframes every `/bundle` and `/reference` answers 429 `LIMIT_REACHED` "Data files per hour (300)"; the Terminal is an empty page with that sentence until files of an

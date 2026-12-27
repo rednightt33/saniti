@@ -197,7 +197,7 @@ names what to measure.
 - **Detect (measured).** `apps/edge-bff/tests/test_ui_consistency.py` (a page's own number formats, sort rule or window
   frame refused), `apps/edge-bff/tests/test_touch_words.py`; for a new control, compare its computed size, radius, font and
   states with the shared one's on the same page (M768's checkers measured row 34 px against 32, radius 10 against 8).
-- **Examples.** M792 (the Terminal's `idr` wrote rupiah in full beside the compact `rupiah`, widening the shared right axis), M784 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
+- **Examples.** M1509 (the box that asks a visitor to sign in: a window, a card in the page and a strip, each with its own words, shape and button; one function and one style now, compared by the browser's computed values), M792 (the Terminal's `idr` wrote rupiah in full beside the compact `rupiah`, widening the shared right axis), M784 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
   code), M699 (B-11, H-09: one thing named two ways; H-07 an ASCII hyphen for a minus), M576, M578 (mouse words on a touch
   screen, UD81), M568 (a repeated badge name); ledger `check/C1207/C1207-D09`, `C1207-E02`, `agents_20261215-mcap/E-05`.
   Also found by the user: M657 (the pages showed the same thing in different ways: sort marks, selected states, windows,
@@ -1326,6 +1326,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1500 | Net Flow Streak as Strip on an intraday chart: the candles pushed apart, its pane empty (the user, 2026-12-27) | KS-24 |
 | M1504 | A question of its own after a screen weighed for up to 60 s, and an earlier condition kept: one rule said in two ways (the user, 2026-12-27) | KS-21, KS-22 |
 | M1505 | A field's letters 16 px beside 13 px, on a phone and in a narrow window (the user, 2026-12-27) | KS-07 |
+| M1509 | The box that asks to sign in, in three shapes and five sentences (the user, 2026-12-27) | KS-07 |
 
 ### Checker findings with no ERRORS entry
 

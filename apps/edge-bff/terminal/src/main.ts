@@ -35,7 +35,7 @@ import { fixtureData } from './data/fixture';
 import { liveData, TerminalError } from './data/live';
 import type { Known, Market, MarketData, Point } from './data/types';
 import type { Ctx } from './app/context';
-import { $, brokerEnd, chartNote, foldedAtStart, labelOf, logoSlot, setCountries, setLabels, setLogos, spin, store } from './app/context';
+import { $, brokerEnd, foldedAtStart, labelOf, logoSlot, setCountries, setLabels, setLogos, spin, store } from './app/context';
 import { mark } from './app/perf';
 import { initChart } from './app/chart';
 import { initStats } from './app/stats';
@@ -230,16 +230,6 @@ function lockedPage(lockedData: readonly string[]) {
   const own = !!gridHooks.ownDefault?.('ml.tf');
   if (locked.has('intraday')) { store.set('ml.tf', 'D'); askedTf = 'D'; if (!own) askLocked(LOCKED_DATA.intraday) }
 }
-/* the history window the server cut the price to (MarketData.history): said on the chart, so the first candle is not
-   read as the ticker's first day */
-function historyNote(M: MarketData) {
-  const c = $('chart'); if (!c || !M.history) return;
-  const after = dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(M.history.after + 'T00:00:00Z')).replace('Sept', 'Sep');
-  const n = chartNote(c, 'history-note');                    // ERRORS M829: a line of the chart's note stack
-  n.textContent = `Last ${M.history.days} days of history (after ${after})`;
-  n.title = 'The history this access shows';
-}
-
 /** the charts a build makes are its own (app/life.ts removes them when the page is built again) */
 const ownCharts = <T extends { createChart: (...a: any[]) => any }>(lib: T): T => ({ ...lib, createChart:(...a: any[]) => ownChart(lib.createChart(...a)) });
 
@@ -266,7 +256,6 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   if (M.market) assetPage(M.market);
   drawRights(M);                                            // ERRORS M821
   initChart(ctx);
-  historyNote(M);
   initStats(ctx);
   initVolume(ctx);
   initAxis(ctx);

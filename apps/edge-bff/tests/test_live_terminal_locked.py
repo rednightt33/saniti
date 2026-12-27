@@ -60,9 +60,8 @@ def test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window(liv
             assert lock.is_visible() and 'Broker data' in lock.inner_text() and 'Locked' in lock.inner_text()
             for sel in ('#flowBody', '#flowFilters', '.side.right'):
                 assert not frame.locator(sel).first.is_visible(), sel
-            # the history window the server cut the price to is said on the chart
-            note = frame.locator('.history-note')
-            assert note.is_visible() and 'Last 730 days of history' in note.inner_text()
+            # the history window has no line on the chart (the user 2026-12-27: "last 730 days tidak usah ada")
+            assert frame.locator('.history-note').count() == 0 and 'days of history' not in frame.locator('body').inner_text()
             # the IHSG comparison of Statistics says Locked; IHSG was never asked for
             assert not [c for c in live_site.terminal.calls if 'IHSG' in c['body'] or '/IHSG' in c['path']]
             # each lock opens the shell's box (sign in, for a visitor), the broker's and the Events button's
