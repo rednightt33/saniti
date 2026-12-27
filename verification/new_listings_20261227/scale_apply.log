@@ -1,0 +1,30 @@
+JOB_DECLARED db_long_job
+OUT {"event": "session", "ticker": "RDTX", "date": "2026-11-23", "verdict": "rescale", "factor": 20.0, "bars": {"15m": "17/17", "1h": "6/6", "4h": "2/2", "5m": "29/29"}, "volume_to_daily": {"15m": 0.9745, "1h": 0.9745, "4h": 0.9745, "5m": 0.9745}}
+OUT {"event": "session", "ticker": "CBRE", "date": "2026-10-30", "verdict": "rescale", "factor": 2.345496295288602, "bars": {"15m": "0/19", "1h": "6/6", "4h": "2/2", "5m": "0/55"}, "volume_to_daily": {"15m": 0.9658, "1h": 0.9658, "4h": 0.9658, "5m": 0.9658}}
+OUT {"event": "session", "ticker": "CBRE", "date": "2026-11-02", "verdict": "rescale", "factor": 2.345496295288602, "bars": {"15m": "0/23", "1h": "1/7", "4h": "2/2", "5m": "0/67"}, "volume_to_daily": {"15m": 0.9674, "1h": 0.9674, "4h": 0.9674, "5m": 0.9674}}
+OUT {"event": "session", "ticker": "COCO", "date": "2026-07-08", "verdict": "rescale", "factor": 1.7429467303670396, "bars": {"15m": "23/23", "1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"15m": 0.9868, "1h": 0.9868, "4h": 0.9868}}
+OUT {"event": "session", "ticker": "WGSH", "date": "2026-03-31", "verdict": "rescale", "factor": 0.5, "bars": {"15m": "21/21", "1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"15m": 1.0, "1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "BUAH", "date": "2025-10-20", "verdict": "rescale", "factor": 2.0, "bars": {"15m": "9/23", "1h": "3/7", "4h": "1/2"}, "volume_to_daily": {"15m": 0.9882, "1h": 0.9882, "4h": 0.9882}}
+OUT {"event": "session", "ticker": "BUAH", "date": "2025-10-21", "verdict": "rescale", "factor": 2.0, "bars": {"15m": "23/23", "1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"15m": 0.9987, "1h": 0.9987, "4h": 0.9987}}
+Starting Container
+OUT {"event": "session", "ticker": "SAMF", "date": "2025-02-04", "verdict": "rescale", "factor": 2.0, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 0.9966, "4h": 0.9966}}
+OUT {"event": "session", "ticker": "SAMF", "date": "2025-02-05", "verdict": "rescale", "factor": 2.0, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 0.9836, "4h": 0.9836}}
+OUT {"event": "session", "ticker": "KEJU", "date": "2024-12-27", "verdict": "rescale", "factor": 3.7500093750468753, "bars": {"1h": "4/6", "4h": "2/2"}, "volume_to_daily": {"1h": 0.9718, "4h": 0.9718}}
+OUT {"event": "session", "ticker": "KDSI", "date": "2024-11-05", "verdict": "rescale", "factor": 4.0, "bars": {"15m": "5/5", "1h": "5/5", "4h": "2/2"}, "volume_to_daily": {"15m": 1.0, "1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "SPMA", "date": "2025-11-07", "verdict": "rescale", "factor": 1.2999996099671798, "bars": {"15m": "19/19", "1h": "6/6", "4h": "2/2"}, "volume_to_daily": {"15m": 0.9966, "1h": 0.9966, "4h": 0.9966}}
+OUT {"event": "session", "ticker": "SPMA", "date": "2026-07-03", "verdict": "rescale", "factor": 0.7692309999807, "bars": {"15m": "18/18", "1h": "6/6", "4h": "2/2", "5m": "42/42"}, "volume_to_daily": {"15m": 0.9998, "1h": 0.9998, "4h": 0.9998, "5m": 0.9998}}
+OUT {"event": "session", "ticker": "SPMA", "date": "2026-07-07", "verdict": "rescale", "factor": 1.2999996099668396, "bars": {"15m": "22/22", "1h": "7/7", "4h": "2/2", "5m": "52/52"}, "volume_to_daily": {"15m": 0.9985, "1h": 0.9985, "4h": 0.9985, "5m": 0.9985}}
+OUT {"event": "session", "ticker": "SPMA", "date": "2026-07-08", "verdict": "rescale", "factor": 1.2999996100213151, "bars": {"15m": "22/22", "1h": "7/7", "4h": "2/2", "5m": "56/56"}, "volume_to_daily": {"15m": 0.9618, "1h": 0.9618, "4h": 0.9618, "5m": 0.9618}}
+OUT {"event": "session", "ticker": "KDSI", "date": "2024-11-06", "verdict": "rescale", "factor": 4.0, "bars": {"15m": "5/5", "1h": "5/5", "4h": "2/2"}, "volume_to_daily": {"15m": 1.0, "1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "PUDP", "date": "2024-06-28", "verdict": "rescale", "factor": 0.5, "bars": {"1h": "3/3", "4h": "2/2"}, "volume_to_daily": {"1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "JECC", "date": "2024-06-11", "verdict": "rescale", "factor": 0.2, "bars": {"1h": "5/5", "4h": "2/2"}, "volume_to_daily": {"1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "JECC", "date": "2024-06-12", "verdict": "rescale", "factor": 0.2, "bars": {"1h": "5/5", "4h": "2/2"}, "volume_to_daily": {"1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "SONA", "date": "2024-01-02", "verdict": "rescale", "factor": 2.0, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 1.0, "4h": 1.0}}
+2026-12-27T12:25:19.726221761Z [INFO]  event="intraday_features_timeframe" timeframe="5m" items=2 seconds=7.4
+2026-12-27T12:26:20.155301267Z [INFO]  event="intraday_features_timeframe" timeframe="15m" items=6 seconds=66.5
+2026-12-27T12:27:41.728012621Z [INFO]  event="intraday_features_timeframe" timeframe="1h" items=12 seconds=148.9
+2026-12-27T12:28:21.985743540Z [INFO]  event="intraday_features_timeframe" timeframe="4h" items=12 seconds=183.9
+2026-12-27T12:28:21.985747590Z [INFO]  event="intraday_features_done" items=32 done=32 failed=[] full=32 f01_rows=96822 f04_rows=141275 seconds=183.9 failed_count=0
+VERDICT {"event": "intraday_scale", "sessions": 20, "written": 20, "skipped": 0, "bars": 513, "dry_run": false, "snapshot_id": "82b4e7a5-d5dd-48a4-b9ff-64580c8ee643", "features": {"items": 32, "done": 32, "full": 32, "f01_rows": 96822, "f04_rows": 141275, "seconds": 183.9, "failed": []}}
+JOB_DONE
+JOB_EXIT 0

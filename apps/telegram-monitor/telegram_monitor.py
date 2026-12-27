@@ -880,6 +880,7 @@ BASIS_TYPES = {"STOCK_SPLIT": "stock split", "REVERSE_SPLIT": "reverse split", "
                "RIGHT_ISSUE": "rights issue", "STOCK_DIVIDEND": "dividen saham"}
 BASIS_STATUSES = {"terms", "same", "pending", "unresolved"}
 BASIS_MAX_ITEMS = 30
+INTRADAY_ORDER = ("5m", "15m", "1h", "4h")
 
 
 @dataclass(frozen=True)
@@ -891,17 +892,22 @@ class BrokerBasisReport:
     # ERRORS M668: the open price breaks (price_scale_break): ticker, ratio, old through, first seen, ex date, type
     breaks: tuple[tuple[str, float, str, str, str | None, str | None], ...] = ()
     breaks_total: int = 0
+    # ERRORS M1477: the intraday sessions unlike their daily candle: ticker, date, timeframes, scale or bars, daily / intraday
+    intraday: tuple[tuple[str, str, tuple[str, ...], str, float], ...] = ()
+    intraday_total: int = 0
 
 
 def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
     """terminal-publisher's daily broker basis report, checked field by field; anything else is a ValueError (400)."""
     match = BASIS_ID.fullmatch(execution_id)
     base = {"date", "total", "items"}
-    if not match or not isinstance(details, dict) or set(details) not in (base, base | {"breaks", "breaks_total"}):
+    extra = [{"breaks", "breaks_total"}, {"intraday", "intraday_total"}]
+    if not match or not isinstance(details, dict) or set(details) not in (base, base | extra[0], base | extra[1], base | extra[0] | extra[1]):
         raise ValueError("invalid broker basis report")
     day, total, items = details["date"], details["total"], details["items"]
     breaks = parse_price_breaks(details) if "breaks" in details else ((), 0)
-    least = 0 if breaks[1] else 1                     # a report of price breaks only lists no action (ERRORS M668)
+    intraday = parse_intraday_sessions(details) if "intraday" in details else ((), 0)
+    least = 0 if breaks[1] or intraday[1] else 1      # a report of price breaks only lists no action (ERRORS M668)
     if day != match.group(1) or isinstance(total, bool) or not isinstance(total, int) or not least <= total <= 100_000:
         raise ValueError("invalid broker basis report")
     if not isinstance(items, list) or not min(total, 1) <= len(items) <= min(total, BASIS_MAX_ITEMS):
@@ -922,7 +928,7 @@ def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
                 or not (status in ("pending", "unresolved") or price == "raw")):
             raise ValueError("invalid broker basis item")
         out.append((ticker, ex, typ, status, price))
-    return BrokerBasisReport(execution_id, day, total, tuple(out), *breaks)
+    return BrokerBasisReport(execution_id, day, total, tuple(out), *breaks, *intraday)
 
 
 def _iso_day(value: object) -> bool:
@@ -957,6 +963,26 @@ def parse_price_breaks(details: dict) -> tuple[tuple, int]:
     return tuple(out), count
 
 
+def parse_intraday_sessions(details: dict) -> tuple[tuple, int]:
+    """ERRORS M1477: the intraday sessions unlike their daily candle (another scale, or bars missing), checked field by field."""
+    items, count = details["intraday"], details["intraday_total"]
+    if (isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100_000
+            or not isinstance(items, list) or not 1 <= len(items) <= min(count, BASIS_MAX_ITEMS)):
+        raise ValueError("invalid intraday sessions")
+    out = []
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {"ticker", "date", "timeframes", "kind", "ratio"}:
+            raise ValueError("invalid intraday session")
+        ticker, day, tfs, kind, ratio = (item[k] for k in ("ticker", "date", "timeframes", "kind", "ratio"))
+        if (not (isinstance(ticker, str) and BASIS_TICKER.fullmatch(ticker)) or not _iso_day(day)
+                or not isinstance(tfs, list) or not tfs or not set(map(str, tfs)) <= set(INTRADAY_ORDER)
+                or kind not in ("scale", "bars") or isinstance(ratio, bool)
+                or not isinstance(ratio, (int, float)) or not math.isfinite(ratio) or ratio <= 0 or ratio == 1):
+            raise ValueError("invalid intraday session")
+        out.append((ticker, day, tuple(sorted(tfs, key=INTRADAY_ORDER.index)), kind, float(ratio)))
+    return tuple(out), count
+
+
 def pack_lines(lines: list[str], max_length: int = MAX_TELEGRAM_TEXT) -> list[str]:
     """Lines packed into messages of at most max_length characters, in order (a line longer than that is cut)."""
     out, cur = [], ""
@@ -979,7 +1005,8 @@ def build_broker_basis_messages(report: BrokerBasisReport, max_length: int = MAX
 def build_broker_basis_message(report: BrokerBasisReport) -> str:
     when = lambda d: datetime.strptime(d, "%Y-%m-%d").strftime("%d %b %Y")
     heads = ([f"{report.total} aksi korporasi perlu perhatian"] if report.total else []) + (
-        [f"{report.breaks_total} patahan harga"] if report.breaks_total else [])
+        [f"{report.breaks_total} patahan harga"] if report.breaks_total else []) + (
+        [f"{report.intraday_total} hari candle intraday tidak cocok"] if report.intraday_total else [])
     lines = [f"⚠️ Basis harga lawan data broker ({when(report.date)}): {'; '.join(heads)}"]
     for ticker, ex, typ, status, price in report.items:
         why = []
@@ -992,15 +1019,23 @@ def build_broker_basis_message(report: BrokerBasisReport) -> str:
         lines.append(f"• {ticker} {BASIS_TYPES[typ]}, ex {when(ex)}: {'; '.join(why)}")
     if report.total > len(report.items):
         lines.append(f"… dan {report.total - len(report.items)} lainnya (log terminal-publisher, event broker_basis).")
+    ratio = lambda r: f"{r:.4f}".rstrip("0").rstrip(".").replace(".", ",")
     if report.breaks:                                      # ERRORS M668: idx-price-cron's check against TradingView
         lines.append("Patahan harga: riwayat harga harian tersimpan beda skala dengan TradingView (perlu tarik ulang):")
-        ratio = lambda r: f"{r:.4f}".rstrip("0").rstrip(".").replace(".", ",")
         for ticker, r, through, since, ex, typ in report.breaks:
             after = f"; sesudah {BASIS_TYPES[typ]} ex {when(ex)}" if ex else ""
             lines.append(f"• {ticker}: harga sampai {when(through)} = TradingView × {ratio(r)}{after}; "
                          f"terlihat sejak {when(since)}")
         if report.breaks_total > len(report.breaks):
             lines.append(f"… dan {report.breaks_total - len(report.breaks)} patahan lainnya (tabel price_scale_break).")
+    if report.intraday:                                    # ERRORS M1477: terminal-publisher's check against the daily candle
+        lines.append("Candle intraday tidak cocok dengan candle hariannya (beda skala: UPDATE_TABLE.md bagian C, langkah 2b):")
+        for ticker, day, tfs, kind, r in report.intraday:
+            why = (f"beda skala, harga harian = intraday × {ratio(r)}" if kind == "scale" else
+                   f"sebagian candle hilang, penutupan harian = intraday × {ratio(r)}")
+            lines.append(f"• {ticker} {when(day)} ({', '.join(tfs)}): {why}")
+        if report.intraday_total > len(report.intraday):
+            lines.append(f"… dan {report.intraday_total - len(report.intraday)} hari lainnya (log terminal-publisher, event intraday_scale).")
     lines.append("Langkah sesudah aksi korporasi: UPDATE_TABLE.md bagian C. Backtest mengosongkan nilai yang belum cocok.")
     return "\n".join(lines)
 
