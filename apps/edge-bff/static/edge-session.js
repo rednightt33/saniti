@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=102fa7ad08d31a99f395027db3bd103b06f7ef78f51c90b59f92f2e2547815c2 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=3164a9cc20c24232313166960741bfcae6e01539dc0ebbb78f7433d4c13b4327 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -178,7 +178,8 @@ var EdgeSession = (() => {
     { key: "scrn.open", match: "exact", area: "session", kind: "user", cache: true, where: "New Screener", what: "a screen another page asks this one to open; taken as soon as it is read" },
     { key: "pscan.open", match: "exact", area: "session", kind: "user", cache: true, where: "Pattern Scan", what: "a stock's pattern another page asks this one to show; taken as soon as it is read" },
     { key: "aiscrn.model", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the model and its reasoning chosen" },
-    { key: "aiscrn.big", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the larger size of the chat" }
+    { key: "aiscrn.big", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the larger size of the chat" },
+    { key: "aiscrn.hist", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the search history beside the chat, folded or not" }
   ]);
   function classify(key, area = "local") {
     let best = null;

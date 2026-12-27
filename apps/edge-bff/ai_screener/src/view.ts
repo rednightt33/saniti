@@ -10,7 +10,7 @@ export const svg = (d: string) => `<svg viewBox="0 0 16 16" width="16" height="1
 const X = svg('M4 4l8 8M12 4l-8 8'), BACK = svg('M6 4L3 7l3 3M3 7h6.5a3 3 0 010 6H7'), /* the Screener's own */ PLAY = '<svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l11-7Z"/></svg>';
 /** `id`: inside an Indonesian sentence */
 export const day = (d: string | null, id = false) => d ? new Date(d.slice(0, 10) + 'T00:00:00Z').toLocaleDateString(id ? 'id-ID' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '') : '—';
-const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(new Date(iso)), dayOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
+export const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(new Date(iso)), dayOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
 
 /* ---- a condition's figure in its column ---- */
 const signed = new Set(['%', 'pts', 'Rp B', 'Rp M']), SCALE: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
@@ -44,12 +44,17 @@ export function ordered(s: Screen): Row[] {
 interface Col<T = Row> { k: string; h: string; a: string; d: (r: T) => string; v: (r: T) => number | string | null }
 const col = <T = Row,>(k: string, h: string, a: string, d: Col<T>['d'], v: Col<T>['v']): Col<T> => ({ k, h, a, d, v });
 const hue = (t: string) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7), change = (v: number | null) => `<span class="${cls(v)}">${pct(v)}</span>`, L = 'class="l"';
-export const face = (t: string, logo: string | null) => `<i class="fc" style="background:hsl(${hue(t)} 45% 38%)">${esc(t.slice(0, 2))}${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" data-logo="${esc(t)}">` : ''}</i>`;
+const picture = (t: string, logo: string | null) => logo ? `<img src="${esc(logo)}" alt="" loading="lazy" data-logo="${esc(t)}">` : '';
+export const face = (t: string, logo: string | null) => `<i class="fc" data-tk="${esc(t)}" style="background:hsl(${hue(t)} 45% 38%)">${esc(t.slice(0, 2))}${picture(t, logo)}</i>`;
+/** the list of logos has come: every stock drawn before it takes its logo where it stands, an example, a question asked and a pill in the field as well as an answer (ERRORS M1484) */
+export const logosCame = (root: ParentNode, logo: (t: string) => string | null) => root.querySelectorAll<HTMLElement>('i.fc[data-tk]').forEach(x => { if (!x.querySelector('img')) x.insertAdjacentHTML('beforeend', picture(x.dataset.tk!, logo(x.dataset.tk!))) });
+/** a figure's head in two lines at most, so that the heads of a table are of one height: its name, and under it the days or who (the user 2026-12-27: "kolomnya kurang rapih", a head of three lines beside those of two) */
+const headOf = (t: string) => { const [, name, of] = /^(.+?) \(([^()]+)\)$/.exec(t) ?? [t, t, '']; return `<span class="fg1" title="${esc(t)}">${esc(name)}</span>${of ? `<small>${esc(of)}</small>` : ''}` };
 export function columns(s: Screen, wide: boolean, logo: (t: string) => string | null): Col[] {
   const pats = s.words.conds.filter(w => w.kind === 'pattern'), like = s.words.like, rest = [...(s.words.rank ? [s.words.rank] : []), ...(like ? like.figures.slice(0, wide ? 3 : 0) : []), ...s.words.conds.filter(w => w.kind !== 'pattern')], several = pats.length > 1 || pats.some(w => /^cp_any_/.test(s.ask.conds.find(c => c.id === w.id)!.i));
   const any = s.words.stocks.find(p => p.lists), dash = '<span class="mut0">—</span>', of = (r: Row, f: (p: Pattern) => string) => { const p = shown(s, r); return p ? f(p) : dash };
   const stock = col('t', 'Stock', L, r => { const p = several && !wide ? shown(s, r) : undefined; return `<span class="rs1">${face(r.t, logo(r.t))}<span><b>${esc(r.t)}</b>${wide ? `<small>${esc(r.name)}</small>` : p ? `<small>${esc(nameOf(p))}</small>` : ''}</span></span>` }, r => r.t);
-  const how = like ? [col('like', 'Alike', '', r => { const v = r.cells.like?.v; return v == null ? '<span class="mut0">compared with</span>' : `<b>${int(v)}%</b>` }, r => r.cells.like?.v ?? null)] : [];
+  const how = like ? [col('like', 'Alike', '', r => { const v = r.cells.like?.v; return v == null ? '<span class="mut0" title="The stock the others are compared with">100%</span>' : `<b>${int(v)}%</b>` }, r => r.cells.like?.v ?? null)] : [];
   const by = <T,>(f: (p: Pattern) => T) => (r: Row) => { const p = shown(s, r); return p ? f(p) : null }, when = (x: boolean, ...cs: Col[]) => x ? cs : [], last = col('last', 'Last', 'data-o="1"', r => price(r.last), r => r.last), lists = (r: Row) => any!.lists!.filter(l => r.radar?.[l.id]).map(l => l.n);
   const mid: Col[] = pats.length ? [...when(wide, col('pattern', 'Pattern', L, r => of(r, p => { const all = pats.flatMap(w => r.cells[w.id]?.pat ?? []); return patName(p) + (all.length > 1 ? `<span class="mre" title="${esc(all.slice(1).map(nameOf).join(', '))}">+${all.length - 1}</span>` : '') }), by(nameOf))), col('stage', 'Stage', L, r => of(r, stage), by(p => STAGES[p.st as keyof typeof STAGES]?.n ?? p.st)), last,
       ...when(wide, col('d1', '1 day', '', r => change(r.chg), r => r.chg), col('breakout', 'Breakout', '', r => of(r, p => price(p.b)), by(p => p.b))), col('to', 'To breakout', 'data-o="2"', r => of(r, p => p.to === null ? '<span class="mut0">passed</span>' : pct(p.to, 1)), by(p => p.to)), ...when(wide, col('target', 'Target', '', r => of(r, p => price(p.g)), by(p => p.g)))]
@@ -57,7 +62,7 @@ export function columns(s: Screen, wide: boolean, logo: (t: string) => string | 
       ...when(!!any, col('radar', 'Radar lists', L, r => { const xs = lists(r); return xs.length ? wide ? `${esc(xs[0])}${xs.length > 1 ? `<span class="mre" title="${esc(xs.slice(1).join(', '))}">+${xs.length - 1}</span>` : ''}` : `${xs.length}` : dash }, r => lists(r).length || null))];
   // a figure already in the table under its own head is not shown twice
   const seen = new Set(mid.map(c => c.h)), own = rest.filter(w => !seen.has(w.head) || !['1 day', 'Last'].includes(w.head));
-  return [stock, ...mid, ...own.map(w => col(`c:${w.id}`, esc(like?.figures.includes(w) ? w.text : w.head), like?.figures.includes(w) ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })), ...when(wide && !pats.length && !like && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
+  return [stock, ...mid, ...own.map(w => col(`c:${w.id}`, like?.figures.includes(w) ? headOf(w.text) : esc(w.head), like?.figures.includes(w) ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })), ...when(wide && !pats.length && !like && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
 }
 /** the stocks by the heads a person clicked, as the Screener's table does; without any, in the answer's own order */
 const TEXT = ['t', 'pattern', 'stage', 'sector'], isText = (k: string) => TEXT.includes(k);
@@ -87,10 +92,12 @@ function none(s: Screen, id: boolean, last: boolean): string {
   if (!xs.length) return `<div class="no0"><p>${say} ${id ? 'Menghapus satu syarat saja belum cukup.' : 'Taking one off is not enough.'}</p>${a ? `<p>${id ? `Yang paling ketat: <b>${esc(a.text)}</b>, ${a.n ? `hanya ${int(a.n)} saham yang memenuhinya` : 'tidak ada saham yang memenuhinya'}.` : `The strictest is <b>${esc(a.text)}</b>: ${a.n ? `only ${int(a.n)} ${a.n === 1 ? 'stock meets' : 'stocks meet'} it` : 'no stock meets it'}.`}</p>` : ''}</div>`;
   return `<div class="ls"><p>${say} ${id ? 'Kalau satu dihapus:' : 'With one taken off:'}</p>${xs.map(x => `<button type="button" data-x="${esc(x.k)}" data-v="${esc(x.v)}"${last ? '' : ' disabled'}><span>${id ? 'Tanpa' : 'Without'} <b>${esc(x.text)}</b></span><em>${int(x.n)} ${id ? 'saham' : x.n === 1 ? 'stock' : 'stocks'}</em></button>`).join('')}</div>`;
 }
-/** what was taken off stays in sight, and one press puts it back */
-export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean): string {
+/** the conditions of the screen before that an answer left out though it holds none of its own: "semua radar" read as a new question. Told, and put back with one press, whatever the question was read as */
+export const leftOut = (r: Reply, before: Screen | null): Words[] => r.kind === 'screen' && before && !r.ask.conds.length && !r.ask.rank && !r.ask.like ? before.words.conds.filter(w => before.ask.conds.some(c => c.id === w.id)) : [];
+/** what was taken off, or left out of the answer, stays in sight, and one press puts it back */
+export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean, label = 'Taken off'): string {
   if (!xs.length) return ''; const see = all ? xs : xs.slice(wide ? -2 : -1).reverse(), more = xs.length - see.length;
-  return `<div class="un gn"><span>Taken off</span>${see.map(x => `<span class="uc"><span>${esc(x.text)}</span>${last ? `<button type="button" class="bk" data-back="${esc(x.k)}|${esc(x.v)}" title="Put back" aria-label="Put back ${esc(x.text)}">${BACK}</button>` : ''}</span>`).join('')}${more ? `<button type="button" class="mo1" data-a="gone">${more} more</button>` : ''}</div>`;
+  return `<div class="un gn"><span>${label}</span>${see.map(x => `<span class="uc"><span>${esc(x.text)}</span>${last ? `<button type="button" class="bk" data-back="${esc(x.k)}|${esc(x.v)}" title="Put back" aria-label="Put back ${esc(x.text)}">${BACK}</button>` : ''}</span>`).join('')}${more ? `<button type="button" class="mo1" data-a="gone">${more} more</button>` : ''}</div>`;
 }
 /** the conditions changed and nothing was screened yet: only the button does (the user 2026-12-27: "Ada opsi lagi aja untuk klik screen now [...] hitungannya juga jadi lebih jelas") */
 export function waiting(left: number, id: boolean): string {
@@ -149,11 +156,15 @@ export function same(was: Ask, now: Ask, gone: number, left: number, id: boolean
   const bare = (a: Ask) => JSON.stringify([a.conds.length > 1 ? a.logic : 'all', a.need, a.conds.map(c => ({ ...c, id: '' })), a.uni, a.rank ? { ...a.rank, c: { ...a.rank.c, id: '' } } : null, a.like ?? null]); if (bare(was) !== bare(now)) return null;
   return gone ? id ? `Saya pakai ${left} syarat yang tersisa. ${gone} syarat yang Anda hapus tidak ikut dihitung.` : `Screened with the ${left} ${left === 1 ? 'condition' : 'conditions'} left; the ${gone} you took off ${gone === 1 ? 'is' : 'are'} not counted.` : id ? `Saya hitung lagi dengan ${left} syarat yang sama.` : `Screened again with the same ${left} ${left === 1 ? 'condition' : 'conditions'}.`;
 }
-/** the days of the data a screen reads, and the hour of the scans its patterns are of; a scan older than the prices is said so */
-export function dates(s: Pick<Screen, 'dates' | 'words' | 'ask'>, flow: (i: string) => boolean): string {
+/** the days of the data a screen reads, and the hour of the scans its patterns are of: behind a small "!" after the sentence (the user 2026-12-27: "tanda seru dalam lingkaran, kecil saja"). What makes an answer doubtful is no small print:
+    a scan older than the prices, or none yet, stays in sight under the table (`late`) */
+export function dates(s: Pick<Screen, 'dates' | 'words' | 'ask'>, flow: (i: string) => boolean): { why: string; late: string } {
   const d = s.dates, tfs = [...new Set(s.words.conds.filter(w => w.kind === 'pattern').map(w => w.tf))], cs = [...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : []), ...(s.ask.like?.of ?? [])], scans = tfs.map(tf => d.patterns[tf]).filter(Boolean), oldest = scans.map(x => x.finished_at).sort()[0], late = oldest && dayOf(oldest) < d.price;
-  return `<div class="dt0">Prices to ${day(d.price)}${cs.some(c => flow(c.i)) ? ` · broker data to ${day(d.broker)}` : ''}${tfs.length ? scans.length < tfs.length ? ' · <span class="wn">not scanned yet by Pattern Scan</span>' : ` · <span${late ? ' class="wn" title="Pattern Scan has not read the newest prices yet"' : ''}>patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}</span>` : ''}</div>`;
+  const none = scans.length < tfs.length, told = none ? 'Not scanned yet by Pattern Scan' : late ? `Patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}: Pattern Scan has not read the newest prices yet` : '';
+  return { why: why(d, cs.some(c => flow(c.i)), oldest && !none ? ` · patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}` : ''), late: told ? `<div class="dt0 wn">${told}</div>` : '' };
 }
+/** the "!" itself, on the line of the sentence's last word */
+export const why = (d: Screen['dates'], broker: boolean, more = ''): string => `&nbsp;<button type="button" class="why" data-why="${`Prices to ${day(d.price)}${broker ? ` · broker data to ${day(d.broker)}` : ''}${more}`.replace(/(?<!·) (?!·)/g, '\u00a0')}" aria-label="Days of the data"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v4M8 11v.1"/></svg></button>`;
 /** an indicator read from broker data; its id says so (the catalog's Flow group: FL.., fnet) */
 export const isFlow = (i: string) => /^FL(?!(58|59|60|61|62)$)\d+$/.test(i) || i === 'fnet';
 export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)}`;

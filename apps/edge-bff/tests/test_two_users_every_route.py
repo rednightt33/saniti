@@ -24,10 +24,12 @@ import uuid
 
 import httpx
 import pytest
+from fastapi import Response
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from app import alerts as alerts_module, hooks, main as main_module, telegram_alerts
+from app.ai_screener_history import History
 from app.client import OrcError
 from app.main import create_app
 from conftest import FakeOrc
@@ -41,7 +43,7 @@ from test_telegram_alerts import TOKEN, Bot
 # path parameters that name one owner's row: another owner's request names nothing (404, or 409 on a create-or-replace
 # PUT, as for an id of one's own: nothing learned)
 OWNED_IDS = {'request_id', 'conversation_id', 'output_id', 'export_id', 'item_id', 'layout_id', 'preset_id', 'list_id',
-             'step_id', 'user_id', 'ticket_id', 'alert_id'}
+             'step_id', 'user_id', 'ticket_id', 'alert_id', 'history_id'}
 # routes that change only the caller's own sign-in state: B would end its own session; they carry no owned id
 # The JSON answers a browser may keep, each by a decision of the user; every other answer of a session is no-store. A
 # kept answer is `private, no-cache` with an ETag: the browser asks again every time and the server checks the session
@@ -50,7 +52,7 @@ OWNED_IDS = {'request_id', 'conversation_id', 'output_id', 'export_id', 'item_id
 # ERRORS M653 item 7: the Backtest page downloaded both at every open.
 KEPT_BY_BROWSER = {'/api/v1/backtests/catalog', '/api/v1/screener/catalog', '/api/v1/screener/universe'}
 OWN_SESSION = {path for _, path in PRINCIPAL_ONLY if path.startswith('/api/v1/auth/')} - {'/api/v1/auth/session'}
-LAYOUT, PRESET, ITEM = 'lay_' + 'a' * 32, 'ipr_' + 'a' * 32, item_id(1)
+LAYOUT, PRESET, ITEM, CHAT = 'lay_' + 'a' * 32, 'ipr_' + 'a' * 32, item_id(1), 'ais_' + 'a' * 32
 LINE = {'id': 'd1', 'kind': 'trend-line', 'points': [{'time': '2026-10-01', 'price': 58.6},
                                                       {'time': '2026-11-03', 'price': 61.2}]}
 # the bodies A makes its rows with, and B sends on the same route; a write route not named here gets {}
@@ -308,6 +310,10 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                                                            'body': 'alice-only question', 'details': {}, 'images': []})
         assert sent.status_code == 201, sent.text
         ticket = sent.json()['ticket_id']
+        # EXEC-SCREENER-SIMPLE UD938: A's conversation with the AI Screener, written as after an answer: a lab tab's routes open for the
+        # beta's admin alone, so neither person holds them (one owner against another on them: tests/test_ai_screener.py)
+        History(store).write(alice['owner_key'], CHAT, 'alice-only question',
+                             Response(json.dumps({'kind': 'stock', 'language': 'id', 'stock': 'BBRI'}), media_type='application/json'))
         tables = owner_tables(store)
         utables = user_tables(store)
         assert 'support_tickets' in utables, utables
@@ -323,7 +329,7 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                'layout_id': LAYOUT, 'preset_id': PRESET, 'list_id': list_id, 'step_id': 'step_' + 'a' * 16,
                'ticker': lambda path: 'BBRI' if '/drawings/' in path else 'BBCA', 'set_id': 'chart',
                'key': 'ml.my', 'kind': 'indicator', 'name': 'radar-days', 'path': 'v1/bundle',
-               'user_id': str(alice['user_id']), 'ticket_id': str(ticket), 'position': '1', 'alert_id': alert_id}
+               'user_id': str(alice['user_id']), 'ticket_id': str(ticket), 'position': '1', 'alert_id': alert_id, 'history_id': CHAT}
         content = [alice['owner_key'], 'alice-only', 'Alice swing', 'Alice preset', 'Alice banks', 'Alice alert',
                    'Alice chat', 'alice_chat', str(chat['id']), spare]
         before, orc_before = rows_of(store, alice['owner_key'], tables), orc.state_of(alice['owner_key'])

@@ -76,7 +76,11 @@ test('one call when the answer can be read; the refusal goes back once, then it 
   // earlier turns: the newest few, each with the screen it gave
   seen.length = 0; const turn = { q: 'before', ask: get({ conditions: [C({})] }) }; await asked([reply(good)], [...Array(MAX_TURNS + 2).fill(turn), { q: 'unclear', said: 'Yang mana?' }]); assert.equal(seen[0].length, 2 + 2 * MAX_TURNS); assert.equal(JSON.parse(seen[0][2].content).conditions[0].i, 'I13'); assert.equal(JSON.parse(seen[0].at(-2)!.content).question, 'Yang mana?');
   // what a person took off by hand is said before the question that follows, and only there
-  seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\nq']);
+  seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\n[In force from the screen above, and kept unless the question starts anew or changes them: RSI (Relative Strength Index)]\nq']);
+  // the stocks it was narrowed to are in force as well
+  seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ conditions: [C({})], stocks: { ...none, industries: ['Banks'], value_from: 10, radar: [{ list: 'S7', level: 'Standard', days: '' }] } }) }]); assert.match(seen[0].at(-1)!.content, /changes them: RSI \(Relative Strength Index\); stocks\.industries Banks; stocks\.value_from 10; stocks\.radar S7\]\nq$/);
+  // nothing is in force after a list of stocks alone, or an answer that was no screen
+  for (const t of [{ q: 'before', ask: get({ stocks: { ...none, industries: ['Banks'] } }) }, { q: 'x', said: 'Yang mana?' }]) { seen.length = 0; await asked([reply(good)], [t]); assert.equal(seen[0].at(-1)!.content, 'q') }
 });
 test('an answer that does not come for a while is asked for once more, and the first to come is taken', async () => {
   const [D, M] = MODELS, got: { level: unknown; stopped: boolean }[] = [], after = (ms: Record<string, number | 'fails'>[]) => { got.length = 0; return { url: 'x', key: 'k', timeoutMs: 400, fetch: ((_: unknown, o: RequestInit) => new Promise((ok, no) => {

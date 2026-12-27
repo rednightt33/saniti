@@ -83,6 +83,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/ask') { spend(owner, 1); return questions.start(S) }
     if (at === 'POST /v1/ask') { const b = await body(req), a = await questions.ask(S, { ...b, turns: Array.isArray(b?.turns) ? b.turns.map((t: any) => ({ ...t, ...(t?.ask ? { ask: ours(t.ask) } : {}) })) : b?.turns }, owner); log('info', 'ask', { kind: (a as any).kind, model: a.by.model, level: a.by.level, ms: a.by.ms, usd: a.by.usd, ...a.by.tokens, tries: a.by.tries }); return a }
     if (at === 'POST /v1/ask/screen') { const a = S.ask(ours(await body(req))); spend(owner, 1 + a.conds.length); return questions.screen(S, a) }
+    if (at === 'POST /v1/ask/again') { const b = await body(req) as any; spend(owner, Array.isArray(b?.turns) ? 1 + b.turns.length : 1); return questions.again(S, b) }
     if (at === 'POST /v1/ask/days') { const b = await body(req) as any, a = S.ask(b?.ask, 'ask.'); spend(owner, 1 + a.conds.length); return questions.days(S, String(b?.stock ?? ''), a) }
     throw new Answered(404, { code: 'NOT_FOUND', message: `There is no ${at}. CONTRACT.md lists the routes.` });
   }

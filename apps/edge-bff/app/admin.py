@@ -78,7 +78,7 @@ IMAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sand
 # RF36 (UD500 A, migration 20261219_020): a layout's own drawings are the owner's data as the per-ticker sets are; a table
 # a migration has not made yet counts nothing (usage_tables)
 USAGE = (('backtest_jobs', 'edge_bff.backtest_jobs', 'owner_key'), ('screener_items', 'edge_bff.screener_items', 'owner_key'),
-         ('watchlist_items', 'edge_bff.watchlist_items', 'owner_key'), ('terminal_layouts', 'edge_bff.terminal_layouts', 'owner_key'),
+         ('watchlist_items', 'edge_bff.watchlist_items', 'owner_key'), ('ai_screener_history', 'edge_bff.ai_screener_history', 'owner_key'), ('terminal_layouts', 'edge_bff.terminal_layouts', 'owner_key'),
          ('terminal_drawings', 'edge_bff.terminal_drawings', 'owner_key'),
          ('terminal_layout_drawings', 'edge_bff.terminal_layout_drawings', 'owner_key'))
 

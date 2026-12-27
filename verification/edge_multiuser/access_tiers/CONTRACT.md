@@ -1477,6 +1477,7 @@ today.
   | `edge_bff.watchlist_lists` (and `watchlist_items`, by its cascade) | `owner_key` | delete |
   | `edge_bff.watchlist_items` | `owner_key` | delete (the Screener's star rows too) |
   | `edge_bff.terminal_layouts`, `edge_bff.indicator_presets`, `edge_bff.terminal_drawings`, `edge_bff.terminal_layout_drawings` (RF36, migration 20261219_020: a layout's own drawings, also deleted with their layout by its foreign key) | `owner_key` | delete |
+  | `edge_bff.ai_screener_history` (EXEC-SCREENER-SIMPLE UD938, migration 20261227_080: questions asked of the AI Screener and the conditions they were read as) | `owner_key` | delete (the 90-day purge removes older ones anyway) |
   | `edge_bff.user_preferences` | `owner_key` | delete |
   | `edge_bff.alerts`, `edge_bff.alert_events`, `edge_bff.alert_settings` (EXEC-TERMINAL-ALERTS, migration 20261217_010) | `owner_key` | delete (an alert's log has no foreign key to its alert, so the log rows go by their own owner key; the 90-day purge removes older ones anyway) |
   | `edge_bff.telegram_links`, `edge_bff.telegram_link_codes`, `edge_bff.telegram_outbox` (EXEC-ALERT-TELEGRAM, migration 20261223_010) | `owner_key` | deleted with the `users` row (their own foreign key, ON DELETE CASCADE): the linked chat's id and Telegram name, an unused link code's hash, and the alert messages waiting or kept 30 days without their text. Outside EDGE's stores: the messages already sent stay in the person's own Telegram chat with the bot |

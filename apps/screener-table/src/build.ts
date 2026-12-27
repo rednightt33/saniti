@@ -30,7 +30,7 @@ export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, str
 /** what a kept figure was computed with: the formulas, the list of series and how they are read */
 export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'calc-thread.ts', '../../edge-bff/screener2/src/keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
 /** what a stock's own row holds beside the figures; another form makes the table again from the kept figures, without calculating them */
-export const ROWS = '5';
+export const ROWS = '6';
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc) }) as any;
 
@@ -78,7 +78,7 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   const calendar = calendarOf(desc, rows.map(r => at.get(r.ticker)!), series, t => done.get(`flow ${t}`)?.last ?? null);
   const table: TableFile = { id, made_at: new Date().toISOString(), tickers, index: T.index, meta: {
     engine, same, day, frames: Object.fromEntries(short.map(x => [x.tf, infoOf(x.view.desc)])), published_at: state.finished_at, price: desc.data.price_through, broker: desc.data.flow_through, broker_first: desc.data.broker_window?.first ?? null, broker_days: desc.data.broker_window?.sessions ?? 0, trade: desc.data.trade_flow_through ?? null, evaluation_date: E,
-    ...calendar.meta, rows: rows.map((r, k) => ({ ...r, ...lines[k], ...own1(r.ticker), ...calendar.rows[k] })), settings: settingsOf(readCatalog()), basis: desc.flowBasis ?? {}, lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
+    ...calendar.meta, rows: rows.map((r, k) => ({ ...r, ...lines[k], ...own1(r.ticker), /* a key of its own: its `last` is a day, the row's is the price (ERRORS M1486) */ cal: calendar.rows[k] })), settings: settingsOf(readCatalog()), basis: desc.flowBasis ?? {}, lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
   fs.writeFileSync(path.join(dir, 'table.json'), JSON.stringify(table)); fs.rmSync(file, { recursive: true, force: true }); fs.renameSync(dir, file);
   writeCurrent(o.dir, { id, files: { ...files, engine, rows: ROWS }, published_at: state.finished_at, bytes, stocks: rows.length });
   // the table before this one: the server that has it open reads on until it opens the new one (the space is given back then)
