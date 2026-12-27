@@ -29393,6 +29393,17 @@ memori 140 MB sesudah cek (107 MB sebelumnya).
   publikasi, jadi pembersih cache-nya ditolak selama 10 menit (`reason: job`) lalu berhenti; tidak ada yang gagal. Dilihat lagi di hari 3; bila kelas aset lain
   ditambah, kedua jadwal ini perlu dijauhkan.
 
+**Hari 3 dari 3 (2026-12-27; dibaca dari log, tidak ada yang diubah): bersih. Tiga hari berturut-turut bersih.**
+- **Cron harga** (batas 2026-12-27 00:00 UTC): hari 2026-12-26, 486 dari 486 koin diperbarui, 190.024 candle baru, 442 direvisi; `failed`, `holes`, `down`, `moved`, `held`
+  kosong, `waiting` 0; 450 detik. Kualitas `COMPLETE` di enam timeframe (9 hari, 2026-12-18 s.d. 12-26); desimal harga dijawab untuk 486 pasangan, 0 berubah. Pesan Telegram terkirim pada
+  percobaan kedua, tiga detik sesudah yang pertama (`URLError`, telegram-monitor sedang bangun; sama seperti kemarin). Jalan kedua berhenti benar di `daily_done_before`.
+- **Cek harian worker live** (01:20:12 UTC): 190.024 candle; 2 beda harga (BGB 15m dan 1h, 16:00 UTC, harga buka 1,2306 dan 1,2305), 0 hilang di Redis, 0 hilang di database, 0 belum
+  tutup, 2 beda volume saja; `told=False`. Worker: 10 dari 10 sambungan, 486 koin siap, `dropped` 0, `refused` 0, `reconnects` 0.
+- **Publikasi file** (00:36-01:07 UTC): 486 koin, 3.402 file, 240 MB, 1.457.466 candle dibaca, 32 menit, `price_through` 2026-12-26; 3.403 file lama dihapus, 0 gagal dihapus.
+- **Memori Postgres-Assets:** menyentuh batas 2,0 GB saat cron dan saat publikasi, 0,21 GB di antaranya; sesudah publikasi turun sendiri (1,40 GB pada 01:25 UTC dan terus turun; kemarin 0,2 GB
+  sekitar satu jam sesudahnya). Pembersih cache jalan kedua cron (00:51) ditolak lagi selama 10 menit karena publikasi berjalan. Tidak ada yang gagal; menjauhkan kedua jadwal hanya
+  mempercepat turunnya memori.
+
 ### Arahan user 2026-12-24: garis waktu A, B, C, dan database sendiri (belum go)
 
 Gambar user: garis A, B, C berurutan. Kata user: "A = backfil pakai script terlampir tadi, sampai dengan data 24 DES 12 PM.
@@ -30354,7 +30365,7 @@ terminal sudah secara sukses bisa mengupdate data real time dan flow harian suda
 
 - **Ditulis:** `ASSET_PRICE_ONBOARDING.md` (UD707), disebut di `AGENTS.md`, dijaga `scripts/tests/test_asset_price_onboarding_doc.py`.
 - **Berikutnya: data derivatif** (funding rate dan lain-lain; `PLAN.md`), sesudah tiga syarat user terpenuhi: dokumen jadi; harga live koin terbukti bergerak di
-  Terminal beta (T3 dipasang 2026-12-26 dan datanya lulus; halamannya menunggu dilihat user); alur harian berjalan baik (cron harga, cek Redis dan publikasi file: hari 2 dan 3 dari 3 jatuh pada 26 dan 27 Desember 2026;
+  Terminal beta (**terpenuhi**: T3 dipasang 2026-12-26, datanya lulus, dan user melihatnya bergerak di chart EDGEUSDT hari itu: "harga di tab static, which dia still despite harga sudah bergerak"); alur harian berjalan baik (**terpenuhi 2026-12-27**: cron harga, cek Redis dan publikasi file, tiga hari bersih, 25 sampai 27 Desember 2026;
   publikasi file sehari penuh dari jadwalnya sendiri baru terjadi pertama kali 26 Desember). "Flow harian" dibaca alur data harian, bukan indikator Flow.
 
 ### Risiko dan biaya
