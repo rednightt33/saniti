@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 220 item
+## Fitur baru menunggu cek pertama: 222 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -221,7 +221,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pintu aset (crypto) | `feature/asset-price-onboarding-doc` | ASSET_PRICE_ONBOARDING.md: the road of a new asset's prices from the outside source to the Terminal | `257a1467f` | beta |
 | Pintu aset (crypto) | `feature/tab-live-price` | The price in the EDGE tabs is the live price, digit by digit (way 8) | `0629a8e46` | beta |
 | Pintu aset (crypto) | `feature/asset-derivatives` | The coins' perpetual contracts per hour, their funding and the spot taker buy, from Binance's archive | `062145cca`, `5a6cd5c28` | branch |
-| Pintu aset (crypto) | `feature/asset-derivatives-live` | The live service of the coins' derivatives: two Binance connections, TradingView's open interest and ratio, the daily files the day after | `90587b42`, `bd71151e` | branch |
+| Pintu aset (crypto) | `feature/asset-derivatives-live` | The live service of the coins' derivatives: two Binance connections, TradingView's open interest and ratio, the daily files the day after | `90587b42`, `bd71151e`, `43538f5f2` | branch |
 | Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | beta |
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | beta |
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | beta |
@@ -241,12 +241,14 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: warna Loaders (UD660) | `feature/loaders-days-cards` | Loaders' days in green and red, and the cards of a day and a bar | `5fc2dd7c4` | beta |
 | Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8`, `91f917e21` | beta |
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
-| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | branch |
-| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | branch |
-| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | branch |
+| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | beta |
+| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | beta |
+| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | beta |
+| Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666) | `feature/UD666-face` | EDGE Volatile by its public face outside the Terminal | `7ddd55e42`, `0c5ed1961` | beta |
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-follow-toolbar` | Leaderboard: "All investors \| Follow toolbar" on Top 3 buyers vs top 3 sellers and Institution vs retail | `5f567229e` | beta |
+| Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-f5-switch-short-group` | Leaderboard: the switch on Concentrated net buying, and a broker group asked without its daily series | `9a7e6fdc0` | beta |
 
-## Menunggu uji ulang: 1260 item
+## Menunggu uji ulang: 1265 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -531,7 +533,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 32 | 0 | 30 | 0 | 2 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES, EXEC-ASSET-DERIVATIVES | 33 | 0 | 30 | 1 | 2 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -574,7 +576,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 0 | 21 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 8 | 0 | 4 | 4 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 9 | 0 | 9 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -587,7 +589,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: the shapes | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Chart patterns: continuation and sideways | EXEC-CHART-PATTERNS | 6 | 0 | 6 | 0 | 0 | 0 |
 | Terminal: jendela peta Foreign x Domestic | EXEC-LOOK-CHECK-25DES | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| EDGE: pemasangan halaman (Docker) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Backtest: jendela Add a condition | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: penanda mesin pola | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: rentang di grafik peringkat | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -2911,7 +2916,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1037` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1037 | 0 |
 
-### Pintu aset (crypto) (32)
+### Pintu aset (crypto) (33)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2947,6 +2952,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1177` | the cleaner of the Postgres memory stopped by another database's hourly cron | `e5f28928a` | beta | M1177 | 0 |
 | `errors/M1176` | the search of a new tab knew no coin: a copy of the Terminal's | `b21ab356f` | beta | M1176 | 0 |
 | `errors/M1175` | a coin's tab loses its price and its change from 10 % on | `0629a8e46` | beta | M1175 | 0 |
+| `errors/M1480` | The live derivatives service could not read a pair named in Chinese letters, and would have stopped for every coin on the first of a month | `43538f5f2` | branch | M1480 | 0 |
 
 ### Update broker Stockbit (3)
 
@@ -3421,18 +3427,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | beta | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | beta | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (8)
+### New Screener: the page (a lab tab) and its way to the figures (9)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1255` | A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px | `0d6f4a9f5`, `34741caea` | beta | M1255 | 1 |
 | `errors/M1257` | The new Screener's daily calculation could stop for good, or go stale, and nobody would be told | `34741caea` | beta | M1257 | 0 |
-| `errors/M1258` | Figures of the new Screener that were not what was asked for | `34741caea`, `e980938a9` | branch | M1258 | 0 |
-| `errors/M1259` | The new Screener's page said one thing and stood in another | `34741caea`, `e980938a9` | branch | M1259 | 0 |
+| `errors/M1258` | Figures of the new Screener that were not what was asked for | `34741caea`, `e980938a9` | beta | M1258 | 0 |
+| `errors/M1259` | The new Screener's page said one thing and stood in another | `34741caea`, `e980938a9` | beta | M1259 | 0 |
 | `errors/M1260` | Words of the new Screener that did not say what is calculated | `34741caea` | beta | M1260 | 0 |
 | `errors/M1261` | A screen saved in one place could take away those saved in another | `34741caea` | beta | M1261 | 0 |
-| `errors/M1262` | The new Screener on tablets, small laptops, by touch and by keyboard | `34741caea`, `e980938a9` | branch | M1262 | 0 |
-| `errors/M1263` | The Radar menu's switch stood in two lines, one choice over the other | `e980938a9` | branch | M1263 | 0 |
+| `errors/M1262` | The new Screener on tablets, small laptops, by touch and by keyboard | `34741caea`, `e980938a9` | beta | M1262 | 0 |
+| `errors/M1263` | The Radar menu's switch stood in two lines, one choice over the other | `e980938a9` | beta | M1263 | 0 |
+| `errors/M1264` | The new Screener's mockup, which every look check reads, no longer opened | `d2fa47ecf` | beta | M1264 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3528,7 +3535,25 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1461` | A pane of one row of cells stood 1.4 times as high as its rows | `1d4c6257f` | branch | M1461 | 0 |
+| `errors/M1461` | A pane of one row of cells stood 1.4 times as high as its rows | `1d4c6257f` | beta | M1461 | 0 |
+
+### EDGE: pemasangan halaman (Docker) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1462` | The new Screener's image stage lacked two files its page config read from the disk | `ef91f1f82`, `e36b0e98c` | beta | M1462 | 0 |
+
+### Backtest: jendela Add a condition (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1463` | The strategy's list at the right stayed empty without the stock's prices | `0c5ed1961` | beta | M1463 | 0 |
+
+### Pattern Scan: penanda mesin pola (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1464` | The pattern engine's identity file was old after a change of the formula file | `9ab2f04a4` | beta | M1464 | 0 |
 
 ### Leaderboard: rentang di grafik peringkat (1)
 
@@ -3540,7 +3565,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1260 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1265 |
 | `fixed` | diuji ulang agen lain: beres | 414 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3548,9 +3573,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 220 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 222 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2223** |
+| **Total** | | **2230** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

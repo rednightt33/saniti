@@ -24896,6 +24896,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers / does not.** Every switch of the new Screener (the menu's, "All / Any / At least"). Other EDGE pages keep the spec's wrap: not measured here.
 - **Verified.** Every switch on one line at 1440, 1280, 1024, 768, 390 and 360 px; `checks.cjs round` holds it.
 
+### M1264 — The new Screener's mockup, which every look check reads, no longer opened (found 2026-12-26 on `ef91f1f82`; fixed in `d2fa47ecf`; tested by its author only)
+
+- **Symptom.** `checks.cjs` and `gates.cjs` ended in "Timeout 30000ms exceeded" on a mockup built from `main`. The page itself builds and runs.
+- **Root cause (verified).** UD665 gave the page a name its `vite.config.ts` defines (`__EDGE_IDS__`) and a second sheet (`shared/edge-mark.css`). `verification/screener/new_screener/build.mjs` bundles the page's sources with settings of its own: it knew neither, so the script stopped at its first line.
+- **General class (KS-23).** A second build of the same sources that repeats the first one's settings by hand.
+- **Solution (permanent).** The mockup reads the names from the page's `vite.config.ts` and the sheets from its `src/main.ts`; one more of either needs no change there.
+- **Does not cover.** No CI job builds the mockup: a break shows at the next look check.
+- **Verified.** `checks.cjs round`, `gates.cjs look`, `rows` and `zoom` pass on the page as `ef91f1f82` has it, the EDGE mark included.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
@@ -25515,7 +25524,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); the script the beta serves is the build tested, byte for byte; not on the live site (`6c739f7fc`); tested by its author only.
 - **Lesson:** what the hover names and what a click selects come from one function; a check changed to step around a failing sample first says why the sample failed.
 
-### M1461 — A pane of one row of cells (Net Flow Streak's Strip) stood 1.4 times as high as its rows, the space taken from the price chart (found 2026-12-26 while building UD665; not deployed, fixed on the branch in `1d4c6257f`)
+### M1461 — A pane of one row of cells (Net Flow Streak's Strip) stood 1.4 times as high as its rows, the space taken from the price chart (found 2026-12-26 while building UD665; fixed in `1d4c6257f`, on the beta since `ef91f1f82` (2026-12-26, edge-bff `008be4ed`); tested by its author only)
 
 - **Symptom:** the Strip's pane was 85 to 97 px high where its title row and cells need 60; the price chart lost the difference. The new Blocks form showed it more (137 px for 97).
 - **Verified root cause (the page's own trace of `layoutPanes`):** the pane heights 236 and 97 added up to 333 of the chart's 472 px. `open` counted the panes that are not folded before the rows-only panes joined the folded ones, so each was counted twice: as an open pane's share and as its own px. The library spreads the shares over the whole height, so every pane grew by the missing part.
@@ -25523,8 +25532,43 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** one item in two sums (a share and a fixed part) of a total that must add up. Folded panes and rows-only panes share the rule.
 - **Solution (permanent):** `terminal/src/app/indicators.ts` `layoutPanes` counts the open panes after both kinds are known; the resize watch asks for rows-only panes as well, two frames later, when the chart has its new size.
 - **Tests:** measured in the browser: 60 px for Strip, 97 for Blocks, alone and together; `tests/app/strip_blocks.test.ts` holds the height each form asks for.
-- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Status:** on the beta since `ef91f1f82`; tested by its author only.
 - **Lesson:** when a layout mixes shares and fixed heights, check that they add up to the whole.
+
+### M1462 — The beta's image did not build: the new Screener's page config read two files its image stage does not copy (found 2026-12-26 at the deploy of UD664 and UD665; fixed in `ef91f1f82`, on the beta since `ef91f1f82` (2026-12-26, edge-bff `008be4ed`); the guard in `e36b0e98c`; tested by its author only)
+
+- **Symptom:** edge-bff deployment `b6453437` (`b768d316f`) FAILED in 40 seconds: `ENOENT … /build/terminal/src/data/indRegistry.json` from `screener2/vite.config.ts`. The beta kept running the version before it; nobody saw a fault. The branch's image check (edge-bff-image.yml, `a451ec853`) was red for the same reason and had not been read, as CI is read at the end.
+- **Verified root cause:** the EDGE mark's list of ids (UD665) was read in the page's config with `readFileSync`. The stage `screener2` of `apps/edge-bff/Dockerfile` copies its own folder, `shared/`, `releases.json` and one format file, not the Terminal's registries. Every local build runs in the whole repository, where the files are there.
+- **Why the guard of M919 was silent:** `scripts/check_image_imports.mjs --stages` follows imports. A file read from the disk is not one.
+- **General class:** a page build that reads a file by a way the stage guard cannot follow; any of the 14 page stages could meet it.
+- **Solution (permanent):** the config imports the two registries, so the walk sees them, and the stage copies them. The guard refuses a page config that reads from the disk and says to import the file.
+- **Not covered:** a file read by a module the config imports (`shared/release-filter.mjs` reads `catalog/releases.json`, which every stage copies); the image check in CI covers that.
+- **Tests:** `apps/edge-bff/tests/test_page_stage_imports.py` (the failed config refused; an import without its COPY line refused; with it, passed); the failed version of the file run through the guard: refused. The page built from the stage's files alone: the same bytes as the build that was tested.
+- **Status:** on the beta since `ef91f1f82`; the guard on `main` since `bbbea72cc`; tested by its author only.
+- **Also (2026-12-26):** the new COPY line made `tests/test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` fail (it lists every copied file), so `main`'s backend tests are red from `ef91f1f82`, as are the line pointers of SCREENER_ONBOARDING.md (`publisher.py` moved with UD664; right again since `bbbea72cc`); its list is right again in `0c5ed1961`, on `main` since `bbbea72cc`.
+- **Lesson:** run `tests/test_page_stage_imports.py` before a deploy that touches a page's build.
+
+### M1463 — Backtest, "Add a condition": the list of the strategy's conditions at the right stayed empty while the stock's prices were not there (found 2026-12-26 while looking at UD666; fixed in `0c5ed1961`, on the beta since `bbbea72cc` (2026-12-26, edge-bff `bf1cf5f0`); tested by its author only)
+
+- **Symptom:** with the prices of the chosen stock not loaded yet, or refused, a condition added in the window raised `Cannot read properties of undefined (reading 'dates')`; the bar at the right had no title, no count and no cards.
+- **Verified root cause:** `backtest/src/condwin.ts` `stat` read the stock's days with a guard for a stock that is not loaded, and one line later called `signalsFor`, which reads the same days without one. The error stopped the drawing of the whole list.
+- **General class:** two reads of data that may be missing, one guarded. The page's other callers of `signalsFor` were read: they ask only for a stock that is loaded.
+- **Solution (permanent):** no signals are asked for a stock that is not loaded; the card then says what it says for a series not computed yet.
+- **Tests:** seen in the browser with the prices refused: the list stands with its count and no error is raised; the page's 156 tests.
+- **Status:** on the beta since `bbbea72cc`; tested by its author only.
+- **Lesson:** look at a page with its data refused, not only with it there.
+
+### M1464 — `catalog/chart_patterns.json` was not written again when the formula file changed: `main`'s generated-files check is red, and the beta reads an old name of the pattern engine (found 2026-12-26 by CI on `ef91f1f82`; fixed in `9ab2f04a4`, on the beta since `bbbea72cc` (2026-12-26, edge-bff `bf1cf5f0`); tested by its author only)
+
+- **Symptom:** "Generated files are current" failed on `ef91f1f82`: the file named the engine `cp-8ac68c19e356ff94`, the pattern-worker deployed the same hour is `cp-323c5731059472d1`.
+- **Verified root cause:** the identity hashes the engine's files, `terminal/src/calc/indicators.ts` among them; UD664 put two marker lines there (`6aee62af7`). The check that says so is in `scripts/tests/test_registries_current.py`, which the agent left out whole of its run before the deploy, because one of its five tests (the Screener's registry) takes 10 to 20 minutes. The other four take 3 seconds.
+- **What it did on the beta:** no figure changed: the engine computes the same patterns. Pattern Scan takes its stored results for fresh until its first scan reports the new engine, then as before (`pattern_scan.py` `engine_now`).
+- **General class:** a slow test in a file of quick ones, and the whole file skipped for it.
+- **Solution:** the file is written again. Before a deploy: `python3 -m pytest -q scripts/tests/test_registries_current.py -k "not screener"`, and the Screener's registry check in the background.
+- **Tests:** the four quick checks of that file.
+- **Status:** on the beta since `bbbea72cc`; tested by its author only.
+- **Also (2026-12-26, CI on `bbbea72cc`):** two tests of `tests/test_decisions_small.py` fail on `main` since UD664's routes came in (`a040e0027`): the walk that proves no relay shows a private value had no sample for `/api/v1/volatile/…`. Before that deploy the file had ended with an error the agent put down to two runs on one database and did not run again. The samples are there in `d207a95b0` (the branch): the walk reaches both routes and finds nothing private. No code of the site changed.
+- **Lesson:** leave out a slow test by its name, never its file; an error in a run is run again alone before a deploy, never explained away.
 
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 
@@ -25536,3 +25580,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `leaderboard/tests/scope.test.ts` (the pills never touch nor leave the chart, 508 ranges); look check RG1 (the mark after the release against the table's title, the chart's two ends, a zoom, Escape, a click, Show chart, Clear range, another window).
 - **Status:** fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); not on the live site; tested by its author only.
 - **Lesson:** a pick is kept by what was picked, not by where it stood; a rule that says "stays marked" is checked on every chart that already had the gesture, not only on the one it was written for.
+
+### M1480 — The coins' live service could not read 币安人生USDT, and on the first of a month it would have stopped for every coin (found 2026-12-27 by a trial with all 322 contracts, before their load; fixed in `43538f5f2`, on the branch; tested by its author only)
+
+- **Symptom:** in a trial of `asset-derivative-feed` with the 322 contracts on a scratch database, CRYPTO:CMC38590 (`币安人生USDT`) got no price, open interest, ratio, liquidation or funding from TradingView (`no_series` … `SymbolError`), and its daily futures file failed (`file_failed` … `UnicodeEncodeError`). The ten coins in production are not touched.
+- **Verified root cause:** (1) TradingView names the contract `BIANRENSHENGUSDT`; the service asked for Binance's own name. (2) `archive.get` handed an address with Chinese letters to `urllib`, which takes ASCII only; `correct_spot` encoded its own address, `correct_futures` and the monthly funding file did not. (3) The monthly funding read stood outside the `try` of its loop, and `tick` catches only `OSError` and `psycopg.Error`: read in the code, the `UnicodeEncodeError` would have ended the process at the first check of January, and again after every restart.
+- **General class:** a name two sources write differently, encoded by each caller instead of by the one function that sends it; and one item's failure that ends the work of all. The same mechanism: the history loader (its file lists encode the name, so it was right already), any later pair in another script, spot or futures.
+- **Solution (permanent):** `archive.get` encodes every address; `derivatives.TV_NAME` is derived from `ARCHIVE_NAME`; a coin's funding file that fails is logged and asked again the next time, the other coins go on. In the same commit the quality table is counted again only for the months the day's files touch (6.2 s to 0.5 s on 8.7 million rows): with 322 coins it would have read both tables whole at every round that found a file.
+- **Covers / does not cover:** a pair whose TradingView name differs and is not in `ARCHIVE_NAME` still has no series there; the log names it (`no_series`).
+- **Tests:** `test_a_pair_in_any_script_is_read_everywhere_and_one_bad_file_stops_nobody`, `test_the_quality_of_the_touched_months_equals_a_whole_count`; the trial again: 322 of 322 contracts.
+- **Status:** on the branch, not deployed; the service in production (ten coins) runs the code before it, which does not meet the case.
+- **Lesson:** before a list grows, run the whole list once against a scratch database: ten coins could not show it.

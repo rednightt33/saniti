@@ -854,7 +854,7 @@ def test_the_screener_examples_catalog_is_what_catalog_for_gives_the_released_it
     item), on the made-up worker catalog; and catalog_for changes nothing more on what the example stores. Red when
     either side's rules move without the other."""
     import json as _json
-    from app import screener as sc
+    from app import examples, screener as sc, served
     import example_docs
     releases = _json.loads((Path(__file__).resolve().parents[1] / 'catalog' / 'releases.json').read_text())
     raw = example_docs.screener_made_up()['catalog']
@@ -866,8 +866,12 @@ def test_the_screener_examples_catalog_is_what_catalog_for_gives_the_released_it
         d = sc.Doc(key='catalog', raw=b, gz=gzip.compress(b), etag='"' + hashlib.sha256(b).hexdigest() + '"', price_data='p')
         return _json.loads(screeners.catalog_for(d, (), allow, None).raw)
     narrowed = example_docs.examples.narrowest_catalog(raw, releases)
-    assert as_edge_bff_shows(raw) == narrowed
-    assert as_edge_bff_shows(narrowed) == narrowed
+    # UD666: and, on top, an indicator whose original is the admin's by its public face (app/served.py), which edge-bff puts there when it
+    # serves the example (examples.released_doc), so the publisher stores the entry as the worker sent it
+    shown = examples.released_doc(narrowed, frozenset())[0]
+    assert as_edge_bff_shows(raw) == shown
+    assert as_edge_bff_shows(narrowed) == shown
+    assert [e['id'] for e, n in zip(shown['indicators'], narrowed['indicators']) if e != n] == sorted(served.FACES)
     assert len(narrowed['presets']) < len(raw['presets']) or any(e.get('access') == 'admin' for e in raw.get('metrics', []))
     assert example_docs.examples.SCREENER_PRESET in {p['id'] for p in narrowed['presets']}
 

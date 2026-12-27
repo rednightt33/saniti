@@ -123,13 +123,16 @@ In this order, before a computing request reaches a thread:
 ## 4a. The context: rights, allow, limits (EXEC-BACKTEST-REVAMP P5; EXEC-MU-ACCOUNTS Phase 3b)
 
 Every request body (run, preview, counts, validate) carries `context`, which edge-bff sets from the session (a page
-never sends it): `{rights?, allow, limits?}`; `verification/edge_multiuser/access_tiers/CONTRACT.md` section 8b "3b
-in detail" and "3b follow-up" are the specification. Any malformed part, or a field outside these three, is `422
+never sends it): `{rights?, allow, limits?, served?}`; `verification/edge_multiuser/access_tiers/CONTRACT.md` section 8b "3b
+in detail" and "3b follow-up" are the specification. Any malformed part, or a field outside these four, is `422
 INVALID_CONTEXT` naming it (`run.ts parseContext`). Since step 3 of the 3b deploy order `allow` is required: a body
 without a context, or a context without `allow`, is `422 INVALID_CONTEXT` at `context.allow`, the message saying how to
 pass it with a right and a wrong example (right: `{"indicator": "*", "flow_indicator": ["FL01"], "candle_pattern": [],
 "screener_metric": "*"}`; wrong: no allow, or `{"indicator": "I01"}`).
 
+- `served` (UD666; absent: none): the indicators the account has the public face of (`apps/edge-bff/screener/src/core/served.json`). A setting
+  or an output the face does not offer is `422 INVALID_CONDITION` at its place, before the normalizer (`run.ts gateSent`, core `served.ts`);
+  `normalized` of a validation comes back without such an indicator's settings, and `params_resolved` never holds them for any account.
 - `rights`: distinct known rights (today `flow_point_in_time`); absent: none. A definition reading an admin-only flow
   version without it: `422 CONDITION_RESTRICTED` (`run.ts restrict`).
 - `allow` (required since step 3; edge-bff expands the indicator and Flow kinds from the Terminal's grants,

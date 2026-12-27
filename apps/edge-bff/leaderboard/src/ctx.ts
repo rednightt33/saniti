@@ -33,7 +33,7 @@ function load<T>(set: (p: Part<T>) => void, f: () => Promise<T | Wait>) {
 let asked = new Set<string>();
 /** ask for a part once (a Retry clears the asks) */
 function ask(k: string, f: () => void) { if (!asked.has(k)) { asked.add(k); f() } }
-export function retryAll() { asked = new Set(); S.src.reset(); S.daily = null; S.investor = null; S.nonreg = null; S.nonregFull = null; S.groups.clear(); S.customs.clear() }
+export function retryAll() { asked = new Set(); S.src.reset(); S.daily = null; S.investor = null; S.nonreg = null; S.nonregFull = null; S.groups.clear(); S.shorts.clear(); S.customs.clear() }
 export const needDaily = () => ask('daily', () => load(p => { S.daily = p }, () => S.src.daily()));
 export const needInvestor = () => ask('investor', () => load(p => { S.investor = p }, () => S.src.investor()));
 export const needNonreg = () => ask('nonreg', () => load(p => { S.nonreg = p }, () => S.src.nonregRecent()));
@@ -57,14 +57,16 @@ function askWorker<T>(map: Map<string, Part<T>>, k: string, send: () => Promise<
     setTimeout(() => { if (map.get(k) === part) askWorker(map, k, send, waited + wait) }, wait);
   }).finally(() => hooks.redraw());
 }
-export function needGroup(w: Who): Part<Group> {
-  const k = groupKey(askOf(w));
-  if (!S.groups.has(k)) {
-    S.groups.set(k, null);
-    const g = askOf(w);
-    askWorker(S.groups, k, () => S.src.group(g));
-  }
-  return S.groups.get(k) ?? null;
+/** a group's part. Every stock's daily net is nine tenths of the answer (UD951), so only what reads it asks for the whole
+    answer (`daily`: the Participants tab and its windows, f1 over a Custom range); the Flow tab asks for the short one. A
+    whole answer that is there serves both, and while it is on its way the short one goes on serving what it can. */
+export function needGroup(w: Who, daily = S.tab === 'who'): Part<Group> {
+  const g = askOf(w), k = groupKey(g), at = (m: Map<string, Part<Group>>, whole: boolean) => {
+    if (!m.has(k)) { m.set(k, null); askWorker(m, k, () => S.src.group(g, whole)) }
+    return m.get(k) ?? null;
+  };
+  if (daily || okOf(S.groups.get(k) ?? null)) return at(S.groups, true);
+  return at(S.shorts, false);
 }
 export const needCustom = (withGroup: boolean, w: Who = S.who): Part<Custom> => needRange(withGroup && !baseGroup(w) ? askOf(w) : undefined);
 /** the Custom range's figures, with those of the group `g` when one is named */
@@ -247,9 +249,14 @@ export function group(w: Who = S.who): GroupView {
     return { word: '', desc: groupDesc(w), wait: W.bar.allOffTip, net: z, nv: z, gross: () => W.bar.allOffTip, z: () => ({ z: null, p: null }), daily: () => W.bar.allOffTip, market: () => W.bar.allOffTip };
   }
   const gp = needGroup(w), g = okOf(gp);
-  const wait = g ? null : gp === null ? W.loadingGroup : isFinalPart(gp) ? final(W.wait.group(waitOf(gp) ?? '')) : W.wait.group(waitOf(gp) ?? '');
+  const said = (p: Part<Group>) => (p === null ? W.loadingGroup : isFinalPart(p) ? final(W.wait.group(waitOf(p) ?? '')) : W.wait.group(waitOf(p) ?? ''));
+  const wait = g ? null : said(gp);
   const gs = (s: Stock) => g?.stocks.get(s.t);
-  const dailyG = (): ReturnType<GroupView['daily']> => (g ? (g.daily ? { dates: g.daily.dates, get: t => g.daily!.byT.get(t) } : W.wait.field('the group\'s daily net')) : (wait as string));
+  const dailyG = (): ReturnType<GroupView['daily']> => {
+    if (!g) return wait as string;
+    const p = g.daily ? null : needGroup(w, true), d = g.daily ?? okOf(p)?.daily;        // a short answer: the whole one now
+    return d ? { dates: d.dates, get: t => d.byT.get(t) } : okOf(p) ? W.wait.field('the group\'s daily net') : said(p);
+  };
   const view: GroupView = {
     word: invWord(w), desc: groupDesc(w), wait,
     net: (s, wd) => { const x = gs(s); if (!x) return null; if (wd === '1') return x.n1; if (wd === '5') return x.n5; if (wd === '20') return x.n20; const d = dailyG(); return typeof d === 'string' ? null : sumDaily(d.get(s.t), d.dates, wd) },

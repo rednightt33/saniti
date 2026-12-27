@@ -237,6 +237,8 @@ COPY catalog ./catalog
 # EXEC-MU-ACCOUNTS re-check R1-35 (user 2026-11-19, "1a"): the Screener catalog, at its repository place beside app/, whose
 # universe entries naming their row field are allowed to every principal (app/catalog.py shown_attributes, read at start)
 COPY screener/src/core/screener-metrics.json ./screener/src/core/screener-metrics.json
+# UD666: the public face of an indicator whose original is the admin's (app/served.py)
+COPY screener/src/core/served.json ./screener/src/core/served.json
 COPY static ./static
 COPY --from=terminal /build/static/terminal-app ./static/terminal-app
 COPY --from=terminal /build/static/terminal-app-lab ./static/terminal-app-lab

@@ -58821,7 +58821,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58847,7 +58847,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58923,7 +58923,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58949,7 +58949,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "e980938a9"
@@ -58958,6 +58958,31 @@
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1263"
+  },
+  {
+   "key": "errors/M1264",
+   "finding_id": "M1264",
+   "title": "The new Screener's mockup, which every look check reads, no longer opened",
+   "errors": [
+    "M1264"
+   ],
+   "finding": "ERRORS M1264 symptom.",
+   "fix_note": "verification/screener/new_screener/build.mjs",
+   "author_test": "By its author only: checks.cjs round, gates.cjs look, rows and zoom on ef91f1f82.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d2fa47ecf"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1264"
   },
   {
    "key": "errors/M1430",
@@ -60546,7 +60571,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-REFINE-23DEC",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "from": "feature",
    "status": "to_check",
    "key": "feature/UD665-blocks",
@@ -60569,7 +60594,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-REFINE-23DEC",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "from": "feature",
    "status": "to_check",
    "key": "feature/UD665-mark",
@@ -60592,7 +60617,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-REFINE-23DEC",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "from": "feature",
    "status": "to_check",
    "key": "feature/UD664-temperature",
@@ -60618,7 +60643,7 @@
    "recheck": [],
    "tested_out_by": "",
    "execution": "EXEC-REFINE-23DEC",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "key": "errors/M1461",
    "finding_id": "M1461",
@@ -60632,6 +60657,106 @@
    "author_test": "By its author only: 60 px for Strip and 97 for Blocks measured alone and together",
    "recheck_action": "Strip and Blocks alone, together and beside RSI; fold one; resize the window; the price chart takes the rest.",
    "evidence": "ERRORS M1461",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1462"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "status": "waiting",
+   "key": "errors/M1462",
+   "finding_id": "M1462",
+   "area": "EDGE: pemasangan halaman (Docker)",
+   "title": "The new Screener's image stage lacked two files its page config read from the disk",
+   "finding": "ERRORS M1462 symptom: edge-bff deployment b6453437 failed with ENOENT /build/terminal/src/data/indRegistry.json from screener2/vite.config.ts, while every local build and the stage guard passed.",
+   "fix_commits": [
+    "ef91f1f82",
+    "e36b0e98c"
+   ],
+   "fix_note": "screener2/vite.config.ts imports the registries; the stage copies them; scripts/check_image_imports.mjs refuses a page config that reads from the disk",
+   "author_test": "By its author only: the page built from the stage's files alone, the guard run on the failed version, the deploy 008be4ed SUCCESS",
+   "recheck_action": "Remove a COPY line of a page stage, and read a file from the disk in a page config: the guard must refuse both.",
+   "evidence": "ERRORS M1462",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD666-face",
+   "finding_id": "UD666-face",
+   "area": "Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666)",
+   "title": "EDGE Volatile by its public face outside the Terminal",
+   "finding": "Check as an account that is not the admin (or on the live site): the Screener's and the Backtest's Add a condition offer EDGE Volatile with ten conditions (Oversold, Became Oversold, ...), no Customize and no word of an average, a lookback or a Z; a screen and a backtest on it give the same stocks and trades as the admin's at the default settings; no answer and no page file tells a setting, another output or the formula; a request naming a setting or the output distance is refused by its place. The admin on the beta has the original as before.",
+   "fix_commits": [
+    "7ddd55e42",
+    "0c5ed1961"
+   ],
+   "fix_note": "screener/src/core/served.json, app/served.py, screener core served.ts, shared/release-filter.mjs",
+   "author_test": "tests in edge-bff and both workers; the pages looked at on a local site as a customer and as the admin; every page built from its image stage alone",
+   "recheck_action": "Open both windows as a paid account; run one screen and one backtest; read the answers in the browser's network panel.",
+   "evidence": "EXEC.md UD666"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1463"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "status": "waiting",
+   "key": "errors/M1463",
+   "finding_id": "M1463",
+   "area": "Backtest: jendela Add a condition",
+   "title": "The strategy's list at the right stayed empty without the stock's prices",
+   "finding": "ERRORS M1463 symptom: with the prices of the chosen stock not loaded yet, or refused, adding a condition in the window raises an error and the bar at the right has no title, count or cards.",
+   "fix_commits": [
+    "0c5ed1961"
+   ],
+   "fix_note": "backtest/src/condwin.ts stat",
+   "author_test": "By its author only: the browser with the prices refused",
+   "recheck_action": "Open the Backtest with the price file blocked, add a condition, read the bar at the right.",
+   "evidence": "ERRORS M1463",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1464"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "status": "waiting",
+   "key": "errors/M1464",
+   "finding_id": "M1464",
+   "area": "Pattern Scan: penanda mesin pola",
+   "title": "The pattern engine's identity file was old after a change of the formula file",
+   "finding": "ERRORS M1464 symptom: the generated-files check fails on ef91f1f82; catalog/chart_patterns.json names cp-8ac68c19e356ff94 while the pattern-worker says cp-323c5731059472d1.",
+   "fix_commits": [
+    "9ab2f04a4"
+   ],
+   "fix_note": "scripts/build_chart_patterns_identity.mjs run again",
+   "author_test": "By its author only: scripts/tests/test_registries_current.py, the four quick checks",
+   "recheck_action": "Compare the file with the chart_patterns field of the pattern-worker's start line.",
+   "evidence": "ERRORS M1464",
    "from": "fix"
   },
   {
@@ -60656,6 +60781,29 @@
    "area": "Fitur: Leaderboard, Follow toolbar",
    "finding": "Check: (1) All investors gives the figures of before whatever the toolbar says. (2) Follow toolbar: Foreign and Domestic of both panels equal the rules of LEADERBOARD_FORMULAS.md 2.7 computed again from Feature 05 for several stocks and windows, the divisor the stock's whole buy; a class and chosen brokers (each with its own investor types) of the top-3 panel equal the same; a Custom range too. (3) Institution vs retail takes the investor type only, says that a class is not used, and refuses chosen brokers with the reason. (4) Foreign and Domestic send the worker nothing; a class or chosen brokers send the one group request the page sent before. (5) Before the publisher or the worker carries the figures the panel says what it waits for and never shows another group's figures. (6) The card and its window move together; light, dark, 390 to 1920 px.",
    "author_test": "By its author only: publisher test_leaderboard.py (leaderboard-investor against the rows), worker leaderboard.test.ts (five kinds of group and a Custom range against a restatement), leaderboard/tests/scope.test.ts, look check SC1, SC2."
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-LEADERBOARD LB-SCOPE-2; verification/leaderboard/CONTRACT.md 2.1, 5.1",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-LEADERBOARD",
+   "fix_commits": [
+    "9a7e6fdc0"
+   ],
+   "key": "feature/leaderboard-f5-switch-short-group",
+   "finding_id": "leaderboard-f5-switch-short-group",
+   "title": "Leaderboard: the switch on Concentrated net buying, and a broker group asked without its daily series",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: Leaderboard, Follow toolbar",
+   "finding": "Check: (1) Concentrated net buying on All investors gives the figures of before whatever the toolbar says. (2) On Follow toolbar its k and CR3 equal LEADERBOARD_FORMULAS.md 2.4 computed again from Feature 05 for Foreign, Domestic, a class, ten or more chosen brokers and a Custom range. (3) Fewer than 20 stocks: the card and the window say how many of how many; none: the panel says why and the way out; fewer than ten chosen brokers: refused with the reason and nothing asked; no percentile in a buyer-count group of fewer than 5 stocks. (4) The Flow tab asks a group once with daily false; Participants, its windows and f1 Custom ask the whole answer once, and Flow then reads it; no panel stays waiting or empty while the whole one comes, and a refused one says so with Try again. (5) The worker's answer without `daily` in the request is the answer of before; with daily false the same without the series; anything but true or false is refused with the field's name at edge-bff and at the worker. (6) Twenty different groups at once are answered within 2 s.",
+   "author_test": "By its author only: worker leaderboard.test.ts (UD951), 12 whole answers byte-equal to the code on the beta, edge-bff test_leaderboard.py, leaderboard/tests/scope.test.ts, look check SC1 to SC4 and every other step, a load test over HTTP on synthetic data of the real size."
   },
   {
    "fix_note": "apps/edge-bff/leaderboard/src/charts.ts drawDist (the band and pills drawn from the window's state, pillsAt), src/windows.ts rankWin (the range kept with the names of its stocks; let go when the ranking has others there), src/table.ts update(rows, fits)",
@@ -60717,7 +60865,7 @@
    "errors": [],
    "finding": "Is each closed hour stored once and equal to Binance's own (futures, spot, per one coin)? Does a break of one connection across the hour lose nothing, and a break of both leave an hour that is filled without a made-up taker buy? Is open interest and the ratio the reading at the close of the hour? Is a settlement the last rate before it, once, and none made up when the interval changes? Is an hour of liquidations not heard whole never written as whole? Does the daily file replace the hours and the last hour of the day get its reading the day after? Does a reload of the history keep the live hours? What happens with the database away, a series without an answer, a day without a file?",
    "fix_note": "",
-   "author_test": "By its author only: test_worker.py (21), test_derivatives.py (17); a run with the real sources into a scratch database, ten coins.",
+   "author_test": "By its author only: test_worker.py (23), test_derivatives.py (17); a run with the real sources into a scratch database, ten coins.",
    "recheck_action": "",
    "step8_fate": null,
    "step8_key": null,
@@ -60732,9 +60880,35 @@
    "area": "Pintu aset (crypto)",
    "fix_commits": [
     "90587b42",
-    "bd71151e"
+    "bd71151e",
+    "43538f5f2"
    ],
    "from": "feature"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1480"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "runs_on": "branch",
+   "status": "waiting",
+   "key": "errors/M1480",
+   "finding_id": "M1480",
+   "area": "Pintu aset (crypto)",
+   "title": "The live derivatives service could not read a pair named in Chinese letters, and would have stopped for every coin on the first of a month",
+   "finding": "ERRORS M1480 symptom: with 322 contracts CRYPTO:CMC38590 gets no TradingView series (SymbolError) and its daily file fails (UnicodeEncodeError); the monthly funding file of the same coin would end the process.",
+   "fix_commits": [
+    "43538f5f2"
+   ],
+   "fix_note": "archive.get encodes every address; TV_NAME; the funding read inside its own try; the quality count only for the touched months",
+   "author_test": "By its author only: test_worker.py (23), the loader suite (67); the 322 contracts on a scratch database.",
+   "recheck_action": "Run the service with all 322 contracts on a scratch database and with a clock past the first of a month; compare the quality table of a touched month with a whole count.",
+   "evidence": "ERRORS M1480",
+   "from": "fix"
   }
  ]
 }

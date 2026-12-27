@@ -21,6 +21,7 @@ const t: Transport = {
   async post<T>(url: string, body: any) {
     posts.push([url.split('/').pop(), body]);
     const a = url.endsWith('/group') ? B.group(body.group) : B.custom(body.from, body.to, body.group);
+    if (body.daily === false) delete a.daily;
     if (strip) { if (a.stocks) for (const k of Object.keys(a.stocks)) if (/^(top3|k_|cr3)/.test(k)) delete a.stocks[k]; if (a.columns) { a.columns = a.columns.slice(0, 18); a.rows = a.rows.map((r: any[]) => r.slice(0, 18)) } }
     return a as T;
   },
@@ -33,13 +34,13 @@ beforeEach(() => {
   S.src = source(t); C.retryAll();
   S.base = { ok: readBase(B.files['overview-meta'], B.files['overview-series'], DAY) }; S.gate = 0; S.uni = { sec: [], ind: [], idx: [] };
   S.who = { inv: 'F', brk: 'all', sel: [], cls: 'all', bcl: '' }; Object.assign(S.w, W0); S.cust = { from: '', to: '', fixed: false };
-  S.scope = { ...SCOPE0 };
+  S.scope = { ...SCOPE0 }; S.tab = 'flow';
 });
 const T0 = DAY.stocks.t[0], at = 0;
 
 describe('f3, f5 and f6: whose trades they count', () => {
   it('start on every investor and broker, whatever the toolbar says, with nothing read for it', async () => {
-    expect(S.scope).toEqual({ f3: 'all', f6: 'all' });                          // f5's switch waits for the user (UD950)
+    expect(S.scope).toEqual({ f3: 'all', f5: 'all', f6: 'all' });               // UD950: f5 has the switch too
     const before = [await items('f3'), await items('f5'), await items('f6')];
     S.who = { ...S.who, inv: 'D', cls: 'inst' };
     expect([await items('f3'), await items('f5'), await items('f6')]).toEqual(before);
@@ -63,7 +64,7 @@ describe('f3, f5 and f6: whose trades they count', () => {
     const g = B.group('f|all|||inst');
     P.PANELS.f1.rank!.items('1'); P.PANELS.f3.rank!.items('5'); await settle();
     expect(val(await items('f3'), T0)).toBe(g.stocks.top3_score_5d[at]); S.w.f3 = '1'; expect(val(await items('f3'), T0)).toBe(g.stocks.top3_score_1d[at]);
-    expect(posts).toEqual([['group', { group: 'f|all|||inst' }]]); expect(files).toEqual([]);
+    expect(posts).toEqual([['group', { group: 'f|all|||inst', daily: false }]]); expect(files).toEqual([]);
   });
   it('f6 takes the investor type alone: a class is said not to be used, chosen brokers have no figure (never another group\'s)', async () => {
     S.scope.f6 = 'bar'; S.who = { ...S.who, cls: 'inst' };
@@ -80,12 +81,27 @@ describe('f3, f5 and f6: whose trades they count', () => {
     expect(val(await items('f3'), T0)).toBe(v('gtop3_score')); expect(val(await items('f6'), T0)).toBe(v('ginst_retail'));
     expect(v('gtop3_score')).not.toBe(v('top3_score'));
   });
-  it('f5, once it has the switch: fewer than ten chosen brokers are refused in words before anything is asked', async () => {
+  it('f5: fewer than ten chosen brokers are refused in words before anything is asked', async () => {
     S.scope.f5 = 'bar'; S.who = { ...S.who, brk: 'sel', sel: ['AK-D', 'AK-F'] };
     const x = await items('f5'); expect(x).toMatch(/at least 10 net buyers in a stock, and 1 broker is chosen/); expect(posts).toEqual([]);
     S.who = { ...S.who, brk: 'all', sel: [], inv: 'D' };
     const got = await items('f5') as P.Item[]; for (const i of got) expect(i.x.k).toBe(INV.D.k_1d[DAY.stocks.t.indexOf(i.s.t)]);
     expect(got.length).toBe(INV.D.k_1d.filter((k: number) => k >= 10).length);
+  });
+  it('f5: a group that leaves fewer stocks than the card shows says how many, one that leaves none says so with the way out', async () => {
+    S.scope.f5 = 'bar'; const F = INV.F, k0 = F.k_1d.slice(), two = [3, 7];
+    try {
+      F.k_1d = k0.map((_: number, i: number) => (two.includes(i) ? 12 : 9)); S.src = source(t); C.retryAll();
+      const got = await items('f5') as P.Item[]; expect(got.map(i => i.s.t).sort()).toEqual(two.map(i => DAY.stocks.t[i]).sort());
+      expect(P.PANELS.f5.notes!()).toEqual(['Only 2 of 60 stocks have 10 net buyers here']); expect(P.rangeNotes('f5')).toEqual(P.PANELS.f5.notes!());
+      const html = P.rankLists(P.PANELS.f5, got, 10); expect(html).toContain('No more stocks.'); expect(html).not.toContain('No stock in this window.');
+      expect(P.rankLists(P.PANELS.f5, [], 10).match(/No stock in this window\./g)).toHaveLength(2);
+      for (const i of got) { expect(i.tag).toBeUndefined(); expect(i.x.p).toBeNull() }      // a rank among two says nothing
+      F.k_1d = k0.map(() => 9); S.src = source(t); C.retryAll();
+      const none = await items('f5'); expect(none).toMatch(/^No stock has 10 net buyers among the toolbar's investors and brokers over 1D\. Pick a longer window/); expect(C.isFinal(none as string)).toBe(true); expect(P.PANELS.f5.notes!()).toEqual([]);
+    } finally { F.k_1d = k0 }
+    S.scope.f5 = 'all'; expect((await items('f5') as P.Item[]).length).toBeGreaterThan(20); expect(P.PANELS.f5.notes!()).toEqual([]);
+    S.uni = { sec: [], ind: [], idx: [] }; S.gate = 1e30; expect(await items('f5')).toEqual([]);      // no stock in the universe: the lists' own words
   });
   it('before the publisher or the worker carries the figures the panel says what it waits for, never every investor\'s figures', async () => {
     S.scope.f3 = 'bar'; skip = k => k === 'leaderboard-investor';
@@ -96,6 +112,32 @@ describe('f3, f5 and f6: whose trades they count', () => {
   it('a stock whose group traded nothing has no score and is left out, not ranked at 0', () => {
     const f = readInvestor({ t: ['AAAA'], F: { top3_score_5d: [null], top3_buyers_5d: [null], k_5d: [0], cr3_5d: [null] }, D: {} });
     expect(f.F.get('AAAA')!.tb['5']).toBeNull(); expect(f.F.get('AAAA')!.top3['5']).toEqual({ b: [], s: [] }); expect(f.D.get('AAAA')!.ir['20']).toBeNull();
+  });
+});
+
+describe('UD951: the daily nets of a group are asked for by what reads them', () => {
+  const cls = () => { S.who = { ...S.who, cls: 'ret' } }, asks = () => posts.filter(p => p[0] === 'group').map(p => p[1].daily === false ? 'short' : 'whole');
+  it('Flow asks the short answer once for all its panels; f1 over a Custom range asks the whole one, and the short goes on serving', async () => {
+    cls(); S.scope.f3 = S.scope.f5 = 'bar';
+    for (const id of ['f1', 'f2', 'f3', 'f5']) await items(id);
+    expect(asks()).toEqual(['short']); const net = await items('f1');
+    S.w.f1 = 'c'; expect(P.PANELS.f1.rank!.items('c')).toMatch(/Asking the worker/);             // never an empty list while the series come
+    S.w.f2 = '1'; expect(typeof P.PANELS.f2.rank!.items('1')).not.toBe('string');                // the others do not wait again
+    const c = await items('f1') as P.Item[]; expect(asks()).toEqual(['short', 'whole']); expect(c.length).toBeGreaterThan(10);
+    S.w.f1 = '1'; expect(await items('f1')).toEqual(net); expect(asks()).toEqual(['short', 'whole']);
+  });
+  it('Participants asks the whole answer alone, and Flow then reads it: one request for both tabs', async () => {
+    cls(); S.tab = 'who'; await items('p4'); const d = C.group().daily(); expect(typeof d).toBe('object'); expect(asks()).toEqual(['whole']);
+    S.tab = 'flow'; S.scope.f3 = 'bar'; expect(typeof await items('f1')).toBe('object'); expect(typeof await items('f3')).toBe('object'); expect(asks()).toEqual(['whole']);
+  });
+  it('the pointer on the Participants tab starts the group\'s whole answer with the file it reads; the press takes the same request', async () => {
+    cls(); await items('f1'); S.src.ahead('who', C.askOf(S.who)); S.src.ahead('who', C.askOf(S.who)); await settle();
+    expect(asks()).toEqual(['short', 'whole']); expect(files).toEqual(['overview-stocks']);
+    S.tab = 'who'; await items('p4'); expect(asks()).toEqual(['short', 'whole']);
+  });
+  it('a refused whole answer is said by what needs it and leaves the rest', async () => {
+    cls(); await items('f1'); const post = t.post; t.post = async () => { throw new Error('down') };
+    try { S.w.f1 = 'c'; expect(await items('f1')).toMatch(/could not be read/); S.w.f1 = '1'; expect(typeof await items('f1')).toBe('object') } finally { t.post = post }
   });
 });
 

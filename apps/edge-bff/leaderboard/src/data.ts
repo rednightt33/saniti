@@ -292,17 +292,18 @@ export function source(t: Transport = live) {
     }),
     /** the year's rows: a Custom range before the recent rows, a broker filter on the Nego + Cash tab */
     nonreg: () => once('nonreg', async (): Promise<NonReg | Wait> => (await lb.has(FILES.nonreg)) ? readNonReg(await lb.file<any>(FILES.nonreg)) : wait(W.what.nonreg)),
-    group: (g: GroupAsk) => { const k = groupKey(g); return once('g:' + k, async (): Promise<Group> => readGroup(k, await t.post<any>(`${LEADERBOARD}/group`, { group: k }))) },
+    /** a broker group's figures; `daily` false: without every stock's daily net, nine tenths of the answer (UD951) */
+    group: (g: GroupAsk, daily = true) => { const k = groupKey(g); return once(`g:${k}:${daily}`, async (): Promise<Group> => readGroup(k, await t.post<any>(`${LEADERBOARD}/group`, daily ? { group: k } : { group: k, daily }))) },
     custom: (from: string, to: string, g?: GroupAsk) => {
       const k = g ? groupKey(g) : '';
       return once(`c:${from}:${to}:${k}`, async (): Promise<Custom> => readCustom(await t.post<any>(`${LEADERBOARD}/custom`, k ? { from, to, group: k } : { from, to }), from, to));
     },
     /** forget the parts (a Retry after a failure) */
     reset: () => parts.clear(),
-    /** what a tab reads when it opens, read before the press (ERRORS M1088, UD607: the reader waited 0.36-0.48 s for a file
+    /** what a tab reads when it opens (`g`: the toolbar's group, when it is the worker's), read before the press (ERRORS M1088, UD607: the reader waited 0.36-0.48 s for a file
         of 0.5-1.1 MB after it). The tab's own ask then takes the same promise, so a file is read once; a failure is not
         shown: the part is forgotten and the tab asks by itself. No plan counts these files (one per publication). */
-    ahead: (tab: Tab): void => { const part = tab === 'who' ? src.daily() : tab === 'blk' ? src.nonregRecent() : null; part?.catch(() => { /* the tab asks again */ }) },
+    ahead: (tab: Tab, g?: GroupAsk): void => { const parts = tab === 'who' ? [src.daily(), ...(g ? [src.group(g)] : [])] : tab === 'blk' ? [src.nonregRecent()] : []; for (const p of parts) p.catch(() => { /* the tab asks again */ }) },
   };
   return src;
 }

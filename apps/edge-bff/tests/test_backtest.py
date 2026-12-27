@@ -28,7 +28,7 @@ from fastapi.testclient import TestClient
 import uvicorn
 
 from app.errors import MESSAGES
-from app import allow, backtest, catalog, errors, main, releases
+from app import allow, backtest, catalog, errors, main, releases, served
 from app.backtest import BacktestLoop, ResultTooLarge, WorkerClient, WorkerTimeout, WorkerUnavailable, loads, split_result
 from app.main import create_app
 from conftest import LAB_TABS, FakeOrc
@@ -1691,11 +1691,12 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'catalog/releases.json', 'leaderboard/', 'pattern_scan/package.json', 'pattern_scan/package-lock.json', 'shared',
                       'catalog/releases.json', 'pattern_scan/',
                       # EXEC-SCREENER-SIMPLE stage 3: the new Screener, with the number formats it shares with the current one
-                      'screener2/package.json', 'screener2/package-lock.json', 'shared', 'catalog/releases.json', 'screener/src/format.ts', 'screener2/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'screener2/package.json', 'screener2/package-lock.json', 'shared', 'catalog/releases.json', 'screener/src/format.ts',
+                      'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'screener2/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
                       'alerts/package.json', 'alerts/package-lock.json', 'shared', 'catalog/releases.json',
                       'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'alerts/',   # EXEC-TERMINAL-ALERTS A8
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
-                      'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'static']
+                      'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'screener/src/core/served.json', 'static']
     # the copied sources, the files at the top of each copied folder (configuration, package files, index.html, the app's
     # modules, the static files) and the three pages' sources
     top = [f'{folder}/{p.name}' for folder in ('app', 'catalog', 'static', 'terminal', 'backtest', 'screener', 'radar', 'overview', 'watchlist', 'admin')
@@ -2439,7 +2440,7 @@ def test_rights_come_from_the_session_owner_never_from_a_body(configured, store,
         {'id': 'FL18', 'name': 'Buy VWAP · Anchored', 'access': 'admin', 'available': True, 'reason': None, 'date_param': 'anchor'}]}
     for admin, rights, ids in [(False, [], ['FL11']), (True, ['flow_point_in_time'], ['FL11', 'FL18'])]:
         # Phase 3b: the whole context: '*' for the admin, every released id for the paid plan (found by data)
-        sent = ADMIN_CONTEXT if admin else {'rights': [], 'allow': paid_allow(), 'limits': {}}
+        sent = ADMIN_CONTEXT if admin else {'rights': [], 'allow': paid_allow(), 'limits': {}, 'served': sorted(served.FACES)}      # UD666
         assert sent['rights'] == rights
         worker.calls.clear()
         chosen, signed = rights_session(configured, store, admin)
@@ -2462,7 +2463,7 @@ def test_rights_come_from_the_session_owner_never_from_a_body(configured, store,
             assert worker.posted('/v1/validate')[-1]['body']['context'] == sent
             run_next(c)
             job = worker.posted('/v1/jobs')[-1]['body']['context']
-            assert {k: job[k] for k in ('rights', 'allow', 'limits')} == sent
+            assert {k: job[k] for k in ('rights', 'allow', 'limits', 'served') if k in job} == sent
 
 
 def test_a_queued_job_reads_its_owners_rights_when_it_is_dispatched(configured, store, worker):

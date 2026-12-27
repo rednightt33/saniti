@@ -45,6 +45,7 @@ PAGE_CONSTANTS = (
     ('B3_BASE', 'panels.ts', r'export const B3_BACK = (\d+);', 'jendela sebelumnya untuk "x rata-rata 1 tahun" (b3)'),
     ('F5_K_MIN', 'model.ts', r'\(x\.k as number\) >= (\d+)', 'pembeli minimal (k) untuk skor f5'),
     ('F5_GROUPS', 'model.ts', r'const G = (\d+);', 'kelompok k untuk persentil f5'),
+    ('F5_PCTL_MIN', 'model.ts', r'export const F5_PCTL_MIN = (\d+);', 'saham minimal dalam satu kelompok k untuk menulis persentil f5'),
     ('FL24_BIG', 'model.ts', r"v >= (\d+) \? 'bigAcc'", 'skor top-3 untuk Big Acc / Big Dist (FL24)'),
     ('FL24_ACC', 'model.ts', r"'bigAcc' : v >= (\d+) \? 'acc'", 'skor top-3 untuk Acc / Dist (FL24)'),
     ('F2_FLOOR', 'panels.ts', r'gr\.b \+ gr\.s < ([0-9.e]+)', 'beli + jual minimal (Rp) untuk rasio f2'),

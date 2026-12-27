@@ -135,7 +135,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
   const readTab = (e: Event, wait: number) => {
     clearTimeout(aheadT);
     const t = (e.target as Element).closest?.('.tabs [data-tab]') as HTMLElement | null; if (!t || t.dataset.tab === S.tab || !C.okOf(S.base)) return;
-    aheadT = window.setTimeout(() => S.src.ahead(t.dataset.tab as Tab), wait);
+    aheadT = window.setTimeout(() => S.src.ahead(t.dataset.tab as Tab, baseGroup() ? undefined : C.askOf(S.who)), wait);
   };
   view.addEventListener('pointerover', e => readTab(e, AHEAD_MS));
   view.addEventListener('pointerleave', () => clearTimeout(aheadT));

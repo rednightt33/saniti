@@ -1105,6 +1105,9 @@ O3b-1).** Every context (validate, signals, jobs) carries, beside `rights`:
   context without `allow`, is 422 `INVALID_CONTEXT` at `context.allow`, the message naming how to pass it with a right
   and a wrong example (`access.ts ALLOW_HOW`). A `/v1/signals` body without the `{request, context}` wrapper (the bare
   preview of an edge-bff from before P5) is refused the same way. `limits` stays optional (absent: the worker's).
+- `context.served` (UD666; absent: none): the indicators the account has the public face of (`screener/src/core/served.json`). `/v1/validate`,
+  `/v1/signals` and `/v1/jobs` refuse a setting or an output the face does not offer, 422 `INVALID_CONDITION` at its place, and the
+  sensitivity grid of a run varies no setting of such an indicator (the next axis of the entry, else `x_param` `none`; `run.ts`).
 - Internal calls (tests, the look-ahead gate suite: `checkRequest`, `checkSignalsRequest`, `runJob`, `runSignals`
   without `allow`) get every item; only the HTTP layer (`server.ts contextGrants`, `checkJobBody`) reads the context.
 

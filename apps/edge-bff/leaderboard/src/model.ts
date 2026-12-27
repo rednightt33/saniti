@@ -112,15 +112,17 @@ export const tbLevel = (v: Num): 'bigAcc' | 'acc' | 'neu' | 'dist' | 'bigDist' |
   !fin(v) ? null : v >= 10 ? 'bigAcc' : v >= 6 ? 'acc' : v <= -10 ? 'bigDist' : v <= -6 ? 'dist' : 'neu';
 
 /** f5: the score CR3 − 3/k of every stock with k ≥ 10, and its percentile within its buyer-count group (five groups of
-    equal size by k; the prototype's F5W) */
-export function f5Scores(items: { t: string; k: Num; cr3: Num }[]): Map<string, { e: number; k: number; cr3: number; p: number }> {
-  const out = new Map<string, { e: number; k: number; cr3: number; p: number }>();
+    equal size by k; the prototype's F5W); null in a group of fewer than F5_PCTL_MIN stocks (a rank among one to four says
+    nothing; UD950, the user 2026-12-27) */
+export const F5_PCTL_MIN = 5;
+export function f5Scores(items: { t: string; k: Num; cr3: Num }[]): Map<string, { e: number; k: number; cr3: number; p: Num }> {
+  const out = new Map<string, { e: number; k: number; cr3: number; p: Num }>();
   const ok = items.filter(x => fin(x.k) && fin(x.cr3) && (x.k as number) >= 10).map(x => ({ t: x.t, k: x.k as number, cr3: x.cr3 as number, e: (x.cr3 as number) - 3 / (x.k as number) }));
   ok.sort((a, b) => a.k - b.k || (a.t < b.t ? -1 : 1));
   const G = 5;
   for (let g = 0; g < G; g++) {
     const m = ok.filter((_, i) => Math.min(G - 1, Math.floor((i / ok.length) * G)) === g).sort((a, b) => a.e - b.e);
-    m.forEach((x, i) => out.set(x.t, { e: x.e, k: x.k, cr3: x.cr3, p: m.length > 1 ? (i / (m.length - 1)) * 100 : 50 }));
+    m.forEach((x, i) => out.set(x.t, { e: x.e, k: x.k, cr3: x.cr3, p: m.length >= F5_PCTL_MIN ? (i / (m.length - 1)) * 100 : null }));
   }
   return out;
 }

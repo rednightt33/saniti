@@ -38,7 +38,7 @@ let ctx, page, errs = [], expected = [];
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
 async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
-  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&investor=1&reason=0');
+  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&investor=1&few=0&reason=0');
   if (o.set) await set(o.set);
   ctx = await (o.bars ? await withBars() : browser).newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: o.h ?? (w >= 1000 ? 900 : 844) }, deviceScaleFactor: 1 });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
@@ -601,7 +601,7 @@ await step('U5 UI-ENHANCE-BATCH 1, 3, 5, 6, 10: the rank chart zooms with the wh
 await step('SC1 Follow toolbar: the switch on the card and in its window, Foreign and Domestic without the worker, a class with the answer the page asks for anyway', async () => {
   await open();
   const asks0 = (await set('')).asks, sub = id => text(`#card-${id} .ttl-s`), first = id => text(`#card-${id} .lbr`);
-  must(await count('#card-f3 [data-scope] [data-v=all].on') && await count('#card-f6 [data-scope] [data-v=all].on') && !(await count('#card-f5 [data-scope]')), 'the switches are not f3 and f6 on All investors');
+  must(await count('#card-f3 [data-scope] [data-v=all].on') && await count('#card-f5 [data-scope] [data-v=all].on') && await count('#card-f6 [data-scope] [data-v=all].on') && await count('.lbcard [data-scope]') === 3, 'the switches are not f3, f5 and f6 on All investors');
   const all = await first('f3');
   await page.click('.tb [data-f=inv] [data-v=D]'); await settle(200); must(await first('f3') === all, 'All investors followed the toolbar');
   await page.click('.tb [data-f=inv] [data-v=F]'); await page.click('#card-f3 [data-scope] [data-v=bar]'); await page.click('#card-f6 [data-scope] [data-v=bar]'); await settle(400);
@@ -618,12 +618,38 @@ await step('SC1 Follow toolbar: the switch on the card and in its window, Foreig
   must(await count('#card-f3 [data-scope] [data-v=all].on') === 1 && await first('f3') === all && /Big Acc, ≥ \+6 Acc/.test(await text('.xw .fw-f')), 'the window\'s switch did not move its card');
   await page.keyboard.press('Escape');
 });
-await step('SC2 the two switch cards at every laptop width and a phone: one line or two, alike on both cards, on one left edge, nothing past the card', async () => {
+await step('SC3 f5 following a group: chosen brokers too few say so, a group with few stocks counts them on the card and in its window (UD950)', async () => {
+  await open(1440, 'light', { set: 'few=1' }); await page.click('#card-f5 [data-scope] [data-v=bar]'); await settle(400);
+  const n = await count('#card-f5 .lbr'), note = await text('#card-f5 .fnf');
+  must(n > 0 && n <= 3 && new RegExp(`^Only ${n} of \\d+ stocks ha(s|ve) 10 net buyers here$`).test(note), `f5 under Foreign: ${n} rows, note "${note}"`);
+  must(/No more stocks\.$/.test((await text('#card-f5 [data-body]')).trim()), 'the empty second column of f5: ' + await text('#card-f5 [data-body]'));
+  await page.click('#card-f5 .fwx'); await settle(500); must((await text('.xw .tnote')) === note && !/Pctl \d/.test(await text('.xw .fw-l')), 'the window of f5: ' + await text('.xw .tnote')); await page.keyboard.press('Escape'); await settle(200);
+  await page.click('#card-f5 [data-w] [data-v="5"]'); await settle(300);
+  must(/Not available/.test(await text('#card-f5 [data-body]')) && /No stock has 10 net buyers among the toolbar's investors and brokers over 5D/.test(await text('#card-f5 [data-body]')) && !(await text('#card-f5 .fnf')), 'f5 without a stock: ' + await text('#card-f5 [data-body]'));
+  await page.click('#card-f5 [data-scope] [data-v=all]'); await settle(300); must(await count('#card-f5 .lbr') === 20 && !(await text('#card-f5 .fnf')), 'All investors did not give the 20 back'); await page.click('#card-f5 [data-scope] [data-v=bar]');
+  await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300); await page.getByRole('button', { name: 'Domestic' }).nth(1).click(); await page.getByRole('button', { name: /^Apply/ }).click(); await settle(700);
+  must(/Not available/.test(await text('#card-f5 [data-body]')) && /at least 10 net buyers in a stock, and 1 broker is chosen/.test(await text('#card-f5 [data-body]')), 'one chosen broker on f5: ' + await text('#card-f5 [data-body]'));
+  await page.click('#card-f5 .fwx'); await settle(500); must(/at least 10 net buyers/.test(await text('.xw .fw-l')), 'the window of f5 does not say why'); await page.keyboard.press('Escape');
+});
+await step('SC4 the daily nets of a group are asked for by Participants and f1 Custom only, once (UD951)', async () => {
+  await open(); const a0 = (await set('')).asks;
+  await page.click('.tb [data-f=cls] [data-v=ret]'); await settle(800);
+  let a = (await set('')).asks; must(a.group === a0.group + 1 && a.whole === a0.whole, `Flow asked ${a.group - a0.group} groups, ${a.whole - a0.whole} whole`);
+  await page.hover('#tab-who'); await settle(300); await tab('who'); a = (await set('')).asks;
+  must(a.group === a0.group + 2 && a.whole === a0.whole + 1 && !WAIT.test(await text('#card-p5 [data-body]')), `Participants: ${a.group - a0.group} asks, ${a.whole - a0.whole} whole`);
+  await tab('flow'); await page.click('#card-f1 [data-w] [data-v=c]'); await settle(600); a = (await set('')).asks;
+  must(a.whole === a0.whole + 1 && !WAIT.test(await text('#card-f1 [data-body]')), 'f1 Custom asked again for what the page holds');
+  // the other way round: a group picked on Participants is asked once, whole, and Flow reads it
+  await tab('who'); const b0 = (await set('')).asks; await page.click('.tb [data-f=cls] [data-v=mixed]'); await settle(800); await tab('flow');
+  a = (await set('')).asks; must(a.group === b0.group + 1 && a.whole === b0.whole + 1 && !WAIT.test(await text('#card-f2 [data-body]')), `from Participants: ${a.group - b0.group} asks`);
+});
+await step('SC2 the three switch cards at every laptop width and a phone: one line or two, alike on every card, on one left edge, nothing past the card', async () => {
+  await open();                                                       // its own page: it leaned on the step before it
   const bad = [];
   for (const w of [390, 800, 1152, 1184, 1216, 1248, 1280, 1312, 1344, 1366, 1376, 1408, 1440, 1472, 1504, 1536, 1920]) {
     await page.setViewportSize({ width: w >= 1000 ? w - 56 : w, height: 900 }); await settle(260);
-    const g = await page.evaluate(() => ['f3', 'f6'].map(id => { const c = document.querySelector(`#card-${id} .ctls`), b = c.getBoundingClientRect(), k = [...c.children].map(e => e.getBoundingClientRect()); return { lines: new Set(k.map(x => Math.round(x.top + x.height / 2))).size, left: k.map(x => Math.round(x.left - b.left)), over: Math.max(...k.map(x => x.right)) - b.right, sw: document.getElementById('view').scrollWidth - document.getElementById('view').clientWidth } }));
-    if (g[0].lines !== g[1].lines || g.some(x => x.over > 0.5 || x.sw > 1 || (x.lines === 2 ? x.left.some(v => v) : x.left[0]))) bad.push(`${w}: ${JSON.stringify(g)}`);
+    const g = await page.evaluate(() => ['f3', 'f5', 'f6'].map(id => { const c = document.querySelector(`#card-${id} .ctls`), b = c.getBoundingClientRect(), k = [...c.children].map(e => e.getBoundingClientRect()); return { lines: new Set(k.map(x => Math.round(x.top + x.height / 2))).size, left: k.map(x => Math.round(x.left - b.left)), over: Math.max(...k.map(x => x.right)) - b.right, sw: document.getElementById('view').scrollWidth - document.getElementById('view').clientWidth } }));
+    if (new Set(g.map(x => x.lines)).size > 1 || g.some(x => x.over > 0.5 || x.sw > 1 || (x.lines === 2 ? x.left.some(v => v) : x.left[0]))) bad.push(`${w}: ${JSON.stringify(g)}`);
   }
   must(!bad.length, bad.join(' | '));
   // every row of cards starts its figures at one height and ends at one, whatever the lines of the heads (Flow and Nego + Cash)

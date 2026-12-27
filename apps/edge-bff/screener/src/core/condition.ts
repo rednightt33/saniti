@@ -57,6 +57,7 @@ import { operatorTakes, outputType, resolveSignal } from './transforms.ts';
 import { FLOW_BY_ID, FLOW_DESIGN_SESSIONS, PRESENCE_OF, depthRefusal, heldSessions, readsFlow, resolveFlowParams } from './flowmetrics.ts';
 import type { FlowBindContext } from './flowmetrics.ts';
 import { FLOW_READS, INDICATORS, SBY_ID, flowDataOf, isDefaultParams } from './registry.ts';
+import { isServed } from './served.ts';
 import type { ParamOptions } from './registry.ts';
 import { priceBreakDates } from './universe.ts';
 
@@ -755,7 +756,7 @@ function refIsDefault(r: unknown, catalog: MetricsCatalog): boolean {
 /** The first indicator a reference reads, depth first (its parameters are the summary's params_resolved). */
 function firstIndicator(r: unknown): { params: ResolvedParams; flow?: string } | null {
   if (!isObj(r)) return null;
-  if (r.kind === 'indicator') return { params: (r.params || {}) as ParamMap };
+  if (r.kind === 'indicator') return { params: isServed(r.indicator) ? {} : (r.params || {}) as ParamMap };   // UD666: told to nobody (the answer is kept per screen, not per account)
   if (r.kind === 'flow' && FLOW_BY_ID[r.metric as string]) return { params: (r.params || {}) as ResolvedParams, flow: FLOW_BY_ID[r.metric as string].name };
   if (r.kind === 'rank') return firstIndicator(r.of);
   if (r.kind === 'transform') return firstIndicator(r.of) ?? Object.values((r.args || {}) as Record<string, unknown>).map(firstIndicator).find(Boolean) ?? null;

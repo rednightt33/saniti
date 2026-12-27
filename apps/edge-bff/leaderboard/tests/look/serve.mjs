@@ -4,7 +4,7 @@
    made-up files of tests/fixture/make.mjs, or around the data agent's real samples when LB_FILES names their folder
    (outside Git). GET /__set?<k>=<v> changes the server's behaviour for the next requests: fail=1 (every data read 503),
    worker=0 (the worker routes 503 LEADERBOARD_NOT_CONFIGURED), slow=<ms> (the worker answers wait), nonreg=0 (no
-   leaderboard-nonreg nor leaderboard-nonreg-recent in the index), investor=0 (no leaderboard-investor), daily=0 (no overview-stocks), fullslow=<ms> (the
+   leaderboard-nonreg nor leaderboard-nonreg-recent in the index), investor=0 (no leaderboard-investor), few=1 (its Foreign 1D leaves three stocks 10 net buyers, its 5D none), daily=0 (no overview-stocks), fullslow=<ms> (the
    year's file leaderboard-nonreg answers wait). /__asks counts the file reads by name (`files`). */
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,8 +19,8 @@ export function serve(o = {}) {
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   // the Universe picker's real size (round4-u): 58 made-up industries and 33 made-up index lists, unless `uni` says otherwise
   const B = build({ real: process.env.LB_FILES || o.real, stocks: o.stocks, uni: o.uni ?? 'big' });
-  const cfg = { fail: false, worker: true, investor: true, slow: 0, nonreg: true, daily: true, fullslow: 0, reason: false };
-  const asks = { group: 0, custom: 0, files: {} };
+  const cfg = { fail: false, worker: true, investor: true, few: false, slow: 0, nonreg: true, daily: true, fullslow: 0, reason: false };
+  const asks = { group: 0, whole: 0, custom: 0, files: {} };
   const idx = fam => ({ finished_at: '2026-12-07T01:00:00Z', files: Object.fromEntries(Object.keys(B.files).filter(k => (fam === 'overview' ? k.startsWith('overview-') : k.startsWith('leaderboard-')))
     .filter(k => (cfg.nonreg || !k.startsWith('leaderboard-nonreg')) && (cfg.daily || k !== 'overview-stocks') && (cfg.investor || k !== 'leaderboard-investor')).map(k => [k, { sha256: fakeSha(k), bytes: 1, rows: 1, as_of: '2026-11-09' }])) });
   return new Promise(ok => {
@@ -40,6 +40,7 @@ export function serve(o = {}) {
         const name = m[3]; if (!idx(fam).files[name]) return json(404, { error: { code: 'NOT_PUBLISHED', message: 'not published' } });
         asks.files[name] = (asks.files[name] ?? 0) + 1;
         if (name === 'leaderboard-nonreg' && cfg.fullslow) await new Promise(r => setTimeout(r, cfg.fullslow));
+        if (name === 'leaderboard-investor' && cfg.few) { const f = B.files[name]; return json(200, { ...f, F: { ...f.F, k_1d: f.F.k_1d.map((_, i) => (i % 300 === 7 ? 11 : 4)), k_5d: f.F.k_5d.map(() => 4) } }) }
         return json(200, B.files[name]);
       }
       if (req.method === 'POST' && (p === '/api/v1/leaderboard/group' || p === '/api/v1/leaderboard/custom')) {
@@ -47,7 +48,7 @@ export function serve(o = {}) {
         const d = JSON.parse(body || '{}');
         if (!cfg.worker) return json(503, { error: { code: 'LEADERBOARD_NOT_CONFIGURED', message: 'The broker groups and Custom windows of the Leaderboard are not available on this server right now. The other panels are unchanged; try again later.' } });
         if (cfg.slow) await new Promise(r => setTimeout(r, cfg.slow));
-        if (p.endsWith('group')) { asks.group++; return json(200, B.group(d.group)) }
+        if (p.endsWith('group')) { asks.group++; const a = B.group(d.group); if (d.daily === false) delete a.daily; else asks.whole++; return json(200, a) }
         asks.custom++;
         // the worker holds 300 broker dates; a range before them is refused as edge-bff relays it (reason=1: with the
         // worker's sentence in details.reason, as FX-C's relay will carry it; C1207-C02)
