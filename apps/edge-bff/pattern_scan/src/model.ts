@@ -261,6 +261,9 @@ export function parseKey(k: string): BarTime {
   return { d: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), h: m[4] ?? null };
 }
 export const dayLab = (d: Date) => (isNaN(+d) ? '—' : `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`);
+/** a moment on the exchange's clock, whatever the browser's: "Sun 27 Dec 15:00 WIB" (ERRORS M1476: the reader's own hour stood beside
+    bar times in WIB) */
+export const wibTime = (at: Date) => { const w = new Date(+at + 7 * 3600000); return isNaN(+w) ? '—' : `${dayLab(w)} ${String(w.getUTCHours()).padStart(2, '0')}:${String(w.getUTCMinutes()).padStart(2, '0')} WIB` };
 /** "Mon 14 Dec" (1D) or "Mon 14 Dec 13:00" (4h, 1h, 15m) */
 export const barLab = (t: BarTime) => dayLab(t.d) + (t.h ? ' ' + t.h : '');
 export const keyLab = (k: string | null | undefined) => (k ? barLab(parseKey(k)) : '—');

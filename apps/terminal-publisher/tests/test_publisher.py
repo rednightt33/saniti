@@ -349,8 +349,8 @@ class FakeConn:
             return [(max(r[1] for r in self.prices),)]
         if 'max(trade_date)' in sql:
             return [(max((r[1] for r in self.brokers), default=None),)]
-        if 'DISTINCT ticker' in sql:
-            return sorted({(r[0], int(r[1][:4])) for r in self.brokers if r[1] > params[0]})
+        if 'DISTINCT ticker' in sql:                       # BROKER_YEARS_SQL: newer than a date, or on the listed dates
+            return list({(r[0], int(r[1][:4])) for r in self.brokers if r[1] > params[0] or r[1] in params[1]})
         raise AssertionError(sql)
 
 
@@ -2674,6 +2674,32 @@ def test_daily_picks_up_a_new_index_date_on_its_own():
     assert json.loads(bucket.objects['state.json'])['broker_through'] == '2026-01-02'   # the stocks' date is unchanged
 
 
+def test_daily_writes_the_broker_files_of_a_date_a_round_rewrote():
+    """ERRORS M1473: a round may rewrite older dates only (a stock added later). The files of the stocks and of the indexes of
+    those dates are read again once; a file with the same content is not put; the newest date does not move."""
+    conn = FakeConn(PRICES, BROKERS, UNIVERSE, index_brokers=INDEX_BROKERS)
+    at = lambda h: dt.datetime(2026, 11, 2, h, 0, tzinfo=dt.timezone.utc)
+    conn.broker_rounds = [(at(1), 'APPLY', 'SUCCESS', ['2026-01-02'])]
+    _, _, bucket = run('backfill', conn)
+    state = lambda: json.loads(bucket.objects['state.json'])
+    assert state()['broker_files_checked_at'] == at(1).isoformat()
+    key = lambda t: bucket.get_json(f'manifest/{t}.json')['datasets']['broker']['files']['2026']['key']
+    before = {t: key(t) for t in ('IHSG', 'BBCA')}
+    # the round rewrites 2 January: the index has another member's flow, BBCA is as it was
+    conn.index_brokers[0] = ('IHSG', '2026-01-02', 'AK', 'Foreign', 'Regular', 960.0, 100.0, 9.6, 1.0, False, 31, 4)
+    run('daily', conn, bucket)
+    assert key('IHSG') == before['IHSG']                                        # no finished round names the date yet
+    conn.broker_rounds += [(at(3), 'APPLY', 'SUCCESS', ['2026-01-02']), (at(4), 'APPLY', 'FAILED', ['2026-01-02'])]
+    run('daily', conn, bucket)
+    assert doc_of(bucket, 'IHSG', 'broker', 2026)['bv'] == [960.0, 50.0] and key('BBCA') == before['BBCA']
+    assert state()['broker_files_checked_at'] == at(3).isoformat() and state()['broker_index_through'] == '2026-01-02'
+    n = len(conn.calls)
+    run('daily', conn, bucket)                                                  # read once: the next run asks for no year
+    assert not [q for q, _ in conn.calls[n:] if q == pub.BROKER_YEARS_SQL.format(table=pub.BROKER_TABLES['index'])]
+    run('events', conn, bucket)
+    assert state()['broker_files_checked_at'] == at(3).isoformat()              # the other modes carry it
+
+
 def test_an_index_without_index_rows_has_no_broker_dataset():
     _, _, bucket = run('backfill', FakeConn(PRICES, BROKERS, UNIVERSE))
     assert 'broker' not in bucket.get_json('manifest/IHSG.json')['datasets']
@@ -2880,7 +2906,8 @@ def test_a_finished_broker_round_rebuilds_the_dates_it_changed_once(capsys):
     c = len(conn.calls)
     pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)  # nothing newer: no date is read again
     assert day_reads(conn, c) == [] and days(bucket) == after
-    assert [p for s, p in conn.calls[c:] if s == pub.BROKER_ROUNDS_SQL] == [(finished(3).isoformat(),)]
+    # read twice, by the per-ticker files (changed_broker_years) and by the day files, each after its own last round
+    assert [p for s, p in conn.calls[c:] if s == pub.BROKER_ROUNDS_SQL] == [(finished(3).isoformat(),)] * 2
 
 
 def test_a_round_date_whose_rows_did_not_change_is_read_but_not_put_again():

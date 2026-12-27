@@ -115,16 +115,20 @@ export function slotsAhead(date: string, lastSession: string, tf: Timeframe, per
   return Math.max(1, n) * perDay;
 }
 
+/** the calendar months from date `a` to date `b` (0: the same month) */
+export const monthsApart = (a: string, b: string): number => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
+
 /** a series' calendar months from its daily closes: each month's return is its last close against the last close of the month
-    before (none for the first), with the date of that last close. A weekly candle spans two months, so its closes cannot tell
+    before (none for the first, nor for a month after one or more without a close: a suspended stock's first month back is no
+    return of that month, ERRORS M1474), with the date of that last close. A weekly candle spans two months, so its closes cannot tell
     them apart (ERRORS M1098: September read -9.02% on 1W and -3.54% on 1D) */
 export function monthReturns(d: readonly string[], c: readonly number[]): { month: number; end: string; from: number; to: number }[] {
   const out: { month: number; end: string; from: number; to: number }[] = [];
-  let before: number | null = null;
+  let before: number | null = null, at = '';
   for (let i = 0; i < d.length; i++) {
     if (i + 1 < d.length && d[i + 1].slice(0, 7) === d[i].slice(0, 7)) continue;
-    if (before !== null) out.push({ month:+d[i].slice(5, 7) - 1, end:d[i], from:before, to:c[i] });
-    before = c[i];
+    if (before !== null && monthsApart(at, d[i]) === 1) out.push({ month:+d[i].slice(5, 7) - 1, end:d[i], from:before, to:c[i] });
+    before = c[i]; at = d[i];
   }
   return out;
 }
