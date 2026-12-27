@@ -137,6 +137,11 @@ The time windows of the date being read are kept in `OUT_DIR_windows/` until it 
 The source can answer with an empty list for trades that exist (since 2026-12-27): an empty answer counts only when questions that must
 have trades are answered around it, else the pull waits. A date whose three direct reads cannot be made is not written, its windows
 stay, and a later round checks it from them (ERRORS M1425).
+**Finished 2026-12-27 at 258 dates, 2025-11-27 to 2026-12-23** (the user: "Cukup 258 tanggal", UD820): `running-trade` then answered about
+4 questions a minute, and a date needs about 3,200. 2025-10-01 to 2025-11-26 (41 dates) has no foreign split: "not given", never 0.
+All 258 checked (`check_investor_flow.py`, 330,286 stock-dates): the value differs from the broker table by Rp 1,014,000 at most, in
+Rp 2,937 trillion. The files are kept under `backup/stockbit_investor_flow/` of the bucket `terminal-display` (258, read back equal);
+`backup_investor_flow.py restore DIR` brings them back.
 
 ## The pulled foreign flow, cross-checked (the user 2026-12-25: "lakukan pengecekan untuk data yang sudah diinjak so far")
 
