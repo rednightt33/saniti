@@ -1,0 +1,12 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "plan", "mode": "DRYRUN", "first": "2024-03-14", "last": "2026-12-23", "dates": 662, "groups": 70, "existing_rows": 99820, "existing_from": "2021-01-25", "existing_to": "2026-12-23"}
+OUT {"q": "sample_date", "date": "2024-03-14", "rows": 70, "seconds": 0.61, "differences": 0, "first": []}
+OUT {"q": "sample_date", "date": "2024-03-15", "rows": 70, "seconds": 0.27, "differences": 0, "first": []}
+OUT {"q": "sample_date", "date": "2024-03-18", "rows": 70, "seconds": 0.28, "differences": 0, "first": []}
+OUT {"q": "sample_date", "date": "2024-03-20", "rows": 70, "seconds": 0.1, "differences": 0, "first": []}
+OUT {"q": "estimate", "dates": 662, "seconds_per_date": 0.307, "apply_minutes": 3.4}
+VERDICT DRYRUN_OK (rolled back)
+JOB_DONE
+JOB_EXIT 0
+OUT {"q": "sample_date", "date": "2024-03-19", "rows": 70, "seconds": 0.28, "differences": 0, "first": []}
