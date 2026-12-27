@@ -8987,6 +8987,10 @@ in its staleness check.
   shallow clone, which a cloud session starts with (`git fetch --unshallow origin` lets it run). This is the third
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
+- **Recurrence 2026-12-27 (EXEC-SCREENER-SIMPLE UD948, on `main`: "Backtest look-ahead gate" red on `eb2dedbe9`):** `8274d5920` added lines to
+  `apps/terminal-publisher/publisher.py`, and 31 pointers named the line above; `main.py` and `config.py` had moved five more by the next push. The documents' figures and every
+  service were right. **For the class:** `scripts/move-pointers.ts` carries each wrong pointer over git's own line diff since its line of the document was written (36 of 36 in 1.3 s, none
+  left by hand); test `scripts/tests/test_move_pointers.py`. It is run before a push that changes a file the guide cites; the gate still finds what was forgotten.
 
 ### M752 — `.railway/railway.ts` left broker-pnl-worker and its cache volume out of its resources list, so `railway config apply` would have deleted them (2026-12-15; found while matching the file to the user's 4 vCPU; fixed in `f37f87a8c`, on `main` as `fa79c3783` (2026-12-15, the user's permission; every GitHub-connected service SKIPPED, nothing applied; config file only, no service runs it); tested by its author only)
 
@@ -25667,7 +25671,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** both jobs dead at once (the publisher's own `late` needs a run too); a few coins missing (the daily message names them).
 - **Lesson:** a job's silence is told by another job that looks at its result.
 
-### M1539 — A message of the strategy engine with nobody to receive it was dropped in silence, and the page did not say that no Telegram was linked (found 2026-12-27 by its author, answering the user's "Sinyalnya sih bisa receive di mana?"; fixed on the branch in `20ecbd693`; tested by its author only)
+### M1539 — A message of the strategy engine with nobody to receive it was dropped in silence, and the page did not say that no Telegram was linked (found 2026-12-27 by its author, answering the user's "Sinyalnya sih bisa receive di mana?"; fixed in `20ecbd693`, on the beta since 2026-12-27 (`0d35b8855`); tested by its author only)
 
 - **Symptom:** none seen, for no signal had come. The owner's chat is linked to the live site's bot; the engine runs on the beta and writes by the beta's bot, where no chat is linked. The first buy signal would have reached no phone, with nothing on the page or in the log. The reports of the day also said that the chat was linked to the beta's bot, which was never read.
 - **Verified root cause:** `TelegramStore.enqueue` answers `telegram_not_linked` or `telegram_blocked` and writes nothing; an alert keeps that answer in its Log row, the strategy engine's `Keeper.tell` threw it away (`app/strategy.py`). The live rows of `edge_bff.telegram_links` name one bot, and it is `edge-bff-live`'s.
@@ -25787,6 +25791,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** the upload was made again from the commit that holds both; its files against `bc140bce9`, the commit of `b91ee81c`, differ by `8274d5920` alone. **Not yet (UD967, asked):** every upload carries its commit (`railway up --message <commit>`, read back in the deployment's `cliMessage`), so that the next session reads it from Railway and not from a record that may stand on a branch. A service deployed from GitHub does not need it: its deployment names its commit.
 - **Status:** done for this deploy; one daily run on `24c4a9a0`, no failed family.
 - **Lesson:** before an upload over a deployment `main` does not name, search every branch for its id (`git fetch`, `git log --all -S <id>`) before the upload, never after; if no record names it, ask.
+
+### M1542 — The leaner `asset-indicator-worker` read no coin: a contract's file with no row left in the window lost its times (made and found 2026-12-27 by the agent, minutes after its upload `0efca979`; fixed in `eb219dcb`, in `dev` since 21:56 UTC)
+
+- **Symptom:** `Cannot read properties of undefined (reading 'forEach')` for all 11 coins at every look, and 0.8 of a processor from 21:50 to 21:56 UTC. The deployment was SUCCESS and `/health` answered 200.
+- **Verified root cause:** the contract's columns are kept without those that hold no number (`src/room.ts` `pack`). A published file that ends before the candles a sheet keeps has no row left after the cut, so its times counted as empty and were dropped too, and `Rows.addFile` reads them. Every real coin has such files (one per period); the
+  made-up contract of the tests and of the load measurement had one file. The new test on two files fails on the old code with that very message.
+- **General class:** a rewrite proven equal on made-up data whose shape is simpler than the published one's. It could be any reader of the bucket's files: the strategy-worker, the alert worker, the backtest worker, and the coming `ai-gateway`.
+- **Solution (permanent):** the times are always kept; the made-up upstream publishes a contract in two files, the first of them wholly before the window; a coin that fails is tried again when a candle closes or after `INDICATOR_REFRESH_SECONDS`, not every 5 s, and its error goes away once it is computed.
+- **Covers:** every coin and timeframe. **Not:** `/health` still answers 200 while coins fail (it names them): a restart would not cure what the data causes, and stage 3's engine is to read `coins[].error`.
+- **Status:** in `dev`, tested by its author only: 39 tests; 27 of 27 comparisons with the database.
+- **Lesson:** a change of how published files are held is measured on real files before its upload, not only on made-up ones; after an upload the log is read before the next step begins.
 
 ### M1514 — The AI Screener looked 5 candles back for what a person said to lie "sessions back", and told them "Batas 'within' dinaikkan" (found 2026-12-27 by the user on the beta, a picture: "Kalau sessions back kayaknya kita pakai sessions yang paling panjang aja. Jadi user nggak perlu nanya lagi"; fixed in `6e7e8935b`, on the beta since 2026-12-27 (`eb2dedbe9`))
 

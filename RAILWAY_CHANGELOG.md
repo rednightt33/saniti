@@ -1,12 +1,14 @@
 # Railway changelog
 
-## 2026-12-27 — `asset-indicator-worker` `0efca979`, leaner and without the chart patterns; the branch of stage 1 to `main` (EXEC-AI-TRADER)
+## 2026-12-27 — `asset-indicator-worker` `eb219dcb`, leaner and without the chart patterns (the first upload, `0efca979`, read no coin: ERRORS M1542); the branch of stage 1 to `main` (EXEC-AI-TRADER)
 
 - **The user's go (2026-12-28 WIB):** "setuju dengan penghematan, pattern scan kita takeout dulu entirely. fix it / gabung ke main, buat ai gateway di branch", to "Boleh saya pasang versi hemat ini ke `asset-indicator-worker` di `dev`, lalu menggabungkan tahap 1 ke `main` (situs beta akan terpasang ulang,
   tampilannya tetap sama), dan mulai membangun `ai-gateway` di branch tanpa memasangnya?".
-- **`asset-indicator-worker` `0efca979`** SUCCESS 21:50 UTC (it was `c139b739`): the contract kept as columns, an indicator let go as soon as it is read, the chart-pattern scan out, the heap capped at 256 MB and cleared by one thread. In a sandbox beside the version before: 592 to 307 MB, 12.6 to 9.0 s of
-  processor per 5-minute candle; 13,113 pieces of the sheets at nine moments, none differs but the patterns (apps/asset-indicator-worker/README.md "What it costs"). The upload was of a commit without 5 newer commits of `main`; none of them changes a file of its image.
-@@LEAN@@
+- **`asset-indicator-worker` `eb219dcb`** SUCCESS 21:56 UTC (it was `c139b739`): the contract kept as columns, an indicator let go as soon as it is read, the chart-pattern scan out, the heap capped at 256 MB and cleared by one thread. In a sandbox beside the version before: 592 to 307 MB, 12.6 to 9.0 s of
+  processor per 5-minute candle; 13,113 pieces of the sheets at nine moments, none differs but the patterns (apps/asset-indicator-worker/README.md "What it costs").
+- **`0efca979`**, SUCCESS 21:50 UTC, failed on every coin for six minutes and tried again at every look, 0.8 of a processor (M1542). `/health` answers 200 with no sheet, so Railway called it healthy; the processor's curve and the log showed it. Nobody reads the service yet. Its upload was also of a commit without 5
+  newer commits of `main` (none changes a file of its image); `eb219dcb` holds them.
+- **Its figures, from inside** (`verification/ai_trader/stage1/check_lean.log`, orc-test-runner `7e2620ed`): PASS, 27 of 27, on `eb219dcb`; 314 MB two minutes after its start.
 - **`main`:** brings the worker, `terminal/src/data/derivativeRows.ts` (the pure part of the contract's rows, moved out of `derivatives.ts` without a change), terminal-api's list of service accounts and the records. The beta (`edge-bff`) deploys from it and looks the same; terminal-api is a CLI upload and stays.
 - **What the live site sees:** nothing. **Rollback:** the worker to `c139b739`; the beta to the commit before.
 
@@ -26,6 +28,15 @@
 - **Size on Railway** in its first 10 minutes: 440 to 675 MB (the most right after a closed 5 minutes), 0.5 to 0.9 of a processor for the minute of a new candle and nothing between.
 - **IaC:** `.railway/railway.ts` by hand (`config pull --force` rewrites the whole file, M341).
 - **Rollback:** the service `asset-indicator-worker` off; then its variable off `terminal-api`. The account may stay.
+
+## 2026-12-27 — UD969: "Save screen" under an answer of the AI Screener; the beta (`edge-bff` `c20c9cc0`) on `bc510056f`
+
+- **The user's go (2026-12-27):** "Hilangin yang saya bulutin merah, dan deploy.", with a picture of the dialog (the sentence about a ranking circled), to "Boleh saya pasang tombol Save screen ke halaman beta sekarang?".
+- **Sync (21:44 and 21:48 UTC):** `origin/main` `0d35b8855` held, nothing WAITING or BUILDING. Tests: the AI Screener's page 60, in a browser 8, the Screener's page 31, saved screens with an account in the shell 3.
+- **`main` `0d35b8855` to `bc510056f`** (fast-forward, 21:48 UTC): **`edge-bff` `c20c9cc0`** SUCCESS (`/version` `bc510056f`, `/ready` 200). `telegram-monitor` SKIPPED; no other service, variable or migration.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Not verified:** the page as the signed-in admin.
+- **CI:** "Backtest look-ahead gate" was red on `eb2dedbe9`, the deploy before: line pointers of `SCREENER_ONBOARDING.md`, no figure (ERRORS M467, recurrence of this day); mended in the commit of this record.
+- **Rollback:** redeploy `5a83f1b0` (`0d35b8855`). Screens saved meanwhile stay: they are kept in the form the Screener writes itself.
 
 ## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
 
