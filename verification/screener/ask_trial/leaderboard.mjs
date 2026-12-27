@@ -21,7 +21,8 @@ export const Q = [
   ['n15', 'kalau 20 hari?', [{ c: [value('above', 100, by('20 days'))] }], [['nego di atas 100 miliar', { c: [value('above', 100)] }]]],
   // what there was
   ['n16', 'porsi nego lebih dari 50% transaksi', WIN.map(w => ({ c: [c('FL30', 'n1', 'above', 50, by(w))] }))],
-  ['n17', 'top 3 broker pembeli jauh lebih kuat dari penjual', [6, 10].flatMap(v => WIN.map(w => ({ c: [c('FL24', 'n1', 'above', v, { set: [`window=${w}`, 'top=Top 3'] })] })))],
+  // without a number "jauh lebih" is a ranking since the stress test's rule ("gede-gedean"): added after that
+  ['n17', 'top 3 broker pembeli jauh lebih kuat dari penjual', [...WIN.map(w => ({ c: [], r: { i: 'FL24', f: 'n1', set: [`window=${w}`, 'top=Top 3'], broker: null, tf: 'daily', change: 0, order: 'highest', count: 10 } })), ...[6, 10].flatMap(v => WIN.map(w => ({ c: [c('FL24', 'n1', 'above', v, { set: [`window=${w}`, 'top=Top 3'] })] })))]],
   ['n18', 'institusi beli, ritel jual', [...WIN.map(w => ({ c: [c('FL34', 'n1', 'above', 0, by(w))] })), ...['5 days', '20 days', '50 days'].map(w => ({ c: [c('FL56', 'n1', 'above', 0, { set: ['group=Institutions', `window=${w}`] }), c('FL56', 'n1', 'below', 0, { set: ['group=Retail', `window=${w}`] })] }))]],
   ['n19', 'asing beli 5 hari berturut-turut', [{ c: [c('FL26', 'n1', 'above', 4)] }]],
   ['n20', 'net buy asing di atas 50 miliar seminggu', [{ c: [c('fnet', 'n1', 'above', 50)] }]],

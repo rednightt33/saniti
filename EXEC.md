@@ -29954,6 +29954,7 @@ year, foreign and domestic), `nego_price` (the premium or discount of Nego deals
 - "RSI BBCA berapa?" has an answer: the figure of the stocks that are named, said in the sentence. In one round five of ten such answers left the stock out and showed the highest of the market: the program looks for every stock the question names, and asks for it once (`lost`).
 - "Domestik beli gede-gedean" kept the domestic buyers and ranked by the foreigners, once: a ranking that names no settings beside a condition of the same indicator that does is asked for them once (`unset`).
 - "Big cap" left out the largest companies (50 to 200 trillion): 50 and more. "Gede-gedean" without a number is a ranking. A period named once holds for the whole question. "Lagi improving" is where a sector stands, "baru masuk" a move. "Berapa jumlahnya?", "kok sedikit?" show the screen again.
+- Seen on the beta, for the next upload: "sektornya melemah" was read as the rotation's Weakening, not as the mirror of "menguat" (behind the IHSG); the condition shown says which.
 - What it does not do, and says so each time: leave something out ("selain bank", "bukan LQ45", "tidak ada di radar"): UD946.
 - The engine under load, real figures, screens of one to six conditions: 50 at once 67 ms (95 of 100 within 192 ms), 200 at once 202 ms (615 ms), none refused.
 
