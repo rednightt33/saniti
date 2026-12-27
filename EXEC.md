@@ -31873,9 +31873,9 @@ User: "Ok", atas pertanyaan "Boleh saya pasang Strategy Monitor di beta dengan e
 User: "Sonnet 5,6 High", atas pertanyaan "Mau saya jalankan pengecekan itu, dan dengan model serta tingkat berpikir apa?". Tiga area: mesin, trade Paper dan Telegram, halaman. Laporan lengkapnya ada di `RECHECK.md` (`agents_20261227-strategy`), 45 baris: E1-E10, P1-P9, H1-H26.
 
 - **Aturan mesin terbukti benar:** bacaan dokumen yang ditulis ulang terpisah dari kode memberi 430 sinyal dan trade yang sama di candle KuCoin asli, 1.711 di candle buatan, 0 berbeda; juga tidak ada yang membaca candle sesudahnya (1.327 titik potong) dan sisi short cermin sisi long.
-- **Temuan:** 3 berat, 22 sedang, 20 ringan; beberapa ditemukan dua pengecek. Semuanya di kode: ERRORS M1521 (server), M1522 (mesin), M1523 (halaman).
+- **Temuan:** 3 berat, 22 sedang, 20 ringan; beberapa ditemukan dua pengecek. Semuanya di kode: ERRORS M1531 (server), M1532 (mesin), M1533 (halaman).
 - **Diperbaiki:** `667fcdf8` dan `c3e9b90e`. Tetap seperti sebelumnya, dengan alasannya: beli tepat saat standby berakhir (E10, sama dengan backtest), nilai "1 dari 2 titik" yang tinggi (E1, sekarang kata-katanya jelas), "Time left" dan tombol "Buy" tidak ada di tabel ponsel (H26, sesuai mockup).
-- **Diuji penulisnya saja:** worker 39, edge-bff 20 dan 1 di peramban, halaman 23 dan 58 pemeriksaan di peramban, hasil 8.1 tetap sama. Cek ulang oleh agent lain menunggu persetujuan user (aturan 8).
+- **Diuji penulisnya saja:** worker 39, edge-bff 20 dan 1 di peramban, halaman 23 dan 52 pemeriksaan baru di peramban, hasil 8.1 tetap sama. Cek ulang oleh agent lain menunggu persetujuan user (aturan 8).
 - **Belum dipasang.** Memasangnya: migrasi `20261227_120` (dua kolom, satu alasan baru), unggah `strategy-worker`, lalu `main` (`edge-bff` saja). Pemasangan ditanyakan tersendiri.
 
 ### Status S0, S1 dan S2: selesai di branch (2026-12-27)

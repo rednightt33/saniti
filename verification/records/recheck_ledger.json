@@ -62856,7 +62856,7 @@
    "title": "The message \"Strategy engine stopped\" is never sent when edge-bff or the worker restarts while the engine is dead",
    "finding": "**P1 (medium, CONFIRMED): the \"Strategy engine stopped\" message is never sent in two realistic cases.**\n- Where: `strategy.py:409-418` (the silent-worker path needs `self.got` held in memory) and `strategy.py:223` (`candle_t is None` means `continue`).\n- Case a: edge-bff restarts while the worker is down. An open trade exists and 24 hourly loops run: 0 messages, the trade stays `open`, `/state` answers 503 STRATEGY_NOT_READY. `strategy_engine.candle_at` in the database holds the last candle but is not read for this.\n- Case b: the worker restarts and cannot read its published files. It answers `candle_t: null` (shown by `room.ts` case C). After 5 hours: 0 messages, although the page state says stopped. The `None` reading also replaces the good one, so a later silent worker is not reported either.\n- Expected: EXEC H says the message is sent when the last candle is older than 15 minutes, \"supaya mesin yang mati tetap terlaporkan\". STRATEGY_FORMULAS section 8 says the same.\n- Impact: open paper trades wait with no notice. After more than 3 days (`LOOK_BACK_SECONDS`) signals are never stored.\n- Reproduced: `test_a.py` tests 1 and 2 (`A1 told: []`, `A2 told: []`, `A2b ... []`); `test_d.py` (`new messages in 24 h []`).\n- Class: KS-24.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -62869,7 +62869,7 @@
    "recheck": [],
    "recheck_action": "restart edge-bff with the worker down, and the worker with terminal-api refusing: one message each, and one when it is back",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -62883,7 +62883,7 @@
    "title": "A raised version or a new setup lists past signals as \"seen late\"",
    "finding": "**P2 (medium, CONFIRMED): raising a setup's version, or adding a setup, lists past signals as \"Skipped, seen late\".**\n- Where: `strategy.py:265-284`. A signal is keyed by version, and the only start cut-off is per ticker.\n- Input: a `merah_a` v1 signal is bought and closed at target. The worker then reports the same candle as version 2.\n- Output: a second row, `merah_a 2 2026-12-28 03:55 skipped late`. The page's words for it are \"Not bought: the engine read it too late\".\n- Expected: that signal was bought under v1, and nothing was read late. The same happens to up to 3 days of a newly added setup's signals. The README tells the author to raise the version on a rule change.\n- Reproduced: `test_a.py` test 3.\n- Class: KS-21.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -62896,7 +62896,7 @@
    "recheck": [],
    "recheck_action": "raise a version and add a setup: nothing before that moment is listed",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -62910,7 +62910,7 @@
    "title": "With Redis-Assets silent, newer publications are not read",
    "finding": "**P3 (low, CONFIRMED): while Redis-Assets is silent, the worker ignores newly published candles.**\n- Where: `engine-room.ts:52`, `if (rows === null && w.x) return;`.\n- Input: Redis down, then a publication with 600 more candles.\n- Output: the worker holds the new publication (`generated_at g2`), but `candle_t` stays 1769325600 while the published newest is 1769505300.\n- Expected: the comment above says candles stay \"until it answers or a publication holds them\". Open trades are not followed, and \"stopped\" is reported although newer candles are held.\n- A restart while Redis is down freezes the candles at the start's publication.\n- Reproduced: `room.ts` case A.\n- Class: KS-30.",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -62923,7 +62923,7 @@
    "recheck": [],
    "recheck_action": "with E7",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -62937,7 +62937,7 @@
    "title": "A trade the worker cannot follow stays for ever, silently",
    "finding": "**P4 (low, CONFIRMED for `entering`): a trade the worker cannot follow stays for ever, silently.**\n- Where: `strategy.py:243-248` ignores the answer's `error` field. `engine-room.ts:80-91` returns \"the setup is not watched\" or \"the ticker is not read\".\n- Input: a setup removed while its trade is `entering`.\n- Output: after 5 days it is still `entering` and counts as 1 toward `max_open`. There is no log and no message.\n- A ticker removed from `watch` with an open trade does the same by the code (I only read this, not run). A setup removed with an `open` trade is still followed, which is correct.\n- Reproduced: `test_d.py::test_removed`.\n- Class: KS-14.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -62950,7 +62950,7 @@
    "recheck": [],
    "recheck_action": "a setup taken off while its trade is entering; a ticker taken off with an open trade",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -62964,7 +62964,7 @@
    "title": "\"If all stops hit\" overstates the loss where the leverage holds the size back",
    "finding": "**P5 (low, CONFIRMED): \"If all stops hit\" overstates the loss when the leverage cap limits the size.**\n- Where: `strategy.py:127-130` stores the uncapped `risk`; `strategy_monitor/src/app.ts:76` shows its sum under that label.\n- Input: risk 10%, max leverage 1, three trades with a 1% stop.\n- Output: size $3,000, \"If all stops hit\" -$300, \"30% of balance\".\n- By hand: a stop at -1% loses $30 before fees, $52.50 at the 1.75 overshoot, $60 at the 2R emergency stop.\n- The defaults never reach the cap. STRATEGY_FORMULAS says \"sum of risk\", so the doc matches the code, but the page's label does not.\n- Reproduced: `test_a.py` test 7.\n- Class: KS-21.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -62977,7 +62977,7 @@
    "recheck": [],
    "recheck_action": "risk 10%, leverage 1: the risk is what the size loses",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -62991,7 +62991,7 @@
    "title": "\"Closed today\" keeps yesterday's figure while the worker is silent",
    "finding": "**P6 (low, CONFIRMED): \"Closed today\" keeps yesterday's figure across WIB midnight while the worker is down.**\n- Where: `strategy.py:409-418` never refreshes `self.kept`.\n- Output: -36.57 is still shown 24 hours later.\n- Reproduced: `test_a.py` test 5.\n- Class: KS-24.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63004,7 +63004,7 @@
    "recheck": [],
    "recheck_action": "midnight WIB with the worker down",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63018,7 +63018,7 @@
    "title": "A wrong answer of the worker (HTTP 200) counts as the worker answering",
    "finding": "**P7 (low, CONFIRMED): a valid-JSON but wrong answer from the worker (HTTP 200) is not treated as the worker failing.**\n- Where: `strategy.py:420` sets `reachable` to true before `keep`.\n- Input: `{\"ok\": true}`, three times, an hour apart.\n- Output: `KeyError` each time, `reachable: true`, no \"stopped\" message, although the page's candle is stale.\n- Reproduced: `test_a.py` test 4.\n- Class: KS-22.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63031,7 +63031,7 @@
    "recheck": [],
    "recheck_action": "answers of a wrong shape: reachable false, the stop told",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63045,7 +63045,7 @@
    "title": "The 2% limit of the stop is not read again at the entry price",
    "finding": "**P8 (low, CONFIRMED on the worker side, edge side by reading): the 2% stop limit is not checked again at the entry price.**\n- Where: `engine-room.ts:87` returns the entry with no `too_far`; `strategy.py:247-252` buys it.\n- Output: an entry with `dist_pct 3.0` is returned (`room.ts` case B, a made-up extreme).\n- HYPEUSDT_STRATEGIES 8.3 measures the 2% from the buy price. The code decides at the signal close, as `replay()` does. In a 24/7 market this only matters right at the 2% boundary.\n- Class: KS-23.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63058,7 +63058,7 @@
    "recheck": [],
    "recheck_action": "an entry whose stop is over 2% at the open",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63072,7 +63072,7 @@
    "title": "Skip reasons and the leverage of old trades are written with today's settings",
    "finding": "**P9 (low, CONFIRMED; page code, not server): skipped reasons are written with today's settings.**\n- Where: `strategy_monitor/src/model.ts:19-20`.\n- Output: an old `max_open` skip reads \"3 trades were open\", and after the setting changes to 8 the same row reads \"8 trades were open\". The daily-loss percentage does the same.\n- By reading only: the past trade's leverage (`app.ts:126`) also uses the current balance.\n- Reproduced: `why.ts`.\n- Class: KS-21.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63085,7 +63085,7 @@
    "recheck": [],
    "recheck_action": "change the limits and the balance: old rows read the same",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63099,7 +63099,7 @@
    "title": "One dot of two reads as \"nearer than on 99%\"",
    "finding": "**E1. For the hour after the first red dot, Merah A and E show the dot condition as 99% met.** KS-21.\n- Where: `strategy-worker/src/nearness.ts:35` (row value at `view.ts:49`).\n- Cause: \"nearness of the next dot\" uses `cond.met(i)`, which is still true from the dot already counted.\n- Output (`opener.ts`, real candles):\n  - 2026-11-02 06:55: near 0.435, score 11.\n  - 07:00, first dot: near 0.99, score 25, \"1 of 2\", and it stays so until 07:55.\n  - The page would say \"Nearer than on 99% of the last 30 days\" in light green.\n- Expected (`STRATEGY_FORMULAS.md` section 3): half for the dot held, plus half the nearness of the next dot, which cannot exist before the next 1h close.\n- Frequency: all 3,166 such 5m readings for A and all 2,001 for E.",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "667fcdf8",
@@ -63113,7 +63113,7 @@
    "recheck": [],
    "recheck_action": "the row and the tooltip in the hour after the first dot",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63127,7 +63127,7 @@
    "title": "Merah D says \"Breakout 5m\" when Bull div then Buy A met it",
    "finding": "**E2. Merah D reports \"Breakout 5m\" when condition 2 was met by Bull div then Buy A.** KS-21.\n- Where: the slot title is the first chain's title (`engine.ts:26`); it is stored in `facts.met` (`view.ts:64-65`) and used as the row's condition name.\n- Output (`dpath.ts`, real): for the signal of 2026-11-21 07:05, stored facts read \"Red dots 1h 05:00; Breakout 5m 06:35; Oversold 5m 06:40; Engulfing 5m 07:10\". There was no breakout at all between the first dot and the signal. The row shows name \"Breakout 5m\", needs \"Buy A\".\n- Frequency: 31 of 103 D signals came by the divergence road; 19 of them had no breakout whatsoever.\n- The trade's history steps on the page use `facts.met` names (`edge-bff/strategy_monitor/src/app.ts:127`; read, not rendered).",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "667fcdf8",
@@ -63141,7 +63141,7 @@
    "recheck": [],
    "recheck_action": "stored facts and rows of D signals of both roads",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63155,7 +63155,7 @@
    "title": "An engine that never read a candle since its restart is never reported",
    "finding": "**E3. An engine that never read a candle since its restart is never reported as stopped.** KS-14.\n- Where: `edge-bff/app/strategy.py:223` (`if t['candle_t'] is None: continue`) and `:410` (`if self.got is None: return`).\n- Case 1 (`never.py`): the worker restarts while terminal-api cannot serve the files, so `candle_t` is null and no message is sent. The same stored row with a day-old `candle_t` sends \"Strategy engine stopped\".\n- Case 2 (`silent.py`): edge-bff restarts while the worker is down; after 720 failed exchanges (1 h) there are 0 messages.\n- Expected (`STRATEGY_FORMULAS.md` section 8; EXEC plan H, \"a dead engine is still reported\"): one Telegram message.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63168,7 +63168,7 @@
    "recheck": [],
    "recheck_action": "as P1",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63182,7 +63182,7 @@
    "title": "One ticker whose files fail blocks every ticker after it",
    "finding": "**E4. One ticker whose files fail blocks every ticker listed after it, for good.** (second-ticker case)\n- Where: `strategy-worker/src/engine-room.ts:39-46`. The files gate is shared by all tickers, and a failed ticker keeps `askedAt = 0`, so it takes each gate opening first.\n- Input (`sources.ts` P2): watch `[CRYPTO:AAA, CRYPTO:HYPE]`, where AAA's files throw \"has no published 5-minute candles\".\n- Output after 1 h of ticks: AAA asked 33 times, HYPE 0 times; HYPE has 0 candles and error \"starting\".\n- A ticker listed before the broken one is not starved.",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63195,7 +63195,7 @@
    "recheck": [],
    "recheck_action": "two failing tickers before a good one",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63209,7 +63209,7 @@
    "title": "A wrong setup passes the start check, then stops everything at the first tick",
    "finding": "**E5. A wrong setup passes the start check, then stops everything at the first tick.** KS-22.\n- Where: `engine.ts:23` and `kinds.ts:109/121` throw inside `compile()`, which first runs in `engine-room.ts:62`; `setups.ts:45` checks only kind and tf.\n- Input (`config.ts` P3): `pattern: \"bullish_engulfing\"`, or an `ema_side` opener.\n- Output: `readBook` accepts it and the server starts; each tick throws. The ticker has 0 rows and 0 signals, including its valid setup Merah A, with `error: null`; `/health` says ok. Later tickers in the loop are not reached either (from the code). With E3, no Telegram is sent.\n- Expected (`strategy-worker/README.md` and the `setups.ts` header): the start stops and names the setup and field.",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63222,7 +63222,7 @@
    "recheck": [],
    "recheck_action": "wrong fields of every kind stop the start by name",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63236,7 +63236,7 @@
    "title": "Condition fields are not checked, so a typing error runs as another setup",
    "finding": "**E6. Condition fields are not checked, so a typo runs as a different setup.** KS-22.\n- Where: `kinds.ts:77, 88, 100` (anything but the expected `side` means the other side); `setups.ts:46-50` and `engine.ts:78`.\n- Output (`config.ts` P4, P5; a long setup):\n  - `outside_band side \"belwo\"` runs on dots over the upper band (8 signals instead of 9).\n  - `cross_swing side \"Above\"` runs as \"A close below the last swing low\" (15 signals).\n  - A missing `level` gives 0 signals, silently.\n  - `stop.from: \"hours\", hours: 2` on a sequence setup is accepted and ignored: the extremes equal `since_first`, and 5 signals do not use the 2-hour low (first: 59.681 against 59.842).\n- The four live setups are not affected.",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63249,7 +63249,7 @@
    "recheck": [],
    "recheck_action": "as E5",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63263,7 +63263,7 @@
    "title": "With Redis failing, newer publications are not computed",
    "finding": "**E7. With Redis failing, newer publications are not computed.**\n- Where: `engine-room.ts:52`. The comment at line 51 says the candles stay \"until it answers or a publication holds them\".\n- Output (`sources.ts` P1): the published object reaches 02-07 23:55 while the engine stays at 02-06 00:45. A restarted engine reads to 02-07 23:55.\n- Effect: an open paper trade's stop, target or time end is delayed until Redis returns, although the candles are published. KS-24.",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63276,7 +63276,7 @@
    "recheck": [],
    "recheck_action": "as P3",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63290,7 +63290,7 @@
    "title": "A Redis that answers with no rows takes candles back",
    "finding": "**E8. A Redis that answers with no rows rewinds the engine.**\n- Where: `engine-room.ts:52-53` (only an error, not an empty answer, keeps the last reading).\n- Output (`emptied.ts`): candle goes from 02-07 20:45 back to 02-06 23:55, `gap: false`. This is what an emptied Redis-Assets would look like until its worker rewrites; edge-bff could then send \"stopped\" and \"runs again\".",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63303,7 +63303,7 @@
    "recheck": [],
    "recheck_action": "an emptied hash, a hole in the middle, then recovery",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63317,7 +63317,7 @@
    "title": "\"Over 2%, not taken\" is judged on the signal's close, not the buy price",
    "finding": "**E9. The \"over 2%, not taken\" rule is judged on the signal candle's close, not the buy price.**\n- Where: `view.ts:98-99` and `trades.ts:46`; `engine-room.ts:86` does not recheck at entry.\n- Output (`toofar.ts`): close 60.03, distance 1.00%, not too far; the next open is 60.955, and it is entered with `dist_pct` 2.090.\n- Expected (8.3 stop rule 3, measured from the buy price): no trade. The reverse case can also occur.\n- On the real KuCoin candles it happened 0 times in either direction (`edges.ts`), and the 8.1 research measured it the same way.",
    "errors": [
-    "M1521"
+    "M1531"
    ],
    "fix_commits": [
     "667fcdf8"
@@ -63330,7 +63330,7 @@
    "recheck": [],
    "recheck_action": "as P8",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1521",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1531",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63344,7 +63344,7 @@
    "title": "An entry exactly at the moment the standby ends is taken",
    "finding": "**E10. An entry exactly at the moment standby ends is taken.**\n- Where: `engine.ts:75` (the filter is on the signal candle's open, not the entry time).\n- Output: Merah D signal candle 2026-10-29 02:55, entry 03:00, standby ends 03:00.\n- 8.3 says the entry must happen *before* standby ends. This is 1 of 103 D signals, 0 for A, C and E; the research script reads it the same way. It needs a decision on the wording more than on the code.",
    "errors": [
-    "M1522"
+    "M1532"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63357,7 +63357,7 @@
    "recheck": [],
    "recheck_action": "the wording against HYPEUSDT_STRATEGIES.md 8.3",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1522",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1532",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63371,7 +63371,7 @@
    "title": "\"Buys at the next open\" of a signal paper did not take",
    "finding": "**H1. \"Buys at the next open\" shows when nothing will be bought.** CONFIRMED. KS-21.\n- `M/app.ts:124` looks only at `r.signal`.\n- In the buy moment, with orders paused, the line under the chart still reads \"Buys at the next open … Size $1,143, 1.1x\". It reads the same after setting Merah A to \"Signals only\".\n- By code reading, the same applies to \"already open\", the trade limit and the daily loss (`app/strategy.py` `skip`).\n- `S/paused.js`, `S/paused_buy.png`, `S/signalsonly_buy.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63384,7 +63384,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63398,7 +63398,7 @@
    "title": "A thousands separator saves the wrong amount: 10,000 becomes $10",
    "finding": "**H2. A comma typed as a thousands separator saves the wrong amount.** CONFIRMED. KS-22.\n- `M/settings.ts:17` turns \",\" into \".\".\n- \"10,000\" in Paper balance is saved as **$10** with no message; the server read back 10.\n- The KPIs then show \"limit −$1 a day\" and \"started at $10\". \"25,000\" would save 25.\n- The page's own error text writes \"$10,000,000\" with commas, which invites this.\n- `S/set2.js`, `S/bal10000.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63411,7 +63411,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63425,7 +63425,7 @@
    "title": "On a low window the fourth condition is cut off",
    "finding": "**H3. On a short laptop window the 4th condition is cut off and cannot be reached.** CONFIRMED. KS-03.\n- At 1366x650 and 1920x650, condition 4 sits 57 px below its card (`overflow:hidden`, no scroll), and condition 3 is clipped by 1 px.\n- At 1440x700 it is cut by 37 px, at 1280x720 by 17 px, at 1536x730 by 7 px. Scrolling the page does not help.\n- Mockup v4 does the same; I still count it as a defect.\n- `M/styles/page.css:71` (`.nosc`). `S/clip.js`, `S/clip3.js`, `S/w1280x650_scrolled.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63438,7 +63438,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63452,7 +63452,7 @@
    "title": "A long Setups list jumps back to the top",
    "finding": "**H4. A long Setups list jumps back to the top.** CONFIRMED. KS-10. This differs from the mockup, which stays at 600.\n- Scrolled to 600, one click on a visible row puts `scrollTop` at 0, and the chosen row leaves the view. A new candle, a window resize and a sort do the same.\n- Cause, measured: `fitSetups` (`M/app.ts:50`) clears the list's height, the list grows to 2561 px, `scrollTop` becomes 0, and only then is it read to be restored.\n- It shows only once the list is longer than its card. Today's 4 HYPE rows fit at normal heights.\n- `S/scroll.js`, `S/scroll2.js`, `S/cause.js`, `S/scrolled600.png` and `S/scrolled_after_click.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63465,7 +63465,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63479,7 +63479,7 @@
    "title": "The keyboard focus is lost on every new candle",
    "finding": "**H5. Keyboard focus is lost on every new candle.** CONFIRMED. KS-10.\n- A focused Setups row becomes `BODY` after the redraw, and ArrowDown then does nothing (`M/app.ts:162`). `S/candle.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63492,7 +63492,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63506,7 +63506,7 @@
    "title": "A failed chart read is never asked again",
    "finding": "**H6. A failed chart read is never retried.** CONFIRMED.\n- After one 503 the chart stayed empty through 12 s of polls, with no new request.\n- Clicking the same row does nothing (`M/tables.ts` `wireRows`).\n- With the network cut, the message says \"the page asks again by itself\", and it had not 11 s after the network came back.\n- It recovers only on a new candle, another row or a tab click. `M/app.ts:140`. `S/fail.js`, `S/fail2.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63519,7 +63519,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63533,7 +63533,7 @@
    "title": "One failed read leaves the history on \"Loading…\"",
    "finding": "**H7. One failed `/trades` read leaves all history on \"Loading…\".** CONFIRMED.\n- Closed, Orders and Against the backtest were still \"Loading…\" after 16 s, with one request made.\n- The comment says \"asked again with the next state\", but `history()` runs only when trades or settings change (`M/app.ts:154,163`). `S/fail2.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63546,7 +63546,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63560,7 +63560,7 @@
    "title": "Four of six legend switches vanish on common laptops",
    "finding": "**H8. Four of the six legend switches disappear on common laptops.** CONFIRMED. KS-01/07.\n- Breakout, Levels, Met and Standby are hidden whenever the chart card is under 575 px: at 1152, 1216, 1280 and 1310 px (1366 inside the shell) and on a phone. They show from 1366 px page width.\n- A series hidden at 1440 stays hidden after narrowing to 1280, with no button to bring it back. I hid Levels and the stop line was gone.\n- The rule is inherited: `pattern_scan/src/styles/pattern_scan.css:179`. `S/lg.js`, `S/lg2.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63573,7 +63573,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63587,7 +63587,7 @@
    "title": "\"If all stops hit\" does not say what it counts",
    "finding": "**H9. \"If all stops hit\" and \"Risk\" do not show what the stops would lose.** CONFIRMED (arithmetic and the real `sized()`). KS-21.\n- The open trade is $447, entry 73.58, stop 72.64. A fill at the stop loses about $6.6 with fee, and at the emergency stop 71.70 about $12.3. The page says −$10.\n- When the leverage cap binds, `risk_usd` is not reduced (`app/strategy.py:127-130`). At risk 10% and max 1x, the size is $1,000 and a 1% stop loses about $12, but the page would show $100.\n- `STRATEGY_FORMULAS.md` defines the figure as the sum of the risk setting, so the label is what misleads.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "667fcdf8",
@@ -63601,7 +63601,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63615,7 +63615,7 @@
    "title": "The \"How near\" tooltip states a percentage that is not one",
    "finding": "**H10. The \"How near\" tooltip states a percentage that is not one.** CONFIRMED.\n- Merah E with \"1 dot of 2\" says \"Nearer than on 91% of the last 30 days\".\n- 91% is (1 + the next dot's nearness) / 2; the nearness itself is about 82%.\n- Any 2-dot condition with 0 dots is halved the same way (by code). `M/app.ts:54` with `nearness.ts` `slotNear`. `S/tip.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63628,7 +63628,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63642,7 +63642,7 @@
    "title": "The chosen trade ends and an unrelated old one is shown",
    "finding": "**H11. When the chosen open trade closes, the selection jumps to an unrelated old trade.** CONFIRMED. KS-11.\n- Watching Merah D (open), after it closed the chart became \"Merah A, Closed: time limit\" from 12 Dec, and focus went to `BODY`.\n- `M/app.ts:163` redraws with the old history before the new one arrives. `S/closes.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63655,7 +63655,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63669,7 +63669,7 @@
    "title": "\"Time left\" is cut",
    "finding": "**H12. \"Time left\" is truncated to \"20h 1…\".** CONFIRMED. KS-01.\n- At 1152 to 1366 px wide, the cell's content is 80 px in 78 px with an ellipsis. Mockup v4 does the same.\n- `S/clip.js`, `S/w1280x720.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63682,7 +63682,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63696,7 +63696,7 @@
    "title": "Small prices are cut off the chart",
    "finding": "**H13. Small prices are cut off the chart.** CONFIRMED. KS-01.\n- At 8 decimals the axis labels start 16 px left of the chart (\"0001380\"), and the current-price text is 64 px in a 45 px badge. At 6 decimals (0.000740) both are still clipped.\n- The fixed left margin is `L0 = 56` (`M/chart.ts:14`). EXEC names a coin under 0.001 as something that goes the same road.\n- I used a copy of `serve.ts` with PEPE and SHIB added (`S/srv/serve2.ts`). `S/many.js`, `S/tk_PEPE.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63709,7 +63709,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63723,7 +63723,7 @@
    "title": "In the dark theme the entry and break lines are nearly invisible",
    "finding": "**H14. In dark theme the Entry line, the Entry badge and the \"Break above\" level are nearly invisible.** CONFIRMED. KS-06.\n- They are drawn `rgb(23,23,23)` on a `rgb(33,33,33)` card, about 1.1:1 contrast.\n- `INK = var(--gray-900)` does not flip with the theme (`M/view.ts:8`). `S/dark.js`, `S/dark_entry.png`, `S/dark_break.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63736,7 +63736,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63750,7 +63750,7 @@
    "title": "Keyboard zoom and pan have no limits",
    "finding": "**H15. Keyboard zoom and pan have no limits.** CONFIRMED. `CHART_INTERACTIONS.md` C2.\n- After 30 presses of \"−\" the date labels are one unreadable smear. Press 48 takes 0.46 s and press 56 takes 4 s.\n- Left arrow pans to candle −2646 of data that starts at 0.\n- `M/chart.ts:103`; the wheel and drag are clamped. `S/kz.js`, `S/kz2.js`, `S/al.js`, `S/kz30.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63763,7 +63763,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63777,7 +63777,7 @@
    "title": "On a phone a refused save looks like nothing happened",
    "finding": "**H16. On a phone, a refused save looks like nothing happened.** CONFIRMED.\n- With a revision conflict at 390x844, the message sits at y 914 while the dialog body ends at 771. At 360x640 it is 934 against 567.\n- Desktop is fine. `M/settings.ts` `err()`. `S/rev.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63790,7 +63790,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63804,7 +63804,7 @@
    "title": "A green \"Live\" while the engine does not answer",
    "finding": "**H17. The page shows a green \"Live\" while the engine is unreachable.** CONFIRMED (response intercepted). KS-21.\n- With `reachable:false`, `live:false` and a ticker `error`, the pill stays \"Live, candle 23:45 WIB\" with no banner.\n- The page reads none of the three (`M/model.ts` `health`). `S/states.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63817,7 +63817,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63831,7 +63831,7 @@
    "title": "A signal the candles no longer give is marked nowhere",
    "finding": "- **H18.** A signal the candles no longer give (`gone`) is shown nowhere. `STRATEGY_FORMULAS.md` section 8 says the difference is marked. Confirmed by grep.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63844,7 +63844,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63858,7 +63858,7 @@
    "title": "An ended session is not said on an open page",
    "finding": "- **H19.** After a 401 on an open page the pill says only \"No answer\". The \"session ended, sign in again\" text never appears. `S/states.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63871,7 +63871,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63885,7 +63885,7 @@
    "title": "\"−2.0%, over 2% away\" contradicts itself",
    "finding": "- **H20.** \"Stop −2.0% … Over 2% away\" contradicts itself; the real distance is 2.0047%. It is visible in the default fixture (`S/s_1440_setups.png`).",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63898,7 +63898,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63912,7 +63912,7 @@
    "title": "A skipped signal's steps drop the fourth condition",
    "finding": "- **H21.** A skipped trade's step line drops the 4th condition (`M/app.ts:127`, `slice(0,-1)`). `S/skipped.png` shows 3 of 4 steps.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63925,7 +63925,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63939,7 +63939,7 @@
    "title": "Skipped signals stand under \"Bought\"",
    "finding": "- **H22.** Skipped signals show a date under the \"Bought\" column, although they were never bought. `S/skipped.png`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63952,7 +63952,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63966,7 +63966,7 @@
    "title": "The settings window closes when a text selection ends outside, and Esc does nothing after a click beside a field",
    "finding": "- **H23.** Settings dialog:\n  - Selecting text in a field and releasing outside closes the dialog and discards the edits.\n  - Escape does nothing after a click on the title or other non-control area.\n  - `S/set2.js`.",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -63979,7 +63979,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -63993,7 +63993,7 @@
    "title": "Trades being bought are counted beside an empty list; the pause does not say they are still bought",
    "finding": "- **H24.** In the buy moment:\n  - \"In the market $0, 2 of 3 trades\" appears beside a Trades count of 0 and an empty Open list (`S/buy_trades.png`).\n  - By code reading only: pausing does not stop a trade already \"entering\", yet the toast says \"No new trade is opened\".",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -64006,7 +64006,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -64020,7 +64020,7 @@
    "title": "While another coin loads its name stands over the old coin's candles",
    "finding": "- **H25.** While another ticker loads, the header says BTC but the chart and its OHLC line are still HYPE (`S/quick_loading.png`).",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -64033,7 +64033,7 @@
    "recheck": [],
    "recheck_action": "measure it again at the widths of the finding",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -64047,7 +64047,7 @@
    "title": "On a phone the size in the settings has no label",
    "finding": "- **H26.** On a phone:\n  - \"$1,143, 1.1x\" in settings has no label, because \"At a 1% stop\" is hidden.\n  - \"Time left\" and the \"Buy\" pill are not shown in the table (same as the mockup).",
    "errors": [
-    "M1523"
+    "M1533"
    ],
    "fix_commits": [
     "c3e9b90e"
@@ -64060,7 +64060,7 @@
    "recheck": [],
    "recheck_action": "the label at 390 px; \"Time left\" and the \"Buy\" pill stay out of the phone's table, as in the agreed mockup",
    "tested_out_by": "",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1523",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1533",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
