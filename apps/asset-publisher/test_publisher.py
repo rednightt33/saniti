@@ -889,9 +889,9 @@ def perpetual(world, key, start, end, spot=True, factor=1.0, logged=True):
     ck = db.execute('SELECT contract_key FROM asset_derivative_contract WHERE asset_key = %s', (key,)).fetchone()[0]
     n, at = (end - start) // 300, {'k': ck, 's': start, 'n': (end - start) // 300, 'f': factor, 'a': key}
     db.execute("""INSERT INTO asset_derivative_5m (contract_key, bar_time, open, high, low, close, volume, volume_usdt, taker_buy_volume, taker_buy_usdt, open_interest,
-                  global_account_ratio, funding_rate, liquidated_long_volume, liquidated_short_volume)
+                  global_account_ratio, funding_rate, liquidated_long_volume, liquidated_short_volume, top_position_ratio)
                   SELECT %(k)s, to_timestamp(%(s)s + i * 300), 10, 20, 9, 10 + i %% 7, 100, 1000, (50 + i %% 11) * %(f)s, 500 + i %% 13, 1000 + i, CASE WHEN i %% 48 = 47 THEN NULL ELSE 1 + i * 0.0001 END,
-                  0.0001, i %% 5, i %% 3 FROM generate_series(0, %(n)s - 1) i
+                  0.0001, i %% 5, i %% 3, CASE WHEN i < %(n)s - 72 THEN 2 + i * 0.0001 END FROM generate_series(0, %(n)s - 1) i
                   ON CONFLICT (contract_key, bar_time) DO UPDATE SET taker_buy_volume = EXCLUDED.taker_buy_volume""", at)
     db.execute("""INSERT INTO asset_funding_rate (contract_key, funding_time, rate, interval_hours)
                   SELECT %(k)s, to_timestamp(t), 0.0001, 8 FROM generate_series(%(s)s, %(s)s + (%(n)s - 1) * 300, 28800) t ON CONFLICT DO NOTHING""", at)
@@ -921,6 +921,7 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
     # a day: the sums of its 288 candles, its last readings (the ratio of a last candle without one is the one before)
     assert day['f'][0] == sum(2 * (50 + i % 11) - 100 for i in range(288)) and day['s'][0] == 288 * 2 and day['lo'][0] == sum(i % 5 for i in range(288))
     assert day['oi'][0] == 1287 and day['ls'][0] == pytest.approx(1 + 286 * 0.0001) and day['c'][0] == 10 + 287 % 7
+    assert day['tp'][0] == pytest.approx(2 + 287 * 0.0001) and day['tp'][-1] is not None      # the top traders' positions, the newest hours not read yet
     assert day['paid']['t'][:2] == [T0, T0 + 28800]
     five = world.doc(m['files']['5m']['current'])
     assert five['t'][0] == ts(2026, 12, 1) and five['t'][-1] == today - 300 and five['paid']['t'][0] == ts(2026, 11, 30)

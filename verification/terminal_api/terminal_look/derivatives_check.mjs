@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES: the six indicators of a coin's perpetual contract (DV01-DV06) on the built lab Terminal, over the stand-in of serve.mjs. The
+/* EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (DV01-DV09) on the built lab Terminal, over the stand-in of serve.mjs. The
    contract's figures are made up here from the stand-in's own candles, in the shapes of apps/asset-publisher/derivatives.py and of edge-bff's GET
    /api/v1/live/derivatives, so a figure on the page can be compared with the one it was made from.
      node derivatives_check.mjs [folder for pictures]
@@ -22,12 +22,12 @@ const DATA = process.env.LOOK_DATA || mkdtempSync(join(tmpdir(), 'deriv-data-'))
 if (!process.env.LOOK_DATA) for (const [k, name] of ['px_BBRI', 'px_IHSG'].entries()) { const rows = []; for (let t = Date.UTC(2025, 0, 2), i = 0; t < Date.UTC(2026, 11, 24); t += 864e5) if (new Date(t).getUTCDay() % 6) { const c = 4000 + 3000 * k + 50 * Math.round(8 * Math.sin(i++ / 20)); rows.push([new Date(t).toISOString().slice(0, 10), c, c + 50, c - 50, c, 1e8]) } writeFileSync(join(DATA, `${name}.json`), JSON.stringify({ rows })) }
 const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
 
-const STEP = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400, '1D':86400 }, DAY = 86400, COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh'];
+const STEP = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400, '1D':86400 }, DAY = 86400, COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp'];
 /* one row a candle, [t, ...]: the readings are each candle's own number, the sums come out of the candle's volume */
 const wave = (i, n) => Math.sin(i / n), five = {};
-const madeUp = code => five[code] ||= REAL ? (REAL[code.split(':')[1]]?.['5m'] || []).map(([t, c, v, b, sv, sb, oi, ls, fr, lo, sh]) => { const net = (x, y) => x == null || y == null ? null : 2 * x - y, f = net(b, v), sp = net(sb, sv); return [t, c, f, f === null ? null : f * c, sp, sp === null ? null : sp * c, oi, ls, fr, lo, sh] })
-  : s.shelf.rows(code, '5m').map((r, i) => { const [t, , , , c, v] = r, f = v * (.3 * wave(i, 40) + .2 * wave(i, 7)); return [t, c, f, f * c, f / 3, f * c / 3, 5e4 + 900 * wave(i, 300) + 60 * wave(i, 11), 1.4 + .3 * wave(i, 200) + .02 * wave(i, 5), 1e-4 * wave(i, 500), i % 37 ? 0 : v / 9, i % 29 ? 0 : v / 7] });
-const READING = new Set([1, 6, 7, 8]);
+const madeUp = (code, of = '5m') => five[code + of] ||= REAL ? (REAL[code.split(':')[1]]?.[of] || []).map(([t, c, v, b, sv, sb, oi, ls, fr, lo, sh, tp = null]) => { const net = (x, y) => x == null || y == null ? null : 2 * x - y, f = net(b, v), sp = net(sb, sv); return [t, c, f, f === null ? null : f * c, sp, sp === null ? null : sp * c, oi, ls, fr, lo, sh, tp] })
+  : s.shelf.rows(code, '5m').map((r, i) => { const [t, , , , c, v] = r, f = v * (.3 * wave(i, 40) + .2 * wave(i, 7)); return [t, c, f, f * c, f / 3, f * c / 3, 5e4 + 900 * wave(i, 300) + 60 * wave(i, 11), 1.4 + .3 * wave(i, 200) + .02 * wave(i, 5), 1e-4 * wave(i, 500), i % 37 ? 0 : v / 9, i % 29 ? 0 : v / 7, 1.8 + .2 * wave(i, 260)] });
+const READING = new Set([1, 6, 7, 8, 11]);
 const fold = (rows, step) => { const out = []; for (const r of rows) { const t = r[0] - r[0] % step, last = out.at(-1);
   if (last?.[0] === t) for (let k = 1; k < r.length; k++) { if (r[k] !== null) last[k] = READING.has(k) ? r[k] : (last[k] ?? 0) + r[k] } else out.push([t, ...r.slice(1)]) } return out };
 const paidOf = rows => { const at = rows.filter(r => r[0] % 28800 === 0); return { t:at.map(r => r[0]), rate:at.map(r => r[8] ?? 0) } };
@@ -35,7 +35,7 @@ const gz = doc => gzipSync(Buffer.from(JSON.stringify(doc))), sha = b => createH
 const CONTRACT = { 'CRYPTO:BTC':true, 'CRYPTO:PEPE':true, 'CRYPTO:TRX':false };      // TRX: a contract without a Binance spot pair; every other coin has none
 const asks = { files:0, live:0, since:[] }, state = { fail:false, extra:[] };
 
-const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short'];
+const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short', 'dv_short_interest', 'dv_ls_zscore', 'dv_ls_top'];
 async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({ def, params:{} })), width = 1440, height = 1000, dpr = 1 }) {
   const context = await browser.newContext({ viewport:{ width, height }, deviceScaleFactor:dpr }), page = await context.newPage(), errors = [], bodies = new Map();
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()) });
@@ -45,7 +45,7 @@ async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({
     if (body.derivatives) {
       asks.files++;
       if (state.fail) return r.fulfill({ status:500, json:{ error:{ code:'INTERNAL', message:'made to fail' } } });
-      const end = rows.at(-1)[0] - rows.at(-1)[0] % DAY, part = fold(rows.filter(x => x[0] < end), STEP[body.derivatives]), key = `/bucket/deriv/${body.ticker.replace(':', '/')}/${body.derivatives}`;
+      const end = rows.at(-1)[0] - rows.at(-1)[0] % DAY, part = fold((REAL && STEP[body.derivatives] >= 3600 ? madeUp(body.ticker, '1h') : rows).filter(x => x[0] < end), STEP[body.derivatives]), key = `/bucket/deriv/${body.ticker.replace(':', '/')}/${body.derivatives}`;
       const spot = CONTRACT[body.ticker], file = gz({ columns:COLUMNS, ...Object.fromEntries(COLUMNS.map((n, k) => [n, part.map(x => !spot && (k === 4 || k === 5) ? null : x[k])])), paid:paidOf(rows.filter(x => x[0] < end)) });
       bodies.set(key, file);
       return r.fulfill({ json:{ ticker:body.ticker, datasets:{ derivatives:{ timeframe:body.derivatives, contract:'X', venue:'BINANCE', spot, through:end, files:[{ year:null, url:s.origin + key, sha256:sha(file), bytes:file.length, rows:part.length, part:'current' }] } } } });
@@ -57,7 +57,7 @@ async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({
     const q = new URL(r.request().url()).searchParams, rows = madeUp(q.get('ticker')), from = rows.at(-1)[0] - rows.at(-1)[0] % DAY - 2 * DAY;
     asks.live++; asks.since.push(+q.get('since'));
     const held = new Map(rows.filter(x => x[0] >= from).map(x => [x[0], x])); state.extra.forEach(x => held.set(x[0], x));
-    return r.fulfill({ json:{ ticker:q.get('ticker'), columns:COLUMNS, rows:[...held.values()].filter(x => x[0] >= +q.get('since')).sort((a, b) => a[0] - b[0]), paid:paidOf([...held.values()]), at:Math.floor(Date.now() / 1000), poll_s:10 } });
+    return r.fulfill({ json:{ ticker:q.get('ticker'), columns:COLUMNS.slice(0, -1), rows:[...held.values()].filter(x => x[0] >= +q.get('since')).sort((a, b) => a[0] - b[0]).map(x => x.slice(0, -1)), paid:paidOf([...held.values()]), at:Math.floor(Date.now() / 1000), poll_s:10 } });
   });
   await page.addInitScript(([t, f, l]) => { if (localStorage.getItem('ml.symbol')) return; localStorage.setItem('ml.symbol', t); localStorage.setItem('ml.tf', f); localStorage.setItem('ml.stats.collapsed', '1'); localStorage.setItem('ml.ind.v1', l) },
     [ticker, tf, JSON.stringify([{ def:'VOL', params:{} }, ...list])]);
@@ -76,7 +76,7 @@ let failed = 0; const check = (name, ok, seen = '') => { if (!ok) failed++; cons
 const paths = {
   async 'every timeframe'() {
     const { page, errors } = await open({ dpr:OUT ? 2 : 1 }), last = madeUp('CRYPTO:BTC').at(-1);
-    check('six panes on 5M, no figure missing', Object.keys(await legends(page)).length === 6 && !Object.values(await legends(page)).some(t => /Loading|No data|could not/i.test(t)), await legends(page));
+    check('every pane on 5M, no figure missing', Object.keys(await legends(page)).length === IND.length && !Object.values(await legends(page)).some(t => /Loading|No data|could not/i.test(t)), await legends(page));
     await shoot(page, 'btc_5m');
     const inks = await page.evaluate(() => { const probe = v => { const e = document.body.appendChild(document.createElement('i')); e.style.color = `var(${v})`; const c = getComputedStyle(e).color; e.remove(); return c }; const [g, r] = ['--green', '--red'].map(probe);
       return [...document.querySelectorAll('.dv-note b')].map(b => [b.textContent, getComputedStyle(b).color === (/below|low|Longs/.test(b.textContent) ? r : g)]) });
@@ -85,8 +85,11 @@ const paths = {
       check('the newest candle\'s figures are the ones they were made from', (l => l.dv_cvd_futures.includes(figures(last[2])) && l.dv_open_interest.includes(figures(last[6])) && l.dv_long_short.includes(last[7].toFixed(3)))(await legends(page)), [last, await legends(page)]);
       for (const tf of ['15m', '30m', '1h', '4h', 'D']) { await setTf(page, tf); const r = fold(madeUp('CRYPTO:BTC'), STEP[tf === 'D' ? '1D' : tf]).at(-1), l = await legends(page);
         check(`${tf}: the sum of its 5-minute candles`, l.dv_cvd_futures?.includes(figures(r[2])) && l.dv_open_interest.includes(figures(r[6])), [r[2], l.dv_cvd_futures]) }
-      for (const tf of ['W', 'M']) { await setTf(page, tf); const l = await legends(page); check(`${tf}: built from the days`, Object.keys(l).length === 6 && l.dv_open_interest.includes(figures(last[6])), l) }
+      for (const tf of ['W', 'M']) { await setTf(page, tf); const l = await legends(page); check(`${tf}: built from the days`, Object.keys(l).length === IND.length && l.dv_open_interest.includes(figures(last[6])), l) }
     }
+    if (!REAL) { await setTf(page, '1h'); const l = await legends(page), r = fold(madeUp('CRYPTO:BTC'), 3600), ls = r.map(x => x[7]).slice(-720), m = ls.reduce((a, b) => a + b, 0) / ls.length, z = (ls.at(-1) - m) / Math.sqrt(ls.reduce((a, b) => a + (b - m) ** 2, 0) / ls.length);
+      check('1h: the distance from the mean of 30 days', r.length < 720 || l.dv_ls_zscore.includes(`${z < 0 ? '−' : '+'}${Math.abs(z).toFixed(1)} SD`) && l.dv_ls_zscore.includes(`usually ${m.toFixed(2)}`), [r.length, z, m, l.dv_ls_zscore]);
+      check('today has no top traders yet, and says so', /Top traders follow a day later/.test(l.dv_ls_top), l.dv_ls_top) }
     check('no error on the page', !errors.length, errors); await page.context().close();
   },
   async 'live'() {
@@ -101,13 +104,13 @@ const paths = {
   },
   async 'where they are offered'() {
     const { page, errors } = await open({ tf:'D' }), menu = async () => { await page.click('#indBtn'); await page.waitForTimeout(500); const r = await page.evaluate(() => [...document.querySelectorAll('.im-row')].filter(x => /^DV/.test(x.dataset.id)).map(x => [x.dataset.id, x.classList.contains('na') ? x.querySelector('.pa').textContent : ''])); return r };
-    let m = await menu(); check('a coin with a contract: all six can be added', m.length === 6 && m.every(x => !x[1]), m); await page.keyboard.press('Escape');
+    let m = await menu(); check('a coin with a contract: all can be added', m.length === IND.length && m.every(x => !x[1]), m); await page.keyboard.press('Escape');
     await pick(page, 'TRXUSDT'); m = await menu(); await shoot(page, 'menu_no_spot'); check('without a Binance spot pair: CVD Spot muted, with the reason', m.filter(x => x[1]).map(x => x[0]).join() === 'DV02' && /spot pair/.test(m[1][1]), m); await page.keyboard.press('Escape');
     check('and not drawn there', Object.keys(await legends(page)).join() === IND.filter(x => x !== 'dv_cvd_spot').join(), Object.keys(await legends(page)));
-    await pick(page, 'ETHUSDT'); m = await menu(); check('a coin without a contract: all six muted', m.length === 6 && m.every(x => /not collected/.test(x[1])), m); await page.keyboard.press('Escape');
+    await pick(page, 'ETHUSDT'); m = await menu(); check('a coin without a contract: all muted', m.length === IND.length && m.every(x => /not collected/.test(x[1])), m); await page.keyboard.press('Escape');
     const files = asks.files; await pick(page, 'BBRI'); m = await menu(); await page.keyboard.press('Escape');
     check('a stock: none listed, none drawn, nothing asked', !m.length && !Object.keys(await legends(page)).length && asks.files === files, m);
-    await pick(page, 'BTCUSDT'); check('back on the coin they are drawn again', Object.keys(await legends(page)).length === 6);
+    await pick(page, 'BTCUSDT'); check('back on the coin they are drawn again', Object.keys(await legends(page)).length === IND.length);
     check('no error on the page (offered)', !errors.length, errors); await page.context().close();
   },
   async 'without them, and when the read fails'() {
@@ -119,6 +122,15 @@ const paths = {
   },
   async 'settings and widths'() {
     const { page, context } = await open({ dpr:2 }); await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_open_interest"] [data-act="cfg"]').click()); await page.waitForTimeout(500); await shoot(page, 'settings');
+    await page.getByText('Style', { exact:true }).first().click(); await page.waitForTimeout(300); await shoot(page, 'style');
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.idlg-row')].filter(r => r.getClientRects().length).map(r => [r.querySelector('.idlg-lab,label,span')?.innerText.trim(), r.querySelector('input[type=checkbox]')?.checked ?? null, [...r.querySelectorAll('.idlg-cbtn')].map(b => b.style.getPropertyValue('--c').trim())]));
+    const row = n => rows.find(r => r[0] === n);
+    check('the line opens black and the fill off (the user 2026-12-27)', row('Average line')?.[1] === true && row('Average line')[2].join() === '#000000' && !row('Lower line') && row('Background fill')?.[1] === false, rows);
+    await page.getByText('Inputs', { exact:true }).first().click(); await page.waitForTimeout(200);
+    /* bars from the lowest in view: a coin's open interest from 0 is a wall of equal bars (seen 2026-12-27) */
+    const tall = () => page.evaluate(() => { const c = document.querySelector('.ind-row[data-def="dv_open_interest"]').getBoundingClientRect(), all = [...document.querySelectorAll('#chart canvas')].filter(x => { const b = x.getBoundingClientRect(); return b.width > 400 && b.top <= c.top + 4 && b.bottom >= c.bottom + 20 });
+      const x = all[0], g = x.getContext('2d'), k = x.width / x.getBoundingClientRect().width, tops = []; for (let i = Math.round(x.width * .45); i < x.width * .95; i += Math.round(7 * k)) { const d = g.getImageData(i, 0, 1, x.height).data; let t = -1; for (let y = 0; y < x.height; y++) { const [r, q, b, a] = d.slice(y * 4, y * 4 + 4); if (a > 200 && (r === 8 && q === 153 && b === 129 || r === 176 && q === 184 && b === 180)) { t = y; break } } if (t >= 0) tops.push(t / k) } return tops });
+    const tops = await tall(); check('its bars rise and fall in the view', tops.length > 20 && Math.max(...tops) - Math.min(...tops) > 12, [tops.length, Math.min(...tops), Math.max(...tops)]);
     await page.getByText('Change %', { exact:true }).first().click(); await page.waitForTimeout(400); check('a choice is drawn at once', /change over 12 candles/.test((await legends(page)).dv_open_interest), await legends(page)); await context.close();
     for (const [width, height] of [[390, 844], [1152, 800], [1440, 1000]]) { const w = await open({ width, height, dpr:2 }); await shoot(w.page, `w${width}`);
       check(`${width} px: no sideways scroll`, await w.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !w.errors.length, w.errors); await w.context.close() }
