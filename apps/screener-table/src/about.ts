@@ -24,10 +24,12 @@ export function fromPreset(q: any, i: Ind, id: string): any {
 }
 /** what every screen of the Screener starts with: stocks that trade Rp 1 billion a day at Rp 50 or more */
 const USUAL = { adv: 1, price: 50 };
+/** a preset of the Screener as a screen */
+export const presetAsk = (p: any, S: Screener, cat: any) => S.ask({ logic: 'all', conds: p.c.map((q: any, k: number) => fromPreset(q, cat.indicators.find((i: any) => i.id === q.i), `c${k + 1}`)), uni: { ...USUAL, ...(p.u ?? {}) } });
 export function about(S: Screener, cat: any, ticker: string): About {
   const inds = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), me = S.at(ticker), bare = S.why(ticker, S.ask({ conds: [], uni: {} }))!, called = new Map<string, string>((S.table.file.meta.lists ?? []).map((l: any) => [l.code, l.name])), say = (c: Cond) => wordsOf(c, inds.get(c.i), c.tf !== DAY, called).text;
   const filters: Found[] = [], near: Near[] = [];
-  for (const p of cat.presets) { const a = S.ask({ logic: 'all', conds: p.c.map((q: any, k: number) => fromPreset(q, inds.get(q.i), `c${k + 1}`)), uni: { ...USUAL, ...(p.u ?? {}) } }), ok = a.conds.map(c => !!S.column(c).ok[me]), lacks = a.conds.filter((_, k) => !ok[k]); if (!lacks.length) filters.push({ k: 'preset', id: p.id, n: p.n, why: p.why, count: S.count(a), ask: a }); else if (lacks.length === 1 && a.conds.length > 1) near.push({ id: p.id, n: p.n, lacks: lacks.map(say), ask: a }) }
+  for (const p of cat.presets) { const a = presetAsk(p, S, cat), ok = a.conds.map(c => !!S.column(c).ok[me]), lacks = a.conds.filter((_, k) => !ok[k]); if (!lacks.length) filters.push({ k: 'preset', id: p.id, n: p.n, why: p.why, count: S.count(a), ask: a }); else if (lacks.length === 1 && a.conds.length > 1) near.push({ id: p.id, n: p.n, lacks: lacks.map(say), ask: a }) }
   for (const r of cat.radar) { const l = r.lv.some((x: any) => x[0] === 'Standard') ? 'Standard' : r.lv[0][0], a = S.ask({ conds: [], uni: { radar: { [r.id]: l } } }); if (S.why(ticker, a)!.radar[r.id]) filters.push({ k: 'radar', id: r.id, n: r.n, why: r.why, count: S.count(a), ask: a }) }
   const patterns = Object.entries(S.scans).flatMap(([tf, x]) => x.rows.filter(p => p.t === ticker && ACTIVES.has(p.st)).map(p => ({ ...p, tf, n: inds.get(`cp_${p.k}`)?.n ?? p.k }))).sort((a, b) => STAGE.indexOf(a.st) - STAGE.indexOf(b.st) || TFS.indexOf(a.tf) - TFS.indexOf(b.tf)).slice(0, MOST);
   const signals: Mark[] = [], edges: Edge[] = [];

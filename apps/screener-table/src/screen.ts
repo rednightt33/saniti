@@ -36,6 +36,8 @@ const almost = (met: number, need: number) => need > 1 && met === need - 1;
 /** a number with as few digits as can stand between a figure and the next one down (or up) the ranking; null where the two are equal */
 const between = (last: number, next: number, dir: 'high' | 'low'): number | null => { if (!Number.isFinite(last)) return null; if (!Number.isFinite(next)) next = last - (dir === 'high' ? 1 : -1) * Math.max(1e-6, Math.abs(last) * .05); const lo = Math.min(last, next), hi = Math.max(last, next); if (lo === hi) return null; for (let d = 1; d < 16; d++) { const x = Number(((lo + hi) / 2).toPrecision(d)); if (x > lo && x < hi) return x } return (lo + hi) / 2 };
 export interface Answer { rows: Row[]; match: number; near: number; eligible: number; total: number; pass: Record<string, number>; need: number; /** of a condition against a group's average: that average, and of how many stocks */ avg?: Record<string, { v: number | null; n: number }>; /** of a condition against one stock's figure */ ref?: Record<string, RefFigure>; /** of a search for the nearest: the stock compared with, its own figures, and of how many stocks */ like?: { row: Row | null; day: string | null; v: Record<string, number | null>; of: number }; /** what the ranking cut: the figure of the last stock kept, and how many matched before it */ rank?: { v: number | null; of: number; /** a round number between the last stock kept and the next one: the same stocks as a condition */ bound: number | null } }
+/** whether two words are one letter apart: one more, one less or another one */
+export function nearly(a: string, b: string): boolean { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) if (a[i] === b[j]) { i++; j++ } else { if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++ } } return d + (a.length - i) + (b.length - j) <= 1 }
 export class Refused extends Error { readonly field: string; constructor(field: string, message: string) { super(message); this.field = field } }
 
 const OPS: Record<Filter['kind'], Record<string, string>> = { number: { gt: 'greater than', lt: 'less than', bt: 'between', no: 'not in', xu: 'crosses above', xd: 'crosses below' }, line: { ab: 'above', be: 'below', xu: 'crosses above', xd: 'crosses below' }, signal: { in: 'signal' } };
@@ -105,6 +107,8 @@ export class Screener {
   }
   private lists = new Map<string, string[]>();
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */
+  /** the names of a list with how many stocks each holds, the largest first */
+  sizes(field: string): [string, number][] { const m = new Map<string, number>(); for (const r of this.rows) for (const y of [(r as any)[field]].flat()) if (y) m.set(y, (m.get(y) ?? 0) + 1); return this.names(field).map(n => [n, m.get(n)!]) }
   names(field: string): string[] { let x = this.lists.get(field); if (!x) { const m = new Map<string, number>(); for (const r of this.rows) for (const y of [r[field]].flat()) if (y) m.set(y, (m.get(y) ?? 0) + 1); this.lists.set(field, x = [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(y => y[0])) } return x }
   private uni(u: any, at: string): Uni {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!u || typeof u !== 'object' || Array.isArray(u)) no('', 'uni must be an object; send {} for every stock.');
@@ -182,9 +186,16 @@ export class Screener {
     return { ok, v, ago, lim, ...(own ? {} : { avg: { v: Number.isFinite(all) ? Number(all.toPrecision(6)) : null, n: sum.get(a.n)?.[1] ?? 0 } }) };
   }
   private radar(id: string, p: RadarPick, liquid: boolean, back: number): number[] { const x = this.radarDays[back]?.at[id]?.[p.l.toLowerCase()]?.[liquid ? 'liquid' : 'broad']; if (!x) return []; return p.near ? x.near : !p.run ? x.hit : x.hit.filter((_, i) => p.run === 'new' ? x.run[i] === 1 : x.run[i] >= +p.run) }
+  /** which stocks the sectors and industries chosen leave. A sector and an industry both say what a company does, so "banks, infrastructure" (an industry and a sector) is the stocks of either, not of both at once, which none is;
+      an industry of a chosen sector narrows that sector: Energy with Coal is coal alone, and Infrastructures beside them stays whole (the user 2026-12-27: "cari saham bang, infra") */
+  private trades(sec: string[], ind: string[]): (r: { sector: string | null; industry: string | null }) => boolean {
+    if (!sec.length || !ind.length) return r => (!sec.length || sec.includes(r.sector!)) && (!ind.length || ind.includes(r.industry!));
+    const within = new Set<string>(), narrowed = new Set<string>(); for (const r of this.rows) if (sec.includes(r.sector!) && ind.includes(r.industry!)) { within.add(r.industry!); narrowed.add(r.sector!) }
+    return r => ind.includes(r.industry!) && (!within.has(r.industry!) || sec.includes(r.sector!)) || sec.includes(r.sector!) && !narrowed.has(r.sector!);
+  }
   /** which stocks the page's filter bar leaves */
   private inside(u: Uni): Uint8Array {
-    const has = (xs: string[], x: any) => !xs.length || (Array.isArray(x) ? x.some(y => xs.includes(y)) : xs.includes(x)), out = Uint8Array.from(this.rows, (r, k) => +(has(u.only, r.ticker) && has(u.idx, r.indices ?? []) && has(u.sec, r.sector) && has(u.ind, r.industry) && has(u.grp, r.groups ?? [])
+    const has = (xs: string[], x: any) => !xs.length || (Array.isArray(x) ? x.some(y => xs.includes(y)) : xs.includes(x)), trades = this.trades(u.sec, u.ind), out = Uint8Array.from(this.rows, (r, k) => +(has(u.only, r.ticker) && has(u.idx, r.indices ?? []) && trades(r) && has(u.grp, r.groups ?? [])
       && (u.cap[0] === null && u.cap[1] === null || r.cap != null && r.cap >= (u.cap[0] ?? 0) * 1e12 && r.cap < (u.cap[1] ?? Infinity) * 1e12) && (u.adv === null || (r.adv20_idr ?? 0) >= u.adv * 1e9) && (u.price === null || (r.last ?? 0) >= u.price) && !(u.stale && r.stale) && !(u.brk && this.broken[k])));
     const lists = Object.entries(u.radar); if (lists.length) { const n = new Uint8Array(this.n), need = u.radar_min ?? lists.length; for (const [id, p] of lists) for (const k of new Set(this.radar(id, p, u.liquid, u.radar_day))) n[k]++; for (let k = 0; k < out.length; k++) if (n[k] < need) out[k] = 0 }
     return out;
@@ -233,9 +244,12 @@ export class Screener {
   count(a: Ask): number { if (a.rank || a.like) return this.screen(a).match; const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += +(r.inside[k] && r.met[k] >= r.need); return n }
   /** a stock's place in the table */
   at(ticker: string): number { return this.place.get(ticker) ?? -1 }
+  name(ticker: string): string { return this.rows[this.at(ticker)]?.name ?? '' }
+  /** every stock's code and name, the most traded first: what a person chooses one from with @ */
+  stocks(): [string, string][] { return [...this.rows].sort((a, b) => (b.adv20_idr ?? 0) - (a.adv20_idr ?? 0) || (a.ticker < b.ticker ? -1 : 1)).map(r => [r.ticker, r.name]) }
   /** the stocks a word may mean, the most traded first: a code that holds it or is one letter away, or a company's name */
-  guess(word: string): [string, string][] { const w = word.trim().toUpperCase(), one = (a: string, b: string) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) if (a[i] === b[j]) { i++; j++ } else { if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++ } } return d + (a.length - i) + (b.length - j) <= 1 }; if (w.length < 2) return [];
-    const xs = this.rows.filter(r => one(r.ticker, w) || r.ticker.includes(w) || w.length > 2 && (r.name ?? '').toUpperCase().split(/\W+/).includes(w)); return xs.sort((a, b) => (b.adv20_idr ?? 0) - (a.adv20_idr ?? 0)).slice(0, 4).map(r => [r.ticker, r.name]) }
+  guess(word: string): [string, string][] { const w = word.trim().toUpperCase(); if (w.length < 2) return [];
+    const xs = this.rows.filter(r => nearly(r.ticker, w) || r.ticker.includes(w) || w.length > 2 && (r.name ?? '').toUpperCase().split(/\W+/).includes(w)); return xs.sort((a, b) => (b.adv20_idr ?? 0) - (a.adv20_idr ?? 0)).slice(0, 4).map(r => [r.ticker, r.name]) }
   why(ticker: string, a: Ask): Row | null { const k = this.place.get(ticker); return k === undefined ? null : this.row(k, a, this.run(a)) }
   find(q: string): [string, string][] { const s = q.trim().toLowerCase(); if (!s) return []; const starts = this.rows.filter(r => r.ticker.toLowerCase().startsWith(s)), named = this.rows.filter(r => !r.ticker.toLowerCase().startsWith(s) && (r.name ?? '').toLowerCase().includes(s)); return [...starts, ...named].slice(0, 8).map(r => [r.ticker, r.name]) }
   /** the result days back a page asks the counts of, within those there are */

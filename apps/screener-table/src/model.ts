@@ -5,26 +5,36 @@
 import crypto from 'node:crypto';
 export interface Message { role: 'system' | 'user' | 'assistant'; content: string }
 export interface Reply { text: string; /** the answer reached the limit of its length */ cut: boolean; ms: number; tokens: { in: number; cached: number; out: number }; usd: number; provider: string }
-export interface Model { id: string; name: string; levels: string[]; level: string }
-export const MODELS: Model[] = [{ id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', levels: ['low', 'high', 'max'], level: 'high' }, { id: 'xiaomi/mimo-v2.6-flash', name: 'MiMo V2.6 Flash', levels: ['off', 'on'], level: 'on' }];
+export interface Model { id: string; name: string; levels: string[]; level: string; /** the reasoning a late answer is asked again with: the lightest that reads as well (ask_trial/README.md: DeepSeek Low as High; MiMo without its reasoning reads one in five wrong) */ again: string }
+export const MODELS: Model[] = [{ id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', levels: ['low', 'high', 'max'], level: 'high', again: 'low' }, { id: 'xiaomi/mimo-v2.6-flash', name: 'MiMo V2.6 Flash', levels: ['off', 'on'], level: 'on', again: 'on' }];
 export const reasoning = (level: string) => level === 'on' || level === 'off' ? { enabled: level === 'on' } : { effort: level };
 /** a reply's length, its reasoning included: a full screen is about 700 tokens */
 const LONGEST = 12_000;
 export class ModelError extends Error { readonly code: string; readonly status: number | null; constructor(code: string, message: string, status: number | null = null) { super(message); this.code = code; this.status = status } }
-export interface Client { url: string; key: string; timeoutMs: number; fetch?: typeof fetch }
+export interface Client { url: string; key: string; timeoutMs: number; fetch?: typeof fetch; /** gives the call up: its answer is no longer waited for */ stop?: AbortSignal }
 export async function callModel(c: Client, model: string, level: string, messages: Message[], schema: unknown): Promise<Reply> {
   // the same for everyone who asks of one dictionary; it names no person
   const kept = `screen-${crypto.createHash('sha256').update(messages[0]?.content ?? '').digest('hex').slice(0, 16)}`, t0 = performance.now(), body = JSON.stringify({ model, messages, reasoning: reasoning(level), max_tokens: LONGEST, temperature: 0, response_format: { type: 'json_schema', json_schema: { name: 'screen', strict: true, schema } }, provider: { require_parameters: true }, session_id: kept, usage: { include: true } });
   for (let k = 0; ; k++) {
     const left = c.timeoutMs - (performance.now() - t0); let r: Response, text: string;
-    try { r = await (c.fetch ?? fetch)(`${c.url}/chat/completions`, { method: 'POST', headers: { authorization: `Bearer ${c.key}`, 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(Math.max(1, Math.ceil(left))) }); text = await r.text() }
-    catch (e) { const late = (e as Error).name === 'TimeoutError'; if (!late && k < 1) continue; throw new ModelError(late ? 'MODEL_TIMEOUT' : 'MODEL_UNREACHABLE', late ? `no answer within ${c.timeoutMs} ms` : `the model service could not be reached (${(e as any).cause?.code ?? (e as Error).name})`) }
+    try { r = await (c.fetch ?? fetch)(`${c.url}/chat/completions`, { method: 'POST', headers: { authorization: `Bearer ${c.key}`, 'content-type': 'application/json' }, body, signal: AbortSignal.any([AbortSignal.timeout(Math.max(1, Math.ceil(left))), ...(c.stop ? [c.stop] : [])]) }); text = await r.text() }
+    catch (e) { if (c.stop?.aborted) throw new ModelError('MODEL_STOPPED', 'the call was given up'); const late = (e as Error).name === 'TimeoutError'; if (!late && k < 1) continue; throw new ModelError(late ? 'MODEL_TIMEOUT' : 'MODEL_UNREACHABLE', late ? `no answer within ${c.timeoutMs} ms` : `the model service could not be reached (${(e as any).cause?.code ?? (e as Error).name})`) }
     let x: any = null; try { x = JSON.parse(text) } catch { /* an error page */ }
     // an error may come inside a 200: the provider failed after OpenRouter had answered
     const status = r.ok ? x?.error?.code ?? x?.choices?.[0]?.error?.code ?? (x?.choices?.length ? 0 : 502) : r.status;
     if (status) { if (k < 1 && (status === 429 || Number(status) >= 500) && performance.now() - t0 < c.timeoutMs / 2) { await new Promise(ok => setTimeout(ok, 700)); continue } throw new ModelError(status === 401 || status === 402 || status === 403 ? 'MODEL_KEY' : status === 429 ? 'MODEL_BUSY' : 'MODEL_REFUSED', `the model service answered ${status}`, Number(status) || null) }
     const u = x.usage ?? {}, m = x.choices[0].message ?? {}; return { text: typeof m.content === 'string' ? m.content : '', cut: x.choices[0].finish_reason === 'length', ms: Math.round(performance.now() - t0), tokens: { in: u.prompt_tokens ?? 0, cached: u.prompt_tokens_details?.cached_tokens ?? 0, out: u.completion_tokens ?? 0 }, usd: typeof u.cost === 'number' ? u.cost : 0, provider: String(x.provider ?? '') };
   }
+}
+
+export const SLOW_MS = 6000;
+/** An answer that does not come for a while is thought over at length, now and then, by chance (UD937: one question took 215 tokens once and 5,846 another time; 8 in 100 answers took more than 6 s and a fifth of the cost). The same
+    model is then asked once more (`again`), and the first answer is taken; the other call is given up. `level`: the reasoning of the answer taken. */
+export async function callSoon(c: Client, m: Model, level: string, messages: Message[], schema: unknown, slowMs = SLOW_MS): Promise<{ reply: Reply; level: string }> {
+  const t0 = performance.now(), ask = (l: string) => { const stop = new AbortController(); return { stop, answer: callModel({ ...c, timeoutMs: c.timeoutMs - (performance.now() - t0), stop: stop.signal }, m.id, l, messages, schema).then(reply => ({ reply: { ...reply, ms: Math.round(performance.now() - t0) }, level: l })) } };
+  const first = ask(level); let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<null>(ok => { timer = setTimeout(() => ok(null), slowMs) }), soon = await Promise.race([first.answer, late]).finally(() => clearTimeout(timer)); if (soon) return soon;
+  const second = ask(m.again); try { return await Promise.any([first.answer, second.answer]) } catch (e) { throw (e as AggregateError).errors[0] } finally { first.stop.abort(); second.stop.abort() }
 }
 
 /** US dollars per million tokens of the models offered, from OpenRouter's public list (no key is sent), read again after some hours; null where it cannot be read: the page then shows no price */

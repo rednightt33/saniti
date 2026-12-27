@@ -1,17 +1,20 @@
 /* The AI Screener's questions (POST /v1/ask, CONTRACT.md): what a person sent is checked, a question is asked of the model (chat.ts), and the screen it became is answered by the Screener itself.
-   Two limits guard the cost, neither judges a question: so many questions a minute of one person, and so many dollars a day of all (SCREENER_TABLE_ASK_USD). A question is not kept or logged. */
+   Two limits guard the cost, neither judges a question: so many questions a minute of one person, and so many dollars a day of all (SCREENER_TABLE_ASK_USD).
+   The same question about the same figures is read by the model once (UD937, the user 2026-12-27: "ensure efisiensi setiap menjawab pertanyaan ya, cepat, hemat, akurat"): what it was read as is held in memory while the table is
+   in use, under a hash of the question and what came before it; the stocks are found anew each time. No question is written down or logged. */
+import crypto from 'node:crypto';
 import { about } from './about.ts';
-import { MAX_QUESTION, MAX_TURNS, SCHEMA, question, stockOf, systemPrompt, WhichStock, type Turn } from './chat.ts';
-import { MODELS, ModelError, Prices, callModel, type Client } from './model.ts';
+import { MAX_QUESTION, MAX_TURNS, SCHEMA, question, stockOf, systemPrompt, WhichStock, type Asked, type Turn } from './chat.ts';
+import { MODELS, ModelError, Prices, callSoon, type Client } from './model.ts';
 import { Refused, type Ask, type Screener } from './screen.ts';
 import { tellWords, type Part, type Told } from './words.ts';
 import { without } from '../../edge-bff/ai_screener/src/without.ts';
 
-export const A_MINUTE = 10, WHOLE_MS = 60_000, MAX_SELECTED = 600;
+export const A_MINUTE = 10, WHOLE_MS = 60_000, MAX_SELECTED = 600, HELD = 2000;
 export class NoAnswer extends Error { readonly status: number; readonly code: string; readonly retryS?: number; constructor(status: number, code: string, message: string, retryS?: number) { super(message); this.status = status; this.code = code; this.retryS = retryS } }
 const SAID: Record<string, [number, string]> = { MODEL_KEY: [424, 'The AI cannot be asked: its key is refused. The key OPENROUTER_API_KEY has to be renewed.'], MODEL_BUSY: [424, 'The AI is busy. Ask again in a minute.'], MODEL_TIMEOUT: [424, 'The AI took too long. Ask again, or choose a lower reasoning.'], MODEL_UNREACHABLE: [424, 'The AI cannot be reached. Ask again in a minute.'], MODEL_REFUSED: [424, 'The AI could not answer. Ask again, or choose the other model.'] };
 export class Questions {
-  private client: Client | null; private prices: Prices; private usd: number; private asked = new Map<string, number[]>(); private day = ''; private spent = 0; private prompt: { of: unknown; text: string } | null = null; private cat: any; private inds: Map<string, any>;
+  private client: Client | null; private prices: Prices; private usd: number; private asked = new Map<string, number[]>(); private day = ''; private spent = 0; private prompt: { of: unknown; text: string } | null = null; /** by its hash: what a question was read as, or is being read as */ private held = new Map<string, Promise<Asked>>(); private cat: any; private inds: Map<string, any>;
   constructor(cat: any, model: { url: string; key: string } | null, usd: number, fetcher?: typeof fetch) { this.cat = cat; this.inds = new Map(cat.indicators.map((i: any) => [i.id, i])); this.usd = usd; this.client = model ? { ...model, timeoutMs: WHOLE_MS, ...(fetcher ? { fetch: fetcher } : {}) } : null; this.prices = new Prices({ url: model?.url ?? 'https://openrouter.ai/api/v1', ...(fetcher ? { fetch: fetcher } : {}) }) }
   /** the days of the data an answer is of */
   private dates(S: Screener) { const M = S.table.file.meta; return { price: M.price, broker: M.broker, patterns: Object.fromEntries(Object.entries(S.scans).map(([tf, x]) => [tf, { as_of: x.as_of, finished_at: x.finished_at }])) } }
@@ -30,18 +33,21 @@ export class Questions {
   /** what may be asked for the money: the person's minute, and the day's dollars */
   private may(owner: string) { const now = Date.now(), xs = (this.asked.get(owner) ?? []).filter(t => now - t < 60_000); if (xs.length >= A_MINUTE) throw new NoAnswer(429, 'RATE_LIMITED', `${A_MINUTE} questions a minute at most. Ask again in ${Math.ceil((xs[0] + 60_000 - now) / 1000)} seconds.`, Math.ceil((xs[0] + 60_000 - now) / 1000)); if (this.asked.size > 5000) this.asked.clear(); this.asked.set(owner, [...xs, now]);
     const d = new Date(now + 7 * 3600_000).toISOString().slice(0, 10); if (d !== this.day) { this.day = d; this.spent = 0 } if (this.spent >= this.usd) throw new NoAnswer(429, 'ASK_BUDGET', `The questions of today have cost the US$ ${this.usd} set for a day. Ask again tomorrow, or build the screen in the Screener.`) }
+  /** kept while it is read, so the same question asked twice at once is one call; not kept when it failed or was not understood: asking again is then a new try */
+  private hold(key: string, a: Promise<Asked>) { const drop = () => { if (this.held.get(key) === a) this.held.delete(key) }; this.held.set(key, a); a.then(x => { if (x.result.kind === 'unread') drop() }, drop); if (this.held.size > HELD) this.held.delete(this.held.keys().next().value!) }
   private turns(xs: unknown, S: Screener): Turn[] { if (xs == null) return []; if (!Array.isArray(xs)) throw new Refused('turns', 'turns must be a list of earlier questions, each {q, ask} or {q, said}; send [] for none.');
     return xs.slice(-MAX_TURNS).map((t: any, k) => { if (typeof t?.q !== 'string') throw new Refused(`turns[${k}].q`, 'q must be the earlier question.'); let stock: string | undefined; if (t.stock) try { stock = stockOf(t.stock, S) } catch (e) { if (e instanceof WhichStock) throw new Refused(`turns[${k}].stock`, e.message); throw e } return { q: t.q.slice(0, MAX_QUESTION), ...(stock ? { stock } : {}), ...(t.ask ? { ask: S.ask(t.ask, `turns[${k}].ask.`), ...(Array.isArray(t.gone) && t.gone.length ? { gone: t.gone.slice(0, 40).map((x: unknown) => String(x).slice(0, 160)) } : {}) } : { said: String(t.said ?? '').slice(0, 300) }) } }) }
   async ask(S: Screener, body: any, owner: string) {
     const q = typeof body?.q === 'string' ? body.q.trim() : ''; if (!q || q.length > MAX_QUESTION) throw new Refused('q', q ? `The question is ${q.length} characters; at most ${MAX_QUESTION}. Ask it shorter.` : 'q must be the question.');
     const m = MODELS.find(x => x.id === (body.model ?? MODELS[0].id)); if (!m) throw new Refused('model', `There is no model ${JSON.stringify(body.model)?.slice(0, 60)} here. Use ${MODELS.map(x => x.id).join(' or ')}.`); const level = body.level ?? m.level; if (!m.levels.includes(level)) throw new Refused('level', `${m.name} takes ${m.levels.join(', ')}.`); const turns = this.turns(body.turns, S);
     const selected = body.selected == null ? '' : typeof body.selected === 'string' && body.selected.length <= MAX_SELECTED ? body.selected.replace(/\s+/g, ' ').trim() : (() => { throw new Refused('selected', `selected must be the text chosen, at most ${MAX_SELECTED} characters.`) })();
-    if (!this.client) throw new NoAnswer(424, 'ASK_DISABLED', 'The AI Screener is switched off here: no model key is set.'); this.may(owner);
+    if (!this.client) throw new NoAnswer(424, 'ASK_DISABLED', 'The AI Screener is switched off here: no model key is set.');
     // the dictionary is made once for a table: the same text each time, which the provider keeps (a kept word costs a third)
-    if (this.prompt?.of !== S.table) this.prompt = { of: S.table, text: systemPrompt(this.cat, S) }; const t0 = performance.now(), c = this.client;
+    if (this.prompt?.of !== S.table) { this.prompt = { of: S.table, text: systemPrompt(this.cat, S) }; this.held.clear() } const t0 = performance.now(), c = this.client;
+    const key = crypto.createHash('sha256').update(JSON.stringify([m.id, level, q.replace(/\s+/g, ' ').toLowerCase(), turns, selected])).digest('base64'), known = this.held.get(key); let used = level; if (!known) this.may(owner);
     try {
-      const a = await question(q, turns, this.cat, S, async ms => { const r = await callModel({ ...c, timeoutMs: WHOLE_MS - (performance.now() - t0) }, m.id, level, ms, SCHEMA); this.spent += r.usd; return r }, this.prompt.text, selected), sum = (f: (r: (typeof a.calls)[0]) => number) => a.calls.reduce((s, r) => s + f(r), 0);
-      const by = { model: m.id, name: m.name, level, ms: Math.round(performance.now() - t0), usd: sum(r => r.usd), tokens: { in: sum(r => r.tokens.in), cached: sum(r => r.tokens.cached), out: sum(r => r.tokens.out) }, tries: a.calls.length }, r = a.result;
+      const reading = known ?? question(q, turns, this.cat, S, async ms => { const { reply, level: read } = await callSoon({ ...c, timeoutMs: WHOLE_MS - (performance.now() - t0) }, m, level, ms, SCHEMA); used = read; this.spent += reply.usd; return reply }, this.prompt.text, selected); if (!known) this.hold(key, reading); const a = await reading, calls = known ? [] : a.calls, sum = (f: (r: (typeof a.calls)[0]) => number) => calls.reduce((s, r) => s + f(r), 0);
+      const by = { model: m.id, name: m.name, level: used, ms: Math.round(performance.now() - t0), usd: sum(r => r.usd), tokens: { in: sum(r => r.tokens.in), cached: sum(r => r.tokens.cached), out: sum(r => r.tokens.out) }, tries: calls.length }, r = a.result;
       return { language: a.language, by, refused: a.refused.length, ...(r.kind === 'screen' ? { kind: r.kind, note: r.note, ...this.screen(S, r.ask) } : r.kind === 'days' ? { kind: r.kind, note: r.note, ...this.days(S, r.stock, r.ask) } : r.kind === 'stock' ? { kind: r.kind, note: r.note, ...this.stock(S, r.stock) } : r) };
     } catch (e) { if (!(e instanceof ModelError)) throw e; const [status, words] = SAID[e.code] ?? SAID.MODEL_REFUSED; throw new NoAnswer(status, e.code, words) }
   }
