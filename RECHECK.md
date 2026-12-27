@@ -3624,7 +3624,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-data-r1/A1-2` | Feature 02's update rule says no worker refreshes it | `c0748fd8c` | beta | M1475 | 0 |
 | `agents_20261227-data-r1/A5-2` | Foreign net 5D, 1M, 3M and 20D count the stock's own broker sessions and nothing says so | `c0748fd8c` | beta | M1476 | 0 |
 | `agents_20261227-data-r1/A5-3` | Pattern Scan's 'Last screen' is in the browser's time without a zone | `c0748fd8c` | beta | M1476 | 0 |
-| `agents_20261227-data-r1/A2-2` | Intraday candles on a wrong price basis around splits | `956b76b93` | beta | M1477 | 0 |
+| `agents_20261227-data-r1/A2-2` | Intraday candles on a wrong price basis around splits | `956b76b93`, `7279416e2` | beta | M1477 | 0 |
 | `agents_20261227-data-r1/A4-1` | WSKT's 2023 foreign money is shown as current on the Watchlist and in the Overview's file | `fd0e52fe7` | beta | M1478 | 0 |
 | `agents_20261227-data-r1/A4-2` | Both Screeners show WSKT's 2023 liquidity with no note | `fd0e52fe7` | beta | M1478 | 0 |
 | `agents_20261227-data-r1/A5-1` | Pattern Scan will show WSKT's 2022 and 2023 patterns as current | `fd0e52fe7` | beta | M1478 | 0 |

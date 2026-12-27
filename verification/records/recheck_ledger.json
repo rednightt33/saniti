@@ -61591,9 +61591,9 @@
     "M1477"
    ],
    "finding": "RDTX 23 November 2026: 32 for 640 on 5m to 4h; 20 stock-days of 12 stocks more than 25% off the daily close.",
-   "fix_note": "intraday_scale_job.py (20 stock-days), publisher.py intraday_scale, telegram_monitor.py",
+   "fix_note": "intraday_scale_job.py (29 stock-days; its judge, the brokers' average price), publisher.py intraday_scale, telegram_monitor.py",
    "author_test": "By its author only: test_intraday_scale_job.py, test_publisher.py, test_restart.py, test_telegram_monitor.py; the 20 sessions read back",
-   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere. For each written day say from a third source (broker average price, or volume over the exchange's lots) that the daily candle was the right one.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1477",
@@ -61606,7 +61606,8 @@
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
-    "956b76b93"
+    "956b76b93",
+    "7279416e2"
    ],
    "from": "fix"
   },
