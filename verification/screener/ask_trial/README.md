@@ -133,6 +133,13 @@ The other sets again with the rules of this day (27 December 2026, evening; low 
 
 What was wrong was wrong once in a set, never twice the same: "asing" left out of a floating loss, a day left out of "looks like TLKM on 21 December" (said in the note), and on low "di atas MA50 dan (golden cross atau breakout)" without its "atau". The program asks the model once more now where a question says "atau" and nothing in the screen is a choice (`chat.ts` `either`).
 
+### A figure against the stock's own past, and the types of brokers (`past.mjs`, 27 December 2026, UD948)
+
+22 questions, their answers written first. First round on the low level 14 of 19 (three are read by eye): where a setting was not named the program took the Terminal's own start, while the model told the person the usual one ("Net buy asing 5
+hari (default)" answered with the three top buyers of one day). The settings of the list hold now, and the rule says today where no time is said, and a rank against the past. Second round 19 of 19, 1.7 s in the middle.
+
+**Every set at once** (`every.mjs`, 510 questions): for a change that touches what every question reads. 27 December 2026, low level: 487 of 493 right (17 are read by eye), 1.5 s in the middle, 9 of 10 within 2.6 s, $0.35 per 1,000; the six that were not are one each of six sets, and right in the round before but for "saham yang dibeli YP 10 hari terakhir", which kept "liquid" of the screen above. The names and ranges must come from a table that holds every page's figures: with one that had none of Broker P&L, "rugi lebih dari 1 triliun" was written as above 1,000 three times of three, for the dictionary did not show that a loss lies under 0.
+
 ### What is left out is said, and questions about the result (`unsaid.mjs`, 27 December 2026, ERRORS M1510)
 
 Twenty questions: a part that is not in the data ("di luar std band", "ex dividen minggu depan"), and questions for what the result above used ("standard deviation yang dipakai apa?", "kenapa cuma 5 hari?"). `noted`: a screen whose note says what was left out; `above`: the program tells the screen above; `meaning`: what a thing means.

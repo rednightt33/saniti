@@ -79,7 +79,7 @@ technical, tapi ada macro juga dll)".
    + xsection/price.<sha16>.json.gz, xsection/actions.<sha16>.json.gz ........ FACT, Phase 1
    + xsection/broker-YYYY-MM-DD.<sha16>.json.gz, one per broker date ........... FACT, P4 (the Screener reads the newest 60)
    + xsection/mcap.<sha16>.json.gz (optional: once stock_market_cap exists) ..... built on the branch, EXEC-MCAP M5-4
-   + xsection/tradeflow.<sha16>.json.gz (optional: once IDX_Stock_Flow_Daily exists) the stocks' trade flow of the newest 60 sessions, EXEC-TRADE-FLOW-IND
+   + xsection/tradeflow.<sha16>.json.gz (optional: once IDX_Stock_Flow_Daily exists) the stocks' trade flow of the newest 60 sessions, EXEC-TRADE-FLOW-IND; `tradeflow-long` the same of 160, read by screener-table alone (UD948)
    state.json (written last) with its `xsection` index ........................ FACT
         ▲ bucket credentials (terminal-api only reads and presigns)
  terminal-api (sfo): GET /state + `xsection` (FACT); POST /xsection (FACT; screener-worker key or gateway key)

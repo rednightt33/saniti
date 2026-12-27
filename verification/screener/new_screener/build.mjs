@@ -1,10 +1,10 @@
 // node build.mjs [out.html] [--plain] [--full-css]: the page of the new Screener as one file on invented data (README.md)
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cardTf, dates, E, esbuild, fontCss, inline, minCss, rd, release } from '../old_refined_mockup/shared.mjs';
-import { pageCatalog } from '../../../apps/screener-table/src/page-catalog.ts'; import { purge } from './purge.mjs';
+import { pageCatalog } from '../../../apps/screener-table/src/page-catalog.ts'; import { withPast } from '../../../apps/screener-table/src/with-past.ts'; import { purge } from './purge.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), old = path.join(here, '../old_refined_mockup');
 const common = { bundle: true, write: false, logLevel: 'warning', plugins: [cardTf, dates, release], loader: { '.json': 'json', '.css': 'empty' } };
-const cat = JSON.parse(rd(path.join(E, '../screener-table/catalog.json')));
+const cat = withPast(JSON.parse(rd(path.join(E, '../screener-table/catalog.json'))));
 // the Screener's formulas run here, once, for the spread of the invented figures; the page carries no formula
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scrn-')), pre = path.join(tmp, 'pre.mjs'), code = `export { boot } from ${JSON.stringify(path.join(old, 'interactive/pre.ts'))}; export { sample } from ${JSON.stringify(path.join(here, 'sample.ts'))};`;
 fs.writeFileSync(pre, (await esbuild.build({ ...common, stdin: { contents: code, resolveDir: here, loader: 'ts' }, platform: 'node', format: 'esm' })).outputFiles[0].text);

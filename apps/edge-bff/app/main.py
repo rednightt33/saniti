@@ -1183,7 +1183,7 @@ def create_app(settings=None, store=None, orc=None):
     leaderboard.routes(app, auth)
     pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view)
     screener2.routes(app, auth)              # EXEC-SCREENER-SIMPLE stage 3: /api/screener2/v1 (screener2.view and its rights, app/screener2_rights.py)
-    ai_screener.routes(app, auth, screener2, store)     # EXEC-SCREENER-SIMPLE UD929: /api/ai-screener/v1 (ai_screener.view; lab: the beta's admin)
+    ai_screener.routes(app, auth, screener2, store, pattern_scan.candles)     # EXEC-SCREENER-SIMPLE UD929: /api/ai-screener/v1 (ai_screener.view; lab: the beta's admin)
     strategy.routes(app, auth)               # EXEC-STRATEGY-ENGINE: /api/strategy/v1 (strategy_monitor.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
