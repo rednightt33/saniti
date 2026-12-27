@@ -42,5 +42,5 @@ export const Q = [
   ['p34', 'YP net buy 10 hari terakhir', [{ c: [c('FL23', 'n1', 'above', 0, { set: ['who=One broker', 'window=10 days'], broker: 'YP' })] }]],
   ['p35', 'asing beli 4 hari berturut-turut', [{ c: [c('FL26', 'n1', 'above', 3)] }]],
   ['p36', 'top 5 net buy asing minggu ini', [r('fnet', 'n1', 'highest', { set: [], broker: null }, 5)]],
-  ['p37', 'domestik beli bersih sebulan terakhir', [{ c: [c('FL11', 'n1', 'above', 0, { set: ['who=Domestic', 'window=20 days'] })] }, { c: [net('above', 0, D('1 month'))] }]],
+  ['p37', 'domestik beli bersih sebulan terakhir', [{ c: [c('FL11', 'n1', 'above', 0, { set: ['who=Domestic', 'window=20 days'] })] }]],
 ];

@@ -55,7 +55,7 @@ current Screener: its figure is one that page shows already, in a file the publi
 - without its files an indicator has no figure: the page says that it waits, and the AI's dictionary puts it under what is not in the data (`Screener.has`);
 - the form of these figures (`src/pages.ts` `FORMULAS`, the catalog's entries) is in `ROWS`: a change makes the table again from the kept figures, in under a minute;
 - they are of no release kind yet: only the owner sees them, on the beta (`app/screener2_rights.py`; `tests/test_screener2_rights.py`).
-Of Broker P&L's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"). One more page: a file like the two, an entry of `PAGES`, its entries in the catalog, and a comparison with the page's own
+Of Broker P&L's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"); and of net buying over months the 1 month, which the 20 days of net buying are. One more page: a file like the two, an entry of `PAGES`, its entries in the catalog, and a comparison with the page's own
 functions as `tests/pages.test.ts` makes it (`PNL_DIR=<folder of published files>` runs that on real ones).
 
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
