@@ -24892,7 +24892,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover.** No CI job builds the mockup: a break shows at the next look check.
 - **Verified.** `checks.cjs round`, `gates.cjs look`, `rows` and `zoom` pass on the page as `ef91f1f82` has it, the EDGE mark included.
 
-### M1265 — The filter whose page is open wore a black line in the Radar's stock panel, a mark no other chosen thing in EDGE has (the user's picture, 2026-12-27: "Jangan ada border hitam seperti itu karena tidak sesuai dengan standar Edge"; not deployed, fixed on the branch in `RADARFIX`; tested by its author only)
+### M1265 — The filter whose page is open wore a black line in the Radar's stock panel, a mark no other chosen thing in EDGE has (the user's picture, 2026-12-27: "Jangan ada border hitam seperti itu karena tidak sesuai dengan standar Edge"; not deployed, fixed on the branch in `db67aaa8c`; tested by its author only)
 
 - **Symptom.** In "Radar filters that found MKAP" the open filter's box ("Day 2") had a 1 px ink border.
 - **Root cause (verified).** `radar.css` `.fwr-t.on.me{border-color:var(--text)}` (UD659) was made for that row alone; the page's own chosen stock card has no line but a shadow (`.rc.on`), as the design system says of a chosen tile.

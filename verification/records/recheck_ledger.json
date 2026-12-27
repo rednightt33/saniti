@@ -58080,6 +58080,31 @@
    "step8_key": null
   },
   {
+   "key": "feature/screener2-radar-days",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD928",
+   "title": "The new Screener's Radar menu: the result day, near misses and days in a row, a setting per list",
+   "finding": "To check: each list and level gives the Radar page's own stocks on each of the 20 result days, found and near; days in a row equal the days' own lists; saved screens of before open; the menu's count is the table's; the head does not move.",
+   "errors": [],
+   "fix_commits": [
+    "db67aaa8c"
+   ],
+   "fix_note": "apps/screener-table (publication.ts, build.ts radarOf, screen.ts), apps/edge-bff/screener2/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: service.test.ts, checks.cjs round, the board of 23 December counted.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD928",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1241",
    "finding_id": "M1241",
    "title": "A box ticked in the new Screener's filter bar went to another row",
@@ -58983,6 +59008,31 @@
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1264"
+  },
+  {
+   "key": "errors/M1265",
+   "finding_id": "M1265",
+   "title": "The filter whose page is open wore a black line in the Radar's stock panel",
+   "errors": [
+    "M1265"
+   ],
+   "finding": "ERRORS M1265 symptom (the user's picture of 2026-12-27).",
+   "fix_note": "apps/edge-bff/radar/src/styles/radar.css",
+   "author_test": "By its author only: the panel beside the mockup, light and dark.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "db67aaa8c"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1265"
   },
   {
    "key": "errors/M1430",
