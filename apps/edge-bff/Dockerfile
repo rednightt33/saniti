@@ -253,7 +253,7 @@ COPY catalog ./catalog
 COPY screener/src/core/screener-metrics.json ./screener/src/core/screener-metrics.json
 # UD666: the public face of an indicator whose original is the admin's (app/served.py)
 COPY screener/src/core/served.json ./screener/src/core/served.json
-# the new Screener's starting filters and public faces, the page's own file (app/screener2_rights.py)
+# the new Screener's starting filters, the page's own file (app/screener2_rights.py; its public faces are in catalog/)
 COPY screener2/src/public.json ./screener2/src/public.json
 COPY static ./static
 COPY --from=terminal /build/static/terminal-app ./static/terminal-app

@@ -14,7 +14,7 @@ page sends: its conditions and filters as the catalog writes them, what is left 
 apps/screener-table/src/screen.ts `cond` and `uni`); the service is then asked the server's own copy of it.
 
 The catalog a reader gets (`view_of`): an indicator held back by its release stage only to the one who holds it (catalog.holds_entry), and one
-whose original is the admin's by its public face (UD666; screener2/src/public.json with the words of screener/src/core/served.json). A
+whose original is the admin's by its public face (UD666; catalog/screener2_faces.json with the words of screener/src/core/served.json). A
 ready-made screen that needs what the reader does not get goes with it. The one who gets the originals (served.holds_originals: the admin
 on the beta) gets the service's own bytes, unread."""
 import json
@@ -31,18 +31,19 @@ SAVED_HARD = 200
 SAVED_KEY = 'scrn.saved'                # the account's preference the saved screens are kept in (shared/edge-session.ts STORAGE)
 KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric')
 FILE = Path(__file__).resolve().parent.parent / 'screener2' / 'src' / 'public.json'
+FACES_FILE = Path(__file__).resolve().parent.parent / 'catalog' / 'screener2_faces.json'
 
 
-def read(path=FILE):
+def read(path=FILE, faces=FACES_FILE):
     try:
-        d = json.loads(Path(path).read_text())
-        assert isinstance(d['uni'], dict) and d['opening'] and d['example'] and set(d['faces']) <= set(served.FACES)
-        for i, f in d['faces'].items():
-            assert f['h'] and f['n'] and f['d'] in f['filters'] and set(f['filters'].values()) <= set(served.FACES[i]['tests'])
-        return d
+        d, f = json.loads(Path(path).read_text()), json.loads(Path(faces).read_text())['faces']
+        assert isinstance(d['uni'], dict) and d['opening'] and d['example'] and set(f) <= set(served.FACES)
+        for i, x in f.items():
+            assert x['h'] and x['n'] and x['d'] in x['filters'] and set(x['filters'].values()) <= set(served.FACES[i]['tests'])
+        return {**d, 'faces': f}
     except (OSError, ValueError, KeyError, TypeError, AssertionError) as e:
-        raise RuntimeError(f'{path}: the new Screener\'s starting filters and public faces cannot be read ({e.__class__.__name__}); the image '
-                           'copies screener2/src/public.json beside app/ (Dockerfile)') from None
+        raise RuntimeError(f'{path}, {faces}: the new Screener\'s starting filters and public faces cannot be read ({e.__class__.__name__}); the '
+                           'image copies screener2/src/public.json and catalog/ beside app/ (Dockerfile)') from None
 
 
 PUBLIC = read()

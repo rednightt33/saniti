@@ -4,7 +4,7 @@
 // StdDev times the population standard deviation of the line), each type of average, off by default in the registry,
 // causal; and I61's confirmed_high / confirmed_low (1 on the bar a swing is confirmed).
 import { describe, expect, it } from 'vitest';
-import '../../src/lab/index.ts';                       // I61 is lab: registers its formula
+import '../../src/lab/index.ts';                       // a lab indicator's formula, when there is one
 import { F, SMOOTH_OUTS, ema, rma, wma } from '../../src/calc/indicators';
 import REG from '../../src/data/indRegistry.json';
 

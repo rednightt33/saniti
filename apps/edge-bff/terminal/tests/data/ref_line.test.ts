@@ -66,7 +66,10 @@ describe('the 28 indicators of UD186', () => {
     for (const id of BAR_Y) { const r = by[id]; expect(r.bar_ink, id).toBe(true); expect(r.params.find((q: any) => q.key === 'plot')?.default, id).toBe('hist') }
     for (const id of BAR_N) expect(by[id].bar_ink, id).toBeFalsy();
     for (const id of [...BAR_Y, ...BAR_N]) expect(by[id].params.find((q: any) => q.key === 'ref')?.default, id).toBe('off');
-    expect(FLOW_REG.indicators.filter(r => r.params.some(q => q.key === 'ref')).map(r => r.id).sort()).toEqual([...BAR_Y, ...BAR_N].sort());
+    // the five Trade Flow indicators came with one of their own (EXEC-TRADE-FLOW-IND, UD637), off by default too
+    const later = FLOW_REG.indicators.filter(r => (r as any).needs === 'trade_flow').map(r => r.id);
+    for (const id of later) expect(by[id].params.find((q: any) => q.key === 'ref')?.default, id).toBe('off');
+    expect(FLOW_REG.indicators.filter(r => r.params.some(q => q.key === 'ref')).map(r => r.id).sort()).toEqual([...BAR_Y, ...BAR_N, ...later].sort());
     expect(FLOW_REG.indicators.filter(r => (r as any).bar_ink).map(r => r.id).sort()).toEqual([...BAR_Y].sort());
   });
   const fmt = (v: number) => v.toFixed(1), bars = [{ k:'buy', r:'histogram' }, { k:'sell', r:'histogram' }];

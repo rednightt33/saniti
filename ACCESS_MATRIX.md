@@ -17,7 +17,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 
 | Modul | Tidak login | Login Free | Paid | Admin |
 |---|---|---|---|---|
-| Homepage tab workspace | tidak ada | tidak ada | tidak ada | tidak ada (hanya beta) |
+| Tab di dalam EDGE (beberapa halaman terbuka sekaligus; user 2026-12-27) | tidak ada | ya, isinya menurut haknya | ya | ya |
 | Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja."); tombol susunan chart tampil terkunci dan membuka kotak Sign in (user 2026-12-16: "A") | sama, klik lain membuka paywall; ditambah harga BBCA hari ini per jam (seperti tidak login; user 2026-12-16: "tapi free OK hanya per jam juga"), timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga tertunda paling lama 10 menit (user 2026-12-16: "bukan live, data kita saat ini maks hanya delay 10 menit") dan multi-chart di semua ticker; paling banyak 4 chart, untuk Free dan Paid sama ("free 4, paid 4") | semua yang rilis |
 | Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
@@ -25,13 +25,15 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Alerts (alert di Terminal, panel Alerts, halaman Alerts; user 2026-12-17: "Alert maksimal paid 25, di LIVE maks 25, unlimited di MAIN karna hanya nutuk admin") | tab terlihat, klik membuka kotak Sign in (UD336 "3A") | tab terlihat, klik membuka kotak upgrade (UD336 "3A") | paling banyak 25 alert, semua dihitung termasuk yang dijeda dan berhenti (UD336 "1A"); di antaranya paling banyak 5 alert garis: Above By / Below By (harga sekian di atas atau di bawah sebuah garis) atau harga terhadap garis Flow yang dibaca sepanjang hari (user 2026-12-18, UD465: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"; terbuka untuk semua pengguna yang boleh membuat alert saat alert dirilis ke live: "buka untuk semua pengguna ketika di live"); email alert paling banyak 20 per hari per orang, angka yang bisa diubah (user 2026-12-17: "Ok limit 20 per hari / orang - ensure ini sifatnya variable jadi bisa kita adjust") | tanpa batas, juga tanpa batas email (user: "di MAIN which untuk saya, tidak usah ada limit") |
 | Radar | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh | penuh |
 | Screener (hanya Screener baru, `screener2`; user 2026-12-27) | contoh: preset Golden Cross di data terbaru; klik membuka halaman login | contoh yang sama; klik membuka paywall | penuh: semua preset, filter dan kondisi sendiri, semua saham yang lolos, 20 kondisi per screen, 50 screen tersimpan; ekspor belum ada | penuh |
-| Backtest | hilang sepenuhnya (tidak di menu, tidak ada kartu) | hilang sepenuhnya | hilang sepenuhnya | penuh |
+| Backtest (user 2026-12-27: "tidak ada backtest") | hilang sepenuhnya (tidak di menu, tidak ada kartu) | hilang sepenuhnya | hilang sepenuhnya | hilang sepenuhnya (hanya beta) |
 | Corporate Actions | kartu Sign in | kotak upgrade | penuh | penuh |
-| Broker P&L | kartu Sign in | kotak upgrade | terkunci (belum ada paket) | terbuka |
-| Leaderboard | kartu Sign in | kotak upgrade | tersembunyi | tersembunyi |
+| Broker P&L (user 2026-12-27) | kartu Sign in | kotak upgrade | penuh | penuh |
+| Leaderboard (user 2026-12-27) | kartu Sign in | kotak upgrade | penuh | penuh |
+| Pattern Scan (user 2026-12-27) | kartu Sign in | kotak upgrade | penuh | penuh |
 | Monitor, Admin | tersembunyi | tersembunyi | tersembunyi | tersembunyi (hanya beta) |
 | Contact support | tidak | ya | ya | ya |
-| Indikator lab, timeframe intraday Screener dan Backtest | tidak | tidak | tidak | tidak |
+| Indikator I61-I68 dan FL53-FL62 (user 2026-12-27: "termasuk indikator baru"), di Terminal, Alerts dan Screener | tidak | tidak | ya | ya |
+| Item yang masih tahap lab, timeframe intraday Screener lama dan Backtest | tidak | tidak | tidak | tidak |
 | Aset di luar saham Indonesia di Terminal (crypto; data set `assets`, tahap lab; user 2026-12-24: beta, admin saja) | tidak | tidak | tidak | tidak (hanya beta) |
 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
@@ -42,11 +44,10 @@ Terminal membuka beberapa chart menurut hak `terminal.multichart` dan jumlah `te
 paket; tanpa hak, tombol susunan chart tampil terkunci dan membuka kotak Sign in (tidak login) atau kotak upgrade.
 Tidak ada pertanyaan terbuka pada tabel ini.
 
-**Keputusan user 2026-12-27 (EXEC-LIVE-PARITY), menggantikan baris tabel di atas begitu tahapnya dibangun:** Paid membuka semua halaman
-beta, termasuk Leaderboard, Broker P&L, Pattern Scan, tab di dalam EDGE dan indikator baru ("B. Buka semua, termasuk indikator baru: paling mirip
-beta, tetapi rumusnya bisa dibaca orang."); di live hanya ada Screener baru ("yang ada di live nanti hanya new screener, old screener tidak
-ada"); Backtest hilang untuk semua, crypto tetap mati; Contact support tetap untuk yang login dan alamat situs membuka contoh Overview untuk yang tidak
-login ("A1 B1"; halaman depan dibangun di tahap 1, 2026-12-27). Yang belum dibangun: bagian 3 diisi pada tahapnya.
+**Keputusan user 2026-12-27 (EXEC-LIVE-PARITY), sudah masuk tabel di atas:** Paid membuka semua halaman beta, termasuk Leaderboard, Broker P&L, Pattern Scan, tab di dalam EDGE dan indikator baru
+("B. Buka semua, termasuk indikator baru: paling mirip beta, tetapi rumusnya bisa dibaca orang."); di live hanya ada Screener baru ("yang ada di live nanti hanya new screener, old screener tidak ada"); Backtest hilang untuk semua, admin juga
+("tidak ada backtest"); crypto tetap mati; Contact support tetap untuk yang login dan alamat situs membuka contoh Overview untuk yang tidak login ("A1 B1"). Ditanyakan, terbuka: EDGE algo di Flow Timeline, band candle, periode Custom di halaman
+utama Broker P&L dan AI Screener (`EXEC.md`, UD721) tetap di beta.
 
 **Mengubah hak Screener untuk satu paket** (lima hak pilihan user 2026-12-27; `apps/edge-bff/app/screener2_rights.py`): satu baris `edge_bff.plan_capabilities` per hak, lewat langkah yang tercatat, tanpa deploy; server dan
 halaman mengikuti pada permintaan berikutnya. Paket yang diberi `screener2.view` membuka halamannya, bukan lagi contohnya.
@@ -176,8 +177,8 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 | Alerts | beta (`main` `0aab91f6`): hak alert dan batasnya diterapkan (migrasi `20261217_011`, 2026-12-17, M1); tab halaman Alerts (`alerts.view` Paid, `alerts.teaser` tidak login dan Free, migrasi `20261217_013`) diterapkan 2026-12-17 (M2), beta pada `28d6f79c`; situs live belum menampilkan alert | Paid paling banyak 25 alert, di antaranya paling banyak 5 alert garis (UD465; migrasi `20261218_030`, di branch sesi, belum diterapkan di database bersama), admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | M2 (beta, dengan go user) lalu rilis ke live atas permintaan user (UD328 A, UD341) |
-| Pattern Scan (`pattern_scan`, EXEC-CHART-PATTERNS F3, tahap lab) | halaman dan asetnya hanya untuk admin di beta (`page_app`, tahap lab); di situs live 404 untuk siapa pun. Sejak CP53 B (2026-12-17) entri rel, rute, ikon dan kata-katanya tidak ada lagi di shell publik: server memberikan entrinya hanya kepada admin di beta (jawaban sesi `lab_tabs`, `catalog/lab_tabs.json`), alamat `/pattern_scan` 404 untuk yang lain, dan di situs live tidak ada yang mendapatnya, `*` juga. Hak `pattern_scan.view` ada sejak CP58 A (user 2026-12-17: "Setuju CP58 sampai CP61"; migrasi `20261217_021`, diterapkan 2026-12-17): tidak dipegang paket mana pun, jadi hanya `*` dan akun yang diberi satu per satu oleh admin (tester) | hak per paket dan kapan rilis: belum diputuskan user | keputusan user saat rilis Pattern Scan |
-| Screener (`screener2`, EXEC-LIVE-PARITY tahap 2) | dibangun di branch sesi 2026-12-27, belum di-deploy: di live hanya Screener baru, Screener lama hanya di beta; paket membaca haknya dari migrasi `20261227_030` (belum diterapkan) | sama | deploy tahap 5 EXEC-LIVE-PARITY; 17 indikator baru (I61-I67, FL53-FL62) terlihat Paid sesudah dirilis (tahap 3) |
+| Backtest, Leaderboard, Broker P&L, Pattern Scan, indikator baru, tab di dalam EDGE (EXEC-LIVE-PARITY tahap 3) | dibangun di branch sesi 2026-12-27, belum di-deploy: di live Paid belum melihatnya; migrasi `20261227_040` (hak Paid) belum diterapkan dan hanya boleh diterapkan bersama pindahnya live, karena kode live yang sekarang akan langsung membuka Broker P&L begitu haknya ada | sama | deploy tahap 5 EXEC-LIVE-PARITY |
+| Screener (`screener2`, EXEC-LIVE-PARITY tahap 2) | dibangun di branch sesi 2026-12-27, belum di-deploy: di live hanya Screener baru, Screener lama hanya di beta; paket membaca haknya dari migrasi `20261227_030` (belum diterapkan) | sama | deploy tahap 5 EXEC-LIVE-PARITY; 17 indikator baru (I61-I67, FL53-FL62) dirilis di branch yang sama (tahap 3) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 

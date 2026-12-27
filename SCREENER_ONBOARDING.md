@@ -15,14 +15,14 @@ technical, tapi ada macro juga dll)".
   `LIVE_PROMOTION.md` section 7) and runs on the beta from `main`; screener-worker deploys from GitHub `main` (for
   example deployment `66e716cc` of `c4d95e8a`, `RAILWAY_CHANGELOG.md` 2026-11-26); migration `20261028_001` is applied
   (`database/migrations/APPLIED.sha256`). Flow (the October "Phase 2") was built another way than first proposed: the
-  Screener reads the Flow indicators FL01-FL52 of the Terminal's `flowRegistry.json` with the Terminal's own formula
+  Screener reads the Flow indicators (FL01-FL62 on 2026-12-27) of the Terminal's `flowRegistry.json` with the Terminal's own formula
   (`calc/flow.ts`, through `apps/edge-bff/screener/src/core/flowscreener.ts` and `flowmetrics.ts`), each output's kind
   from `flow-kinds.json`, over the per-date broker files `broker-YYYY-MM-DD` of the newest 60 sessions
   (EXEC-SCREENER-FLOW-CANDLES P4, `verification/screener/P4_BROKER_DAYS.md`, `apps/screener-worker/src/broker.ts`).
   The 20 candlestick patterns are in it too. The flow designs of October (`broker_window`, `flow_series`, FL01-FL20 as
   catalog entries) are kept below only where they are marked "historical design". Phase 1b (Send to Backtest,
   `to-backtest.ts`) is not built. The former label FACT reads FACT everywhere below: each part so labelled is on
-  `main` and deployed. The registry holds 60 indicators (I01-I60, 122 outputs) on 2026-12-06; counts in this document
+  `main` and deployed. The registry holds 67 indicators (I01-I67, 242 outputs) on 2026-12-27; counts in this document
   are dated, read the files for today's.
 - **Verified against:** branch `claude/charming-hamilton-faq25e` on 2026-10-29 (commit `95526d5` plus the follow-up
   edits of that day; statuses and counts re-checked on 2026-12-06, see Status; the pointers are checked on every push
@@ -456,7 +456,7 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   origin, of another sha256 or broken leaves the lists `REQUIRES_DATA` with a plain reason and the Screener running, and
   its sha256 is part of `referenceHash`, so a changed membership is a refresh and another snapshot.
 - **Pinned series** (`snapshot.ts:456-479` `desc0`): every registry indicator at `apps/edge-bff/screener/src/core/registry.ts:446` `startParams` (the
-  registry defaults, except I43 at anchor Week: P17 a does not offer its default Session), 122 outputs on 2026-12-06; the core's declared
+  registry defaults, except I43 at anchor Week: P17 a does not offer its default Session), 242 outputs on 2026-12-27; the core's declared
   derived series of the default cards (`condition.ts:836` `declaredDerivedSeries`: the bar fields, the prior Donchian
   bands, the rising lags and vs-MA averages); every series the presets read. 113 series on the real publication when the registry held 53
   indicators (LOCAL, 2026-10-29); the `refresh` log line gives today's `pinned_series`.
@@ -1581,7 +1581,7 @@ system prompt snapshot) when a tool or prompt text changes. The `screener-metric
 
 ---
 
-## 2.11 Worked example 1: add a technical indicator end to end (written as "I54"; the next free id is read from the registry, I61 on 2026-12-06)
+## 2.11 Worked example 1: add a technical indicator end to end (written as "I54"; the next free id is read from the registry, I69 on 2026-12-27)
 
 Example: Ichimoku Cloud as I54. It is the one indicator the prototype uses that the 53 lack: the catalog's pattern
 entries `ichimoku_above` and `ichimoku_tk_cross` carry a `decision` ("needs a registry release", P6), so they and the
@@ -1908,7 +1908,7 @@ on only when every leg is available.
    The new Screener (EXEC-SCREENER-SIMPLE, `apps/screener-table/`): the entry goes into its `catalog.json` (filters, a few
    settings, units), or into `missing` or `left_out` there with the reason; then `node apps/screener-table/scripts/build-series.mjs`,
    which fails for an entry nobody decided on, and commit both files. An indicator whose original is the admin's (`served` in the
-   registry) also gets its public face in `apps/edge-bff/screener2/src/public.json` (LIVE_PROMOTION.md, the `served` part).
+   registry) also gets its public face in `apps/edge-bff/catalog/screener2_faces.json` (LIVE_PROMOTION.md, the `served` part).
 5. Worker: decoder, checks, units, alignment, version, memory and time measured (2.3 L5).
 6. Page: texts, disabled states, units (2.3 L7).
 7. Tests at every layer; tripwire green unless this is a registry or Backtest release.

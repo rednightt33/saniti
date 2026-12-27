@@ -4,7 +4,7 @@
 // developing swing, its state and the events. Plus One Signal per Swing Level, the Terminal's labels (a drawing, never an
 // output), the SMI's 0 where the denominator is 0 or missing, and causality.
 import { describe, expect, it } from 'vitest';
-import { smiV2 } from '../../src/lab/index';
+import { smiV2 } from '../../src/calc/indicators';
 import { DRAWINGS, F } from '../../src/calc/indicators';
 import { closedBars, tv, tvBars } from './tradingview/parity';
 

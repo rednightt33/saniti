@@ -17,9 +17,9 @@ gate, the derived counts, the Screener overlay test), then released by Part B st
 on-site steps (Part A 11-13, Part B 5-8) were not run (no deploy); the formula test of Part A step 7 is there because the
 run showed that the page tests never see a lab formula. The files and lines it changed are cited.
 
-**Ids in this guide (updated 2026-12-06).** The examples say I54 (and FL53): the ids of the dry run of 2026-11-23.
-I54-I60 are now the seven Pine indicators released on 2026-11-26 (EXEC-PINE-INDICATORS), and the registry holds I01-I60
-with 122 outputs and FL01-FL52. A new indicator takes the next free id read from the registry (I61 and FL53 on 2026-12-06);
+**Ids in this guide (updated 2026-12-27).** The examples say I54 (and FL53): the ids of the dry run of 2026-11-23.
+I54-I60 are now the seven Pine indicators released on 2026-11-26 (EXEC-PINE-INDICATORS), I61-I68 and FL53-FL62 were released together on
+2026-12-27 (EXEC-LIVE-PARITY stage 3), and no indicator is lab. A new indicator takes the next free id read from the registry (I69 and FL63 on 2026-12-27);
 read every "I54" below as that id, and every count as the registry's count on the day.
 
 **Read with it:**
@@ -247,7 +247,14 @@ Only when the user names the indicator ("I54 boleh ke live"); never on a schedul
      (the indicator and output counts, the shape counts of "keeps the shapes of report 6.9.1", the catalog counts),
      `screener/tests/core/metrics.test.ts` (the output count), `screener/tests/page/plain-words.test.ts` (the indicator
      count); the dry run of 2026-11-23 changed exactly these (53 to 54, 76 to 77, `osc` 25 to 26),
-     and the release of I54-I60 on 2026-11-26 moved them from 53 to 60 indicators and 76 to 122 outputs (EXEC.md EXEC-PINE-INDICATORS);
+     the release of I54-I60 on 2026-11-26 moved them from 53 to 60 indicators and 76 to 122 outputs (EXEC.md EXEC-PINE-INDICATORS), and that of
+     I61-I67 on 2026-12-27 from 60 to 67 and 137 to 242 (EXEC-LIVE-PARITY; the shapes line, osc and the total of `overlay` too);
+   - what else names a lab item in words or by place (found at the release of 2026-12-27): the Alerts menu's pins (`terminal/tests/data/ind_menu.test.ts`,
+     `ref_line.test.ts`), the public face of a served indicator (never in a page's source: `catalog/screener2_faces.json`), a "Beta" mark in
+     `apps/screener-table/catalog.json`, an indicator whose values cannot be added over many stocks (`flowIndicators.ts` `SINGLE_SECURITY`), and every comment
+     or document that gives the lab module as the formula's home (`git grep "lab/index"`);
+   - a port of a Pine script is run against the script itself on TradingView before the release, flat stretches and prices with decimals included
+     (`terminal/tests/calc/pine_epsilon.test.ts`): the script's written comparisons take Pine's tolerance, its built-in crossings are exact (ERRORS M741, M746);
    - the Screener golden (`screener/tests/core/golden-grammar.test.mjs`) keeps every recorded case and lets new ones in;
      record the new indicator's cases with `GOLDEN_UPDATE=1 npx vitest run tests/core/golden-grammar.test.mjs` in this
      commit;

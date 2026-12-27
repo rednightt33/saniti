@@ -12,7 +12,7 @@
      another selects that one, Ctrl (⌘) + click adds or removes one, a click outside every pattern or Esc clears all but the
      locked ones (Lock beside Hide, kept with the chart as the hidden list: cpLockedOf, cpLock);
    - the hidden list (cpHiddenOf, cpHide, cpShow), kept in the I68 entry's style (saved with the chart in `ml.ind.v1`, which
-     the account keeps too), per ticker and timeframe, each pattern by its key (lab/index.ts: the engine's id, its type and the
+     the account keeps too), per ticker and timeframe, each pattern by its key (calc/indicators.ts: the engine's id, its type and the
      bar keys of its points); never in its parameters, which the outputs, the Backtest, the Screener and the alerts read;
    - the DOM: the Hide button at the end of the pattern's name label with its tooltip, the "… hidden · Undo" note at the foot
      of the chart (CpHideUi), and the list of hidden patterns opened from the legend's "N hidden" (openHiddenList).

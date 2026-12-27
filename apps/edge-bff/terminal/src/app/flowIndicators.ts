@@ -125,7 +125,9 @@ export const SINGLE_SECURITY = new Set(['FL01', 'FL03', 'FL05', 'FL06', 'FL07', 
   /* EXEC-TERMINAL-IND-EDIT (user 2026-11-05 "Ok, masukan exec"): the new ones built on a Rupiah-per-share price */
   'FL42', 'FL43', 'FL44', 'FL45',
   /* Loaders: a broker's average price over every stock is no level of an index (ERRORS M1102: IHSG 5,189 against 294.55) */
-  'FL51']);
+  'FL51',
+  /* lots of different stocks cannot be added (FL23 says so on an index): the frequency of FL53 and FL54 is lots over trades, FL57 is net lots */
+  'FL53', 'FL54', 'FL57']);
 /** whether an indicator needs one security (never an index): the ids above, and every entry that reads a dataset published
     per stock (the registry's `needs`). The one rule of the chart (`single`) and of the menu: an index was offered the five
     Trade Flow indicators and Add did nothing (ERRORS M1407, C1-F9) */
@@ -1144,6 +1146,14 @@ export function initFlowIndicators(ctx: Ctx) {
         codes.forEach((c, j) => { slots[SLOTS[j]] = off(j) ? blank : o[c] });
         if (o.total) slots.total = o.total;
         return slots;
+      },
+      /* a mark judged against the candles before it (a bubble, by its `shown` output) that cannot be judged yet: said beside the value, or a weekly or
+         monthly chart with too few candles draws none and says nothing (ERRORS M636, A3-4) */
+      quiet:(i: number, raw: any, p: any) => {
+        const di = DAY ? DAY.dayOf[i] : i, net = Object.entries(((r as any).draw ?? {}) as Record<string, any>).find(([, o]) => o.r === 'bubble')?.[0];
+        if (!net || di < 0 || raw?.[net]?.[i] == null || raw.shown?.[i] !== null) return '';
+        let have = 0; for (let k = 0; k < i; k++) if (raw[net][k] != null) have++;
+        return `No bubble yet: a big ${one} is told against ${Math.max(2, Number(p?.lookback) || 0)} ${one}s before it (${have} so far)`;
       },
       /* the legend's text where the value is empty: why, when the reason is the data (plan S4: a message, not a zero) */
       note:(i: number, raw: any, p: any) => {

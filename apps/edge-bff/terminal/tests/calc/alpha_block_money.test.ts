@@ -2,7 +2,6 @@
 // Frequency Analyzer V2", ported as it is: the price source as the frequency proxy, three spike methods, Volume Z-Score
 // by default) against values computed by hand on six bars, and causality.
 import { describe, expect, it } from 'vitest';
-import '../../src/lab/index.ts';                       // registers the lab formula (the page tests never load it)
 import { F } from '../../src/calc/indicators';
 
 const C = [10, 10, 20, 10, 5, 10], V = [1000, 2000, 8000, 1000, 1000, 5000];

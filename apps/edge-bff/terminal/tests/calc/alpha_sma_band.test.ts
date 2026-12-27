@@ -3,7 +3,6 @@
 // IDX:ANTM 1D, SMA 20 and a 2.5 % band): the SMA and the Pine's three alerts. Plus the flags the user accepted after
 // EDGE Volatile ("Sudah OK": inside, leaving, back inside) on a path written by hand, a band of 0 and causality.
 import { describe, expect, it } from 'vitest';
-import '../../src/lab/index.ts';
 import { F } from '../../src/calc/indicators';
 import { closedBars, mask, tv, tvBars } from './tradingview/parity';
 

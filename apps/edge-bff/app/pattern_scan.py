@@ -64,7 +64,7 @@ loop starts: the due slot is the latest time of SCHEDULE_WIB that has passed tod
 and a (timeframe, profile) counts as run for it when a row of it was claimed or marked at or after the slot (a finished
 result, or a claim younger than CLAIM_STALE_MINUTES), read from the table, so a restart or a second instance never runs
 a slot that ran again (data that came after it waits for the next slot). The loop runs only where the tab is served to someone
-(principal.beta_only: while pattern_scan is at the lab stage of catalog/releases.json, the beta only), with the worker
+(principal.beta_only: at the lab stage of catalog/releases.json that is the beta alone; released since EXEC-LIVE-PARITY stage 3), with the worker
 configured, EDGE_WORKER_ENABLED and EDGE_PATTERN_SCAN_LOOP_ENABLED.
 
 The port (CP57; the consumer is EXEC-TERMINAL-ALERTS, apps/edge-bff/alerts/CONTRACT.md): every stored scan writes one

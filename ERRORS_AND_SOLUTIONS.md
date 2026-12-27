@@ -18297,7 +18297,7 @@ in its staleness check.
 - **Status:** FIXED (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only (unit tests; browser check of A4-1, A4-2, A4-5,
   A4-7 on BBRI with a recording build; Terminal look check).
 
-### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-10 (`63dcda52`); tested by its author only; two parts open)
+### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-10 (`63dcda52`); tested by its author only; its two open parts closed on the session branch 2026-12-27, not deployed)
 
 - **Symptom (checker A3, CHK1210, on `509d68b`):** A3-1 in Return mode the legend shows FL57's net lots as a percent
   return. A3-2 a net-sell day's legend value is green. A3-3 Relative's rank is a float: 147 pairs of X and N pick one
@@ -18318,8 +18318,10 @@ in its staleness check.
   "Relative (top X%)". `tests/calc/group_bubbles.test.ts` (the gap rule and the integer rank at X 30, N 90).
 - **Open parts (EXEC-INST-RETAIL, Carried open parts, trigger: before FL57 leaves the lab):** A3-4 the chart still draws
   nothing at N 120 on a weekly or monthly chart without saying so on the chart; A3-8 the Screener's FL57 at N 120 is
-  refused for depth.
-- **Status:** FIXED except the two open parts (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only.
+  refused for depth. **Closed 2026-12-27 (EXEC-LIVE-PARITY stage 3):** A3-4 the legend says it beside the value, "No bubble yet: a big week is told
+  against 120 weeks before it (98 so far)", for every Flow indicator that draws a bubble (`app/flowIndicators.ts` `quiet`,
+  `terminal/tests/data/bubble_note.test.ts`); A3-8 the current Screener is on the beta only, and the new Screener offers 40 or 120 days.
+- **Status:** FIXED (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); the two parts of 2026-12-27 on the session branch; tested by its author only.
 
 ### M635 — UD185 FL34 STD band and the Flow number fields: Enter stopped applying, a decimal comma read ten times larger, user colours ignored, and five smaller defects (2026-12-10; found by check CHK1210 A2; fixed in `f4aba6e7`, on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-10 (`63dcda52`); tested by its author only; one part open)
 
@@ -25603,6 +25605,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `leaderboard/tests/scope.test.ts` (the pills never touch nor leave the chart, 508 ranges); look check RG1 (the mark after the release against the table's title, the chart's two ends, a zoom, Escape, a click, Show chart, Clear range, another window).
 - **Status:** fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); not on the live site; tested by its author only.
 - **Lesson:** a pick is kept by what was picked, not by where it stood; a rule that says "stays marked" is checked on every chart that already had the gesture, not only on the one it was written for.
+
+### M1492 — A page's import of a picture as text stopped the checks that keep unreleased items out of public files: `main` red since the AI Screener (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY while running them; fixed on the session branch with stage 3, not on `main` yet; tested by its author only)
+
+- **Symptom:** CI jobs `edge-bff-pages` and `edge-bff (2/2)` fail on `cfd585c25` and `82e2aad83`: "apps/edge-bff/ai_screener/src/page.ts: cannot resolve ../../static/model-logos/deepseek-color.svg?raw". The page itself builds and works.
+- **Verified root cause:** (1) `apps/edge-bff/shared/import-walk.mjs` `resolveImport` looked for a file whose name ends in `?raw`, Vite's way to read a file as text; (2) `tests/test_3f_public_bundles.py` `copy_of_edge` copied the pages, `shared/` and `catalog/`, not the shell's `static/`, where the logos are.
+- **General class:** a check that follows a page's imports by rules of its own meets a form of import, or a folder, no page used before. While it stops, nothing proves that a lab item stays out of the public files, for every page, not only the new one.
+- **Solution (permanent):** the walk drops Vite's query of any import, and the copy holds every file git tracks under `static/`. The proof builds of every page passed with it (4 passed, 2026-12-27).
+- **Not covered:** an import by a package's alias of its own; the walk still refuses what it cannot resolve, by name.
+- **Lesson for new data:** none for data; a new page runs `tests/test_3f_public_bundles.py` and `terminal/tests/lab` before its first push to `main`.
+
+### M1491 — The new Screener's public file named the original of EDGE Volatile, which only a public face may stand for (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY at the scan of the public files; made in stage 2 on the session branch, fixed in stage 3 before any deploy; tested by its author only)
+
+- **Symptom:** `tests/test_3f_public_bundles.py` `test_no_public_file_says_how_a_served_indicator_works` found I54's own name in the New Screener's bundle. Never on the beta or the live site.
+- **Verified root cause:** the list of public faces, the original's name with its stand-in ("EDGE Market Temperature"), lay in `apps/edge-bff/screener2/src/public.json`, a file the page is built from; the server reads it to hold the original back.
+- **General class:** a list of what must stay hidden, kept in a file the page ships. The same holds for a lab tab's words, a held-back preset's definition and any list of "not for the public" ids.
+- **Solution (permanent):** the faces moved to `apps/edge-bff/catalog/screener2_faces.json`, read by `app/screener2_rights.py` alone; the page's file keeps only what every reader may see. The scan passes on every built page.
+- **Lesson for new data:** what is kept from a reader is listed where only the server reads.
 
 ### M1490 — A visitor's and a Free account's pages load by a longer road than a paying account's, on the live site and on `main` alike (found 2026-12-27 by the user: "masalahnya tidak login dan free in terms of bagaimana website di load. Itu masih lambat sekali"; fixed in `0c345bedb`, on the branch, not deployed; tested by its author only)
 

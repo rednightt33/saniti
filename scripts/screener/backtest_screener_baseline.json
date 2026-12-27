@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "ef91f1f829ac458c4f557c39957aac52d4ff303a",
-  "recorded_on": "7ddd55e42af33511e4f69807e5f20e6daacda828",
-  "recorded_at": "2026-12-26",
-  "engine_version": "2fbf27617102c146",
-  "base_engine_version": "9d2bbe67fb0f3011",
-  "registry_version": "4d0c6c01cf368c19",
+  "base_commit": "82e2aad83dba8ffa345fc0d97334775cf770f7e5",
+  "recorded_on": "fc118eef43223fc54143f9440defbd043321aaf1",
+  "recorded_at": "2026-12-27",
+  "engine_version": "b1db2fe97438a6e5",
+  "base_engine_version": "2fbf27617102c146",
+  "registry_version": "223668b1c949c28a",
   "base_registry_version": "4d0c6c01cf368c19",
-  "screener_tree": "6e834a30d62c822b65b4005df5ad6af533a730a098b2d9c32ead668ab487fd73",
+  "screener_tree": "7fef470d16f3f3d10199c9bbda4a1b36dd19fc34fc4b24783bbafe89ef15ce74",
   "screener_files": 27,
   "exec": {
-    "section": "EXEC-REFINE-23DEC",
-    "decision": "yes pls",
-    "date": "2026-12-26"
+    "section": "EXEC-LIVE-PARITY",
+    "decision": "B. Buka semua, termasuk indikator baru: paling mirip beta, tetapi rumusnya bisa dibaca orang.",
+    "date": "2026-12-27"
   },
-  "note": "UD666: an indicator whose original is the admin's is read by its public face (served.json, served.ts): what the face does not offer is refused for an account named in context.served, and a condition's summary never tells such an indicator's settings; no condition's result changes"
+  "note": "the registry rebuilt on the released formulas: versions and hashes only, one evidence text names the formula's new file"
 }

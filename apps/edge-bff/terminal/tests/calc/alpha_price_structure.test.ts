@@ -3,7 +3,6 @@
 // implementation written here with the Pine's own variable names, bar by bar; the classes and the structure by hand on a
 // built path; the Terminal's drawing (labels on the swing candles, never an output); and causality of every output.
 import { describe, expect, it } from 'vitest';
-import '../../src/lab/index.ts';                       // registers the lab formula (the page tests never load it)
 import { DRAWINGS, F } from '../../src/calc/indicators';
 
 type N = number | null;

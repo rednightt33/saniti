@@ -1,11 +1,10 @@
 // EXEC-TRADE-FLOW-IND (2026-12-24): the lab Flow indicators FL58-FL62 (Trade Flow · Net Ratio, Up-Day Net, Price Gap,
-// Unexplained Move, Ticket Size Ratio), registered from src/lab/index.ts, against values computed by hand on a few made-up
+// Unexplained Move, Ticket Size Ratio), in calc/flow.ts, against values computed by hand on a few made-up
 // sessions and, for the regression of FL61, against a plain second implementation (INDICATOR_BETA_TO_LIVE.md "A lab Flow
 // indicator", step 3). The page tests run the public build, whose registry leaves the lab entries out, so every call
 // names the parameters it reads. The values of real stocks are compared with the study's (indicator_study/) by
 // trade_flow_parity.test.ts, which runs only where the study's files are (they are market data, never in Git).
 import { describe, expect, it } from 'vitest';
-import '../../src/lab/index';
 import { computeFlow, flowRows, tradeFlow, type FlowContext } from '../../src/calc/flow';
 
 type Day = { d: string; bv: number; sv: number; bl: number; sl: number; bf?: number | null; sf?: number | null };

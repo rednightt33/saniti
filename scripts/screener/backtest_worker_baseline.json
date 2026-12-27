@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
-  "base_commit": "ef91f1f829ac458c4f557c39957aac52d4ff303a",
-  "recorded_on": "7ddd55e42af33511e4f69807e5f20e6daacda828",
-  "recorded_at": "2026-12-26",
-  "engine_version": "2fbf27617102c146",
-  "base_engine_version": "9d2bbe67fb0f3011",
-  "registry_version": "4d0c6c01cf368c19",
-  "worker_tree": "5e784f433f695aad7fc5f09482fbadd36e4170bb01462429125dad83e44d8e8c",
+  "base_commit": "82e2aad83dba8ffa345fc0d97334775cf770f7e5",
+  "recorded_on": "fc118eef43223fc54143f9440defbd043321aaf1",
+  "recorded_at": "2026-12-27",
+  "engine_version": "b1db2fe97438a6e5",
+  "base_engine_version": "2fbf27617102c146",
+  "registry_version": "223668b1c949c28a",
+  "worker_tree": "a4c3019c8ee90f1b325eab529f89d452afef75404622c0de05708325bbbcca94",
   "worker_files": 73,
   "exec": {
-    "section": "EXEC-REFINE-23DEC",
-    "decision": "yes pls"
+    "section": "EXEC-LIVE-PARITY",
+    "decision": "B. Buka semua, termasuk indikator baru: paling mirip beta, tetapi rumusnya bisa dibaca orang."
   },
-  "note": "UD666: context.served on validate, signals and jobs, held by the Screener core's served.ts; the sensitivity grid varies no setting of such an indicator for that account; every other run as before"
+  "note": "one test reads the released formula from calc/indicators.ts"
 }

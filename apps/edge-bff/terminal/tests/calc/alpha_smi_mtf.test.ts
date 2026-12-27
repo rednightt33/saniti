@@ -1,11 +1,11 @@
 // EXEC-ALPHA-SMI-MTF F0 (UD252; the user 2026-12-14: "Opsi B", "249 A / 250 A / 251 A"): the lab formula EDGE SMI
-// Multitimeframe (src/lab/index.ts alphaSmiMtf, not registered until its registry row) and the alignment of calc/mtf.ts,
+// Multitimeframe (calc/indicators.ts alphaSmiMtf) and the alignment of calc/mtf.ts,
 // against the user's Pine "Nic - SMI V4 (Custom Timeframe)" run on TradingView (tradingview/antm_smi_mtf_2026-12-14.json,
 // IDX:ANTM): on a daily chart (SMI 1h, 4h, daily, their EMA and every alert bit) and on a 1h chart (4h and daily on the
 // hours). Plus: a lower timeframe gives its last bar of the day (UD255 A), a higher one is read at its nominal close
 // (UD256 A, UD183), a missing timeframe gives no value, and the value on bar t never reads a later bar.
 import { describe, expect, it } from 'vitest';
-import { alphaSmiMtf, smiOfBars, windowHighLow } from '../../src/lab/index';
+import { alphaSmiMtf, smiOfBars, windowHighLow } from '../../src/calc/indicators';
 import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../../src/calc/mtf';
 import alpha from './tradingview/antm_alpha_2026-12-14.json';
 import fx from './tradingview/antm_smi_mtf_2026-12-14.json';

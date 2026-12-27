@@ -152,8 +152,8 @@ CORP_ACTIONS_APP = STATIC / 'corp_actions-app'
 # beta's /api/v1/broker_pnl_lab) on this origin (app/broker_pnl.py), so the Corporate Actions page's policy
 BROKER_PNL_APP = STATIC / 'broker_pnl-app'
 # EXEC-LEADERBOARD (the user's go 2026-12-07: "ok, sambil nunggu agen, mulai build Leaderboard"): the built Leaderboard
-# page (apps/edge-bff/leaderboard -> static/leaderboard-app), the tab's frame on the beta only (the user 2026-12-07:
-# "Untuk leaderboard cukup di beta dulu for now"; principal.BETA_ONLY_PAGES); its data comes from /api/v1/leaderboard and
+# page (apps/edge-bff/leaderboard -> static/leaderboard-app), the tab's frame (the beta only from
+# 2026-12-07 until EXEC-LIVE-PARITY stage 3); its data comes from /api/v1/leaderboard and
 # /api/v1/overview on this origin (app/leaderboard.py), so the Overview's policy (connect-src 'self')
 LEADERBOARD_APP = STATIC / 'leaderboard-app'
 # EXEC-CHART-PATTERNS F3 (the user's go 2026-12-17: "Gas both."): the built Pattern Scan page (apps/edge-bff/pattern_scan
@@ -429,10 +429,10 @@ def create_app(settings=None, store=None, orc=None):
         if table_watch.ready:
             started['tasks'].append(asyncio.create_task(table_watch.run()))
         # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00, 15:00 and 20:30 WIB) and the port's sending
-        # (none without a pattern-worker, nor where the tab is not served: a lab tab, the beta only)
+        # (none without a pattern-worker, nor where the tab is not served)
         if pattern_scan.start_loop():
             started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
-        # UD929: the newest scans given to screener-table (the beta only: both tabs that read them are lab)
+        # UD929: the newest scans given to screener-table, by every site that serves Pattern Scan (the same stored scans: the second to look finds nothing to send)
         if settings.screener_table_url and pattern_scan.served():
             started['tasks'].append(asyncio.create_task(pattern_table.run()))
         if settings.housekeeping_enabled:
@@ -1141,7 +1141,7 @@ def create_app(settings=None, store=None, orc=None):
     async def terminal_write(path: str, request: Request, p: Principal = Depends(terminal_write_gate)):
         return await forward_terminal('POST', path, request, p)
 
-    # EXEC-IDX-REDIS-PILOT tahap 1: /api/v1/live/bars, the chart's live last bar (terminal.dataset:live, lab: the beta only)
+    # EXEC-IDX-REDIS-PILOT tahap 1: /api/v1/live/bars, the chart's live last bar (terminal.dataset:live)
     live_prices.routes(app, auth, live, asset_live)
 
     # EDGE backtest (CONTRACT.md section 9): /api/v1/backtests... with this session (writes with CSRF, as /api/v1/runs)
@@ -1166,10 +1166,9 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-BROKER-PNL P4: /api/v1/broker_pnl (index, file, aggregate, stock/<ticker>; broker_pnl.view) and the beta's
     # /api/v1/broker_pnl_lab/custom (broker_pnl_lab.custom; 404 on the live site, principal.BETA_ONLY_TABS)
     broker_pnl.routes(app, auth)
-    # EXEC-LEADERBOARD: /api/v1/leaderboard (index, file, group, custom; leaderboard.view, the beta only: 404 on the live
-    # site, principal.BETA_ONLY_PAGES)
+    # EXEC-LEADERBOARD: /api/v1/leaderboard (index, file, group, custom; leaderboard.view)
     leaderboard.routes(app, auth)
-    pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view; lab: the beta's admin)
+    pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view)
     screener2.routes(app, auth)              # EXEC-SCREENER-SIMPLE stage 3: /api/screener2/v1 (screener2.view and its rights, app/screener2_rights.py)
     ai_screener.routes(app, auth, screener2)     # EXEC-SCREENER-SIMPLE UD929: /api/ai-screener/v1 (ai_screener.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
@@ -1354,7 +1353,7 @@ def create_app(settings=None, store=None, orc=None):
                 'corp_actions': bool(settings.terminal_url),
                 # EXEC-BROKER-PNL P4: the Broker P&L tab, as the Corporate Actions's
                 'broker_pnl': bool(settings.terminal_url),
-                # EXEC-LEADERBOARD: the Leaderboard tab, as the Broker P&L's (the beta only: hidden_tabs on the live site)
+                # EXEC-LEADERBOARD: the Leaderboard tab, as the Broker P&L's
                 'leaderboard': bool(settings.terminal_url),
                 # EXEC-TERMINAL-ALERTS A8: the Alerts tab (its data is edge-bff's own tables; the alerts read terminal-api)
                 'alerts': bool(settings.terminal_url),

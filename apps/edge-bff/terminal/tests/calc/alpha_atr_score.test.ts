@@ -3,7 +3,6 @@
 // IDX:ANTM 1D): the score, ATR / close and the alerts with the user's per-direction additions. Plus the user's "2B"
 // (no score until the lookback is full), a score worked by hand, flat prices and causality.
 import { describe, expect, it } from 'vitest';
-import '../../src/lab/index.ts';
 import { F } from '../../src/calc/indicators';
 import { closedBars, mask, tv, tvBars } from './tradingview/parity';
 
