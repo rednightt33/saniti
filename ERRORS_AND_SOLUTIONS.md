@@ -25836,7 +25836,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   of its data, without the pill; the word "example" stands in no text a person reads on the live site's pages (the Watchlist's, the Sector's and the Screener's refusals too). In the page the button "Open the Terminal" is gone for a visitor (the Terminal is in the rail); an account keeps it as its main button.
 - **With it, the user the same day:** "ini cukup hourly prices as of aja, last 730 days tidak usah ada": the Terminal's line of the history window is gone (it came with M829's stack of notes, which stays). A chart of a visitor or a Free account starts two years back without saying so.
 - **Tests:** `tests/test_3e_locked_tabs_browser.py` `test_the_box_that_asks_to_sign_in_is_one_wherever_it_stands` (broker data, another stock, the mailbox and two closed pages: the same sentence, buttons, width, corners and letters, as computed by the browser; it found three differences while it was built), `test_3e_example_browser.py`,
-  `test_live_terminal_locked.py`, `test_rights_first_paint_browser.py`.
+  `test_live_terminal_locked.py`, `test_rights_first_paint_browser.py`. Two more held the old words and turned the CI of `4355db7fa` red ("Backend tests", both branches): `test_support_browser.py`, `test_sector.py`; brought level after it.
 - **Does not cover:** the sign-in page itself (`/login`), a page of its own; the sentences of a session that ended.
 - **Lesson for new data:** none.
 
