@@ -232,3 +232,20 @@ test('EXEC-MCAP M5-4: the mcap file gives each stock row its cap; checked as the
   assert.match(broken.stats.unusable[0].reason, /market_cap -5/);
   assert.deepEqual(base.desc.unusable, []);
 });
+
+test('UD670: a stock back after more than 60 market days starts again (ERRORS M1478): its bars from the day it came back, 1D against the last close before; an ordinary gap, or a year of new bars, changes nothing', async () => {
+  const u = market(), days = u.prices.IHSG.map((r: unknown[]) => r[0] as string), n = days.length;
+  // BACK: 150 bars, 100 days away, one bar; NEAR: 60 days away, then ten bars; OLD: away long ago, 255 bars since
+  const bars = (keep: (i: number) => boolean) => u.prices.T001.map((r: unknown[], i: number) => [...r]).filter((_: unknown, i: number) => keep(i));
+  assert.deepEqual(u.prices.T001.map((r: unknown[]) => r[0]), days, 'T001 trades on every market day');
+  u.prices.BACK = bars(i => i < n - 101 || i === n - 1);
+  u.prices.NEAR = bars(i => i < n - 70 || i >= n - 10);
+  for (const t of ['BACK', 'NEAR']) u.ref.push([t, t, 'stock', 'Energy', 'Coal']);
+  const { desc } = await buildSnapshot(await input(u.prices, u.ref)), of = (t: string) => materialize(desc, desc.tickers.indexOf(t)), row = (t: string) => desc.rows.find(r => r.ticker === t)!;
+  assert.deepEqual(desc.restarts, { BACK: days[n - 1] });
+  assert.deepEqual(of('BACK').dates, [days[n - 1]]);
+  const C = (i: number) => u.prices.T001[i][4] as number;
+  assert.equal(row('BACK').chg_1d_pct, round12((C(n - 1) / C(n - 102) - 1) * 100), 'the day against the last close before the suspension, as the exchange counts it');
+  assert.deepEqual([row('BACK').adv20_idr, row('BACK').bars, row('BACK').last, row('BACK').stale], [null, 1, C(n - 1), false]);
+  assert.equal(of('NEAR').dates.length, n - 60); assert.ok(row('NEAR').adv20_idr! > 0);
+});

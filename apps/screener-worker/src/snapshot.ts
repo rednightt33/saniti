@@ -63,6 +63,7 @@ import type { DataVersions, ResolvedSeries, Tail, TickerBars, TickerCalc } from 
 import type { BarField, ParamOptions } from '../../edge-bff/screener/src/core/registry.ts';
 import { INDICATORS, startParams } from '../../edge-bff/screener/src/core/registry.ts';
 import { resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
+import { RESTART_HORIZON, restartIndex } from '../../edge-bff/screener/src/core/restart.ts';
 import { evaluationBar, round12 } from '../../edge-bff/screener/src/core/evaluate.ts';
 import { returnRankAll } from '../../edge-bff/screener/src/core/xsection.ts';
 import { distortionRemarks, flowBasisDates } from '../../edge-bff/screener/src/core/universe.ts';
@@ -137,6 +138,7 @@ export interface SnapshotDesc {
   brokerClasses: Record<string, string>;   // P5a: broker code -> classification (reference file `brokers`; {} when not published)
   brokerList: BrokerRef[];                 // EXEC-SCREENER-BROKER-PICK: code, name, domicile of the same file (catalog data.brokers)
   stockLists: StockListsBlock;             // EXEC-SCREENER-STOCK-LISTS: catalog stock_lists (REQUIRES_DATA without a readable file)
+  restarts: Record<string, string>;        // UD670: ticker -> its first bar after a suspension of more than RESTART_GAP market days (restart.ts), whatever its age
   flowBasis: Record<string, string[]>;     // EXEC-PRICE-DISTORTION D-5: ticker -> ex dates whose lots are not on one basis (universe.ts flowBasisDates)
   unusable: string[];                      // EXEC-MCAP check D-02: optional files read but refused by their check (left out; their metrics not available)
   trade: TradeStore | null;                // EXEC-TRADE-FLOW-IND: the stocks' trade flow of the file `tradeflow` (null: not published, or refused by its check)
@@ -372,11 +374,26 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   const rows: UniverseRow[] = [];
   let at = 0, w = 0, dropped = 0, nActions = 0;
   const afterE: string[] = [];
+  // UD670: the market's days, for the stocks whose windows start again after a long suspension (restart.ts)
+  const restarts: Record<string, string> = {};
+  const market = priceSeries(INDEX_TICKER, [sliceDoc(doc, entries[index], entries.slice(0, index).reduce((n, e) => n + e.rows, 0))]).dates;
   for (let j = 0; j < T; j++) {
     const e = entries[j];
     const s = priceSeries(e.t, [sliceDoc(doc, e, at)]);
     at += e.rows; dropped += s.dropped;
     offsets[j] = w;
+    // a stock back after a long suspension: its bars start there while it has too few of them for the longest window; the day's
+    // change is the exchange's, against the last close whenever that was
+    const back = refBy.get(e.t)!.type === 'stock' ? restartIndex(s.dates, market) : 0;
+    let changeOver: number | null | undefined;
+    if (back) {
+      restarts[e.t] = s.dates[back];
+      if (s.dates.length - back < RESTART_HORIZON) {
+        if (back === s.dates.length - 1) changeOver = universeAttributes(tickerCalc({ ticker: e.t, dates: s.dates, bars: s.bars }), E).chg_1d_pct;
+        s.dates.splice(0, back);
+        for (const k of FIELDS) (s.bars[k] as unknown[]).splice(0, back);
+      }
+    }
     const n = s.dates.length, b = s.bars;
     if (n && s.dates[n - 1] > E) afterE.push(e.t);
     let mask = 0;
@@ -412,7 +429,7 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
     // the wire's numbers (round12, report 8.5): the page applies universe.ts to these very rows, the worker's S0 too
     rows.push({
       ticker: e.t, name: r.name, sector: r.groups.sector ?? null, industry: r.groups.industry ?? null,
-      last: round12(a.last), chg_1d_pct: round12(a.chg_1d_pct), adv20_idr: round12(a.adv20_idr), cap: caps.get(e.t) ?? null, first_bar: a.first_bar, last_bar: a.last_bar, bars: a.bars, stale: a.stale, remarks,
+      last: round12(a.last), chg_1d_pct: round12(changeOver ?? a.chg_1d_pct), adv20_idr: round12(a.adv20_idr), cap: caps.get(e.t) ?? null, first_bar: a.first_bar, last_bar: a.last_bar, bars: a.bars, stale: a.stale, remarks,
     });
   }
   offsets[T] = w;
@@ -484,7 +501,7 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
     brokerClasses: { ...(input.ref.brokerClasses ?? {}) },
     brokerList: [...(input.ref.brokerList ?? [])],
     stockLists,
-    flowBasis,
+    restarts, flowBasis,
     unusable: unusable.map(u => u.file),
     trade,
   };

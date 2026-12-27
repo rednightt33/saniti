@@ -261,7 +261,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | branch |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | branch |
 
-## Menunggu uji ulang: 1280 item
+## Menunggu uji ulang: 1293 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -610,6 +610,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data: saham baru (IPO) dan data brokernya | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data: alat riwayat harga | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 0 | 1 | 0 | 0 | 0 |
+| Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 13 | 0 | 0 | 13 | 0 | 0 |
 | Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 0 | 0 | 1 | 0 | 0 |
 | Situs live setara beta | EXEC-LIVE-PARITY | 5 | 0 | 0 | 5 | 0 | 0 |
 
@@ -3603,6 +3604,24 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1471` | Feature 02 takes 17 minutes of every round because its delete reads the whole table | `d0045925f` | beta | M1471 | 0 |
 
+### Data dan tanggal: audit 27 Desember (13)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261227-data-r1/A2-1` | The Terminal's index broker files are from before the 27 December round | `c0748fd8c` | branch | M1473 | 0 |
+| `agents_20261227-data-r1/A3-1` | Loaders states a period end that its figures do not reach | `c0748fd8c` | branch | M1474 | 0 |
+| `agents_20261227-data-r1/A3-2` | Dates without a year, so May 2023 reads as May 2026 | `c0748fd8c` | branch | M1474 | 0 |
+| `agents_20261227-data-r1/A2-3` | Seasonality counts a suspension gap as one month | `c0748fd8c` | branch | M1474 | 0 |
+| `agents_20261227-data-r1/A2-4` | WSKT's event marker heads twelve events of 2023 to 2026 with the oldest date | `c0748fd8c` | branch | M1474 | 0 |
+| `agents_20261227-data-r1/A2-5` | The Statistics range's hover title ends on another day than its text | `c0748fd8c` | branch | M1474 | 0 |
+| `agents_20261227-data-r1/A1-1` | Feature 06's window columns do not say whose sessions they count | `c0748fd8c` | branch | M1475 | 0 |
+| `agents_20261227-data-r1/A1-2` | Feature 02's update rule says no worker refreshes it | `c0748fd8c` | branch | M1475 | 0 |
+| `agents_20261227-data-r1/A5-2` | Foreign net 5D, 1M, 3M and 20D count the stock's own broker sessions and nothing says so | `c0748fd8c` | branch | M1476 | 0 |
+| `agents_20261227-data-r1/A5-3` | Pattern Scan's 'Last screen' is in the browser's time without a zone | `c0748fd8c` | branch | M1476 | 0 |
+| `agents_20261227-data-r1/A4-1` | WSKT's 2023 foreign money is shown as current on the Watchlist and in the Overview's file | `fd0e52fe7` | branch | M1478 | 0 |
+| `agents_20261227-data-r1/A4-2` | Both Screeners show WSKT's 2023 liquidity with no note | `fd0e52fe7` | branch | M1478 | 0 |
+| `agents_20261227-data-r1/A5-1` | Pattern Scan will show WSKT's 2022 and 2023 patterns as current | `fd0e52fe7` | branch | M1478 | 0 |
+
 ### Kecepatan muat untuk pengunjung dan Free (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -3623,17 +3642,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1280 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1293 |
 | `fixed` | diuji ulang agen lain: beres | 414 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 165 |
+| `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 235 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2256** |
+| **Total** | | **2271** |
 
-Dari 165 baris `open`, 98 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -1,6 +1,6 @@
 /* LEFT PANEL — Statistics (visible-range, collapsible, accordion), reference lines 1400-1655. */
 import { holdView, nextFrameOnce } from './firstView';
-import { dayWords, monthReturns, periodsPerYear, UNIT } from '../data/timeframe';
+import { dayWords, monthReturns, monthsApart, periodsPerYear, UNIT } from '../data/timeframe';
 import type { Ctx } from './context';
 import { $, avgOf, cls, empty, foldedAtStart, median, minus, pct, row, spin, store } from './context';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
@@ -284,7 +284,7 @@ export function initStats(ctx: Ctx) {
       const byMonth = new Map<string, { first: number; last: number }>();
       for(let i=1;i<N;i++){ const k = monthKey(i); const m = byMonth.get(k) || {first:i,last:i}; m.last = i; byMonth.set(k,m) }
       byMonth.forEach(m => {
-        if(m.last < a || m.last > b || m.first-1 < 0) return;
+        if(m.last < a || m.last > b || m.first-1 < 0 || monthsApart(dates[m.first-1], dates[m.last]) !== 1) return;   // M1474: no return over months without a candle
         buckets[+dates[m.last].slice(5,7)-1].push(BPS ? closes[m.last]-closes[m.first-1] : closes[m.last]/closes[m.first-1]-1);
       });
       }
@@ -350,7 +350,7 @@ export function initStats(ctx: Ctx) {
     // EXEC-TERMINAL-1026C C1 (user 2026-10-26: "date covered ... tanggal berapa sampai tanggal berapa"): live shows the dates
     rangeParts = ctx.M.mode === 'live' ? rangeTexts(b-a+1, dates[a], String(ctx.endDates[b])) : [`${b-a+1} ${U.many}`];
     fitRange();
-    $('statsRange').title = `Visible range: ${dates[a]} → ${dates[b]}`;
+    $('statsRange').title = `Visible range: ${dates[a]} → ${ctx.endDates[b]}`;
 
     /* 1 · Return distribution */
     const rets: number[] = []; for(let i=Math.max(1,a);i<=b;i++) rets.push(dayRet[i]*100);

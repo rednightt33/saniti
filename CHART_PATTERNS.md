@@ -107,6 +107,9 @@ families. Pure module: no DOM, no Node API, no clock.
 The profile (`config.ts`) holds every threshold, validated (`configProblems`) and hashed (`configHash`): `FLAG_V0` is
 **Strict** and `FLAG_V0_LOOSE` is **Loose** on the page and in I68.
 
+**A stock back after a long suspension** (UD670, the user 2026-12-27: "Pasang semua saran"; ERRORS M1478): after more than 60 market days without a bar the worker hands the engine only the bars from the day the stock came back
+(`apps/edge-bff/screener/src/core/restart.ts`, `patterns.ts` `runPatternChunk`), on every timeframe. The engine itself is unchanged. WSKT, one day after 3.5 years, had five Strict rows of 2022 and 2023 before it.
+
 **The engine's identity** (CP71 A, the user 2026-12-18: "A ya") is derived, never raised by hand: the pattern-worker's
 `src/version.ts` `chartPatternsVersion` hashes every file of `apps/edge-bff/chartpatterns/src` (the folder walked whole,
 its subfolders too, so a new file is covered without a list) and every module outside it that those files load at run

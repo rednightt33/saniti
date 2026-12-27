@@ -25649,7 +25649,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** migration `20261227_040`: stocks without a start date in a delete of their own, the others by date, with the batch's earliest date as a plain bound. Same rows deleted and written, same locks; the formula (`feature_02_insert`, `feature_06_insert`) is not touched.
 - **Covers / does not cover:** the delete of both features. The rest of the step (computing and writing) stays at about what SHADOW measured, 1 and 1.5 minutes; to be read in the first round that runs it.
 - **Tests:** `apps/stockbit-updater/test_feature_batch_delete.py` on a scratch PostgreSQL: the rows equal those of the functions before in five cases (one date, a date each, whole history, both, a stock without rows), with damaged rows put right; the delete reads at most 100 rows where the old bound reads 13,640.
-- **Status:** on the branch; the migration waits for the user's go (UD668); tested by its author only.
+- **Status:** applied 2026-12-27 09:57 UTC after its check on real data (UD668: ten stocks refreshed in a rolled-back transaction, 20,669 rows equal, 4.5 s where the old delete alone took about 45 s); the step's time in a whole round is read in the next one; tested by its author only.
 - **Lesson:** a gain is told as measured only when all of the step was measured where it will run.
 
 ### M1472 — One index with a new member made the round read ten years for all 76 indexes (found 2026-12-27 in the round `75a363d8`; the figures are right, the round is about an hour and a half longer; a fix waits in `68b0ba9ac`, held by the user; open)
@@ -25663,6 +25663,58 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `scripts/tests/test_index_stage_plan.py` `test_a_first_fill_does_not_make_the_continuing_entities_read_its_history` (the ranges each group reads and stages).
 - **Status:** open. The user, 2026-12-27: "Percepatan 1 saja lakukan apabila ujinya lulus." (UD668): not installed; the code and its test were taken off the branch so that no upload carries them, and wait in commit `68b0ba9ac` (`git cherry-pick`). Before it is installed: a dry run on real data compared with the stored rows. Asked again before the next stock with a past enters the list.
 - **Lesson:** adding a stock with a past is a job of another size than adding a new one: the plan says so before the round.
+
+### M1473 — The Terminal's IHSG and six index broker files kept the figures from before a round that rewrote older dates only (found 2026-12-27 by the check agents_20261227-data-r1, A2-1; fixed in `c0748fd8c` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the round `75a363d8` added BUAT, ANDA and WSKT to 9 to 23 December. The index tables were right at once; the Terminal's files for IHSG, IDXNONCYC, IDXENERGY, IDXINFRA, IDXSMCCOM, DBX and GDANANTARA stayed those of 24 December: IHSG's buy value of 9 December Rp 6,051.9 bn for Rp 6,423.3 bn, its foreign net of 21 December -246.3 for -238.1 bn. The Backtest reads the same files.
+- **Verified cause:** `daily` wrote a broker file again only when its table held a date newer than the published one (`broker_through`, `broker_index_through`). The round's dates were not newer. The day files, one per date, already followed the finished rounds (`broker_rounds`).
+- **General class (KS-20, KS-24):** a change detector that sees new dates and not rewritten ones, on one of two paths. Any fill of an older date meets it, for stocks too: the per-stock files of the three new stocks needed `broker-range` by hand on the same day.
+- **Solution (permanent):** `changed_broker_years`: the ticker-years with a newer date or with a date of `changed_dates` of a round finished since the last run (state.json `broker_files_checked_at`), stocks and indexes in one rule; the content decides whether a file is put.
+- **Covers / does not cover:** every date a round of the updater rewrote. A table changed by hand still needs `broker-range`. The broker basis of a corporate action is not measured again for an older date.
+- **Tests:** `apps/terminal-publisher/tests/test_publisher.py` `test_daily_writes_the_broker_files_of_a_date_a_round_rewrote`.
+- **Lesson:** `broker-range` by hand after a fill is no longer a step of a new listing.
+
+### M1474 — The Terminal wrote dates its figures did not have: a period's end past the broker data, days of 2023 without their year, a month's return over 43 months (found 2026-12-27 by the check agents_20261227-data-r1, A3-1, A3-2, A2-3 to A2-5; fixed in `c0748fd8c` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** (1) Loaders' head and title read "to 23 Dec" while the broker data ended on the 22nd, every evening between the prices and the broker round. (2) WSKT: the Foreign x Domestic window's rows and Loaders' tooltips read "05 May" beside "23 Dec", 2023 and 2026. (3) Statistics, Seasonality: WSKT's December held -6.9% from May 2023; also TGUK and RSGK. (4) Twelve events of 2023 to 2026 on WSKT's one candle under the head "25 May 2023". (5) The range's hover title ended on a weekly candle's first day.
+- **Verified cause:** each text took the candle's date (the view's last, a group's first) or dropped the year without asking what the figure covers; a month's return took the previous candle for the previous month.
+- **General class (KS-21, KS-16):** a date written from the axis for a figure from another list of dates.
+- **Solution (permanent):** `endWithin` (a period that follows the view ends no later than the broker data), `trailDays` and the tooltip's day with the year when the span crosses one (as the Broker Inventory's axis), `monthsApart` (no month return over months without a candle), a group's first and last day, the range's own end.
+- **Covers / does not cover:** a picked end keeps the date the person picked. The windows' counting of a stock's own days is the user's choice (UD615 B, asked again: UD670).
+- **Tests:** `tests/app/period_words.test.ts`, `tests/data/timeframe.test.ts`; the look check on the build.
+
+### M1475 — Catalog texts behind the code: "no automatic worker" for tables every round computes, "last 5 sessions" without whose (found 2026-12-27 by the check agents_20261227-data-r1, A1-1, A1-2; fixed in `c0748fd8c` as migration `20261227_050`, not applied; tested by its author only)
+
+- **Symptom:** `Table_Catalog.update_rule` of Feature 02, 03 and the six `_INDEX` tables says no worker refreshes them; 50 columns of Feature 06 say "sessions" without saying the ticker's own.
+- **Verified cause:** the texts were written at the first fills (September, October) and not when the Stockbit round took the tables over.
+- **General class (KS-30):** a text about how a table is kept, in another place than the code that keeps it.
+- **Solution (permanent):** migration `20261227_050`, text only. The schema document follows with its next refresh.
+
+### M1476 — "Foreign net 5D" and "20D" count the stock's own days and only the returns said so; Pattern Scan's last screen in the reader's own clock (found 2026-12-27 by the check agents_20261227-data-r1, A5-2, A5-3, A4-1; fixed in `c0748fd8c` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** WSKT, one day after 3.5 years: "Foreign net 5D" -Rp 2.80 bn on the Watchlist and the Overview's map, the first week of May 2023. For ordinary stocks the figure differs from the market's sessions for 4 (5D), 13 (1M) and 40 (3M) of 865. Pattern Scan's "Last screen" had no zone and was the browser's hour, beside bar times in WIB.
+- **Verified cause:** the words of UD615 B (M1110) were given to the returns alone; Feature 06's sums, the volume average, the volatility and the high of Feature 01 count the same way.
+- **General class (KS-24, KS-21):** a wording fix on one figure of a kind, its siblings left out.
+- **Solution (permanent):** `shared/own-days.ts` `ownPeriodIn` knows a stored figure over own days by its name: the Watchlist says it on every such column and chip, the Overview's map for both metrics. `wibTime` for the scan.
+- **Covers / does not cover:** words only, as the user chose; the figures are asked again for a long suspension (UD670).
+- **Tests:** `overview/tests/own-days.test.ts`, `pattern_scan/tests/model.test.ts`; the look checks of the Watchlist (46 of 46) and the Overview.
+
+### M1477 — Intraday candles on another price scale than the daily ones, a session or two around a split (found 2026-12-27 by the check agents_20261227-data-r1, A2-2; the family of M668; open, asked as UD669)
+
+- **Symptom:** RDTX (1:20, ex 24 November 2026): the 5m to 4h candles of 23 November stand at 32, the daily candle at 640. Over the whole history, 1,207,806 stock-days: 20 stock-days of 12 stocks are more than 25% off the daily close (RDTX, CBRE 30 October and 2 November 2026, COCO 8 July 2026, WGSH 31 March 2026, BUAH, SAMF, KEJU, KDSI, PUDP, JECC, SONA, SPMA); 71 of 53 stocks more than 3%.
+- **Verified:** the stored rows (`price_stock_idx_intraday`) against `Price_Stock_Indonesia_IDX`, 2026-12-27. **Suspected:** a source that adjusts its history a session late (M668's cause); not compared with the source, its daily quota was used up.
+- **General class (KS-19):** two series of one stock, each right alone, never compared with each other.
+- **Proposed (UD669):** those sessions put on the daily scale (prices by the ratio of the closes, volume by its inverse), then a daily check of the last intraday close against the daily close, in the daily Telegram.
+
+### M1478 — A stock back after a long suspension: figures "of 5 days" and patterns that reach over it (found 2026-12-27 by the check agents_20261227-data-r1, A3-3, A4-1, A4-2, A5-1; fixed in `fd0e52fe7` for the pages of figures and Pattern Scan, UD670; the Terminal and the Radar open; tested by its author only)
+
+- **Symptom:** WSKT traded on 23 December 2026 for the first time since 5 May 2023. Return 5D -18.3%, value a day Rp 4.07 bn (that day Rp 0.22 bn; the Leaderboard's Rp 11 m), so it passes the Screeners' liquidity filter; the F x D 5D and Net Flow Streak join May 2023; Pattern Scan, run on its bars, lists patterns confirmed in March to May 2023 as active and one broken out on 23 December from March 2023. It is the only stock of the 865 whose window is this long (872 market days for "5D"; the next longest "20D" is 68).
+- **Verified cause:** every window counts the stock's own rows (UD615 B), and the scan its bars by position.
+- **The user's choice (UD670, 2026-12-27, "Pasang semua saran"):** after more than 60 market days without a trade a stock's windows start again: figures over several days empty until it has enough new days, patterns from new bars only; "1D" stays, as the exchange counts it.
+- **Solution (permanent):** one rule in two homes, their numbers held equal by a test: `screener/src/core/restart.ts` (the workers' snapshot and intraday frames hold a stock's bars from the day it came back while it has fewer than 252 of them; Pattern Scan never reads an older bar) and `apps/terminal-publisher/restart.py` (the Overview's returns, foreign nets and EMA marks, the Watchlist's window columns, the Leaderboard's 5D and 1M, EDGE Volatile's liquidity). On 23 December: WSKT for every window; AKKU, BIKE and XSPI (45 to 49 new days) from 3M on; TGUK, RSGK, WMPP, PPRO, SQMI, NINE, RAFI, SUPR and BSWD for the long averages alone.
+- **Covers / does not cover:** the stored Features keep their values. The Terminal draws a stock's whole history, its suspension on the axis and the dates beside its windows (M1474); its indicators read over the gap as TradingView's do. The Radar's measures read over it too: WSKT meets its gate after five new sessions, so this is decided before then (EXEC.md UD670). The Backtest is not touched.
+- **Tests:** `screener/tests/restart.test.ts`, `screener-worker/tests/snapshot.test.ts`, `pattern-worker/tests/patterns.test.ts`, `terminal-publisher/tests/test_restart.py` (the statement on a PostgreSQL).
+- **Lesson:** a rule chosen on one size of a case (TRUK, 68 days) is asked again when a case of another size comes (WSKT, 868).
 
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 

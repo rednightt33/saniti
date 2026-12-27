@@ -12,7 +12,7 @@ import { longDay, openRangeCalendar } from '../ui/calendar';
 import { getWin, isWinOpen, openWin, type Win } from '../ui/floatwin';
 import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, sessionSpan, sidesTable, SPLIT_LEGEND, splitFill, toCsv, type SumKey, type SumRow, type SumSide } from '../data/brokerAgg';
 import { fdTrail } from './broker';
-import { fdCls, fdCross, fdNearest, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
+import { fdCls, fdCross, fdNearest, fdPct, mapLimit, trailDays, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
 import { axHover, scatterZoom, EASE_MS, type AxLayer } from '../../../shared/chart-zoom';
 import { invState, mountInvWindow, type InvState, type InvWindow } from './invWindow';
 import { joinLine } from '../data/invWindow';
@@ -250,6 +250,7 @@ export function initPopout(ctx: Ctx) {
        no change, so a change is never taken across it */
     const T: TrailPoint[] = fdTrail((f, t, inv) => aggregate(B().rows, f, t, inv, board), pr[1], len, span, N)
       .map(p => ({ d:d[p.t], x:p.x, y:p.y, r:p.r, empty:!(p.total > 0), nf:p.nf, nd:p.nd, total:p.total }));
+    const trailDay = trailDays(T);
     w.setSub(`${B().label} · ${T.length ? `${trailDay(T[0].d)} – ${trailDay(T.at(-1)!.d)} · ` : ''}rolling ${len}D · Top ${N} · ${board === 'All' ? 'all boards' : board}${tf}`);
     const nEmpty = T.filter(p => p.empty).length;
     if (!T.length || nEmpty === T.length) { w.body.innerHTML = head + `<div class="rp-empty">No buy value in these sessions</div>`; wireCtl('fd', w, () => renderFD(w)); return }

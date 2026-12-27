@@ -3,7 +3,7 @@
    and the publisher's watchlist-stocks file in place of the dev snapshot. Every figure is the file's (src/model.ts only
    formats and arranges); every limit is the one edge-bff publishes; every refusal shows edge-bff's message, which names
    the fix. The open list and the Table/Cards choice are this browser's convenience (localStorage). */
-import { ownDays, ownDaysTip } from '../../shared/own-days.ts';
+import { ownDays, ownDaysTip, ownPeriodIn } from '../../shared/own-days.ts';
 import { WatchlistError, cached } from './api.ts';
 import * as M from './model.ts';
 import { cls, price } from '../../shared/fmt.ts';   // design system rule 7 (EXEC-UI-CONSISTENCY decision 7)
@@ -52,10 +52,12 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   const tk = (l: WList) => M.tickersOf(l);
   const ind = (l: WList) => M.indicatorsOf(l, CAT, LIM.indicators);
   const INFO = (k: string) => CAT.by[k];
-  /** the period of a stored return ("Return 5D" of the file's catalog, the 1M beside the price): it counts the stock's own trading days
-      (shared/own-days.ts, UD615 B); '' for every other column */
-  const ownPeriod = (k: string) => (k === 'r1m' ? '1M' : /^Return (\w+)$/.exec(INFO(k)?.name || '')?.[1] || '');
-  const noteOf = (k: string) => ownDays(ownPeriod(k)) || INFO(k).note;
+  /** the period of a stored figure ("Return 5D", "Foreign net 20D" of the file's catalog, the 1M beside the price): it counts the stock's
+      own trading days (shared/own-days.ts, UD615 B, M1476); '' for every other column. A return's note is those words; the others
+      keep their note (board, unit) and say it on hover */
+  const ownPeriod = (k: string) => (k === 'r1m' ? '1M' : ownPeriodIn(INFO(k)?.name || ''));
+  const noteOf = (k: string) => (/^Return /.test(INFO(k).name) && ownDays(ownPeriod(k))) || INFO(k).note;
+  const ownTip = (k: string) => { const t = ownDaysTip(ownPeriod(k)); return t ? `. ${t}` : '' };
   const asOf = (k: string) => (M.brokerDated(INFO(k)) ? BD : PD);
   const put = (l: WList) => { const i = LISTS.findIndex(x => x.id === l.id); if (i < 0) LISTS.push(l); else LISTS[i] = l };
   const max = (n: number) => (Number.isFinite(n) ? String(n) : '');
@@ -134,7 +136,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   const menuBtn = (t: string) => `<button class="iconbtn sm mbtn" data-act="menu" data-t="${esc(t)}" aria-label="Actions for ${esc(t)}" aria-haspopup="menu">${ic('more')}</button>`;
   function card(t: string, l: WList) {
     const s = S(t), shown = ind(l).slice(0, CARD_IND);
-    const chips = shown.map(k => { const it = INFO(k), x = M.indVal(F, it, s); return `<span class="chip" title="${esc(it.name)} (${asOf(k)})"><span>${esc(it.short)}</span><b class="${x.k}${x.na ? ' na' : ''}">${esc(x.v)}</b></span>` }).join('');
+    const chips = shown.map(k => { const it = INFO(k), x = M.indVal(F, it, s); return `<span class="chip" title="${esc(it.name)} (${asOf(k)})${esc(ownTip(k))}"><span>${esc(it.short)}</span><b class="${x.k}${x.na ? ' na' : ''}">${esc(x.v)}</b></span>` }).join('');
     const flowNote = shown.some(k => M.brokerDated(INFO(k))) ? `<div class="fnote">Foreign flow as of ${BD}</div>` : '';
     const sp = M.spark(s.trend, 300, 40, true), bg = badges(s);
     return `<div class="card wc${FLASH === t ? ' enter' : ''}" data-t="${esc(t)}"><div class="hd">${logo(t, 28)}<div class="id">${symBtn(t)}<span class="nm">${esc(s.n)}</span></div>${menuBtn(t)}</div>

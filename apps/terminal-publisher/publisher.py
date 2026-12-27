@@ -5,7 +5,8 @@ terminal-display. Browsers download them through presigned URLs issued by termin
 
 Modes (TERMINAL_PUBLISH_MODE, or the first argument):
   daily         price: every ticker-year whose source stamp changed; broker: the ticker-years of trading dates newer
-                than the published data_through. Reference files are refreshed. Run after the price cron. Every mode
+                than the published data_through, or rewritten by a broker round finished since the last run (ERRORS M1473).
+                Reference files are refreshed. Run after the price cron. Every mode
                 that publishes deletes, TERMINAL_DELETE_AFTER_SECONDS (600) after its state.json, the files its
                 publication stopped naming (delete_replaced). The scheduled run at TERMINAL_SWEEP_WIB (07:30) then runs
                 the full cleanup (collect_garbage, ERRORS M250, M301), the safety net for what a crashed or stopped run
@@ -148,7 +149,7 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    Feature 05 on one trade date, one file per broker date from BROKER_DAYS_FROM (EXEC-
                                    BROKER-PNL BP-SVC: the broker-pnl-worker reads them all, the screener-worker the newest
                                    BROKER_DAY_SESSIONS; verification/screener/P4_BROKER_DAYS.md); state.json
-                                   `broker_days_checked_at` and `broker_day_stamps` are the publisher's own (terminal-api
+                                   `broker_days_checked_at`, `broker_files_checked_at` and `broker_day_stamps` are the publisher's own (terminal-api
                                    does not serve them).
                                    `intraday-{tf}` (EXEC-MULTI-TIMEFRAME F1, user go 2026-12-07; UD176 A): one per intraday
                                    timeframe with bars per year, the newest INTRADAY_XSECTION_BARS bars of every published
@@ -853,6 +854,20 @@ BROKER_DAY_STAMPS_SQL = ('SELECT trade_date::text, count(*), sum(buy_value)::tex
 BROKER_ROUNDS_SQL = ("SELECT finished_at, features->'changed_dates' FROM public.\"Monitoring_Stockbit_Update\" "
                      "WHERE mode = 'APPLY' AND status = 'SUCCESS' "
                      "AND finished_at > coalesce(%s::timestamptz, '-infinity'::timestamptz) ORDER BY finished_at")
+
+
+# the ticker-years with a broker row newer than a date, or on one of the listed dates (changed_broker_years)
+BROKER_YEARS_SQL = ('SELECT DISTINCT ticker, extract(year FROM trade_date)::int FROM public."{table}" '
+                    'WHERE trade_date > %s OR trade_date = ANY(%s::date[])')
+
+
+def iso_or_none(value):
+    """`value` when it is an ISO time as state.json holds one, else None."""
+    try:
+        dt.datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+    return value
 
 
 def indexed_key(family):
@@ -1916,6 +1931,7 @@ class Publisher:
         self.xsection_failed = []                           # xsection files whose rebuild failed (their entry kept)
         # EXEC-SCREENER-FLOW-CANDLES P4: state.json's publisher-private broker day fields (publish_broker_days)
         self.broker_days_checked_at = None                  # the newest broker round finished_at taken into account
+        self.broker_files_checked_at = None                 # the same for the per-ticker files (changed_broker_years)
         self.broker_day_stamps = {}                         # date -> day_stamp of the dates built or checked
         self.broker_days_failed = []                        # dates whose file failed (entry kept), or ['plan']
         self.ref_written = {}                               # name -> the bytes put under its fixed key this run
@@ -2441,6 +2457,34 @@ class Publisher:
             out.append((at, sorted({d for d in listed if isinstance(d, str) and DATE.fullmatch(d)})))
         return out
 
+    def changed_broker_years(self, kind, state, through, years):
+        """The broker ticker-years a daily run writes again, stocks and indexes alike: those with a trade date newer than
+        the published one, and those of the dates a broker round finished since the last run rewrote (ERRORS M1473). A
+        round may rewrite older dates only (a code added later, ERRORS M1465; a date loaded again), and an index's rows
+        follow its members': by the newest date alone their files kept the figures from before the round. Every ticker of
+        such a date is read again and content_key decides: a file with the same content is not put.
+        Sets broker_files_checked_at to the newest round read here (state.json; without one, every finished round).
+        EXEC-IHSG-FLOW: an index's broker table moves on its own date (state.json broker_index_through); the first daily
+        run without it publishes every year of every index."""
+        rounds = self.broker_rounds(iso_or_none(state.get('broker_files_checked_at')))
+        redone = sorted({d for _, dates in rounds for d in dates})
+        if rounds:
+            self.broker_files_checked_at = max(at for at, _ in rounds).isoformat()
+        out = []
+        for typ, newest, since in (('stock', through['broker'], state.get('broker_through')),
+                                   ('index', through['broker_index'], state.get('broker_index_through'))):
+            if not newest:
+                continue
+            if not since:                                       # the stocks' first files are a backfill's
+                out += [('broker', t, y, None) for t, k in kind.items() if k == typ == 'index' for y in years]
+                continue
+            if newest <= since and not redone:
+                continue
+            found = self.conn.execute(BROKER_YEARS_SQL.format(table=BROKER_TABLES[typ]), (since, redone)).fetchall()
+            out += [('broker', t, y, None) for t, y in sorted(found) if kind.get(t) == typ and y >= self.broker_first_year]
+        log('planning', step='broker years', files=len(out), rounds=len(rounds), dates_written_again=len(redone))
+        return out
+
     def broker_day_stamps_of(self, dates, stocks):
         """{date: day_stamp} of the stock rows of `dates` (one BROKER_DAY_STAMPS_SQL statement; none for no date)."""
         if not dates:
@@ -2478,11 +2522,7 @@ class Publisher:
         raw = state.get('broker_day_stamps')
         stamps_before = ({d: s for d, s in raw.items() if isinstance(d, str) and DATE.fullmatch(d) and isinstance(s, str)}
                          if isinstance(raw, dict) else {})
-        checked_at = state.get('broker_days_checked_at')
-        try:
-            dt.datetime.fromisoformat(checked_at)
-        except (TypeError, ValueError):
-            checked_at = None                                   # absent or unreadable: every finished round is read
+        checked_at = iso_or_none(state.get('broker_days_checked_at'))   # None: every finished round is read
         self.broker_day_stamps, self.broker_days_checked_at = stamps_before, checked_at
         if mode not in BROKER_DAYS_MAINTAINED_BY:
             log('broker_days', mode=mode, maintained=False, carried=len(entries))
@@ -2859,6 +2899,7 @@ class Publisher:
         self.resolve_price_first_year()
         state = self.bucket.get_json('state.json') or {}
         self.previous_finished = state.get('finished_at')
+        self.broker_files_checked_at = state.get('broker_files_checked_at')    # changed_broker_years moves it on
         previous = xsection_entries(state.get('xsection'))        # the index terminal-api serves (EXEC-SCREENER)
         previous_refs = ref_entries(state.get('refs'))            # EXEC-MU-RUNTIME T5
         previous_pages = {f: page_entries(state.get(f), f) for f in PAGES}     # EXEC-RADAR R5, EXEC-OVERVIEW
@@ -2875,6 +2916,8 @@ class Publisher:
         todo = []  # (dataset, ticker, year, stamp)
         years = range(self.broker_first_year, self.last_year + 1)
         if mode == 'backfill':
+            done = self.broker_rounds(None)                       # every file is written: the rounds so far are in them
+            self.broker_files_checked_at = done[-1][0].isoformat() if done else self.broker_files_checked_at
             todo = [('price', t, y, None) for t in kind for y in range(self.price_first_year, self.last_year + 1)]
             todo += [('broker', t, y, None) for t, typ in kind.items() if typ in BROKER_TABLES for y in years]
             todo += self.changed_events(kind, force=True)
@@ -2883,22 +2926,7 @@ class Publisher:
             # Stage C2 (lens 1 F11, lens 2 F5): a price year before the last one changed is a reloaded history (UPDATE_TABLE
             # part C); the last year changes with every new candle, and an action that recent is measured as recent
             todo += self.changed_events(kind, prices={t for d, t, y, _ in todo if d == 'price' and y is not None and y < self.last_year})
-            since = state.get('broker_through')
-            if since and through['broker'] and through['broker'] > since:
-                new = self.conn.execute(
-                    'SELECT DISTINCT ticker, extract(year FROM trade_date)::int FROM '
-                    'public."Feature_05_Foreign_Domestic_Broker_Detail" WHERE trade_date > %s', (since,)).fetchall()
-                todo += [('broker', t, y, None) for t, y in new if kind.get(t) == 'stock' and y >= self.broker_first_year]
-            # EXEC-IHSG-FLOW: an index's broker table moves on its own date (state.json broker_index_through); the first
-            # daily run after the change (no date yet) publishes every year of every index, the later ones the new dates
-            since_index = state.get('broker_index_through')
-            if not since_index and through['broker_index']:
-                todo += [('broker', t, y, None) for t, typ in kind.items() if typ == 'index' for y in years]
-            elif since_index and through['broker_index'] and through['broker_index'] > since_index:
-                new = self.conn.execute(
-                    'SELECT DISTINCT ticker, extract(year FROM trade_date)::int FROM '
-                    f'public."{BROKER_TABLES["index"]}" WHERE trade_date > %s', (since_index,)).fetchall()
-                todo += [('broker', t, y, None) for t, y in new if kind.get(t) == 'index' and y >= self.broker_first_year]
+            todo += self.changed_broker_years(kind, state, through, years)
         elif mode == 'events':
             todo = self.changed_events(kind)
         elif mode in ('logos', 'packs', 'intraday', 'fixed_income', 'broker-days', 'edge_algo', 'trade_flow', *PAGES):
@@ -3060,6 +3088,7 @@ class Publisher:
             'intraday': self.intraday_state, 'intraday_xsection_stamps': self.intraday_stamps,
             # EXEC-SCREENER-FLOW-CANDLES P4: publisher-private (terminal-api STATE_FIELDS does not serve them)
             'broker_days_checked_at': self.broker_days_checked_at, 'broker_day_stamps': self.broker_day_stamps,
+            'broker_files_checked_at': self.broker_files_checked_at,
             'finished_at': self.finished_at}).encode(), 'application/json')
         self.step('cleanup')
         log('done', mode=mode, files_planned=len(todo), files_written=self.written, mb=round(self.bytes / 1e6, 2),
