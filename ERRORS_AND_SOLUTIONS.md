@@ -25641,6 +25641,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
+### M1502 — The AI Screener: two columns of an answer stood under one head, and a state was told as "Today" (found 2026-12-27 by the agent while building UD943; fixed on the branch in `1e1f80f7b`, not deployed)
+
+- **Symptom:** "saham LQ45 yang YP dan PD dua-duanya rugi" gives two columns "Profit or loss, %", one of each broker, and nothing says which. The same with any figure asked twice: net buying of two brokers, RSI by the day and on 4 hours. And a state (how a broker trades, the colour of KAMA, a pattern on or off) had "Today" in its column, as if it had happened today.
+- **Verified root cause:** the head of a column is written from its own condition alone (`apps/screener-table/src/words.ts` `wordsOf`), so two conditions of one indicator get the same one; and the page read "0 days ago" of a state as the day of an event (`ai_screener/src/view.ts` `figure`), because the answer did not say which of the two a signal is.
+- **General class:** a label made for one thing alone, shown beside its likes; a number whose meaning (days since an event, or a state that holds) is not sent with it.
+- **Solution (permanent):** `apart` compares the columns of an answer that share a head and gives each what is its own: the broker, whose trades, over how long, the candles, the change ("Profit or loss, % · YP"). A state says so (`st`), and its column reads "Yes" or "—".
+- **Covers:** every indicator and setting, by the catalog. **Not:** two conditions that differ in their number alone (RSI above 40 and below 60): their columns hold the same figure.
+- **Status:** on the branch; tested by its author only: `service.test.ts`, `view.test.ts`, a browser at 1440 and 390 px.
+- **Lesson:** look at an answer with the same figure twice.
+
 ### M1501 — The AI Screener: the question's field was written larger than everything around it on a phone and in a narrow window (found 2026-12-27 by the user on the beta; fixed on the branch in `d197dfee5`, not deployed)
 
 - **Symptom:** "font size itu harus konsisten satu dengan yang lain. Saya cek di ask in your own words, itu tulisannya masih gede sendiri." "Search history", built the same day, was so too.

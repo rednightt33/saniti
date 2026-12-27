@@ -58,3 +58,15 @@ The ten were written with the rule they try, so they show that it works, not how
 
 Twenty questions about another stock's figure, the stocks like it, the days of one stock, the filters it is in, stocks named, text selected and a code that is not there: DeepSeek High 20 of 20 (1.8 s), Low 20 of 20 (1.4 s). Nineteen were added after the deploy of 27 December (l21 to l39: one figure "seperti" a stock with a day, a slip in a code, the letters a company is called by, stocks, sectors, industries, indexes, groups, a preset, a Radar list, a pattern and a broker chosen with @): all right, High and Low. Before the feature the first four were asked: four times "cannot".
 The 103 of before again on the longer rules (61,000 characters): High 102, Low 102; both read "sideways" in t12 as an ADX below 20 besides the squeeze, and say so. That can be meant; the key was left as it is. US$ 0.10 for all.
+
+## The Broker P&L page's figures, 27 December 2026 (UD943, `pnl.mjs`)
+
+35 questions, their answers written before any was read ("YP lagi rugi di saham apa aja?", "saham yang mayoritas brokernya sedang rugi", "net buy asing terbesar tahun ini"); four of them are of the figures beside them, which must not be drawn to the new names.
+
+| Round | DeepSeek, High | DeepSeek, Low |
+|---|---|---|
+| 1 | 34 of 35; 1.8 s | 34 of 35; 1.7 s |
+| 2, labels made shorter, one right reading added | 35 of 35; 5.1 s | 35 of 35; 4.3 s |
+
+The one of round 1: "saham yang harga rata-rata beli @YP di bawah harga sekarang" was read as the average price of the last 20 days (FL17), which the words say as well. The other sets with the longer dictionary: questions 103 of 103, follow 31 of 31 on both levels, typo 28 of 28.
+**The seconds are the provider's, not the dictionary's.** Round 1 and `follow` were answered by CoreWeave (half within 1.3 to 1.8 s), round 2, `questions` and `typo` by Reka (half within 3.9 to 5.1 s, twice the words); before the change CoreWeave answered all (1.2 to 1.6 s). EXEC.md UD945.
