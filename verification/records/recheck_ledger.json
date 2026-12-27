@@ -63003,7 +63003,7 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "79090a13f"
+    "654adac3c"
    ],
    "from": "fix"
   },
@@ -65573,7 +65573,7 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "79090a13f"
+    "654adac3c"
    ],
    "from": "fix"
   }

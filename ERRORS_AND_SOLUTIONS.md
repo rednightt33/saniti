@@ -25642,7 +25642,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
-### M1535 — The daily and 4-hour candles of Binance pairs' first years are not Binance's: 40 coins' days and 67 coins' 4-hour candles, BTC in December 2017 among them (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A4, its size measured 2026-12-28; BTC's fix is built on the branch in `79090a13f`, not deployed; the other coins open, UD966; tested by its author only)
+### M1535 — The daily and 4-hour candles of Binance pairs' first years are not Binance's: 40 coins' days and 67 coins' 4-hour candles, BTC in December 2017 among them (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A4, its size measured 2026-12-28; BTC's fix is built on the branch in `654adac3c`, not deployed; the other coins open, UD966; tested by its author only)
 
 - **Symptom:** BTC's daily close of 9 December 2017 is 14,699.97 on the daily chart and 14,656.07 on the 1-hour one. 14 days of BTC differ.
 - **Verified root cause:** the daily and 4-hour candles come from TradingView, the older hours from Binance's own archive. TradingView's series of the first years are not everywhere what Binance gives. Measured on every whole candle of the 159 coins with archive hours (`verification/asset_door/longer_vs_hourly.py`, read-only): 371 of 171,017 days in 40 coins and 2,275 of
@@ -25660,14 +25660,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (proposed):** the step `exact` for those timeframes, whose witness is Binance's address and not its files.
 - **Lesson:** a source's bulk file is not its answer: sample it against the live address, and a check that lets 2 % pass says which 2 %.
 
-### M1537 — Nobody was told when the daily job of the coins' prices did not run (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A6; fixed in `79090a13f`, not deployed; tested by its author only)
+### M1537 — Nobody was told when the daily job of the coins' prices did not run (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A6; fixed in `654adac3c`, not deployed; tested by its author only)
 
 - **Symptom:** none yet. asset-price-cron sends its message when it ends; a job that does not start, or dies, sends nothing, and the only sign is a message that stays away.
 - **Solution (permanent):** asset-publisher, which runs every hour, tells once a day after 09:00 WIB when fewer than 90 % of the coins have yesterday's daily candle, with how many, and once when they have come (UD964).
 - **Does not cover:** both jobs dead at once (the publisher's own `late` needs a run too); a few coins missing (the daily message names them).
 - **Lesson:** a job's silence is told by another job that looks at its result.
 
-### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed on the branch in `79090a13f`, not deployed: scripts and a setting; tested by its author only)
+### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed on the branch in `654adac3c`, not deployed: scripts and a setting; tested by its author only)
 
 - **Symptom:** "Record statuses follow the deploys" red on every push from `2ecc04e5a` on; "Backend tests" red since `9f5afb857`.
 - **Verified root cause:** (1) `scripts/record_status.py` promised in a comment to read "on the beta and the live site" as the live claim, and its pattern did not, so nine true headings were called stale; the move of `live` to `4355db7fa` was in no changelog entry. (2) `screener-table`'s image copies `apps/edge-bff/shared/screen-parts.ts`, and the service's watch paths did not name
