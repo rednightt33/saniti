@@ -30,7 +30,7 @@ export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, str
 /** what a kept figure was computed with: the formulas, the list of series and how they are read */
 export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'calc-thread.ts', '../../edge-bff/screener2/src/keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
 /** what a stock's own row holds beside the figures; another form makes the table again from the kept figures, without calculating them */
-export const ROWS = '3';
+export const ROWS = '4';
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc) }) as any;
 
@@ -94,10 +94,12 @@ function ownFigures(desc: SnapshotDesc): { own: [string, number[]][]; lines: { l
   const lines = desc.rows.map(r => { const { at: k, close } = closes.get(r.ticker)!, xs = Array.from(close).slice(Math.max(0, k - LINE_DAYS), k + 1).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)); return { line: lineOf(xs), d30: xs.length > LINE_DAYS && xs[0] > 0 ? Number(((xs[xs.length - 1] / xs[0] - 1) * 100).toPrecision(6)) : null } });
   const rank = readCatalog().indicators.find(i => i.id === 'return_rank'); rank?.p[0].o.forEach((o, n) => { const { ranks } = returnRankAll(desc.rows, closes, o.s.window as number, E); out.push([seriesKey(rank, { f: 'n1', p: { [rank.p[0].k]: n } }), desc.rows.map(r => num(ranks.get(r.ticker)))]) }); return { own: out, lines };
 }
-/** The Radar's hits of its newest day: a list, a level, a gate, the stocks (their place in the table). */
-export function radarOf(r: RadarDocs | null, tickers: readonly string[]): { date: string; hits: Record<string, Record<string, Record<string, number[]>>> } | null {
-  if (!r) return null; const at = new Map(tickers.map((t, i) => [t, i])), b = r.board, name = new Map<string, string>(r.meta.filters.filter((f: any) => f.default_variant).map((f: any) => [f.id, f.column])), hits: any = {}, R = b.rows, T = b.stocks.ticker;
-  for (const c of name.values()) hits[c] = { loose: { broad: [], liquid: [] }, standard: { broad: [], liquid: [] }, strict: { broad: [], liquid: [] } };
-  for (let i = 0; i < R.filter.length; i++) { const c = name.get(R.filter[i]); if (!c || R.status[i] !== 'hit') continue; const j = at.get(T[R.stock[i]]); if (j !== undefined) hits[c][R.level[i]][R.gate[i]].push(j) }
-  return { date: b.date, hits };
+/** One result day of the Radar: a list, a level, a gate → the stocks found (their place in the table) with the result days in a row each has been found, and the near misses, one condition short */
+export interface RadarDay { date: string; at: Record<string, Record<string, Record<string, { hit: number[]; run: number[]; near: number[] }>>> }
+export function radarOf(r: RadarDocs | null, tickers: readonly string[]): { date: string; days: RadarDay[] } | null {
+  if (!r?.boards.length) return null; const at = new Map(tickers.map((t, i) => [t, i])), name = new Map<string, string>(r.meta.filters.filter((f: any) => f.default_variant).map((f: any) => [f.id, f.column]));
+  const days = r.boards.map((b): RadarDay => { const out: RadarDay['at'] = {}, R = b.rows, T = b.stocks.ticker, none = () => ({ hit: [], run: [], near: [] }); for (const c of name.values()) out[c] = Object.fromEntries(['loose', 'standard', 'strict'].map(l => [l, { broad: none(), liquid: none() }]));
+    for (let i = 0; i < R.filter.length; i++) { const c = name.get(R.filter[i]), j = at.get(T[R.stock[i]]); if (!c || j === undefined) continue; const x = out[c][R.level[i]][R.gate[i]]; if (R.status[i] === 'hit') { x.hit.push(j); x.run.push(R.run_day?.[i] ?? 1) } else if (R.status[i] === 'near') x.near.push(j) }
+    return { date: b.date, at: out } });
+  return { date: days[0].date, days };
 }

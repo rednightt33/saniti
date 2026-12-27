@@ -104,6 +104,10 @@ def test_every_question_reaches_the_service_as_it_was_asked_and_its_answer_comes
     plain = call(app, 'GET', '/catalog', headers={'accept-encoding': 'identity'})
     assert plain.json()['said'] == '/v1/catalog' and 'content-encoding' not in plain.headers
     assert call(app, 'GET', '/meta?liquid=nonsense').json()['said'] == '/v1/meta?liquid=0'
+    # the Radar's result day goes with it only as a number of days back; anything else is the newest
+    assert call(app, 'GET', '/meta?liquid=1&radar_day=3').json()['said'] == '/v1/meta?liquid=1&radar_day=3'
+    for x in ('0', '-1', '100', '1.5', '2;x', ''):
+        assert call(app, 'GET', f'/meta?liquid=0&radar_day={x}').json()['said'] == '/v1/meta?liquid=0'
     call(app, 'GET', '/find?q=' + 'b' * 500)
     assert len(service.calls[-1]['path']) == len('/v1/find?q=') + screener2.QUERY_MAX
 

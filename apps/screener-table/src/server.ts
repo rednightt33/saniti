@@ -63,7 +63,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (!S) throw notReady();
     const owner = req.headers[OWNER_HEADER] ?? 'shared'; if (typeof owner !== 'string' || !/^([0-9a-f]{16}|shared)$/.test(owner)) throw new Answered(400, { code: 'INVALID_OWNER', message: `${OWNER_HEADER} must be 16 characters of 0-9 and a-f.` });
     if (at === 'GET /v1/catalog') { spend(owner, 1); return PAGE }
-    if (at === 'GET /v1/meta') { spend(owner, 1); return { catalog: PAGE.id, shape: PAGE.shape, ...S.meta(url.searchParams.get('liquid') === '1') } }
+    if (at === 'GET /v1/meta') { spend(owner, 1); return { catalog: PAGE.id, shape: PAGE.shape, ...S.meta(url.searchParams.get('liquid') === '1', S.backOf(url.searchParams.get('radar_day'))) } }
     if (at === 'GET /v1/find') { spend(owner, 1); return S.find((url.searchParams.get('q') ?? '').slice(0, 60)) }
     if (at === 'POST /v1/screen') { const a = S.ask(ours(await body(req))); spend(owner, 1 + a.conds.length); return { table: S.table.file.id, ...S.screen(a) } }
     if (at === 'POST /v1/counts') { const b = await body(req), s = S; if (!Array.isArray(b) || b.length > MAX_SCREENS) throw new Refused('body', `Send a list of at most ${MAX_SCREENS} screens.`); const xs = b.map((x, k) => s.ask(ours(x), `[${k}].`)), out: number[] = []; spend(owner, xs.reduce((a, x) => a + 1 + x.conds.length, 0));

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DuckDBDataChunk, DuckDBInstance, FLOAT, INTEGER, SMALLINT, type DuckDBConnection, type DuckDBType } from '@duckdb/node-api';
-import { readCatalog, readSeries } from './build.ts';
+import { readCatalog, readSeries, type RadarDay } from './build.ts';
 import { KEEP } from './calc.ts';
 import { DAY, NOBODY, atTf, seriesKey, unitOf } from './keys.ts';
 import { Table } from './table.ts';
@@ -17,6 +17,7 @@ const GUIDE = [
   ['signals', 'on_ago: trading days ago the state was last true (0 = true today); event_ago: trading days ago the event last happened; within 20 days, NULL: not seen.'],
   ['timeframe', "series.timeframe is 'daily' for the day's candles, else 4h, 1h or 15m: then d0 is the newest candle of that length, d1 the one before it, and every 'day' of a setting, a description or an *_ago column is one such candle. A key of one ends in ^4h, ^1h or ^15m."],
   ['one broker', "A series of one broker has a row only for the stocks it traded in the window. For the others take the same series with broker 'nobody': its figure there, often 0."],
+  ['radar', 'The Radar\'s lists for its newest result days (up to 20): the stocks a list found (near_miss false, days_in_a_row: how many result days in a row it has been found, 1 the first) and the near misses (one condition short). For what the Radar shows now, take the newest result_day, near_miss = false and liquid_only = false.'],
   ['example', "SELECT s.ticker, n.d0 FROM numbers n JOIN series x USING (series_id) JOIN stocks s USING (stock_id) WHERE x.key = 'I13.n1:2' AND n.d0 < 30 ORDER BY n.d0;"],
 ] as const;
 export async function writeDuck(dir: string, id: string): Promise<Record<string, unknown> | null> {
@@ -25,7 +26,7 @@ export async function writeDuck(dir: string, id: string): Promise<Record<string,
   try {
     await c.run(`CREATE TABLE guide(topic TEXT, text TEXT); CREATE TABLE dates(what TEXT, value TEXT);
       CREATE TABLE stocks(stock_id SMALLINT, ticker TEXT, name TEXT, sector TEXT, industry TEXT, last_close DOUBLE, change_1d_pct DOUBLE, avg_value_20d_idr DOUBLE, market_cap_idr DOUBLE, history_days INTEGER, last_bar DATE, stale BOOLEAN, price_break BOOLEAN, indices TEXT[], stock_groups TEXT[]);
-      CREATE TABLE brokers(code TEXT, name TEXT, class TEXT); CREATE TABLE radar(list TEXT, level TEXT, liquid_only BOOLEAN, stock_id SMALLINT);
+      CREATE TABLE brokers(code TEXT, name TEXT, class TEXT); CREATE TABLE radar(result_day DATE, list TEXT, level TEXT, liquid_only BOOLEAN, stock_id SMALLINT, near_miss BOOLEAN, days_in_a_row INTEGER);
       CREATE TABLE series(series_id INTEGER, key TEXT, kind TEXT, indicator_id TEXT, indicator TEXT, "group" TEXT, filter TEXT, first_side TEXT, second_side TEXT, unit TEXT, settings TEXT, timeframe TEXT, broker TEXT, description TEXT);
       CREATE TABLE numbers(series_id INTEGER, stock_id SMALLINT, ${Array.from({ length: KEEP }, (_, d) => `d${d} FLOAT`).join(', ')});
       CREATE TABLE lines(series_id INTEGER, stock_id SMALLINT, gap FLOAT, side FLOAT, crossed_above FLOAT, crossed_below FLOAT); CREATE TABLE signals(series_id INTEGER, stock_id SMALLINT, on_ago FLOAT, event_ago FLOAT)`);
@@ -34,7 +35,7 @@ export async function writeDuck(dir: string, id: string): Promise<Record<string,
     await json('dates', [['prices', M.price], ['broker_data', M.broker], ['broker_data_from', M.broker_first], ['trade_flow', M.trade], ['radar', M.radar?.date], ...Object.entries(M.frames ?? {}).map(([tf, f]: any) => [`prices_${tf}`, f.through]), ['published_at', M.published_at], ['made_at', T.file.made_at]].map(([a, b]) => ({ a, b: b ?? null })), 'a, b');
     await json('stocks', M.rows.map((r: any, i: number) => ({ i, t: r.ticker, n: r.name, s: r.sector, u: r.industry, l: r.last, g: r.chg_1d_pct, v: r.adv20_idr, c: r.cap ?? null, b: r.bars, e: r.last_bar, x: !!r.stale, k: r.remarks.some((y: any) => y.code === 'PRICE_BREAK'), q: r.indices ?? [], w: r.groups ?? [] })), 'i, t, n, s, u, l, g, v, c, b, e::DATE, x, k, q, w');
     await json('brokers', M.brokers.map((b: any) => ({ a: b.code, b: b.name, c: b.cls })), 'a, b, c');
-    if (M.radar) await json('radar', Object.entries(M.radar.hits).flatMap(([l, x]: any) => Object.entries(x).flatMap(([v, y]: any) => Object.entries(y).flatMap(([g, ids]: any) => ids.map((i: number) => ({ l, v, g: g === 'liquid', i }))))), 'l, v, g, i');
+    if (M.radar) await json('radar', (M.radar.days as RadarDay[]).flatMap(b => Object.entries(b.at).flatMap(([l, x]) => Object.entries(x).flatMap(([v, y]) => Object.entries(y).flatMap(([g, z]) => [...z.hit.map((i, k) => ({ d: b.date, l, v, g: g === 'liquid', i, n: false, r: z.run[k] as number | null })), ...z.near.map(i => ({ d: b.date, l, v, g: g === 'liquid', i, n: true, r: null }))])))), 'd::DATE, l, v, g, i, n, r');
     // a series by its key, for every setting of the catalog; one that names another's figures (`same`) is listed under its own name too
     const { indicators } = readCatalog(), { same } = readSeries(), name = new Map<string, any>(), number = new Map<string, number>(), list: any[] = [];
     for (const i of indicators) for (const f of i.f) for (const p of i.p.reduce((xs: Record<string, number>[], q) => xs.flatMap(x => q.o.map((_, n) => ({ ...x, [q.k]: n }))), [{}])) for (const two of f.two ? i.p[0].o.map((_, n) => n) : [undefined]) for (const pick of f.pick ? f.pick.map(x => x.v) : [undefined]) {
