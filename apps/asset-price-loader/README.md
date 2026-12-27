@@ -21,6 +21,7 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 | `archive` | 1h, 30m, 15m and 5m older than TradingView gives, from the exchange's own public archive (below); no token |
 | `derivatives` | the perpetual contracts per hour, their funding, and the taker buy of the spot pairs, from Binance's archive (below); no token |
 | `derivatives_5m` | the same per 5 minutes, for coins whose hours are loaded (below); name them in `LOADER_ONLY`: all 322 would be about 35 GB |
+| `derivatives_long` | for coins whose 5 minutes are loaded: the running funding rate and the liquidations before them, per 15m, 30m, 1h, 4h and 1D (below) |
 | `derive` | builds 1W and 1M from 1D |
 | `crosscheck` | compares 1W and 1M of five assets with the source's own |
 | `quality` | counts bars per class, timeframe and day |
@@ -78,6 +79,8 @@ Steps: `migrate,derivatives`. Safe to run again: a series loaded up to the cutof
 - `fapi.binance.com` answers 451 from the US, so nothing here uses the API; funding therefore ends with the last full month.
 
 **Per 5 minutes** (`derivatives_5m`, after `derivatives`): `FUTURES_5M` (candles, every 5-minute reading, and from TradingView the running funding rate and the liquidated volumes as far back as it has them) and
+
+**Before the 5 minutes** (`derivatives_long`, after `derivatives_5m`; ERRORS M1497): `LONG_CANDLES` in `asset_derivative_long`. TradingView is the only source of the running funding rate and the liquidations and gives a bounded number of candles per timeframe, so each longer one is asked by itself. Only what the 5 minutes do not have is kept, the candle they begin in included. Held when over 0.5 % of the figures both have differ. A new coin takes the three steps in this order; a later run never removes what an earlier one reached.
 `SPOT_TAKER_5M`, a month at a time, so a coin of seven years needs no more memory than a new one.
 
 - **The check is the stored hour:** twelve candles must add up to it. A day that does not is read again from its daily file (RAYUSDT and CVXUSDT, 23-27 December 2021: Binance's monthly files are short, the daily ones whole).

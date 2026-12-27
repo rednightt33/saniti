@@ -979,3 +979,31 @@ def test_a_new_month_moves_the_derivatives_parts_too(world):
     assert before['spot'] is False and [e['part'] for e in after['files']['5m'].values()] == ['2026-12', '2027-01']
     assert world.doc(after['files']['5m']['archive'])['t'][-1] == ts(2027, 1, 1) - 300 and set(world.doc(after['files']['5m']['current'])['s']) == {None}
     assert P.verify(world.db, world.store) == []
+
+
+@needs_db
+def test_the_figures_before_their_five_minutes_come_from_the_longer_candles(world):
+    """ERRORS M1497: the running funding rate and the liquidations begin later in the 5 minutes than in each longer timeframe"""
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today, begin = ts(2026, 12, 24), ts(2026, 12, 20) + 10 * 3600 + 300                                  # the 5 minutes begin at 10:05
+    perpetual(world, a, T0, today)
+    ck = world.db.execute('SELECT contract_key FROM asset_derivative_contract WHERE asset_key = %s', (a,)).fetchone()[0]
+    world.db.execute('UPDATE asset_derivative_5m SET funding_rate = NULL, liquidated_long_volume = NULL, liquidated_short_volume = NULL WHERE bar_time < to_timestamp(%s)', (begin,))
+    world.run()
+    assert world.doc(world.manifest('CRYPTO:AAA')['derivatives']['files']['1D']['all'])['fr'][0] is None
+    since = {'1D': ts(2026, 11, 1), '4h': ts(2026, 12, 1), '1h': ts(2026, 12, 10)}
+    for tf, step in (('1D', DAY), ('4h', 14400), ('1h', 3600)):
+        world.db.execute("INSERT INTO asset_derivative_long (contract_key, timeframe, bar_time, funding_rate, liquidated_long_volume, liquidated_short_volume) "
+                         "SELECT %s, %s, to_timestamp(t), 0.0005, 700, 900 FROM generate_series(%s, %s, %s) t", (ck, tf, since[tf], begin - 1, step))
+    world.db.execute("INSERT INTO asset_derivative_log (run_id, asset_key, dataset, source, cutoff, status, first_time, last_time) "
+                     "VALUES ('t', %s, 'LONG_CANDLES', 'test', to_timestamp(%s), 'SUCCESS', to_timestamp(%s), to_timestamp(%s))", (a, today, since['1D'], begin))
+    assert world.run()[0]['why'] == {'derivatives': 1}
+    files = world.manifest('CRYPTO:AAA')['derivatives']['files']
+    for tf, step in (('1D', DAY), ('4h', 14400), ('1h', 3600)):
+        rows = {t: r for e in files[tf].values() for d in [world.doc(e)] for t, *r in zip(d['t'], d['fr'], d['lo'], d['sh'], d['f'])}
+        first = begin // step * step                             # the candle the 5 minutes begin in: whole in the longer table, a part of it in their sum
+        assert rows[since[tf]][:3] == rows[first][:3] == [0.0005, 700, 900] and rows[since[tf] - step][:3] == [None] * 3, tf
+        assert rows[first + step][0] == 0.0001 and rows[first + step][1] < 700 and rows[first][3] is not None, tf
+    five = world.doc(files['5m']['current'])
+    assert min(t for t, r in zip(five['t'], five['fr']) if r is not None) == begin and P.verify(world.db, world.store) == []

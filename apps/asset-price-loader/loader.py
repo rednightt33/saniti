@@ -623,6 +623,8 @@ def main() -> None:
                     derivatives.run(url, conn, run_id, cutoff_env())
                 elif step == "derivatives_5m":
                     derivatives.run(url, conn, run_id, cutoff_env(), derivatives.SETS_5M)
+                elif step == "derivatives_long":
+                    derivatives.run(url, conn, run_id, cutoff_env(), derivatives.SETS_LONG)
                 elif step == "daily":
                     daily.run(url, conn, run_id)
                 else:
