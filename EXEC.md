@@ -30559,6 +30559,10 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
 - **Keputusan user 2026-12-27:** "Kita akan mulai dari 10 koin tersebut. Dan akan bertambah . Fokus utama adalah agar terminal yang mendisplay data kripto ada juga indikator terkait dengan derivatif ini. Menggunakan data live
   5 menit saja." Jadi 322 koin menunggu; penyimpanan perlu candle 5 menit (kini 1 jam). Menunggu pilihan indikator dari user, lalu rancangan. Diperiksa 2026-12-27: `kline_5m` futures dan spot dialirkan (BTC tiap 0,74 dan 2,18 detik);
   arsip `klines` 5 menit futures dan spot ada; `metrics` per 5 menit. Perkiraan riwayat 5 menit 10 koin: sekitar 1 GB.
+- **Keterlambatan pada candle 5 menit (diukur 2026-12-27 06:16-06:30 UTC, `verification/asset_door/derivatives_5m_delay_probe.py`; BTC, PEPE, CVX, DATA; 2 pergantian candle):** pada seri 5 menit TradingView, bacaan di
+  tutup candle ada 13-32 detik (long/short) dan 27-58 detik (open interest; sekali 119, CVX) sesudahnya, dan tidak berubah lagi. Jadi "309-338 detik" di atas berlaku untuk seri 1 jam, bukan 5 menit.
+  Nilai buka candle 5 menit = bacaan resmi pada menit itu (25 Des, 288 bacaan per koin, BTC, PEPE, CVX): long/short median 0,011 %; open interest 0,004-0,007 %, CVX 0,59 %.
+- **Kesiapan 5 menit:** riwayat 1 jam 10 koin sudah ada; 5 menit belum ditarik; Redis-Assets hanya berisi harga spot; layanan live menulis per jam ke PostgreSQL saja.
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
