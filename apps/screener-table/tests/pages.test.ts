@@ -1,4 +1,4 @@
-/* The figures taken from the Broker P&L page's files (src/pages.ts) against what that page shows of the same files, by the page's own code. PNL_DIR names a folder of published files (<name>.json.gz): the same
+/* The figures taken from the files of Broker P&L and Sector Analysis (src/pages.ts) against what those pages show of the same files, by the pages' own code. PNL_DIR names a folder of published files (<name>.json.gz): the same
    comparison then runs on them, every stock and every broker of the four periods. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
@@ -6,11 +6,13 @@ import { test } from 'node:test';
 import { readCatalog } from '../src/build.ts';
 import { brokerKey, seriesKey } from '../src/keys.ts';
 import { BKEYS } from '../../edge-bff/broker_pnl/src/model.ts';
-import { pageFile, pageFiles, pageInds, pageSeries } from '../src/pages.ts';
+import { KEEP } from '../src/calc.ts';
+import { PAGES, pageInds, pageSeries } from '../src/pages.ts';
 import { BROKERS } from './market.ts';
 import { pnlFiles, shown, sidesOf, type Shown } from './pnl.ts';
+import { M, calc, drillRows, sectorFiles } from './sector.ts';
 
-const cat = readCatalog(), ind = (id: string) => pageInds(cat).find(i => i.id === id)!, codes = BROKERS.map(b => b[0] as string), WHO = [['All brokers', undefined], ['Foreign', 'F'], ['Domestic', 'D']] as const;
+const cat = readCatalog(), pageFile = (n: string, x: any) => PAGES.broker_pnl.read(n, x), pageFiles = () => PAGES.broker_pnl.files(pageInds(cat, 'broker_pnl'), []), ind = (id: string) => pageInds(cat).find(i => i.id === id)!, codes = BROKERS.map(b => b[0] as string), WHO = [['All brokers', undefined], ['Foreign', 'F'], ['Domestic', 'D']] as const;
 /** the page's figure of each filter: a share there is a percent here */
 const PAGE: Record<string, (x: Shown) => number> = {
   'pnl_held.n1': x => x.gDist * 100, 'pnl_held.n2': x => x.hInv ? x.unr : NaN, 'pnl_held.n3': x => x.gCost, 'pnl_sides.n1': x => x.held ? x.nUW / x.held * 100 : NaN, 'pnl_sides.n2': x => x.held ? x.nUW : NaN, 'pnl_gain.n3': x => x.held ? x.nPF : NaN,
@@ -30,16 +32,43 @@ function compare(files: Record<string, { as_of: string; columns: string[]; rows:
 }
 test('every figure is the one the Broker P&L page shows of the same files: the brokers together, foreign, domestic and one broker', () => {
   const stocks = ['T000', 'T001', 'T002', 'T003', 'T004', 'T005'], r = compare(pnlFiles('2026-10-27', stocks, codes), [...stocks, 'NEWS'], codes, 1e-9); assert.ok(r.figures > 3500, `${r.figures}`);
-  assert.deepEqual([...r.of].sort(), pageInds(cat).flatMap(i => i.f.map(f => `${i.id}.${f.k}`)).sort(), 'a filter of the catalog no comparison reached');
+  assert.deepEqual([...r.of].sort(), pageInds(cat, 'broker_pnl').flatMap(i => i.f.map(f => `${i.id}.${f.k}`)).sort(), 'a filter of the catalog no comparison reached');
 });
 test('a file that lacks a column is refused by its name, one that is not there leaves its figures out', () => {
-  const files = pnlFiles('2026-10-27', ['T000'], codes), n = 'broker_pnl-stocks-3m', x = files[n]; assert.throws(() => pageFile(n, { ...x, columns: x.columns.map(c => c === 'uw_loss' ? 'loss' : c) }), /broker_pnl-stocks-3m lacks the columns uw_loss/); assert.throws(() => pageFile(n, { rows: [] }), /no columns, rows or as_of/);
-  assert.deepEqual(pageFiles(cat).sort(), Object.keys(files).sort()); const { [n]: _, ...rest } = files, S = new Map(pageSeries(cat, Object.fromEntries(Object.entries(rest).map(([k, d]) => [k, pageFile(k, d)])), ['T000']).map(([k, , m]) => [k, m.size]));
+  const files = pnlFiles('2026-10-27', ['T000'], codes), n = 'broker_pnl-stocks-3m', x = files[n]; assert.throws(() => pageFile(n, { ...x, columns: x.columns.map(c => c === 'uw_loss' ? 'loss' : c) }), /broker_pnl-stocks-3m lacks the columns uw_loss/); assert.throws(() => pageFile(n, { rows: [] }), /no columns or rows/);
+  assert.deepEqual(pageFiles().sort(), Object.keys(files).sort()); const { [n]: _, ...rest } = files, S = new Map(pageSeries(cat, Object.fromEntries(Object.entries(rest).map(([k, d]) => [k, pageFile(k, d)])), ['T000']).map(([k, , m]) => [k, m.size]));
   assert.equal(S.get('pnl_sides.n1:0:1'), 0); assert.equal(S.get('pnl_sides.n1:0:0'), 1); // one broker of that period needs the stocks' file as well (its close and the value traded); the other periods stay
   const n1 = (p: number) => [...S].filter(([k]) => k.startsWith(`pnl_held.n1:3:${p}@`)).reduce((a, [, m]) => a + m, 0); assert.equal(n1(1), 0); assert.ok(n1(0) > 10);
 });
+/** Sector Analysis: the newest day beside the page's own drill-down, rotation and breadth; the days before it beside the same page opened on files that end there */
+function compareSectors(files: Record<string, any>, back: number[]): { figures: number; of: Set<string> } {
+  const inds = pageInds(cat, 'sector'), day = Object.keys(files).find(n => n.startsWith('sector-day-'))!, T = files['sector-meta'].stocks.ticker as string[], S = new Map(PAGES.sector.series(inds, Object.fromEntries(Object.entries(files).map(([n, x]) => [n, PAGES.sector.read(n, x)])), T).map(([k, w, m]) => [k, { w, m }])), seen = new Set<string>(); let figures = 0;
+  const say = (id: string, p: Record<string, number>, k: number, d: number, want: number | null | undefined, pick?: string) => { const [i, f] = id.split('.'), key = seriesKey(ind(i), { f, p, ...(pick ? { pick } : {}) }), s = S.get(key)!, got = s.m.get(k)?.[d] ?? NaN, w = want ?? NaN; assert.ok(Number.isNaN(w) ? Number.isNaN(got) : Math.abs(got - w) < 1e-9 * Math.max(1, Math.abs(w)), `${key} ${T[k]} ${d} days ago: ${got}, the page ${w}`); if (s.m.size) seen.add(id); figures += +!Number.isNaN(w) };
+  for (const d of back) {
+    // the page as it stood `d` days ago: its files cut there
+    const n = files['sector-series'].dates.length - d, cut = (x: any): any => Array.isArray(x) ? x.slice(0, n) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, cut(y)])) : x, series = cut(files['sector-series']), D = M.makeData(files['sector-meta'], series, { ...files[day], date: series.dates.at(-1) }), { SEC, IND } = drillRows({ D } as any), K = calc(D), E = D.E;
+    const rank = (rows: any[], v: (x: any) => number | null) => { const xs = rows.filter(x => v(x) !== null); return M.rankOf(xs.map(x => x.nm), nm => v(xs.find(x => x.nm === nm))) }, by = [{ rows: SEC, of: (r: any) => r.sec }, { rows: IND, of: (r: any) => r.ind }];
+    for (const [group, { rows, of }] of by.entries()) { const VS: ((x: any) => number | null)[] = [x => x.e1, x => x.eM, x => x.e3, x => M.minus(x.ry, M.retAt(D.IH, D.ytd(), E))], OWN: ((x: any) => number | null)[] = [x => x.r1, x => x.rM, x => x.r3, x => x.ry], ranks = VS.map(v => rank(rows, v)), named = new Map(rows.map(x => [x.nm, x]));
+      for (const r of D.rows) { const k = T.indexOf(r.t), x = named.get(of(r) ?? ''); for (let period = 0; period < 4; period++) { say('sec_gain.n1', { group, period }, k, d, x && VS[period](x)); say('sec_gain.n2', { group, period }, k, d, x && OWN[period](x)); say('sec_rank.n1', { group, period }, k, d, x && VS[period](x) !== null ? ranks[period][x.nm] : null) }
+        say('sec_rank.n2', { group, period: 1 }, k, d, x?.rt); const g = x && M.rotation(group ? D.indLevel(x.nm) : D.sec(x.nm), D.IH); say('sec_map.n1', { group }, k, d, g?.rs[E]); say('sec_map.n2', { group }, k, d, g?.mom[E]);
+        if (!d) { for (const q of M.QUADS) { const now = S.get(seriesKey(ind('sec_map'), { f: 's1', p: { group }, pick: q }))!.m.get(k)?.[0]; assert.equal(now === 0, !!x && x.quad === q, `${r.t} ${q}`); seen.add('sec_map.s1').add('sec_map.s2') } for (const [period, own] of [r.r5d, r.r1m, r.r3m].entries()) say('vs_sector.n1', { group, period }, k, 0, x && M.minus(own, OWN[period](x))) }
+        if (!group) { say('sec_breadth.n1', { against: 0 }, k, d, x?.ema); const b = D.breadth(r.sec), u = M.aud1d(b, E); say('sec_breadth.n1', { against: 1 }, k, d, x && b ? M.share(b.a200[E], b.n200[E]) : null); say('sec_up.n1', {}, k, d, x && u ? M.share(u.u, u.N) : null); if (x) assert.equal(x.quad, K.q[x.nm][E]) } } } }
+  // the last day a group came into a quadrant, by hand
+  for (const group of [0, 1]) for (const q of M.QUADS) { const c = S.get(seriesKey(ind('sec_map'), { f: 's2', p: { group }, pick: q }))!, D = M.makeData(files['sector-meta'], files['sector-series'], files[day]); for (const r of D.rows) { const n = (group ? r.ind : r.sec) ?? '', a = group ? D.indLevel(n) : D.sec(n), g = M.rotation(a, D.IH), at = (d: number) => M.quad(g.rs[D.E - d], g.mom[D.E - d]); let d = 0; while (d < KEEP && !(at(d) === q && at(d + 1) !== null && at(d + 1) !== q)) d++; assert.deepEqual(c.m.get(T.indexOf(r.t)), a.length && d < KEEP ? [NaN, d] : undefined, `${r.t} ${q}`) } }
+  return { figures, of: seen };
+}
+test('every figure of a sector or an industry is the one Sector Analysis shows, on its newest day and on the days before', () => {
+  const dates = Array.from({ length: 300 }, (_, k) => new Date(Date.UTC(2025, 11, 1 + k)).toISOString().slice(0, 10)), r = compareSectors(sectorFiles(dates, Array.from({ length: 13 }, (_, k) => `T${String(k).padStart(3, '0')}`)), [0, 1, 7, 20]); assert.ok(r.figures > 1500, `${r.figures}`);
+  assert.deepEqual([...r.of].sort(), pageInds(cat, 'sector').flatMap(i => i.f.map(f => `${i.id}.${f.k}`)).sort(), 'a filter of the catalog no comparison reached');
+  for (const [n, x, re] of [['sector-series', { dates: [] }, /sector-series lacks dates, index, sector, breadth, industry/], ['sector-day-2026-01-02', { date: 'x', stocks: { i: [] } }, /lacks stocks/], ['sector-meta', null, /lacks sectors, stocks, periods/]] as const) assert.throws(() => PAGES.sector.read(n, x), re);
+  const files = sectorFiles(dates, ['T000']); delete files['sector-series']; assert.ok(PAGES.sector.series(pageInds(cat, 'sector'), files, ['T000']).every(x => !x[2].size));
+});
+test('the published sector files of PNL_DIR', { skip: !process.env.PNL_DIR && 'PNL_DIR names no folder' }, () => {
+  const all = fs.readdirSync(process.env.PNL_DIR!).filter(f => /^sector-(meta|series|day-.*)\.json\.gz$/.test(f)).map(f => f.replace('.json.gz', '')), files = Object.fromEntries(PAGES.sector.files(pageInds(cat, 'sector'), all).map(n => [n, JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(process.env.PNL_DIR!, `${n}.json.gz`))).toString('utf8'))]));
+  console.log(JSON.stringify({ files: Object.keys(files), ...compareSectors(files, [0, 1, 5, 10, 20]), of: undefined }));
+});
 test('the published files of PNL_DIR', { skip: !process.env.PNL_DIR && 'PNL_DIR names no folder' }, () => {
-  const files = Object.fromEntries(pageFiles(cat).map(n => [n, JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(process.env.PNL_DIR!, `${n}.json.gz`))).toString('utf8'))])), T = [...new Set(Object.values(files).flatMap((f: any) => f.rows.map((r: any[]) => r[f.columns.indexOf('ticker')] as string)))].sort(), B = [...new Set(files['broker_pnl-sides-ytd'].rows.map((r: any[]) => r[2] as string))].sort() as string[];
+  const files = Object.fromEntries(pageFiles().map(n => [n, JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(process.env.PNL_DIR!, `${n}.json.gz`))).toString('utf8'))])), T = [...new Set(Object.values(files).flatMap((f: any) => f.rows.map((r: any[]) => r[f.columns.indexOf('ticker')] as string)))].sort(), B = [...new Set(files['broker_pnl-sides-ytd'].rows.map((r: any[]) => r[2] as string))].sort() as string[];
   // the file's stock rows are rounded (rupiah whole, the nearest cost to a cent); the sides added up differ by as much
   const r = compare(files, T, B, 2e-4); console.log(JSON.stringify({ stocks: T.length, brokers: B.length, figures: r.figures }));
 });

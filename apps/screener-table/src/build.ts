@@ -17,7 +17,7 @@ import { FrameView, type FrameDesc } from '../../screener-worker/src/intraday.ts
 import { KEEP, bindAll, onFrame, type Bound, type SeriesDef } from './calc.ts';
 import type { StockDone } from './calc-thread.ts';
 import { DAY, seriesKey, type Catalog, type FrameInfo } from './keys.ts';
-import { DAY_ONLY, pageInds, pageSeries } from './pages.ts';
+import { DAY_ONLY, FORMULAS, PAGES, pageInds, pageSeries } from './pages.ts';
 import type { Docs, RadarDocs } from './publication.ts';
 import { LINE_DAYS, lineOf } from '../../edge-bff/screener2/src/line.ts';
 import { FORMAT, GROUPS, TableWriter, openStock, readCurrent, stockPath, writeCurrent, type GroupName, type TableFile } from './table.ts';
@@ -31,7 +31,7 @@ export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, str
 /** what a kept figure was computed with: the formulas, the list of series and how they are read */
 export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'calc-thread.ts', '../../edge-bff/screener2/src/keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
 /** what a stock's own row holds beside the figures, and how other pages' figures are taken from their files; another form makes the table again from the kept figures, without calculating them */
-export const ROWS = `6.${sha([...['pages.ts', '../../edge-bff/broker_pnl/src/model.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f)))), JSON.stringify(pageInds(readCatalog()))].join()).slice(0, 8)}`;
+export const ROWS = `6.${sha([...FORMULAS.map(f => sha(fs.readFileSync(path.join(HERE, f)))), JSON.stringify(pageInds(readCatalog()))].join()).slice(0, 8)}`;
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc) }) as any;
 
@@ -96,8 +96,8 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
 const DAYS = 260, OWN = KEEP + 25;
 export function calendarOf(desc: SnapshotDesc, stocks: readonly number[], series: readonly SeriesDef[], flowLast: (ticker: string) => string | null): { meta: { days: string[]; last: Record<string, number>; kinds: Record<string, string[]> }; rows: { pos?: number[]; last?: Record<string, number> }[] } {
   const E = desc.data.evaluation_date, m = materialize(desc, desc.index).dates, days = m.slice(0, evaluationBar(m, E) + 1).slice(-DAYS).reverse(), place = new Map(days.map((d, k) => [d, k])), of = (d: string | null | undefined) => d ? days.findIndex(x => x <= d) : -1, trade = desc.trade?.dates.length ? desc.trade : null;
-  const last = { flow: of(desc.data.flow_through), trade: of(desc.data.trade_flow_through) }, ids = (g: string) => [...new Set(series.filter(s => s.group === g).map(s => s.key.split('.')[0]))];
-  return { meta: { days, last, kinds: { flow: [...ids('flow'), ...pageInds(readCatalog()).map(i => i.id)], trade: ids('trade') } }, rows: stocks.map(j => {
+  const last = { flow: of(desc.data.flow_through), trade: of(desc.data.trade_flow_through) }, ids = (g: string) => [...new Set(series.filter(s => s.group === g).map(s => s.key.split('.')[0]))], counted = (k: string) => pageInds(readCatalog()).filter(i => PAGES[i.from!].kind === k).map(i => i.id);
+  return { meta: { days, last, kinds: { flow: [...ids('flow'), ...counted('flow')], trade: ids('trade'), market: counted('market') } }, rows: stocks.map(j => {
     const t = desc.tickers[j], b = materialize(desc, j).dates, own = b.slice(0, evaluationBar(b, E) + 1).slice(-OWN).reverse().map(d => place.get(d) ?? -1), f = of(flowLast(t)), x = of(trade ? tradeDaysOf(trade, j)?.dates.at(-1) : null), mine = { ...(f >= 0 && f !== last.flow ? { flow: f } : {}), ...(x >= 0 && x !== last.trade ? { trade: x } : {}) };
     return { ...(own.length === OWN && own.every((p, k) => p === k) ? {} : { pos: own }), ...(Object.keys(mine).length ? { last: mine } : {}) } }) };
 }

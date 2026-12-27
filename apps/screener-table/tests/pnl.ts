@@ -1,7 +1,6 @@
 /* The Broker P&L page's files of an invented market, and what that page itself shows of them: every figure of pages.ts is compared with it. */
 import zlib from 'node:zlib';
 import { finishRow, fresh, sumSides, type SideLike } from '../../edge-bff/broker_pnl/src/model.ts';
-import type { PageDocs } from '../src/pages.ts';
 
 const PERIODS = ['1m', '3m', '6m', 'ytd'], SIDE = ['period_start', 'ticker', 'broker', 'investor_type', 'inv_lots', 'avg_cost', 'buy_lots', 'buy_value', 'sell_lots', 'sell_value', 'realized_value', 'dip_buy', 'dip_sell', 'rally_buy', 'rally_sell', 'net_value', 'last_close', 'status', 'behaviour', 'unrealized_value'];
 const STOCK = ['ticker', 'investor_key', 'show_key', 'corr', 'up_share', 'net_value', 'traded_value', 'price_change', 'last_close', 'n_uw', 'n_pf', 'uw_loss', 'uw_cost', 'pf_gain', 'pf_cost', 'realized', 'nearest_cost', 'held_lots', 'held_cost', 'unrealized', 'sides'];
@@ -27,4 +26,4 @@ export function pnlFiles(day: string, stocks: readonly string[], brokers: readon
   }
   return out;
 }
-export const packed = (x: PageDocs): Record<string, Buffer> => Object.fromEntries(Object.entries(x).map(([n, d]) => [n, zlib.gzipSync(Buffer.from(JSON.stringify(d)))]));
+export const packed = (x: Record<string, unknown>): Record<string, Buffer> => Object.fromEntries(Object.entries(x).map(([n, d]) => [n, zlib.gzipSync(Buffer.from(JSON.stringify(d)))]));

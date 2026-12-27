@@ -1907,7 +1907,7 @@ on only when every leg is available.
    (2.11.1).
    The new Screener (EXEC-SCREENER-SIMPLE, `apps/screener-table/`): the entry goes into its `catalog.json` (filters, a few
    settings, units), or into `missing` or `left_out` there with the reason; then `node apps/screener-table/scripts/build-series.mjs`,
-   which fails for an entry nobody decided on, and commit both files. A figure another EDGE page shows already (Broker P&L) is an
+   which fails for an entry nobody decided on, and commit both files. A figure another EDGE page shows already (Broker P&L, Sector Analysis) is an
    entry with `from`, read from that page's file by its own functions: `apps/screener-table/README.md`, "Figures of another page". An indicator whose original is the admin's (`served` in the
    registry) also gets its public face in `apps/edge-bff/catalog/screener2_faces.json` (LIVE_PROMOTION.md, the `served` part).
 5. Worker: decoder, checks, units, alignment, version, memory and time measured (2.3 L5).

@@ -9,11 +9,11 @@ import { warmDelay } from '../../shared/warming.ts';
 
 export interface Pattern { t: string; k: string; d: 1 | -1; st: string; b: number | null; g: number | null; to: number | null; age: number }
 export interface Cell { ok: boolean; v: number | null; ago: number | null; na?: 1; lim?: number | null; pat?: Pattern[] }
-export interface Row { t: string; name: string; sector: string | null; last: number | null; chg: number | null; d5: number | null; adv: number | null; note: string; cells: Record<string, Cell>; radar?: Record<string, boolean> }
+export interface Row { t: string; name: string; sector: string | null; industry?: string | null; last: number | null; chg: number | null; d5: number | null; adv: number | null; note: string; cells: Record<string, Cell>; radar?: Record<string, boolean> }
 /** a condition of a request, as the service takes it; the page only takes one off or hands the whole to the Screener */
 export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: number; br: string; two: number; pick: string; tf: string; avg?: { k: string; n: string }; ref?: { t: string; d: number } }
 export interface Ask { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Record<string, any>; rank?: { c: Cond; dir: 'high' | 'low'; n: number }; like?: { t: string; d: number; of: Cond[]; n: number } }
-export interface Words { id: string; text: string; head: string; kind: 'number' | 'line' | 'signal' | 'pattern'; unit: string; tf: string; /** a state that is on or not, no event of a day */ st?: 1; avg?: { of: string; v: number | null; n: number } }
+export interface Words { id: string; text: string; head: string; kind: 'number' | 'line' | 'signal' | 'pattern'; unit: string; tf: string; /** a state that is on or not, no event of a day */ st?: 1; /** a figure without decimals */ whole?: 1; /** a figure of the stock's industry */ industry?: 1; avg?: { of: string; v: number | null; n: number } }
 export interface Part { k: string; v: string; text: string; /** the Radar's lists of a part that asks for some of them */ lists?: { id: string; n: string; text: string }[] }
 /** one part of a screen: a condition, a Radar list, a sector ...; `n`: how many stocks match without it */
 export interface Off { k: string; v: string; text: string }
