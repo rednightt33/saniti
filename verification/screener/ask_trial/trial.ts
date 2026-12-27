@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SCHEMA, question, read, systemPrompt } from '../../../apps/screener-table/src/chat.ts';
-import { MODELS, ModelError, callModel, type Reply } from '../../../apps/screener-table/src/model.ts';
+import { MODELS, ModelError, callSoon, type Reply } from '../../../apps/screener-table/src/model.ts';
 import { withPatterns } from '../../../apps/screener-table/src/patterns.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
 import { saidOf } from './questions.mjs';
@@ -18,10 +18,10 @@ say({ key: key ? key.includes('$') ? 'a reference not resolved' : 'there' : 'mis
 for (const { m, level, run } of runs) {
   const xs = Q.filter(x => !ids.length || ids.includes(x[0] as string)), t0 = Date.now();
   const askOne = async (x: any) => {
-    const [id, q, , before, selected] = x, turns = (before ?? []).map(([bq, s, gone]: any) => typeof s === 'string' ? { q: bq, said: s } : s.stock ? { q: bq, stock: s.stock } : { q: bq, ask: read(saidOf(s) as any, cat, S).ask, ...(gone ? { gone } : {}) }), replies: Reply[] = [];
+    const [id, q, , before, selected] = x, turns = (before ?? []).map(([bq, s, gone]: any) => typeof s === 'string' ? { q: bq, said: s } : s.stock ? { q: bq, stock: s.stock } : { q: bq, ask: read(saidOf(s) as any, cat, S).ask, ...(gone ? { gone } : {}) }), replies: Reply[] = [], read1: string[] = [];
     try {
-      const a = await question(q, turns, cat, S, async ms => { const r = await callModel({ url: 'https://openrouter.ai/api/v1', key, timeoutMs: 90_000 }, m.id, level, ms, SCHEMA); replies.push(r); return r }, prompt, selected);
-      say({ run, id, kind: a.result.kind, result: a.result, language: a.language, refused: a.refused, ms: a.calls.reduce((s, r) => s + r.ms, 0), usd: a.calls.reduce((s, r) => s + r.usd, 0), tokens: a.calls.map(r => r.tokens), by: a.calls.map(r => r.provider) });
+      const a = await question(q, turns, cat, S, async ms => { const x = await callSoon({ url: 'https://openrouter.ai/api/v1', key, timeoutMs: 60_000 }, m, level, ms, SCHEMA); replies.push(x.reply); read1.push(x.level); return x.reply }, prompt, selected);
+      say({ run, id, kind: a.result.kind, result: a.result, language: a.language, refused: a.refused, ms: a.calls.reduce((s, r) => s + r.ms, 0), usd: a.calls.reduce((s, r) => s + r.usd, 0), tokens: a.calls.map(r => r.tokens), by: a.calls.map(r => r.provider), level: read1 });
     } catch (e) { say({ run, id, kind: 'failed', error: e instanceof ModelError ? e.code + ' ' + e.message : String(e).slice(0, 200), text: replies.at(-1)?.text.slice(0, 300) }) }
   };
   // the first alone, so that the others find the dictionary in the provider's cache

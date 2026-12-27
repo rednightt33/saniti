@@ -1,10 +1,11 @@
 /* The AI Screener's reading of a question (src/chat.ts, src/model.ts), without a model and without a table: what the model writes becomes the request the page sends, a wrong answer is refused in the
    model's own names with the way out, tried once more, and never more than that. */
+import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
-import { MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, tell, type Said } from '../src/chat.ts';
-import { MODELS, ModelError, callModel, type Message, type Reply } from '../src/model.ts';
+import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, tell, type Said } from '../src/chat.ts';
+import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
-import { Refused, Screener } from '../src/screen.ts';
+import { nearly, Refused, Screener } from '../src/screen.ts';
 
 const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, day = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../src/series.json'), 'utf8')).day, frame = { through: '2026-12-23', per_year: 1765, window: 1500 };
 const rows = [['AAAA', 'Financials', 'Banks', ['LQ45', 'IDX30'], ['PRAJOGO-PANGESTU']], ['BBBB', 'Energy', 'Coal', ['LQ45'], []], ['CCCC', 'Properties & Real Estate', 'Real Estate Management & Development', [], []]].map(([ticker, sector, industry, indices, groups]) => ({ ticker, name: ticker, sector, industry, indices, groups, remarks: [] }));
@@ -46,6 +47,21 @@ test('the Radar: in any of its lists, in at least so many, in every one; told ba
   a = R([one('any', 'Strict', 'new')], 1); assert.equal(a.uni.radar.S8?.l ?? 'Standard', 'Standard'); assert.equal(a.uni.radar.S1.l, 'Strict'); assert.equal(a.uni.radar.S1.run, 'new'); a = R([one('S1'), one('S7')], null); assert.equal(a.uni.radar_min, null); assert.deepEqual(back(a).radar, [one('S1'), one('S7')]);
   a = R([one('S1'), one('S7')], 1); assert.equal(a.uni.radar_min, 1); assert.deepEqual(read(said({ stocks: { ...none, ...back(a) } }), cat, S).ask, a); assert.throws(() => R([one('S1')], 3), (e: any) => e.field === 'stocks.radar_min' && /1 to 1, or null/.test(e.message)); assert.equal(R([one('S1')], 1).uni.radar_min, null);
 });
+test('sectors and industries together are the stocks of any of them; an industry narrows its own sector', () => {
+  const rows = [['A', 'Financials', 'Banks'], ['B', 'Financials', 'Insurance'], ['C', 'Infrastructures', 'Toll roads'], ['D', 'Energy', 'Coal'], ['E', 'Energy', 'Oil'], ['F', 'Industrials', 'Holding'], ['G', 'Energy', 'Holding']].map(([ticker, sector, industry]) => ({ ticker, sector, industry })), of = (sec: string[], ind: string[]) => { const f = (Screener.prototype as any).trades.call({ rows }, sec, ind); return rows.filter(f).map(r => r.ticker).join('') };
+  assert.deepEqual([of([], []), of(['Financials'], []), of([], ['Coal', 'Banks'])], ['ABCDEFG', 'AB', 'AD']);
+  assert.equal(of(['Infrastructures'], ['Banks']), 'AC'); assert.equal(of(['Energy'], ['Coal']), 'D'); assert.equal(of(['Energy', 'Infrastructures'], ['Coal']), 'CD'); assert.equal(of(['Energy'], ['Holding']), 'G'); assert.equal(of(['Infrastructures'], ['Holding']), 'CFG'); assert.equal(of(['Energy', 'Infrastructures'], ['Coal', 'Banks']), 'ACD');
+});
+test('an indicator chosen with @ has a name in words, without brackets', () => {
+  const names = cat.indicators.map((i: any) => proper(i)); assert.deepEqual(names.filter((n: string) => /[()]/.test(n)), []);
+  const by = (id: string) => proper(cat.indicators.find((i: any) => i.id === id)); assert.deepEqual(['I13', 'I01', 'I04', 'I05', 'I07', 'I25', 'I43', 'I06'].map(by), ['Relative Strength Index', 'Simple Moving Average', 'Hull Moving Average', 'Kaufman Adaptive Moving Average', 'Average Directional Index', 'Percentage Price Oscillator', 'Volume Weighted Average Price', 'MACD']); assert.equal(by('hammer'), 'Hammer');
+});
+test('a stock by its code, by the letters its company is called by, or asked about', () => {
+  const xs = [['WIIM', 'Pt Wismilak Inti Makmur Tbk'], ['BBCA', 'Bank Central Asia Tbk'], ['PWON', 'Pakuwon Jati Tbk'], ['WIFI', 'Solusi Sinergi Digital Tbk']], T = { at: (t: string) => xs.findIndex(x => x[0] === t), name: (t: string) => xs.find(x => x[0] === t)![1], guess: (w: string) => xs.filter(x => nearly(x[0], w)) } as any, asks = (x: string, heard: string) => { try { stockOf(x, T, heard); return null } catch (e) { assert.ok(e instanceof WhichStock); return [e.word, e.near.map(y => y[0])] } };
+  assert.equal(stockOf(' wiim ', T), 'WIIM'); assert.equal(stockOf('WIM', T, 'WIM di mana'), 'WIIM'); assert.equal(stockOf('BCA', T, 'bca'), 'BBCA'); assert.equal(stockOf('BBCA', T, 'RSI di atas BCA'), 'BBCA'); assert.equal(stockOf('PWON', T, 'saham Pakuwon'), 'PWON'); assert.equal(stockOf('PWON', T, 'yang mirip PWON, bukan PWN'), 'PWON');
+  // a slip of the hand is asked about, whether the model wrote it as it is or put it right
+  assert.deepEqual(asks('PWN', 'PWN di mana'), ['PWN', ['PWON']]); assert.deepEqual(asks('PWON', 'PWN di mana'), ['PWN', ['PWON']]); assert.deepEqual(asks('QQQQ', 'QQQQ'), ['QQQQ', []]);
+});
 test('the dictionary holds every indicator, every list and nothing a person did', () => {
   const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); assert.ok(p.length < 60_000, `${p.length} characters: every question pays for them`);
 });
@@ -61,6 +77,19 @@ test('one call when the answer can be read; the refusal goes back once, then it 
   seen.length = 0; const turn = { q: 'before', ask: get({ conditions: [C({})] }) }; await asked([reply(good)], [...Array(MAX_TURNS + 2).fill(turn), { q: 'unclear', said: 'Yang mana?' }]); assert.equal(seen[0].length, 2 + 2 * MAX_TURNS); assert.equal(JSON.parse(seen[0][2].content).conditions[0].i, 'I13'); assert.equal(JSON.parse(seen[0].at(-2)!.content).question, 'Yang mana?');
   // what a person took off by hand is said before the question that follows, and only there
   seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\nq']);
+});
+test('an answer that does not come for a while is asked for once more, and the first to come is taken', async () => {
+  const [D, M] = MODELS, got: { level: unknown; stopped: boolean }[] = [], after = (ms: Record<string, number | 'fails'>[]) => { got.length = 0; return { url: 'x', key: 'k', timeoutMs: 400, fetch: ((_: unknown, o: RequestInit) => new Promise((ok, no) => {
+    const b = JSON.parse(String(o.body)), n = got.push({ level: b.reasoning.effort ?? b.reasoning.enabled, stopped: false }) - 1, w = ms[n].ms; let done = false; o.signal!.addEventListener('abort', () => { got[n].stopped = !done; no(o.signal!.reason) });
+    if (w === 'fails') ok(new Response('{}', { status: 400 })); else setTimeout(() => { done = true; ok(new Response(JSON.stringify({ choices: [{ message: { content: `"${n}"` }, finish_reason: 'stop' }], usage: {} }))) }, w) })) as typeof fetch } }, go = (c: any, m = D, l = 'high') => callSoon(c, m, l, [], SCHEMA, 40);
+  // in time: one call
+  let r = await go(after([{ ms: 5 }])); assert.deepEqual([r.reply.text, r.level, got.length], ['"0"', 'high', 1]);
+  // late: the second, light, comes first and the first is given up; or the first comes after all
+  r = await go(after([{ ms: 300 }, { ms: 20 }])); assert.deepEqual([r.reply.text, r.level, got.map(x => [x.level, x.stopped])], ['"1"', 'low', [['high', true], ['low', false]]]); assert.ok(r.reply.ms >= 55, 'the time the person waited');
+  r = await go(after([{ ms: 70 }, { ms: 300 }])); assert.deepEqual([r.reply.text, r.level, got.map(x => x.stopped)], ['"0"', 'high', [false, true]]);
+  // MiMo is asked again with its reasoning on; one that fails leaves the other; both late or failed is told
+  r = await go(after([{ ms: 300 }, { ms: 20 }]), M, 'on'); assert.deepEqual(got.map(x => x.level), [true, true]); r = await go(after([{ ms: 90 }, { ms: 'fails' }])); assert.equal(r.reply.text, '"0"');
+  await assert.rejects(go(after([{ ms: 'fails' }])), (e: any) => e.code === 'MODEL_REFUSED'); await assert.rejects(go(after([{ ms: 900 }, { ms: 900 }])), (e: any) => e.code === 'MODEL_TIMEOUT');
 });
 test('the call: what is sent, what comes back, and a failure by its kind', async () => {
   const got: any[] = [], turn: (() => [number, unknown])[] = [], srv = http.createServer((q, s) => { let b = ''; q.on('data', d => { b += d }); q.on('end', () => { got.push({ head: q.headers, body: JSON.parse(b) }); const [c, x] = turn.shift()!(); if (c) s.writeHead(c, { 'content-type': 'application/json' }).end(JSON.stringify(x)) }) }); await new Promise<void>(ok => srv.listen(0, '127.0.0.1', () => ok()));

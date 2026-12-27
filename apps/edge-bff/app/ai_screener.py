@@ -4,8 +4,11 @@ model writes conditions in the words of the Screener's own list, the service che
 question on and keeps nothing of it.
 
   GET  /api/ai-screener/v1/start    whether it is on, the models with their reasoning levels and prices, the days of the data
-  POST /api/ai-screener/v1/ask      {q, turns, model, level} -> {kind: screen | ask | cannot | unread, ...}: a screen with its words and stocks,
-                                    a question back with choices, or what is not in the data; `by`: the model, the time and the cost
+  GET  /api/ai-screener/v1/names    what can be chosen with @ in a question: stocks, sectors, industries, indexes, groups, Radar lists, presets,
+                                    indicators, patterns and brokers
+  POST /api/ai-screener/v1/ask      {q, turns, model, level, selected} -> {kind: screen | days | stock | ask | cannot | unread, ...}: a screen with its
+                                    words and stocks, the days of one stock, one stock through every filter, a question back with choices, or what is
+                                    not in the data; `by`: the model, the time and the cost
   POST /api/ai-screener/v1/screen   a screen of an answer with a condition taken off -> the same shape; no model is asked
 
 Access: the tab ai_screener (ai_screener.view), at the lab stage: the admin on the beta; 404 on the live site. The questions of a day may
@@ -27,6 +30,10 @@ def routes(app, auth, screener2):
     @app.get(BASE + '/start')
     async def ai_screener_start(request: Request, p: Principal = Depends(reader)):
         return await screener2.ask(request, p, 'GET', '/v1/ask')
+
+    @app.get(BASE + '/names')
+    async def ai_screener_names(request: Request, p: Principal = Depends(reader)):
+        return await screener2.ask(request, p, 'GET', '/v1/ask/names')
 
     @app.post(BASE + '/ask')
     async def ai_screener_ask(request: Request, p: Principal = Depends(writer)):
