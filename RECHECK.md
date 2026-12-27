@@ -613,7 +613,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 14 | 14 | 0 | 0 | 0 | 0 |
 | Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
-| Situs live setara beta | EXEC-LIVE-PARITY | 6 | 5 | 0 | 1 | 0 | 0 |
+| Situs live setara beta | EXEC-LIVE-PARITY | 6 | 5 | 1 | 0 | 0 | 0 |
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -3645,7 +3645,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1493` | The current Screener offered conditions its worker refuses, for the indicators released on 2026-12-27 | `d7f410371` | live | M1493 | 0 |
 | `errors/M1495` | A new chart pattern engine tried on the beta would have shown its results on the live site | `076d62e53` | live | M1495 | 0 |
 | `errors/M1496` | Three engines would not have started with the released indicators | `b463b3027` | live | M1496 | 0 |
-| `errors/M1499` | The live site logged a warning at every visitor's request | `63cc16a6d` | branch | M1499 | 0 |
+| `errors/M1499` | The live site logged a warning at every visitor's request | `63cc16a6d` | beta | M1499 | 0 |
 
 ### Screener baru: tabel (1)
 

@@ -10,6 +10,8 @@
 - **Read back from outside:** `http_smoke.py`: 139 routes, 67 of the beta alone 404, 72 gated 401, none unexpected; registration closed; every example of the live site's tabs with its files. In a browser (`verification/edge_multiuser/live_parity/pages_check.cjs`): Paid opens the eleven pages, each with its figures; Free sees five examples, the Terminal on BBCA and five locked pages; a visitor the same with "Sign in". No Backtest, Monitor, Admin or current Screener for anyone.
 - **Found:** `edge-bff-live` logs one line at every visitor's request (ERRORS M1499); put right on the branch, goes with the next move of `live`.
 - **`screener-table-beta`** made (service `d8786e38`, a volume of its own, 4 GB; the beta's copy while the AI Screener is built): `57354dc0` SUCCESS, an upload of the same code.
+  Its first table is the shared engine's to the id (`2026-12-23-8a93e8941153`, 10 minutes). The beta reads it since **`edge-bff` `1e023aa8`** (13:42 UTC, `204d350bf`, after `c86fff16` of the same commit): `SCREENER_TABLE_URL` and `SCREENER_TABLE_KEY` name the copy. From here an upload of the new Screener's engine for the beta goes to `screener-table-beta`.
+- **The engines' own settings** (`engine_lock.py --fill <engine> --apply`, no deployment): they read `terminal-api-live` from their next one on. Not locked yet: the sources wait for the user.
 - **Rollback:** `live` back to `6c739f7f` (`--force-with-lease`), and the rollback block of migration `_070` with it: the older code would open Broker P&L to Paid.
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the futures indicators' second version, lab (DV01-DV09), and the longer history of funding and liquidations; the beta (`edge-bff` `fd92b78c`) on `fb0cf5b58`
 

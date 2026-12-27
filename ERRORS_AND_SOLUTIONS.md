@@ -25790,7 +25790,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `screener/tests/page/flow.test.ts` (every condition the page offers is accepted, all 58 indicators), `flow-ref.test.ts`, `plain-words.test.ts`; the fixture now holds a trade flow, so FL58-FL62 are compared with the Terminal bit for bit in the core's tests too.
 - **Lesson for new data:** a new indicator with outputs of different lengths needs nothing by hand; its settings that count days say so in their label.
 
-### M1499 — The live site logged a warning at every visitor's request: the visitors' plan holds a row for a page that is the beta's alone (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the live site's log, minutes after the move of `live` to `5827ebeaf`; fixed in `63cc16a6d`, on the branch, not deployed; tested by its author only)
+### M1499 — The live site logged a warning at every visitor's request: the visitors' plan holds a row for a page that is the beta's alone (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the live site's log, minutes after the move of `live` to `5827ebeaf`; fixed in `63cc16a6d`, on the beta since `204d350bf`, 2026-12-27; tested by its author only)
 
 - **Symptom:** 135 lines `guest_capability_dropped` `screener.example` in the first seven minutes of `edge-bff-live`, one or more a request of a visitor. Nothing a visitor sees; other lines of the log are harder to find.
 - **Verified root cause:** `app/principal.py` `guest_principal` runs at every visitor's request and warned each time it left out a key a visitor may not hold. That was meant for a mistake in the plan's rows. Since the current Screener is the beta's alone, the plan's row for its example is left out on the live site by design.

@@ -21,6 +21,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -39,8 +41,16 @@ def graphql(query: str, variables: dict) -> dict:
     request = urllib.request.Request(API, data=json.dumps({"query": query, "variables": variables}).encode(),
                                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
                                               "User-Agent": "saniti-reference-consumers"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        body = json.load(response)
+    # Railway answers 429 when several writes follow one another (2026-12-27: three of four settings of an engine lock); a refused call did nothing
+    for wait in (20, 40, 70, None):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                body = json.load(response)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or wait is None:
+                raise
+            time.sleep(wait)
     if body.get("errors"):
         sys.exit(f"Railway API: {body['errors'][0].get('message')}")
     return body["data"]
