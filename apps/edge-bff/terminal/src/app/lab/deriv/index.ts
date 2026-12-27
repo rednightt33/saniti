@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27; mockup v1, "Ok boleh"): what the registry form does not say of DV01-DV06: which lines a choice
+/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27; mockup v1, "Ok boleh"): what the registry form does not say of DV01-DV07: which lines a choice
    shows, how a figure is written, the words beside it, and where the figures come from (data/derivatives.ts). The formulas are
    formulas.ts. This module is the alias '@edge-lab-deriv' of the lab build only (vite.config.ts). */
 import './deriv.css';
@@ -23,7 +23,7 @@ const axis = (v: number) => { const [n, u] = scaled(Math.abs(v)); return !v ? '0
 const LINES: Record<string, Record<string, string[]>> = {
   dv_cvd_futures:{ Cumulative:['cvd'], 'Per candle':['delta'] }, dv_cvd_spot:{ Cumulative:['cvd'], 'Per candle':['delta'] },
   dv_open_interest:{ Level:['oi'], 'Change %':['change'] }, dv_funding:{ 'Running rate':['rate'], 'Paid rate':['paid'] },
-  dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] },
+  dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] },
 };
 const linesOf = (key: string, p: any) => LINES[key][p?.show ?? ''] ?? Object.values(LINES[key])[0];
 const words = (coin: string): Record<string, any> => {
@@ -35,6 +35,7 @@ const words = (coin: string): Record<string, any> => {
       title:(p: any) => p.show === 'Change %' ? `Open Interest (change over ${p.change_len} candles)` : `Open Interest (${unit(p)})` },
     dv_funding:{ format:(v: number) => `${sign(v)}${Math.abs(v).toFixed(4)}%`, axisFmt:(_p: any, v: number) => minus(v) + Math.abs(v).toFixed(4), minMove:.0001, title:titled('Funding Rate', { 'Running rate':'running, %', 'Paid rate':'paid, %' }) },
     dv_liquidations:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:titled('Liquidations', {}) },
+    dv_short_interest:{ format:(v: number) => `${v.toFixed(1)}%`, axisFmt:(_p: any, v: number) => v.toFixed(1), minMove:.01, title:() => 'Short Interest (short accounts, %)' },
     dv_long_short:{ format:(v: number) => v.toFixed(3), words:(p: any, v: number) => p.show === 'Ratio' ? v.toFixed(3) : `${v.toFixed(1)}%`, axisFmt:(p: any, v: number) => v.toFixed(p.show === 'Ratio' ? 2 : 1), minMove:.001,
       title:titled('Long/Short', { Ratio:'all accounts', 'Long %':'long accounts, %', 'Short %':'short accounts, %' }) },
   };
@@ -49,7 +50,7 @@ export function unusual(p: any, score: number | null, st: number | null): string
   if (score === null || score === undefined) return '';
   const pct = p.ref === 'Percentile';
   const out = st === 1 ? mark(true, pct ? 'unusually high' : 'above the band') : st === -1 ? mark(false, pct ? 'unusually low' : 'below the band') : '';
-  return [pct ? `${nth(score)} percentile` : `${Math.abs(score) < .05 ? '' : sign(score)}${Math.abs(score).toFixed(1)} SD`, out].filter(Boolean).join(' ');
+  return [pct ? `${nth(Math.max(1, score))} percentile` : `${Math.abs(score) < .05 ? '' : sign(score)}${Math.abs(score).toFixed(1)} SD`, out].filter(Boolean).join(' ');
 }
 /** the words after the value on candle i: how unusual it is, or why there is none */
 export function said(key: string, i: number, raw: any, p: any, last: number, state: string, late: boolean): string {

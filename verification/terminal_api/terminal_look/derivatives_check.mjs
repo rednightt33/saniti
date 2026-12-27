@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES: the six indicators of a coin's perpetual contract (DV01-DV06) on the built lab Terminal, over the stand-in of serve.mjs. The
+/* EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (DV01-DV07) on the built lab Terminal, over the stand-in of serve.mjs. The
    contract's figures are made up here from the stand-in's own candles, in the shapes of apps/asset-publisher/derivatives.py and of edge-bff's GET
    /api/v1/live/derivatives, so a figure on the page can be compared with the one it was made from.
      node derivatives_check.mjs [folder for pictures]
@@ -35,7 +35,7 @@ const gz = doc => gzipSync(Buffer.from(JSON.stringify(doc))), sha = b => createH
 const CONTRACT = { 'CRYPTO:BTC':true, 'CRYPTO:PEPE':true, 'CRYPTO:TRX':false };      // TRX: a contract without a Binance spot pair; every other coin has none
 const asks = { files:0, live:0, since:[] }, state = { fail:false, extra:[] };
 
-const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short'];
+const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short', 'dv_short_interest'];
 async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({ def, params:{} })), width = 1440, height = 1000, dpr = 1 }) {
   const context = await browser.newContext({ viewport:{ width, height }, deviceScaleFactor:dpr }), page = await context.newPage(), errors = [], bodies = new Map();
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()) });
@@ -76,7 +76,7 @@ let failed = 0; const check = (name, ok, seen = '') => { if (!ok) failed++; cons
 const paths = {
   async 'every timeframe'() {
     const { page, errors } = await open({ dpr:OUT ? 2 : 1 }), last = madeUp('CRYPTO:BTC').at(-1);
-    check('six panes on 5M, no figure missing', Object.keys(await legends(page)).length === 6 && !Object.values(await legends(page)).some(t => /Loading|No data|could not/i.test(t)), await legends(page));
+    check('every pane on 5M, no figure missing', Object.keys(await legends(page)).length === IND.length && !Object.values(await legends(page)).some(t => /Loading|No data|could not/i.test(t)), await legends(page));
     await shoot(page, 'btc_5m');
     const inks = await page.evaluate(() => { const probe = v => { const e = document.body.appendChild(document.createElement('i')); e.style.color = `var(${v})`; const c = getComputedStyle(e).color; e.remove(); return c }; const [g, r] = ['--green', '--red'].map(probe);
       return [...document.querySelectorAll('.dv-note b')].map(b => [b.textContent, getComputedStyle(b).color === (/below|low|Longs/.test(b.textContent) ? r : g)]) });
@@ -85,7 +85,7 @@ const paths = {
       check('the newest candle\'s figures are the ones they were made from', (l => l.dv_cvd_futures.includes(figures(last[2])) && l.dv_open_interest.includes(figures(last[6])) && l.dv_long_short.includes(last[7].toFixed(3)))(await legends(page)), [last, await legends(page)]);
       for (const tf of ['15m', '30m', '1h', '4h', 'D']) { await setTf(page, tf); const r = fold(madeUp('CRYPTO:BTC'), STEP[tf === 'D' ? '1D' : tf]).at(-1), l = await legends(page);
         check(`${tf}: the sum of its 5-minute candles`, l.dv_cvd_futures?.includes(figures(r[2])) && l.dv_open_interest.includes(figures(r[6])), [r[2], l.dv_cvd_futures]) }
-      for (const tf of ['W', 'M']) { await setTf(page, tf); const l = await legends(page); check(`${tf}: built from the days`, Object.keys(l).length === 6 && l.dv_open_interest.includes(figures(last[6])), l) }
+      for (const tf of ['W', 'M']) { await setTf(page, tf); const l = await legends(page); check(`${tf}: built from the days`, Object.keys(l).length === IND.length && l.dv_open_interest.includes(figures(last[6])), l) }
     }
     check('no error on the page', !errors.length, errors); await page.context().close();
   },
@@ -101,13 +101,13 @@ const paths = {
   },
   async 'where they are offered'() {
     const { page, errors } = await open({ tf:'D' }), menu = async () => { await page.click('#indBtn'); await page.waitForTimeout(500); const r = await page.evaluate(() => [...document.querySelectorAll('.im-row')].filter(x => /^DV/.test(x.dataset.id)).map(x => [x.dataset.id, x.classList.contains('na') ? x.querySelector('.pa').textContent : ''])); return r };
-    let m = await menu(); check('a coin with a contract: all six can be added', m.length === 6 && m.every(x => !x[1]), m); await page.keyboard.press('Escape');
+    let m = await menu(); check('a coin with a contract: all can be added', m.length === IND.length && m.every(x => !x[1]), m); await page.keyboard.press('Escape');
     await pick(page, 'TRXUSDT'); m = await menu(); await shoot(page, 'menu_no_spot'); check('without a Binance spot pair: CVD Spot muted, with the reason', m.filter(x => x[1]).map(x => x[0]).join() === 'DV02' && /spot pair/.test(m[1][1]), m); await page.keyboard.press('Escape');
     check('and not drawn there', Object.keys(await legends(page)).join() === IND.filter(x => x !== 'dv_cvd_spot').join(), Object.keys(await legends(page)));
-    await pick(page, 'ETHUSDT'); m = await menu(); check('a coin without a contract: all six muted', m.length === 6 && m.every(x => /not collected/.test(x[1])), m); await page.keyboard.press('Escape');
+    await pick(page, 'ETHUSDT'); m = await menu(); check('a coin without a contract: all muted', m.length === IND.length && m.every(x => /not collected/.test(x[1])), m); await page.keyboard.press('Escape');
     const files = asks.files; await pick(page, 'BBRI'); m = await menu(); await page.keyboard.press('Escape');
     check('a stock: none listed, none drawn, nothing asked', !m.length && !Object.keys(await legends(page)).length && asks.files === files, m);
-    await pick(page, 'BTCUSDT'); check('back on the coin they are drawn again', Object.keys(await legends(page)).length === 6);
+    await pick(page, 'BTCUSDT'); check('back on the coin they are drawn again', Object.keys(await legends(page)).length === IND.length);
     check('no error on the page (offered)', !errors.length, errors); await page.context().close();
   },
   async 'without them, and when the read fails'() {
@@ -119,6 +119,11 @@ const paths = {
   },
   async 'settings and widths'() {
     const { page, context } = await open({ dpr:2 }); await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_open_interest"] [data-act="cfg"]').click()); await page.waitForTimeout(500); await shoot(page, 'settings');
+    await page.getByText('Style', { exact:true }).first().click(); await page.waitForTimeout(300); await shoot(page, 'style');
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.idlg-row')].filter(r => r.getClientRects().length).map(r => [r.querySelector('.idlg-lab,label,span')?.innerText.trim(), r.querySelector('input[type=checkbox]')?.checked ?? null, [...r.querySelectorAll('.idlg-cbtn')].map(b => b.style.getPropertyValue('--c').trim())]));
+    const row = n => rows.find(r => r[0] === n);
+    check('the band opens black and without its fill (the user 2026-12-27)', row('Upper line')?.[1] === true && row('Upper line')[2].join() === '#000000' && row('Lower line')?.[2].join() === '#000000' && row('Background fill')?.[1] === false, rows);
+    await page.getByText('Inputs', { exact:true }).first().click(); await page.waitForTimeout(200);
     await page.getByText('Change %', { exact:true }).first().click(); await page.waitForTimeout(400); check('a choice is drawn at once', /change over 12 candles/.test((await legends(page)).dv_open_interest), await legends(page)); await context.close();
     for (const [width, height] of [[390, 844], [1152, 800], [1440, 1000]]) { const w = await open({ width, height, dpr:2 }); await shoot(w.page, `w${width}`);
       check(`${width} px: no sideways scroll`, await w.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !w.errors.length, w.errors); await w.context.close() }

@@ -74,7 +74,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -91,7 +91,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -196,7 +196,8 @@
 "tip": "Beli agresif (HAKA) dikurangi jual agresif (HAKI) di futures, dijumlahkan terus.",
 "info": "CVD Futures menjumlahkan selisih volume beli agresif (HAKA) dan jual agresif (HAKI) di kontrak perpetual Binance. Yang dibaca arah dan perubahannya, bukan angka totalnya, karena angka itu tergantung awal data. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"fillOff": true
 },
 {
 "id": "DV02",
@@ -273,7 +274,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -290,7 +291,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -395,7 +396,8 @@
 "tip": "Beli agresif dikurangi jual agresif di pasar spot, dijumlahkan terus.",
 "info": "CVD Spot sama dengan CVD Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"fillOff": true
 },
 {
 "id": "DV03",
@@ -472,7 +474,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -489,7 +491,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -604,7 +606,8 @@
 "tip": "Jumlah posisi futures yang masih terbuka.",
 "info": "Open Interest adalah jumlah posisi yang masih terbuka di kontrak perpetual Binance, dibaca saat candle ditutup. Naik: posisi baru dibuka. Turun: posisi ditutup atau dilikuidasi. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"fillOff": true
 },
 {
 "id": "DV04",
@@ -994,7 +997,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -1011,7 +1014,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -1104,6 +1107,154 @@
 "tip": "Perbandingan jumlah akun long dan short di token ini.",
 "info": "Global Long/Short membandingkan jumlah akun yang memegang posisi long dan short pada kontrak token ini di Binance. Di atas 1: akun long lebih banyak. Yang dihitung akun, bukan besar posisinya. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"fillOff": true
+},
+{
+"id": "DV07",
+"cat": "Derivatives",
+"name": "Short Interest",
+"key": "dv_short_interest",
+"short": "Short Interest",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "percent",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "short",
+"label": "Short accounts",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#b45309"
+],
+"palette": [
+"#b45309",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "tone",
+"label": "tone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "bar",
+"label": "bar",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+}
+],
+"params": [
+{
+"k": "ref",
+"label": "Mark unusual values by",
+"type": "enum",
+"def": "Percentile",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Standard deviation",
+"Percentile",
+"Off"
+],
+"hint": "A band of standard deviations around the average, or the highest and lowest percentiles"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 300,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones"
+}
+],
+"guides": [],
+"fill": "up ↔ lo",
+"fillOpacity": 14,
+"tip": "Bagian akun yang sedang short di token ini, dalam persen.",
+"info": "Short Interest adalah bagian akun yang memegang posisi short pada kontrak token ini di Binance: 60% berarti 60 dari 100 akun short, 40 long. Yang dihitung akun, bukan besar posisinya, karena di futures jumlah posisi short selalu sama dengan long. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
+"display": "",
+"position": "Separate indicator pane",
+"fillOff": true
 }
 ]

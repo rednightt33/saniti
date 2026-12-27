@@ -30620,6 +30620,9 @@ standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di
 - **Kontrol 27 Des 11:50 UTC (terjadwal, baca saja):** asset-publisher 11:35 UTC `nothing_new`, tanpa kegagalan (berkas berikutnya sesudah 00:00 UTC). edge-bff: tidak ada peringatan atau kesalahan; `/live/derivatives` belum pernah diminta, jadi indikatornya belum dibuka
   dengan akun admin. CI `main` `47bd0715`: 39 lulus, `edge-bff (1/2)` masih berjalan; di `2e3e6a5b` bagian itu merah karena kata `paid` di `live_prices.py` (perbaikannya `5bcc909a` di cabang sesi, menunggu go user untuk memasang beta). Beta sejak 11:48 UTC menjalankan
   `2e3e6a5b` (pemasangan sesi lain, memuat indikator ini).
+- **Permintaan user sesudah melihatnya di beta (2026-12-27):** "Nanti pasang perbaikannya, tapi saya minta untuk setiap indikator features, defaultnya adalah seperti ini ya. CVD futures, CVD spot, open interest, long/ short" (gambar tab Style: garis atas dan bawah hitam 1 px, Background fill
+  mati, opasitas 100%); "Kemudian short interest-nya belum ada ya." Dibangun di cabang, belum dipasang: bawaan itu untuk DV01, DV02, DV03, DV06; DV07 Short Interest (persen akun yang short, dari rasio yang sama) dengan bawaan yang sama. Funding Rate tidak disebut dan tetap seperti semula.
+- **Riwayat funding (berjalan) dan likuidasi (pertanyaan user: "hanya ready dari 1 Desember 2026 ... Apakah ini memang intended?"):** tidak; ERRORS M1483. Usul menunggu go user: tarik candle 15 menit sampai harian dari TradingView untuk masa sebelum data 5 menit mulai, 11 koin.
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 

@@ -32,9 +32,14 @@ describe('the indicators of a perpetual contract', () => {
     expect(def('dv_funding').format(-.0051)).toBe('−0.0051%'); expect(derivHooks.def!(reg[0], {}, api)).toBeNull();
     expect(def('dv_funding').scaleOf({ o:{}, kind:'hist' }, { minValue:2, maxValue:3 })).toEqual({ minValue:0, maxValue:3 }); expect(def('dv_funding').scaleOf({ o:{ mute:true } }, {})).toBeNull();
   });
+  it('open as the user set them (2026-12-27): a black 1 px band without its fill, Funding Rate as it was', () => {
+    for (const r of own.filter(x => x.fill)) { const band = r.outs.filter((o: any) => o.mute), black = r.key !== 'dv_funding';
+      expect(band.map((o: any) => [o.vis, o.w, o.colors[0]]), r.id).toEqual(Array(2).fill([true, 1, black ? '#000000' : '#a3a3a3'])); expect(!!r.fillOff, r.id).toBe(black) }
+  });
   it('say how unusual a figure is, or why there is none', () => {
     const p = { show:'Ratio', ref:'Percentile' };
     expect(unusual(p, 97, 1)).toBe('97th percentile <b class="up">unusually high</b>'); expect(unusual({ ref:'Standard deviation' }, -2.31, -1)).toBe('−2.3 SD <b class="down">below the band</b>');
+    expect(unusual(p, .33, -1)).toContain('1st percentile');                                       // the lowest of 300 is the first, never a "0th"
     const raw = { ls:[1.2, null, null], score:[61, null, null], st:[0, null, null] };
     expect([0, 1, 2].map(i => said('dv_long_short', i, raw, p, 2, 'ready', false))).toEqual(['61st percentile', 'No data on this candle', 'Read when the candle closes']);
     expect(said('dv_long_short', 2, raw, p, 2, 'ready', true)).toBe('Live figures are late'); expect(said('dv_long_short', 0, raw, p, 2, 'failed', false)).toBe('Could not be loaded: trying again');

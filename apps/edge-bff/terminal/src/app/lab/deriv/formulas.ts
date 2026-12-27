@@ -1,5 +1,5 @@
-/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "Coba pakai 6 yang disarankan", the mockup's "Ok boleh", "Ok" to building them): the six
-   indicators of a coin's perpetual contract, DV01-DV06. They read `B.D`, the contract's figures on the chart's candles (data/derivatives.ts:
+/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "Coba pakai 6 yang disarankan", the mockup's "Ok boleh", "Ok" to building them): the
+   indicators of a coin's perpetual contract, DV01-DV07. They read `B.D`, the contract's figures on the chart's candles (data/derivatives.ts:
    fetched, never computed from the candles), so without them every output is empty. A value at a candle reads that candle and the
    ones before it only.
 
@@ -80,6 +80,12 @@ add('dv_liquidations', { unit:'Coins', ref:'Percentile', ref_sd:3, ref_pct:97, r
   const side = (v: Col) => p.unit === 'USDT' ? each(n, i => times(v[i], D.c[i])) : v, short = side(D.sh), long = side(D.lo);
   const large = (v: Col) => { const { st } = measure(v, p); return v.map((x, i) => x === null ? null : p.ref === 'Off' || (st[i] === 1 && x > 0) ? 1 : 0) };
   return { short, long:long.map(x => x === null ? null : -x || 0), bar_s:large(short), bar_l:large(long) };
+});
+
+/* the short side alone (the user 2026-12-27: "short interest-nya belum ada ya"): of 100 accounts with a position, how many are short */
+add('dv_short_interest', { ...PCT }, ['short', 'up', 'lo', 'tone', 'bar'], (D, p) => {
+  const short = D.ls.map(x => x === null ? null : 100 / (1 + x)), m = measure(short, p);
+  return { short, ...m, tone:lineTone(m.st), bar:barTone(short, m.st, true) };
 });
 
 add('dv_long_short', { show:'Ratio', ...PCT }, ['ls', 'up', 'lo', 'tone', 'bar'], (D, p) => {

@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES: the formulas of DV01-DV06 against a plain computation written another way, and the contract's figures on the candles */
+/* EXEC-ASSET-DERIVATIVES: the formulas of DV01-DV07 against a plain computation written another way, and the contract's figures on the candles */
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F } from '../../src/calc/indicators';
 import { measure } from '../../src/app/lab/deriv/formulas';
@@ -12,9 +12,9 @@ const D: any = { c:line(i => 100 + i % 9), f:line(() => (rnd() - .5) * 1e9), fu:
 const B: any = { C:D.c, T:line(i => i), D };
 const rows = (REG as any[]).filter(r => /^dv_/.test(r.key));
 
-describe('the six indicators', () => {
+describe('the indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
-    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06']);
+    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07']);
     for (const r of rows) {
       expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.map((q: any) => [q.k, q.def])));
       const out: any = F[r.key](B, DEFAULTS[r.key]), none: any = F[r.key]({ C:D.c } as any, {});
@@ -61,6 +61,7 @@ describe('the six indicators', () => {
     expect(Object.is(liq.long[1], 0)).toBe(true); expect(liq.long[4]).toBe(-D.lo[4]); expect(liq.short[3]).toBe(D.sh[3]);
     expect(ls.ls[0] + 100 * D.ls[0] / (1 + D.ls[0])).toBeCloseTo(100, 9); expect(pay.paid[0]).toBeCloseTo(.01, 9);
     expect((F.dv_open_interest(B, { unit:'USDT' }) as any).oi[0]).toBe(D.oi[0] * D.c[0]);
+    expect((F.dv_short_interest(B, {}) as any).short).toEqual(ls.ls);                                           // the short side of the same accounts
   });
 });
 
