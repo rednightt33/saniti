@@ -377,7 +377,7 @@ def test_the_worker_key_never_asks_the_page_queries_nor_another_familys_files():
         assert f'GET and POST {API}/broker_pnl' in m                          # what it reads instead
     assert store.queries == []
     others = [f for f in PAGE_FAMILIES if f not in PAGE_FILE_SERVICES]
-    assert 'overview' in others and 'watchlist' in others and 'radar' not in others   # radar: screener-table's (EXEC-SCREENER-SIMPLE)
+    assert 'overview' in others and 'watchlist' in others and not {'radar', 'sector'} & set(others)   # the two are screener-table's
     for family in others:
         for r in (client.get(f'{API}/{family}', headers=WORKER),
                   client.post(f'{API}/{family}', headers=WORKER, json={'names': [f'{family}-meta']})):
@@ -392,14 +392,14 @@ def test_the_worker_key_never_asks_the_page_queries_nor_another_familys_files():
     assert store.access == [] and store.hours == {}
 
 
-def test_the_broker_pnl_files_open_to_no_other_service_and_the_gateway_keeps_files_and_queries():
+def test_the_broker_pnl_files_open_to_their_two_services_alone_and_the_gateway_keeps_files_and_queries():
     client, store = worker_client()
     for headers, name in ((SCREENER, 'screener-worker'), (BACKTEST, 'backtest-worker')):
         for r in (client.get(f'{API}/broker_pnl', headers=headers),
                   client.post(f'{API}/broker_pnl', headers=headers, json={'names': ['broker_pnl-meta']})):
             m = r.json()['message']
             assert r.status_code == 403 and r.json()['error'] == 'gateway_only', r.text
-            assert 'the EDGE gateway key and the service key of broker-pnl-worker only' in m
+            assert 'the EDGE gateway key and the service key of broker-pnl-worker, screener-table only' in m
             assert f'the service key of {name} cannot' in m and 'PAGE_FILE_SERVICES' in m
             assert 'TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER' in m and 'Fix:' in m and 'Example:' in m
     # the backtest-worker is in no list: /xsection refuses it and names every service it admits
@@ -425,9 +425,10 @@ def test_the_service_lists_name_known_families_and_service_accounts():
     from app.config import SERVICE_ACCOUNT_MIGRATIONS
     assert set(PAGE_FILE_SERVICES) <= set(PAGE_FAMILIES)
     assert set().union(*PAGE_FILE_SERVICES.values(), XSECTION_SERVICES) <= set(SERVICE_ACCOUNT_MIGRATIONS)
-    assert PAGE_FILE_SERVICES == {'broker_pnl': frozenset({'broker-pnl-worker'}),
-                                  'leaderboard': frozenset({'broker-pnl-worker'}),   # EXEC-LEADERBOARD
-                                  'radar': frozenset({'screener-table'})}            # EXEC-SCREENER-SIMPLE stage 3
+    assert PAGE_FILE_SERVICES == {'broker_pnl': frozenset({'broker-pnl-worker', 'screener-table'}),   # UD132, UD943
+                                  'leaderboard': frozenset({'broker-pnl-worker', 'screener-table'}),  # EXEC-LEADERBOARD, UD943
+                                  'radar': frozenset({'screener-table'}),            # EXEC-SCREENER-SIMPLE stage 3
+                                  'sector': frozenset({'screener-table'})}           # UD943
     assert 'broker-pnl-worker' in XSECTION_SERVICES and 'backtest-worker' not in XSECTION_SERVICES
 
 

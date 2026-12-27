@@ -1,5 +1,5 @@
 -- EDGE, EXEC-LIVE-PARITY (UD954, the user 2026-12-27: "Naikkan batas Paid", to the question "1.500 berkas per jam dan 2.000 MB per hari"): the data
--- limits of the sold plans. ERRORS M1508: at 300 files an hour (decision D6, 20261118_002) a Paid account was refused after some twenty minutes of
+-- limits of the sold plans. ERRORS M1504: at 300 files an hour (decision D6, 20261118_002) a Paid account was refused after some twenty minutes of
 -- pages, stocks and timeframes, since a stock is five files and the pages once are about sixty.
 --
 --   terminal.files_per_hour      300 -> 1500 files

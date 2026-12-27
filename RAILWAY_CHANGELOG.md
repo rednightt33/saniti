@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-27 — ERRORS M1504: a whole question after a screen answered at once; `screener-table-beta` `6a0e0104` on `ec3582ac6`
+
+- **The user's words (2026-12-27):** "Pasang lalu bangun", to "Mau saya pasang perbaikan lambatnya ke beta sekarang, lalu bangun fitur "jelaskan" ini?". The upload waited while the beta and the live site shared one service (the question had not said that the live site would pause); since 13:42 UTC the beta has a copy of its own.
+- **Sync (13:54 UTC):** the uploaded commit is `origin/main` `3507338e1` with `chat.ts` alone changed, as tried (follow 62 of 62, questions 103 of 103, typo 28 of 28, like 39 of 39); nothing WAITING or BUILDING.
+- **`screener-table-beta` `6a0e0104`** SUCCESS (CLI upload of the paths its Dockerfile copies; it was `57354dc0`). No variable, no migration, no push of `main`, no other service. Rollback: `57354dc0`.
+- **Not in it:** the explanations (UD939), the field's letters (M1505).
+- **What the live site sees:** nothing (`screener-table` `ba903dae` is not touched, and the live site has no AI Screener).
+
 ## 2026-12-27 — EXEC-LIVE-PARITY stage 5: the live site as the beta (`edge-bff-live` `f16c9be9`, `terminal-api-live` `c1ca3298`) on `5827ebeaf`; alert-worker `b403bd72`, broker-pnl-worker `5f8eb033`
 
 - **The user's words (2026-12-27):** "Mulai pasang ke live", to "Boleh saya mulai memasang ke situs live dengan urutan ini?", asked with the five steps, what is needed of the user, the $5 a month of the engine's copy, the two things that stay different and that the market is closed until Monday.

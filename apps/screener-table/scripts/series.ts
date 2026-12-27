@@ -22,6 +22,7 @@ const out: any[] = [], same: Record<string, string> = {}, seen = new Map<string,
 const day: Record<string, string> = {}, look = (id: string, ...tests: any[]) => { const own = tests.some(t => t && readsFrames(t)), r = dailyOnlyRef(tests, 'test'); if (own || r) day[id] = r?.why ?? 'an indicator that reads several timeframes of its own' };
 const put = (x: any) => { look(x.key.split('.')[0], x.ref, x.lhs, x.rhs, x.now, x.ev); if ([x.ref, x.lhs, x.rhs, x.now, x.ev].some(r => r && readsFrames(r))) x.group = 'mtf'; const id = JSON.stringify([x.kind, x.ref, x.lhs, x.rhs, x.now, x.ev]), was = seen.get(id); if (was) { same[x.key] = was; return } seen.set(id, x.key); out.push(x) };
 for (const i of (catalog as any).indicators) {
+  if (i.from) continue;   // another page's figures: no formula, taken from that page's files (src/pages.ts)
   const e = ctx.byKey.get(i.id); if (!e) { refused.push(`${i.id}: the registry has no such entry`); continue }
   const combos: Record<string, number>[] = i.p.reduce((xs: any[], q: any) => xs.flatMap(x => q.o.map((_: any, n: number) => ({ ...x, [q.k]: n }))), [{}]);
   const group = i.g !== 'Flow' ? 'tech' : flowOf.get(i.id)?.needs === 'trade_flow' ? 'trade' : 'flow';

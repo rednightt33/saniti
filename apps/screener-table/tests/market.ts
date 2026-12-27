@@ -1,8 +1,11 @@
 /* An invented market in the publisher's files: stocks T000.., 320 sessions, 125 broker days, trade flow, three intraday
-   timeframes, market caps, one split inside the broker window, stock lists and a Radar board. */
+   timeframes, market caps, one split inside the broker window, stock lists, a Radar board and the files of Broker P&L, Sector Analysis and the Leaderboard. */
 import zlib from 'node:zlib';
 import { encodeBrokerDay, intradayDoc, universe, xsectionActionsDoc, xsectionBrokerDoc, xsectionMcapDoc, xsectionPriceDoc, xsectionTradeflowDoc } from '../../screener-worker/tests/fake-terminal.mjs';
 import { encode, tickersRef } from '../../backtest-worker/tests/fake-terminal.mjs';
+import { packed, pnlFiles } from './pnl.ts';
+import { leaderboardFiles } from './leaderboard.ts';
+import { sectorFiles } from './sector.ts';
 import type { Files } from './terminal.ts';
 export const BROKERS = 'AG AK BK CC CP DH DX EP GR HD KK KZ LG MG NI OD PD RX SQ TP XC XL YP ZP'.split(' ').map((c, k) => [c, `Broker ${c}`, k % 3 ? 'Local' : 'Foreign', ['Institutional-heavy', 'Retail-heavy', 'Mixed'][k % 3]]);
 /** a day's rows: most brokers in every stock, leaning to one side for weeks, both investor types, some Nego and Cash */
@@ -23,5 +26,7 @@ export function market(o: { stocks?: number; bars?: number; brokerDays?: number;
   const gz = (x: unknown) => zlib.gzipSync(Buffer.from(JSON.stringify(x))), x: Record<string, Buffer> = { price: encode(xsectionPriceDoc(u.prices)).body, actions: encode(xsectionActionsDoc([[stocks[1], days[days.length >> 1], 'STOCK_SPLIT', 1, 2, null, null, 'raw']])).body, mcap: encode(xsectionMcapDoc(stocks.map((t, k) => [t, (k + 1) * 3e12, 40]))).body, tradeflow: encode(xsectionTradeflowDoc(trade)).body };
   for (const [tf, per, minutes] of [['15m', 20, 15], ['1h', 6, 60], ['4h', 2, 240]] as const) x[`intraday-${tf}`] = encode(intradayDoc(o.fresh ? Object.fromEntries(Object.entries(u.prices).filter(([t]) => t !== stocks.at(-1))) : u.prices, tf, { sessions: 120, per, minutes, barsPerYear: per * 250 })).body; days.forEach((d, k) => { x[`broker-${d}`] = encodeBrokerDay(xsectionBrokerDoc(d, brokerDay(k + 1, stocks))).body }); for (const n of o.skip ?? []) delete x[n];
   return { days, stocks, prices: u.prices, files: { xsection: x, refs: { tickers: encode(tickersRef(u.ref)).body, brokers: encode(table(['code', 'name', 'type', 'classification'], BROKERS)).body, stock_lists: encode({ ...table(['list_key', 'kind', 'code', 'name', 'definition', 'as_of', 'members'], [['INDEX:1', 'INDEX', 'LQ45', 'LQ45', 'x', null, stocks.slice(0, 3)], ['KONGLO:1', 'KONGLO', 'Group A', 'Group A', 'x', null, stocks.slice(2)]]) }).body },
+    shown: { broker_pnl: { files: packed(pnlFiles(days[days.length - 1], stocks, BROKERS.map(b => b[0] as string))), day: days[days.length - 1] }, sector: { files: packed(sectorFiles(cal.slice(-300), stocks)), day: cal[cal.length - 1] },
+      leaderboard: { files: packed(leaderboardFiles(cal.slice(0, cal.indexOf(days[days.length - 1]) + 1).slice(-312), stocks)), day: days[days.length - 1] } },
     radar: { 'radar-meta': gz({ filters: [{ id: 'S1', column: 'S1', default_variant: true }, { id: 'S6D_RATIO', column: 'S6D', default_variant: true }, { id: 'S6D_RANK', column: 'S6D', default_variant: false }] }), ...Object.fromEntries(boards.map(b => [`radar-board-${b.date}`, gz(b)])) }, state: { finished_at: o.at ?? '2026-10-28T10:00:00Z', price_through: cal[cal.length - 1], broker_through: days[days.length - 1], broker_behind_sessions: 2, intraday: null } } };
 }

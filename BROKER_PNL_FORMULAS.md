@@ -271,6 +271,12 @@ Contoh perubahan:
   di `releases.json`.
 Langkahnya ada di `verification/broker_pnl/CONTRACT.md` bagian 5.2.
 
+**Dipakai juga oleh Screener baru dan AI Screener** (UD943, user 27 Des 2026): sembilan indikator `pnl_*` di
+`apps/screener-table/catalog.json` mengambil angka di atas dari file yang sama, dengan fungsi halaman ini (`storedRows`,
+`sideRows`), untuk 1M, 3M, 6M dan YTD. Mengubah rumus di sini mengubahnya di sana juga; `apps/screener-table/tests/pages.test.ts`
+membandingkan keduanya. Satu yang hanya ada di sana: "How a broker trades" sebuah broker dengan klien domestik dan asing di satu
+saham = ember terbesar dari jumlah kedua sisinya (halaman ini menuliskannya per sisi).
+
 Contoh dev BBCA 3M (11 Agu - 9 Nov 2026, filter bawaan):
 
 | Investor | Broker-side | Underwater | In profit | Rugi underwater | Nilai bersih | Up share | Corr. |

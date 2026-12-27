@@ -1087,5 +1087,198 @@
 "morning_star": {},
 "evening_star": {},
 "three_white_soldiers": {},
-"three_black_crows": {}
+"three_black_crows": {},
+"pnl_held": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}",
+"{\"who\":\"one\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_sides": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_loss": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_gain": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_near": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_taken": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}",
+"{\"who\":\"one\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_net": {
+"who": [
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}",
+"{\"who\":\"one\"}"
+],
+"period": [
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_corr": {
+"who": [
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_style": {
+"who": [
+"{\"who\":\"one\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"sec_gain": {
+"group": [
+"{\"group\":\"sector\"}",
+"{\"group\":\"industry\"}"
+],
+"period": [
+"{\"period\":\"1W\"}",
+"{\"period\":\"1M\"}",
+"{\"period\":\"3M\"}",
+"{\"period\":\"YTD\"}"
+]
+},
+"sec_rank": {
+"group": [
+"{\"group\":\"sector\"}",
+"{\"group\":\"industry\"}"
+],
+"period": [
+"{\"period\":\"1W\"}",
+"{\"period\":\"1M\"}",
+"{\"period\":\"3M\"}",
+"{\"period\":\"YTD\"}"
+]
+},
+"sec_map": {
+"group": [
+"{\"group\":\"sector\"}",
+"{\"group\":\"industry\"}"
+]
+},
+"sec_breadth": {
+"against": [
+"{\"ema\":\"50\"}",
+"{\"ema\":\"200\"}"
+]
+},
+"sec_up": {},
+"vs_sector": {
+"group": [
+"{\"group\":\"sector\"}",
+"{\"group\":\"industry\"}"
+],
+"period": [
+"{\"period\":\"1W\"}",
+"{\"period\":\"1M\"}",
+"{\"period\":\"3M\"}"
+]
+},
+"lb_unusual": {
+"who": [
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+]
+},
+"nego_price": {
+"window": [
+"{\"n\":1}",
+"{\"n\":5}",
+"{\"n\":10}",
+"{\"n\":20}"
+],
+"board": [
+"{\"board\":\"nego\"}",
+"{\"board\":\"cash\"}"
+]
+},
+"nego_value": {
+"window": [
+"{\"n\":1}",
+"{\"n\":5}",
+"{\"n\":10}",
+"{\"n\":20}"
+],
+"board": [
+"{\"board\":\"nego\"}",
+"{\"board\":\"cash\"}"
+]
+}
 }
