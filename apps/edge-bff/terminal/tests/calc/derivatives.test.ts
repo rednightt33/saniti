@@ -97,7 +97,7 @@ describe('the contract on the chart\'s candles', () => {
   it('reads a candle\'s key on the coin\'s clock', () => { expect(startOf('2026-12-27')).toBe(T0); expect(startOf('2026-12-27 08:05')).toBe(T0 + 8 * 3600 + 300) });
   it('answers with the file and the live rows, tells its readers of a change only, and says when the live figures stand still', async () => {
     let asked: number[] = [], rows = [[T0, ...row(1)]];
-    const c = new Contract('CRYPTO:X', '5m', async (_t, tf) => { expect(tf).toBe('5m'); return { contract:'XUSDT', docs:[doc([T0 - 300], () => row(9))] } }, async (_t, since) => { asked.push(since); return { rows, paid:{ t:[], rate:[] }, at:null } });
+    const c = new Contract('CRYPTO:X', '5m', async (_t, tf) => { expect(tf).toBe('5m'); return { contract:'XUSDT', docs:[doc([T0 - 300], () => row(9))] } }, async (_t, since) => { asked.push(since); return { rows, settled:{ t:[], rate:[] }, at:null } });
     let told = 0; const end = c.listen(() => { told++ });
     await c.first;
     expect([c.state, c.on(['2026-12-26 23:55', '2026-12-27 00:00']).f, told]).toEqual(['ready', [9, 1], 2]);

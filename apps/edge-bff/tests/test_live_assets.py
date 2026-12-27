@@ -345,7 +345,7 @@ def test_a_coins_contract_has_the_columns_of_its_files(settings, store, contract
         body = r.json()
         assert body['rows'] == [[now - 720, 11, 20, 200, -10, -90, 5000, 1.5, 0.0001, 2, 3], [now - 420, 11, 20, 200, None, None, 5001, 1.5, 0.0001, 2, 3],
                                 [now - 120, 11, 20, 200, None, None, 5002, 1.5, 0.0001, 2, 3]]
-        assert body['paid'] == {'t': [D0 - 28800, D0], 'rate': [-0.0001, 0.0002]} and body['at'] == now - 3 and body['poll_s'] == 10
+        assert body['settled'] == {'t': [D0 - 28800, D0], 'rate': [-0.0001, 0.0002]} and body['at'] == now - 3 and body['poll_s'] == 10
         assert [row[0] for row in ask(c, f'ticker=CRYPTO:BTC&since={now - 200}').json()['rows']] == [now - 420, now - 120]
         assert ask(c, 'ticker=CRYPTO:ETH').json()['rows'] == []                        # a coin without a contract
         assert [ask(c, q).status_code for q in ('ticker=BBCA', 'ticker=', 'ticker=CRYPTO:BTC&since=-1', 'ticker=CRYPTO:BTC,CRYPTO:ETH')] == [422] * 4

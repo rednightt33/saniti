@@ -610,7 +610,7 @@ class AssetHub(LiveHub):
         rows = [derivatives_row(int(t), f, s) for t, f, s in zip(opens, futures, spot) if f or s]
         paid = sorted((int(t), float(rate)) for t, rate in paid.items())
         return {'ticker': ticker, 'columns': DERIVATIVES_COLUMNS, 'rows': [x for x in rows if x], 'poll_s': DERIVATIVES_POLL_SECONDS,
-                'paid': {'t': [t for t, _ in paid], 'rate': [rate for _, rate in paid]}, 'at': _int_or_none(beat.get('at'))}
+                'settled': {'t': [t for t, _ in paid], 'rate': [rate for _, rate in paid]}, 'at': _int_or_none(beat.get('at'))}
 
 
 def derivatives_row(t, futures, spot):
