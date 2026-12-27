@@ -31898,3 +31898,53 @@ konfirmasi sendiri.
    per koin. Cara menghitung Score-nya sama di keduanya: tiap kondisi bernilai sama, yang belum gilirannya nol.
 2. **Stop darurat 2R di Paper.** *A (usulan):* ikut disimulasikan, karena begitulah nanti di exchange. *B:* tidak, supaya Paper persis sama dengan aturan dokumen.
 3. **Setelan awal Paper.** *Usulan:* saldo $1.000; risk 2% untuk A dan E, 1% untuk C dan D (dokumen 8.7 menilai C dan D "Hindari" di risk 5%); leverage maksimal 3x; paling banyak 3 trade terbuka; berhenti hari itu di rugi 5%. Semuanya bisa diubah di halaman.
+
+## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 dibangun di branch, belum dipasang)
+
+### Kata-kata user (2026-12-28)
+
+- "idenya adalah AI utilizing live feed data dan berbagai indikator teknikal, indikator derivatif, kripto yang saat ini sudah di database kita."
+- "Kalau cuma membeli saat harga menembus titik tertinggi, dibayar derivatif dan lain sebagainya, I don't need AI to think about the situation. Saya bisa pasang aja event trigger sendiri."
+- "edge itu kan value-nya datang dari indikator-indikator yang ada ... setiap time frame perlu kayak semacam value setiap indikatornya, yang mana indikator-indikator ini dijadikan input".
+- "arahnya adalah menggunakan AI untuk mendiscover strategi yang overlook ... tidak bisa rely ke satu indikator. Harus berbagai indikator. AI allowed untuk merubah strateginya di tengah jalan".
+- "5 sub-agent tersebut tidak wajib untuk dia panggil, hanya ketika AI trader memerlukannya saja."
+- "Desain web sudah oke" (mockup tab AI Trader: branch `claude/ai-trader-mockup`, `verification/strategy_monitor/mockup/ai_trader`).
+
+### Rancangan
+
+Otaknya sebuah Scheduled Task Claude: setiap panggilan membuka sesi baru, jadi ingatannya (posisi, strategi dan versinya, jurnal) ada di database. Railway yang menghitung waktu, karena jadwal bawaan paling cepat satu jam. Tiga layanan baru:
+
+| Layanan | Tugas |
+|---|---|
+| `asset-indicator-worker` | lembar indikator per koin dan timeframe (tahap 1) |
+| `ai-gateway` | satu-satunya pintu Claude: membaca lembar, riwayat, jurnal; mengirim keputusan; mencatat setiap percobaan strategi sebelum diuji |
+| `ai-trader-engine` | memantau kondisi yang dititipkan AI, memanggilnya, memeriksa risiko (biaya ikut dihitung), trade simulasi, stop tanpa menunggu AI, batas panggilan per hari |
+
+Order ke exchange tidak termasuk; ia mengikuti UD960 dan go tersendiri. `strategy-worker` tidak diubah.
+
+### Langkah
+
+| Tahap | Isi | Selesai bila |
+|---|---|---|
+| 1 | `asset-indicator-worker` | angkanya sama dengan chart EDGE |
+| 2 | `ai-gateway`, sambungan di akun Claude | Claude membaca data asli |
+| 3 | `ai-trader-engine`, token task di Railway | Railway memanggil Claude sendiri |
+| 4 | uji kering: 1 AI, tiap 1 jam dan saat ada kejadian, tanpa trade | stabil, kuota langganan terukur |
+| 5 | paper trading, tab AI Trader di beta | paling sedikit 30 trade selesai |
+| 6 | jurnal, versi strategi, sub-agent dengan riwayat dan berita, AI berikutnya | ada strategi yang unggul di data baru |
+| 7 | strategi yang terbukti menjadi setup `strategy-worker` | keputusan user |
+
+Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
+
+### Yang sudah diukur
+
+- **Otak (2026-12-28, 10 panggilan Scheduled Task dengan data contoh):** semua memberi keputusan lengkap tanpa berhenti menunggu izin, 8 sampai 20 detik sesudah data diterima, sekitar $0,20 per panggilan menurut harga daftar (dibayar dari kuota langganan). Instruksi dan data
+  tiba sebagai dua pesan terpisah. Tidak satu pun dari lima panggilan "Tim" memakai sub-agent: pendapat lain atas angka yang sama tidak mengubah keputusan, jadi sub-agent perlu data yang baru. Belum diuji: panggilan dari Railway, sub-agent.
+- **Tahap 1:** `apps/asset-indicator-worker/README.md` ("How much history", "Tests", "What it costs").
+
+### Status tahap 1: dibangun di branch `claude/asset-indicator-worker` (2026-12-28), diuji pembuatnya saja
+
+- 85 indikator dari kedua registry (I01-I68, DV01-DV17), 5 timeframe, koin yang punya kontrak ditemukan sendiri. 38 tes; 17 nilai sama dengan hitungan Python tersendiri atas candle asli BTC, HYPE dan PEPE.
+- `terminal/src/data/derivatives.ts` dibagi dua: aturan murninya di `derivativeRows.ts`, supaya worker memakai aturan halaman dan bukan salinannya. 2.652 tes Terminal lulus.
+- **Beda dari rancangan yang disampaikan ke user:** lembar tidak disimpan di Redis-Assets; worker memegangnya di memori dan menjawab lewat HTTP privat, jadi tidak perlu hak tulis. Salinannya bersama tiap keputusan disimpan `ai-trader-engine` (tahap 3).
+- **Belum:** dicocokkan dengan chart di beta atas data live, funding dan likuidasi atas data asli, pemasangan (langkahnya di README "Deploy"; akun terminal-api baru memasang ulang terminal-api).

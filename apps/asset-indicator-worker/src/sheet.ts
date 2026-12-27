@@ -1,0 +1,55 @@
+/* The sheet of one coin in one timeframe: every output of the catalog as read.ts reads it at the newest closed candle, and the few that stand out. */
+import { entries } from '../../edge-bff/terminal/src/app/lab/deriv/entries.ts';
+import type { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
+import { DAY, windowOf } from './bars.ts';
+import type { Bars } from './bars.ts';
+import type { Item, Kind } from './catalog.ts';
+import type { Computed } from './compute.ts';
+import { crossed, read, sig } from './read.ts';
+import type { Cross, Reading } from './read.ts';
+
+export interface Read { k: string; kind: Kind; r: Reading; cross?: Cross }
+export type Readings = Map<string, Read[]>;
+export function readAll(items: readonly Item[], c: Computed, bars: Bars, tf: string): Readings {
+  const n = windowOf(tf), out: Readings = new Map();
+  for (const x of items) {
+    const v = c.values.get(x.key); if (!v) continue;
+    const got: Read[] = [];
+    x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}) }) });
+    if (got.length) out.set(x.key, got);
+  }
+  return out;
+}
+
+/** a reading in the outer 2 % of its window on either side; the farthest output of each indicator, the most unusual first. About one reading in 25 stands
+    here by chance alone, and indicators of one family stand here together */
+export const EDGE = 2;
+export interface Odd { key: string; k: string; pct: number }
+export function odd(all: Readings): Odd[] {
+  const out: Odd[] = [];
+  for (const [key, list] of all) {
+    let best: Odd | null = null;
+    for (const { k, r } of list) { const pct = 'pct' in r ? r.pct : null; if (pct === null || pct > EDGE && pct < 100 - EDGE) continue; if (!best || Math.abs(pct - 50) > Math.abs(best.pct - 50)) best = { key, k, pct } }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => Math.abs(b.pct - 50) - Math.abs(a.pct - 50));
+}
+/** the flags that came on within the last `n` candles */
+export function just(all: Readings, n = 2): { key: string; k: string; ago: number }[] {
+  const out: { key: string; k: string; ago: number }[] = [];
+  for (const [key, list] of all) for (const { k, r } of list) if ('on' in r && r.ago !== null && (r.on ? r.ago <= n : r.ago < n)) out.push({ key, k, ago: r.on ? r.ago - 1 : r.ago });
+  return out;
+}
+/** the change of the close over a span, in percent */
+export function change(b: Bars, seconds: number): number | null {
+  const n = b.t.length - 1; if (n < 1) return null; const from = b.t[n] - seconds; let i = n; while (i >= 0 && b.t[i] > from) i--;
+  return i < 0 || !b.c[i] ? null : sig(100 * (b.c[n] / b.c[i] - 1), 4);
+}
+
+/** who came in over a period and at which average price (DV12 Futures & Spot Loaders), counted from the hourly rows as the Terminal counts a picked period */
+export interface Loaders { days: number; longs: number | null; shorts: number | null; spot: number | null; hours_unknown: number }
+export function loaders(rows: Rows, to: number, days: number): Loaders | null {
+  const from = to - days * DAY, list = rows.between(from - 3600, to) as any[]; if (!list.length || rows.begins() > from) return null;
+  const e = entries(list, from, to), at = (v: number | null) => v === null ? null : sig(v);
+  return { days, longs: at(e.long.avg), shorts: at(e.short.avg), spot: at(e.spot.avg), hours_unknown: e.gaps };
+}

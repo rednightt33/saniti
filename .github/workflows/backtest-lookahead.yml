@@ -126,6 +126,20 @@ jobs:
           node-version: "22"
       - run: npm test
 
+  # EXEC-AI-TRADER stage 1: the asset indicator worker's suite (every registry indicator through the Terminal's formulas; a sheet does not depend on where its history begins)
+  asset-indicator-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/asset-indicator-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm test
+
   screener-and-backtest-page:
     runs-on: ubuntu-latest
     # 30: the Screener's registry check runs two full generator checks at a time, each about 9.5 minutes of one core since

@@ -1,0 +1,76 @@
+/* The service end to end: made-up terminal-api, bucket and Redis, the real client, room and server. */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type http from 'node:http';
+import type net from 'node:net';
+import { Redis } from '../../alert-worker/src/redis.ts';
+import { STEP } from '../src/bars.ts';
+import { loadConfig } from '../src/config.ts';
+import { AssetFiles } from '../src/files.ts';
+import { glance, readLive, withContract } from '../src/live.ts';
+import { Room } from '../src/room.ts';
+import { KEY_HEADER, makeServer } from '../src/server.ts';
+import { sheetText } from '../src/text.ts';
+import { contractOf, fakeRedis, hashes, KEY, START, upstream, walk } from './fakes.ts';
+import type { Market } from './fakes.ts';
+
+const DAY = 86400, days = 45, five = walk(11, days * 288), made = contractOf(five, 12), end = START + (days - 2) * DAY;
+const mkt = (ticker: string, over: Partial<Market> = {}): Market => ({ ticker, five, contract: made, published: end, ...over });
+const closers: (() => unknown)[] = []; after(async () => { for (const c of closers) await c() });
+async function stand(markets: Market[], now: number, contractLate = 0) {
+  const state = { stamp: 'g1' } as { stamp: string; down?: boolean; spoil?: boolean }, r = { h: {} as Record<string, Record<string, string>>, mode: 'ok' as 'ok' | 'refuse' | 'gone' }, clock = { now }, logs: any[] = [];
+  const set = (t: number, late = contractLate) => { clock.now = t; r.h = Object.assign({}, ...markets.map(m => hashes(m, t, { contractLate: late }))) }; set(now);
+  const up = await upstream(markets, state), rd = await fakeRedis(r), redis = new Redis(rd.url, 3000), files = new AssetFiles({ url: up.url, proxyKey: KEY, fileOrigin: up.url }); closers.push(() => redis.close(), up.close, rd.close);
+  const room = new Room({ tickers: async () => withContract(redis, await files.tickers()), files: (t, have) => files.read(t, have), live: t => readLive(redis, t, clock.now), glance: ts => glance(redis, ts, clock.now) }, 300_000, (level, event, f) => logs.push({ level, event, ...f }));
+  return { room, up, r, rd, state, set, logs, look: (t = clock.now) => room.tick(t * 1000) };
+}
+const T = end + 14 * 3600, A = 'CRYPTO:AAA', B = 'CRYPTO:BBB';
+const s1 = await stand([mkt(A), mkt(B, { contract: null }), mkt('CRYPTO:CLOSED', { calendar: 'XNYS' })], T + 90); await s1.look();
+const fig = (room: Room, tf: string, key: string, k: string) => room.sheet(A)!.frames.find(f => f.tf === tf)!.readings.get(key)?.find(x => x.k === k)?.r as any;
+
+test('the coins are those with a recorded contract, found by asking', () => { assert.deepEqual([...s1.room.coins.keys()], [A]); assert.deepEqual(s1.logs.filter(l => l.level !== 'info'), []) });
+test('every timeframe ends on its own newest closed candle, and the contract with it', () => {
+  const s = s1.room.sheet(A, undefined, (T + 90) * 1000)!; assert.equal(s.frames[0].fresh, true); assert.deepEqual(s.frames.map(f => [f.tf, f.closed_at]), [['5m', T], ['15m', T], ['1h', T], ['4h', T - 2 * 3600], ['1D', end]]);
+  for (const f of s.frames) { assert.ok(f.fresh && f.contract_fresh, `${f.tf} ${f.contract_at}`); assert.deepEqual(f.failed, []); assert.ok(f.readings.size > (f.tf === '1D' ? 40 : 75), `${f.tf}: ${f.readings.size}`) }
+  assert.equal(s.frames[2].candle.close, five.c[(T - START) / STEP - 1]);
+});
+test('a sum of a candle is the sum of its twelve 5 minutes', () => {
+  const i = (T - START) / STEP, hour = made.slice(i - 12, i).reduce((a, r) => a + r[2]!, 0); assert.ok(Math.abs(fig(s1.room, '1h', 'dv_cvd_futures', 'delta').v / hour - 1) < 1e-5); assert.ok(Math.abs(fig(s1.room, '1h', 'dv_open_interest', 'oi').v / made[i - 1][6]! - 1) < 1e-5);
+});
+test('nothing new: nothing is read or computed again', async () => { const f = s1.room.coins.get(A)!.frames.get('5m'); await s1.look(T + 95); assert.equal(s1.room.coins.get(A)!.frames.get('5m'), f) });
+test('a contract that is late is not summed from a part of the candle: its readings say so, the candle\'s own stand', async () => {
+  const N = T + 3600; s1.set(N + 5, 60); await s1.look(N + 5); assert.equal(s1.room.sheet(A)!.frames[2].closed_at, N); assert.equal(fig(s1.room, '1h', 'dv_cvd_futures', 'delta').late, 1); assert.equal(fig(s1.room, '1h', 'rsi', 'rsi').late, undefined);
+  s1.set(N + 70, 60); await s1.look(N + 70); assert.equal(fig(s1.room, '1h', 'dv_cvd_futures', 'delta').late, undefined);
+});
+test('a corrected live candle is computed again', async () => {
+  const N = T + 3600, was = fig(s1.room, '5m', 'rsi', 'rsi').v, k = `asset:bars:5m:${A}`, v = JSON.parse(s1.r.h[k][N - STEP]); v[3] *= 1.02; v[1] = Math.max(v[1], v[3]); s1.r.h[k][N - STEP] = JSON.stringify(v); await s1.look(N + 75); assert.ok(fig(s1.room, '5m', 'rsi', 'rsi').v > was);
+});
+test('Redis gone or refusing: the last sheet stands and is called not fresh', async () => {
+  for (const mode of ['gone', 'refuse'] as const) { const s = await stand([mkt(A)], T + 90); await s.look(); s.r.mode = mode; if (mode === 'gone') s.rd.drop(); await s.look(T + 1300); const sheet = s.room.sheet(A, ['5m'], (T + 1300) * 1000)!; assert.equal(sheet.frames[0].fresh, false, mode); assert.match(sheetText(sheet), /ago - NOT FRESH/); assert.ok(s.logs.some(l => l.event === 'source_unreadable' && l.source === 'live'), mode) }
+});
+test('the published files gone or damaged: no sheet, and the reason', async () => {
+  const s = await stand([mkt(A)], T + 90); s.state.down = true; await s.look(); assert.equal(s.room.coins.size, 0); const d = await stand([mkt(A)], T + 90); d.state.spoil = true; await d.look(); assert.equal(d.room.sheet(A), null); assert.ok(d.logs.some(l => /sha256/.test(l.message ?? '')), JSON.stringify(d.logs));
+});
+test('a coin whose contract is recorded later joins by itself', async () => {
+  const m = mkt(B, { contract: null }), s = await stand([mkt(A), m], T + 90); await s.look(); assert.deepEqual([...s.room.coins.keys()], [A]); m.contract = made; s.set(T + 3700); await s.look(T + 3700); assert.deepEqual([...s.room.coins.keys()], [A, B]); assert.ok(s.room.sheet(B));
+});
+
+const server: http.Server = makeServer(KEY, s1.room); await new Promise<void>(ok => server.listen(0, '127.0.0.1', ok)); closers.push(() => server.close());
+const base = `http://127.0.0.1:${(server.address() as net.AddressInfo).port}`, get = (p: string, key: string | null = KEY) => fetch(base + p, { headers: key ? { [KEY_HEADER]: key } : {} });
+test('the key opens every route but /health', async () => {
+  assert.equal((await get('/health', null)).status, 200); for (const p of ['/v1/map', '/v1/catalog', `/v1/sheet?ticker=${A}`]) { assert.equal((await get(p, null)).status, 401, p); assert.equal((await get(p, 'x'.repeat(40))).status, 401, p); assert.equal((await get(p)).status, 200, p) }
+});
+test('a wrong question is answered with what is wrong', async () => {
+  for (const [p, status] of [['/v1/sheet', 422], [`/v1/sheet?ticker=${A}&tf=2h`, 422], ['/v1/sheet?ticker=CRYPTO:NO', 404], [`/v1/series?ticker=${A}&tf=1h&key=nope`, 422], [`/v1/series?ticker=${A}&tf=1h&key=rsi&candles=5000`, 422], ['/v1/other', 404]] as const) { const r = await get(p); assert.equal(r.status, status, p); assert.ok((await r.json()).error.message.length > 10) }
+});
+test('the series ends where the sheet reads', async () => {
+  const s = await (await get(`/v1/series?ticker=${A}&tf=1h&key=rsi&candles=30`)).json(); assert.equal(s.t.length, 30); assert.equal(s.values.rsi.at(-1), fig(s1.room, '1h', 'rsi', 'rsi').v);
+  const d = await (await get(`/v1/series?ticker=${A}&tf=1h&key=dv_open_interest&candles=30`)).json(); assert.equal(d.values.oi.at(-1), fig(s1.room, '1h', 'dv_open_interest', 'oi').v);
+});
+test('the sheet as JSON and in words', async () => {
+  const j = await (await get(`/v1/sheet?ticker=${A}&tf=1h`)).json(); assert.equal(j.frames.length, 1); assert.equal(j.frames[0].readings.rsi.rsi.kind, 'figure'); const t = await (await get(`/v1/sheet?ticker=${A}&as=text`)).text(); assert.match(t, /## 5m[\s\S]*### Momentum\nRelative Strength Index \(14\): RSI: [\d.]+, was [\d.]+/); assert.doesNotMatch(t, /undefined|NaN|null|\[object/); assert.match(await (await get('/v1/map?as=text')).text(), /## AAA: /);
+});
+test('a wrong setting is named, never its value', () => {
+  const env = { INDICATOR_WORKER_KEY: KEY, TERMINAL_URL: 'http://t:8080', TERMINAL_PROXY_KEY: KEY, INDICATOR_FILE_ORIGIN: 'https://*.example.com', ASSET_REDIS_URL: 'redis://u:p@r:6379' }; assert.equal(loadConfig(env).tickSeconds, 5);
+  for (const [k, v] of [['INDICATOR_WORKER_KEY', 'short-secret'], ['TERMINAL_URL', 'http://a:b@c'], ['ASSET_REDIS_URL', 'http://secret'], ['INDICATOR_TICK_SECONDS', '1']]) assert.throws(() => loadConfig({ ...env, [k]: v }), (e: Error) => e.message.includes(k) && !e.message.includes(v === '1' ? '\u0000' : v), k);
+});

@@ -1,0 +1,64 @@
+# asset-indicator-worker: every EDGE indicator of a coin, per timeframe, right now (EXEC-AI-TRADER stage 1)
+
+A private service that holds, for every coin with a perpetual contract, a **sheet**: each indicator of the Terminal's two registries (I01-I68 and DV01-DV17) on 5m, 15m, 1h, 4h and 1D, read on closed
+candles and set beside the coin's own last 30 days. It is what an AI trader reads before it decides; nothing in it decides. It has no database, places no order and calls no model.
+
+**Not deployed** (2026-12-28, on the branch): "Deploy" below holds the steps, each with the user's go.
+
+## What it does
+
+- **Which coins** (`src/server.ts`, `src/live.ts` `withContract`): every asset of the door that trades all day and has recorded 5 minutes of a contract in Redis-Assets, asked once an hour. A new coin joins by itself.
+- **Which indicators** (`src/catalog.ts`): the registries', with the Terminal's defaults and its two that follow the candles (the anchor of VWAP, the candles of a year). A new indicator of a registry is in the next sheet; a new output of a
+  contract's indicator that nobody described is read as a figure and fails `tests/catalog.test.ts` until it is.
+- **The values** (`src/compute.ts`): the Terminal's own formulas, called as its page calls them, on the files a chart opens with (`src/files.ts`) and the live candles laid over them by the page's rules (`src/live.ts`;
+  the contract by `terminal/src/data/derivativeRows.ts`, the pure part of the page's module). A formula that fails is named in the sheet and empties only itself.
+- **A reading** (`src/read.ts`): the value and the one before it, its rank in the window (30 days, at least 180 candles; equal values counted half), how many candles in a row it has risen or fallen, the last guide it crossed. A price level is
+  read by how far the price stands from it, a running sum by its change over 20 candles, a state by how long it has stood, a flag by how long ago it was on. A line that never moves in the window is a setting and is left out.
+- **Late and old** (`src/room.ts` `clock`): each frame says when its candle closed and whether it is fresh, the contract apart from the candles; a reading that is behind says by how many candles. A candle whose last 5 minutes of the contract have not
+  come is not summed from the others.
+- **What stands out** (`src/sheet.ts`): the readings in the outer 2 % of their window and the flags of the last 2 candles. About one reading in 25 is there by chance, and one family stands there together: the text says so.
+
+Two indicators are not read per candle: DV12 (Futures & Spot Loaders) counts a period and stands above the sheet for 7 and 30 days, DV17 draws the large ones of DV16. Average Daily Range (I34) stands in the daily frame alone.
+
+## Routes
+
+GET; every route except `/health` needs `x-indicator-worker-key`. `as=text` answers in words, for a model.
+
+| Route | Answer |
+|---|---|
+| `/health` | the sources, and per coin and timeframe the candles, their age, a hole, the time of a computation, the formulas that failed; the memory |
+| `/v1/catalog` | the indicators and how each output is read |
+| `/v1/map[?as=text]` | every coin: its changes and what stands out per timeframe |
+| `/v1/sheet?ticker=CRYPTO:BTC[&tf=1h,4h][&as=text]` | the whole sheet |
+| `/v1/series?ticker=&tf=&key=rsi[&candles=100]` | one indicator over the last candles (at most 1,000), computed for the question |
+
+## Configuration
+
+`INDICATOR_WORKER_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY`, `INDICATOR_FILE_ORIGIN`, `ASSET_REDIS_URL` (the read-only user), optional `PORT`, `INDICATOR_TICK_SECONDS` (5) and `INDICATOR_REFRESH_SECONDS` (300): `src/config.ts`.
+
+## How much history
+
+A sheet keeps its window and 3,000 candles before it. Measured 2026-12-28 on Binance's BTC, HYPE and PEPE in all five timeframes: from 1,500 candles on, every output was that of the whole history (up to 17,856 candles) to 1 in a million, but the
+sums and indexes that count from the first candle (OBV, PVT, ADL, CVD, NVI, PVI), which is why those are read by their change. `tests/history.test.ts` holds it. The scan of the chart patterns reads the last 1,500 candles only: it was three quarters
+of all the work.
+
+## Tests
+
+`npm test` (38): the catalog against the registries, the readings, the independence of the history and of the price's unit, the joins, and the service end to end on made-up terminal-api, bucket and Redis (a late contract, a corrected candle, Redis
+gone or refusing, files gone or damaged, a coin that joins later, the key, wrong questions).
+
+Outside them, 2026-12-28, by the author: 17 values (RSI, EMA, SMA, MACD, ATR, Bollinger, Stochastic, CCI, ADX, MFI, CMF, Williams %R, Historical Volatility, open interest, net taker volume, long accounts) against an own calculation in Python on real candles of three coins,
+15m, 1h and 4h, 50 candles each: equal to 1 in 10^11. **Not done**: against the chart on the beta with the live data (after the deploy), funding rate and liquidations on real data (Binance's public files have neither for these days).
+
+## What it costs
+
+Measured 2026-12-28 in a sandbox with 11 coins at real size: about 35 s for the first sheets, then 6 to 14 s after a 5-minute candle (10 to 23 s of processor, about 6 % of one), 525 to 585 MB of memory. By Railway's prices of 2026-12-27 (RAM $10 per GB, processor $20 per
+vCPU and month) about $7 a month; not measured there. The heap is capped at 768 MB (`Dockerfile`).
+
+## Deploy
+
+A new private service in `dev`, not connected to GitHub. Each step with the user's confirmation:
+1. A service account of terminal-api: a migration as `20261227_110_terminal_strategy_worker_account.sql` (`asset-indicator-worker@terminal.local`) and `TERMINAL_SERVICE_KEY_ASSET_INDICATOR_WORKER` on terminal-api, which redeploys it. It must be an unlimited caller: the contract's files are answered to no other.
+2. The service with its variables (its own key; the others as references), then `apps/asset-indicator-worker/deploy.sh` from a commit that contains the latest `origin/main`.
+3. The sheet of one coin against the Terminal's legend on the beta, indicator by indicator.
+4. `.railway/railway.ts`, `scripts/engine_lock.py` (`OWN`), PROJECT_CONTEXT.md and RAILWAY_CHANGELOG.md.

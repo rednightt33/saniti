@@ -1,0 +1,37 @@
+/* The catalog is the registries': a new indicator is in the sheet by itself, and one whose outputs nobody said how to read fails here. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import IND from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
+import DERIV from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
+import { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
+import { TF_S } from '../src/bars.ts';
+import { itemOf, ITEMS, paramsFor, said } from '../src/catalog.ts';
+import { compute, yearBarsOf } from '../src/compute.ts';
+import { contractOf, fold, walk } from './fakes.ts';
+
+const deriv: any[] = (DERIV as any).indicators ?? DERIV;
+test('every indicator of both registries is in the catalog, once', () => {
+  assert.deepEqual(ITEMS.map(x => x.key), [...(IND as any[]), ...deriv].map(r => r.key)); assert.equal(new Set(ITEMS.map(x => x.id)).size, ITEMS.length);
+});
+test('every output of a contract\'s indicator is described or left out on purpose', () => {
+  const unsaid = deriv.flatMap(r => r.outs.filter((o: any) => !['dv_entry', 'dv_bubbles'].includes(r.key) && said(r.key, o.k) === undefined).map((o: any) => `${r.key}.${o.k}`));
+  assert.deepEqual(unsaid, [], 'say in src/catalog.ts CONTRACT how to read them');
+});
+const five = walk(7, 80 * 288), rows = new Rows(3600); rows.addLive(contractOf(five, 8), { t: [five.t[0]], rate: [.0001] });
+const bars = fold(five, '1h'), whole = compute({ tf: '1h', bars, contract: { ...rows.on(bars.t, false), step: 3600, lsBefore: [] } as any, frames: { '4h': fold(five, '4h'), '1D': fold(five, '1D') }, yearBars: yearBarsOf(3600) });
+test('every formula answers, and every output has the values its kind promises', () => {
+  assert.deepEqual(whole.failed, []); const wrong: string[] = [], missing: string[] = [];
+  for (const x of ITEMS) for (const o of x.outs) {
+    if (x.dailyOnly) continue; const v = whole.values.get(x.key)?.[o.k]; if (!v) { missing.push(`${x.key}.${o.k}`); continue }
+    const seen = new Set(v.filter((y): y is number => y !== null && y !== undefined));
+    if (o.kind === 'flag' && [...seen].some(y => y !== 0 && y !== 1)) wrong.push(`${x.key}.${o.k} is a flag and says ${[...seen].slice(0, 4)}`);
+    if (o.kind === 'state' && [...seen].some(y => !Number.isInteger(y))) wrong.push(`${x.key}.${o.k} is a state and says ${[...seen].slice(0, 4)}: a measured number belongs in FIGURES`);
+    if (o.kind === 'line' && [...seen].some(y => y <= 0)) wrong.push(`${x.key}.${o.k} is a price level and says ${[...seen].find(y => y <= 0)}`);
+  }
+  assert.deepEqual(wrong, []); assert.deepEqual(missing, []);
+});
+test('the defaults that follow the candles are the Terminal\'s', () => {
+  const at = (key: string, tf: string, k: string) => paramsFor(itemOf(key)!, tf, yearBarsOf(TF_S[tf]))[k];
+  assert.deepEqual(['5m', '15m', '1h', '4h', '1D'].map(tf => at('vwap', tf, 'anchor')), ['Session', 'Session', 'Session', 'Week', 'Month']);
+  assert.equal(at('hist_vol', '1h', 'annualization_periods'), 8760); assert.equal(at('hist_vol', '1D', 'annualization_periods'), 365); assert.equal(at('rsi', '1h', 'length'), 14);
+});

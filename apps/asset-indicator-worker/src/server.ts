@@ -1,0 +1,66 @@
+/* The asset indicator worker's private HTTP API (README.md "Routes"). Every route except /health needs x-indicator-worker-key = INDICATOR_WORKER_KEY, else 401.
+   It reads and computes; it stores nothing, places no order and calls no model. Logs are JSON lines without secrets. */
+import '@edge-lab';
+import crypto from 'node:crypto';
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { Redis } from '../../alert-worker/src/redis.ts';
+import { TIMEFRAMES } from './bars.ts';
+import { itemOf, ITEMS } from './catalog.ts';
+import { describeConfig, loadConfig } from './config.ts';
+import { AssetFiles } from './files.ts';
+import { glance, readLive, withContract } from './live.ts';
+import { Room } from './room.ts';
+import { mapText, sheetText } from './text.ts';
+
+export const KEY_HEADER = 'x-indicator-worker-key';
+const HANG_MS = 300_000, MOST_CANDLES = 1000;
+export const log = (level: 'info' | 'warn' | 'error', event: string, fields: Record<string, unknown> = {}) => { process.stdout.write(JSON.stringify({ ts: new Date().toISOString(), level, event, ...fields }) + '\n') };
+class Refusal extends Error { status: number; code: string; constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code } }
+
+const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}) }]))])) })) });
+export function answer(room: Room, url: URL): { json?: unknown; text?: string } {
+  const q = url.searchParams, text = q.get('as') === 'text', one = (k: string) => { const v = q.get(k); if (!v) throw new Refusal(422, 'INVALID_INPUT', `${k} is missing.`); return v };
+  const tf = (v: string) => { if (!TIMEFRAMES.includes(v)) throw new Refusal(422, 'INVALID_INPUT', `${v} is not a timeframe of the sheet: ${TIMEFRAMES.join(', ')}.`); return v };
+  if (url.pathname === '/v1/catalog') return { json: { timeframes: TIMEFRAMES, indicators: ITEMS.map(({ settings: _s, mtf: _m, req: _r, ...x }) => x) } };
+  if (url.pathname === '/v1/map') { const m = room.map(); return text ? { text: mapText(m) } : { json: { coins: m.map(s => 'frames' in s ? { ...s, frames: s.frames.map(({ readings: _, ...f }) => f) } : s) } } }
+  if (url.pathname === '/v1/sheet') {
+    const ticker = one('ticker'), s = room.sheet(ticker, q.get('tf') ? q.get('tf')!.split(',').map(tf) : TIMEFRAMES);
+    if (!s) throw new Refusal(404, 'NO_SHEET', `${ticker} has no sheet. Held: ${[...room.coins.keys()].join(', ') || 'none yet'}.`); return text ? { text: sheetText(s) } : { json: plain(s) };
+  }
+  if (url.pathname === '/v1/series') {
+    const key = one('key'), n = Number(q.get('candles') ?? 100); if (!itemOf(key)) throw new Refusal(422, 'INVALID_INPUT', `${key} is not an indicator of the catalog (/v1/catalog).`);
+    if (!Number.isSafeInteger(n) || n < 1 || n > MOST_CANDLES) throw new Refusal(422, 'INVALID_INPUT', `candles is a whole number from 1 to ${MOST_CANDLES}.`);
+    const s = room.series(one('ticker'), tf(one('tf')), key, n); if (!s) throw new Refusal(404, 'NO_SERIES', 'No candles are held for this ticker and timeframe, or the indicator has none there.'); return { json: s };
+  }
+  throw new Refusal(404, 'NOT_FOUND', 'No such route.');
+}
+export function makeServer(workerKey: string, room: Room): http.Server {
+  const key = Buffer.from(workerKey), known = (got: unknown) => { if (typeof got !== 'string') return false; const g = Buffer.from(got); return g.length === key.length && crypto.timingSafeEqual(g, key) };
+  const send = (res: http.ServerResponse, status: number, body: unknown, type = 'application/json') => { const s = typeof body === 'string' ? body : JSON.stringify(body); res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(s), 'cache-control': 'no-store' }); res.end(s) };
+  return http.createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://worker');
+    try {
+      if (req.method !== 'GET') throw new Refusal(404, 'NOT_FOUND', 'No such route.');
+      if (url.pathname === '/health') return send(res, 200, room.health());
+      if (!known(req.headers[KEY_HEADER])) throw new Refusal(401, 'UNAUTHORIZED', 'The key is missing or wrong.');
+      const a = answer(room, url); return a.text !== undefined ? send(res, 200, a.text, 'text/plain; charset=utf-8') : send(res, 200, a.json);
+    } catch (e) {
+      if (e instanceof Refusal) return send(res, e.status, { error: { code: e.code, message: e.message } });
+      log('error', 'request_failed', { path: url.pathname, error: (e as Error).name, message: (e as Error).message }); send(res, 500, { error: { code: 'INTERNAL_ERROR' } });
+    }
+  });
+}
+
+export async function main(env = process.env): Promise<void> {
+  const cfg = loadConfig(env), files = new AssetFiles({ url: cfg.terminalUrl, proxyKey: cfg.proxyKey, fileOrigin: cfg.fileOrigin }), redis = new Redis(cfg.redisUrl, 15_000);
+  const room = new Room({ tickers: async () => withContract(redis, await files.tickers()), files: (t, have) => files.read(t, have), live: t => readLive(redis, t), glance: ts => glance(redis, ts) }, cfg.refreshSeconds * 1000, log), server = makeServer(cfg.workerKey, room);
+  server.listen(cfg.port, () => log('info', 'asset_indicator_worker_started', { ...describeConfig(cfg), indicators: ITEMS.length }));
+  let began: number | null = null;
+  const look = async () => { if (began !== null) return; began = Date.now(); try { await room.tick() } catch (e) { log('error', 'tick_failed', { error: (e as Error).name, message: (e as Error).message }) } finally { began = null } };
+  const timer = setInterval(look, cfg.tickSeconds * 1000); void look();
+  // a look that never ends stops the process; Railway starts it again, and it computes everything anew
+  const dog = setInterval(() => { if (began !== null && Date.now() - began > HANG_MS) { log('error', 'tick_stuck', { running_ms: Date.now() - began }); process.exit(1) } }, 15_000);
+  const stop = () => { clearInterval(timer); clearInterval(dog); server.close(); redis.close(); setTimeout(() => process.exit(0), 1000).unref() }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
+}
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main().catch(e => { log('error', 'asset_indicator_worker_failed_to_start', { message: (e as Error).message }); process.exit(1) });
