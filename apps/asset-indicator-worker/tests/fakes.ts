@@ -48,9 +48,11 @@ export async function upstream(markets: Market[], state: { stamp: string; down?:
       const q = JSON.parse(body), m = markets.find(x => x.ticker === q.ticker)!, tf = q.timeframe ?? '1D', b = until(fold(m.five, tf), m.published), cut = Math.floor(b.t.length / 2), half = (a: number, z: number) => { const p = slice(b, a, z); return put(tf === '1D' ? { schema_version: 1, columns: ['d', 'o', 'h', 'l', 'c', 'v'], ...p, d: p.t.map(t => keyOf(t, '1D')) } : { schema_version: 1, columns: ['t', 'o', 'h', 'l', 'c', 'v'], ...p }) };
       // the contract's file holds its 5 minutes alone here: a longer timeframe comes from the live rows of the test
       const rows = m.contract && tf === '5m' ? m.contract.filter(r => r[0] < m.published) : [];
+      // as published: a file per period. The first ends before the candles a sheet keeps begin (2026-12-28: such a file stopped every coin in dev while one file per contract passed here)
+      const early = START + 2 * 86400, parts = [rows.filter(r => r[0] < early), rows.filter(r => r[0] >= early)].filter(p => p.length);
       json({ ticker: q.ticker, generated_at: state.stamp, kind: 'asset', instrument: { symbol: q.ticker.split(':')[1], name: 'Test', pair: 'TESTUSDT', venue: 'Binance', quote: 'USDT', price_decimals: 3, calendar: m.calendar ?? '24/7 UTC' },
         datasets: { ...(tf === '1D' ? { price: { files: [half(0, cut), half(cut, b.t.length)] } } : { intraday: { timeframe: tf, bars_per_year: 365 * 86400 / TF_S[tf], files: [half(0, cut), half(cut, b.t.length)] } }),
-          derivatives: { timeframe: q.derivatives, contract: m.contract ? 'TESTUSDT' : null, files: rows.length ? [put({ schema_version: 1, columns: COLUMNS, ...Object.fromEntries(COLUMNS.map((c, k) => [c, rows.map(r => r[k])])), paid: { t: [], rate: [], h: [] } })] : [] } } }) }); return }
+          derivatives: { timeframe: q.derivatives, contract: m.contract ? 'TESTUSDT' : null, files: parts.map(part => put({ schema_version: 1, columns: COLUMNS, ...Object.fromEntries(COLUMNS.map((c, k) => [c, part.map(r => r[k])])), paid: { t: [], rate: [], h: [] } })) } } }) }); return }
     json({ error: 'not_found' }, 404);
   });
   await new Promise<void>(ok => s.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${(s.address() as net.AddressInfo).port}`;

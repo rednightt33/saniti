@@ -58,7 +58,9 @@ export class Room {
     for (const [i, c] of coins.entries()) {
       const mark = `${c.published?.stamp}|${seen[i]}`; if (!c.published || mark === c.seen && now - c.readAt < this.refreshMs) continue;
       let live: Live; try { live = await this.src.live(c.ticker) } catch (e) { this.down('live', e, now); return }
-      try { this.lay(c, live); c.live = live.contract; c.seen = mark; c.readAt = now } catch (e) { c.error = (e as Error).message; this.log('error', 'coin_failed', { ticker: c.ticker, message: c.error }) }
+      try { c.seen = mark; c.readAt = now; this.lay(c, live); c.live = live.contract; c.error = null }
+      // it is tried again when a candle closes or the files are asked again, not at every look: the same data fails the same way
+      catch (e) { c.error = (e as Error).message; this.log('error', 'coin_failed', { ticker: c.ticker, message: c.error }) }
       await new Promise(ok => setImmediate(ok));               // the server answers between two coins
     }
   }
@@ -142,7 +144,7 @@ const contractMark = (stamp: string, b: Bars, whole: number[], s: number, live: 
 function hashOfRows(rows: readonly (number | null)[][], from: number, to: number): string { let h = 2166136261; for (const r of rows) if (r[0]! >= from && r[0]! < to) for (const ch of r.join()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0).toString(36) }
 /** the contract's rows are kept as columns of numbers (NaN: none) and laid out as rows only while they are read: as rows they took two thirds of all that is kept */
 interface Packed { doc: any; cols: [string, Float64Array][] }
-const pack = (d: any): Packed => { const names = (d.columns as string[]).filter(k => d[k].some((v: unknown) => typeof v === 'number')); return { doc: { ...Object.fromEntries(Object.entries(d).filter(([k]) => !d.columns.includes(k))) }, cols: names.map(k => [k, Float64Array.from(d[k], (v: any) => typeof v === 'number' ? v : NaN)]) } };
+const pack = (d: any): Packed => { const names = (d.columns as string[]).filter(k => k === 't' || d[k].some((v: unknown) => typeof v === 'number')); return { doc: { ...Object.fromEntries(Object.entries(d).filter(([k]) => !d.columns.includes(k))) }, cols: names.map(k => [k, Float64Array.from(d[k], (v: any) => typeof v === 'number' ? v : NaN)]) } };
 const unpack = (p: Packed): any => ({ ...p.doc, ...Object.fromEntries(p.cols.map(([k, v]) => [k, Array.from(v, x => Number.isNaN(x) ? null : x)])) });
 function rowsOf(c: Coin, tf: string, live: Contract5m): Rows { const r = new Rows(TF_S[tf]); for (const f of c.rows.get(tf)!.files) r.addFile(unpack(f)); r.addLive(live.rows, live.paid); return r }
 /** the rows of a published document that open in [from, to) */

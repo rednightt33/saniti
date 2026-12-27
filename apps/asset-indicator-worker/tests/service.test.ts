@@ -37,6 +37,14 @@ test('every timeframe ends on its own newest closed candle, and the contract wit
 test('a sum of a candle is the sum of its twelve 5 minutes', () => {
   const i = (T - START) / STEP, hour = made.slice(i - 12, i).reduce((a, r) => a + r[2]!, 0); assert.ok(Math.abs(fig(s1.room, '1h', 'dv_cvd_futures', 'delta').v / hour - 1) < 1e-5); assert.ok(Math.abs(fig(s1.room, '1h', 'dv_open_interest', 'oi').v / made[i - 1][6]! - 1) < 1e-5);
 });
+test('a contract\'s file that ends before the candles a sheet keeps is no reason to stop', () => {
+  const c = s1.room.coins.get(A)!, files = (c.rows.get('5m') as any).files; assert.equal(files.length, 2); assert.equal(files[0].cols.find(([k]: [string]) => k === 't')[1].length, 0, 'the first file has no row left'); assert.equal(c.error, null);
+});
+test('a coin that cannot be computed is tried once per candle, not at every look', async () => {
+  const s = await stand([mkt(A)], T + 90); await s.look(); const c = s.room.coins.get(A)!, kept = c.published!; c.published = { ...kept, bars: null as any };
+  s.set(T + STEP + 90); await s.look(); assert.match(c.error!, /./); const failed = () => s.logs.filter(l => l.event === 'coin_failed').length; assert.equal(failed(), 1); await s.look(T + STEP + 95); await s.look(T + STEP + 100); assert.equal(failed(), 1);
+  c.published = kept; s.set(T + 2 * STEP + 90); await s.look(); assert.equal(c.error, null); assert.equal(s.room.sheet(A)!.frames[0].closed_at, T + 2 * STEP);
+});
 test('nothing new: nothing is read or computed again', async () => { const f = s1.room.coins.get(A)!.frames.get('5m'); await s1.look(T + 95); assert.equal(s1.room.coins.get(A)!.frames.get('5m'), f) });
 test('a contract that is late is not summed from a part of the candle: its readings say so, the candle\'s own stand', async () => {
   const N = T + 3600; s1.set(N + 5, 60); await s1.look(N + 5); assert.equal(s1.room.sheet(A)!.frames[2].closed_at, N); assert.equal(fig(s1.room, '1h', 'dv_cvd_futures', 'delta').late, 1); assert.equal(fig(s1.room, '1h', 'rsi', 'rsi').late, undefined);
