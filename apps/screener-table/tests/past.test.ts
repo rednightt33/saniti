@@ -41,10 +41,18 @@ test('the stocks found are those whose kept figures say so, on any of the days a
   const p = col({ past: 'pct', op: 'lt', v: 50 }); p.v.forEach((v, k) => { if (!Number.isNaN(v)) assert.ok(v >= 0 && v <= 100 && (!p.ok[k] || v < 50)) }); const rows = S.screen(ask({ past: 'avg', op: 'lt', v: null })).rows; assert.ok(rows.length && rows.every(r => r.cells.a.v! < r.cells.a.lim!));
   const top = S.screen(S.ask({ conds: [], rank: { c: { i: 'FL11', f: 'n1', past: 'sd' }, dir: 'high', n: 3 } })).rows.map(r => r.cells.rank.v!); assert.equal(top.length, 3); assert.ok(top[0] >= top[1] && top[1] >= top[2]);
 });
+test('every one of these figures is there: for some stock and with every setting, but where its days are too few', () => {
+  // FL34 was kept to its last day by the core's guard on broker classes, so its comparison held nothing, in silence (ERRORS M1518)
+  // (the 60 days of FL28 have too few days before them, and the ten top foreign brokers against ten are more than there are here)
+  const usual = cat.indicators.flatMap((i: any) => i.f.flatMap((f: any) => Object.keys(f.past ?? {}).map(k => pastKey(seriesKey(i, { f: f.k, p: { ...Object.fromEntries(i.p.map((q: any) => [q.k, q.d])), ...f.start } }), k as any)))); assert.ok(usual.length > 60); assert.deepEqual(usual.filter((k: string) => !S.table.width(k)), []);
+  const v = (c: any) => [...col(c).v].filter(Number.isFinite), now = [...S.column(S.ask({ conds: [{ id: 'a', i: 'FL34', f: 'n1', op: 'gt', v: 0 }] }).conds[0]).v].filter(Number.isFinite); for (const window of [0, 1, 2, 3]) assert.ok(v({ i: 'FL34', op: 'no', p: { window } }).length > 3); assert.ok(now.length > 3);
+  // what the figure itself says of earlier days is as it was: nothing (the user 2026-11-07, "pengaman n/a tanggal lampau FL34")
+  const b = S.table.read('FL34.n1:1:0', 5)!; assert.ok([...b.v.subarray(b.n)].every(Number.isNaN));
+});
 test('what cannot be asked is refused with the way out', () => {
   const no = (c: any, field: string, re: RegExp) => assert.throws(() => ask(c), (e: any) => e instanceof Refused && e.field === `conds[0].${field}` && re.test(e.message) || (console.log(e.field, e.message), false));
   no({ p: { who: 3 }, br: 'YP' }, 'p.who', /not kept long enough.*0 = Foreign.*4 = Institutions/); no({ sh: 5 }, 'sh', /send sh 0/); no({ op: 'bt', v2: 3 }, 'op', /outside on either side/); no({ v: 0 }, 'v', /over 0 to 10/); no({ past: 'pct', v: 100 }, 'v', /1 to 99/); no({ past: 'pct', op: 'no', v: 90 }, 'op', /or below/); no({ n: 11 }, 'n', /to 10\.$/); no({ avg: { k: 'all' } }, 'past', /one of the three/);
-  no({ i: 'I13' }, 'past', /not compared with its own past/); no({ i: 'FL34', past: 'avg' }, 'past', /"sd"/); no({ i: 'FL28', p: { window: 2 } }, 'past', /Choose a shorter period/); no({ i: 'FL21' }, 'past', /not compared/); assert.equal(ask({ i: 'FL28', p: { window: 1 } }).conds[0].past, 'sd');
+  no({ i: 'I13' }, 'past', /not compared with its own past/); no({ i: 'FL34', past: 'avg' }, 'past', /"sd"/); no({ i: 'FL28', p: { window: 2 } }, 'past', /Choose another period/); no({ i: 'FL21' }, 'past', /not compared/); assert.equal(ask({ i: 'FL28', p: { window: 1 } }).conds[0].past, 'sd');
   assert.throws(() => S.days('T000', ask({})), /ask for the stocks/); assert.throws(() => S.ask({ conds: [], rank: { c: { i: 'FL11', f: 'n1', past: 'avg' }, dir: 'high' } }), /"sd".*"pct"/);
 });
 test('the four groups of brokers: their shares make the whole, their net buying that of foreigners and domestic investors; no other figure moved by the longer window', () => {

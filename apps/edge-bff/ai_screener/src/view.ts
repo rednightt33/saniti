@@ -27,14 +27,17 @@ export const tone = (w: Words, c: Cell | undefined) => w.kind === 'number' && si
 const TIP: Record<string, string> = { forming: 'Still taking shape', awaiting: 'Complete, waiting for a close beyond the breakout price', confirmed: 'Broken out, on its way to the target', reached: 'The target was reached' };
 export const nameOf = (p: Pattern) => PBY[p.k]?.n ?? p.k.replace(/_/g, ' ');
 export const stage = (p: Pattern) => { const s = STAGES[p.st as keyof typeof STAGES]; return `<span class="qt ${s?.c ?? ''}" title="${TIP[p.st] ?? ''}"><i class="qd"></i>${esc(s?.n ?? p.st)}</span>` };
-const patName = (p: Pattern) => `<span class="pnm"><span class="pgw ${p.d === 1 ? 'u' : 'd'}">${glyph(PBY[p.k]?.s ?? '', p.d)}</span>Potential ${esc(nameOf(p))}</span>`;
+/** what the card of its chart needs (pat-tip.ts) */
+const charted = (p: Pattern, tf: string) => ` data-pt="${esc(JSON.stringify({ ...p, tf }))}"`;
+const patName = (p: Pattern, tf: string) => `<span class="pnm"${charted(p, tf)}><span class="pgw ${p.d === 1 ? 'u' : 'd'}">${glyph(PBY[p.k]?.s ?? '', p.d)}</span>Potential ${esc(nameOf(p))}</span>`;
 const RANK = ['awaiting', 'forming', 'confirmed', 'reached'];
 
 /* ---- the table of an answer ---- */
 /** the condition whose patterns the table shows: the first of that kind */
 const patOf = (s: Screen) => s.words.conds.find(w => w.kind === 'pattern');
 /** the pattern a stock is shown with; with "any" of several patterns it may have none */
-export const shown = (s: Screen, r: Row): Pattern | undefined => { for (const w of s.words.conds) if (w.kind === 'pattern' && r.cells[w.id]?.pat?.length) return r.cells[w.id].pat![0] };
+const patIn = (s: Screen, r: Row) => s.words.conds.find(w => w.kind === 'pattern' && r.cells[w.id]?.pat?.length);
+export const shown = (s: Screen, r: Row): Pattern | undefined => { const w = patIn(s, r); return w && r.cells[w.id].pat![0] };
 /** a ranking keeps its order; a pattern's stocks come by how near their breakout is; else by the first figure */
 export function ordered(s: Screen): Row[] {
   const rows = [...s.answer.rows]; if (s.words.rank) return rows; const p = patOf(s), first = s.words.conds.find(w => w.kind === 'number'), op = first && s.ask.conds.find(c => c.id === first.id)?.op;
@@ -57,7 +60,7 @@ export function columns(s: Screen, wide: boolean, logo: (t: string) => string | 
   const stock = col('t', 'Stock', L, r => { const p = several && !wide ? shown(s, r) : undefined; return `<span class="rs1">${face(r.t, logo(r.t))}<span><b>${esc(r.t)}</b>${r.note && wide ? `<i class="rk" title="${esc(r.note)}">${markOf(r.note)}</i>` : ''}${wide ? `<small>${esc(r.name)}</small>` : p || r.note ? `<small>${r.note ? `<i class="rk" title="${esc(r.note)}">${markOf(r.note)}</i>${p ? ' · ' : ''}` : ''}${p ? esc(nameOf(p)) : ''}</small>` : ''}</span></span>` }, r => r.t);
   const how = like ? [col('like', 'Alike', '', r => { const v = r.cells.like?.v; return v == null ? '<span class="mut0" title="The stock the others are compared with">100%</span>' : `<b>${int(v)}%</b>` }, r => r.cells.like?.v ?? null)] : [];
   const by = <T,>(f: (p: Pattern) => T) => (r: Row) => { const p = shown(s, r); return p ? f(p) : null }, when = (x: boolean, ...cs: Col[]) => x ? cs : [], last = col('last', 'Last', 'data-o="1"', r => price(r.last), r => r.last), lists = (r: Row) => any!.lists!.filter(l => r.radar?.[l.id]).map(l => l.n);
-  const mid: Col[] = pats.length ? [...when(wide, col('pattern', 'Pattern', L, r => of(r, p => { const all = pats.flatMap(w => r.cells[w.id]?.pat ?? []); return patName(p) + (all.length > 1 ? `<span class="mre" title="${esc(all.slice(1).map(nameOf).join(', '))}">+${all.length - 1}</span>` : '') }), by(nameOf))), col('stage', 'Stage', L, r => of(r, stage), by(p => STAGES[p.st as keyof typeof STAGES]?.n ?? p.st)), last,
+  const mid: Col[] = pats.length ? [...when(wide, col('pattern', 'Pattern', `${L} title=""` /* the card says it, not the row's own hint */, r => of(r, p => { const all = pats.flatMap(w => r.cells[w.id]?.pat ?? []); return patName(p, patIn(s, r)!.tf) + (all.length > 1 ? `<span class="mre" title="${esc(all.slice(1).map(nameOf).join(', '))}">+${all.length - 1}</span>` : '') }), by(nameOf))), /* a narrow table has no Pattern column: the chart is then beside the stage */ col('stage', 'Stage', wide ? L : `${L} title=""`, r => of(r, p => wide ? stage(p) : stage(p).replace(/ title="[^"]*"/, charted(p, patIn(s, r)!.tf))), by(p => STAGES[p.st as keyof typeof STAGES]?.n ?? p.st)), last,
       ...when(wide, col('d1', '1 day', '', r => change(r.chg), r => r.chg), col('breakout', 'Breakout', '', r => of(r, p => price(p.b)), by(p => p.b))), col('to', 'To breakout', 'data-o="2"', r => of(r, p => p.to === null ? '<span class="mut0">passed</span>' : pct(p.to, 1)), by(p => p.to)), ...when(wide, col('target', 'Target', '', r => of(r, p => price(p.g)), by(p => p.g)))]
     : [...how, ...when(wide && !any && !like, col('sector', byInd ? 'Industry' : 'Sector', `${L} data-o="3"`, r => byInd ? `<span class="cut" title="${esc(r.industry ?? '')}">${esc(r.industry ?? '—')}</span>` : esc(r.sector ?? '—'), r => (byInd ? r.industry : r.sector) ?? null)), last, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg), ...when(wide && !like, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
       ...when(!!any, col('radar', 'Radar lists', L, r => { const xs = lists(r); return xs.length ? wide ? `${esc(xs[0])}${xs.length > 1 ? `<span class="mre" title="${esc(xs.slice(1).join(', '))}">+${xs.length - 1}</span>` : ''}` : `${xs.length}` : dash }, r => lists(r).length || null))];

@@ -399,6 +399,14 @@ class KeptCandles:
         if (self.task is None or self.task.done()) and time.monotonic() - self.asked_at > CANDLES_AGAIN:
             self.asked_at, self.task = time.monotonic(), asyncio.get_running_loop().create_task(self.refresh())
 
+    def pack(self, tf, profile, result_id, ticker):
+        """One stock's packed candles of one stored result, or None: not kept, or of another result than the one asked about."""
+        held = self.held.get((tf, profile))
+        if held is None or str(held[0]) != str(result_id):
+            self.soon()
+            return None
+        return loads(zlib.decompress(held[2][ticker])) if ticker in held[2] else None
+
     def body(self, profile, asked):
         """The JSON bytes of /candles for {timeframe: tickers}, from memory."""
         tfs = {tf: self.held[(tf, profile)] for tf in asked if (tf, profile) in self.held}

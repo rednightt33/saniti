@@ -10,6 +10,8 @@ question on and keeps nothing of it.
                                     words and stocks, the days of one stock, one stock through every filter, a question back with choices, or what is
                                     not in the data; `by`: the model, the time and the cost
   POST /api/ai-screener/v1/screen   a screen of an answer with a condition taken off -> the same shape; no model is asked
+  GET  /api/ai-screener/v1/pattern  ?tf=1h&t=INDY&k=resistance_breakout&st=confirmed&b=3010: one pattern of an answer as a chart (UD957): its lines from
+                                    the service, the candles Pattern Scan kept of the same scan (null where they are of another)
   GET  /api/ai-screener/v1/history  the person's own searches, the last first (UD938, app/ai_screener_history.py): a line's words, no request
   GET  /api/ai-screener/v1/history/<id>   a conversation again: each question with what was found then, and its answer worked out on the
                                     newest table; no model is asked
@@ -18,19 +20,26 @@ question on and keeps nothing of it.
 Access: the tab ai_screener (ai_screener.view), at the lab stage: the admin on the beta; 404 on the live site. The questions of a day may
 cost what the service's SCREENER_TABLE_ASK_USD says. Refusals are app/screener2.py's, and 503 with the service's own words when the
 model's key is refused (MODEL_KEY), it is busy (MODEL_BUSY), late (MODEL_TIMEOUT) or no key is set (ASK_DISABLED)."""
+import re
+from urllib.parse import urlencode
+
 from fastapi import Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from starlette.background import BackgroundTask
 
 from . import shell_files
 from .ai_screener_history import ID, History, said
+from .pattern_scan import CANDLE_TICKER, candles_of_plan, invalid
+from .pattern_table import KEPT, PROFILE
 from .principal import Principal
 
 TAB, VIEW, BASE = 'ai_screener', 'ai_screener.view', '/api/ai-screener/v1'
+# the Screener's names of Pattern Scan's timeframes
+TFS, KIND = {'daily': '1D', '4h': '4h', '1h': '1h', '15m': '15m'}, re.compile(r'[a-z_]{1,40}')
 TIMEOUT = 75                                        # seconds: the service gives the model 60 in all (src/ask.ts WHOLE_MS)
 
 
-def routes(app, auth, screener2, store):
+def routes(app, auth, screener2, store, candles):
     reader, writer, history = auth.need(VIEW), auth.need(VIEW, write=True), History(store)
     shell_files.first_read(app, TAB, f'{BASE}/start')
 
@@ -54,6 +63,18 @@ def routes(app, auth, screener2, store):
     @app.post(BASE + '/screen')
     async def ai_screener_screen(request: Request, p: Principal = Depends(writer)):
         return await screener2.ask(request, p, 'POST', '/v1/ask/screen', await screener2.body(request))
+
+    @app.get(BASE + '/pattern')
+    async def ai_screener_pattern(tf: str = '', t: str = '', k: str = '', st: str = '', b: float | None = None, p: Principal = Depends(reader)):
+        for name, value, ok, right in (('tf', tf, tf in TFS, 'daily, 4h, 1h or 15m'), ('t', t, CANDLE_TICKER.fullmatch(t), 'a stock code, BBCA'),
+                                       ('k', k, KIND.fullmatch(k), 'a kind of pattern, bullish_flag'), ('st', st, st in KEPT, ', '.join(KEPT))):
+            if not ok:
+                raise invalid(name, f'{name} is {value[:40]!r}; send {right}.')
+        query = urlencode({'tf': tf, 't': t, 'k': k, 'st': st, **({} if b is None else {'b': f'{b:.10g}'})})
+        found = await screener2.ask(None, p, 'GET', f'/v1/patterns/shape?{query}')
+        scan, mine = TFS[tf], candles_of_plan(p, TFS[tf], [t])
+        pack = candles.pack(scan, PROFILE, found['version'].split(':', 1)[-1], t) if mine else None
+        return {'shape': found['shape'], 'candles': pack}
 
     @app.get(BASE + '/history')
     async def ai_screener_history(p: Principal = Depends(reader)):

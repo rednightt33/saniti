@@ -2,11 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { sayOf } from '../src/say.ts';
 import SAY from '../../../screener-table/src/say.json';
-import { withPast } from '../../../screener-table/src/with-past.ts';
 import { withPatterns } from '../../../screener-table/src/patterns.ts';
 import raw from '../../../screener-table/catalog.json';
 import type { Catalog, Cond } from '../src/api.ts';
-const cat = { ...withPatterns(withPast(structuredClone(raw) as any)), say: SAY } as unknown as Catalog;
+const cat = { ...withPatterns(structuredClone(raw) as any), say: SAY } as unknown as Catalog;
 const ind = (id: string) => cat.indicators.find(x => x.id === id)!, bare = (t: string) => t.replace(/<\/?b>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
 const say = (id: string, o: Partial<Cond> = {}) => { const i = ind(id), c = { id: 'a', i: id, f: i.f[0].k, op: 'gt', v: 0, v2: null, n: 1, sh: 0, br: 'YP', two: 0, pick: '', tf: 'daily', on: true, ...o, p: { ...Object.fromEntries(i.p.map(p => [p.k, p.d])), ...o.p } } as Cond; return sayOf(c, i, cat, 'YP') };
 const text = (id: string, o: Partial<Cond> = {}) => bare(say(id, o));

@@ -53,7 +53,8 @@ export function bindAll(defs: readonly SeriesDef[], ctx: BindContext): { bound: 
   for (const def0 of defs) try {
     const def = membersOf(def0, classes);
     const b: Bound = { def, width: widthOf(def) };
-    if (def.kind === 'num' || def.kind === 'past') b.num = resolveSeries(def.ref, 'series', own as any);
+    // against its own past an indicator of broker classes needs its earlier days too: by today's classes, as the Terminal draws its band (elsewhere the core keeps such a figure to its last day)
+    if (def.kind === 'past') b.num = resolveSeries(def.ref, 'series', { ...own, flow: own.flow && { ...own.flow, allDates: true } } as any); else if (def.kind === 'num') b.num = resolveSeries(def.ref, 'series', own as any);
     else if (def.kind === 'line') { b.above = pair(def, 'gt'); b.below = pair(def, 'lt') }
     else { if (def.now) b.now = bindTest('now', def.now, 'series', own); if (def.ev) b.ev = bindTest('event', def.ev, 'series', own) }
     bound.push(b);
@@ -124,6 +125,8 @@ export const brokersOf = (R: BrokerRowsLike): string[] => { const u = new Uint8A
 export function barOf(dates: readonly string[], E: string, days?: Iterable<string>): number {
   const at = evaluationBar(dates, E); if (!days) return at; const has = days instanceof Set ? days : new Set(days); for (let i = at; i >= 0; i--) if (has.has(dates[i])) return i; return -1;
 }
+/** the series both groups read in the same way: not those kept to their last day in one of them */
+export const lendable = (past: readonly Bound[]): Set<string> => new Set(past.filter(b => !(b.num as any)?.flowEntry?.current_only).map(b => b.num!.key));
 /** Series worked out once for two groups: the figures compared with their own past are made over more days (past.ts), and the figures of today are the newest of them */
 export interface Lent { keys: ReadonlySet<string>; full: (r: ResolvedSeries) => ArrayLike<number | null | undefined> }
 /** Every plain series of a group (`bound`, none of them for one broker) on a stock. `lent`: series that are taken from another reader of the same bars */

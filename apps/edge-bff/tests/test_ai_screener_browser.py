@@ -29,7 +29,19 @@ LEFT_OUT = "Bagian 'di luar std band' tidak ada di data."
 START = {'on': True, 'models': [{'id': 'm/x', 'name': 'Model', 'levels': ['high'], 'level': 'high', 'price': None}], 'prices_at': '2026-12-27T00:00:00Z', 'dates': DATES, 'total': 900, 'longest': 600}
 
 
+ASKED = []
+DAYS = [f'2026-1{1 + k // 30}-{k % 30 + 1:02}' for k in range(52)]
+FLAG = {'t': 'ABXX', 'k': 'bullish_flag', 'd': 1, 'st': 'awaiting', 'b': 110, 'g': 130, 'to': 2.5, 'age': 1}
+# the lines and candles Pattern Scan kept of it (shared/candle-pack.ts)
+CHART = {'shape': {'from': DAYS[30], 'broke': None, 'lines': [['pole', DAYS[25], 100, DAYS[30], 112], ['upper', DAYS[30], 112, DAYS[50], 109]]},
+         'candles': {'t0': DAYS[0], 'd': [1] * 51, 'k': 0, 'c': [100, *[1, -1] * 25, 1], 'o': [-1] * 52, 'h': [2] * 52, 'l': [-3] * 52}}
+
+
 def answer(q):
+    if 'flag' in q:
+        rows = [{**ROWS[1], 't': 'ABXX', 'cells': {'c1': {'ok': True, 'v': None, 'ago': 0, 'pat': [FLAG]}}}]
+        return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': [{**ASK['conds'][0], 'i': 'cp_bullish_flag', 'f': 's1', 'op': 'in', 'pick': 'active'}]},
+                'words': {**WORDS, 'conds': [{'id': 'c1', 'text': 'Bullish Flag on 1D', 'head': 'Bullish Flag', 'kind': 'pattern', 'unit': '', 'tf': 'daily'}]}, 'answer': {'rows': rows, 'match': 1, 'eligible': 900, 'total': 900}}
     if 'yang dipakai' in q:
         return {'kind': 'explain', 'language': 'id', 'by': BY, 'items': [], 'plain': False,
                 'used': {'ask': ASK, 'words': WORDS, 'how': [{'n': 'RSI', 'text': 'RSI length: 14 · Timeframe: 1D'}], 'not': ['Standard Deviation']}}
@@ -44,6 +56,9 @@ def serve(route):
             return route.fulfill(json=START)
         if path.endswith('/ask'):
             return route.fulfill(json=answer(json.loads(req.post_data)['q']))
+        if path.endswith('/pattern'):
+            ASKED.append(urlsplit(route.request.url).query)
+            return route.fulfill(json=CHART)
         if path.endswith('/session'):
             return route.fulfill(json={'csrf': 'x', 'authenticated': True})
         return route.fulfill(json={'items': []} if path.endswith('/history') else [] if path.endswith('/names') else {})
@@ -125,3 +140,35 @@ def test_what_was_left_out_stays_said_and_what_was_used_is_told_whole(page):
     ask(page, 'standar deviasi yang dipakai apa?')
     text = page.locator('.an').nth(-1).inner_text()
     assert text.startswith('Standard Deviation tidak dipakai di hasil di atas. Yang dipakai hanya satu syarat ini.') and 'RSI length: 14 · Timeframe: 1D' in text, text
+
+
+def test_the_chart_of_a_pattern_stands_beside_the_pointer_and_leaves_with_it(page):
+    """UD957: asked for once, from what Pattern Scan kept; wholly on the screen; a finger has no hover and none is shown."""
+    ASKED.clear()
+    ask(page, 'bullish flag')
+    name = page.locator('tr[data-t] [data-pt]')
+    assert name.count() == 1, 'beside the stage where the table is narrow, beside the pattern\'s name where it is wide'
+    if page.viewport_size['width'] < 1000:
+        page.evaluate("document.querySelector('[data-pt]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch' }))")
+        page.wait_for_timeout(300)
+        assert ASKED == [] and not page.locator('.pt').is_visible()
+        return
+    name.first.hover()
+    card = page.locator('.pt')
+    card.wait_for(state='visible', timeout=3000)
+    said = ' '.join(card.inner_text().split())
+    assert said.startswith('ABXX Potential Bullish Flag 1D') and 'Breakout 110' in said and 'Target 130' in said and 'To breakout +2.5%' in said, said
+    assert card.locator('svg rect').count() > 20 and card.locator('.pole').count() == 1
+    b = card.bounding_box()
+    assert b['x'] >= 0 and b['y'] >= 0 and b['x'] + b['width'] <= page.viewport_size['width'] and b['y'] + b['height'] <= page.viewport_size['height']
+    assert page.evaluate("(x => x.title + x.closest('td').getAttribute('title'))(document.querySelector('[data-pt]'))") == '', "the row's own hint does not stand over the chart"
+    page.mouse.move(2, 2)
+    card.wait_for(state='hidden', timeout=2000)
+    name.first.hover()
+    card.wait_for(state='visible', timeout=3000)
+    assert ASKED == ['tf=daily&t=ABXX&k=bullish_flag&st=awaiting&b=110'], 'asked once'
+    page.keyboard.press('Escape')
+    assert not card.is_visible()
+    page.click('.ai-h [aria-label*="arge"], .ai-h [title*="arge"]')
+    page.locator('.pnm[data-pt]').hover()
+    card.wait_for(state='visible', timeout=3000)

@@ -1,5 +1,6 @@
 /* What the page asks and is told (apps/screener-table/CONTRACT.md "The AI Screener"; edge-bff app/ai_screener.py). A question, a screen of an answer with a condition taken off, and what the page
    starts with; every figure and every word of a condition is the service's. */
+import type { Drawn, Shown } from './pat-tip.ts';
 import type { Name } from './names.ts';
 import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
 import { companyName } from '../../shared/company-name.ts';
@@ -37,7 +38,7 @@ export interface Turn { q: string; ask?: Ask; said?: string; gone?: string[]; st
 export interface Past { id: string; at: string; q: string; more: string; n: number | null; top: string[] }
 /** a question of it again: how many there were then, and its answer on the newest table; `gone`: the Screener no longer takes its conditions */
 export interface Again { q: string; at: string; n: number | null; answer: Reply | { kind: 'gone'; language: 'id' | 'en' } }
-export interface Api { start(): Promise<Start>; /** `chat`: the conversation the history keeps it under */ ask(q: string, turns: Turn[], model: string, level: string, selected: string, chat: string): Promise<Reply>; history(): Promise<Past[]>; recall(id: string): Promise<Again[]>; /** one, or all; the ids that went */ forget(id?: string): Promise<string[]>; restore(ids: string[]): Promise<unknown>; screen(a: Ask): Promise<Screen>; logos(): Promise<Record<string, string>>; /** what can be chosen with @ */ names(): Promise<Name[]>; go(route: string): void }
+export interface Api { start(): Promise<Start>; /** a pattern's lines and candles, for its card (pat-tip.ts) */ pattern(p: Shown): Promise<Drawn>; /** `chat`: the conversation the history keeps it under */ ask(q: string, turns: Turn[], model: string, level: string, selected: string, chat: string): Promise<Reply>; history(): Promise<Past[]>; recall(id: string): Promise<Again[]>; /** one, or all; the ids that went */ forget(id?: string): Promise<string[]>; restore(ids: string[]): Promise<unknown>; screen(a: Ask): Promise<Screen>; logos(): Promise<Record<string, string>>; /** what can be chosen with @ */ names(): Promise<Name[]>; go(route: string): void }
 
 export class Said extends Error { code?: string; after?: number | null; constructor(m: string, code?: string, after?: number | null) { super(m); this.code = code; this.after = after } }
 edge.ahead = pageAhead();
@@ -59,6 +60,7 @@ export const api: Api = {
   ask: (q, turns, model, level, selected, chat) => send<Reply>('/ask', { q, turns, model, level, chat, ...(selected ? { selected } : {}) }).then(whole),
   history: () => get<{ items: Past[] }>(`${BASE}/history`).then(x => x.items), recall: id => warm(() => get<{ turns: Again[] }>(`${BASE}/history/${id}`)).then(x => x.turns.map(t => ({ ...t, answer: whole(t.answer) }))),
   forget: id => send<{ removed: string[] }>('/history' + (id ? '/' + id : ''), undefined, 'DELETE').then(x => x.removed), restore: ids => send('/history/restore', { ids }),
+  pattern: p => get<Drawn>(`${BASE}/pattern?${new URLSearchParams({ tf: p.tf, t: p.t, k: p.k, st: p.st, ...(p.b === null ? {} : { b: String(p.b) }) })}`),
   screen: a => warm(() => send<Screen>('/screen', a)).then(named),
   names: () => warm(() => get<Name[]>(`${BASE}/names`)).then(xs => xs.map(([k, n, more, also]) => [k, n, k === 'stock' ? companyName(more ?? null) : more ?? '', also] as Name)),
   logos: () => readIssuerLogos(() => get('/api/terminal/v1/reference/logos')),

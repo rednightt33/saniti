@@ -12,7 +12,7 @@ import { frameSet } from '../../edge-bff/backtest/src/core/frames.ts';
 import { DAILY } from '../../edge-bff/backtest/src/core/timekey.ts';
 import type { BrokerRowsLike } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { BASE_DAYS, bindFrames, contextOf, newest } from './build.ts';
-import { bindAll, brokerBlock, brokersOf, barOf, reader, stockBlock, type Lent, type SeriesDef, type StockInput } from './calc.ts';
+import { bindAll, brokerBlock, brokersOf, barOf, lendable, reader, stockBlock, type Lent, type SeriesDef, type StockInput } from './calc.ts';
 import { NOBODY } from './keys.ts';
 import { stockPath, stockWhole, writeStock, type GroupName } from './table.ts';
 
@@ -20,7 +20,7 @@ export interface ThreadInput { desc: SnapshotDesc; stocks: number[]; next: Int32
 export interface StockDone { ticker: string; group: GroupName; sig: string; ms: number; reused: boolean; /** the last day of the stock's own data in the group, where it may differ from the prices' */ last?: string }
 const { desc, stocks, next, dir, series, past, base, frames } = workerData as ThreadInput, E = desc.data.evaluation_date, short0 = newest(desc, BASE_DAYS), w = short0.data.broker_window, all = desc.data.broker_window;
 const bound = [...bindAll(series, contextOf(short0)).bound, ...bindAll(past, contextOf(desc)).bound];
-const of = (g: string, broker: boolean) => bound.filter(b => b.def.group === g && !!b.def.broker === broker), T = of('tech', false), F = of('flow', false), B = of('flow', true), M = of('mtf', false), X = of('trade', false), P = of('past', false), BOTH = new Set(P.map(b => b.num!.key));
+const of = (g: string, broker: boolean) => bound.filter(b => b.def.group === g && !!b.def.broker === broker), T = of('tech', false), F = of('flow', false), B = of('flow', true), M = of('mtf', false), X = of('trade', false), P = of('past', false), BOTH = lendable(P);
 const views = new Map(frames.map(f => [f.timeframe, new FrameView(f, base)])), market = materialize(desc, desc.index).dates;
 const put = (h: crypto.Hash, a: ArrayBufferView) => h.update(new Uint8Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength)), hash = () => crypto.createHash('sha256').update(base), sig = (h: crypto.Hash) => h.digest('hex').slice(0, 16);
 /** the bars of ticker j up to the last on or before `to`, as a hash reads them */
