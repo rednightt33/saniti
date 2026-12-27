@@ -20451,7 +20451,7 @@
     "c0aa4ad32"
    ],
    "fix_note": "terminal/src/app/flowIndicators.ts quiet, app/indicators.ts legend",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/bubble_note.test.ts; seen on a weekly chart, desktop and phone."
   },
   {
@@ -20551,7 +20551,7 @@
     "d7f410371"
    ],
    "fix_note": "screener/src/core/flowmetrics.ts resolveFlowParams (the look-back fitted to the days held)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: screener/tests/page/flow.test.ts, tests/core/flow.test.ts."
   },
   {
@@ -61332,7 +61332,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61359,7 +61359,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61386,7 +61386,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61413,7 +61413,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61440,7 +61440,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61467,7 +61467,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61494,7 +61494,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61521,7 +61521,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61548,7 +61548,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61575,7 +61575,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61602,7 +61602,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61654,7 +61654,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61681,7 +61681,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61708,7 +61708,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61731,7 +61731,7 @@
     "0c345bedb"
    ],
    "fix_note": "app/shell_files.py (hints by reader), app/principal.py Auth.reader, app/main.py shell_page and page_app, app/examples.py held and keep_ready, static/edge-app.js visitorFrontDoor and openingAhead, static/edge-client.js reset, terminal/src/data/layoutsApi.ts savedClient right, watchlist/src/api.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_reader_hints.py, tests/test_visitor_road_browser.py, tests/test_opening_ahead_browser.py; verification/page_load/visitor_ab.mjs, main against the fix in turns.",
    "status": "waiting",
    "open_row": "",
@@ -61750,7 +61750,7 @@
    "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 2\"; ACCESS_MATRIX.md sections 1 and 2; apps/edge-bff/app/screener2_rights.py",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "308912035",
@@ -61774,7 +61774,7 @@
    "tested_out_by": "",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "feature/live-parity-paid-pages",
    "finding_id": "live-parity-paid-pages",
@@ -61797,7 +61797,7 @@
    "tested_out_by": "",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "feature/live-parity-indicators",
    "finding_id": "live-parity-indicators",
@@ -61822,7 +61822,7 @@
     "M1491"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "errors/M1491",
    "finding_id": "M1491",
@@ -61847,7 +61847,7 @@
     "M1494"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "errors/M1494",
    "finding_id": "M1494",
@@ -61872,7 +61872,7 @@
     "M1493"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "errors/M1493",
    "finding_id": "M1493",
@@ -61895,7 +61895,7 @@
    "tested_out_by": "",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "076d62e53"
@@ -61920,7 +61920,7 @@
     "M1495"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "076d62e53"
@@ -61945,7 +61945,7 @@
     "M1496"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "b463b3027"
@@ -61961,6 +61961,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1496"
   },
   {
+   "key": "errors/M1483",
+   "finding_id": "M1483",
+   "title": "A new listing without intraday candles stopped the new Screener's table",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Screener baru: tabel",
+   "execution": "EXEC-NEW-LISTINGS",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1483"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "b5e728d8b"
+   ],
+   "finding": "ERRORS M1483 symptom: screener-table logs TABLE_FAILED (undefined 'ticker') at every round after BUAT, ANDA and WSKT are published, and keeps the table of before.",
+   "fix_note": "apps/screener-table/src/build.ts: a stock without a file of a group is left out of its series",
+   "recheck_action": "Build a table from a market with a stock that has daily candles only (tests/market.ts `fresh`), on the code before the fix and on this one; look for other readers that take every stock to have every file.",
+   "author_test": "By its author only: table.test.ts (7), service.test.ts (24), chat.test.ts (12); the live table made from the 12:21 UTC publication",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1483"
+  },
+  {
    "run": "",
    "open_row": "",
    "tested_out_by": "",
@@ -61974,17 +61999,17 @@
     "1a3e25811"
    ],
    "from": "fix",
-   "key": "errors/M1483",
-   "finding_id": "M1483",
+   "key": "errors/M1497",
+   "finding_id": "M1497",
    "title": "The AI Screener: \"semua radar\" after a screen dropped its conditions",
    "errors": [
-    "M1483"
+    "M1497"
    ],
-   "finding": "ERRORS M1483 symptom: after a screen of a flow condition \"semua radar\" gave every stock of the Radar instead of those of the screen that are in it, without a word.",
+   "finding": "ERRORS M1497 symptom: after a screen of a flow condition \"semua radar\" gave every stock of the Radar instead of those of the screen that are in it, without a word.",
    "fix_note": "apps/screener-table/src/chat.ts, apps/edge-bff/ai_screener (view.ts leftOut, page.ts)",
    "author_test": "By its author only: follow.mjs, chat.test.ts, view.test.ts, the page in a browser.",
    "recheck_action": "After a screen: \"semua radar\", one Radar list, a sector, an index, \"yang likuid\" keep its conditions; \"cari saham ...\" starts anew; where conditions were left out the page says so and puts them back.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1483"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1497"
   },
   {
    "run": "",
