@@ -60952,6 +60952,29 @@
    "area": "Data: Trade Flow harian",
    "finding": "What a checker must check: the daily step of IDX_Stock_Flow_Daily (which dates it takes, whether a date is whole, the check against the broker data, the warning, the publication after it) and that a round without it behaves as before.",
    "author_test": "By its author only: test_trade_flow_day.py (10), test_side_steps.py, test_telegram_monitor.py"
+  },
+  {
+   "fix_note": "apps/stockbit-updater/refresh.py PLAN_MARGIN (2 days), PLAN_UNIVERSE_MARGIN (15 minutes), PLAN_MAX_DATES (30)",
+   "recheck_action": "On a scratch database: an upload open over a round's start is seen by the next bounded plan; the dates of the last two days are read again and change nothing; more than 30 dates mean the full plan. In production: features.plan_shadow_equal of the next two rounds with new dates. Collateral: PLAN_MODE stays SHADOW, the round uses the full plan.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD547; ERRORS_AND_SOLUTIONS.md M1033",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-INDEX-INCREMENTAL",
+   "fix_commits": [
+    "a319df9a9"
+   ],
+   "key": "feature/UD547-margin",
+   "finding_id": "UD547",
+   "title": "The short date search of the Stockbit round, with its margin",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Data: pencarian tanggal putaran Stockbit",
+   "finding": "What a checker must check: that the bounded plan misses nothing the full plan finds, but Feature 05 changed by hand and a write with the triggers off (seen by the weekly full plan).",
+   "author_test": "By its author only: test_plan_bounded.py (four new)"
   }
  ]
 }
