@@ -1037,7 +1037,7 @@ class BrokerBasisReportTests(unittest.TestCase):
                 tm.parse_broker_basis(self.ID, details)
 
     def test_the_daily_candles_adjusted_twice_are_listed_in_the_same_message(self):
-        # ERRORS M1499 (UD672, user 2026-12-27)
+        # ERRORS M1502 (UD672, user 2026-12-27)
         import telegram_monitor as tm
         off = [{"ticker": "PUDP", "date": "2024-06-28", "factor": 2.0}, {"ticker": "ELPI", "date": "2026-07-01", "factor": 1.195972}]
         only = tm.build_broker_basis_message(tm.parse_broker_basis(self.ID, self.details(total=0, items=[], daily=off, daily_total=3)))

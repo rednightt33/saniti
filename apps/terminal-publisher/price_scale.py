@@ -1,4 +1,4 @@
-"""Daily candles the source adjusted twice (ERRORS M1499, UD672; the user 2026-12-27: "Perbaiki candle harian", to "perbaiki 17 candle
+"""Daily candles the source adjusted twice (ERRORS M1502, UD672; the user 2026-12-27: "Perbaiki candle harian", to "perbaiki 17 candle
 harian itu dan menambahkan pengecekan hariannya").
 
 TradingView writes a stock's history again after a split, rights issue or bonus share, and can put the action's factor twice on a

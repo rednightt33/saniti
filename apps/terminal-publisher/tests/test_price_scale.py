@@ -1,4 +1,4 @@
-"""ERRORS M1499, UD672: price_scale.py, which daily candle carries a corporate action twice (made-up figures)."""
+"""ERRORS M1502, UD672: price_scale.py, which daily candle carries a corporate action twice (made-up figures)."""
 from __future__ import annotations
 
 import datetime as dt

@@ -2159,7 +2159,7 @@ class Publisher:
         return todo, timeframes, seen
 
     def daily_scale(self, changed, listed):
-        """ERRORS M1499: the daily candles that carry an action twice, of the stocks whose price files change this run (`changed`:
+        """ERRORS M1502: the daily candles that carry an action twice, of the stocks whose price files change this run (`changed`:
         their ticker-years) and of `listed`, the last run's result (price_scale.py). A check that cannot run keeps what was listed."""
         since = {}
         for ticker, year in [*changed, *((x['ticker'], int(x['date'][:4])) for x in listed)]:
@@ -4170,7 +4170,7 @@ def notify_basis(run_day, items, breaks=(), intraday=(), daily=()):
     details = {'date': run_day, 'total': len(items), 'items': items[:BASIS_REPORT_MAX]}
     if breaks:                       # ERRORS M668: the open price breaks (price_scale_break), in the same message
         details.update(breaks=list(breaks)[:BASIS_REPORT_MAX], breaks_total=len(breaks))
-    if daily:                        # ERRORS M1499: the daily candles adjusted twice, in the same message
+    if daily:                        # ERRORS M1502: the daily candles adjusted twice, in the same message
         details.update(daily=list(daily)[:BASIS_REPORT_MAX], daily_total=len(daily))
     if intraday:                     # ERRORS M1477: the intraday sessions off the daily scale, in the same message
         details.update(intraday=list(intraday)[:BASIS_REPORT_MAX], intraday_total=len(intraday))

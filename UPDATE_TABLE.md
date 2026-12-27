@@ -407,7 +407,7 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
    - Satu hari boleh berasio lain (`six_odd_day`): candle harian TradingView hari itu disesuaikan dua kali, sedangkan
      bar intraday-nya tidak. Hari itu ditulis dari candle tersimpan ÷ rasio utama (aturan M313, user 2026-10-31).
      Contoh 2026-12-11: PSSI 2026-11-02 dan BMAS 2026-11-18. Laporkan hari seperti ini ke user.
-   **1b. Candle harian yang disesuaikan dua kali** (ERRORS M1499, UD672, user 2026-12-27). Satu atau beberapa hari sebelum
+   **1b. Candle harian yang disesuaikan dua kali** (ERRORS M1502, UD672, user 2026-12-27). Satu atau beberapa hari sebelum
    tanggal ex, TradingView kadang memasang faktor aksi dua kali pada harga dan volume satu hari (PUDP 28 Juni 2024: 200, 100,
    200). Tarik ulang mengembalikan kesalahannya. Telegram harian menyebutnya "candle harian salah skala" beserta pengalinya
    (`apps/terminal-publisher/price_scale.py`: volume candle ÷ lot bursa hari itu melompat sendirian).
@@ -442,7 +442,7 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
      "dry_run": ..., "features": true, "snapshot_id": "<uuid baru>"}`; extras seperti langkah 2 ditambah
      `verification/price_gap_0917/jobs/intraday_job.py`. Hanya untuk hari yang disetujui user.
    - **Yang salah bisa juga candle hariannya** (PUDP 28 Juni 2024: harian 200, 100, 200; intraday 200, benar; ERRORS
-     M1499). Job menentukannya dari sumber ketiga: harga harian dibanding harga rata-rata data broker, lawan hari-hari
+     M1502). Job menentukannya dari sumber ketiga: harga harian dibanding harga rata-rata data broker, lawan hari-hari
      sebelumnya. Hari seperti itu ditolak dengan `daily_is_off`: candle hariannya yang diperbaiki, dengan izin user.
      Jangan pernah menyamakan satu deret ke deret lain tanpa penentu ini.
    - Mengembalikan hari yang keliru ditulis: `"restore": [[kode, tanggal, "<snapshot_id lama>"]]`.

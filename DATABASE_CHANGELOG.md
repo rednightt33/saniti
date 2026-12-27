@@ -1,6 +1,14 @@
 # Database changelog
 
-## 2026-12-27 — UD671: twelve more intraday sessions on the daily scale, three of the first twenty put back (ERRORS M1477, M1499)
+## 2026-12-27 — UD672: seventeen daily candles adjusted twice written right, and what is computed from them (ERRORS M1502)
+
+- **The user's go (2026-12-27):** "Perbaiki candle harian", to "Boleh saya perbaiki 17 candle harian itu dan menambahkan pengecekan hariannya?", asked with the examples, the twelve stocks, that the indicators and sector figures are calculated again and that a Backtest on these stocks can change a little.
+- **`Price_Stock_Indonesia_IDX`**, `verification/price_gap_0917/jobs/daily_scale_job.py` (dry run, then written 13:31 UTC): 17 of 17 rows: open, high, low, close and `market_cap` times the factor, `volume` divided by it. SDRA 2024-03-15, 03-28, 04-18 (1.048, 1.048, 1.044), PUDP 2024-06-28 (2), GMFI 2024-12-17, 12-18 (1.032), BEEF 2025-05-21, 05-22 (1.14), MINA 2025-07-03 (1.238), BUVA 2025-10-29 (1.157), CSIS 2025-12-17, 12-18 (1.057), WGSH 2026-03-31 (2), CNMA 2026-04-09 (1.02), ELPI 2026-07-01 (1.196), PEGE 2026-07-02 (1.049), SPMA 2026-07-03 (1.3). The old rows: `migration_archive.index_feature_rows`, snapshot `020a3101-8fb6-47ae-90ed-9a0baa0b7062`, source `Price_Stock_Indonesia_IDX`.
+- **Feature 01** by its worker; **Feature 04** by `verification/universe_63/f04_job.py` (`claim_repair`; the dry run differs from the stored rows from the written date on and not before): the 12 stocks, 20,548 rows, every close equal to the price, the queue 934 DONE.
+- **`Feature_08_Group_Daily`** from 14 March 2024 (`verification/sector_analysis/db/backfill/backfill_job.py`): dry run without a difference; the write is recorded when it is read back.
+- **`DATABASE_SCHEMA.md`:** unchanged. **Logs:** `verification/daily_scale_20261227/`.
+
+## 2026-12-27 — UD671: twelve more intraday sessions on the daily scale, three of the first twenty put back (ERRORS M1477, M1502)
 
 - **The user's go (2026-12-27):** "Perbaiki 25 hari", to "Perbaiki juga 25 hari itu?".
 - **`price_stock_idx_intraday`**, `verification/price_gap_0917/jobs/intraday_scale_job.py`, dry run, then written 13:14 UTC: 12 sessions (137 bars). 13 of the 25 refused (`daily_is_off` 12, `judge_unclear` 1): their intraday bars are right and the daily candle is not. **Put back** as they were before the write of 12:25 UTC (103 bars): PUDP 2024-06-28, WGSH 2026-03-31, SPMA 2026-07-03, for the same reason. The rows replaced: `migration_archive.index_feature_rows`, snapshot `d77e1a50-1b93-4a76-a935-b836d609678e`.

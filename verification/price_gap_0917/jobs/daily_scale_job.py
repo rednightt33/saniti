@@ -1,4 +1,4 @@
-"""UPDATE_TABLE.md part C, step 1b: daily candles TradingView adjusted twice (ERRORS M1499, UD672, the user 2026-12-27: "Perbaiki
+"""UPDATE_TABLE.md part C, step 1b: daily candles TradingView adjusted twice (ERRORS M1502, UD672, the user 2026-12-27: "Perbaiki
 candle harian"). Runs on orc-test-runner through scripts/onboarding/run_job.sh.
 
 A session or two before an ex date the source's daily candle can carry the action's factor twice, price and volume, while the

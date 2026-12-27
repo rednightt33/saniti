@@ -3659,7 +3659,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1499` | Seventeen daily candles adjusted twice before an ex date | `d77ef649a` | branch | M1499 | 0 |
+| `errors/M1502` | Seventeen daily candles adjusted twice before an ex date | `d77ef649a` | branch | M1502 | 0 |
 
 ## Hitungan per status
 

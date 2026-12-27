@@ -895,7 +895,7 @@ class BrokerBasisReport:
     # ERRORS M1477: the intraday sessions unlike their daily candle: ticker, date, timeframes, scale or bars, daily / intraday
     intraday: tuple[tuple[str, str, tuple[str, ...], str, float], ...] = ()
     intraday_total: int = 0
-    # ERRORS M1499: the daily candles that carry a corporate action twice: ticker, date, the factor the price is multiplied by
+    # ERRORS M1502: the daily candles that carry a corporate action twice: ticker, date, the factor the price is multiplied by
     daily: tuple[tuple[str, str, float], ...] = ()
     daily_total: int = 0
 
@@ -988,7 +988,7 @@ def parse_intraday_sessions(details: dict) -> tuple[tuple, int]:
 
 
 def parse_daily_candles(details: dict) -> tuple[tuple, int]:
-    """ERRORS M1499: the daily candles adjusted twice, checked field by field."""
+    """ERRORS M1502: the daily candles adjusted twice, checked field by field."""
     items, count = details["daily"], details["daily_total"]
     if (isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100_000
             or not isinstance(items, list) or not 1 <= len(items) <= min(count, BASIS_MAX_ITEMS)):
@@ -1051,7 +1051,7 @@ def build_broker_basis_message(report: BrokerBasisReport) -> str:
                          f"terlihat sejak {when(since)}")
         if report.breaks_total > len(report.breaks):
             lines.append(f"… dan {report.breaks_total - len(report.breaks)} patahan lainnya (tabel price_scale_break).")
-    if report.daily:                                       # ERRORS M1499: terminal-publisher's check against the exchange's lots
+    if report.daily:                                       # ERRORS M1502: terminal-publisher's check against the exchange's lots
         lines.append("Candle harian disesuaikan dua kali oleh TradingView (perbaikan: UPDATE_TABLE.md bagian C, langkah 1b):")
         for ticker, day, factor in report.daily:
             lines.append(f"• {ticker} {when(day)}: harga seharusnya × {ratio(factor)}")

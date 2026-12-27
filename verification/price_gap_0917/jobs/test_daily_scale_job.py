@@ -1,4 +1,4 @@
-"""ERRORS M1499, UD672: which daily candle is written again, from two sources that must agree (made-up prices)."""
+"""ERRORS M1502, UD672: which daily candle is written again, from two sources that must agree (made-up prices)."""
 import sys
 from pathlib import Path
 

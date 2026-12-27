@@ -88,7 +88,7 @@ class FakeConn:
         self.scale_breaks = []
         self.off_scale = []                 # INTRADAY_SCALE_SQL's rows (ERRORS M1477); None: the statement fails
         self.scale_asked = []
-        self.lots = []                      # price_scale.SQL's rows (ERRORS M1499); None: the statement fails
+        self.lots = []                      # price_scale.SQL's rows (ERRORS M1502); None: the statement fails
         self.lots_asked = []
         # EXEC-TRADE-FLOW-IND: IDX_Stock_Flow_Daily rows (ticker, date, buy value, sell value, buy lots, sell lots, buy
         # trades, sell trades, written at); None: before migration 20261224_100
@@ -2583,7 +2583,7 @@ def test_a_daily_run_lists_the_intraday_sessions_off_the_daily_scale_until_they_
 
 
 def test_a_daily_run_lists_the_daily_candles_adjusted_twice_until_they_are_right(monkeypatch):
-    """ERRORS M1499 (UD672, the user 2026-12-27): the stocks whose price files change are looked at from the first changed year on; a
+    """ERRORS M1502 (UD672, the user 2026-12-27): the stocks whose price files change are looked at from the first changed year on; a
     candle that is off is looked at again on every run until it is right, and its intraday bars, the right ones, are not listed."""
     monkeypatch.setattr(pub, 'wait', lambda s: None)
     conn = FakeConn(PRICES, BROKERS, UNIVERSE)
