@@ -24,10 +24,14 @@ import { FLOW_TEXTS } from '../data/flowMeaning';
     (EXEC-TERMINAL-REFINE R18) */
 /** na: listed but not available on this instrument, with the words that say why: the row is muted and nothing on it can be
     pressed (EXEC-CRYPTO-PAGES T2, the user 2026-12-25) */
-export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string; collections?: string[]; key?: string; outs?: string[]; na?: string }
+export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string; collections?: string[]; key?: string; outs?: string[]; na?: string; why?: string }
 /** an instrument without broker data (a coin, a bond): what its Flow rows, families and headings say */
 export const NO_FLOW = 'IDX stocks only';
 export const NO_FLOW_WHY = 'Broker flow data exists for IDX stocks only.';
+/** EXEC-ASSET-DERIVATIVES: a coin without what an indicator of its perpetual contract reads: listed, muted, with the reason; on any other
+    instrument such an indicator is not listed at all */
+const NO_CONTRACT: Partial<Record<Input, [string, string]>> = { perp:['No futures data', 'Futures data is not collected for this coin yet.'], perpSpot:['No Binance spot pair', 'This coin has no spot pair on Binance, so its spot trades have no buyer or seller side.'] };
+const lacks = (r: any, have: ReadonlySet<Input>) => { if (!r.needs || !have.has('asset')) return null; const k = (have.has('perp') ? r.needs : ['perp']).find((n: Input) => !have.has(n)) as Input | undefined; return k ? NO_CONTRACT[k] ?? null : null };
 /** a registry entry's collections (indRegistry.json and flowRegistry.json `collections`: the groups that list it besides
     its own category or family; EXEC-ALPHA-GROUP, the user 2026-12-06: "kita buat satu grouping indikator, isinya adalah
     indikator alpha", answered "Muncul di keduanya") */
@@ -57,7 +61,7 @@ export const MENU_HIDDEN: ReadonlySet<string> = new Set(['I37', 'I41', 'FL07', '
     data, keeps its own rule (the Flow indicators built on one security are left out, EXEC-IHSG-FLOW). */
 export function menuItems(indReg: any[], flowReg: { families: string[]; indicators: any[] }, have: ReadonlySet<Input> = ALL_INPUTS): MenuItem[] {
   const group = (cat: string) => cat === 'PriceVolume' ? 'Price & Volume' : cat.replace(/([a-z])([A-Z])/g, '$1 & $2');
-  const out: MenuItem[] = indReg.filter(r => !MENU_HIDDEN.has(r.id) && fits(needsOf({ reg:r }), have)).map(r => ({ id:r.id, name:r.name, group:group(r.cat), kind:'Technical', place:r.zone === 'overlay' ? 'Overlay' : 'Panel',
+  const out: MenuItem[] = indReg.filter(r => !MENU_HIDDEN.has(r.id) && (fits(needsOf({ reg:r }), have) || lacks(r, have))).map(r => ({ ...(lacks(r, have) ? { na:lacks(r, have)![0], why:lacks(r, have)![1] } : {}), id:r.id, name:r.name, group:group(r.cat), kind:'Technical', place:r.zone === 'overlay' ? 'Overlay' : 'Panel',
     unit:r.unit || '', tip:r.tip || '', short:r.short || '', ...(r.release ? { release:r.release } : {}), ...collectionsOf(r),
     key:r.key || '', outs:(r.outs || []).map((o: any) => o.label).filter(Boolean) }));
   const vol = out.findIndex(i => i.group === 'Volume');
@@ -187,7 +191,7 @@ export function initIndMenu(ctx: Ctx) {
       : `<button type="button" data-g="${esc(id)}" class="${cls}${group === id && !query ? ' on' : ''}">${ico}<span class="lab">${label}</span><span class="cnt">${n}</span></button>`;
     const flow = groupsOf('Flow');
     /* a family none of whose indicators this instrument can draw: shown, muted, not a place to go (the user 2026-12-25) */
-    const offOf = (g: string) => { const rows = items.filter(i => i.kind === 'Flow' && i.group === g); return rows.length && rows.every(i => i.na) ? NO_FLOW_WHY : '' };
+    const offOf = (g: string, kind = 'Flow') => { const rows = items.filter(i => i.kind === kind && i.group === g); return rows.length && rows.every(i => i.na) ? rows[0].why || NO_FLOW_WHY : '' };
     const noFlow = flow.length > 0 && flow.every(g => offOf(g));
     return b('chart', 'On the chart', items.reduce((t, i) => t + onChart(i), 0), 'q-on', CHECK)
       + (P() ? b('presets', 'My presets', P()!.list().length, 'q-pre', PRESET_ICON) : '')
@@ -195,7 +199,7 @@ export function initIndMenu(ctx: Ctx) {
       + `<div class="im-sep"></div>${b('all', 'All indicators', items.length)}`
       // a collection (EDGE) under All indicators, before the Technical and Flow groups: it holds both kinds
       + collectionNames(items).map(c => b(`c:${c}`, esc(c), view(`c:${c}`, '').length)).join('')
-      + `<div class="im-title">Technical</div>${groupsOf('Technical').map(g => b(`t:${g}`, esc(g), view(`t:${g}`, '').length)).join('')}`
+      + `<div class="im-title">Technical</div>${groupsOf('Technical').map(g => b(`t:${g}`, esc(g), view(`t:${g}`, '').length, '', '', offOf(g, 'Technical'))).join('')}`
       + (flow.length ? `<div class="im-title">Flow${noFlow ? `<span class="im-only">${esc(NO_FLOW)}</span>` : ''}</div>${flow.map(g => b(`f:${g}`, esc(g), view(`f:${g}`, '').length, '', '', offOf(g))).join('')}` : '');
   };
   /* EXEC-TERMINAL-LOOK-2 (user 2026-11-06: "kalau di HTML contoh maka dia bisa scroll semua indikator, dan panel disebelah
@@ -270,8 +274,8 @@ export function initIndMenu(ctx: Ctx) {
          its tooltip and the button's title */
       if (i.na) return `<div class="im-row na" role="listitem" aria-disabled="true" data-id="${esc(i.id)}"><button type="button" class="im-star${fav ? ' on' : ''}" disabled aria-label="Favorites: ${esc(i.na)}">${STAR}</button>`
         + `<div><div class="nm"><span class="nmt">${esc(i.name)}</span>${edgeMark(i.collections)}<small>${esc(i.id)}</small></div>`
-        + `<div class="pa${line ? ' whole' : ''}">${esc(d)}</div></div>`
-        + `<button type="button" class="im-add" disabled title="${esc(NO_FLOW_WHY)}" aria-label="Add ${esc(i.name)}: ${esc(i.na)}">Add</button></div>`;
+        + `<div class="pa${line ? ' whole' : ''}">${esc(i.why || d)}</div></div>`
+        + `<button type="button" class="im-add" disabled title="${esc(i.why || NO_FLOW_WHY)}" aria-label="Add ${esc(i.name)}: ${esc(i.na)}">Add</button></div>`;
       return `<div class="im-row${lock ? ' locked' : ''}" role="listitem" tabindex="0" data-id="${esc(i.id)}"><button type="button" class="im-star${fav ? ' on' : ''}" data-star="${esc(i.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${STAR}</button>`
         + `<div><div class="nm"><span class="nmt">${esc(i.name)}</span>${edgeMark(i.collections)}${i.kind === 'Base' ? '' : `<small>${esc(i.id)}</small>`}${lock ? lockMark('im-lock') : ''}${n ? `<em>${i.kind === 'Base' ? 'On chart' : `${n} on chart`}</em>` : ''}</div>`
         + `<div class="pa${line ? ' whole' : ''}" title="${esc(i.tip || d)}">${esc(d || (i.kind === 'Base' ? 'Volume bars under the price chart' : ''))}</div></div>`
@@ -336,7 +340,7 @@ export function initIndMenu(ctx: Ctx) {
   const showTip = (row: HTMLElement) => {
     const i = byId(row.dataset.id as string);
     if (!i.tip && !i.na) { hideTip(); return }
-    tip.innerHTML = `<b>${esc(i.name)}</b>${i.na ? `<i class="na">${esc(NO_FLOW_WHY)}</i>` : ''}${esc(i.tip)}`;
+    tip.innerHTML = `<b>${esc(i.name)}</b>${i.na ? `<i class="na">${esc(i.why || NO_FLOW_WHY)}</i>` : ''}${esc(i.tip)}`;
     tip.hidden = false;
     const r = (row.querySelector('.nmt') as HTMLElement).getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     let l = r.left; if (l + w > innerWidth - 8) l = innerWidth - w - 8;

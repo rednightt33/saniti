@@ -387,6 +387,51 @@
   "I68": {
    "breakout_up": "none",
    "breakout_down": "none"
+  },
+  "I69": {
+   "cvd": "none",
+   "delta": "none",
+   "up": "none",
+   "lo": "none",
+   "tone": "none",
+   "bar": "none"
+  },
+  "I70": {
+   "cvd": "none",
+   "delta": "none",
+   "up": "none",
+   "lo": "none",
+   "tone": "none",
+   "bar": "none"
+  },
+  "I71": {
+   "oi": "none",
+   "change": "none",
+   "up": "none",
+   "lo": "none",
+   "tone": "none",
+   "bar": "none"
+  },
+  "I72": {
+   "rate": "none",
+   "paid": "none",
+   "up": "none",
+   "lo": "none",
+   "tone": "none",
+   "bar": "none"
+  },
+  "I73": {
+   "short": "none",
+   "long": "none",
+   "bar_s": "none",
+   "bar_l": "none"
+  },
+  "I74": {
+   "ls": "none",
+   "up": "none",
+   "lo": "none",
+   "tone": "none",
+   "bar": "none"
   }
  },
  "flows": {

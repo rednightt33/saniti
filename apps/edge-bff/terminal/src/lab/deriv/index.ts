@@ -1,0 +1,88 @@
+/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27; mockup v1, "Ok boleh"): what the registry form does not say of I69-I74: which lines a choice
+   shows, how a figure is written, the words beside it, and where the figures come from (data/derivatives.ts). The formulas are
+   src/lab/derivatives.ts. This module is the alias '@edge-lab-deriv' of the lab build only (vite.config.ts). */
+import './deriv.css';
+import { contractOf } from '../../data/derivatives';
+import { numberFormat } from '../../data/intlCache';
+import { codeText } from '../../../../shared/instrument-code';
+import { derivHooks, type DerivApi } from '../../app/derivHooks';
+
+const whole = numberFormat('en-US');
+const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+const scaled = (a: number): [number, string] => { const u = units.find(([n]) => a >= (n === 1e3 ? 1e4 : n)); return u ? [a / u[0], u[1]] : [a, ''] };
+const minus = (v: number) => v < 0 ? '−' : '', sign = (v: number) => v < 0 ? '−' : v > 0 ? '+' : '';
+/** under a hundredth of a coin (one of BTC's quiet candles) two figures, never "0.00" */
+const small = (n: number) => n < .01 ? String(+n.toPrecision(2)) : n.toFixed(2);
+const amount = (v: number) => { const [n, u] = scaled(Math.abs(v)); return !v ? '0' : minus(v) + (u || n < 100 ? small(n) : whole.format(Math.round(n))) + u };
+/** the axis keeps four figures: its column stays as narrow as every other indicator's */
+const axis = (v: number) => { const [n, u] = scaled(Math.abs(v)); return !v ? '0' : minus(v) + (n >= 1000 ? whole.format(Math.round(n)) : n >= 10 ? n.toFixed(n >= 100 ? (u ? 1 : 0) : u ? 2 : 1) : small(n)) + u };
+
+/** the lines each choice of Show draws (the first one: no such choice), the band beside them */
+const LINES: Record<string, Record<string, string[]>> = {
+  dv_cvd_futures:{ Cumulative:['cvd'], 'Per candle':['delta'] }, dv_cvd_spot:{ Cumulative:['cvd'], 'Per candle':['delta'] },
+  dv_open_interest:{ Level:['oi'], 'Change %':['change'] }, dv_funding:{ 'Running rate':['rate'], 'Paid rate':['paid'] },
+  dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] },
+};
+const linesOf = (key: string, p: any) => LINES[key][p?.show ?? ''] ?? Object.values(LINES[key])[0];
+const words = (coin: string): Record<string, any> => {
+  const unit = (p: any) => p.unit === 'USDT' ? 'USDT' : coin, titled = (name: string, by: Record<string, string>) => (p: any) => { const w = [by[p.show], p.unit && unit(p)].filter(Boolean); return name + (w.length ? ` (${w.join(', ')})` : '') };
+  const figure = { format:amount, axisFmt:(_p: any, v: number) => axis(v) }, cvd = (name: string) => ({ ...figure, title:titled(name, { 'Per candle':'per candle' }) });
+  return {
+    dv_cvd_futures:cvd('CVD Futures'), dv_cvd_spot:cvd('CVD Spot'),
+    dv_open_interest:{ format:amount, axisFmt:(p: any, v: number) => p.show === 'Change %' ? `${minus(v)}${Math.abs(v).toFixed(1)}%` : axis(v), words:(p: any, v: number) => p.show === 'Change %' ? `${sign(v)}${Math.abs(v).toFixed(2)}%` : amount(v),
+      title:(p: any) => p.show === 'Change %' ? `Open Interest (change over ${p.change_len} candles)` : `Open Interest (${unit(p)})` },
+    dv_funding:{ format:(v: number) => `${sign(v)}${Math.abs(v).toFixed(4)}%`, axisFmt:(_p: any, v: number) => minus(v) + Math.abs(v).toFixed(4), minMove:.0001, title:titled('Funding Rate', { 'Running rate':'running, %', 'Paid rate':'paid, %' }) },
+    dv_liquidations:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:titled('Liquidations', {}) },
+    dv_long_short:{ format:(v: number) => v.toFixed(3), words:(p: any, v: number) => p.show === 'Ratio' ? v.toFixed(3) : `${v.toFixed(1)}%`, axisFmt:(p: any, v: number) => v.toFixed(p.show === 'Ratio' ? 2 : 1), minMove:.001,
+      title:titled('Long/Short', { Ratio:'all accounts', 'Long %':'long accounts, %', 'Short %':'short accounts, %' }) },
+  };
+};
+/** the settings only the chosen measure reads */
+const WHEN: Record<string, (p: any) => boolean> = { ref_sd:p => p.ref === 'Standard deviation', ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off', change_len:() => true };
+
+const nth = (v: number) => { const n = Math.round(v), t = n % 100, u = n % 10; return n + (t > 10 && t < 14 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th') };
+const mark = (up: boolean, text: string) => `<b class="${up ? 'up' : 'down'}">${text}</b>`;
+/** how unusual the value is, in the words of the chosen measure */
+export function unusual(p: any, score: number | null, st: number | null): string {
+  if (score === null || score === undefined) return '';
+  const pct = p.ref === 'Percentile';
+  const out = st === 1 ? mark(true, pct ? 'unusually high' : 'above the band') : st === -1 ? mark(false, pct ? 'unusually low' : 'below the band') : '';
+  return [pct ? `${nth(score)} percentile` : `${Math.abs(score) < .05 ? '' : sign(score)}${Math.abs(score).toFixed(1)} SD`, out].filter(Boolean).join(' ');
+}
+/** the words after the value on candle i: how unusual it is, or why there is none */
+export function said(key: string, i: number, raw: any, p: any, last: number, state: string, late: boolean): string {
+  if (state !== 'ready') return state === 'loading' ? 'Loading' : state === 'failed' ? 'Could not be loaded: trying again' : 'No futures data for this coin';
+  if (!raw) return '';
+  if (linesOf(key, p).every(k => (raw[k]?.[i] ?? null) === null)) return i < last ? 'No data on this candle' : late ? 'Live figures are late' : 'Read when the candle closes';
+  const paused = late && i === last ? 'live figures are late' : '';
+  if (key === 'dv_liquidations') {
+    const s = p.ref !== 'Off' && raw.bar_s[i] === 1, l = p.ref !== 'Off' && raw.bar_l[i] === 1;
+    return [s && l ? mark(true, 'Both sides unusually large') : s ? mark(true, 'Shorts unusually large') : l ? mark(false, 'Longs unusually large') : '', paused].filter(Boolean).join(' · ');
+  }
+  const c = key === 'dv_open_interest' && p.show !== 'Change %' ? raw.change[i] : null;
+  return [c === null ? '' : `${sign(c)}${Math.abs(c).toFixed(2)}% in ${p.change_len} candles`, unusual(p, raw.score[i], raw.st[i]), paused].filter(Boolean).join(' · ');
+}
+
+let off: (() => void) | null = null;                         // the chart built last listens; the one before it no more
+derivHooks.def = (r, base, api: DerivApi) => {
+  if (!LINES[r.key]) return null;
+  off?.(); off = null;
+  /* asked with the first value one of the indicators needs, never with the chart: a chart without them reads nothing */
+  const figures = () => {
+    const c = contractOf(api.symbol, api.tf);
+    if (!off) { const end = c.listen(() => { if (!api.again()) { end(); if (off === end) off = null } }); off = end; api.hold(c.first) }
+    return c;
+  };
+  const last = api.keys.length - 1;
+  return {
+    ...base, ...words(codeText(api.symbol))[r.key], job:undefined, signInk:true, noteClass:'dv-note', noteOuts:r.outs.map((o: any) => o.k),
+    inputs:base.inputs.map((q: any) => WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q),
+    outsOf:(p: any) => r.outs.filter((o: any) => o.r === 'state' || (o.mute ? p.ref !== 'Off' : linesOf(r.key, p).includes(o.k))),
+    compute:(p: any) => api.live ? api.run(r.key, p, figures().on(api.keys)) : api.run(r.key, p, undefined as any),
+    note:(i: number, raw: any, p: any, shift = 0) => { if (!api.live) return 'Needs live data'; const c = contractOf(api.symbol, api.tf); return said(r.key, i - shift, raw, p, last, c.state, c.late) },
+    /* the band never flattens the figure: the pane follows the figure, with a little room to see the band's edge; bars stand on zero */
+    scaleOf:(pt: any, at: { minValue: number; maxValue: number }) => { if (pt.o.mute) return null;
+      if (pt.kind === 'hist') return { minValue:Math.min(0, at.minValue), maxValue:Math.max(0, at.maxValue) };
+      const pad = (at.maxValue - at.minValue) * .18; return { minValue:at.minValue - pad, maxValue:at.maxValue + pad } },
+  };
+};

@@ -24,6 +24,7 @@ import { $, chartNote, labelOf, nfCompact, rupiah, store, visibleBars } from './
 import { besideView, drawOnce, holdView, viewWaits, whenShown, nextFrameOnce } from './firstView';
 import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
+import { derivHooks } from './derivHooks';
 import { DashLine } from './dashLine';
 import { ColorBoxHost, lineOptions, mix, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
 import { dayWords, isIntraday, isYearDefault, onCandles, periodsPerYear, tfLabel, UNIT, type Timeframe } from '../data/timeframe';
@@ -710,7 +711,10 @@ export function initIndicators(ctx: Ctx) {
     title: p => `${p.mode === 'Rolling' ? `Net buy ${p.length}D` : `Net buy (cumulative${sumFrom() ? ` from ${sumFrom()}` : ''})`} · ${p.brokers.length ? p.brokers.join(', ') : 'no broker'}`
   };
   /* EXEC-TERMINAL-FLOW-IND, live: the 39 Flow indicators of flowRegistry.json (the fixture keeps the reference's list) */
-  const DEFS: any[] = [...IND_REG.map(r => r.served ? servedDef(r) : regDef(r)), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
+  /* EXEC-ASSET-DERIVATIVES (lab build): the indicators of a coin's perpetual contract, which read its figures beside the candles */
+  const derivApi = { symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
+    again:((life: unknown) => () => { const mine = life === lifeId() ? list.filter(inst => inst.def.reg?.needs) : []; mine.forEach(inst => recompute(inst)); return mine.length > 0 })(lifeId()) };
+  const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);
   DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });
 
@@ -1297,6 +1301,8 @@ export function initIndicators(ctx: Ctx) {
       if(!res || !res.priceRange || !lv.length) return res;
       return { ...res, priceRange:{ minValue:Math.min(res.priceRange.minValue, ...lv), maxValue:Math.max(res.priceRange.maxValue, ...lv) } };
     } }));
+    /* EXEC-ASSET-DERIVATIVES: a definition with a rule of its own for what its parts ask of the pane (null: nothing) */
+    if(panel && inst.def.scaleOf) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => { const res = orig(), priceRange = res?.priceRange && inst.def.scaleOf(pt, res.priceRange); return priceRange ? { ...res, priceRange } : null } }));
     /* UD664: a display with a range of its own: the zero in the middle, both sides as high (after the guides' provider, whose level it holds) */
     if(panel && inst.def.rangeOf?.(inst.params, 0, 0)) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => { const res = orig(), at = res?.priceRange;
       return { ...res, priceRange:inst.def.rangeOf(inst.params, at?.minValue ?? 0, at?.maxValue ?? 0) } } }));
@@ -2246,7 +2252,7 @@ export function initIndicators(ctx: Ctx) {
       // QA F2-11: an output names itself only beside another visible output ("Silent Accumulation Silent Accumulation No")
       /* re-test R2-02: an output names itself beside another visible output, or when it is the only one shown but not the
          first (the one the title names: FL27's Net trigger, FL29's Balance %) */
-      const onParts = inst.parts.filter(pt => inst.style.out[pt.o.k]?.on && !pt.o.hidden), many = onParts.length > 1 || (onParts.length === 1 && onParts[0] !== inst.parts[0]);
+      const onParts = inst.parts.filter(pt => inst.style.out[pt.o.k]?.on && !pt.o.hidden && !pt.o.mute), many = onParts.length > 1 || (onParts.length === 1 && onParts[0] !== inst.parts[0]);
       const reg = inst.def.reg, dir = inst.disp.direction, overlay = reg.zone === 'overlay';
       /* C1207-I03: a growing list (FL23, FL52) on a candle after the broker data (the last candles, the legend's default,
          while the prices run ahead of the brokers) still names its brokers as they read on the newest candle with broker
@@ -2254,7 +2260,7 @@ export function initIndicators(ctx: Ctx) {
       const late = !!inst.def.grow && ctx.brokerEnd >= 0 && i > ctx.brokerEnd, at = late ? Math.min(i, ctx.brokerEnd + (inst.style.offset | 0)) : i;
       let h = inst.parts.map(pt => {
         const s = inst.style.out[pt.o.k], v = inst.disp[pt.o.k][at];
-        if(!s.on || pt.o.hidden || v === null || v === undefined) return '';
+        if(!s.on || pt.o.hidden || pt.o.mute || v === null || v === undefined) return '';     // mute: a line that names no value (a band's edge)
         /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its "auto" mark; a click keeps it (FL23, FL52) */
         const am = many && inst.raw?._auto?.includes(partKey(pt)) ? `<button type="button" class="ind-am" data-act="keep" data-b="${partKey(pt)}" aria-label="${pt.o.label} was added automatically: keep it" title="Added automatically. Click to keep ${pt.o.label}">${A_MARK}</button>`
           : many && inst.raw?._kept?.includes(partKey(pt)) ? `<button type="button" class="ind-am is-kept" data-act="unkeep" data-b="${partKey(pt)}" aria-label="${pt.o.label} was kept: give it back to Auto-pick" title="Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
@@ -2278,6 +2284,7 @@ export function initIndicators(ctx: Ctx) {
         const txt = pt.o.quad ? `<i class="ind-w">${pt.o.qname(v)}</i>${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
           : overlay && pt.kind !== 'marker' && pt.kind !== 'bubble' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : pt.kind === 'marker' && !pt.o.fmt && !inst.def.flow ? (v === 1 ? 'Yes' : 'No')   // ERRORS M1413 (B1-F9, B2-F5): a mark reads Yes/No
           : pt.o.fmt ? pt.o.fmt(v) : inst.def.words ? inst.def.words(inst.params, v) : inst.def.format(v);
+        if(inst.def.signInk && pt.kind === 'hist') return `<span style="color:${v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text-3)'}">${many ? `<i class="ind-ok">${pt.o.label}</i> ` : ''}${txt}</span>`;
         return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${(many || pt.kind === 'marker' && !inst.def.flow) && !pt.o.bare && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
       }).filter(Boolean).join(' &nbsp;');
       /* Flow: why it is empty. UD33 option B: a note about some outputs (noteOuts: those a settle rule empties) shows while
@@ -2286,7 +2293,7 @@ export function initIndicators(ctx: Ctx) {
       /* ERRORS M1407 (B5-F4): with every output switched off in the Style tab there is nothing to explain, the user hid it */
       if((!h || about || late) && inst.def.note && inst.on && inst.parts.some(pt => !pt.o.hidden) && (inst.def.box || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
         && (!about || inst.parts.some(pt => about.includes(pt.o.k) && inst.style.out[pt.o.k]?.on && !pt.o.hidden))) {
-        const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip">${n}</span>` }
+        const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip${inst.def.noteClass ? ` ${inst.def.noteClass}` : ''}">${n}</span>` }
       if(inst.def.key && inst.on) { const qp = inst.parts.find(pt => pt.o.quad);
         h = `<span class="ind-keys">${inst.def.key(qp ? (v: number) => quadColor(inst.style.out[qp.o.k], qp.o, v) : null)}</span>` + h }   // EXEC-DQ-SIZE: the colour key (FL49) before the reading
       if(html(h)) b.title = b.textContent || '';          // QA R2-M4: the full value or note when the row is narrow

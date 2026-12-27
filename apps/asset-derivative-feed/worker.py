@@ -611,7 +611,7 @@ def correct(conn, pool, items: list[dict], now: float) -> set[str]:
 
 rounded = lambda v, n=2: None if v is None else round(v, n)   # noqa: E731
 window_start = lambda now: (int(now) // DAY - WINDOW_DAYS) * DAY   # noqa: E731
-name_of = lambda market, asset_id: f"asset:{'derivatives' if market == 'F' else 'spot_taker'}:5m:{asset_id}"   # noqa: E731
+name_of = lambda market, asset_id: f"asset:{'funding' if market == 'P' else ('derivatives' if market == 'F' else 'spot_taker') + ':5m'}:{asset_id}"   # noqa: E731
 
 
 def futures_fields(r: tuple, closed: int) -> list:
@@ -657,6 +657,8 @@ class Mirror:
             if x["pair"]:
                 rows["S"] = [(r[0], spot_fields(r[1:], 1)) for r in conn.execute(
                     f"SELECT extract(epoch FROM bar_time)::bigint, {SPOT_CANDLE} FROM asset_taker_5m WHERE asset_key = %s AND bar_time >= %s", (x["asset_key"], stamp(start)))]
+            paid = {str(t): rate for t, rate in conn.execute(
+                "SELECT extract(epoch FROM funding_time)::bigint, rate FROM asset_funding_rate WHERE contract_key = %s AND funding_time >= %s", (x["contract_key"], stamp(floor)))}
             with self.client.pipeline(transaction=True) as p:
                 for market, found in rows.items():
                     name = name_of(market, x["asset_id"])
@@ -668,6 +670,10 @@ class Mirror:
                     if found:
                         p.hset(name, mapping={t: json.dumps(v, separators=(",", ":")) for t, v in found})
                         p.expire(name, (WINDOW_DAYS + 2) * DAY)
+                p.delete(name_of("P", x["asset_id"]))                 # a few settlements a day: written whole
+                if paid:
+                    p.hset(name_of("P", x["asset_id"]), mapping=paid)
+                    p.expire(name_of("P", x["asset_id"]), (WINDOW_DAYS + 2) * DAY)
                 p.execute()
             news += [{"t": x["asset_id"], "reload": 1}] if fresh else [{"t": x["asset_id"], "m": m, "b": t, "v": v} for m, found in rows.items() for t, v in found]
         if everything:

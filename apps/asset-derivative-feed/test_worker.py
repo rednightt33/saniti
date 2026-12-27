@@ -548,6 +548,11 @@ def test_an_emptied_redis_is_written_anew_and_an_old_day_leaves(conn, world, mir
     assert mirror.whole and mirror.client.hget(worker.HEARTBEAT, "contracts") == "1"
     mirror.closed(conn, items, T)
     assert held(mirror).keys() == {first, T} and not mirror.whole
+    paid = [(worker.stamp(t), 0.0001, 8, items[0]["contract_key"]) for t in (first - 8 * HOUR, first, D0)]     # the settlements of the same days, for the paid rate
+    worker.many(conn, "INSERT INTO asset_funding_rate (funding_time, rate, interval_hours, contract_key) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", paid)
+    mirror.closed(conn, items, T)
+    settled = mirror.client.hgetall("asset:funding:CRYPTO:X")
+    assert settled[str(first)] == settled[str(D0)] == "0.0001" and min(map(int, settled)) == first
     clock[0] += DAY
     mirror.closed(conn, items, T)
     assert held(mirror).keys() == {T}

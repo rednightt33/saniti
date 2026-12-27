@@ -16,6 +16,8 @@ import './app/grid/index';
 import '@edge-lab-algo';
 // EXEC-REFINE-23DEC D26: the band candles (they join through app/bandHooks.ts), the lab build only
 import '@edge-lab-bands';
+// EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (they join through app/derivHooks.ts), the lab build only
+import '@edge-lab-deriv';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 /* EXEC-TERMINAL-REFINE R25 (UD292): the kind of the last input on <html> (data-modality), so the grey keyboard ring shows
    for the keyboard only (terminal.css --focus-ring); the page frame has its own <html>, so it does not come from EDGE's

@@ -239,6 +239,10 @@ class BundleRequest(Strict):
     # FUTURE_PLAN EDGE-ALGO-FLOW: the ticker's EDGE algo parts as well (manifest `algo`, terminal-publisher edge_algo.py),
     # answered beside `datasets` as `algo`; lab (the beta's admin only, ALGO_LOCK) until the user releases it
     algo: bool = Field(default=False, strict=True)
+    # EXEC-ASSET-DERIVATIVES: a coin's perpetual contract beside its candles (manifest `derivatives`, apps/asset-publisher/
+    # derivatives.py): the parts of the timeframe it names (1D: the daily file), answered beside `datasets` as `derivatives`,
+    # also alone; lab (the beta's admin only, DERIVATIVES_LOCK) until the user releases it
+    derivatives: str | None = Field(default=None, pattern=r'^(?:[0-9]{1,3}[mh]|1D)$')
     # UD601 step 1 (user 2026-12-24, ERRORS M1081): the reference files the opening page reads beside the ticker (its
     # ticker, broker, logo and bond lists) in the same call, granted in the same transaction: five calls of one opening
     # waited for each other at the account's lock. Which names exist is the publication's (GET /reference/NAME), never a
@@ -249,7 +253,7 @@ class BundleRequest(Strict):
     def _asks_something(self):
         # EXEC-MULTI-TIMEFRAME F2: an empty `datasets` asks the timeframe's intraday bars alone (the Backtest reads a
         # higher timeframe of a stock whose daily files it already has); without a timeframe it would ask nothing
-        if not self.datasets and not self.timeframe:
+        if not self.datasets and not self.timeframe and not self.derivatives:
             raise ValueError('datasets must name at least one dataset, or timeframe an intraday timeframe whose bars '
                              'alone are answered; right: {"ticker": "BBCA", "datasets": [], "timeframe": "1h"}, wrong: '
                              '{"ticker": "BBCA", "datasets": []}')
@@ -262,6 +266,8 @@ class BundleRequest(Strict):
 ALGO_LOCK = {'locked': True, 'capability': 'terminal.edge_algo',
              'reason': 'EDGE algo is a lab feature: the administrator\'s beta only, until it is released'}
 ALGO_PARTS = ('recent', 'older')
+DERIVATIVES_LOCK = {'locked': True, 'capability': 'terminal.derivatives',
+                    'reason': 'The derivatives of a coin are at the lab stage: the unlimited caller of the beta only.'}
 
 
 class XsectionRequest(Strict):
@@ -1274,6 +1280,10 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         algo_lock = ALGO_LOCK if body.algo and caps is not None else None
         if body.algo and not algo_lock:
             chosen += [('algo', part, algo['parts'][part]) for part in ALGO_PARTS if part in (algo.get('parts') or {})]
+        perpetual = m.get('derivatives') or {}
+        if body.derivatives and caps is None:
+            series_of = perpetual.get('files', {}).get(body.derivatives) or {}
+            chosen += [('derivatives', part, series_of[part]) for part in ('all', 'archive', 'current') if part in series_of]
         made = {}
         if capped or bars_capped:
             ticker_quota(caller, body.ticker)                # before any bucket read of a cut
@@ -1335,12 +1345,18 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
             out['algo'] = dict(algo_lock) if algo_lock else {
                 **{k: algo.get(k) for k in ('rule', 'through', 'from', 'status')},
                 'files': [{**file_answer(None, f, ttl), 'part': part} for n, part, f in chosen if n == 'algo']}
+        if body.derivatives:
+            out['derivatives'] = dict(DERIVATIVES_LOCK) if caps is not None else {
+                'timeframe': body.derivatives, **{k: perpetual.get(k) for k in ('contract', 'venue', 'spot', 'through')},
+                'files': [{**file_answer(None, f, ttl), 'part': part} for n, part, f in chosen if n == 'derivatives']}
         # every intraday timeframe of the ticker, so a page knows which it can offer before asking for one
         timeframes = {tf: {k: s.get(k) for k in ('first', 'last', 'rows', 'bars_per_year')} for tf, s in intraday.items()}
         # EXEC-FI-TERMINAL: a government bond's manifest says so (`kind` fixed_income, `instrument` name, country, units)
         return {'ticker': body.ticker, 'window': m.get('window'), 'generated_at': m.get('generated_at'),
                 'expires_in_seconds': ttl, 'encoding': 'gzip json', 'datasets': out, 'timeframes': timeframes,
                 'kind': m.get('kind', 'equity'), 'instrument': m.get('instrument'),
+                # whether the coin has a perpetual contract, and its spot trades: the page offers its indicators by it
+                **({'perpetual': {k: perpetual.get(k) for k in ('contract', 'venue', 'spot')}} if perpetual else {}),
                 **({'references': {**ref_answers, **{n: reference_answer(e, f, ttl) for n, e, f in refs}}}
                    if body.references else {})}
 

@@ -103,6 +103,17 @@ ASSET_TIMEFRAMES = {'5m': ('5m', 300), '15m': ('15m', 900), '30m': ('30m', 1800)
 ASSET_TF_OF = {name: tf for tf, (name, _) in ASSET_TIMEFRAMES.items()}
 ASSET_SNAPSHOT_BARS = 1000
 ASSET_CHANNEL, ASSET_HEARTBEAT, ASSET_DELAY = 'asset:live', 'asset:worker:heartbeat', 'asset:delay'
+# EXEC-ASSET-DERIVATIVES (the user 2026-12-27, "Ok" to building the indicators): a coin's perpetual contract, live (GET
+# /api/v1/live/derivatives), from the hashes apps/asset-derivative-feed writes to Redis-Assets: 5-minute candles of today and
+# the two days before, the running one included. The rows have the columns of the published files (apps/asset-publisher/
+# derivatives.py), so the page lays them over the file. The page asks again every DERIVATIVES_POLL_SECONDS while an
+# indicator that reads them is on its chart and seen; `since` keeps an answer to the last few candles. A holder of one of the
+# indicators is served (lab: the beta's owner; nobody on the live site)
+DERIVATIVES_ITEMS = tuple(f'terminal.indicator:I{n}' for n in range(69, 75))
+DERIVATIVES_COLUMNS = ('t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh')
+DERIVATIVES_POLL_SECONDS = 10
+DERIVATIVES_DAY, DERIVATIVES_STEP, DERIVATIVES_DAYS = 86400, 300, 3      # the length of a candle; the most days the service keeps, today included
+DERIVATIVES_HEARTBEAT = 'asset:derivatives:heartbeat'
 # EXEC-TERMINAL-ALERTS A7 (UD327 A, UD334 B): a list's quotes (GET /api/v1/live/quotes): a ticker's newest daily bar and the
 # one it links to, read from Redis at most once per QUOTE_SECONDS in a process whatever the number of pages asking; the
 # page asks again every QUOTE_POLL_SECONDS while it is seen (apps/edge-bff/shared/live-quote.ts). At most the hard limit
@@ -585,6 +596,36 @@ class AssetHub(LiveHub):
                 'live': self.connected, 'generation': generation}
 
 
+    async def derivatives(self, ticker, since, now):
+        """The contract's 5-minute candles from `since` on, one round trip."""
+        start = max(since, (now // DERIVATIVES_DAY - DERIVATIVES_DAYS + 1) * DERIVATIVES_DAY)
+        opens = [str(t) for t in range(start - start % DERIVATIVES_STEP, now + 1, DERIVATIVES_STEP)]
+        async with self._client().pipeline(transaction=False) as pipe:
+            pipe.hgetall(f'asset:funding:{ticker}')
+            pipe.hgetall(DERIVATIVES_HEARTBEAT)
+            for market in ('derivatives', 'spot_taker') if opens else ():
+                pipe.hmget(f'asset:{market}:5m:{ticker}', opens)
+            paid, beat, *found = await pipe.execute()
+        futures, spot = found or ((), ())
+        rows = [derivatives_row(int(t), f, s) for t, f, s in zip(opens, futures, spot) if f or s]
+        paid = sorted((int(t), float(rate)) for t, rate in paid.items())
+        return {'ticker': ticker, 'columns': DERIVATIVES_COLUMNS, 'rows': [x for x in rows if x], 'poll_s': DERIVATIVES_POLL_SECONDS,
+                'paid': {'t': [t for t, _ in paid], 'rate': [rate for _, rate in paid]}, 'at': _int_or_none(beat.get('at'))}
+
+
+def derivatives_row(t, futures, spot):
+    """One candle in DERIVATIVES_COLUMNS from the two rows apps/asset-derivative-feed keeps (its futures_fields and spot_fields); None
+    when they cannot be read."""
+    def net(bought, traded):
+        return None if bought is None or traded is None else 2 * bought - traded
+    try:
+        f = json.loads(futures) if futures else [None] * 18
+        s = json.loads(spot) if spot else [None] * 6
+        return [t, f[3], net(f[7], f[4]), net(f[8], f[5]), net(s[3], s[0]), net(s[4], s[1]), f[9], f[11], f[12], f[13], f[14]]
+    except (ValueError, TypeError, IndexError):
+        return None
+
+
 async def events(parts, owner, tf, tickers, since, still_allowed, seconds=None, use=CHART):
     """The text of one stream (module docstring). parts: [(hub, its tickers)], the chart's own source first: the status is
     that one's. A source that is away has no bars and joins when it is back (its generation rises). still_allowed: an
@@ -734,6 +775,30 @@ def routes(app, auth, hub, asset_hub=None):
             raise Refusal(503, 'LIVE_UNAVAILABLE') from None
         return JSONResponse({'quotes': quotes, 'live': hub.connected, 'worker': hub.worker},
                             headers={'Cache-Control': f'private, max-age={QUOTE_SECONDS}'})
+
+    @app.get('/api/v1/live/derivatives')
+    async def live_derivatives(ticker: str = '', since: int = 0, p: Principal = Depends(gate)):
+        """EXEC-ASSET-DERIVATIVES: one coin's perpetual contract, live (AssetHub.derivatives)."""
+        if not any(p.can(item) for item in DERIVATIVES_ITEMS):
+            raise p.refusal(DERIVATIVES_ITEMS[0])
+        if not is_asset(ticker):
+            raise terminal_access.invalid('ticker')
+        if not 0 <= since <= MAX_SINCE:
+            raise terminal_access.invalid('since')
+        if not p.can(ASSETS_CAPABILITY):
+            raise p.refusal(ASSETS_CAPABILITY)
+        if not terminal_access.admin(p):
+            caps = terminal_access.capabilities(p)
+            terminal_access._dataset(p, caps, DATASET_OF['5m'])
+            terminal_access._ticker(p, caps, ticker)
+        if asset_hub is None:
+            raise Refusal(503, 'LIVE_UNAVAILABLE')
+        try:
+            body = await asset_hub.derivatives(ticker, since, int(wall_clock()))
+        except Exception as e:                           # noqa: BLE001 - Redis away: the page keeps what it has
+            log.warning(json.dumps({'event': 'live_derivatives_read_failed', 'error': type(e).__name__}))
+            raise Refusal(503, 'LIVE_UNAVAILABLE') from None
+        return JSONResponse(body, headers={'Cache-Control': 'no-store'})
 
     @app.get('/api/v1/live/bars')
     async def live_bars(tf: str = '', tickers: str = '', since: int = 0, use: str = Query(CHART, alias='for'), p: Principal = Depends(gate)):
