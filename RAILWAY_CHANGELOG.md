@@ -1,5 +1,35 @@
 # Railway changelog
 
+## 2026-12-27 — `asset-indicator-worker` `eb219dcb`, leaner and without the chart patterns (the first upload, `0efca979`, read no coin: ERRORS M1542); the branch of stage 1 to `main` (EXEC-AI-TRADER)
+
+- **The user's go (2026-12-28 WIB):** "setuju dengan penghematan, pattern scan kita takeout dulu entirely. fix it / gabung ke main, buat ai gateway di branch", to "Boleh saya pasang versi hemat ini ke `asset-indicator-worker` di `dev`, lalu menggabungkan tahap 1 ke `main` (situs beta akan terpasang ulang,
+  tampilannya tetap sama), dan mulai membangun `ai-gateway` di branch tanpa memasangnya?".
+- **`asset-indicator-worker` `eb219dcb`** SUCCESS 21:56 UTC (it was `c139b739`): the contract kept as columns, an indicator let go as soon as it is read, the chart-pattern scan out, the heap capped at 256 MB and cleared by one thread. In a sandbox beside the version before: 592 to 307 MB, 12.6 to 9.0 s of
+  processor per 5-minute candle; 13,113 pieces of the sheets at nine moments, none differs but the patterns (apps/asset-indicator-worker/README.md "What it costs").
+- **`0efca979`**, SUCCESS 21:50 UTC, failed on every coin for six minutes and tried again at every look, 0.8 of a processor (M1542). `/health` answers 200 with no sheet, so Railway called it healthy; the processor's curve and the log showed it. Nobody reads the service yet. Its upload was also of a commit without 5
+  newer commits of `main` (none changes a file of its image); `eb219dcb` holds them.
+- **Its figures, from inside** (`verification/ai_trader/stage1/check_lean.log`, orc-test-runner `7e2620ed`): PASS, 27 of 27, on `eb219dcb`. From 22:02 to 22:14 UTC: 296 MB on average and 0.11 of a processor, about $5 a month in place of $7.5.
+- **`main` `62e639198`, the beta (`edge-bff` `127e537f`)** SUCCESS 22:31 UTC (it was `bc510056f`); `/ready` and `/terminal` answer 200, no error in its log; every other service skipped it. Before it: the generated-file tests on the merged result (the Screener's registry took 18 minutes), terminal-api 74, the
+  worker 39, the contract's 31 of the Terminal, its type check. It brings the worker, `terminal/src/data/derivativeRows.ts` (the pure part of the contract's rows, moved out of `derivatives.ts` without a change), terminal-api's list of service accounts and the records. The beta (`edge-bff`) deploys from it and looks the same; terminal-api is a CLI upload and stays.
+- **What the live site sees:** nothing. **Rollback:** the worker to `c139b739`; the beta to the commit before.
+
+## 2026-12-27 — EXEC-AI-TRADER stage 1: the new private service `asset-indicator-worker` `c139b739` in `dev`, `terminal-api` `501317b7`
+
+- **The user's go (2026-12-28 WIB):** "Ok", to "Boleh saya jalankan keempat langkah pemasangan itu di `dev`?": a read-only account, `terminal-api` of the beta deployed again, one new service closed to the internet, its figures against EDGE's; asked with what the live site sees (nothing).
+- **Before it:** nothing staged, WAITING or BUILDING but two services of another session (`asset-price-loader`, `screener-table-beta`), not touched. Tests: the worker 38, the Terminal 2,652, terminal-api's account tests 4.
+- **1. Migration** `20261227_130` (DATABASE_CHANGELOG.md this date).
+- **2. `terminal-api` `501317b7`** SUCCESS 20:58 UTC: variable `TERMINAL_SERVICE_KEY_ASSET_INDICATOR_WORKER` added (a new secret, made in the command, never printed), the same build redeployed (it was `bc910b31`). It serves the beta alone; terminal-api-live is not touched. The beta's `/ready` answered 200 throughout.
+- **3. Service `asset-indicator-worker`** created in `dev` (`977f35d9-898c-40f6-af83-b228518bc0ce`), private network only, one replica, `/health`, never asleep. Variables: `INDICATOR_WORKER_KEY` (its own secret), `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (a reference to terminal-api's), `INDICATOR_FILE_ORIGIN` (backtest-worker's),
+  `ASSET_REDIS_URL` (Redis-Assets as edge-bff's read-only user, by references), `PORT`. **`c139b739`** SUCCESS 20:59 UTC (`apps/asset-indicator-worker/deploy.sh` on the branch `claude/asset-indicator-worker`; the 21 commits of `main` it did not hold change no file of its image). It found the 11 coins with a contract by itself; no warning since.
+- **What the live site sees, and the beta:** nothing: no page or service calls it yet.
+- **4. Its figures, from inside the private network** (`verification/ai_trader/stage1/run_check.sh`, orc-test-runner `ddc7c40f`): PASS, 27 of 27. The same formulas over Postgres-Assets' own rows, a road the worker does not take: 67 candle indicators at five timeframes for BTC, HYPE and PEPE
+  (100,440 values of the last 30 stored candles), and the 17 contract indicators at 5m, 15m and 1h for BTC, HYPE, PEPE and XMR on the live candle of 21:00 UTC, funding and liquidations among them. The first run (`7d133c21`, `check_first.log`) said 5 differ; the check was wrong, not the worker, which was not
+  changed: it took every funding interval for 8 hours (HYPE pays every 4), counted 5 minutes in which XMR did not trade, and read further back than the published files. The live hour of 20:00 UTC against Binance's own candles, own code: close, RSI, EMA and ADX of BTC, HYPE and PEPE equal to five digits.
+  Not checked: the contract's indicators at 4h and 1D, the chart patterns, the other seven coins value by value, and the legend of the chart on the beta by eye.
+- **Size on Railway** in its first 10 minutes: 440 to 675 MB (the most right after a closed 5 minutes), 0.5 to 0.9 of a processor for the minute of a new candle and nothing between.
+- **IaC:** `.railway/railway.ts` by hand (`config pull --force` rewrites the whole file, M341).
+- **Rollback:** the service `asset-indicator-worker` off; then its variable off `terminal-api`. The account may stay.
+
 ## 2026-12-27 — UD969: "Save screen" under an answer of the AI Screener; the beta (`edge-bff` `c20c9cc0`) on `bc510056f`
 
 - **The user's go (2026-12-27):** "Hilangin yang saya bulutin merah, dan deploy.", with a picture of the dialog (the sentence about a ranking circled), to "Boleh saya pasang tombol Save screen ke halaman beta sekarang?".
@@ -8,6 +38,14 @@
 - **What the live site sees:** nothing (`/version` `4355db7fa`). **Not verified:** the page as the signed-in admin.
 - **CI:** "Backtest look-ahead gate" was red on `eb2dedbe9`, the deploy before: line pointers of `SCREENER_ONBOARDING.md`, no figure (ERRORS M467, recurrence of this day); mended in the commit of this record.
 - **Rollback:** redeploy `5a83f1b0` (`0d35b8855`). Screens saved meanwhile stay: they are kept in the form the Screener writes itself.
+
+## 2026-12-27 — EXEC-STRATEGY-ENGINE UD970: the strategy signals' own Telegram bot, its code (ERRORS M1539); the beta (`edge-bff` `5a83f1b0` on `0d35b8855`)
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang kode bot sinyal ini ke EDGE beta sekarang?", asked with the order of the steps, what is deployed again (the beta alone) and that the signals go by the beta's alert bot until the token is there.
+- **Sync (21:27 UTC):** `origin/main` `eb2dedbe` held (the beta ran it: `edge-bff` `27f5053b`, 20:54 UTC, UD948 below; `terminal-api` `501317b7`, 20:58 UTC, is another session's and no entry names it); nothing WAITING or BUILDING. Tests on this tree: edge-bff 23, 40, 13, 46, 12, 37 and the generated files 2, the
+  page 23 and its look check, the Terminal's link 29, the Alerts page 13, the records' tests.
+- **`main` `eb2dedbe` to `0d35b8855`** (fast-forward, 21:27 UTC): **`edge-bff` `5a83f1b0`** SUCCESS (`/version`, `/ready` 200; the alert bot's `telegram_bot_ready`; the new routes answer 401 without a sign-in, the signals' webhook 401 without its secret). No other service or migration. Rollback: redeploy `27f5053b`.
+- **Variable still to come:** `TELEGRAM_STRATEGY_BOT_TOKEN` on `edge-bff`, set by the user in the dashboard (not there when read after the deploy); `.railway/railway.ts` names it once it is. **What the live site sees:** nothing (`/version` `4355db7fa`; `/api/strategy/v1/telegram` 404).
 
 ## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
 

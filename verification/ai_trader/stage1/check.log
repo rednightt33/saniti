@@ -1,0 +1,55 @@
+Starting Container
+OUT CRYPTO:ETH  5m 11892 candles, 273 s old, fresh, contract fresh, 792 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 352 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 405 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 307 ms | 1D 3180 candles, 75873 s old, fresh, contract fresh, 244 ms
+OUT CRYPTO:HYPE  5m 11892 candles, 273 s old, fresh, contract fresh, 749 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 384 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 288 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 459 ms | 1D 750 candles, 75873 s old, fresh, contract fresh, 136 ms
+OUT CRYPTO:XMR  5m 11887 candles, 273 s old, fresh, contract fresh, 759 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 533 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 324 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 270 ms | 1D 3180 candles, 75873 s old, fresh, contract fresh, 309 ms
+OUT CRYPTO:GRAM  5m 11892 candles, 273 s old, fresh, contract fresh, 691 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 380 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 336 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 414 ms | 1D 1703 candles, 75873 s old, fresh, contract fresh, 480 ms
+NODE v22.24.0
+JOB_DECLARED db_long_job
+OUT coins 11 memory 458 MB, last look 2026-12-27T21:04:28.935Z
+OUT CRYPTO:BTC  5m 11892 candles, 273 s old, fresh, contract fresh, 1881 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 1429 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 943 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 455 ms | 1D 3180 candles, 75873 s old, fresh, contract fresh, 360 ms
+OUT CRYPTO:PEPE  5m 11892 candles, 273 s old, fresh, contract fresh, 536 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 388 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 610 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 282 ms | 1D 1349 candles, 75873 s old, fresh, contract fresh, 219 ms
+OUT CRYPTO:PUMP  5m 11892 candles, 273 s old, fresh, contract fresh, 723 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 570 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 320 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 282 ms | 1D 532 candles, 75873 s old, fresh, contract fresh, 78 ms
+OUT CRYPTO:LIT  5m 11891 candles, 273 s old, fresh, contract fresh, 934 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 932 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 273 ms | 4h 2175 candles, 3873 s old, fresh, contract fresh, 203 ms | 1D 362 candles, 75873 s old, fresh, contract fresh, 47 ms
+OUT CRYPTO:RAY  5m 11886 candles, 273 s old, fresh, contract fresh, 1135 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 396 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 290 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 540 ms | 1D 2133 candles, 75873 s old, fresh, contract fresh, 287 ms
+OUT CRYPTO:CVX  5m 11807 candles, 273 s old, fresh, contract fresh, 511 ms | 15m 5958 candles, 273 s old, fresh, contract fresh, 373 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 552 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 251 ms | 1D 2034 candles, 75873 s old, fresh, contract fresh, 254 ms
+OUT CRYPTO:DATA  5m 11855 candles, 273 s old, fresh, contract fresh, 488 ms | 15m 5964 candles, 273 s old, fresh, contract fresh, 869 ms | 1h 3741 candles, 273 s old, fresh, contract fresh, 389 ms | 4h 3185 candles, 3873 s old, fresh, contract fresh, 362 ms | 1D 641 candles, 75873 s old, fresh, contract fresh, 143 ms
+OUT CRYPTO:HYPE funding every [4] hours, rows {'5m': 17500, '15m': 6000, '1h': 5000, '4h': 4497, '1D': 750} contract 21599
+OUT CRYPTO:BTC funding every [8] hours, rows {'5m': 17500, '15m': 6000, '1h': 5000, '4h': 5000, '1D': 3655} contract 21599
+OUT CRYPTO:PEPE funding every [8] hours, rows {'5m': 17500, '15m': 6000, '1h': 5000, '4h': 5000, '1D': 1349} contract 21600
+OUT CRYPTO:XMR funding every [8] hours, rows {'5m': 17500, '15m': 6000, '1h': 5000, '4h': 5000, '1D': 3654} contract 21600
+OUT sheet in words 66800 characters; map 11813
+OUT answers, median and most in ms {'/health': (50, 50), '/v1/catalog': (10, 10), '/v1/sheet': (12, 1084), '/v1/series': (8, 846), '/v1/map': (7, 7)}
+OK  CRYPTO:BTC 5m: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:55, 148 closes; 0 differ
+OK  CRYPTO:BTC 15m: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:45, 300 closes; 0 differ
+OK  CRYPTO:BTC 1h: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:00, 300 closes; 0 differ
+OK  CRYPTO:BTC 4h: 6690 values of 67 indicators over the 30 candles to 2026-12-26T20:00, 300 closes; 0 differ
+OK  CRYPTO:BTC 1D: 6720 values of 67 indicators over the 30 candles to 2026-12-26T00:00, 300 closes; 0 differ
+OK  CRYPTO:HYPE 5m: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:55, 147 closes; 0 differ
+OK  CRYPTO:HYPE 15m: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:45, 300 closes; 0 differ
+OK  CRYPTO:HYPE 1h: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:00, 300 closes; 0 differ
+OK  CRYPTO:HYPE 4h: 6690 values of 67 indicators over the 30 candles to 2026-12-26T20:00, 300 closes; 0 differ
+OK  CRYPTO:HYPE 1D: 6720 values of 67 indicators over the 30 candles to 2026-12-26T00:00, 300 closes; 0 differ
+OK  CRYPTO:PEPE 5m: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:55, 148 closes; 0 differ
+OK  CRYPTO:PEPE 15m: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:45, 300 closes; 0 differ
+OK  CRYPTO:PEPE 1h: 6690 values of 67 indicators over the 30 candles to 2026-12-26T23:00, 300 closes; 0 differ
+OK  CRYPTO:PEPE 4h: 6690 values of 67 indicators over the 30 candles to 2026-12-26T20:00, 300 closes; 0 differ
+OK  CRYPTO:PEPE 1D: 6720 values of 67 indicators over the 30 candles to 2026-12-26T00:00, 300 closes; 0 differ
+OK  CRYPTO:BTC 5m contract to 2026-12-27T21:00: 65 values and 23 ranks; 0 differ
+OK  CRYPTO:BTC 15m contract to 2026-12-27T21:00: 65 values and 23 ranks; 0 differ
+OK  CRYPTO:BTC 1h contract to 2026-12-27T21:00: 64 values and 23 ranks; 0 differ
+OK  CRYPTO:HYPE 15m contract to 2026-12-27T21:00: 65 values and 23 ranks; 0 differ
+OK  CRYPTO:HYPE 5m contract to 2026-12-27T21:00: 65 values and 23 ranks; 0 differ
+OK  CRYPTO:HYPE 1h contract to 2026-12-27T21:00: 64 values and 23 ranks; 0 differ
+OK  CRYPTO:PEPE 5m contract to 2026-12-27T21:00: 65 values and 23 ranks; 0 differ
+OK  CRYPTO:PEPE 15m contract to 2026-12-27T21:00: 65 values and 23 ranks; 0 differ
+OK  CRYPTO:PEPE 1h contract to 2026-12-27T21:00: 64 values and 23 ranks; 0 differ
+OK  CRYPTO:XMR 5m contract to 2026-12-27T21:00: 56 values and 20 ranks; 0 differ
+OK  CRYPTO:XMR 15m contract to 2026-12-27T21:00: 56 values and 20 ranks; 0 differ
+OK  CRYPTO:XMR 1h contract to 2026-12-27T21:00: 55 values and 20 ranks; 0 differ
+LEGEND CRYPTO:BTC 1h, the candle of 2026-12-27T20:00 UTC: close 49767.18, RSI 51.5805, EMA 49775.1, ADX 21.256, EDGE Stochastic 44.8483, EDGE Volatile 53.4399, funding 5.33703 % a year, long accounts 55.8596 %, open interest 118989, shorts liquidated 113608 USDT
+LEGEND CRYPTO:HYPE 1h, the candle of 2026-12-27T20:00 UTC: close 69.98, RSI 57.2565, EMA 69.6281, ADX 16.6534, EDGE Stochastic 13.1693, EDGE Volatile 0.394198, funding 10.95 % a year, long accounts 64.5201 %, open interest 4774010, shorts liquidated 0 USDT
+LEGEND CRYPTO:PEPE 1h, the candle of 2026-12-27T20:00 UTC: close 0.00000379, RSI 42.6739, EMA 0.00000381964, ADX 25.7032, EDGE Stochastic -43.9332, EDGE Volatile -3.53137e-8, funding -35.0389 % a year, long accounts 70.5102 %, open interest 20385900000000, shorts liquidated 0 USDT
+LEGEND CRYPTO:XMR 1h, the candle of 2026-12-27T20:00 UTC: close 401.42, RSI 62.7607, EMA 394.201, ADX 18.7855, EDGE Stochastic 11.4931, EDGE Volatile 7.5512, funding 10.95 % a year, long accounts 42.0088 %, open interest 74427.8, shorts liquidated 720.589 USDT
+VERDICT PASS
+JOB_DONE
+JOB_EXIT 0

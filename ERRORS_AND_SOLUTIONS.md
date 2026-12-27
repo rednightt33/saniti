@@ -25678,7 +25678,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a call that answers "not done" instead of failing, whose caller does not read the answer. Here every caller of `enqueue` (the alerts read it; the engine did not), and any new sender of a bot.
 - **Solution (permanent):** `Keeper.tell` logs `strategy_message_not_sent` with the reason; the state carries `telegram` (`off`, `none`, `blocked`, `linked`), read with every exchange; the page shows "Link Telegram" in its head while nobody is reached and links the chat there (with UD970, the signals' own bot).
 - **Covers:** no link, a blocked bot, a chat disconnected with /stop, for whichever bot carries the messages. **Not:** a message born while nobody was linked is not sent later (it would be an old price); a send that Telegram refuses after its four tries is logged by the sender, not shown on the page.
-- **Status:** on the branch, not on the beta.
+- **Status:** on the beta since 2026-12-27.
 - **Lesson:** where a message should arrive is read from the live rows and tried with a test message before a report says it arrives.
 
 ### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed in `654adac3c`, on `main` since 2026-12-27: scripts and a setting; tested by its author only)
@@ -25791,6 +25791,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** the upload was made again from the commit that holds both; its files against `bc140bce9`, the commit of `b91ee81c`, differ by `8274d5920` alone. **Not yet (UD967, asked):** every upload carries its commit (`railway up --message <commit>`, read back in the deployment's `cliMessage`), so that the next session reads it from Railway and not from a record that may stand on a branch. A service deployed from GitHub does not need it: its deployment names its commit.
 - **Status:** done for this deploy; one daily run on `24c4a9a0`, no failed family.
 - **Lesson:** before an upload over a deployment `main` does not name, search every branch for its id (`git fetch`, `git log --all -S <id>`) before the upload, never after; if no record names it, ask.
+
+### M1542 — The leaner `asset-indicator-worker` read no coin: a contract's file with no row left in the window lost its times (made and found 2026-12-27 by the agent, minutes after its upload `0efca979`; fixed in `eb219dcb`, in `dev` since 21:56 UTC)
+
+- **Symptom:** `Cannot read properties of undefined (reading 'forEach')` for all 11 coins at every look, and 0.8 of a processor from 21:50 to 21:56 UTC. The deployment was SUCCESS and `/health` answered 200.
+- **Verified root cause:** the contract's columns are kept without those that hold no number (`src/room.ts` `pack`). A published file that ends before the candles a sheet keeps has no row left after the cut, so its times counted as empty and were dropped too, and `Rows.addFile` reads them. Every real coin has such files (one per period); the
+  made-up contract of the tests and of the load measurement had one file. The new test on two files fails on the old code with that very message.
+- **General class:** a rewrite proven equal on made-up data whose shape is simpler than the published one's. It could be any reader of the bucket's files: the strategy-worker, the alert worker, the backtest worker, and the coming `ai-gateway`.
+- **Solution (permanent):** the times are always kept; the made-up upstream publishes a contract in two files, the first of them wholly before the window; a coin that fails is tried again when a candle closes or after `INDICATOR_REFRESH_SECONDS`, not every 5 s, and its error goes away once it is computed.
+- **Covers:** every coin and timeframe. **Not:** `/health` still answers 200 while coins fail (it names them): a restart would not cure what the data causes, and stage 3's engine is to read `coins[].error`.
+- **Status:** in `dev`, tested by its author only: 39 tests; 27 of 27 comparisons with the database.
+- **Lesson:** a change of how published files are held is measured on real files before its upload, not only on made-up ones; after an upload the log is read before the next step begins.
 
 ### M1514 — The AI Screener looked 5 candles back for what a person said to lie "sessions back", and told them "Batas 'within' dinaikkan" (found 2026-12-27 by the user on the beta, a picture: "Kalau sessions back kayaknya kita pakai sessions yang paling panjang aja. Jadi user nggak perlu nanya lagi"; fixed in `6e7e8935b`, on the beta since 2026-12-27 (`eb2dedbe9`))
 

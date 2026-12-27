@@ -1,0 +1,10 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261227_130_terminal_asset_indicator_worker_account.sql sha256=612a2b816c24153a1614529656e564ae87138e472acc9d141a41437b29208f03
+OUT {"q": "the_account", "ms": 1, "part": 0, "rows": [["asset-indicator-worker@terminal.local", "Asset indicator worker (service account)", "service", "2100-01-01"]]}
+OUT {"q": "service_accounts", "ms": 1, "part": 0, "rows": [["alert-worker@terminal.local"], ["asset-indicator-worker@terminal.local"], ["backtest-worker@terminal.local"], ["broker-pnl-worker@terminal.local"], ["screener-table@terminal.local"], ["screener-worker@terminal.local"]]}
+OUT {"q": "service_accounts", "ms": 1, "part": 1, "rows": [["strategy-worker@terminal.local"]]}
+OUT {"q": "terminal_api_reads_it", "ms": 1, "part": 0, "rows": [[1]]}
+OUT {"q": "every_account", "ms": 1, "part": 0, "rows": [["owner", 6], ["person", 2], ["service", 7]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

@@ -17617,7 +17617,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD960 | (asked 2026-12-27 with context; not needed for EXEC-STRATEGY-ENGINE S0 to S6) EXEC-STRATEGY-ENGINE J: which exchange the orders of the strategy engine go to. Binance and Bybit refuse an order from a US server, so the order service must then run in another region; the exchange's own terms and the Indonesian rules for the account are the user's to confirm | 2026-12-27 | the order service only | before the order service is planned |
   | UD961 | (answered 2026-12-27: "Go, pakai usulan Anda"; the three proposals, S0 to S2 on the branch; the deploy S3 is asked on its own) EXEC-STRATEGY-ENGINE: the go for S0 to S2 (built on the branch, nothing deployed), with three choices: how near a condition is, against the last 30 days of the ticker (proposed) or fixed limits; the emergency stop at 2R in Paper too (proposed) or not; the first Paper settings ($1,000, risk 2% A and E, 1% C and D, at most 3x, 3 open trades, 5% a day) | 2026-12-27 | EXEC-STRATEGY-ENGINE S0 | before S0 starts |
   | UD962 | (answered 2026-12-27: "Ok", to "Boleh saya pasang Strategy Monitor di beta dengan empat langkah di atas?"; done the same day; the check by three sub-agents ordered the same day: "Sonnet 5,6 High") EXEC-STRATEGY-ENGINE S3: the go to put the Strategy Monitor on the beta (migration 20261227_100, a service account at terminal-api and its redeploy, the new service strategy-worker, two variables on edge-bff, then `main`); the live site sees nothing. Before it, whether sub-agents check the build first, with which model and effort | 2026-12-27 | EXEC-STRATEGY-ENGINE S3 to S6 | when the user wants to see it live |
-  | UD970 | EXEC-STRATEGY-ENGINE H, a Telegram bot of its own for the strategy signals: **decided 2026-12-27, yes** (the user: "Ok, buat bot khusus sinyal ini"). Open: the user makes the bot at @BotFather and puts its token in the dashboard (`edge-bff`, `TELEGRAM_STRATEGY_BOT_TOKEN`), and gives the go for the beta | 2026-12-27 | the messages of the signals in a chat of their own | before real orders (UD960) at the latest |
+  | UD970 | EXEC-STRATEGY-ENGINE H, a Telegram bot of its own for the strategy signals: **decided 2026-12-27, yes** (the user: "Ok, buat bot khusus sinyal ini"). Open: the user makes the bot at @BotFather and puts its token in the dashboard (`edge-bff`, `TELEGRAM_STRATEGY_BOT_TOKEN`), then links the chat from the page; the code is on the beta since the same day ("Ok") | 2026-12-27 | the messages of the signals in a chat of their own | before real orders (UD960) at the latest |
   | UD963 | (answered 2026-12-28: "Setuju semua saran, kerjakan"; built on the branch, the step `exact`; its run waits for the go of UD966) EXEC-ASSET-DERIVATIVES, the crypto audit's finding agent1-A4: on 14 days of December 2017 BTC's daily candle (TradingView's own daily series) differs from Binance and from the 1-hour chart (9 December 2017: 14,699.97 against 14,656.07). Which source wins: Binance, from its own daily candles (not our hours summed: ERRORS M1536) | 2026-12-27 | one coin's daily chart in 2017 | done after UD966 |
   | UD964 | (answered 2026-12-28: "Setuju semua saran, kerjakan"; built on the branch with its tests; its deploy waits for the go of UD966) EXEC-ASSET-DERIVATIVES, the crypto audit's finding agent1-A6: a new Telegram message when yesterday's prices of the coins have not come by 09:00 WIB (told by the publisher's run of 09:35), and one when they have | 2026-12-27 | nothing | done after UD966 |
   | UD969 | (the user, 2026-12-27: "Kan kalau kita query, AI memberikan hasil. Nah, supaya nggak bolak-balik, kasih opsi di setiap jawaban AI untuk bisa menambahkan itu sebagai screen user. Jadi user bisa melakukan screening secara mandiri.") Built 2026-12-27 (`2c90c30b6`; EXEC-SCREENER-SIMPLE, "An answer saved as a screen"): "Save screen" beside "Open in Screener". **On the beta since 2026-12-27** (`bc510056f`; the user: "Hilangin yang saya bulutin merah, dan deploy.", the dialog's sentence about a ranking). Asked: a ranking ("10 saham dengan net buy terbesar") is saved as today's number, for the Screener has no ranking: does the Screener get one, so that a saved ranking follows the market | 2026-12-27 | nothing now | when the user wants it |
@@ -31901,14 +31901,14 @@ User: "Ok", atas pertanyaan "Boleh saya pasang Strategy Monitor di beta dengan e
 - **Belum terbukti:** halaman di beta sesudah masuk sebagai admin (login milik user), dan pesan Telegram sungguhan. **Koreksi 2026-12-27:** chat user yang tersambung adalah bot situs live (@EDGEAlertsPublicBot), bukan bot beta (@EDGEAlertsBetaBot) yang dipakai mesin ini, jadi sinyal belum sampai ke Telegram sebelum user menyambungkan bot beta
   (Alerts, Notification settings, Link Telegram). `Keeper.tell` membuang jawaban `telegram_not_linked` tanpa memberi tahu siapa pun, dan halaman tidak mengatakannya: ERRORS M1539, dibetulkan bersama UD970.
 
-### Bot Telegram khusus sinyal (UD970, 2026-12-27): dibangun di branch `20ecbd693`, belum dipasang
+### Bot Telegram khusus sinyal (UD970, 2026-12-27): kodenya di beta (`0d35b8855`), botnya menunggu token dari user
 
 User: "Should we create another bot? Yang specifically desain untuk sinyal ini.", lalu "Ok, buat bot khusus sinyal ini".
 
 - **Yang dibangun:** kode bot alert melayani dua bot (`app/telegram_alerts.py` `Purpose`: `ALERTS` dan `SIGNALS`); bot sinyal punya token (`TELEGRAM_STRATEGY_BOT_TOKEN`), webhook, kalimat dan sambungan sendiri. Trading settings menunjukkan chat yang tersambung dengan Send test, Disconnect dan Link Telegram; bagian atas halaman menampilkan
   "Link Telegram" selama tidak ada chat yang tersambung atau botnya diblokir. Pesan yang tidak sampai ke siapa pun dicatat dengan alasannya.
 - **Tanpa token:** sinyal tetap lewat bot alert beta, jadi kode ini boleh dipasang sebelum botnya ada. Token yang sama dengan bot alert ditolak saat EDGE menyala.
-- **Langkah pasang:** (1) user membuat bot di @BotFather dan menaruh tokennya di dashboard Railway, layanan `edge-bff`; (2) `edge-bff` dipasang lewat `main` dengan izin user; (3) user menyambungkan Telegram dari halaman dan menekan Send test; (4) `.railway/railway.ts` mencatat nama variabelnya. Tidak ada migrasi; situs live tidak berubah.
+- **Langkah pasang:** (1) user membuat bot di @BotFather dan menaruh tokennya di dashboard Railway, layanan `edge-bff`; (2) `edge-bff` dipasang lewat `main` dengan izin user: **selesai 2026-12-27** ("Ok"), `5a83f1b0`; (3) user menyambungkan Telegram dari halaman dan menekan Send test; (4) `.railway/railway.ts` mencatat nama variabelnya. Tidak ada migrasi; situs live tidak berubah.
 
 ### Pengecekan oleh tiga sub-agent (2026-12-27), perbaikannya di beta
 
@@ -31947,3 +31947,55 @@ konfirmasi sendiri.
    per koin. Cara menghitung Score-nya sama di keduanya: tiap kondisi bernilai sama, yang belum gilirannya nol.
 2. **Stop darurat 2R di Paper.** *A (usulan):* ikut disimulasikan, karena begitulah nanti di exchange. *B:* tidak, supaya Paper persis sama dengan aturan dokumen.
 3. **Setelan awal Paper.** *Usulan:* saldo $1.000; risk 2% untuk A dan E, 1% untuk C dan D (dokumen 8.7 menilai C dan D "Hindari" di risk 5%); leverage maksimal 3x; paling banyak 3 trade terbuka; berhenti hari itu di rugi 5%. Semuanya bisa diubah di halaman.
+
+## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 terpasang di `dev` 2026-12-27 dan di `main`; tahap 2 dibangun di branch)
+
+### Kata-kata user (2026-12-28)
+
+- "idenya adalah AI utilizing live feed data dan berbagai indikator teknikal, indikator derivatif, kripto yang saat ini sudah di database kita."
+- "Kalau cuma membeli saat harga menembus titik tertinggi, dibayar derivatif dan lain sebagainya, I don't need AI to think about the situation. Saya bisa pasang aja event trigger sendiri."
+- "edge itu kan value-nya datang dari indikator-indikator yang ada ... setiap time frame perlu kayak semacam value setiap indikatornya, yang mana indikator-indikator ini dijadikan input".
+- "arahnya adalah menggunakan AI untuk mendiscover strategi yang overlook ... tidak bisa rely ke satu indikator. Harus berbagai indikator. AI allowed untuk merubah strateginya di tengah jalan".
+- "5 sub-agent tersebut tidak wajib untuk dia panggil, hanya ketika AI trader memerlukannya saja."
+- "Desain web sudah oke" (mockup tab AI Trader: branch `claude/ai-trader-mockup`, `verification/strategy_monitor/mockup/ai_trader`).
+
+### Rancangan
+
+Otaknya sebuah Scheduled Task Claude: setiap panggilan membuka sesi baru, jadi ingatannya (posisi, strategi dan versinya, jurnal) ada di database. Railway yang menghitung waktu, karena jadwal bawaan paling cepat satu jam. Tiga layanan baru:
+
+| Layanan | Tugas |
+|---|---|
+| `asset-indicator-worker` | lembar indikator per koin dan timeframe (tahap 1) |
+| `ai-gateway` | satu-satunya pintu Claude: membaca lembar, riwayat, jurnal; mengirim keputusan; mencatat setiap percobaan strategi sebelum diuji |
+| `ai-trader-engine` | memantau kondisi yang dititipkan AI, memanggilnya, memeriksa risiko (biaya ikut dihitung), trade simulasi, stop tanpa menunggu AI, batas panggilan per hari |
+
+Order ke exchange tidak termasuk; ia mengikuti UD960 dan go tersendiri. `strategy-worker` tidak diubah.
+
+### Langkah
+
+| Tahap | Isi | Selesai bila |
+|---|---|---|
+| 1 | `asset-indicator-worker` | angkanya sama dengan chart EDGE |
+| 2 | `ai-gateway`, sambungan di akun Claude | Claude membaca data asli |
+| 3 | `ai-trader-engine`, token task di Railway | Railway memanggil Claude sendiri |
+| 4 | uji kering: 1 AI, tiap 1 jam dan saat ada kejadian, tanpa trade | stabil, kuota langganan terukur |
+| 5 | paper trading, tab AI Trader di beta | paling sedikit 30 trade selesai |
+| 6 | jurnal, versi strategi, sub-agent dengan riwayat dan berita, AI berikutnya | ada strategi yang unggul di data baru |
+| 7 | strategi yang terbukti menjadi setup `strategy-worker` | keputusan user |
+
+Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
+
+### Yang sudah diukur
+
+- **Otak (2026-12-28, 10 panggilan Scheduled Task dengan data contoh):** semua memberi keputusan lengkap tanpa berhenti menunggu izin, 8 sampai 20 detik sesudah data diterima, sekitar $0,20 per panggilan menurut harga daftar (dibayar dari kuota langganan). Instruksi dan data
+  tiba sebagai dua pesan terpisah. Tidak satu pun dari lima panggilan "Tim" memakai sub-agent: pendapat lain atas angka yang sama tidak mengubah keputusan, jadi sub-agent perlu data yang baru. Belum diuji: panggilan dari Railway, sub-agent.
+- **Tahap 1:** `apps/asset-indicator-worker/README.md` ("How much history", "Tests", "What it costs").
+
+### Status tahap 1: terpasang di `dev` (go user 2026-12-28: "Ok") dan di `main`, diuji pembuatnya saja
+
+- 84 indikator dari kedua registry (I01-I67, DV01-DV17), 5 timeframe, koin yang punya kontrak ditemukan sendiri. Pola chart (I68) dikeluarkan (user 2026-12-28: "setuju dengan penghematan, pattern scan kita takeout dulu entirely"). 39 tes; 17 nilai sama dengan hitungan Python tersendiri atas candle asli BTC, HYPE dan PEPE.
+- `terminal/src/data/derivatives.ts` dibagi dua: aturan murninya di `derivativeRows.ts`, supaya worker memakai aturan halaman dan bukan salinannya. 2.652 tes Terminal lulus.
+- **Beda dari rancangan yang disampaikan ke user:** lembar tidak disimpan di Redis-Assets; worker memegangnya di memori dan menjawab lewat HTTP privat, jadi tidak perlu hak tulis. Salinannya bersama tiap keputusan disimpan `ai-trader-engine` (tahap 3).
+- **Diperiksa sesudah dipasang:** 27 dari 27 perbandingan dengan hitungan ulang dari Postgres-Assets cocok, funding dan likuidasi live termasuk (RAILWAY_CHANGELOG.md 2026-12-27; `verification/ai_trader/stage1`).
+- **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
+- **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.

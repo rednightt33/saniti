@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-27 — EXEC-AI-TRADER stage 1: the asset-indicator-worker's terminal-api account
+
+- **The user's go (2026-12-28 WIB):** "Ok", to "Boleh saya jalankan keempat langkah pemasangan itu di `dev`?", whose first step was one read-only service account.
+- **`20261227_130_terminal_asset_indicator_worker_account.sql`** (sha256 `612a2b81…`), on orc-test-runner with `migration_job.py`: rehearsed (job `7877953d`, rolled back), then applied (job `4588242e`, 20:56 UTC). Expand-only, operational schema `terminal`: one service row
+  `asset-indicator-worker@terminal.local`. No existing table, role, grant or row changed.
+- **Read back:** seven service accounts, six owners and two persons as before; `terminal_runtime` reads the row.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage1/`. Rollback: the block at the end of the file.
+
 ## 2026-12-27 — EXEC-STRATEGY-ENGINE: since when each setup is watched, and a trade's leverage (ERRORS M1531)
 
 - **The user's go (2026-12-27):** "Oke, boleh.", to "Boleh saya pasang perbaikan ini ke beta?", whose first step was two small columns in the database.
