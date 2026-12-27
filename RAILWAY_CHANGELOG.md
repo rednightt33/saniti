@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-27 — The beta, then the live site, on `4355db7fa`: one sign-in box, Net Flow Streak's repairs, 18 indicators of the Screener (`edge-bff` `746eb984`, `edge-bff-live` `eca60040`)
+
+- **The user's go (2026-12-27):** "Pasang beta lalu live", to "Boleh saya pasang ke beta, lalu ke live kalau beta aman?", with everything that moves named.
+- **Sync (17:14 and 17:21 UTC):** the branch held all of `origin/main` (`fd4df46b1`) and `live` was its ancestor; nothing WAITING or BUILDING; no active user run.
+- **1. `main` `fd4df46b1` → `4355db7fa`** (fast-forward, 17:17:59 UTC): **`edge-bff` `746eb984`** SUCCESS (`/version`, `/ready` 200); screener-worker and telegram-monitor SKIPPED. All 14 pages opened as the admin: figures, no page error. (The first pass opened them side by side and let the pages save: the account's kept list of open tabs on the beta holds the check's pages until
+  the owner's browser saves again.)
+- **2. `live` `5827ebeaf` → `4355db7fa`** (fast-forward, 17:22:13 UTC); the push started all six by itself, SUCCESS by 17:23:32: **`edge-bff-live` `eca60040`** (`/version`), **`terminal-api-live` `f9514da8`**, **`screener-table` `8b64d02b`**, **`broker-pnl-worker` `a7b1c8f0`**, **`alert-worker` `dfe706ed`**, **`pattern-worker` `9d028375`** (the last three: the same code, a README in their folders).
+- **What the live site got:** M1509 (UD955: one box, one sentence, no "Example", no line of the history window), M1500 and M1503 (Net Flow Streak on an intraday chart), M1499, the new Screener's 18 indicators of Broker P&L, Sector Analysis and the Leaderboard (UD943). The AI Screener and the coins stay the beta's. No variable, no migration.
+- **3. `screener-table` `b756a2be`** (17:36, the same commit once more): its first table was made without the three pages' figures (ERRORS M1510); now 21,411 series, nothing waiting.
+- **Read back on the live site:** the HTTP and browser smokes as expected; 15 places that ask a visitor to sign in show the one box; the bot ready; `engine_lock.py` every engine locked, `live_branch_services.py` 0 problems. Not read: the pages as a Paid account (the check accounts are off).
+- **Rollback:** `live` back is not a fast-forward: redeploy `7363bd0c` (edge-bff-live), `c1ca3298`, `66ea2769`, `ff4ecae8`, `f87aaa04`, `d8c4dcb6`; the beta `20a2684a`.
+
 ## 2026-12-27 — EXEC-LIVE-PARITY stage 5, step 7: the four engines locked to branch `live` (`5827ebeaf`); each site its own alert bot
 
 - **The user's go (2026-12-27):** "Kunci empat mesin", to "Boleh saya sambungkan keempat mesin itu ke branch `live`, satu per satu?". Sunday evening in Jakarta, the exchange closed.
