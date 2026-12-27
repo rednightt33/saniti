@@ -1,6 +1,7 @@
 /* ERRORS M1500 (the user 2026-12-27: Net Flow Streak from Histogram to Strip): on an intraday chart every form of an indicator stands on the
    candles. Changes the Plot in the settings, as the user did, on 1H, 4H and D, and fails when the page throws, when the volume bars
-   leave a hole wider than between two of them before the change (a slot no candle has), or when a form draws nothing in its pane.
+   leave a hole wider than between two of them before the change (a slot no candle has), when a form draws nothing in its pane, or when
+   it draws behind the pane's title row and its boxes (ERRORS M1503).
      node verification/terminal_api/terminal_look/strip_intraday_check.mjs [OUT] [DATA]      (build the Terminal first; DATA as look_check11.mjs) */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -33,6 +34,10 @@ await Promise.all(['1h', '4h', 'D'].map(async tf => {
   for (const plot of ['strip', 'cells', 'blocks', 'line', 'hist']) { await open(); await set(plot); await p.waitForTimeout(700); await shut(); const r = seen[plot] = await read();
     if (r.volume.hole > first.volume.hole + 2) bad.push(`${tf} ${plot}: a hole of ${r.volume.hole} px between the volume bars, ${first.volume.hole} before`);
     if (r.own.coloured < 40) bad.push(`${tf} ${plot}: ${r.own.coloured} coloured columns in its pane`);
+    const row = await p.evaluate(() => { const r = document.querySelector('.ind-row[data-def="FL26"]'), all = [r, ...r.querySelectorAll('.ind-flt, .ind-fltbtn')].map(e => e.getBoundingClientRect()).filter(b => b.height); return Math.max(...all.map(b => b.bottom)) });
+    const own = (await panes())[1]; await p.addStyleTag({ content:'.ind-row{opacity:0!important}' }).then(async tag => { await p.waitForTimeout(120);
+      const under = await columns(p, await p.screenshot({ clip:{ x:own.x + 90, y:own.y + 1, width:own.width - 180, height:row - own.y - 1 } })); r.behind = under.coloured; await tag.evaluate(e => e.remove()) });
+    if (r.behind) bad.push(`${tf} ${plot}: ${r.behind} columns drawn behind the title row`);
     await p.screenshot({ path:join(OUT, `strip_${tf}_${plot}.png`) }) }
   if (errs.length) bad.push(`${tf}: the page threw ${errs.length} times, first ${errs[0]}`);
   console.log(tf, JSON.stringify(seen)); await c.close();
