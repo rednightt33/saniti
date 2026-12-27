@@ -12,6 +12,7 @@
 - **`railway config plan`** (read only, not applied): of these services only the restart policy that their own `railway.json` sets. It also names drift of other sessions (`.railway/railway.ts` lacks `edge-bff.PATTERN_WORKER_URL` and `_KEY`,
   `stockbit-updater.FEATURE_BATCH_MODE` and others): an apply would delete those variables.
 - **Way back:** remove the deployment; nothing reads its tables.
+
 ## 2026-12-27 — EXEC-LEADERBOARD LB-SCOPE-2 (UD950, UD951, UD953): the switch on Concentrated net buying, broker groups without their daily series; broker-pnl-worker `1f43bf5c`, the beta (`edge-bff`) on `6b39817c0`
 
 - **The user's words (2026-12-27):** "deploy, siapkan jalur fall back", to "Boleh saya deploy versi baru ini ke beta, broker-pnl-worker dulu lalu halaman beta?", asked with what changes, what it reaches and the timings.

@@ -30551,8 +30551,11 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
   - TradingView lawan arsip Binance, 25 Des, semua 322 kontrak (`verification/asset_door/derivatives_tv_archive_check.py`): harga dan volume beda 0 %; long/short paling jauh 0,04 %; open interest median 0,01 %, p99 0,5 %,
     33 dari 7.727 jam di atas 1 %, paling jauh 4,3 % (GALA).
   - Layanan dengan 322 kontrak dan 244 pasangan spot di database percobaan: 24 sambungan, 0 putus dalam 8 menit, 76 MB, CPU 0,12 termasuk pengisian. Pengisian 29 jam futures dan 5 hari likuidasi: 5 menit. Arsip spot 26 Des: 244 dari 244 beda 0 %.
-  - Ditemukan dan diperbaiki di branch: ERRORS M1480 (币安人生USDT) dan hitung mutu. Belum terlihat: satu pergantian jam dengan 322 koin (uji berjalan melewati 06:00 UTC).
+  - Ditemukan dan diperbaiki di branch: ERRORS M1480 (币安人生USDT) dan hitung mutu. Pergantian jam 06:00 UTC dengan 322 koin: 322 candle futures dan 244 spot 13 detik sesudahnya, open interest dan long/short 322 dari 322; likuidasi jam itu dari TradingView (uji mulai di tengah jam).
   - Volume Postgres-Assets 29,3 GB; muatan 322 koin menambah sekitar 2,9 GB, batas pemuat 40 GB.
+- **Keputusan user 2026-12-27:** peringatan Telegram untuk layanan live dibangun ("Ok, setuju ini nanti sekalian"): dikerjakan bersama perluasan ke 322 koin; pemasangannya tetap ditanyakan.
+- **Arah (user 2026-12-27):** "data-data ini kan kita mau jadikan indikator di terminal khusus untuk futures." Belum dirancang. Yang perlu diputuskan: timeframe di bawah 1 jam. Arsip punya candle 1 menit ke atas dan open
+  interest serta rasio per 5 menit; TradingView per 5 menit hanya sejak awal Desember 2026 (15 menit sejak awal November; funding dan likuidasi 15 menit sejak Oktober).
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
