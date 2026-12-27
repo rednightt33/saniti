@@ -45,6 +45,8 @@ CUT = gzip.compress(json.dumps({'ticker': 'BBCA', 'd': ['2025-01-02'], 'c': [970
 PAGE = gzip.compress(json.dumps({'schema': 1, 'dates': ['2026-11-09']}).encode(), mtime=0)
 PAGE_SHA = hashlib.sha256(PAGE).hexdigest()
 QUOTA = {'tickers_per_hour': 60, 'tickers_per_day': 200, 'files_per_hour': 300, 'megabytes_per_day': 500}
+# the sold plan's own since 20261227_090 (UD954, ERRORS M1504)
+PAID_QUOTA = {**QUOTA, 'files_per_hour': 1500, 'megabytes_per_day': 2000}
 # what a plan holding every data set ({"all": true}) sends from the beta: terminal-api's ids, the lab one included
 # (`assets`, EXEC-CRYPTO-PAGES T2: a lab item is held on the beta by a plan that holds the family; on the live site by
 # nobody, test_the_asset_shelf_is_closed_on_the_live_site_for_everyone_the_administrator_included)
@@ -377,7 +379,7 @@ def test_a_paid_principal_gets_every_ticker_and_dataset(switched_on, store):
             call = terminal_calls()[-1]
             assert call['headers']['x-terminal-proxy-owner'] == user['owner_key']
             assert sent_caps(call) == {'v': 1, 'version': r.headers['x-edge-entitlements'], 'admin': False, 'tickers': '*',
-                                       'datasets': ALL_DATASETS, 'history_days': None, 'quota': QUOTA}
+                                       'datasets': ALL_DATASETS, 'history_days': None, 'quota': PAID_QUOTA}
         # a plan narrowed by an override: refused at once, on the next request. The catalog takes a Terminal limit
         # only once the account's Backtest and Screener are closed, since their workers read every stock (re-check
         # R1-36, user decision 2026-11-19 "2a", migration 20261119_030: the capabilities marked every_stock)
@@ -396,7 +398,7 @@ def test_principal_capped_and_limit_read_the_quota_rows(switched_on, store):
     subscribe(store, user, paid_plan(store))
     app = create_app(switched_on, store, FakeOrc())
     p = owner_principal(switched_on, app.state.auth.accounts, user['owner_key'])
-    for name, value in QUOTA.items():
+    for name, value in PAID_QUOTA.items():
         assert p.limit(f'terminal.{name}') == value and p.capped(f'terminal.{name}', 10 ** 9) == value
     free = owner_principal(switched_on, app.state.auth.accounts, make_user(store, 'fay', 'fay-password')['owner_key'])
     assert terminal_access.capabilities(free)['quota'] == QUOTA
@@ -615,7 +617,7 @@ def test_every_forwarded_get_route_is_known_to_the_check():
 
 # ---- the migration -------------------------------------------------------------------------------------------------
 
-def test_the_quota_migration_holds_d6s_numbers_for_paid_and_free(store):
+def test_the_quota_rows_hold_ud954s_numbers_for_paid_and_d6s_for_free(store):
     rows = db(store, '''SELECT p.plan_key, pc.capability_key, pc.value, c.kind, c.unit, c.display_name
         FROM edge_bff.plan_capabilities pc JOIN edge_bff.capabilities c USING (capability_key)
         JOIN edge_bff.plans p USING (plan_key) WHERE pc.capability_key LIKE 'terminal.%%_per_%%' ''')
@@ -623,7 +625,7 @@ def test_the_quota_migration_holds_d6s_numbers_for_paid_and_free(store):
     for r in rows:
         assert r['kind'] == 'limit' and r['unit'] and r['display_name'], r
         by_plan.setdefault(r['plan_key'], {})[r['capability_key'].removeprefix('terminal.')] = r['value']
-    assert by_plan == {paid_plan(store): QUOTA, db(store, 'SELECT plan_key FROM edge_bff.plans WHERE is_default')[0]['plan_key']: QUOTA}
+    assert by_plan == {paid_plan(store): PAID_QUOTA, db(store, 'SELECT plan_key FROM edge_bff.plans WHERE is_default')[0]['plan_key']: QUOTA}
     assert not db(store, '''SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'terminal.%%_per_%%'
         AND plan_key IN (SELECT plan_key FROM edge_bff.plan_capabilities WHERE capability_key = '*' AND value = 'true'::jsonb)''')
 

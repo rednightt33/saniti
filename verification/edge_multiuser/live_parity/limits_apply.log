@@ -1,0 +1,8 @@
+OUT {"q": "own_limits", "ms": 3, "part": 0, "rows": []}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+JOB_DECLARED db_long_job
+MIG APPLY 20261227_090_edge_bff_paid_data_limits.sql sha256=850c4678e0da72d1cf53184cd7686eafd15e886b9416ffcc937d316128410e6d
+OUT {"q": "limits", "ms": 4, "part": 0, "rows": [["free", "terminal.files_per_hour", "300", 1], ["free", "terminal.megabytes_per_day", "500", 1], ["free", "terminal.tickers_per_day", "200", 1], ["free", "terminal.tickers_per_hour", "60", 1], ["paid", "terminal.files_per_hour", "1500", 2], ["paid", "terminal.megabytes_per_day", "2000", 2]]}
+OUT {"q": "limits", "ms": 4, "part": 1, "rows": [["paid", "terminal.tickers_per_day", "200", 1], ["paid", "terminal.tickers_per_hour", "60", 1]]}
+Starting Container

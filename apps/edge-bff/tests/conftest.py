@@ -241,6 +241,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_070_edge_bff_paid_opens_every_page.sql').read_text())
             # EXEC-SCREENER-SIMPLE UD938: the AI Screener's search history
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_080_edge_bff_ai_screener_history.sql').read_text())
+            # EXEC-LIVE-PARITY UD954: the paid plan's data limits, 1500 files an hour and 2000 MB a day (ERRORS M1504)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_090_edge_bff_paid_data_limits.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
