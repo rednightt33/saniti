@@ -25667,6 +25667,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** both jobs dead at once (the publisher's own `late` needs a run too); a few coins missing (the daily message names them).
 - **Lesson:** a job's silence is told by another job that looks at its result.
 
+### M1539 — A message of the strategy engine with nobody to receive it was dropped in silence, and the page did not say that no Telegram was linked (found 2026-12-27 by its author, answering the user's "Sinyalnya sih bisa receive di mana?"; fixed on the branch in `20ecbd693`; tested by its author only)
+
+- **Symptom:** none seen, for no signal had come. The owner's chat is linked to the live site's bot; the engine runs on the beta and writes by the beta's bot, where no chat is linked. The first buy signal would have reached no phone, with nothing on the page or in the log. The reports of the day also said that the chat was linked to the beta's bot, which was never read.
+- **Verified root cause:** `TelegramStore.enqueue` answers `telegram_not_linked` or `telegram_blocked` and writes nothing; an alert keeps that answer in its Log row, the strategy engine's `Keeper.tell` threw it away (`app/strategy.py`). The live rows of `edge_bff.telegram_links` name one bot, and it is `edge-bff-live`'s.
+- **General class:** a call that answers "not done" instead of failing, whose caller does not read the answer. Here every caller of `enqueue` (the alerts read it; the engine did not), and any new sender of a bot.
+- **Solution (permanent):** `Keeper.tell` logs `strategy_message_not_sent` with the reason; the state carries `telegram` (`off`, `none`, `blocked`, `linked`), read with every exchange; the page shows "Link Telegram" in its head while nobody is reached and links the chat there (with UD970, the signals' own bot).
+- **Covers:** no link, a blocked bot, a chat disconnected with /stop, for whichever bot carries the messages. **Not:** a message born while nobody was linked is not sent later (it would be an old price); a send that Telegram refuses after its four tries is logged by the sender, not shown on the page.
+- **Status:** on the branch, not on the beta.
+- **Lesson:** where a message should arrive is read from the live rows and tried with a test message before a report says it arrives.
+
 ### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed in `654adac3c`, on `main` since 2026-12-27: scripts and a setting; tested by its author only)
 
 - **Symptom:** "Record statuses follow the deploys" red on every push from `2ecc04e5a` on; "Backend tests" red since `9f5afb857`.
@@ -25759,14 +25769,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1540 — The chart of a pattern does not show on the beta: the engine took rows without their lines for whole (found 2026-12-27 by the agent, by reading the deployed service back after the deploy of UD957; on the beta since 2026-12-27 (`eb2dedbe9`); fixed in `b5932964f`, on the branch, not deployed)
+### M1540 — The chart of a pattern does not show on the beta: the engine took rows without their lines for whole (found 2026-12-27 by the agent, by reading the deployed service back after the deploy of UD957; on the beta since 2026-12-27 (`eb2dedbe9`); fixed in `b5932964f`, on the beta's engine since 2026-12-27, `screener-table-beta` `68ed8ee5`)
 
 - **Symptom:** `past_check.py` on `screener-table-beta` `a5802239`: of 60 patterns a timeframe asked for their lines, 0 have any, on all four. The page shows no card then, and says nothing.
 - **Verified root cause:** the deploy's order. The new engine started 20:53 with the scans of its volume, without lines, and named them "... without shapes", so that they would be sent again. At 20:55:06 the edge-bff of before (`56af297a`) did so, without lines, for it knows none; the new one started at 20:55:21. `heldAs` (`apps/screener-table/src/patterns.ts`) looked only whether the list of shapes was there, and `readScans` always makes one, of nothing where nothing came: the scan carried its plain name, and the new edge-bff sent nothing more. Reproduced: rows of the old form and of the new got the same name `v1`.
 - **General class:** a receiver that says "I hold version X" by the data's name alone while the form of what is sent grew: a sender of before fills it with the old form in the minutes both run, and nothing asks again until the data changes. A service-first deploy always has those minutes. The same mechanism could reach any store filled by version: Pattern Scan's stored results, the pages' tables of the engine. Not a file named by its content (the publisher's), whose name changes with its form.
 - **Solution (permanent):** `heldAs` names a scan whole only when a line is there, or when it has no rows: what came without is asked for again until the new edge-bff sends it. In the minutes of a deploy the old one sends its rows each minute (four small files), no more.
 - **Covers:** the beta now, and the same order when the live site gets it. **Not:** a scan of which a part of the rows has lines; none is made so.
-- **Status:** on the branch; tested by its author only: `service.test.ts` (rows without lines are asked for again, a scan of nothing is not), 27 of 27, and the old code fails that test alone. Without a deploy the cards come with each timeframe's next scan, the first on Monday 28 December.
+- **Status:** on the beta, 21:23 UTC (the user: "Oke, boleh pasang"); tested by its author only: `service.test.ts` (rows without lines are asked for again, a scan of nothing is not), 27 of 27, and the old code fails that test alone; read back from the service: 60 of 60 patterns have their lines on each of the four timeframes (`past_check.py`), the scans sent again 40 s after its start.
 - **Lesson:** a deploy test starts with the state the service will really find: the old sender still running.
 
 ### M1541 — An upload of `terminal-publisher` took another session's daily candle check away for a minute and a half (made and found 2026-12-27 by the agent, at the deploy of UD948; put right the same hour by the next upload, `24c4a9a0`)

@@ -1,6 +1,8 @@
 """EDGE alerts to Telegram (EXEC-ALERT-TELEGRAM, go user 2026-12-23: "Go, bangun keduanya"; UD543 A: chosen per alert, UD544 A:
 the alerts that fire together go as one message; apps/edge-bff/alerts/CONTRACT.md section 8; migration 20261223_010).
 
+- What a bot is for is its Purpose: ALERTS, and since 2026-12-27 SIGNALS, the bot of the strategy signals (EXEC-STRATEGY-ENGINE UD970, the user:
+  "Ok, buat bot khusus sinyal ini"; TELEGRAM_STRATEGY_BOT_TOKEN, app/strategy.py). One code for both: the link, the sender, the webhook.
 - One bot per site, made for this (never the operations bots of telegram-monitor and telegram-update-bot). One secret names
   it: TELEGRAM_ALERT_BOT_TOKEN. Everything else is derived: its id (the number before ":"), its name (getMe), its webhook
   (setWebhook on this site's own address) and the webhook's secret (webhook_secret). Without the token the channel is off:
@@ -18,6 +20,7 @@ the alerts that fire together go as one message; apps/edge-bff/alerts/CONTRACT.m
 - The token is in the Bot API's address, so no address, error text or chat is ever logged (httpx's own request line is off).
 """
 import asyncio
+from dataclasses import dataclass
 import hashlib
 import hmac
 import html
@@ -69,14 +72,14 @@ OPEN = "(status='pending' OR (status='sending' AND lease_expires_at < now()))"
 MESSAGES = {
     'TELEGRAM_NOT_READY': 'Telegram cannot be linked right now. Wait a minute, then try again.',
     'TELEGRAM_NOT_LINKED': 'No Telegram is linked to this account. Link it first, then try again.',
-    'TELEGRAM_BLOCKED': 'Telegram cannot reach you: the EDGE Alerts bot is blocked. Unblock it in Telegram, then link again.',
+    'TELEGRAM_BLOCKED': 'Telegram cannot reach you: {bot} is blocked. Unblock it in Telegram, then link again.',
     'TELEGRAM_NOT_SENT': 'Telegram did not take the message. Try again in a minute.',
     'RATE_LIMITED': 'A test was sent a moment ago. Wait 10 seconds, then send another.',
 }
 
 
-def refusal(code, status, headers=None):
-    return LayoutError(status, {'code': code, 'message': MESSAGES[code]}, headers)
+def refusal(code, status, headers=None, bot='the EDGE Alerts bot'):
+    return LayoutError(status, {'code': code, 'message': MESSAGES[code].replace('{bot}', bot)}, headers)
 
 
 def bot_of(token):
@@ -150,9 +153,9 @@ def compose(items, origin):
     return ('\n'.join([*lines, *([f'\n{foot}'] if foot else [])]), *(there(items[0]) if strategies else ('Open Alerts', f'{origin}/alerts')))
 
 
-def linked_words(account):
+def linked_words(account, what='Alerts'):
     who = f'the account {html.escape(account, False)}' if account else 'your EDGE account'
-    return f'<b>Telegram is linked to EDGE</b>\nAlerts for {who} arrive here. Not you? Send /stop.'
+    return f'<b>Telegram is linked to EDGE</b>\n{what} for {who} arrive here. Not you? Send /stop.'
 
 
 HOW = 'To get your EDGE alerts here, open an alert\'s Notifications in EDGE and press Link Telegram.'
@@ -160,6 +163,23 @@ EXPIRED = 'This link has expired or was already used. In EDGE, press Link Telegr
 STOPPED = 'Telegram is no longer linked. EDGE sends nothing more here.'
 NOT_LINKED = 'Telegram is not linked to an EDGE account.'
 ONE_WAY = 'This chat only receives your EDGE alerts. Change them in EDGE. Send /stop to unlink.'
+
+
+@dataclass(frozen=True)
+class Purpose:
+    """What a bot is for: its webhook's path, its words, and the page it opens."""
+    hook: str
+    what: str                            # "<what> for the account daniel arrive here."
+    how: str                             # to a chat that is linked to nobody
+    one_way: str                         # to a linked chat that writes something
+    test: tuple                          # the test message: its line, its button, the page
+    turns_on: bool                       # a new link turns Telegram on in the account's alert defaults (UD543 A)
+
+
+ALERTS = Purpose(HOOK_PATH, 'Alerts', HOW, ONE_WAY, ('Your alerts arrive here.', 'Open Alerts', '/alerts'), True)
+# its page is a lab tab: a stranger who finds the bot is told nothing of it
+SIGNALS = Purpose('/api/v1/hooks/telegram/signals', 'Strategy signals', NOT_LINKED, 'This chat only receives your strategy signals. Send /stop to unlink.',
+                  ('Your strategy signals arrive here.', 'Open Strategy Monitor', '/strategy_monitor'), False)
 
 
 # ---- the store -------------------------------------------------------------------------------------------------------
@@ -186,8 +206,8 @@ def unsent(c, rows, status):
 class TelegramStore:
     """edge_bff.telegram_links, telegram_link_codes, telegram_outbox, for one bot."""
 
-    def __init__(self, store, bot):
-        self.store, self.bot = store, bot
+    def __init__(self, store, bot, turns_on=True):
+        self.store, self.bot, self.turns_on = store, bot, turns_on
 
     # -- the link --
 
@@ -219,9 +239,10 @@ class TelegramStore:
             c.execute('''INSERT INTO edge_bff.telegram_links(owner_key, bot, chat_id, name, username) VALUES (%s,%s,%s,%s,%s)
                 ON CONFLICT (owner_key, bot) DO UPDATE SET chat_id=EXCLUDED.chat_id, name=EXCLUDED.name, username=EXCLUDED.username,
                     status='linked', linked_at=now(), status_at=now()''', (owner, self.bot, chat, name, username))
-            # UD543 A: on by itself for the alerts made from now on (without saved defaults the pages take it from the link)
-            c.execute('''UPDATE edge_bff.alert_settings SET settings = jsonb_set(settings, '{notify,telegram}', 'true'), updated_at=now()
-                WHERE owner_key=%s AND jsonb_typeof(settings->'notify') = 'object' ''', (owner,))
+            if self.turns_on:
+                # UD543 A: on by itself for the alerts made from now on (without saved defaults the pages take it from the link)
+                c.execute('''UPDATE edge_bff.alert_settings SET settings = jsonb_set(settings, '{notify,telegram}', 'true'), updated_at=now()
+                    WHERE owner_key=%s AND jsonb_typeof(settings->'notify') = 'object' ''', (owner,))
             return owner
 
     def account(self, owner):
@@ -302,11 +323,11 @@ class TelegramStore:
 # ---- the bot -----------------------------------------------------------------------------------------------------------
 
 class TelegramAlerts:
-    def __init__(self, settings, store, transport=None):
-        self.settings, self.transport = settings, transport
-        self.token = settings.telegram_alert_bot_token
+    def __init__(self, settings, store, transport=None, purpose=ALERTS):
+        self.settings, self.transport, self.purpose = settings, transport, purpose
+        self.token = settings.telegram_strategy_bot_token if purpose is SIGNALS else settings.telegram_alert_bot_token
         self.bot, self.secret = bot_of(self.token), webhook_secret(self.token)
-        self.store = TelegramStore(store, self.bot)
+        self.store = TelegramStore(store, self.bot, purpose.turns_on)
         self.username = None                                   # the bot's name, from getMe (run)
         self.client = None
         self.paused_until, self.tested = 0.0, {}
@@ -350,7 +371,7 @@ class TelegramAlerts:
             logger.error(json.dumps({'event': 'telegram_bot_refused', 'step': 'getMe', 'code': code}))
             return False
         if self.origin.startswith('https://'):
-            ok, _, code, _ = await self.call('setWebhook', {'url': self.origin + HOOK_PATH, 'secret_token': self.secret,
+            ok, _, code, _ = await self.call('setWebhook', {'url': self.origin + self.purpose.hook, 'secret_token': self.secret,
                                                             'allowed_updates': ['message', 'my_chat_member']})
             if not ok:
                 logger.error(json.dumps({'event': 'telegram_bot_refused', 'step': 'setWebhook', 'code': code}))
@@ -442,13 +463,13 @@ class TelegramAlerts:
             here = owner or self.store.owner_of(chat['id'])      # Start pressed again, or an update Telegram sends twice
             if here and not owner:
                 self.store.reachable(chat['id'], True)
-            answer = linked_words(self.store.account(here)) if here else EXPIRED if start.group(1) else HOW
+            answer = linked_words(self.store.account(here), self.purpose.what) if here else EXPIRED if start.group(1) else self.purpose.how
             if owner:
                 logger.info(json.dumps({'event': 'telegram_linked', 'site': self.settings.site}))
         elif STOP.fullmatch(text):
             answer = STOPPED if self.store.unlink(chat=chat['id']) else NOT_LINKED
         else:
-            answer = ONE_WAY if self.store.owner_of(chat['id']) else HOW
+            answer = self.purpose.one_way if self.store.owner_of(chat['id']) else self.purpose.how
         return {'method': 'sendMessage', 'chat_id': chat['id'], 'text': answer, 'parse_mode': 'HTML',
                 'link_preview_options': {'is_disabled': True}}
 
@@ -466,43 +487,57 @@ class TelegramAlerts:
             raise refusal('TELEGRAM_NOT_LINKED', 409)
         return link
 
-    def routes(self, app, reader, writer):
-        from .hooks import signed                               # hooks reads this module's verifier
+    async def new_link(self, owner):
+        """A one-time link that makes a chat the account's: {url, expires_at}."""
+        if not self.username:
+            raise refusal('TELEGRAM_NOT_READY', 503, {'Retry-After': '60'})
+        code, until = await asyncio.to_thread(self.store.new_code, owner)
+        return {'url': f'https://t.me/{self.username}?start={code}', 'expires_at': until.isoformat()}
 
+    async def send_test(self, owner, purpose=None, bot='the EDGE Alerts bot'):
+        """A test message to the account's chat, or the refusal that says why not. `purpose`: whose words it carries, when not this bot's own."""
+        link = await asyncio.to_thread(self.linked, owner)
+        now = time.monotonic()
+        if now - self.tested.get(owner, -1e9) < TEST_GAP_SECONDS:
+            raise refusal('RATE_LIMITED', 429, {'Retry-After': str(TEST_GAP_SECONDS)})
+        self.tested = {k: v for k, v in self.tested.items() if now - v < TEST_GAP_SECONDS} | {owner: now}
+        line, button, path = (purpose or self.purpose).test
+        ok, why, code, _ = await self.say(link['chat_id'], f'<b>Test from EDGE</b>\n{line}', button, self.origin + path)
+        if ok:
+            await asyncio.to_thread(self.store.reachable, link['chat_id'], True)
+            return {'sent': True}
+        if code == 403 or (code == 400 and 'chat not found' in str(why).lower()):
+            await asyncio.to_thread(self.store.reachable, link['chat_id'], False)
+            raise refusal('TELEGRAM_BLOCKED', 409, bot=bot)
+        raise refusal('TELEGRAM_NOT_SENT', 503, {'Retry-After': '60'})
+
+    def routes(self, app, reader, writer):
+        """The alert bot's routes (the strategy signals' stand with their page's: app/strategy.py)."""
         @app.get('/api/v1/alerts/telegram')
         async def telegram(p: Principal = Depends(reader)):
             return JSONResponse(await asyncio.to_thread(self.state, p.owner_key))
 
         @app.post('/api/v1/alerts/telegram/link')
         async def telegram_link(p: Principal = Depends(writer)):
-            if not self.username:
-                raise refusal('TELEGRAM_NOT_READY', 503, {'Retry-After': '60'})
-            code, until = await asyncio.to_thread(self.store.new_code, p.owner_key)
-            return JSONResponse({'url': f'https://t.me/{self.username}?start={code}', 'expires_at': until.isoformat()})
+            return JSONResponse(await self.new_link(p.owner_key))
 
         @app.post('/api/v1/alerts/telegram/test')
         async def telegram_test(p: Principal = Depends(writer)):
-            link = await asyncio.to_thread(self.linked, p.owner_key)
-            now = time.monotonic()
-            if now - self.tested.get(p.owner_key, -1e9) < TEST_GAP_SECONDS:
-                raise refusal('RATE_LIMITED', 429, {'Retry-After': str(TEST_GAP_SECONDS)})
-            self.tested = {k: v for k, v in self.tested.items() if now - v < TEST_GAP_SECONDS} | {p.owner_key: now}
-            ok, why, code, _ = await self.say(link['chat_id'], '<b>Test from EDGE</b>\nYour alerts arrive here.', 'Open Alerts', self.origin + '/alerts')
-            if ok:
-                await asyncio.to_thread(self.store.reachable, link['chat_id'], True)
-                return JSONResponse({'sent': True})
-            if code == 403 or (code == 400 and 'chat not found' in str(why).lower()):
-                await asyncio.to_thread(self.store.reachable, link['chat_id'], False)
-                raise refusal('TELEGRAM_BLOCKED', 409)
-            raise refusal('TELEGRAM_NOT_SENT', 503, {'Retry-After': '60'})
+            return JSONResponse(await self.send_test(p.owner_key))
 
         @app.delete('/api/v1/alerts/telegram')
         async def telegram_unlink(p: Principal = Depends(writer)):
             await asyncio.to_thread(self.store.unlink, p.owner_key)
             return JSONResponse(await asyncio.to_thread(self.state, p.owner_key))
 
-        @app.post(HOOK_PATH)
-        async def telegram_hook(raw: bytes = Depends(signed(HOOK_PATH, self.secret))):
+        self.hook(app)
+
+    def hook(self, app):
+        """The bot's webhook: every update of its chats."""
+        from .hooks import signed                               # hooks reads this module's verifier
+
+        @app.post(self.purpose.hook)
+        async def telegram_hook(raw: bytes = Depends(signed(self.purpose.hook, self.secret))):
             try:
                 update = json.loads(raw)
             except (ValueError, RecursionError):

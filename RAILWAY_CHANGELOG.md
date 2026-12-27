@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
+
+- **The user's go (2026-12-27):** "Oke, boleh pasang", to "Boleh saya pasang perbaikan kartu chart ke mesin Screener beta sekarang?".
+- **`screener-table-beta` `68ed8ee5`** SUCCESS 21:23 UTC (CLI upload of the paths its Dockerfile copies at `19bef72eb`, named in its message; it was `a5802239`, made from `eb2dedbe9`: `patterns.ts` alone differs). The table of its volume was used at once, nothing worked out anew; the beta's edge-bff sent the scans again 40 s later.
+- **Read back** (`past_check.py`): 60 of 60 patterns have their lines on 1D, 4h, 1h and 15m, in 6 ms; the 67 comparisons as before.
+- **What the live site sees:** nothing. **Rollback:** `a5802239`.
+
 ## 2026-12-27 — UD948, UD949, UD957: figures against a stock's own past, the sentence of a condition, the chart of a pattern; the beta (`edge-bff` `27f5053b`, `screener-table-beta` `a5802239`) on `eb2dedbe9`, `terminal-publisher` `24c4a9a0`
 
 - **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang ke beta sekarang, termasuk publisher yang dipakai bersama situs live?", asked with the four parts, what each does, and that the publisher serves the live site too.
@@ -64,7 +71,7 @@
 - **Checked from inside** (`verification/strategy_monitor/s3/run_check.sh`, VERDICT PASS): 7,832 five-minute candles of HYPE equal to Postgres-Assets in every price, none missing; the stage, the score and the conditions of the four setups equal to a second reading over the database's candles; their 8, 16, 8 and 5 signals since
   1 November equal to the engine's and to the research's own reading. 165 MB of memory, 290 ms for a reading. The beta's loop writes the newest closed candle.
 - **What the live site sees:** nothing: `/version` `4355db7fa`, `/api/strategy/v1/state` 404, no variable there.
-- **Not verified:** the signed-in page on the beta (the owner's sign-in), a real Telegram message (no signal yet; the owner's chat is linked to the beta's bot).
+- **Not verified:** the signed-in page on the beta (the owner's sign-in), a real Telegram message (no signal yet). Corrected the same day: the owner's chat is linked to the live site's bot, not to the beta's, so no signal reaches Telegram until the beta's is linked too.
 - **IaC:** `.railway/railway.ts` by hand (`config pull --force` rewrites the whole file, M341).
 - **Rollback:** redeploy `edge-bff` `a382edb0`; then the two variables off `edge-bff` and the service `strategy-worker` off. The tables may stay.
 

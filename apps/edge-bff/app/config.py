@@ -212,6 +212,8 @@ class Settings:
     # EXEC-ALERT-TELEGRAM (app/telegram_alerts.py): the token of this site's own alert bot, the channel's one secret (its id,
     # name, webhook and the webhook's secret are derived); empty = no Telegram choice on the pages
     telegram_alert_bot_token: str = field(default='', repr=False)
+    # EXEC-STRATEGY-ENGINE UD970 (the user 2026-12-27: "Ok, buat bot khusus sinyal ini"): the strategy signals' own bot; empty = they go by the alert bot
+    telegram_strategy_bot_token: str = field(default='', repr=False)
     # EXEC-CHART-PATTERNS CP55 B, CP56, CP57 (the user 2026-12-17; verification/pattern_scan/CONTRACT.md): the private
     # pattern-worker and its shared key (both empty = Pattern Scan is off: 503 PATTERN_SCAN_DISABLED); the scheduled scans
     # at 11:00 and 15:00 WIB (PS-R13, app/pattern_scan.py SCHEDULE_WIB; EDGE_PATTERN_SCAN_LOOP_ENABLED, default on; they run
@@ -376,6 +378,7 @@ class Settings:
                 alert_worker_key=os.environ.get('ALERT_WORKER_KEY', ''),
                 alert_exchange_seconds=float(os.environ.get('ALERT_EXCHANGE_SECONDS', '10')),
                 telegram_alert_bot_token=os.environ.get('TELEGRAM_ALERT_BOT_TOKEN', '').strip(),
+                telegram_strategy_bot_token=os.environ.get('TELEGRAM_STRATEGY_BOT_TOKEN', '').strip(),
                 strategy_worker_url=os.environ.get('STRATEGY_WORKER_URL', '').strip().rstrip('/'),
                 strategy_worker_key=os.environ.get('STRATEGY_WORKER_KEY', ''),
                 pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
@@ -537,9 +540,12 @@ class Settings:
             raise ValueError(f'ALERT_WORKER_URL must use the Railway private alert-worker endpoint: it {problem}')
         if not 1 <= self.alert_exchange_seconds <= 300:
             raise ValueError('ALERT_EXCHANGE_SECONDS is from 1 to 300')
-        if self.telegram_alert_bot_token and not re.fullmatch(r'[0-9]{1,20}:[A-Za-z0-9_-]{30,100}', self.telegram_alert_bot_token):
-            raise ValueError('TELEGRAM_ALERT_BOT_TOKEN is the token @BotFather gives the alert bot: digits, a colon, then letters '
-                             'and digits (nothing before or after it)')
+        for name, token in (('TELEGRAM_ALERT_BOT_TOKEN', self.telegram_alert_bot_token), ('TELEGRAM_STRATEGY_BOT_TOKEN', self.telegram_strategy_bot_token)):
+            if token and not re.fullmatch(r'[0-9]{1,20}:[A-Za-z0-9_-]{30,100}', token):
+                raise ValueError(f'{name} is the token @BotFather gives the bot: digits, a colon, then letters and digits (nothing before or after it)')
+        if self.telegram_strategy_bot_token and self.telegram_strategy_bot_token.split(':')[0] == self.telegram_alert_bot_token.split(':')[0]:
+            raise ValueError('TELEGRAM_STRATEGY_BOT_TOKEN is the alert bot\'s own token: a bot has one webhook, so the signals need a bot of their own '
+                             '(leave it empty to send them by the alert bot)')
         if bool(self.strategy_worker_url) != bool(self.strategy_worker_key):
             raise ValueError('STRATEGY_WORKER_URL and STRATEGY_WORKER_KEY are set together or not at all')
         if self.strategy_worker_key and len(self.strategy_worker_key) < 32:

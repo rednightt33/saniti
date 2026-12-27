@@ -1,7 +1,7 @@
 /* The built page on made-up data, for the look check (check.mjs) and for eyes: the real engine (apps/strategy-worker) reads the agreed mockup's own
    candles, and edge-bff's answers are written here in its shape (src/types.ts; the real edge-bff behind the page: tests/test_strategy_browser.py).
      node --import ../../backtest-worker/loader/register.mjs tests/look/serve.ts <port>       (from strategy_monitor/, after npm run build)
-     POST /__set {"moment": "wait" | "buy" | "later" | "down" | "starting" | "refused", "many": true, "trades": false, "price": 74.2, "low": true (coins under 0.001), "silent": true, "failOn": "/chart", "close": true}
+     POST /__set {"moment": "wait" | "buy" | "later" | "down" | "starting" | "refused", "many": true, "trades": false, "price": 74.2, "low": true (coins under 0.001), "silent": true, "failOn": "/chart", "close": true, "tg": "none" | "linked" | "blocked" | "off", "tgFail": "words"}
    No market data; never in the image. */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -20,7 +20,7 @@ const HERE = import.meta.dirname, APP = path.join(HERE, '../../..'), N = 8200, E
 const made = loadBook(KIND_SPECS), short = EXTRA[0], beli = { ...short, id: 'beli_2', name: 'Beli 2', side: 'long', conditions: [{ kind: 'ema_side', tf: '1h', length: 100, side: 'above' }, { kind: 'divergence', tf: '5m', event: 'bull', within_hours: 4 }, { kind: 'candle_a', tf: '5m', side: 'above' }] };
 const COINS: [string, number, number, number, number][] = [['HYPE', 1891, 62, .00235, 3], ['BTC', 41, 88200, .0011, 0], ['ETH', 77, 3040, .0015, 2], ['SOL', 102, 188, .0019, 2], ['XRP', 15, 2.31, .0019, 4], ['DOGE', 63, .318, .0023, 5]], LOW: [string, number, number, number, number][] = [['PEPE', 21, .0000138, .0023, 8], ['SHIB', 33, .00000742, .0021, 9]];
 const DATA = new Map([...COINS, ...LOW].map(([c, seed, p, vol, dec]) => ['CRYPTO:' + c, { sym: c, dec: c === 'HYPE' ? 2 : dec, b: walk(seed, N, p, vol, END, dec) }]));
-const set = { moment: 'wait', many: false, trades: true, price: null as number | null, paused: false, revision: 0, fail: '', low: false, silent: false, failOn: '', close: false, gone: false }; let settings: Settings | null = null, room: Room, trades: Trade[] = [], calls: string[] = [];
+const set = { moment: 'wait', many: false, trades: true, price: null as number | null, paused: false, revision: 0, fail: '', low: false, silent: false, failOn: '', close: false, gone: false, tg: 'linked' as 'none' | 'linked' | 'blocked' | 'off', tgFail: '' }; let settings: Settings | null = null, room: Room, trades: Trade[] = [], calls: string[] = [];
 async function make() {
   const now = NOW[set.moment], all = made.setups.map(s => s.id), book = readBook({ setups: [...made.setups, beli, short], watch: set.low ? LOW.map(q => ({ ticker: 'CRYPTO:' + q[0], setups: all })).concat({ ticker: 'CRYPTO:HYPE', setups: all }) : set.many ? COINS.map(q => 'CRYPTO:' + q[0]).map(ticker => ({ ticker, setups: [...all, 'beli_2', 'short_3'] })) : [{ ticker: 'CRYPTO:HYPE', setups: all }] }, KIND_SPECS);
   const cut = (t: string, a: number, z: number) => { const { b } = DATA.get(t)!; return { t: b.t.slice(a, z), o: b.o.slice(a, z), h: b.h.slice(a, z), l: b.l.slice(a, z), c: b.c.slice(a, z) } };
@@ -39,7 +39,7 @@ function state(): State {
   const at = room.tickers.get('CRYPTO:HYPE')!.x!.b.t[NOW[set.moment]], today = Math.floor((at + 25200) / 86400);
   return { tickers: x.tickers.map((t: any) => ({ ...t, stopped: set.moment === 'down', forming: set.price === null ? null : { t: at + 300, o: t.price, h: Math.max(t.price, set.price), l: Math.min(t.price, set.price), c: set.price }, price: set.price ?? t.price, live: !set.silent })), reachable: !set.silent,
     rows: x.rows.map(r => { const p = r.plan, m = s.setups[r.setup] ?? { risk_pct: 1, max_leverage: 2 }; return { ...r, ...(r.signal ? { skipped_for: p?.too_far ? 'stop_too_far' : (s.setups[r.setup]?.mode === 'signals') ? 'signals_only' : set.paused ? 'paused' : null } : {}), plan: p && !p.too_far ? { ...p, size_usd: Math.min(s.balance * m.risk_pct / (p.dist_pct * 1.75), s.balance * m.max_leverage), risk_usd: s.balance * m.risk_pct / 100 } : p } }) as State['rows'], running, setups: x.setups.filter(q => q.watched.length) as State['setups'],
-    totals: { result_usd: sum(t => t.result_usd, open), size_usd: sum(t => t.size_usd, open), risk_usd: sum(t => t.risk_usd, open), open: running.length, closed_today: sum(t => t.result_usd, closed.filter(t => Math.floor((t.ended_t! - 300 + 25200) / 86400) === today)), balance: s.balance + sum(t => t.result_usd, closed) }, settings: s, paused: set.paused, revision: set.revision, over: `${closed.length}:${set.moment}:${set.trades}`, fee_pct: FEE };
+    totals: { result_usd: sum(t => t.result_usd, open), size_usd: sum(t => t.size_usd, open), risk_usd: sum(t => t.risk_usd, open), open: running.length, closed_today: sum(t => t.result_usd, closed.filter(t => Math.floor((t.ended_t! - 300 + 25200) / 86400) === today)), balance: s.balance + sum(t => t.result_usd, closed) }, settings: s, telegram: set.tg, paused: set.paused, revision: set.revision, over: `${closed.length}:${set.moment}:${set.trades}`, fee_pct: FEE };
 }
 const record = () => Object.fromEntries(made.setups.map(s => { const v = trades.filter(t => t.setup === s.id && t.status === 'closed').map(t => t.result_r!), w = v.filter(q => q > 0), l = v.filter(q => q <= 0), sum = (q: number[]) => q.reduce((a, b) => a + b, 0); return [s.id, { trades: v.length, win_rate: w.length / v.length * 100, avg_win: w.length ? sum(w) / w.length : null, avg_loss: l.length ? sum(l) / l.length : null, expectancy: sum(v) / v.length, profit_factor: l.length ? sum(w) / -sum(l) : null }] as const }).filter(([, r]) => r.trades));
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -54,6 +54,12 @@ http.createServer(async (req, res) => {
     if (set.fail) return no(503, 'STRATEGY_NOT_READY', set.fail); if (set.moment === 'starting') return no(503, 'STRATEGY_NOT_READY', 'The strategy engine is not running yet. Try again in a few seconds.'); if (set.moment === 'refused') return no(403, 'CAPABILITY_REQUIRED', 'This page is not in your plan.');
     if (p === '/state') return json(state()); if (p === '/trades') return json({ trades: trades.filter(q => q.status === 'closed' || q.status === 'skipped').map(q => ({ ...q, gone: set.gone })), record: record() });
     if (p === '/bars') return json(room.bars(t?.ticker ?? u.searchParams.get('ticker')!, null)); if (p === '/chart') return json(room.chart(t?.ticker ?? u.searchParams.get('ticker')!, t?.setup ?? u.searchParams.get('setup')!, null));
+    if (p.startsWith('/telegram')) {
+      const chat = () => ({ available: set.tg !== 'off', bot: '@EDGESignalsBot', link: set.tg === 'linked' || set.tg === 'blocked' ? { name: 'Daniel', username: 'daniel_made_up', status: set.tg, linked_at: '2026-12-27T03:00:00Z' } : null });
+      if (req.method === 'POST' && set.tgFail) return no(503, 'TELEGRAM_NOT_READY', set.tgFail);
+      if (p === '/telegram/link') return json({ url: 'https://t.me/EDGESignalsBot?start=made-up-code', expires_at: new Date(Date.now() + 600e3).toISOString() }); if (p === '/telegram/test') return json({ sent: true });
+      if (req.method === 'DELETE') set.tg = 'none'; return json(chat());
+    }
     if (p === '/pause') { set.paused = (await body()).paused; return json({ paused: set.paused, revision: ++set.revision }) }
     if (p === '/settings') { const b = await body(); if (b.revision !== set.revision) return no(409, 'REVISION_CONFLICT', 'The settings changed in another tab or device. Open them again to see the new ones, then save.'); if (b.settings.balance === 13) return no(422, 'INVALID_INPUT', 'Enter a balance from $10 to $10,000,000.', 'balance'); settings = b.settings; return json({ settings, revision: ++set.revision }) }
   }

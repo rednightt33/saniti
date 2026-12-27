@@ -11,6 +11,8 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; write
   GET  /api/strategy/v1/chart?ticker=&setup=&trade=    one setup's panes, strips, marks and levels over them
   PUT  /api/strategy/v1/settings   {settings, revision}
   POST /api/strategy/v1/pause      {paused}: no new trade is opened; open ones keep their stop and target
+  GET, DELETE /api/strategy/v1/telegram, POST .../telegram/link, .../telegram/test    the chat the messages go to, of the signals' own bot
+                                   (UD970; TELEGRAM_STRATEGY_BOT_TOKEN, telegram_alerts.SIGNALS), or of the alert bot while that one has no token
 Errors: {"error": {code, field?, message}}: 422 INVALID_INPUT, 404 NOT_FOUND / NO_CANDLES, 409 REVISION_CONFLICT, 503
 STRATEGY_NOT_READY (the worker, the tables or the first reading are not there yet).
 
@@ -40,6 +42,7 @@ from . import shell_files
 from .backtest import accepts_gzip
 from .layouts import LayoutError, invalid
 from .principal import LIVE, Principal, beta_only
+from .telegram_alerts import SIGNALS
 
 logger = logging.getLogger('edge_bff.strategy')
 
@@ -195,8 +198,9 @@ class Keeper:
     """One exchange's answer written down, in one transaction: new signals and paper's decision on each, entries and ends of the running
     trades, signals that are gone, and the messages. Two edge-bff at once (a deploy) take turns by an advisory lock."""
 
-    def __init__(self, store, enqueue=None, owner=lambda: None, clock=time.time):
-        self.store, self.enqueue, self.owner, self.clock = store, enqueue, owner, clock
+    def __init__(self, store, enqueue=None, owner=lambda: None, clock=time.time, link=None):
+        """`enqueue`, `link`: of the bot that carries the messages (telegram_alerts.TelegramStore); None without one."""
+        self.store, self.enqueue, self.owner, self.clock, self.link = store, enqueue, owner, clock, link
         self.unfollowed = set()          # the trades whose error is logged already
 
     def keep(self, got, since):
@@ -212,7 +216,7 @@ class Keeper:
             self.signals(c, got, setups, settings, stored['paused'], started, now, since, notes)
             for n in notes:
                 self.tell(c, n)
-            return {'settings': settings, 'paused': stored['paused'], 'revision': stored['revision'], **self.totals(c, settings, now)}
+            return {'settings': settings, 'paused': stored['paused'], 'revision': stored['revision'], 'telegram': self.channel(c), **self.totals(c, settings, now)}
 
     def silent(self, setups):
         """The worker gives no answer: its stop is told from the stored candles (this edge-bff may have started after it fell silent), and the day moves on.
@@ -225,7 +229,7 @@ class Keeper:
             self.engine(c, None, setups, now, settings, notes)
             for n in notes:
                 self.tell(c, n)
-            return self.totals(c, settings, now)
+            return {'telegram': self.channel(c), **self.totals(c, settings, now)}
 
     @staticmethod
     def alone(c):
@@ -237,8 +241,15 @@ class Keeper:
 
     def tell(self, c, note):
         owner = self.owner() if self.enqueue else None
-        if owner:
-            self.enqueue(c, owner, note.pop('id'), {**note, 'open': {'words': 'Open Strategy Monitor', 'path': '/' + TAB}})
+        got = self.enqueue(c, owner, note.pop('id'), {**note, 'open': {'words': 'Open Strategy Monitor', 'path': '/' + TAB}}) if owner else 'telegram_off'
+        if got not in ('sent', None):                                 # a message nobody gets is said here, and by the page (channel)
+            logger.warning(json.dumps({'event': 'strategy_message_not_sent', 'why': got, 'message': note['name']}))
+
+    def channel(self, c):
+        """Whether the messages reach somebody: 'off' (no bot here), 'none' (no chat is linked), 'blocked' or 'linked'."""
+        owner = self.owner() if self.link else None
+        link = self.link(owner, c) if owner else None
+        return 'off' if not self.link else link['status'] if link else 'none'
 
     def engine(self, c, tickers, setups, now, settings, notes):
         """Each watched ticker's newest candle, and since when each setup, in its version, is watched on it; a stop and a return told once.
@@ -414,7 +425,7 @@ def state_of(got, kept, now, reachable):
             'setups': [{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')} for s in got['setups'] if s['watched']],
             'totals': {'result_usd': sum(o.get('result_usd') or 0 for o in opened), 'size_usd': sum(o['size_usd'] for o in opened), 'risk_usd': sum(o['risk_usd'] for o in opened), 'open': len(running),
                        'closed_today': kept['closed_today'], 'balance': kept['balance']},
-            'settings': settings, 'paused': kept['paused'], 'revision': kept['revision'], 'over': kept['over'], 'fee_pct': 2 * FEE_SIDE_PCT}
+            'settings': settings, 'telegram': kept['telegram'], 'paused': kept['paused'], 'revision': kept['revision'], 'over': kept['over'], 'fee_pct': 2 * FEE_SIDE_PCT}
 
 
 class StrategyClient:
@@ -438,7 +449,8 @@ class StrategyClient:
 class Strategy:
     def __init__(self, settings, store, telegram=None, owner=lambda: None, transport=None, clock=time.time):
         self.settings, self.client, self.trades, self.clock = settings, StrategyClient(settings, transport), StrategyStore(store), clock
-        self.keeper = Keeper(store, telegram.store.enqueue if telegram and telegram.ready else None, owner, clock)
+        self.telegram = telegram if telegram and telegram.ready else None        # the signals' own bot, or the alert bot that carries them until it is there
+        self.keeper = Keeper(store, self.telegram and self.telegram.store.enqueue, owner, clock, self.telegram and self.telegram.store.link)
         self.got = self.kept = None
         self.reachable, self.loop, self.failing = False, None, 0
         self.charts, self.packed = {}, (None, None, None)
@@ -584,6 +596,38 @@ class Strategy:
             revision = await work(self.trades.pause, paused, self.kept['settings'])
             self.now_with(paused=paused, revision=revision)
             return {'paused': paused, 'revision': revision}
+
+        # -- the chat the messages go to: the configured owner's, one for the engine, whoever holds the tab --
+
+        def bot():
+            return f'@{self.telegram.username}' if self.telegram and self.telegram.username else 'the bot'
+
+        def chat():
+            state = self.telegram.state(self.keeper.owner()) if self.telegram else {'available': False, 'link': None}
+            self.now_with(telegram='off' if not state['available'] else state['link']['status'] if state['link'] else 'none')
+            return {**state, 'bot': bot() if self.telegram else None}
+
+        def there():
+            if not self.telegram:
+                raise missing('This server has no Telegram bot.', 'TELEGRAM_OFF')
+            return self.telegram
+
+        @app.get(BASE + '/telegram')
+        async def strategy_telegram(p: Principal = Depends(reader)):
+            return await work(chat)
+
+        @app.post(BASE + '/telegram/link')
+        async def strategy_telegram_link(p: Principal = Depends(writer)):
+            return await there().new_link(self.keeper.owner())
+
+        @app.post(BASE + '/telegram/test')
+        async def strategy_telegram_test(p: Principal = Depends(writer)):
+            return await there().send_test(self.keeper.owner(), SIGNALS, bot())
+
+        @app.delete(BASE + '/telegram')
+        async def strategy_telegram_unlink(p: Principal = Depends(writer)):
+            await work(there().store.unlink, self.keeper.owner())
+            return await work(chat)
 
     def now_with(self, **changes):
         """A saved change shows at once, before the next exchange reads it back."""
