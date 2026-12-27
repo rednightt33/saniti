@@ -49,7 +49,7 @@ mungkin di show ke user. jadi design harus plug and play dan fluid"; verificatio
   data relay and the catalogs the Terminal reads. Every other route keeps answering 401 UNAUTHENTICATED, so the page
   goes to sign-in;
 - it never holds everything, the admin access, an admin right or a beta-only capability, whatever the plan's rows say
-  (fail closed, logged guest_capability_dropped); its owner key is GUEST_OWNER for every visitor (terminal-api's one
+  (fail closed, logged guest_capability_dropped, once a key and process: M1499); its owner key is GUEST_OWNER for every visitor (terminal-api's one
   guest owner row), and `client` names the visitor: an HMAC of its client address (guest_client), which terminal-api
   counts its quotas by (x-terminal-client). The address is the client's X-Forwarded-For entry, the hop Railway's
   edge adds to every request it forwards (client_of); without a readable address (no header or not an IP address; the
@@ -385,6 +385,7 @@ def guest_client(secret, address):
 
 # what a visitor never holds, whatever the guest plan's rows say (module docstring)
 GUEST_NEVER = frozenset({EVERYTHING, ADMIN_ACCESS}) | ADMIN_RIGHT_CAPABILITIES
+_DROPPED = set()          # the keys already logged: a plan may hold a page's row for the beta alone, and this runs at every visitor's request (M1499)
 
 
 def guest_principal(row, client):
@@ -393,7 +394,9 @@ def guest_principal(row, client):
     the beta-only keys (dropped and logged), and `live` set so no beta-only item is held either."""
     grants, kinds = read_grants(row.get('grants'))
     for key in sorted(k for k in grants if k in GUEST_NEVER or beta_only(k)):
-        logger.warning(json.dumps({'event': 'guest_capability_dropped', 'capability': key}))
+        if key not in _DROPPED:
+            _DROPPED.add(key)
+            logger.warning(json.dumps({'event': 'guest_capability_dropped', 'capability': key}))
         grants.pop(key)
         kinds.pop(key)
     capabilities = frozenset(k for k, kind in kinds.items() if kind == 'flag' and grants[k] is True)
