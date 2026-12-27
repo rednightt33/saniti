@@ -11,15 +11,15 @@ const SMALL = new Set(['a', 'an', 'and', 'by', 'from', 'in', 'of', 'or', 'per', 
 const firsts = (n: string) => (n.match(/\b[a-z]/gi) ?? []).join('').toUpperCase();
 /** an indicator's name in words, without brackets: "RSI (Relative Strength Index)" is "Relative Strength Index", "PPO (MACD in percent)" the name its letters stand for */
 export function proper(i: { n: string; y?: string[] }): string { const m = /^(.+?) \((.+)\)$/.exec(i.n); if (!m) return i.n; return /^[A-Z]{2,5}$/.test(m[1]) ? (i.y ?? []).find(y => y.includes(' ') && firsts(y) === m[1]) ?? m[2] : m[1] }
-/** stocks first, the most traded before; then the lists that narrow the market, the largest first; then what a condition is made of. A code and a group of stocks are in capitals (WIIM, BANKS, LQ45, YP), a way of looking at them is
-    a name in words (Relative Strength Index, Hammer, Golden Cross): the user, 27 December 2026 */
+/** stocks first, the most traded before; then the lists that narrow the market, the largest first; then what a condition is made of. A code is in capitals (WIIM, LQ45, YP); all else is a name in words (Banks,
+    Lo Kheng Hong, Relative Strength Index, Hammer): the user, 27 December 2026 */
 function made(S: Screener, cat: any): { names: Name[]; own: Map<string, string> } {
   const have = kept.get(S); if (have) return have;
   const M = S.meta(false) as any, called = new Map<string, string>((M.lists ?? []).map((l: any) => [l.code, l.name])), names: Name[] = [], own = new Map<string, string>();
   // one name in two lists would be told as one of them only: the later one says what it is
   const add = (k: Kind, n: string, id: string, more: string, also?: string) => { if (own.has(n.toLowerCase())) n = `${n} ${k[0].toUpperCase()}${k.slice(1)}`; own.set(n.toLowerCase(), id); names.push(also ? [k, n, more, also] : [k, n, more]) };
   for (const [t, n] of S.stocks()) add('stock', t, t, n);
-  const list = (k: Kind, f: 'sector' | 'industry' | 'indices' | 'groups') => { for (const [n, c] of S.sizes(f)) { const x = called.get(n), some = `${c} stock${c === 1 ? '' : 's'}`; add(k, n.toUpperCase(), n, x && x.toLowerCase() !== n.toLowerCase() ? `${x}, ${some}` : some) } };
+  const list = (k: Kind, f: 'sector' | 'industry' | 'indices' | 'groups') => { for (const [n, c] of S.sizes(f)) { const x = called.get(n), some = `${c} stock${c === 1 ? '' : 's'}`; if (k === 'group') add(k, x ?? n, n, some, n); else add(k, n, n, x && x.toLowerCase() !== n.toLowerCase() ? `${x}, ${some}` : some) } };
   list('sector', 'sector'); list('industry', 'industry'); list('index', 'indices'); list('group', 'groups');
   for (const r of cat.radar) add('radar', title(r.n), r.id, r.why); for (const p of cat.presets) add('preset', title(p.n), p.id, p.why);
   const twice = new Set<string>(), one = new Set<string>(); for (const i of cat.indicators) { const n = proper(i); if (one.has(n)) twice.add(n); one.add(n) }
