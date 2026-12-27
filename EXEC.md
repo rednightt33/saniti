@@ -31832,7 +31832,7 @@ belum dicek ke dokumen OJK.
 | **S5. Tanda di Terminal** | "Open in Terminal" membawa tanda dan level; sebelum itu tombolnya hanya membuka HYPE 5 menit | diperiksa seperti perubahan Terminal lain |
 | **S6. Ticker dan strategi lain** | satu per satu, sebagai data | ada hasil uji untuk ticker itu lebih dulu: versi awal ide titik merah rugi di sepuluh koin lain, dan Merah A, C, D, E belum diuji di sana |
 
-S0 sampai S2 dikerjakan di branch dengan satu go. S3 meminta konfirmasi sendiri. Yang dijangkau S3: Postgres (tiga tabel baru), terminal-api (dipakai situs live juga; hanya satu akun layanan baru, lalu deploy ulang), satu layanan baru, dan beta. Situs live tidak
+S0 sampai S2 dikerjakan di branch dengan satu go. S3 meminta konfirmasi sendiri. Yang dijangkau S3: Postgres (tiga tabel baru), terminal-api (situs live memakai terminal-api-live sendiri; hanya satu akun layanan baru, lalu deploy ulang), satu layanan baru, dan beta. Situs live tidak
 memperlihatkan apa pun.
 
 ### Uji bahwa ini mesin, bukan empat strategi yang ditulis tangan
