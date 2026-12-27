@@ -4,7 +4,7 @@ TradingView's series of a pair's first years are not everywhere the exchange's (
 closes. The witness is the exchange's answer today (its public klines address), not the archive's monthly files, some of which end an hour early (December 2021), and not our hours summed.
 
 It runs for the assets named in LOADER_ONLY and the timeframes in LOADER_EXACT_TF (default 1D), never for all by itself, and writes only with LOADER_EXACT_APPLY=true: without it
-every candle that would change is logged. A candle whose volume alone differs stays. Weeks and months of a changed day are made again. A series is HELD, nothing written, when more than
+every candle that would change is logged. A candle whose volume alone differs stays. Weeks and months of a changed day are made again. A candle more than HUGE away is told and left. A series is HELD, nothing written, when more than
 MOST of its candles differ: another unit or another pair, not a correction. A later `backfill` of the same series brings TradingView's candles back: run this step after it.
 """
 from __future__ import annotations
@@ -21,6 +21,7 @@ import tv
 UTC = timezone.utc
 KLINES = {"BINANCE": os.environ.get("SPOT_API", "https://data-api.binance.vision/api/v3/klines")}
 PAGE, FEWEST, MOST, SAME = 1000, 100, 0.05, 5e-6             # SAME: a cent of a 8,683.92 candle is rounding, not another candle
+HUGE = 0.5                                                   # LINK on 2020-03-12: Binance's own low is 0.0001, one trade that would flatten the chart; such a candle is told, never written
 
 
 def own(venue: str, symbol: str, tf: str, lo: int, hi: int) -> dict[int, archive.Bar]:
@@ -53,8 +54,10 @@ def series(conn, item: dict, tf: str, run_id: str, cutoff: datetime, write: bool
     facts = {"asset": item["asset_id"], "tf": tf, "stored": len(ours), "shared": shared, "differ": len(new)}
     if shared < FEWEST or len(new) > MOST * shared:
         return {**facts, "status": "HELD", "why": "too few candles in common" if shared < FEWEST else "too many differ: another unit or pair"}
-    for b in new:
-        say("exact_candle", asset=item["asset_id"], tf=tf, at=f"{datetime.fromtimestamp(b[0], UTC):%Y-%m-%d %H:%M}", stored=list(ours[b[0]]), exchange=list(b[1:]))
+    wild = [b for b in new if archive.far(b[1:5], ours[b[0]][:4], HUGE)]
+    new, facts["left"] = [b for b in new if b not in wild], len(wild)
+    for b in new + wild:
+        say("exact_left" if b in wild else "exact_candle", asset=item["asset_id"], tf=tf, at=f"{datetime.fromtimestamp(b[0], UTC):%Y-%m-%d %H:%M}", stored=list(ours[b[0]]), exchange=list(b[1:]))
     if not write or not new:
         return {**facts, "status": "CHECKED"}
     with conn.transaction(), conn.cursor() as cur:

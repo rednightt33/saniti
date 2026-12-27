@@ -62,7 +62,7 @@ def test_only_the_named_asset_and_only_its_different_days_are_written(monkeypatc
         monkeypatch.setenv("LOADER_CUTOFF", cutoff.isoformat())
         loader.derive(conn)
         theirs = [(b[0], b[1], b[2] + 50, b[3], b[4] + 2, 9.5) if i in (40, 41) else b for i, b in enumerate(DAYS)]
-        monkeypatch.setattr(archive, "get", Exchange(theirs))
+        monkeypatch.setattr(archive, "get", Exchange([(*b[:3], 0.0001, *b[4:]) if i == 60 else b for i, b in enumerate(theirs)]))      # and one trade at next to nothing
         said = []
         monkeypatch.setattr(loader, "say", lambda event, **f: said.append((event, f)))
         read = lambda key, tf: conn.execute("SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume FROM asset_price WHERE asset_key = %s AND timeframe = %s ORDER BY 1", (key, tf)).fetchall()   # noqa: E731
@@ -71,7 +71,7 @@ def test_only_the_named_asset_and_only_its_different_days_are_written(monkeypatc
             exact.run(conn, "r", cutoff)                        # nobody named: nothing
         monkeypatch.setenv("LOADER_ONLY", "CRYPTO:X")
         exact.run(conn, "r", cutoff)                            # without the word to write it only tells
-        assert before == {k: read(*k) for k in before} and [e for e, _ in said].count("exact_candle") == 2 and said[-1][1]["status"] == "CHECKED"
+        assert before == {k: read(*k) for k in before} and [e for e, _ in said].count("exact_candle") == 2 and [e for e, _ in said].count("exact_left") == 1 and said[-1][1]["status"] == "CHECKED"
         monkeypatch.setenv("LOADER_EXACT_APPLY", "true")
         exact.run(conn, "r", cutoff)
         after = {k: read(*k) for k in before}
