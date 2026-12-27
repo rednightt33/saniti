@@ -194,7 +194,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Beli agresif (HAKA) dikurangi jual agresif (HAKI) di futures, dijumlahkan terus.",
-"info": "CVD Futures menjumlahkan selisih volume beli agresif (HAKA) dan jual agresif (HAKI) di kontrak perpetual Binance. Yang dibaca arah dan perubahannya, bukan angka totalnya, karena angka itu tergantung awal data. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau di atas persentil yang dipilih, dihitung dari candle sebelumnya.",
+"info": "CVD Futures menjumlahkan selisih volume beli agresif (HAKA) dan jual agresif (HAKI) di kontrak perpetual Binance. Yang dibaca arah dan perubahannya, bukan angka totalnya, karena angka itu tergantung awal data. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -393,7 +393,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Beli agresif dikurangi jual agresif di pasar spot, dijumlahkan terus.",
-"info": "CVD Spot sama dengan CVD Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau di atas persentil yang dipilih, dihitung dari candle sebelumnya.",
+"info": "CVD Spot sama dengan CVD Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -602,7 +602,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Jumlah posisi futures yang masih terbuka.",
-"info": "Open Interest adalah jumlah posisi yang masih terbuka di kontrak perpetual Binance, dibaca saat candle ditutup. Naik: posisi baru dibuka. Turun: posisi ditutup atau dilikuidasi. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau di atas persentil yang dipilih, dihitung dari candle sebelumnya.",
+"info": "Open Interest adalah jumlah posisi yang masih terbuka di kontrak perpetual Binance, dibaca saat candle ditutup. Naik: posisi baru dibuka. Turun: posisi ditutup atau dilikuidasi. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -793,7 +793,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Biaya berkala antara posisi long dan short.",
-"info": "Funding Rate positif: posisi long membayar short. Negatif: short membayar long. Running rate adalah angka berjalan menuju pembayaran berikutnya; Paid rate hanya angka yang benar-benar dibayar, tiap 4 atau 8 jam. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau di atas persentil yang dipilih, dihitung dari candle sebelumnya.",
+"info": "Funding Rate positif: posisi long membayar short. Negatif: short membayar long. Running rate adalah angka berjalan menuju pembayaran berikutnya; Paid rate hanya angka yang benar-benar dibayar, tiap 4 atau 8 jam. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -942,7 +942,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Posisi yang ditutup paksa: short ke atas, long ke bawah.",
-"info": "Liquidations menampilkan posisi short yang ditutup paksa (hijau, ke atas, karena dibeli kembali) dan posisi long (merah, ke bawah, karena dijual). Binance mengirim paling banyak satu likuidasi per detik per kontrak, jadi angka sebenarnya bisa lebih besar. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau di atas persentil yang dipilih, dihitung dari candle sebelumnya.",
+"info": "Liquidations menampilkan posisi short yang ditutup paksa (hijau, ke atas, karena dibeli kembali) dan posisi long (merah, ke bawah, karena dijual). Binance mengirim paling banyak satu likuidasi per detik per kontrak, jadi angka sebenarnya bisa lebih besar. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -1102,7 +1102,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Perbandingan jumlah akun long dan short di token ini.",
-"info": "Global Long/Short membandingkan jumlah akun yang memegang posisi long dan short pada kontrak token ini di Binance. Di atas 1: akun long lebih banyak. Yang dihitung akun, bukan besar posisinya. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau di atas persentil yang dipilih, dihitung dari candle sebelumnya.",
+"info": "Global Long/Short membandingkan jumlah akun yang memegang posisi long dan short pada kontrak token ini di Binance. Di atas 1: akun long lebih banyak. Yang dihitung akun, bukan besar posisinya. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
 "position": "Separate indicator pane"
 }
