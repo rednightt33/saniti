@@ -735,3 +735,55 @@ A, C, E, dan F sebagian besar berisi trade yang sama, jadi jangan dijalankan ber
 - Merah D bertumpu pada beberapa trade besar: tanpa 5 trade terbaiknya, expectancy turun dari +1,38R ke +0,16R.
 - Versi awal ide titik merah ini, dengan setelan dan stop loss yang berbeda, rugi di sepuluh koin lain. Merah A sampai F sendiri belum diuji di sana.
 - Angkanya baru dihitung oleh satu penguji.
+
+### 8.7 Ukuran posisi dan modal
+
+Dicatat atas permintaan pengguna, 27 Desember 2026, dengan contoh modal Rp10 juta dan risk Rp500 ribu per trade (5% modal).
+
+**Leverage = risk dalam persen modal ÷ (jarak stop loss × rugi rata-rata strategi dalam R).** Untuk Merah A sampai F rugi rata-ratanya sekitar 1,75R karena stop loss menunggu close 1 jam. Jadi untuk risk 5%: stop loss 1% memakai 2,9x, 1,5% memakai 1,9x, dan 2% memakai 1,4x. Tanpa penyesuaian ini, stop loss 1% memakai 5x dan rugi rata-ratanya sekitar Rp880 ribu, bukan Rp500 ribu.
+
+Tabel ini membeli dan menjual tepat menurut aturan tiap strategi. Risk tetap Rp500 ribu di semua trade dan tidak diperbesar saat modal tumbuh. Tiap strategi dihitung sendiri-sendiri dengan modal Rp10 juta.
+
+| Strategi | Trade | Win rate | Rata-rata menang | Rata-rata kalah | Expectancy | Profit factor | Leverage (median) | Modal awal | Modal akhir | Modal terendah | Rugi terburuk satu trade | Modal turun terdalam | Peluang turun ≥ Rp5 juta | Penilaian |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| **Merah A** | 49 | 53,1% | +4,03R | −1,75R | +1,32R | 2,60 | 2,9x | Rp10 juta | **Rp28,4 juta** | Rp10,0 juta | Rp0,91 juta | Rp2,3 juta | 4% | Layak |
+| **Merah B** | 50 | 80,0% | +0,81R | −1,71R | +0,31R | 1,89 | 2,7x | Rp10 juta | **Rp14,5 juta** | Rp9,7 juta | Rp0,85 juta | Rp0,9 juta | 0% | Layak |
+| **Merah C** | 95 | 37,9% | +4,69R | −1,82R | +0,65R | 1,58 | 2,8x | Rp10 juta | **Rp27,0 juta** | Rp10,0 juta | Rp1,25 juta | Rp5,5 juta | 51% | Hindari |
+| **Merah D** | 68 | 27,9% | +8,46R | −1,78R | +1,08R | 1,84 | 2,8x | Rp10 juta | **Rp30,6 juta** | Rp8,1 juta | Rp1,29 juta | Rp6,2 juta | 67% | Hindari |
+| **Merah E** | 31 | 54,8% | +4,71R | −1,77R | +1,78R | 3,23 | 2,8x | Rp10 juta | **Rp25,6 juta** | Rp10,0 juta | Rp0,90 juta | Rp1,5 juta | 1% | Layak |
+| **Merah F** | 43 | 74,4% | +1,17R | −1,60R | +0,47R | 2,14 | 2,7x | Rp10 juta | **Rp16,3 juta** | Rp9,8 juta | Rp0,72 juta | Rp1,2 juta | 0% | Layak |
+| **Nomor 1** | 52 | 88,5% | +0,59R | −1,32R | +0,37R | 3,42 | 1,0x | Rp10 juta | **Rp17,3 juta** | Rp10,0 juta | Rp0,74 juta | Rp1,1 juta | 0% | Layak |
+| **Nomor 2** | 114 | 78,1% | +0,66R | −1,40R | +0,21R | 1,68 | 1,2x | Rp10 juta | **Rp18,5 juta** | Rp10,0 juta | Rp1,00 juta | Rp2,3 juta | 2% | Layak |
+| **Nomor 3** | 102 | 79,4% | +0,70R | −1,46R | +0,26R | 1,85 | 1,4x | Rp10 juta | **Rp19,0 juta** | Rp10,0 juta | Rp0,78 juta | Rp1,2 juta | 1% | Layak |
+| **Nomor 4** | 66 | 40,9% | +3,53R | −1,62R | +0,49R | 1,51 | 2,3x | Rp10 juta | **Rp19,9 juta** | Rp9,8 juta | Rp0,95 juta | Rp5,9 juta | 34% | Hindari |
+| **Nomor 5** | 99 | 43,4% | +2,99R | −1,68R | +0,35R | 1,37 | 2,2x | Rp10 juta | **Rp20,4 juta** | Rp8,2 juta | Rp1,12 juta | Rp5,1 juta | 53% | Hindari |
+| **Nomor 6** | 103 | 42,7% | +3,18R | −1,49R | +0,50R | 1,59 | 2,0x | Rp10 juta | **Rp27,3 juta** | Rp10,0 juta | Rp1,25 juta | Rp8,0 juta | 52% | Hindari |
+| **Beli 1** | 24 | 54,2% | +2,07R | −1,33R | +0,51R | 1,84 | 2,6x | Rp10 juta | **Rp14,6 juta** | Rp8,6 juta | Rp0,69 juta | Rp1,7 juta | 1% | Layak |
+| **Beli 2** | 30 | 60,0% | +2,06R | −1,38R | +0,68R | 2,23 | 3,6x | Rp10 juta | **Rp17,4 juta** | Rp9,0 juta | Rp0,67 juta | Rp1,8 juta | 0% | Layak |
+| **Beli 3** | 14 | 71,4% | +2,08R | −1,31R | +1,11R | 3,98 | 2,6x | Rp10 juta | **Rp16,0 juta** | Rp8,9 juta | Rp0,58 juta | Rp1,1 juta | 0% | Layak |
+| **Beli 4** | 15 | 80,0% | +2,07R | −1,21R | +1,41R | 6,82 | 2,9x | Rp10 juta | **Rp18,7 juta** | Rp10,0 juta | Rp0,54 juta | Rp0,5 juta | 0% | Layak |
+| **Beli 5** | 11 | 72,7% | +2,08R | −1,11R | +1,21R | 4,98 | 0,9x | Rp10 juta | **Rp16,0 juta** | Rp10,0 juta | Rp0,51 juta | Rp0,5 juta | 0% | Layak |
+| **Short 1** | 26 | 57,7% | +2,18R | −1,23R | +0,74R | 2,41 | 1,3x | Rp10 juta | **Rp17,8 juta** | Rp9,6 juta | Rp0,67 juta | Rp2,9 juta | 0% | Layak |
+| **Short 2** | 27 | 59,3% | +2,22R | −1,24R | +0,81R | 2,60 | 1,4x | Rp10 juta | **Rp18,8 juta** | Rp9,6 juta | Rp0,67 juta | Rp3,3 juta | 0% | Layak |
+| **Short 3** | 32 | 53,1% | +2,19R | −1,27R | +0,57R | 1,96 | 1,4x | Rp10 juta | **Rp17,2 juta** | Rp9,6 juta | Rp0,65 juta | Rp3,8 juta | 2% | Layak |
+| **Short 4** | 37 | 54,1% | +2,18R | −1,25R | +0,60R | 2,04 | 1,4x | Rp10 juta | **Rp18,9 juta** | Rp9,1 juta | Rp0,67 juta | Rp3,9 juta | 2% | Layak |
+| **Short 5** | 20 | 65,0% | +2,21R | −1,13R | +1,04R | 3,63 | 1,3x | Rp10 juta | **Rp19,2 juta** | Rp9,5 juta | Rp0,54 juta | Rp1,0 juta | 0% | Layak |
+| **Puncak 2 jam** | 16 | 68,8% | +2,12R | −1,20R | +1,08R | 3,87 | 0,7x | Rp10 juta | **Rp17,2 juta** | Rp10,0 juta | Rp0,58 juta | Rp0,9 juta | 0% | Layak |
+| **Puncak 4 jam** | 24 | 66,7% | +2,11R | −1,20R | +1,01R | 3,52 | 0,8x | Rp10 juta | **Rp20,1 juta** | Rp10,0 juta | Rp0,59 juta | Rp1,1 juta | 0% | Layak |
+| **Puncak 6 jam** | 25 | 64,0% | +2,11R | −1,19R | +0,92R | 3,17 | 0,8x | Rp10 juta | **Rp19,7 juta** | Rp10,0 juta | Rp0,59 juta | Rp1,1 juta | 0% | Layak |
+
+- **Cakupan:** 25 strategi pilihan, bukan seluruh 174.960 setelan di bagian 8.5. Beli, Short, dan Puncak adalah 13 setup di bagian 3 dan berasal dari riset lain.
+- **Nomor 1 sampai 6** adalah pilihan dari grid yang sama sebelum aturan "lebih dari 2% dilewati" dipakai: stop loss minimal 1% tanpa batas atas. Setelannya ada di bawah. Nomor 3 sama dengan Merah F tanpa batas 2%.
+- **Peluang turun ≥ Rp5 juta:** urutan trade diacak 4.000 kali. Penilaian "Hindari" diberikan kalau peluangnya 25% atau lebih. "Layak" hanya soal ukuran risk, bukan bukti bahwa strateginya untung.
+- Satu posisi sekaligus, jadi jumlah trade Merah A, C, dan D sedikit lebih kecil daripada di bagian 8.1.
+- Tidak ada trade yang terkena likuidasi, dengan anggapan margin pemeliharaan 2,5%. Biaya pendanaan (funding) belum dihitung.
+- Modal akhir antar strategi tidak boleh dijumlahkan, karena banyak strategi berisi trade yang sama.
+
+| Strategi | EDGE Volatile | Titik merah | Standby | Jalur | EDGE Stochastic | Target | Paling lama |
+| --- | --- | --- | ---: | --- | --- | --- | ---: |
+| Nomor 1 | 20 / 200 | 3+, Z −2, jarak 1 | 48 jam | 1 dan 2 | −40, tuner 3 | 1 ATR | 48 jam |
+| Nomor 2 | 26 / 200 | 1+, Z −2, jarak 3 | 48 jam | 1 | −40, tuner 3 | 1 ATR | 48 jam |
+| Nomor 3 | 20 / 50 | 2+, Z −2,5, jarak 1 | 48 jam | 1 | −50, tuner 3 | 1 ATR | 72 jam |
+| Nomor 4 | 20 / 50 | 2+, Z −2, jarak 1 | 48 jam | 2 | −60, tuner 8 | 4 ATR | 72 jam |
+| Nomor 5 | 26 / 50 | 1+, Z −2, jarak 3 | 48 jam | 2 | −60, tuner 8 | 4 ATR | 48 jam |
+| Nomor 6 | 20 / 50 | 2+, Z −2, jarak 6 | 48 jam | 1 atau 2 | −60, tuner 5 | 4 ATR | 48 jam |
