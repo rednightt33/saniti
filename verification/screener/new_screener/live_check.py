@@ -73,6 +73,23 @@ round1 = {
 }
 out('the check round', **round1)
 bad += [k for k, ok in round1.items() if not ok]
+
+# the Radar's result days (UD928): what a list says of days in a row is what its days say
+def radar(pick, back, liquid=False):
+    status, a, _ = ask('POST', '/v1/screen', {'logic': 'all', 'need': 0, 'conds': [], 'uni': {'radar': pick, 'radar_day': back, 'liquid': liquid}})
+    return {r['t'] for r in a['rows']} if status == 200 else None
+rd, more = meta.get('radar_days') or [], meta.get('radar_more') or {}
+odd, seen = [], 0
+for f in cat['radar']:
+    lv = f['lv'][min(1, len(f['lv']) - 1)][0]
+    for k in range(min(4, len(rd) - 1)):
+        now, was = radar({f['id']: lv}, k), radar({f['id']: lv}, k + 1)
+        two, new, near = radar({f['id']: {'l': lv, 'run': '2'}}, k), radar({f['id']: {'l': lv, 'run': 'new'}}, k), radar({f['id']: {'l': lv, 'near': True}}, k)
+        seen += len(now or ())
+        if None in (now, was, two, new, near) or two != now & was or new != now - was or near & now or near & was: odd.append([f['id'], rd[k], len(two or ()), len((now or set()) & (was or set()))])
+    if more and more[f['id']][lv]['near'] != len(radar({f['id']: {'l': lv, 'near': True}}, 0)): odd.append([f['id'], 'count'])
+out('the radar days', days=len(rd), newest=rd[:2], seen=seen, odd=odd)
+if odd or len(rd) < 2: bad.append('the radar days')
 times = []
 for p in cat['presets']:
     status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(n, q) for n, q in enumerate(p['c'])], 'uni': {**UNI, **p.get('u', {})}})

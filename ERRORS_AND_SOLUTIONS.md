@@ -22187,6 +22187,8 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
+  (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
 - **Again 2026-12-26:** Backend tests of `main` `15c1da92e` (run 51908457956, edge-bff 1/2): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`, the "Add bookmark" button of the phone's history not
   visible in 5 s, three tries (as on 2026-12-14, M611); green for the same commit on the branch's run and 5 of 5 here. The commit touches neither the Monitor nor its history. UD208 stays asked.
 - **Seen locally too (2026-11-20, the A2 build):** `tests/test_answer_view.py::test_sources_list_the_answers_tables_with_an_export_request`
@@ -24905,6 +24907,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover.** No CI job builds the mockup: a break shows at the next look check.
 - **Verified.** `checks.cjs round`, `gates.cjs look`, `rows` and `zoom` pass on the page as `ef91f1f82` has it, the EDGE mark included.
 
+### M1265 — The filter whose page is open wore a black line in the Radar's stock panel, a mark no other chosen thing in EDGE has (the user's picture, 2026-12-27: "Jangan ada border hitam seperti itu karena tidak sesuai dengan standar Edge"; fixed in `db67aaa8c`, on the beta since `c3e0f16e7`; tested by its author only)
+
+- **Symptom.** In "Radar filters that found MKAP" the open filter's box ("Day 2") had a 1 px ink border.
+- **Root cause (verified).** `radar.css` `.fwr-t.on.me{border-color:var(--text)}` (UD659) was made for that row alone; the page's own chosen stock card has no line but a shadow (`.rc.on`), as the design system says of a chosen tile.
+- **General class (KS-06).** A state drawn for one part, not taken from the marks the page already has.
+- **Solution (permanent; the user's choice of four, UD928).** The box is raised as the chosen card is, without a line; in the dark theme it takes the fill of a chosen segment, where a shadow is not seen.
+- **Verified.** The panel drawn by the page itself beside the mockup, light and dark, for a filter that found the stock.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
@@ -25567,8 +25577,31 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** the file is written again. Before a deploy: `python3 -m pytest -q scripts/tests/test_registries_current.py -k "not screener"`, and the Screener's registry check in the background.
 - **Tests:** the four quick checks of that file.
 - **Status:** on the beta since `bbbea72cc`; tested by its author only.
-- **Also (2026-12-26, CI on `bbbea72cc`):** two tests of `tests/test_decisions_small.py` fail on `main` since UD664's routes came in (`a040e0027`): the walk that proves no relay shows a private value had no sample for `/api/v1/volatile/…`. Before that deploy the file had ended with an error the agent put down to two runs on one database and did not run again. The samples are there in `d207a95b0` (the branch): the walk reaches both routes and finds nothing private. No code of the site changed.
+- **Also (2026-12-26, CI on `bbbea72cc`):** two tests of `tests/test_decisions_small.py` fail on `main` since UD664's routes came in (`a040e0027`): the walk that proves no relay shows a private value had no sample for `/api/v1/volatile/…`. Before that deploy the file had ended with an error the agent put down to two runs on one database and did not run again. The samples are there in `d207a95b0`, on `main` since `9980620c0`: the walk reaches both routes and finds nothing private. No code of the site changed.
 - **Lesson:** leave out a slow test by its name, never its file; an error in a run is run again alone before a deploy, never explained away.
+
+### M1465 — BUAT, ANDA and WSKT trade on the exchange and are nowhere in EDGE; the broker round drops their rows and the IHSG's broker totals miss them (found 2026-12-27 by the user; the three stocks' prices and indicators in since 2026-12-27; the broker round's fill uploaded (stockbit-updater `3d865de1`), its first round not run; how a later listing enters by itself open, UD667; tested by its author only)
+
+- **Symptom:** no price, chart, Screener row or broker figure for BUAT (listed 9 December), ANDA (15 December) and WSKT (trading again since 23 December, after its suspension of 2023-05-08).
+- **Verified root cause (code and data, 2026-12-27):** nothing adds a code to `IDX_Stock_Universe`: its rows come from hand-written migrations (`20261105_004`, `20261115_002`). Every loader and page reads its codes from there. The broker round takes the list, the codes with prices and the codes with recent broker rows (`broker_import.py:119-126`); a four-letter code in none of the three is dropped (`activity_fetch.py:153`), which only a log line says (`symbols_outside_round`). A new listing is in none of them, so it can never enter by itself. ANDA-W, a longer code, is kept.
+- **It was seen before:** EXEC-STOCKBIT-ACTIVITY's test of 2026-12-13 names BUAT among the dropped codes, and the daily member list of the IHSG holds ANDA and BUAT with `in_universe` false. Neither reaches a person.
+- **A figure affected:** the IHSG's own broker totals sum every code of `IDX_Broker_Summary` (`backfill_index_features.py:180`), so 9 to 23 December are too low by the turnover of the three. Estimate from price times volume: most on 9 December, about Rp 0.36T against Rp 6.05T stored.
+- **General class (KS-19):** a list of instruments taken once from a source and read as complete. The same holds for a stock back from a long suspension, a fund's listing, and later coins, metals or foreign shares added by hand (`ASSET_PRICE_ONBOARDING.md`).
+- **Solution (proposed, permanent):** the daily price run compares the exchange's list with ours and handles or reports a new code; the broker round fills a (date, code) that has volume and no broker row. EXEC-NEW-LISTINGS N1 to N7.
+- **Covers / does not cover:** new listings, funds and stocks trading again. Not a code that changes its name, nor the sector of a new stock, which a person confirms.
+- **Status:** BUAT, ANDA and WSKT are in the stock list with prices and indicators (2026-12-27, migration `20261227_010`). The broker round's fill (`9c860b2cd`, `holes`, `fill_day`) is uploaded (stockbit-updater `3d865de1`, 2026-12-27); their broker rows and the IHSG's totals follow with the first round. The daily comparison with the exchange's list is not built (UD667). Tested by its author only.
+- **Lesson for new data:** a list others read needs a process that keeps it current, and a row dropped for not being on it is told to a person, not only to a log.
+
+### M1466 — The price tool refused a stock's history that had not changed: TradingView gives two versions of one adjusted volume, a fraction of a share apart (found 2026-12-27 while adding WSKT; fixed in the tool; tested by its author only)
+
+- **Symptom:** `scripts/backfill_idx_price_ticker.py` refused WSKT's write twice: "Source fingerprint differs from approved preflight; no write performed". Nothing was written.
+- **Verified root cause (two full recordings of 1,290 bars):** one value differs, the volume of 2020-12-02: 168826597.0 in one, 168826597.89452836 in the other. Within one job every answer is equal (40 of 40); which version comes changes from job to job, so it goes with the server that answers. The tool's fingerprint compared every digit.
+- **General class:** an equality check on numbers a source computes. It can meet every stock whose history is adjusted for a split or a rights issue (volumes then have fractions); not one that was never adjusted, such as BUAT and ANDA.
+- **Solution (permanent):** the fingerprint takes dates, prices and bar times as given and the volume to six significant digits (`source_fingerprint`). Both recordings now give one mark.
+- **Covers / does not cover:** every later history written with this tool. A changed price, date or a volume that really changed is refused as before.
+- **Tests:** `scripts/tests/test_price_fingerprint.py`.
+- **Status:** in the tool since this commit; it runs by hand only, nothing to deploy; tested by its author only.
+- **Lesson:** before a guard is passed or lowered, record both answers and look at what differs.
 
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 

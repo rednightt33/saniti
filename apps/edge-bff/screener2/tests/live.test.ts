@@ -5,7 +5,7 @@ import { DAY, atTf, fits, seriesKey, unitOf } from '../src/keys.ts';
 import { inTf, optT } from '../src/tf.ts';
 
 const cond = (x: Partial<Cond> = {}): Cond => ({ id: 'a', i: 'I02', f: 'n1', op: 'gt', v: 0, v2: null, n: 1, p: { period: 6 }, sh: 0, br: 'YP', two: 0, pick: '', tf: '15m', on: true, td: true, ...x });
-const ask: Ask = { logic: 'all', need: 2, conds: [cond()], uni: { idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: 1, price: 50, stale: false, brk: false, radar: {}, liquid: false } };
+const ask: Ask = { logic: 'all', need: 2, conds: [cond()], uni: { idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: 1, price: 50, stale: false, brk: false, radar: {}, radar_day: 0, liquid: false } };
 let sent: { url: string; init: any }[] = [], reply: () => Response;
 beforeEach(() => { sent = []; vi.stubGlobal('fetch', (url: any, init: any) => { const u = String(url); if (/auth\/session/.test(u)) return Promise.resolve(Response.json({ login: 'owner', csrf: 'c'.repeat(32), csrf_token: 'c'.repeat(32) })); sent.push({ url: u, init }); return Promise.resolve(reply()) }) });
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules() });

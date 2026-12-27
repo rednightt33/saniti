@@ -43,12 +43,12 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: "NEVER" },
     env: { ARCHIVE_MAX_GB: preserve(), ASSET_FEED_PASSWORD: preserve(), ASSET_LIVE_PASSWORD: preserve(), ASSET_PUBLISH_PASSWORD: preserve(), DATABASE_URL: preserve(), LOADER_CUTOFF: preserve(), LOADER_ONLY: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve() },
   });
-  // EXEC-ASSET-DERIVATIVES (user 2026-12-27: "ya"): today's hours of the coins' perpetual contracts into Postgres-Assets as asset_feed_login.
+  // EXEC-ASSET-DERIVATIVES (user 2026-12-27: "ya"): today's 5 minutes of the coins' perpetual contracts into Postgres-Assets as asset_feed_login, and Redis-Assets.
   // CLI upload (apps/asset-derivative-feed/deploy.sh); no volume, no domain.
   const assetDerivativeFeed = service("asset-derivative-feed", {
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS" },
-    env: { DATABASE_URL: preserve() },
+    env: { DATABASE_URL: preserve(), REDIS_URL: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
   });
   // EXEC-ASSET-DOOR F3: the same code, step `daily`: 07:10 WIB, and 07:50 WIB for what failed
   const assetPriceCron = service("asset-price-cron", {

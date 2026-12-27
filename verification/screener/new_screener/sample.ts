@@ -65,8 +65,8 @@ function server(boot: any, inds: Map<string, Ind>, radar: any[]): Api {
   }
   const has = (xs: string[], v: any) => !xs.length || (Array.isArray(v) ? v.some(x => xs.includes(x)) : xs.includes(v)), broken = (r: any) => r.remarks.some((x: any) => x.code === 'PRICE_BREAK');
   const inUni = (r: any, u: Uni) => has(u.idx, r.indices) && has(u.sec, r.sector) && has(u.ind, r.industry) && has(u.grp, r.groups) && (u.cap[0] == null || (r.cap ?? 0) >= u.cap[0] * 1e12) && (u.cap[1] == null || (r.cap ?? 0) < u.cap[1] * 1e12)
-    && (u.adv == null || (r.adv20_idr ?? 0) >= u.adv * 1e9) && (u.price == null || r.last >= u.price) && !(u.stale && r.stale) && !(u.brk && broken(r)) && Object.entries(u.radar).every(([k, l]) => radarHit(k, l, r, u.liquid));
-  const row = (r: any, cs: [Cond, Map<string, Cell>][], u: Uni, need: number): Row => { const cells = Object.fromEntries(cs.map(([c, m]) => [c.id, m.get(r.ticker)!])), met = Object.values(cells).filter(x => x.ok).length; return { ...stock(r), met, near: cs.length > 0 && met === need - 1, cells, radar: Object.fromEntries(Object.entries(u.radar).map(([k, l]) => [k, radarHit(k, l, r, u.liquid)])) } };
+    && (u.adv == null || (r.adv20_idr ?? 0) >= u.adv * 1e9) && (u.price == null || r.last >= u.price) && !(u.stale && r.stale) && !(u.brk && broken(r)) && Object.entries(u.radar).every(([k, p]) => radarHit(k, p.l, r, u.liquid));
+  const row = (r: any, cs: [Cond, Map<string, Cell>][], u: Uni, need: number): Row => { const cells = Object.fromEntries(cs.map(([c, m]) => [c.id, m.get(r.ticker)!])), met = Object.values(cells).filter(x => x.ok).length; return { ...stock(r), met, near: cs.length > 0 && met === need - 1, cells, radar: Object.fromEntries(Object.entries(u.radar).map(([k, p]) => [k, radarHit(k, p.l, r, u.liquid)])) } };
   const needOf = (a: Ask) => a.logic === 'all' ? a.conds.length : a.logic === 'any' ? Math.min(1, a.conds.length) : Math.min(a.need, a.conds.length);
   const tally = (k: string) => { const m = new Map<string, number>(); for (const r of U) for (const v of [r[k]].flat()) if (v) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
   return {
@@ -83,7 +83,7 @@ function server(boot: any, inds: Map<string, Ind>, radar: any[]): Api {
 
 /** a condition of a ready-made screen, as page.ts reads it */
 const fromPre = (cat: any, q: any, k: number): Cond => { const i = cat.indicators.find((x: any) => x.id === q.i) as Ind, at = (key: string, t: string) => i.p.find(p => p.k === key)!.o.findIndex(o => o.t === t); return { id: 'c' + k, i: i.id, f: q.f, op: q.op, v: q.v ?? null, v2: q.v2 ?? null, n: q.n ?? 5, sh: q.sh ?? 0, p: { ...Object.fromEntries(i.p.map(p => [p.k, p.d])), ...Object.fromEntries(Object.entries(q.p ?? {}).map(([p, t]) => [p, at(p, t as string)])) }, br: q.br ?? 'YP', two: q.two ? at('period', q.two) : 0, pick: i.f.find(x => x.k === q.f)!.pick?.[0].v ?? '', on: true } };
-const FULL: Uni = { idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: null, price: null, stale: false, brk: false, radar: {}, liquid: false }, PARTS = 8;
+const FULL: Uni = { idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: null, price: null, stale: false, brk: false, radar: {}, radar_day: 0, liquid: false }, PARTS = 8;
 /** What the page's server needs: the stocks, the brokers, and of each filter its spread. A number or a line: nine figures from
     the lowest to the highest, for each unit its settings can give; a signal: the share of the stocks it was seen in within 1, 5 and 20 days. */
 export async function sample(boot: any, cat: any) {

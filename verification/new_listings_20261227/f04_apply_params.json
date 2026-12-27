@@ -1,0 +1,11 @@
+{
+ "write_from": "2026-12-27",
+ "full_tickers": [
+  "ANDA",
+  "BUAT"
+ ],
+ "processes": 2,
+ "dry_run": false,
+ "reopen_repair": false,
+ "claim_repair": true
+}

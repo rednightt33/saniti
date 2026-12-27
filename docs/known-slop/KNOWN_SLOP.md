@@ -1245,6 +1245,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1261 | A list saved whole from two places: the later save took the earlier screens away | KS-11, KS-12, KS-22 |
 | M1262 | Widths between the listed ones, a finger, a wheel and the keys never tried; choices cut that read alike | KS-01, KS-04, KS-05, KS-10, KS-36 |
 | M1263 | A switch of two choices broken into two lines by the words beside it; a menu's width lost to a heavier rule | KS-01, KS-04 |
+| M1265 | A black line around the open filter's box, a mark no other chosen thing in EDGE has (the user, 2026-12-27) | KS-06 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |
@@ -1306,6 +1307,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1439 | Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (agents_20261226-cp-consistency-r1) | KS-01, KS-05, KS-08, KS-10, KS-36 |
 | M1440 | Records and derived files behind the code: the pattern documents, the engine's identity, two registries (agents_20261226-cp-consistency-r1) | KS-20, KS-24, KS-30 |
 | M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
+| M1465 | The stock list is read as complete and nothing adds a new listing: BUAT, ANDA and WSKT were in no page, and the broker round dropped their rows with only a log line | KS-19 |
+| M1466 | The price tool refused an unchanged history: a volume of the source differed by a fraction of a share between two answers | KS-15 |
 | M1470 | Leaderboard's rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed | KS-11 |
 
 ### Checker findings with no ERRORS entry

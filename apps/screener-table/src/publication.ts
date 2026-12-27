@@ -22,7 +22,10 @@ import type { Config } from './config.ts';
 
 /** the broker days read: the longest series asks for the percentile of the current day among the 120 before it (FL57) */
 export const BROKER_DAYS = 121;
-export interface RadarDocs { meta: any; board: any }
+/** the Radar's result days read: as many as its publisher keeps a board of (apps/terminal-publisher/radar.py BOARD_DATES) */
+export const RADAR_DAYS = 20;
+/** `boards`: the newest result day first */
+export interface RadarDocs { meta: any; boards: any[] }
 export interface Docs { state: PublicationState; ref: SnapshotReference; files: Record<string, string>; price: Columnar; actions: Columnar; mcap?: Columnar; tradeflow?: Columnar; broker: BrokerDay[]; radar: RadarDocs | null; unreadable: { file: string; reason: string; /** it could not be had now, not: its content is wrong */ later?: boolean }[]; frames(known: ReadonlySet<string>, through: string): Promise<FrameDesc[]> }
 
 export class Publication {
@@ -47,7 +50,7 @@ export class Publication {
     return { ...tickers, ...(brokerList.length ? { brokerList, brokerClasses: Object.fromEntries(brokerList.filter((x: any) => x.cls).map((x: any) => [x.code, x.cls])) } : {}), stockLists };
   }
   private async radarIndex(): Promise<Record<string, IndexEntry>> {
-    return await this.maybe('radar', async () => { const x = (await this.pages.pageIndex('radar' as any)).files, board = Object.keys(x).filter(n => /^radar-board-\d{4}-\d\d-\d\d$/.test(n)).sort().pop(); return board && x['radar-meta'] ? { 'radar-meta': x['radar-meta'] as IndexEntry, [board]: x[board] as IndexEntry } : {} }) ?? {};
+    return await this.maybe('radar', async () => { const x = (await this.pages.pageIndex('radar' as any)).files, boards = Object.keys(x).filter(n => /^radar-board-\d{4}-\d\d-\d\d$/.test(n)).sort().slice(-RADAR_DAYS); return boards.length && x['radar-meta'] ? { 'radar-meta': x['radar-meta'] as IndexEntry, ...Object.fromEntries(boards.map(n => [n, x[n] as IndexEntry])) } : {} }) ?? {};
   }
   /** What the publication names, read when `held` (the files of the table in use) differs; null when it is the same. */
   async read(st: PublicationState, held: Record<string, string> | null): Promise<Docs | null> {
@@ -69,7 +72,10 @@ export class Publication {
     const price = await doc('price'), actions = await doc('actions'), mcap = index.mcap && await optional('mcap', () => doc('mcap')), tradeflow = index.tradeflow && await optional('tradeflow', () => doc('tradeflow')), broker: BrokerDay[] = [];
     // a broker day that cannot be read fails the round: a window with a hole in it would give other figures than the Terminal's
     for (let k = 0; k < days.length; k += 16) { const part = days.slice(k, k + 16); await link(part); broker.push(...await Promise.all(part.map(async n => decodeBrokerDay(await doc(n), n, index[n].sha256)))) }
-    const pages = Object.keys(radar).length ? await optional('radar', async () => { const g = await this.pages.grant('radar' as any, Object.keys(radar), n => radar[n] as any), board = Object.keys(radar).find(n => n !== 'radar-meta')!; return { meta: await this.pages.readJson(g.get('radar-meta')!, 'The Radar list'), board: await this.pages.readJson(g.get(board)!, 'The Radar board') } }) : undefined;
+    const pages = Object.keys(radar).length ? await optional('radar', async () => { const g = await this.pages.grant('radar' as any, Object.keys(radar), n => radar[n] as any), boards: any[] = [];
+      // one after the other, the newest first, and of each only what a list is made of: a board carries every measure of every stock as well
+      for (const n of Object.keys(radar).filter(n => n !== 'radar-meta').sort().reverse()) { const { date, stocks, rows: { filter, stock, level, gate, status, run_day } } = await this.pages.readJson(g.get(n)!, `The Radar board of ${n.slice(-10)}`) as any; boards.push({ date, stocks: { ticker: stocks.ticker }, rows: { filter, stock, level, gate, status, run_day } }) }
+      return { meta: await this.pages.readJson(g.get('radar-meta')!, 'The Radar list'), boards } }) : undefined;
     return { state: st, ref, files, price, actions, ...(mcap ? { mcap } : {}), ...(tradeflow ? { tradeflow } : {}), broker, radar: pages ?? null, unreadable,
       // one after the other: each file is a hundred megabytes while it is read
       frames: async (known, through) => { const out: FrameDesc[] = []; for (const tf of tfs) { const n = `intraday-${tf}`, f = await optional(n, async () => { await link([n]); return buildFrame(await doc(n), index[n].sha256, through, known) }); if (f) out.push(f) } return out } };

@@ -42,6 +42,10 @@ DESC LIMIT 20`.
    `IDX_Broker_Summary`, atau 30 hari terakhir yang belum punya baris broker. Simbol = universe 4 huruf ∪ harga ∪
    broker terbaru (minimal 500). Menulis `buy_freq`/`sell_freq`. Per tanggal dicatat di
    `stockbit_full_broker_import_status`.
+   Saham atau ETF universe yang bervolume pada tanggal yang sudah termuat (90 hari terakhir) tetapi belum punya baris broker
+   di tanggal itu, misalnya saham yang baru masuk universe, dilengkapi sendiri: tanggalnya dibaca lagi dan hanya baris kode
+   itu yang ditambahkan (`holes`, `fill_day`; ERRORS M1465, sejak 2026-12-27, `3d865de1`). Baris yang sudah ada tidak
+   disentuh. Rencananya ada di log `broker_plan` (`holes`), hasilnya di `broker.filled`.
 2. Feature (`refresh.py`): F05 per tanggal yang berubah, F02 dan F06 per ticker dari tanggal ubah terkecilnya, F03
    untuk setiap tanggal ≥ tanggal ubah pertama, lalu cek dan rekonsiliasi F06. Tanggal tanpa perubahan dilewati.
 3. INDEX: hanya bila ada tanggal broker berubah atau harga IHSG lebih baru (`index_needed`).
