@@ -31178,5 +31178,21 @@ are right. The next listings it will serve: WANG (planned 2027-01-11) and RAIN (
 | 9 | Market cap, sector | `m3_history_job.py` for WSKT (`ffa15c28`); `verification/sector_analysis/db/backfill/backfill_job.py` from the first listing day (dry run, then written) | WSKT 1,290 rows; sector figures of 9 to 23 December, 0 differences | the sector figures of a new stock's first days are not worked out by the daily run: this job is a step of the procedure |
 | 10 | N5, loader | stockbit-updater uploaded with the fill (`3d865de1`, from `0f1c2ba1c`; the user 2026-12-27: "Pasang pembaruan broker") | SUCCESS, no round started | needed once: from now on a code added to the stock list with its prices gets its missing broker rows (90 days back) at the next round by itself |
 
-**Left after 2026-12-27.** N4 (intraday, Monday's 17:30 WIB run), N5 (a token and one round; the loader is uploaded), N6 (the first publication 27 December 19:00 WIB for prices; WSKT's broker years 2016 to 2023 by the
-publisher's `broker-range` after the round), N7 (UD667's second question). Trade Flow (`IDX_Stock_Flow_Daily`) has no daily process yet (UD640), so the three have none until it does.
+**When each page shows a new stock** (the user 2026-12-27: "kapan kira-kira 3 ticker ini bisa diakses di terminal, screener, broker PNL, leaderboard, dan lain sebagainya? dokumenkamu sudah mengcater ini kan?"; read in
+`apps/terminal-publisher`, 2026-12-27). Runs of the publisher: 07:00 to 08:30 and 19:00, 19:30 WIB every day, and by itself after a finished price run or broker round.
+
+| Page | Prices and indicators | Broker figures |
+|---|---|---|
+| Terminal (and the Backtest, the same files) | the next publisher run after the prices are stored | `daily` writes the broker files of a stock only when a round brings a date newer than the published one; the stock's file of that year is then written whole, its earlier days included. A round that only fills older dates, and older years (WSKT 2016 to 2023), need the mode `broker-range` for the codes (`verification/universe_63/publish_job.py`) |
+| Screener | the same run | the dates a finished round changed, by themselves |
+| Leaderboard, Broker P&L | show a stock by its broker figures only | the publisher run after the round, by themselves |
+| Radar | none | after the round, once a stock has 5 sessions of its own. WSKT's window reaches back to May 2023 until it has 5 new sessions |
+| Market Overview, Sector Analysis, Watchlist, Corporate Actions | the same run (events: the next round) | the Overview reads again only its newest 3 dates: the IHSG's corrected flow of earlier dates needs its manual mode (AGENTS.md, Postgres memory, item 4) |
+| Pattern Scan | when the stock has enough candles | none |
+| Live price | the next trading day, the list is read at 08:30 WIB | none |
+| Intraday (5m to 4h) | the loader at 17:30 WIB of the next trading day, then the publisher | none |
+| Trade Flow | none until UD640 | none |
+
+So the broker fill belongs in an ordinary round that also brings a new trading day: then only a returning stock's older years are left to publish by hand.
+
+**Left after 2026-12-27.** N4 (intraday, Monday's 17:30 WIB run), N5 (a token and one round; the loader is uploaded), N6 (the first publication 27 December 19:00 WIB for prices; after the round, `broker-range` for the three where the table above asks for it, and the Overview's manual mode for the IHSG's flow of 9 to 18 December), N7 (UD667's second question). Trade Flow (`IDX_Stock_Flow_Daily`) has no daily process yet (UD640), so the three have none until it does.
