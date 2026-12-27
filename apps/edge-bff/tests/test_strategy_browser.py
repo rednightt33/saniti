@@ -2,7 +2,6 @@
 loop and database, and the real strategy-worker on made-up candles. A signal appears by itself, paper buys it, and the trade's chart opens.
 (Every gesture, state and width of the page alone: strategy_monitor/tests/look/check.mjs.)
 Needs Playwright with EDGE_TEST_CHROMIUM, node and the built page (cd apps/edge-bff/strategy_monitor && npm run build)."""
-from datetime import datetime, timezone
 from pathlib import Path
 import dataclasses
 
@@ -11,7 +10,7 @@ import pytest
 
 from app import strategy as S
 from test_beta_live_site import db
-from test_strategy import KEY, real_worker
+from test_strategy import KEY, real_worker, watched_since
 
 playwright = pytest.importorskip('playwright.sync_api')
 STATIC = Path(__file__).resolve().parents[1] / 'static'
@@ -45,7 +44,7 @@ def test_the_admin_opens_the_tab_and_a_signal_becomes_a_trade_before_their_eyes(
                     f.locator('#tw tbody tr').first.wait_for()
                     assert f.locator('#tw tbody tr').count() == 4 and page.title() == 'EDGE — Strategy Monitor'
                     f.locator('#cvw svg .met').first.wait_for(state='attached')
-                    db(store, 'UPDATE edge_bff.strategy_engine SET started_at = %s', datetime.fromtimestamp(start - 86400, timezone.utc))
+                    watched_since(store, start - 86400)
                     # the market moves on to the signal of Merah D and the candle after it, each candle read by the loop
                     for _ in range(26):
                         r = httpx.post(f'http://127.0.0.1:{port}/step', timeout=30).json()

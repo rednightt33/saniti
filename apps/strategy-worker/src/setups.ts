@@ -2,6 +2,7 @@
    message that names the setup and the field; nothing is guessed. */
 import fs from 'node:fs';
 import { TF_S } from './bars.ts';
+import type { KindSpec } from './kinds.ts';
 
 export type Side = 'long' | 'short';
 export interface StepSpec { kind: string; tf: string; same_candle?: boolean; early?: boolean; [k: string]: unknown }
@@ -17,8 +18,10 @@ export interface Book { setups: Setup[]; watch: Watch[] }
 export const chainsOf = (c: CondSpec): StepSpec[][] => 'any' in c ? (c as { any: StepSpec[][] }).any : [[c as StepSpec]];
 
 const ID = /^[a-z][a-z0-9_]{0,39}$/, TICKER = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/;
-/** `kinds`: the condition kinds that exist (kinds.ts KINDS) */
-export function readBook(doc: unknown, kinds: ReadonlySet<string>): Book {
+/** what any step may say, beside its kind's own fields */
+const STEP_FIELDS = new Set(['kind', 'tf', 'same_candle', 'early']);
+/** `kinds`: the condition kinds that exist and their fields (kinds.ts KIND_SPECS) */
+export function readBook(doc: unknown, kinds: Readonly<Record<string, KindSpec>>): Book {
   const d = doc as Book, ids = new Set<string>();
   const fail = (at: string, why: string): never => { throw new Error(`setups.json, ${at}: ${why}`) };
   const pos = (v: unknown, at: string, what: string) => { if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) fail(at, `${what} must be a number over 0.`) };
@@ -42,13 +45,23 @@ export function readBook(doc: unknown, kinds: ReadonlySet<string>): Book {
       if (s.order === 'together' && (chains.length > 1 || chains[0].length > 1)) fail(here, 'a setup whose conditions hold together takes one step per condition.');
       if (k === 0 && s.order === 'sequence' && (chains.length > 1 || chains[0].length > 1 || !Number.isSafeInteger(chains[0][0].at_least) || !Number.isSafeInteger(chains[0][0].gap)))
         fail(here, 'the first condition of a sequence opens the standby: one step with at_least and gap (whole numbers).');
-      for (const x of chains.flat()) { if (!kinds.has(x.kind)) fail(here, `kind ${JSON.stringify(x.kind)} does not exist (${[...kinds].join(', ')}).`); tf(x.tf, here, 'tf') }
+      for (const x of chains.flat()) {
+        const spec = Object.hasOwn(kinds, x?.kind) ? kinds[x.kind] : fail(here, `kind ${JSON.stringify(x?.kind)} does not exist (${Object.keys(kinds).join(', ')}).`); tf(x.tf, here, 'tf');
+        const opener = s.order === 'sequence' && k === 0;
+        if (opener && !spec.opens) fail(here, `a ${x.kind} cannot open a standby (${Object.keys(kinds).filter(q => kinds[q].opens).join(', ')}).`);
+        const names = Object.keys(spec.fields), known = new Set(names.map(q => q.replace('?', '')));
+        for (const q of names) { const key = q.replace('?', ''), v = x[key]; if (v === undefined ? !q.endsWith('?') : !spec.fields[q].ok(v)) fail(here, `${key} of ${x.kind} is ${spec.fields[q].says}${v === undefined ? '; it is missing' : `, not ${JSON.stringify(v)}`}.`) }
+        for (const q of Object.keys(x)) if (!known.has(q) && !STEP_FIELDS.has(q)) fail(here, `${x.kind} has no field ${JSON.stringify(q)} (${[...known].join(', ')}).`);
+        for (const q of ['same_candle', 'early'] as const) if (x[q] !== undefined && (typeof x[q] !== 'boolean' || s.order !== 'sequence' || k === 0)) fail(here, `${q} is true or false, on a condition after the first one of a sequence.`);
+        if (!opener && (x.at_least !== undefined || x.gap !== undefined)) fail(here, 'at_least and gap belong to the first condition of a sequence.');
+      }
     });
     const p = s.stop, st = `${at}, stop`;
     if (p?.from !== 'since_first' && p?.from !== 'hours') fail(st, 'from is since_first (the extreme price since the first event) or hours.');
     if (p.from === 'since_first' && s.order !== 'sequence') fail(st, 'since_first needs a sequence; use from hours with hours.');
-    if (p.from === 'hours') pos(p.hours, st, 'hours');
-    pos(p.min_pct, st, 'min_pct'); pos(p.max_pct, st, 'max_pct'); pos(p.overshoot, st, 'overshoot'); tf(p.close_tf, st, 'close_tf');
+    if (p.from === 'hours' && s.order === 'sequence') fail(st, 'a sequence takes its stop since its first event: from since_first.');
+    if (p.from === 'hours') pos(p.hours, st, 'hours'); else if (p.hours !== undefined) fail(st, 'hours belongs to from hours.');
+    pos(p.min_pct, st, 'min_pct'); pos(p.max_pct, st, 'max_pct'); if (p.max_pct < p.min_pct) fail(st, 'max_pct is at least min_pct.'); pos(p.overshoot, st, 'overshoot'); tf(p.close_tf, st, 'close_tf');
     if (p.emergency_r !== null) { pos(p.emergency_r, st, 'emergency_r'); if ((p.emergency_r as number) <= 1) fail(st, 'emergency_r lies beyond the stop: over 1, or null for none.') }
     if (s.target !== null) { if ('r' in s.target) pos(s.target.r, `${at}, target`, 'r'); else { pos(s.target?.atr, `${at}, target`, 'atr'); pos(s.target.length, `${at}, target`, 'length'); tf(s.target.tf, `${at}, target`, 'tf') } }
     pos(s.paper?.risk_pct, `${at}, paper`, 'risk_pct'); pos(s.paper.max_leverage, `${at}, paper`, 'max_leverage');
@@ -66,4 +79,4 @@ export function readBook(doc: unknown, kinds: ReadonlySet<string>): Book {
   }
   return { setups: d.setups, watch: d.watch };
 }
-export const loadBook = (kinds: ReadonlySet<string>, file: URL | string = new URL('../setups.json', import.meta.url)): Book => readBook(JSON.parse(fs.readFileSync(file, 'utf8')), kinds);
+export const loadBook = (kinds: Readonly<Record<string, KindSpec>>, file: URL | string = new URL('../setups.json', import.meta.url)): Book => readBook(JSON.parse(fs.readFileSync(file, 'utf8')), kinds);

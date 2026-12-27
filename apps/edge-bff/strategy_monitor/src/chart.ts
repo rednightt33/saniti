@@ -1,7 +1,7 @@
 /* The chart of a setup or a trade: candles over one pane per condition that has a scale of its own, one date axis (CHART_INTERACTIONS C7). Every gesture is
    shared/chart-zoom.ts's (wheel, drag, throw, axis stretch, Ctrl box, glide: C1-C5, C15); the reset is Pattern Scan's (right-click, Alt+R, 0).
    Taken from the agreed mockup (verification/strategy_monitor/mockup/v4/chart.ts); the candles lie on a grid of 5 minutes, so an index is a time. */
-import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
+import { atRest, axHover, dateZoom, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { day, hhmm, stamp } from './model.ts';
 import type { Nn } from './types.ts';
 export const STEP = 300, WIB = 7 * 3600;
@@ -11,11 +11,13 @@ export interface Level { k: string; v: number; lab: string; c: string; dash?: st
 export interface Mark { i: number; n: string; pane: number; v: number; below?: boolean; text?: string; c?: string }
 export interface Pane { k: string; n: string; name: string; at: (i: number) => Nn; /** dots: one per `every` grid steps, in the middle of its candle */ series: { t: 'line' | 'dots'; v: (i: number) => Nn; c: (i: number) => string; every?: number; w?: number }[]; ref?: { v: number; c: string; below: boolean }; fmt: (v: number) => string; now: string; /** the condition holds at this candle, by itself: the green of the strip at the pane's foot */ met?: (i: number) => boolean }
 export interface View { id: string; /** the data moved on (a new candle): the view stays where the person left it */ step?: number; label: string; bars: Bars; now: number; dec: number; home: [number, number]; end?: number; from: number | null; to: number | null; levels: Level[]; lines: { k: string; c: string; v: (i: number) => Nn; dash?: string }[]; seg: { k: string; a: number; b: number; v: number; n: string }[]; marks: Mark[]; panes: Pane[]; zone: { e: number; x: number; p: number; sl: number; tp: number | null } | null }
-const L0 = 56, R0 = 12, T0 = 8, B0 = 26;
+/** a level in the page's ink, black or white with the theme */
+export const INK = 'var(--text)';
+const L0 = 56, R0 = 12, T0 = 8, B0 = 26, LEFT = -20, RIGHT = 400, LEAST = 10;   // how far the view may go: candles before the first, after the newest, and at least in view
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElement, price: (v: number, d: number) => string) {
   let V: View | null = null, z: DWin = { x0: 0, x1: 1, y0: 0, y1: 1 }, tf = 1, hid = new Set<string>(), yAuto = true, fy: [number, number] | null = null, fyAt = 0, raf = 0, ax: AxLayer | null = null, stale = false, hov: [number, number] | null = null, held: number | null = null;
-  let G = { L: L0, R: 0, T: T0, B: 0, pb: 0 }, X = (i: number) => i, Y = (v: number) => v, lo = 0, hi = 1, pan: { p: Pane; t: number; b: number; lo: number; hi: number }[] = [];
+  let Lw = L0, G = { L: L0, R: 0, T: T0, B: 0, pb: 0 }, X = (i: number) => i, Y = (v: number) => v, lo = 0, hi = 1, pan: { p: Pane; t: number; b: number; lo: number; hi: number }[] = [];
   const svg = () => host.querySelector(':scope > svg') as SVGSVGElement | null, f = (v: number) => v.toFixed(1);
   const panes = () => V!.panes.filter(p => !hid.has(p.k));
   const SH = 9, strip = () => hid.has('met') ? 0 : SH + 7;                 // the strip's height, and its room at a pane's foot
@@ -26,7 +28,7 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
     const pad = (q2 - a2) * .09; return [a2 - pad, q2 + pad];
   }
   const full = () => (G.B - G.T) / Math.max(1, G.pb - G.T), ext = ([a, q]: [number, number]) => ({ y0: q - (q - a) * full(), y1: q });   // the price pane is the top of the plot: the module's value axis runs the whole height
-  function geometry() { const W = host.clientWidth, H = host.clientHeight, n = panes().length, ph = Math.max(58, Math.min(104, (H - T0 - B0) * .19)) + strip(); G = { L: L0, R: W - R0, T: T0, B: H - B0, pb: H - B0 - n * ph }; return { W, H, ph } }
+  function geometry() { const W = host.clientWidth, H = host.clientHeight, n = panes().length, ph = Math.max(58, Math.min(104, (H - T0 - B0) * .19)) + strip(); G = { L: Lw, R: W - R0, T: T0, B: H - B0, pb: H - B0 - n * ph }; return { W, H, ph } }
   function paint() {
     if (!V || !host.clientWidth) return; const { W, H, ph } = geometry(), { L, R, T, B, pb } = G, b = V.bars, now = V.now, t0 = performance.now(), dt = fyAt ? t0 - fyAt : 0; fyAt = t0;
     if (yAuto) { const to = fit(z.x0, z.x1); if (!fy || reducedMotion() || dt <= 0) fy = to; else { const a = 1 - Math.exp(-dt / 50); fy = [fy[0] + (to[0] - fy[0]) * a, fy[1] + (to[1] - fy[1]) * a]; if (Math.abs(fy[0] - to[0]) + Math.abs(fy[1] - to[1]) < (to[1] - to[0]) * 1e-3) fy = to; else if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (!viewMoving(host)) paint() }) }
@@ -55,7 +57,7 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
     // the levels: a dashed line and a badge at the right; out of view it waits at the edge
     const bd2: { y: number; l: Level; out: number }[] = []; if (!hid.has('levels')) for (const l of V.levels) { const y = Y(l.v), out = y < T ? -1 : y > pb ? 1 : 0; if (!out) c += `<line x1="${f(l.from !== undefined ? Math.max(L, X(l.from)) : L)}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="${l.c}" stroke-width="1.2" stroke-dasharray="${l.dash ?? '5 4'}"/>`; bd2.push({ y: out < 0 ? T + 11 : out > 0 ? pb - 11 : y, l, out }) }
     bd2.sort((a, q) => a.y - q.y); for (let i = 1; i < bd2.length; i++) if (bd2[i].y - bd2[i - 1].y < 20) bd2[i].y = bd2[i - 1].y + 20; for (let i = bd2.length - 1; i >= 0; i--) { const m = i === bd2.length - 1 ? pb - 10 : bd2[i + 1].y - 20; if (bd2[i].y > m) bd2[i].y = m }
-    for (const q of bd2) { const tx = `${q.l.lab} ${price(q.l.v, V.dec)}${q.out < 0 ? ' ↑' : q.out > 0 ? ' ↓' : ''}`, w = Math.round(tx.length * 6.1 + 14); over += `<g class="bdg"><rect x="${R - 2 - w}" y="${f(q.y - 9)}" width="${w}" height="18" rx="4" fill="${q.l.c}"/><text x="${R - 2 - w / 2}" y="${f(q.y + 3.6)}" text-anchor="middle">${esc(tx)}</text></g>` }
+    for (const q of bd2) { const tx = `${q.l.lab} ${price(q.l.v, V.dec)}${q.out < 0 ? ' ↑' : q.out > 0 ? ' ↓' : ''}`, w = Math.round(tx.length * 6.1 + 14); over += `<g class="bdg${q.l.c === INK ? ' ink' : ''}"><rect x="${R - 2 - w}" y="${f(q.y - 9)}" width="${w}" height="18" rx="4" ${q.l.c === INK ? '' : `fill="${q.l.c}"`}/><text x="${R - 2 - w / 2}" y="${f(q.y + 3.6)}" text-anchor="middle">${esc(tx)}</text></g>` }
     { const y = Y(b.c[now]); if (y > T && y < pb) over += `<line x1="${L}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="var(--text-3)" stroke-dasharray="1 3"/><g class="bdg ink"><rect x="8" y="${f(y - 8)}" width="${L - 11}" height="16" rx="3"/><text x="${8 + (L - 11) / 2}" y="${f(y + 3.6)}" text-anchor="middle">${price(b.c[now], V.dec)}</text></g>` }
     // the panes
     pan = []; let q = ''; panes().forEach((pn, n) => { const t = pb + n * ph, ft = t + ph, bt = ft - strip(); let a = Infinity, d = -Infinity; for (let i = i0; i <= i1; i += sk) for (const s of pn.series) { const v = s.v(i); if (v !== null) { a = Math.min(a, v); d = Math.max(d, v) } } if (pn.ref) { a = Math.min(a, pn.ref.v); d = Math.max(d, pn.ref.v) } if (!Number.isFinite(a)) { a = 0; d = 1 } const pad = (d - a) * .1 || 1, top = t + 20; a -= pad; d += pad; pan.push({ p: pn, t: top, b: bt, lo: a, hi: d }); const y = (v: number) => top + (d - v) / (d - a) * (bt - 4 - top);
@@ -84,9 +86,9 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
     ax.show({ lines: [[x, G.T, x, G.B], [G.L, my, G.R, my]], chips: [{ ax: 'yl', x: G.L - 8, y: my + 3.5, a: 'end', t: yv }, { ax: 'x', x, y: G.B + 17, a: 'middle', t: stamp(V.bars.t[0] + i * STEP) }] }); line(i);
   }
   const atHome = () => Math.abs(z.x0 - V!.home[0]) < .01 && Math.abs(z.x1 - V!.home[1]) < .01;
-  const F = (): DWin => ({ x0: -20, x1: V!.now + 400, y0: -1e6, y1: 1e6 }), homeX = () => ({ x0: V!.home[0], x1: V!.home[1] });
+  const F = (): DWin => ({ x0: LEFT, x1: V!.now + RIGHT, y0: -1e6, y1: 1e6 }), homeX = () => ({ x0: V!.home[0], x1: V!.home[1] });
   function bind() {
-    dateZoom(host as any, { view: () => (V ? { z, F: F() } : null), svg, plot: () => G, min: { x: 10 }, reset: '', resetControl: false, openRight: { last: V!.now, keep: 3 }, autoY: () => yAuto,
+    dateZoom(host as any, { view: () => (V ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { last: V!.now, keep: 3 }, autoY: () => yAuto,
       home: () => ({ ...homeX(), ...ext(fit(z.x0, z.x1)) }), atDefault: () => yAuto && atHome(), toDefault: () => { yAuto = true; return { ...z, ...homeX() } },
       paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host);
   }
@@ -101,10 +103,12 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   document.addEventListener('pointerdown', e => { if (!menu.contains(e.target as Node) && !host.contains(e.target as Node)) menu.hidden = true });
   document.addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyR' && V) { e.preventDefault(); zoomReset(host) } });
   host.addEventListener('keydown', e => { if (!V || e.ctrlKey || e.metaKey || e.altKey) return; const sp = z.x1 - z.x0, m = (z.x0 + z.x1) / 2; if (e.key === '0') { zoomReset(host); return } if (e.key === 'Escape') { held = null; paint(); return }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowLeft' ? -sp / 10 : sp / 10; z.x0 = Math.min(V.now - 3, z.x0 + d); z.x1 = z.x0 + sp } else if (e.key === '+' || e.key === '=') { z.x0 = m - sp / 2.6; z.x1 = m + sp / 2.6 } else if (e.key === '-') { z.x0 = m - sp / 1.54; z.x1 = m + sp / 1.54 } else return; e.preventDefault(); paint() });
+    if (['ArrowLeft', 'ArrowRight', '+', '=', '-'].includes(e.key)) viewStop(host); if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowLeft' ? -sp / 10 : sp / 10; z.x0 = Math.max(LEFT, Math.min(V.now - 3, z.x0 + d)); z.x1 = z.x0 + sp } else if (e.key === '+' || e.key === '=' || e.key === '-') { const f0 = F(), w = Math.max(LEAST, Math.min(f0.x1 - f0.x0, e.key === '-' ? sp * 1.3 : sp / 1.3)); z.x0 = Math.max(f0.x0, Math.min(f0.x1 - w, m - w / 2)); z.x1 = z.x0 + w } else return; e.preventDefault(); paint() });
   new ResizeObserver(() => { if (V) { paint(); zoomSync(host) } }).observe(host);
   return { show(v: View) { const was = V, keep = !!was && was.id === v.id, moved = keep && was!.bars.t[0] !== v.bars.t[0] ? (was!.bars.t[0] - v.bars.t[0]) / STEP : 0, home = keep && yAuto && atHome(); V = v;
-    const wd = host.clientWidth - L0 - R0, end = v.end ?? v.now, rm = Math.min(152, wd * .46); v.home[1] = Math.max(v.home[1], end + (end - v.home[0]) * rm / (wd - rm));   // the newest candle stands clear of the level badges
+    // the prices' own width on the left: 0.00001380 needs more than 61.25
+    let top = 0; for (const h of v.bars.h) if (h > top) top = h; Lw = Math.max(L0, Math.ceil(price(top, v.dec).length * 6.6 + 18));
+    const wd = host.clientWidth - Lw - R0, end = v.end ?? v.now, rm = Math.min(152, wd * .46); v.home[1] = Math.max(v.home[1], end + (end - v.home[0]) * rm / (wd - rm));   // the newest candle stands clear of the level badges
     held = keep && held !== null ? held + moved : null; if (keep) { z.x0 += moved; z.x1 += moved } if (!keep || home) { yAuto = true; fy = null; z = { x0: v.home[0], x1: v.home[1], y0: 0, y1: 1 }; geometry() } paint(); bind() },
     /** the running candle's price: the last candle drawn again, nothing else */
     tick(c: { o: number; h: number; l: number; c: number }) { if (!V) return; const b = V.bars, i = V.now; if (b.c[i] === c.c && b.h[i] === c.h && b.l[i] === c.l) return; b.o[i] = c.o; b.h[i] = c.h; b.l[i] = c.l; b.c[i] = c.c; b.none[i] = 0; if (!viewMoving(host)) paint() },

@@ -1,6 +1,6 @@
 /* The page's pure words and figures: how a time, a dollar amount and a trade are written, and the orders a paper trade stands for. */
 import { MINUS, num } from '../../shared/fmt.ts';
-import type { End, Settings, Skip, State, Trade } from './types.ts';
+import type { CondRow, End, Skip, State, Trade } from './types.ts';
 
 const WIB = 7 * 3600, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const hhmm = (t: number) => new Date((t + WIB) * 1000).toISOString().slice(11, 16);
@@ -13,11 +13,23 @@ export const ud = (v: number) => (v > 0 ? 'up' : v < 0 ? 'dn' : '');
 /** minutes left: "8h 10m", "24m" */
 export const left = (s: number | null) => { if (s === null) return '—'; const m = Math.max(0, Math.round(s / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m` };
 export const ENDS: Record<End, string> = { target: 'Take profit', stop: 'Stop loss', time: 'Time limit', emergency: 'Emergency stop' };
-const SKIPS: Record<Skip, string> = { signals_only: 'Signal only', stop_too_far: 'Skipped, stop', already_open: 'Skipped, already open', max_open: 'Skipped, trade limit', day_loss: 'Skipped, daily loss', paused: 'Skipped, paused', late: 'Skipped, seen late' };
-export const ended = (t: Trade) => t.status === 'skipped' ? SKIPS[t.skipped_for!] + (t.skipped_for === 'stop_too_far' ? ` ${num(t.dist_pct, 1)}%` : '') : t.ended_by ? ENDS[t.ended_by] : '';
-/** why a skipped signal was not bought, as a sentence */
-export const whySkipped = (t: Trade, s: Settings): string => ({ signals_only: 'Not bought: this signal is set to signals only', stop_too_far: `Not bought: the stop was ${num(t.dist_pct, 1)}% away, over 2%`, already_open: 'Not bought: this signal already had an open trade', max_open: `Not bought: ${s.max_open} trades were open`,
-  day_loss: `Not bought: the day's loss had reached ${num(s.day_loss_pct, s.day_loss_pct % 1 ? 1 : 0)}%`, paused: 'Not bought: orders were paused', late: 'Not bought: the engine read it too late' })[t.skipped_for!];
+const SKIPS: Record<Skip, string> = { signals_only: 'Signal only', stop_too_far: 'Skipped, stop', already_open: 'Skipped, already open', max_open: 'Skipped, trade limit', day_loss: 'Skipped, daily loss', paused: 'Skipped, paused', late: 'Skipped, seen late', not_watched: 'Skipped, setup taken off' };
+export const ended = (t: Trade) => t.status === 'skipped' ? SKIPS[t.skipped_for!] + (t.skipped_for === 'stop_too_far' ? ` ${overFar(t.dist_pct)}%` : '') : t.ended_by ? ENDS[t.ended_by] : '';
+/** a number as people type it: spaces and $ left out, and of two separators the last one is the decimal point. `thousands`: in this field a separator before three
+    digits is a thousands separator (10,000 and 10.000 are ten thousand); elsewhere 1,125 is 1.125. NaN when it is no number. */
+export function typed(text: string, thousands: boolean): number {
+  let s = text.replace(/[\s$]/g, ''); const dot = s.lastIndexOf('.'), comma = s.lastIndexOf(','), both = dot >= 0 && comma >= 0, one = comma >= 0 ? ',' : '.', many = s.split(one).length > 2;
+  if (both) { const dec = dot > comma ? '.' : ',', t = dec === '.' ? ',' : '.'; if (!new RegExp(`^-?\\d{1,3}(\\${t}\\d{3})+\\${dec}\\d+$`).test(s)) return NaN; s = s.split(t).join('').replace(dec, '.') }
+  else if (many || (thousands && new RegExp(`^-?[1-9]\\d{0,2}\\${one}\\d{3}$`).test(s))) { if (!new RegExp(`^-?\\d{1,3}(\\${one}\\d{3})+$`).test(s)) return NaN; s = s.split(one).join('') } else s = s.replace(',', '.');
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+/** a distance over its limit: rounded up, so 2.0047% does not read as the 2% that is allowed */
+export const overFar = (d: number): string => num(Math.ceil(d * 100 - 1e-9) / 100, 2);
+/** why a signal was not bought, as a sentence */
+export const whyNot = (why: Skip, dist: number): string => ({ signals_only: 'Not bought: this signal is set to signals only', stop_too_far: `Not bought: the stop was ${overFar(dist)}% away, farther than this setup allows`, already_open: 'Not bought: this signal already had an open trade', max_open: 'Not bought: the most open trades was reached',
+  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: orders were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off before the entry' })[why];
+/** a condition that is not met yet: against the coin's own last 30 days; one of several parts says which are done, and the figure is the next part's */
+export const howNear = (c: Pick<CondRow, 'near' | 'part'>): string => c.part ? `${c.part.done} of ${c.part.of} so far, the next nearer than on ${Math.round(c.part.next * 100)}% of the last 30 days` : `Nearer than on ${Math.round(c.near * 100)}% of the last 30 days`;
 /** the size a signal takes now: risk over the distance of the stop and its overshoot, at most the leverage (app/strategy.py sized) */
 export const leverageAt = (risk: number, max: number, dist: number, overshoot: number) => Math.min(risk / (dist * overshoot), max);
 
@@ -35,7 +47,9 @@ export function ordersOf(trades: readonly Trade[], most = 40): Order[] {
     return out;
   }).sort((a, b) => b.t - a.t).slice(0, most);
 }
-/** the engine's health for the pill: the ticker whose candle is the oldest */
-export function health(s: State): { ok: boolean; candle: number | null } {
-  const c = s.tickers.map(t => t.candle_t).filter((t): t is number => t !== null); return { ok: s.tickers.every(t => !t.stopped) && c.length > 0, candle: c.length ? Math.min(...c) : null };
+/** the engine's health for the pill: the ticker whose candle is the oldest; `late`: it runs, but something it reads does not answer */
+export function health(s: State): { ok: boolean; candle: number | null; late: string } {
+  const c = s.tickers.map(t => t.candle_t).filter((t): t is number => t !== null); 
+  const sick = s.tickers.filter(t => t.error), dull = s.tickers.filter(t => !t.live), of = (l: State['tickers']) => l.map(t => t.symbol).join(', ');
+  return { ok: s.tickers.every(t => !t.stopped) && c.length > 0, candle: c.length ? Math.min(...c) : null, late: !s.reachable ? 'The engine does not answer right now' : sick.length ? sick.map(t => `${t.symbol}: ${t.error}`).join('; ') : dull.length ? `The live candles of ${of(dull)} do not come in right now` : '' };
 }

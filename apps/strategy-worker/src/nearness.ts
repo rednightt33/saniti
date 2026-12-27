@@ -20,21 +20,26 @@ function past(c: Compiled, cond: Cond): { d: Float64Array; at: (i: number) => nu
   });
   return { d, at: own.at };
 }
-export function near(c: Compiled, cond: Cond, i: number): number {
-  if (cond.met(i)) return 1;
+export function near(c: Compiled, cond: Cond, i: number): number { return cond.met(i) ? 1 : share(c, cond, i) }
+/** the share of the readings of the last 30 days that were farther than the one at candle `i` */
+function share(c: Compiled, cond: Cond, i: number): number {
   const { d, at } = past(c, cond), j = at(i);
   if (j < 0 || !Number.isFinite(d[j])) return 0;
   const from = Math.max(0, j - Math.round(WINDOW_S / cond.grid) + 1), v = d[j]; let far = 0;
   for (let k = from; k <= j; k++) if (d[k] > v) far++;
   return far / (j - from + 1);
 }
-/** condition `k` at candle `i` in a group with `count` events and `part` of the chain in turn done */
-export function slotNear(c: Compiled, k: number, i: number, count: number, ptr: readonly number[] | null): number {
+/** a condition of several parts (dots, or the steps of a chain): `done` of `of`, and how near the next part is */
+export interface Part { done: number; of: number; next: number }
+/** condition `k` at candle `i` in a group with `count` events and `ptr` of its chains done */
+export function slotPart(c: Compiled, k: number, i: number, count: number, ptr: readonly number[] | null): Part {
   const { chains } = c.slots[k];
-  // the opener: the events it has, and how near the next one is
-  if (k === 0 && c.setup.order === 'sequence') { const cond = chains[0][0].cond, need = cond.spec.at_least as number; return Math.min(.99, (Math.min(count, need - 1) + near(c, cond, i)) / need) }
-  return Math.max(...chains.map((ch, q) => { const done = ptr?.[q] ?? 0; return Math.min(.99, (done + (done < ch.length ? near(c, ch[done].cond, i) : 0)) / ch.length) }));
+  // the opener: the events it has, and how near the next one is. The event counted last still holds at `i`: it is not the next one, so its distance is read
+  if (k === 0 && c.setup.order === 'sequence') { const cond = chains[0][0].cond, need = cond.spec.at_least as number; return { done: Math.min(count, need - 1), of: need, next: count ? share(c, cond, i) : near(c, cond, i) } }
+  return chains.map((ch, q): Part => { const done = ptr?.[q] ?? 0; return { done, of: ch.length, next: done < ch.length ? near(c, ch[done].cond, i) : 0 } }).reduce((a, b) => nearOf(b) > nearOf(a) ? b : a);
 }
+const nearOf = (p: Part) => Math.min(.99, (p.done + p.next) / p.of);
+export const slotNear = (c: Compiled, k: number, i: number, count: number, ptr: readonly number[] | null): number => nearOf(slotPart(c, k, i, count, ptr));
 export function scoreAt(c: Compiled, r: Reading, i: number): number {
   const n = c.slots.length;
   if (c.setup.order === 'together') return Math.round(c.slots.reduce((s, q) => s + near(c, q.chains[0][0].cond, i), 0) / n * 100);

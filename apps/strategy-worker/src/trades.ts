@@ -43,7 +43,7 @@ export interface Replayed { signal: Signal; entry_t: number; price: number; stop
 export function replay(c: Compiled, signals: readonly Signal[], fee: number, emergency = true): Replayed[] {
   const b = c.x.b, q = c.setup.side === 'long' ? 1 : -1;
   return signals.filter(s => s.i + 1 < b.t.length).map(s => {
-    const atr = atrAt(c, s.i), skipped = plan(c, s.extreme, atr, b.c[s.i]).too_far, p = plan(c, s.extreme, atr, b.o[s.i + 1]), h = held(c, p, b.t[s.i + 1]);
+    const atr = atrAt(c, s.i), p = plan(c, s.extreme, atr, b.o[s.i + 1]), skipped = plan(c, s.extreme, atr, b.c[s.i]).too_far || p.too_far, h = held(c, p, b.t[s.i + 1]);
     const e = skipped ? null : end(b, emergency ? h : { ...h, emergency: null }), ret = e ? q * (e.price / p.price - 1) - fee : null;
     return { signal: s, entry_t: h.entry_t, price: p.price, stop: p.stop, end: e, ret, r: ret === null ? null : ret / (p.dist_pct / 100), skipped };
   });
