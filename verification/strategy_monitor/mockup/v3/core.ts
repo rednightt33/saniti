@@ -40,7 +40,9 @@ export const volOf = (x: Ind, ma: number, lb: number, z = 2) => { const k = `${m
 /** one cluster of red dots on its way through the four conditions */
 export interface Grp { low: number; from: number; last: number; dots: number[]; s: number; r: number; iBrk: number; lvl: number; iDiv: number; iOs: number; iSig: number; used: boolean }
 export interface Trade { key: Key; g: Grp; i: number; e: number; p: number; sl: number; tp: number | null; x: number | null; xi: number; why: '' | 'Take profit' | 'Stop loss' | 'Time limit'; until: number; skip: boolean; dist: number }
-export function run(x: Ind, key: Key, now: number, start = 1) {
+/** `seen` takes the stage (0 to 4) at every candle: how many conditions, in their order, stood met */
+export function run(x: Ind, key: Key, now: number, start = 1, seen?: Int8Array) {
+  const prog = (g: Grp) => g.s === 9 ? 4 : g.s === -1 ? 0 : Math.max(g.s, g.r >= 2 ? g.r - 1 : 0) + 1;
   const c = RULES[key], { b, h } = x, vol = volOf(x, c.ma, c.lb).out, wt = wtOf(x, c.tuner); let L: Grp[] = []; const T: Trade[] = [];
   for (let i = Math.max(1, start); i <= now; i++) { const t = b.t[i];
     if (t % HOUR === 0) { const j = h.at.get(t - HOUR); if (j !== undefined && vol[j] === 1) { const ht = t - HOUR; let g = L[L.length - 1];
@@ -55,9 +57,10 @@ export function run(x: Ind, key: Key, now: number, start = 1) {
         const p = i + 1 < b.o.length ? b.o[i + 1] : cl, sl = Math.min(g.low, p * .99), two = T[T.length - 1];
         if (two && two.i === i) { if (g.low < two.g.low) { two.g = { ...g }; two.sl = sl; two.dist = dist; two.skip = dist > 2; if (c.target === 'r') two.tp = p + 6 * (p - sl) } continue }   // two clusters on one candle are one buy, with the lower low
         T.push({ key, g: { ...g }, i, e: i + 1, p, sl, tp: c.target === 'atr' ? p + 4 * a : c.target === 'r' ? p + 6 * (p - sl) : null, x: null, xi: -1, why: '', until: i + c.hold * 12, skip: dist > 2, dist }) } }
+    if (seen) for (const g of L) if (!g.used || g.iSig === i) seen[i] = Math.max(seen[i], prog(g));
     for (const q of T) if (!q.skip && q.x === null && i >= q.e) { if (q.tp !== null && b.h[i] >= q.tp) { q.x = Math.max(b.o[i], q.tp); q.xi = i; q.why = 'Take profit' } else if (t % HOUR === HOUR - STEP && b.c[i] < q.sl) { q.x = b.c[i]; q.xi = i; q.why = 'Stop loss' } else if (i >= q.until) { q.x = b.c[i]; q.xi = i; q.why = 'Time limit' } }
   }
-  const live = L.filter(g => !g.used || g.iSig === now), prog = (g: Grp) => g.s === 9 ? 4 : g.s === -1 ? 0 : Math.max(g.s, g.r >= 2 ? g.r - 1 : 0) + 1;
+  const live = L.filter(g => !g.used || g.iSig === now);
   live.sort((p, q) => prog(q) - prog(p) || q.last - p.last);
   return { grp: live[0] ?? null, stage: live[0] ? prog(live[0]) : 0, trades: T };
 }

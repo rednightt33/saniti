@@ -69,9 +69,11 @@ halaman Pattern Scan.
 - **Polish v3** (user 2026-12-27: "Ok, polish lagi designnya"): isi dan susunan v2 tetap. Warna panas hanya di kondisi yang sedang dihitung, yang menunggu giliran abu-abu; tiap kotak punya garis kedekatan,
   jadi jaraknya terbaca tanpa warna. Hijau di panel indikator berarti "syarat terpenuhi di sini". Standby jadi garis tipis di atas chart. Penanda "Paper" di judul. Trade yang dilewati disembunyikan sampai diminta.
   Trading settings memeriksa tiap isian dan baru berlaku sesudah Save settings.
+- **Di mana syarat terpenuhi** (user 2026-12-27, dengan gambar strip abu-abu berblok hijau: "Kalau hijau ini artinya dia fulfill the conditions stated in the strategy. Atau kamu kasih saya 10 opsi dalam satu HTML
+  dulu"): `verification/strategy_monitor/mockup/v3/options/condition_strip_10_options.html`; usulan opsi 10 (strip di dekat datanya; hijau muda terpenuhi tetapi belum gilirannya, hijau pekat sudah dihitung). Menunggu pilihan user.
 - Candle contoh dibuat acak; indikator dan aturan Merah A, C, D, E dihitung sungguhan di atasnya. Beli 2 dan Short 3 di mockup memakai aturan yang disederhanakan.
 
-**Keputusan yang ditunggu:** (1) mockup v3 dan cara menghitung Score; (2) exchange untuk order (UD960).
+**Keputusan yang ditunggu:** (1) mockup v3, cara menghitung Score, dan pilihan dari 10 opsi strip syarat; (2) exchange untuk order (UD960).
 
 ## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
