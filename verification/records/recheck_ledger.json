@@ -60969,7 +60969,7 @@
     "b70768f24"
    ],
    "fix_note": "apps/screener-table (screen.ts ref, like, days, dayOf; about.ts; chat.ts; build.ts calendarOf), apps/edge-bff/ai_screener, screener2 page.ts only",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: service.test.ts (days, figures and places by hand), view.test.ts, the 20 questions of like.mjs, the page on real figures.",
    "status": "to_check",
    "open_row": "",
@@ -60986,7 +60986,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -61011,7 +61011,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -61036,7 +61036,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -61065,7 +61065,7 @@
    "evidence": "EXEC.md EXEC-STOCKBIT-FLOW F4",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STOCKBIT-FLOW",
    "fix_commits": [
     "3dd2b8a75"
@@ -61088,7 +61088,7 @@
    "evidence": "EXEC.md UD547; ERRORS_AND_SOLUTIONS.md M1033",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDEX-INCREMENTAL",
    "fix_commits": [
     "a319df9a9"
@@ -61117,7 +61117,7 @@
    "errors": [
     "M1471"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "d0045925f"
    ],
@@ -61146,7 +61146,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -61172,7 +61172,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -61191,7 +61191,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-ASSET-DERIVATIVES",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "key": "errors/M1480",
    "finding_id": "M1480",
@@ -61226,7 +61226,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -61251,7 +61251,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
