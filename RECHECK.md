@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 238 item
+## Fitur baru menunggu cek pertama: 239 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -250,7 +250,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-efficient` | The AI Screener: questions with slips and without @; a question read once; a late answer asked for again; sectors and industries together | `0a58fde33` | live |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-history` | The AI Screener: each person's search history beside the chat; the days of the data behind a small "!" | `2529194a4` | live |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-explain` | The AI Screener says what a figure, a pattern, a Radar list or a broker means | `555eb8678` | branch |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-broker-pnl` | The figures of the Broker P&L page as indicators of the Screener and the AI Screener | `1e1f80f7b` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-broker-pnl` | The figures of the Broker P&L page as indicators of the Screener and the AI Screener | `1e1f80f7b`, `6a30578ef` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-sector` | The figures of Sector Analysis as indicators of the Screener and the AI Screener | `6a30578ef` | branch |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -3476,7 +3477,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1486` | The price of a stock whose broker or trade data ends early was written over by the day that data ends | `16d89b0bc` | live | M1486 | 0 |
 | `errors/M1500` | The AI Screener: a whole question after a screen took up to 60 s and sometimes kept an earlier condition | `ec3582ac6` | branch | M1500 | 0 |
 | `errors/M1501` | The AI Screener: a field's letters larger than the text around it on a phone | `d197dfee5` | branch | M1501 | 0 |
-| `errors/M1502` | The AI Screener: two columns under one head; a state told as "Today" | `1e1f80f7b` | branch | M1502 | 0 |
+| `errors/M1502` | The AI Screener: columns that did not say what they hold | `1e1f80f7b`, `6a30578ef` | branch | M1502 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3670,9 +3671,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 166 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 238 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 239 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2284** |
+| **Total** | | **2285** |
 
 Dari 166 baris `open`, 99 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

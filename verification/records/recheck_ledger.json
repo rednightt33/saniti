@@ -62246,9 +62246,10 @@
    "finding": "To check: each of the nine indicators gives the page's own figure for the same stock, investor, broker and period (Broker P&L beside the answer), one broker with domestic and foreign clients included; 1, 3, 6 months and this year; money in the right unit; nothing where the page has none; the day of the broker data is named; crossing, change over days, shorter candles and \"when\" are refused in words; questions about brokers in profit or at a loss, their average price, profit taken and net buying over months are read as such, and those about days and weeks still take the older figures; only the owner sees them; a publication without these files leaves the rest as it is.",
    "errors": [],
    "fix_commits": [
-    "1e1f80f7b"
+    "1e1f80f7b",
+    "6a30578ef"
    ],
-   "fix_note": "apps/screener-table (pages.ts, publication.ts, build.ts, catalog.json, chat.ts), apps/terminal-api PAGE_FILE_SERVICES, apps/edge-bff/screener2 (the group's name)",
+   "fix_note": "apps/screener-table (pages.ts, page-pnl.ts, publication.ts, build.ts, catalog.json, chat.ts), apps/terminal-api PAGE_FILE_SERVICES, apps/edge-bff/screener2 (the group's name)",
    "runs_on": "branch",
    "author_test": "By its author only: pages.test.ts (also on the published files: 1,267,322 figures), table.test.ts, service.test.ts, pnl.mjs (35 questions, two levels), a browser at 1440 and 390 px.",
    "status": "to_check",
@@ -62271,20 +62272,46 @@
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "fix_commits": [
-    "1e1f80f7b"
+    "1e1f80f7b",
+    "6a30578ef"
    ],
    "from": "fix",
    "key": "errors/M1502",
    "finding_id": "M1502",
-   "title": "The AI Screener: two columns under one head; a state told as \"Today\"",
+   "title": "The AI Screener: columns that did not say what they hold",
    "errors": [
     "M1502"
    ],
    "finding": "ERRORS M1502 symptom.",
-   "fix_note": "apps/screener-table/src/words.ts (apart, st), apps/edge-bff/ai_screener/src/view.ts (figure)",
+   "fix_note": "apps/screener-table/src/words.ts (apart, naming, st, whole, industry), apps/edge-bff/ai_screener/src/view.ts (figure, columns)",
    "author_test": "By its author only: service.test.ts, view.test.ts, a browser at 1440 and 390 px.",
    "recheck_action": "Answers with one figure asked twice: two brokers, two lengths, two timeframes, a change beside the value, three at once; the heads stay whole at 1152 and 390 px; a state in every kind of screen.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1502"
+  },
+  {
+   "key": "feature/ai-screener-sector",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD943",
+   "title": "The figures of Sector Analysis as indicators of the Screener and the AI Screener",
+   "finding": "To check: each of the six indicators gives the page's own figure of the stock's sector and of its industry (Sector Analysis beside the answer): gain against IHSG over a week, a month, three months and this year, rank and rating, the quadrant and the day it was entered, relative strength and momentum, stocks above EMA 50 and 200, stocks up today, the stock against its sector; the same some days back, a crossing, a change over 5 and 10 days, \"kapan\"; a stock without a sector has none; industries without a level that day; the names (\"Industry gain vs IHSG\"), the Industry column; a sector that is only named still narrows stocks, and the stock against IHSG and the average of its sector still take the older figures; only the owner sees them.",
+   "errors": [],
+   "fix_commits": [
+    "6a30578ef"
+   ],
+   "fix_note": "apps/screener-table (page-sector.ts, pages.ts, publication.ts, build.ts, screen.ts dayOf, words.ts, catalog.json, chat.ts), apps/edge-bff/ai_screener and screener2",
+   "runs_on": "branch",
+   "author_test": "By its author only: pages.test.ts (also on the published files: 141,638 figures), table.test.ts, service.test.ts, sector.mjs (28 questions, two levels), a browser at 1440, 1152 and 390 px.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"The AI Screener and the figures of Broker P&L\", stage 2",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
