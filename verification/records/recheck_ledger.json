@@ -61330,10 +61330,12 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "none",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
-   "fix_commits": [],
+   "fix_commits": [
+    "05c1f3a2e"
+   ],
    "from": "feature"
   },
   {
