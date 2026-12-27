@@ -52,6 +52,8 @@ The ten were written with the rule they try, so they show that it works, not how
 
 `typo.mjs`, 28 questions as people type them, without @ ("cari saham bang, infra", "saham batubra yang asngnya beli 3 hri", "yp, mandiri, asing"): DeepSeek High 28, Low 28. `follow.mjs`, 19 short questions after a screen ("semua radar", "bank", "lq45", and five that start anew): High 13 and Low 13 before ERRORS M1498, 19 and 18 after it. Since ERRORS M1499 it has 31: seven whole questions after screens of other things and five changes of the screen above: High 31, Low 31, half within 1.4 s, the longest 2.9 s. Look at the time and the words of each kind of question too, not only at the answers: M1498's line made whole questions take up to a minute.
 
+`explain.mjs`, 21 questions about what something means (UD939), with three that are to be refused and three that are a search: DeepSeek High and Low read all 21 as they should; half within 1.7 s with the call that writes (2.7 s and up to 14 s while it reasoned: it runs without). The trial prints the texts, read by eye; it is not graded by `grade.ts`.
+
 ## One stock beside the others, the same day (`like.mjs`; params `"set": "like"`)
 
 Twenty questions about another stock's figure, the stocks like it, the days of one stock, the filters it is in, stocks named, text selected and a code that is not there: DeepSeek High 20 of 20 (1.8 s), Low 20 of 20 (1.4 s). Nineteen were added after the deploy of 27 December (l21 to l39: one figure "seperti" a stock with a day, a slip in a code, the letters a company is called by, stocks, sectors, industries, indexes, groups, a preset, a Radar list, a pattern and a broker chosen with @): all right, High and Low. Before the feature the first four were asked: four times "cannot".

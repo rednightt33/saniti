@@ -27,7 +27,7 @@ function made(S: Screener, cat: any): { names: Name[]; own: Map<string, string> 
   for (const b of M.brokers) add('broker', b.code, b.code, b.name);
   const x = { names, own }; kept.set(S, x); return x;
 }
-export const namesOf = (S: Screener, cat: any): Name[] => made(S, cat).names;
+export const namesOf = (S: Screener, cat: any): Name[] => made(S, cat).names, /** by a name in small letters: its id */ ownNames = (S: Screener, cat: any): Map<string, string> => made(S, cat).own;
 const FIELD: Partial<Record<Kind, string>> = { sector: 'sectors', industry: 'industries', index: 'indices', group: 'groups' };
 /** the line before a question that says what the names in it are, or ''; a stock's code needs none */
 export function told(q: string, S: Screener, cat: any): string {

@@ -10,7 +10,7 @@ import { Said, type Again, type Api, type Ask, type Model, type Off, type Reply,
 import { coded, matching, mention, named, type Name } from './names.ts';
 import { without } from './without.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
-import { FIRST, SPIKE, aboutCard, aboutSentence, asked, chips, clockOf, dates, day, daysSentence, daysTable, dressed, esc, face, forScreener, gone, isFlow, leftOut, levelName, logosCame, nameRow, next, partsOf, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting, why } from './view.ts';
+import { FIRST, SPIKE, aboutCard, aboutSentence, asked, chips, clockOf, dates, day, daysSentence, daysTable, dressed, esc, explained, face, forScreener, gone, isFlow, leftOut, levelName, logosCame, nameRow, next, partsOf, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting, why } from './view.ts';
 
 const store = { get: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist') => { try { return localStorage.getItem(k) } catch { return null } }, set: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist', v: string) => { try { localStorage.setItem(k, v) } catch { /* storage off: for this page only */ } } };
 /** what another page of this window opens: read by it at once and taken away (the Screener's `scrn.open`, Pattern Scan's `pscan.open`) */
@@ -74,7 +74,10 @@ export function start(api: Api, S0: Start): void {
   async function ask(q: string): Promise<void> {
     q = coded(q.trim().replace(/[\u2002\u2003]/g, ' '), names ?? []); if (!q || busy || !S.on) return; const n = ++seq; busy = true; shut(); thread.querySelector('.sg')?.remove(); thread.querySelector('.hello')?.remove(); const before = turns(), prev = talk[talk.length - 1], chosen = picked; add('me', `${chosen ? `<span class="qt0">${esc(chosen)}</span>` : ''}${asked(q, names, logo)}`); ta.value = ''; closeAt(); pick(''); typed();
     const e = add('an', '<span class="wt" role="status"><i></i><span>Reading your question…</span></span>'), t0 = Date.now(), tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000), x = e.querySelector('.wt span'); if (x && s >= 5) x.textContent = `Reading your question… ${s} s` }, 1000); down();
-    try { const r = await api.ask(q, before, model.id, level, chosen, chat); if (n !== seq) return; hold(e, q, r, before, prev); suggest(next(r)); hist.add(q, r) }
+    try { const r = await api.ask(q, before, model.id, level, chosen, chat); if (n !== seq) return;
+      // what something means stands beside the conversation: the screen above stays the one that is changed, taken apart and gone on from
+      if (r.kind === 'explain') { e.innerHTML = explained(r) + by(r); suggest(prev && prev.r.kind === 'screen' && pending(prev) ? [] : next(prev?.r ?? r)); return }
+      hold(e, q, r, before, prev); suggest(next(r)); hist.add(q, r) }
     catch (x) { if (n !== seq) return; e.innerHTML = `<div class="no0" role="alert"><p>${esc(x instanceof Said ? x.message : 'Something went wrong on this page. Ask again.')}</p><button type="button" class="btn sm" data-q="${esc(q)}">Ask again</button></div>`; if (!(x instanceof Said)) console.error(x) }
     finally { clearInterval(tick); if (n === seq) { busy = false; typed(); down() } }
   }

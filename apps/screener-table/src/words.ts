@@ -20,6 +20,8 @@ function name(i: Ind & { p: any[] }, c: Cond): { len: string; rest: string[] } {
 }
 /** a figure by its name, without what it is compared with: "Net buying in a row (Foreign)" */
 export function titleOf(c: Cond, i: Ind & { h: string; f: Filter[] }): string { const f = i.f.find(x => x.k === c.f)!, { len, rest } = name(i as any, c); return `${i.h}${len ? ` ${len}` : ''}${i.f.length === 1 || f.l === i.h ? '' : `: ${f.l}`}${rest.length ? ` (${rest.join(', ')})` : ''}${c.tf === DAY ? '' : ` on ${tfOf(c.tf)}`}` }
+/** a figure as it is said, three digits of it: "53.7%", "Rp 12.3 B" */
+export const figureOf = (v: number, i: Ind & { f: Filter[] }, f: Filter, c: Cond): string => value(Math.abs(v) >= 1000 ? Math.round(v) : Number(v.toPrecision(3)), unitOf(i, f, c.p));
 export function wordsOf(c: Cond, i: Ind & { h: string; s?: string; f: Filter[] }, many: boolean, called: Map<string, string>, avg?: { v: number | null; n: number }, ref?: RefFigure): Words {
   const f = i.f.find(x => x.k === c.f)!, unit = unitOf(i, f, c.p), { len, rest } = name(i as any, c), on = c.tf !== DAY || many ? ` on ${tfOf(c.tf)}` : '', back = (n: number) => n === 1 ? c.tf === DAY ? 'today' : 'on the last candle' : `in the last ${step(c.tf, n)}`, base = { id: c.id, unit, tf: c.tf };
   if (isPattern(i.id)) return { ...base, kind: 'pattern', head: 'Stage', text: `${i.n} on ${tfOf(c.tf)}, ${c.pick === ACTIVE ? 'still active' : c.pick === 'awaiting' ? 'awaiting breakout' : c.pick === 'reached' ? 'target reached' : (f.pick!.find(p => p.v === c.pick)?.t ?? c.pick).toLowerCase()}` };

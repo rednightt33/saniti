@@ -5,6 +5,7 @@
 import { told } from './names.ts';
 import { DAY, WITHIN, type Filter, type Ind } from './keys.ts';
 import { GROUP } from './patterns.ts';
+import { thingsOf, type Thing } from './explain.ts';
 import type { Message, Reply } from './model.ts';
 import { DAYS_KEPT, nearly, MAX_CONDITIONS, MAX_FIGURES, MAX_RANK, Refused, type Ref, type Ask, type Avg, type Cond, type Screener, type Uni } from './screen.ts';
 
@@ -14,11 +15,11 @@ export interface SaidFigure { i: string; f: string; set: string[]; broker: strin
 export interface SaidLike { stock: string; figures: SaidFigure[]; count: number }
 export interface SaidRank { i: string; f: string; set: string[]; broker: string | null; tf: string; change: number; order: string; count: number }
 export interface SaidStocks { only?: string[]; sectors: string[]; industries: string[]; indices: string[]; groups: string[]; cap_from: number | null; cap_to: number | null; value_from: number | null; price_from: number | null; radar: { list: string; level: string; days: string }[]; radar_min?: number | null }
-export interface Said { answer: 'screen' | 'days' | 'stock' | 'ask' | 'cannot'; /** of "days" and "stock": the one stock asked about */ stock?: string | null; language: 'id' | 'en'; note: string; logic: 'all' | 'any' | 'some'; need: number; conditions: SaidCond[]; stocks: SaidStocks; rank: SaidRank | null; like?: SaidLike | null; question: string; choices: { title: string; detail: string }[]; missing: string[] }
+export interface Said { answer: 'screen' | 'days' | 'stock' | 'explain' | 'ask' | 'cannot'; /** of "explain": the ids of what is asked about */ what?: string[]; /** of "days" and "stock": the one stock asked about */ stock?: string | null; language: 'id' | 'en'; note: string; logic: 'all' | 'any' | 'some'; need: number; conditions: SaidCond[]; stocks: SaidStocks; rank: SaidRank | null; like?: SaidLike | null; question: string; choices: { title: string; detail: string }[]; missing: string[] }
 
 const T = { type: 'string' }, N = { type: ['number', 'null'] }, S0 = { type: ['string', 'null'] }, L = { type: 'array', items: T }, one = (...xs: string[]) => ({ type: 'string', enum: xs }), obj = (p: Record<string, unknown>) => ({ type: 'object', properties: p, required: Object.keys(p), additionalProperties: false });
 const OPS = { above: ['gt', 'ab'], below: ['lt', 'be'], between: ['bt', ''], outside: ['no', ''], crosses_above: ['xu', 'xu'], crosses_below: ['xd', 'xd'], is: ['', ''] } as Record<string, [string, string]>;
-export const SCHEMA = obj({ answer: one('screen', 'days', 'stock', 'ask', 'cannot'), stock: S0, language: one('id', 'en'), note: T, logic: one('all', 'any', 'some'), need: { type: 'integer' },
+export const SCHEMA = obj({ answer: one('screen', 'days', 'stock', 'explain', 'ask', 'cannot'), stock: S0, what: L, language: one('id', 'en'), note: T, logic: one('all', 'any', 'some'), need: { type: 'integer' },
   conditions: { type: 'array', items: obj({ i: T, f: T, op: one(...Object.keys(OPS)), v: N, v2: N, within: { type: ['integer', 'null'] }, set: L, broker: S0, second: S0, pick: S0, tf: one(DAY, '4h', '1h', '15m'), change: { type: 'integer', enum: [0, 5, 10] }, average_of: S0, value_of: S0 }) },
   stocks: obj({ only: L, sectors: L, industries: L, indices: L, groups: L, cap_from: N, cap_to: N, value_from: N, price_from: N, radar: { type: 'array', items: obj({ list: T, level: one('Loose', 'Standard', 'Strict'), days: T }) }, radar_min: { type: ['integer', 'null'] } }),
   rank: { anyOf: [{ type: 'null' }, obj({ i: T, f: T, set: L, broker: S0, tf: one(DAY, '4h', '1h', '15m'), change: { type: 'integer', enum: [0, 5, 10] }, order: one('highest', 'lowest'), count: { type: 'integer' } })] },
@@ -45,8 +46,10 @@ const RULES = `You turn a question about Indonesian stocks (IDX) into a screen: 
 - "screen": the question can be written with the dictionary below. Fill logic, conditions, stocks, rank. question "", choices [], missing [].
 - "days": the user asks when, on which days, one stock met something ("kapan PWON frekuensinya setinggi BBCA hari ini?", "tanggal berapa asing jual BBCA di atas 100 miliar?"). Put the stock in stock and what it met in conditions, as for a screen; only filters that are a number, on daily. The last ${DAYS_KEPT} trading days are searched. stocks stays empty, rank and like null.
 - "stock": the user asks about one stock itself: in which filters, presets, Radar lists or patterns it is, what is interesting or unusual about it, how it stands ("WIIM muncul di filter mana saja?", "apa yang menarik dari PWON?"). Put it in stock and leave the rest empty: the program looks through every filter. Not for a forecast, news, or whether to buy it: that is "cannot".
+- "explain": the user asks what something of the dictionary, or of the screen above, means or how it is read, not which stocks ("apa itu MACD?", "jelaskan maksudnya % net buying", "artinya 53% itu apa?", "Heavy di Radar maksudnya apa?", "RX itu broker apa?"). Put its id in what, at most 3: an indicator's ("I13"), a Radar list's ("S1"), a preset's name, a broker's code. A column or a figure of the screen above is the indicator of its condition; an everyday word is the indicator it is read as ("likuid" adv20_idr, "oversold" I13). Leave the rest empty and explain nothing yourself: the program has the text. What the dictionary does not have (P/E, a company, a rule of the exchange) and advice ("bagus dibeli?") are "cannot".
+  Right: "jelaskan maksudnya % net buying" after a screen of FL11: "what":["FL11"], "conditions":[]. Wrong: "cannot" with "penjelasan arti % net buying" in missing.
 - "ask": the words have several readings that give clearly different lists and the user gave no hint: "saham bagus", "polanya bagus", "lagi diakumulasi bandar" with nothing more. Write one short question and 2 to 4 choices: title is a sentence that can be asked as it stands (it is sent back to you as the user's next message), detail says in plain words what it checks. Do not ask about a timeframe, a length or a limit: take the usual one and say so in note.
-- "cannot": the main thing asked is not in the dictionary (P/E, dividend, news, a forecast, how to trade), or it is no question about finding stocks. Put the things that are not there in missing, in the user's words. When only a small part is not there, answer "screen" with the rest and name the part in note.
+- "cannot": the main thing asked is not in the dictionary (P/E, dividend, news, a forecast, how to trade), or it is no question about finding stocks or about what something here means. Put the things that are not there in missing, in the user's words. When only a small part is not there, answer "screen" with the rest and name the part in note.
 - note: "" or one short sentence, for what you assumed or left out. language: "id" or "en", the language of the question; note, question, choices and missing are in it, in plain words, without ids.
 
 # How a condition is written
@@ -178,7 +181,7 @@ export function tell(a: Ask, cat: Cat): Pick<Said, 'answer' | 'logic' | 'need' |
 /** an earlier turn: the question, and the screen it gave (as it stands now, a condition taken off in the page included) or what was answered instead */
 export interface Turn { q: string; ask?: Ask | null; said?: string; /** what the person took off that screen by hand, in the words of its chips */ gone?: string[]; /** an answer about one stock ("stock"), or its days ("days", with the conditions in ask) */ stock?: string }
 export const MAX_TURNS = 4, MAX_QUESTION = 600;
-export type Result = { kind: 'screen'; ask: Ask; note: string } | { kind: 'days'; stock: string; ask: Ask; note: string } | { kind: 'stock'; stock: string; note: string } | { kind: 'ask'; question: string; choices: { title: string; detail: string }[] } | { kind: 'cannot'; missing: string[]; note: string } | { kind: 'unread' };
+export type Result = { kind: 'explain'; things: Thing[] } | { kind: 'screen'; ask: Ask; note: string } | { kind: 'days'; stock: string; ask: Ask; note: string } | { kind: 'stock'; stock: string; note: string } | { kind: 'ask'; question: string; choices: { title: string; detail: string }[] } | { kind: 'cannot'; missing: string[]; note: string } | { kind: 'unread' };
 export interface Asked { result: Result; language: 'id' | 'en'; /** the calls made, one or two, with what each cost */ calls: Reply[]; refused: string[] }
 /** One question: the model's answer read and checked; one more try, with the refusal's words, when it cannot be read. */
 export async function question(q: string, turns: readonly Turn[], cat: Cat, S: Screener, call: (messages: Message[]) => Promise<Reply>, prompt = systemPrompt(cat, S), selected = ''): Promise<Asked> {
@@ -192,6 +195,7 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
     try {
       const said = parse(r.text); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => String(x ?? '').trim().slice(0, n);
       if (said.answer === 'cannot') return { result: { kind: 'cannot', missing: (said.missing ?? []).map(x => text(x, 80)).filter(Boolean).slice(0, 6), note: text(said.note) }, language, calls, refused };
+      if (said.answer === 'explain') return { result: { kind: 'explain', things: thingsOf(said.what, S, cat) }, language, calls, refused };
       if (said.answer === 'stock') return { result: { kind: 'stock', stock: stockOf(said.stock, S, heard), note: text(said.note) }, language, calls, refused };
       if (said.answer === 'days') { const stock = stockOf(said.stock, S, heard), { ask, note } = read(said, cat, S, heard); try { S.days(stock, ask) } catch (e) { throw e instanceof Refused ? asWritten(e) : e } return { result: { kind: 'days', stock, ask, note }, language, calls, refused } }
       if (said.answer === 'ask') { const choices = (said.choices ?? []).map(c => ({ title: text(c.title, 90), detail: text(c.detail, 160) })).filter(c => c.title).slice(0, 4); if (text(said.question) && choices.length > 1) return { result: { kind: 'ask', question: text(said.question), choices }, language, calls, refused }; throw new Refused('choices', 'With answer "ask" write a question and 2 to 4 choices, each with a title and a detail.') }
@@ -205,4 +209,4 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
   return { result: { kind: 'unread' }, language, calls, refused };
 }
 /** the JSON of an answer, also from inside a code block */
-const parse = (t: string): Said => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new SyntaxError('no object'); const x = JSON.parse(t.slice(a, b + 1)); if (!['screen', 'days', 'stock', 'ask', 'cannot'].includes(x?.answer)) throw new Refused('answer', `answer is ${show(x?.answer)}. Write "screen", "days", "stock", "ask" or "cannot".`); return x };
+const parse = (t: string): Said => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new SyntaxError('no object'); const x = JSON.parse(t.slice(a, b + 1)); if (!['screen', 'days', 'stock', 'explain', 'ask', 'cannot'].includes(x?.answer)) throw new Refused('answer', `answer is ${show(x?.answer)}. Write "screen", "days", "stock", "explain", "ask" or "cannot".`); return x };
