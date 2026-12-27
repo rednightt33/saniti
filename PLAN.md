@@ -20,7 +20,7 @@ Aturan:
 
 Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
-## STRATEGY-ENGINE — dipindah ke `EXEC.md` EXEC-STRATEGY-ENGINE (rencana ditulis 2026-12-27, user: "Strip di bawah tiap indikator / siapkan plan"; menunggu go)
+## STRATEGY-ENGINE — dipindah ke `EXEC.md` EXEC-STRATEGY-ENGINE (rencana ditulis 2026-12-27, user: "Strip di bawah tiap indikator / siapkan plan"; go 2026-12-27 untuk S0 sampai S2 di branch)
 
 ## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
