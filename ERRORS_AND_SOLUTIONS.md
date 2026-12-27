@@ -16151,6 +16151,7 @@ in its staleness check.
 - **Status:** fixed, on the beta since 2026-12-15 (`fb031b65`), tested by its author only.
 - **Lesson for new data:** a probe input derived from the bars (frames, a calendar) is built when read and kept per the
   arrays it depends on; time a new kind of formula in the generator (its calls times its cost) before the CI run does.
+- **Over the limit once more, 2026-12-27:** look-ahead gate of `main` `bc140bce9` (run 52123257716): both checks timed out at 1,500 s. The same code passed on the branch (`e5ad2c2cf`), and "Generated files are current" passed on `bc140bce9` itself; on `3507338e1` the two took 907 s and 948 s. A slow machine of GitHub (**suspected:** its speed is not in the log), no change of the registry. If it comes again: a job of its own for each of the two checks.
 
 ### M713 — Alpha SMI Multitimeframe: the SMI stayed 0 on bars that lost their high, low or close (found 2026-12-14 by the Screener generator's poison probe before the registry row was committed; fixed in `0e58f727` (EXEC-ALPHA-SMI-MTF F3), on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-15 (`24198b88`), tested by its author only; numbered M712 until the merge of `main` `6dad060f` on 2026-12-14; numbered M709 until the merge of `main` `42c6034c` on 2026-12-14)
 
@@ -22194,6 +22195,7 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-27, evening:** Backend tests of `main` `bc140bce9` (run 52123257704, edge-bff 1/2): the same test at 360-800, the same button, three tries; green on the branch's run of the same code (`e5ad2c2cf`, records alone added).
 - **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
   (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
 - **Again 2026-12-26:** Backend tests of `main` `15c1da92e` (run 51908457956, edge-bff 1/2): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`, the "Add bookmark" button of the phone's history not
