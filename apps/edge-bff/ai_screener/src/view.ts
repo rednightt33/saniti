@@ -1,4 +1,5 @@
 /* What an answer looks like, as text: no DOM and no request here (tests/view.test.ts). The words of a condition are the service's; the sentences around it are in the language of the question. */
+import { named, type Kind, type Name, type Named } from './names.ts';
 import { cls, int, num, pct, price, rp } from '../../shared/fmt.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { PBY, STAGES, glyph } from '../../pattern_scan/src/model.ts';
@@ -165,15 +166,17 @@ export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni
   return { name: 'From a question', conds, uni: s.ask.uni, logic: fits ? 'all' : s.ask.logic, need: s.ask.need };
 }
 
-/* ---- a stock chosen with @ ---- */
-/** what is written after an @ up to the caret, or null: "seperti @wi" */
-export const mention = (text: string, caret: number): string | null => /(?:^|[\s(,.])@([\w-]{0,12})$/.exec(text.slice(0, caret))?.[1] ?? null;
-/** the stocks that fit, the codes that start with it first, then the names a word of which does, then the codes that hold it; within each the most traded first, as the list comes */
-export function matching(stocks: readonly [string, string][], q: string, most = 6): [string, string][] { const w = q.toUpperCase(), rank = ([t, n]: [string, string]) => t.startsWith(w) ? 0 : n.toUpperCase().split(/\W+/).some(x => x !== 'PT' && x !== 'TBK' && x.startsWith(w)) ? 1 : t.includes(w) ? 2 : 3; return stocks.map((x, k) => [rank(x), k, x] as const).filter(x => x[0] < 3).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, most).map(x => x[2]) }
-/** a code typed after an @ in small letters and not chosen from the list (@wiim), written as the code it is */
-export const coded = (q: string, stocks: readonly [string, string][]) => q.replace(/(^|[\s(,.])@([a-z]{2,6})\b/gi, (all, a: string, w: string) => stocks.some(x => x[0] === w.toUpperCase()) ? `${a}@${w.toUpperCase()}` : all);
-/** a question as it is shown: the stocks chosen stand out */
-export const asked = (q: string) => esc(q).replace(/@([A-Z]{2,6})\b/g, '<b class="tk">@$1</b>');
+/* ---- what is chosen with @ (names.ts) ---- */
+const KINDS: Record<Exclude<Kind, 'stock'>, [string, string]> = { sector: ['Sector', 'M8 2.2V8h5.8M13.8 8A5.8 5.8 0 118 2.2'], industry: ['Industry', 'M2.5 13.5V7l3.6 2.4V7l3.6 2.4V3h3.8v10.5z'], index: ['Index', 'M3.5 13V9M8 13V3.5M12.5 13V6.5'], group: ['Group', 'M8 2.5v3.2M4 10.3V8h8v2.3M8 5.7V8M2.5 10.3h3v3h-3zM10.5 10.3h3v3h-3z'], radar: ['Radar list', 'M8 8l4-4M13.6 8A5.6 5.6 0 118 2.4M10.6 8A2.6 2.6 0 118 5.4'], preset: ['Preset', 'M2.5 4.5h11M4.8 8h6.4M6.8 11.5h2.4'], indicator: ['Indicator', 'M2.5 11l3.4-4 2.8 2.6 4.8-5.6'], pattern: ['Pattern', 'M2.5 12.5l2.6-6 2.4 3.6 3-7 3 5'], broker: ['Broker', 'M2.5 13.5h11M4 13.5V7.2M8 13.5V7.2M12 13.5V7.2M2.8 7.2L8 2.8l5.2 4.4z'] };
+type Logo = (t: string) => string | null;
+const icon = (k: Kind, n: string, logo: Logo) => k === 'stock' ? face(n, logo(n)) : `<i class="fc kd">${svg(KINDS[k][1])}</i>`;
+/** a row of the list an @ opens */
+export const nameRow = ([k, n, more]: Name, logo: Logo) => `${icon(k, n, logo)}<b>${esc(n)}</b><small>${esc(more)}</small>${k === 'stock' ? '' : `<em>${KINDS[k][0]}</em>`}`;
+const parts = (q: string, xs: readonly Named[], pill: (x: Named, text: string) => string) => { let out = '', at = 0; for (const x of xs) { if (x.at < at) continue; const end = x.at + 1 + x.n.length; out += esc(q.slice(at, x.at)) + pill(x, q.slice(x.at + 1, end)); at = end } return out + esc(q.slice(at)) };
+/** a question as it is shown: each name chosen a pill with the stock's logo, or the icon of what it is; until the list is read, the codes of stocks */
+export const asked = (q: string, names: readonly Name[] | null, logo: Logo): string => parts(q, names ? named(q, names) : [...q.matchAll(/(?<![^\s(,.])@([A-Z]{2,6})\b/g)].map(m => ({ at: m.index, k: 'stock' as const, n: m[1] })), (x, t) => `<span class="tk">${icon(x.k, x.n, logo)}${esc(t)}</span>`);
+/** the same under the field a question is written in: every letter where the field has it, the logo in the place of the @ */
+export const dressed = (q: string, xs: readonly Named[], logo: Logo): string => parts(q, xs, (x, t) => `<span class="tp${/\s|^$/.test(q[x.at + 1 + x.n.length] ?? '') ? '' : ' r0'}"><span>@${icon(x.k, x.n, logo)}</span>${esc(t)}</span>`) + '\u200b';
 
 /* ---- questions to go on with ---- */
 export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI di bawah 55 dan asing beli minimal 3 hari berturut-turut', 'Saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'Saham yang trade flow-nya mirip @BBCA'];

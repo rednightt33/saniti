@@ -107,6 +107,8 @@ export class Screener {
   }
   private lists = new Map<string, string[]>();
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */
+  /** the names of a list with how many stocks each holds, the largest first */
+  sizes(field: string): [string, number][] { const m = new Map<string, number>(); for (const r of this.rows) for (const y of [(r as any)[field]].flat()) if (y) m.set(y, (m.get(y) ?? 0) + 1); return this.names(field).map(n => [n, m.get(n)!]) }
   names(field: string): string[] { let x = this.lists.get(field); if (!x) { const m = new Map<string, number>(); for (const r of this.rows) for (const y of [r[field]].flat()) if (y) m.set(y, (m.get(y) ?? 0) + 1); this.lists.set(field, x = [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(y => y[0])) } return x }
   private uni(u: any, at: string): Uni {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!u || typeof u !== 'object' || Array.isArray(u)) no('', 'uni must be an object; send {} for every stock.');

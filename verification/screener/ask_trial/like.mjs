@@ -2,6 +2,7 @@
    A right answer is a word (questions.mjs), a screen, {stock: code}, {days: code, c: conditions} or {like: code, d: days ago, of: ids of figures it must hold}. Written before any answer was read, but for l1 to l4,
    asked once before the feature was there: four times "cannot". */
 import { c } from './questions.mjs';
+const cp = (k, pick = 'active', tf = 'daily') => c('cp_' + k, 's1', 'is', null, { pick, tf, within: 1 });
 const freq = ref => c('FL32', 'n1', 'above', null, { value_of: ref }), only = (...xs) => ({ only: xs }), streak = n => c('FL26', 'n1', 'above', n), rsi = (op, v, x) => c('I13', 'n1', op, v, x), FLOW = ['FL58', 'FL59', 'FL60', 'FL62'];
 export const Q = [
   ['l1', 'tolong berikan saya saham-saham yang trade flow-nya seperti ASII', [{ like: 'ASII', of: FLOW }]],
@@ -30,6 +31,13 @@ export const Q = [
   ['l29', '@PWON muncul di filter mana saja?', [{ stock: 'PWON' }]],
   ['l30', 'cari saham seperti @WIIM', 'ask'],
   ['l31', 'dari @BBCA @BBRI @BMRI mana yang RSI-nya di bawah @TLKM', [{ c: [rsi('below', null, { value_of: 'TLKM' })], s: only('BBCA', 'BBRI', 'BMRI') }]],
+  // other names chosen with @ ("termasuk juga sektor industri dan lain-lain")
+  ['l32', 'saham @BANKS yang RSI-nya di bawah 40', [{ c: [rsi('below', 40)], s: { industries: ['Banks'] } }]],
+  ['l33', 'saham yang RSI-nya di bawah rata-rata @ENERGY', [{ c: [rsi('below', null, { average_of: 'sector:Energy' })] }, { c: [rsi('below', null, { average_of: 'sector:Energy' })], s: { sectors: ['Energy'] } }]],
+  ['l34', '@GOLDEN CROSS di saham @LQ45', [{ c: [c('I01', 'l2', 'crosses_above', null, { set: ['period=50'], second: '200', within: 20 })], s: { indices: ['LQ45'] } }]],
+  ['l35', 'saham @PROPERTIES & REAL ESTATE yang ada di @FOREIGN BUYING PICKS UP', [{ c: [], s: { sectors: ['Properties & Real Estate'], radar: [{ list: 'S2', level: 'Standard', days: '' }] } }]],
+  ['l36', '@BULLISH FLAG di 4 jam untuk saham @ISSI', [{ c: [cp('bullish_flag', 'active', '4h')], s: { indices: ['ISSI'] } }]],
+  ['l37', 'saham @COAL yang dibeli @YP 3 hari berturut-turut', [{ c: [c('FL26', 'n1', 'above', 2, { broker: 'YP', set: ['who=One broker'] })], s: { industries: ['Coal'] } }]],
   ['l26', 'PWN muncul di filter mana saja?', 'ask'],
   ['l27', 'BCA muncul di filter mana saja?', [{ stock: 'BBCA' }]],
   ['l21', 'saham yang frekuensi spike-nya seperti BBCA 2 hari lalu', [{ c: [freq('BBCA:2')] }]],
