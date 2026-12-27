@@ -25642,6 +25642,39 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
+### M1535 — The daily and 4-hour candles of Binance pairs' first years are not Binance's: 40 coins' days and 67 coins' 4-hour candles, BTC in December 2017 among them (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A4, its size measured 2026-12-28; BTC's fix is built on the branch in `79090a13f`, not deployed; the other coins open, UD966; tested by its author only)
+
+- **Symptom:** BTC's daily close of 9 December 2017 is 14,699.97 on the daily chart and 14,656.07 on the 1-hour one. 14 days of BTC differ.
+- **Verified root cause:** the daily and 4-hour candles come from TradingView, the older hours from Binance's own archive. TradingView's series of the first years are not everywhere what Binance gives. Measured on every whole candle of the 159 coins with archive hours (`verification/asset_door/longer_vs_hourly.py`, read-only): 371 of 171,017 days in 40 coins and 2,275 of
+  1,035,006 4-hour candles in 67 coins differ by more than 0.1 % in a price: ETH, BNB and NEO in 2017, QTUM, LINK, ONG, ZRX, ZEC, ZIL and others in 2018 and 2019. Of 817 looked up in Binance's own daily and 4-hour files 740 are as our hours say, 74 as the stored longer candle says (M1536). LINK's day of 1,500,100 % is Binance's own: on 12 March 2020 its low is 0.0001, one trade in a crash, where TradingView shows 1.5.
+- **General class:** one instrument read from two sources, by timeframe. It can meet every asset whose long and short timeframes come from different places.
+- **Solution (built, waits for its run):** the step `exact` of asset-price-loader: for the assets named, a stored candle that differs in a price from the exchange's answer today is written as the exchange's, its weeks and months made again; without the word to write it only tells; a series of which more than 5 % differs is refused (another unit), and a candle more than 50 % away is told and left (LINK's crash would flatten its chart). For BTC's daily
+  candles (UD963) the comparison was made on the published file: 14 days, all in December 2017.
+- **Does not cover:** exchanges other than Binance; volumes that differ alone (48 days of BTC); a later backfill, which brings TradingView's back (run `exact` after it).
+- **Lesson:** compare an asset's long timeframes with its short ones, all years, before publishing them; and ask the exchange itself which side is right.
+
+### M1536 — Some hours of December 2021 are cut short: Binance's monthly archive files end early, its daily files and its public address do not (found 2026-12-28 while M1535 was measured; open, UD966)
+
+- **Symptom:** DYDX on 7 December 2021, the hour of 23:00 UTC: stored with a volume of 35 and one price, 8.742; Binance's daily file and its address give 122,558 and 8.703 to 9.002. 74 of the 4-hour and daily candles looked up differ for this reason (DYDX, CHZ, TFUEL, AXS and others).
+- **Verified root cause:** `archive.py` reads the monthly files. The monthly file of December 2021 holds that short candle; the daily file of the same day holds the whole one. So the 1-hour, 30, 15 and 5-minute candles of that month are wrong in places, and they passed the check against the daily candles (up to 2 % of the days may differ).
+- **Solution (proposed):** the step `exact` for those timeframes, whose witness is Binance's address and not its files.
+- **Lesson:** a source's bulk file is not its answer: sample it against the live address, and a check that lets 2 % pass says which 2 %.
+
+### M1537 — Nobody was told when the daily job of the coins' prices did not run (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A6; fixed in `79090a13f`, not deployed; tested by its author only)
+
+- **Symptom:** none yet. asset-price-cron sends its message when it ends; a job that does not start, or dies, sends nothing, and the only sign is a message that stays away.
+- **Solution (permanent):** asset-publisher, which runs every hour, tells once a day after 09:00 WIB when fewer than 90 % of the coins have yesterday's daily candle, with how many, and once when they have come (UD964).
+- **Does not cover:** both jobs dead at once (the publisher's own `late` needs a run too); a few coins missing (the daily message names them).
+- **Lesson:** a job's silence is told by another job that looks at its result.
+
+### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed on the branch in `79090a13f`, not deployed: scripts and a setting; tested by its author only)
+
+- **Symptom:** "Record statuses follow the deploys" red on every push from `2ecc04e5a` on; "Backend tests" red since `9f5afb857`.
+- **Verified root cause:** (1) `scripts/record_status.py` promised in a comment to read "on the beta and the live site" as the live claim, and its pattern did not, so nine true headings were called stale; the move of `live` to `4355db7fa` was in no changelog entry. (2) `screener-table`'s image copies `apps/edge-bff/shared/screen-parts.ts`, and the service's watch paths did not name
+  it: a change of that file alone would not have deployed the engine the live site uses.
+- **Solution:** the pattern reads the phrase, with a test; the live move is recorded; the path is set on the service (`engine_lock.py --fill screener-table --apply`, no deployment; the user's word, UD965) and in `.railway/railway.ts`.
+- **Lesson:** a comment that promises what the pattern does not do is a defect: test the sentence in the comment.
+
 ### M1521 — A candle known in part was shown as the whole candle: the futures figures of 27 December held the hours from 08:10 UTC alone (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 2 A2-1, agent 3 A3-1 and A3-2; fixed in `a9ff14553`, on the beta since 2026-12-27; tested by its author only)
 
 - **Symptom:** on the beta the daily (and 4-hour) candle of 27 December of CVD Futures, Taker Buy/Sell Futures and what is built on them summed 08:10 UTC onward (HYPE 09:05), for all 11 coins, under the day's name; Open Interest Flow said 0 for the hours before. Size on real data: BTC's 26 December is -392 coins, from 08:10 alone -517; HYPE -136,603 against -60,066. The file of the day would have carried it from 00:35 UTC to about 08:35.
@@ -26056,7 +26089,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_guest.py` `test_a_visitor_never_holds_everything_whatever_the_guest_plans_rows_say`.
 - **Lesson for new data:** none.
 
-### M1533 — The Strategy Monitor's page said what was not so, cut what mattered, and did not ask again after one failed read (found 2026-12-27 by the check round of the page, H1 to H26; fixed in `c3e9b90e` and `69534eaa`, on the branch; checked again by its author at the user's word)
+### M1534 — Three tests of `main` red after the Strategy Monitor came: a list of service accounts, a page's own way to read, 102 characters too many in another page (found 2026-12-27 by the backend tests on `main` `ced4042a9`; fixed in `db4d444b6`, on the branch; tested by its author only)
+
+- **Symptom:** terminal-api's test of the service accounts did not know `strategy-worker`; `test_first_reads.py` refused the page's polls, which read past the shell's door; the new Screener's file was 160,102 characters, its limit 160,000.
+- **Verified root cause:** the first two are guards the new parts had to meet and the tests run before the deploy did not include them. The third: every page carries the registry of browser storage (`shared/edge-session.ts`), so the page's own entry there made each of them 110 characters longer, and the Screener stood at its limit.
+- **General class:** a line added to a shared file is paid by every page that carries it.
+- **Solution (permanent):** every read of the page goes through `pageRead`; the sizes of its panels are kept under `edge.pattern_split.sm`, which Pattern Scan's entry covers; the test's list has the account.
+- **Covers:** any page that uses Pattern Scan's border. **Not:** the Screener stands 15 characters under its limit: the next shared line crosses it again.
+- **Status:** the test of terminal-api on `main`; the rest on the branch, for the next deploy of the beta. Nothing the user sees changes.
+- **Lesson:** a new page runs `tests/test_first_reads.py` and the bundle tests of the pages that share its files before its first deploy.
+
+### M1533 — The Strategy Monitor's page said what was not so, cut what mattered, and did not ask again after one failed read (found 2026-12-27 by the check round of the page, H1 to H26; fixed in `c3e9b90e` and `69534eaa`, on the beta since 2026-12-27 (`7ad90890e`); checked again by its author at the user's word)
 
 - **Symptom:** "Buys at the next open" while the orders were paused; "10,000" in the balance saved as $10; the fourth condition cut off on a window 650 to 730 px high; a long list back at its top and the keyboard's row lost at every candle; one failed read left the chart empty and the history on "Loading…"; four of six legend switches gone under 575 px;
   prices of eight decimals and "Time left" cut; ink lines on the dark card at 1.1:1; the keys zooming past the data; a refused save out of sight on a phone; a green "Live" with the engine silent. The full list: `agents_20261227-strategy/H1` to `H26` in the re-check ledger.
@@ -26066,10 +26109,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the state carries what paper did with each signal (`app/strategy.py` `totals` `taken`); a failed read is asked again with the next state; a list is drawn through `holding()` (focus) and `fitSetups()` (scroll read first, the conditions never cut); the chart's left margin follows the price's own length; a typed number is read with its
   thousands (`model.ts` `typed`) and written back as it was read; `health().late` says what does not answer.
 - **Covers:** every line of `tests/look/check.mjs` parts round1, round1b, round1c, at the widths and heights of the findings, with coins of eight and nine decimals. **Not:** "Time left" and the "Buy" pill in the phone's table, left out as in the agreed mockup.
-- **Status:** on the branch.
+- **Status:** on the beta since 2026-12-27; the live site has no Strategy Monitor.
 - **Lesson:** a page's check needs the second coin, the low window, the failed read and the paused engine, not only the state the mockup shows.
 
-### M1532 — The strategy engine: a condition named by the wrong road, one ticker that starved the others, and a typing error that ran as another setup (found 2026-12-27 by the check round of the engine, E1 to E10; fixed in `667fcdf8`, on the branch; checked again by its author at the user's word)
+### M1532 — The strategy engine: a condition named by the wrong road, one ticker that starved the others, and a typing error that ran as another setup (found 2026-12-27 by the check round of the engine, E1 to E10; fixed in `667fcdf8`, on the beta since 2026-12-27 (`7ad90890e`); checked again by its author at the user's word)
 
 - **Symptom:** 31 of 103 signals of Merah D were stored with "Breakout 5m" though Bull div and Buy A had met the condition; a ticker whose files fail kept every ticker after it without candles; `side: "belwo"` ran as the upper side and `pattern: "bullish_engulfing"` stopped every setup at the first candle, both past the start check; an emptied Redis took the
   candles back a day. The rules themselves are right: an independent reading of HYPEUSDT_STRATEGIES.md 8.2 and 8.3 gave the same 430 signals and trades on real candles and 1,711 on made-up ones, 0 differences.
@@ -26077,10 +26120,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** what is right with one ticker and four setups written by hand. It would have shown at the second ticker or the first new setup (EXEC-STRATEGY-ENGINE S6).
 - **Solution (permanent):** a met condition is named by the step that met it; the ticker asked longest ago comes first; each kind says its fields and their ranges (`kinds.ts` `KIND_SPECS`) and a field that is missing, unknown or wrong stops the start by name; a setup that cannot be computed is named and takes no other one with it; the newest candle never goes back.
 - **Covers:** every kind, setup and ticker of `setups.json`, today's and later. **Kept as it is:** an entry at the very moment the standby ends (E10), as in the backtest: now said in STRATEGY_FORMULAS.md section 1. The nearness of one dot of two stays high (E1): the price is still under the band; the words now say "1 of 2 so far".
-- **Status:** on the branch.
+- **Status:** on the beta since 2026-12-27; the live site has no Strategy Monitor.
 - **Lesson:** a file that is data is checked field by field, or its typing errors are features.
 
-### M1531 — The Strategy Monitor's server: a dead engine that nobody was told of, and figures that changed after the fact (found 2026-12-27 by the check round of the paper trades, P1 to P9, and of the engine, E3 and E9; fixed in `667fcdf8`, on the branch; checked again by its author at the user's word)
+### M1531 — The Strategy Monitor's server: a dead engine that nobody was told of, and figures that changed after the fact (found 2026-12-27 by the check round of the paper trades, P1 to P9, and of the engine, E3 and E9; fixed in `667fcdf8`, on the beta since 2026-12-27 (`7ad90890e`); checked again by its author at the user's word)
 
 - **Symptom:** with the worker down, a restart of edge-bff (every deploy is one) ended the message "Strategy engine stopped" for good, and so did a worker that could not read its files; a setup raised to a new version would list the last three days again as "seen late"; "Closed today" kept yesterday's loss while the engine was silent; a skip read "8 trades were open"
   after the limit was changed from 3 to 8; the risk of a trade held back by its leverage was the setting's, not its own.
@@ -26088,7 +26131,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a state kept in a process and needed after its restart; a past event worded with today's settings. The same can hit any loop of edge-bff that tells a person that something is silent.
 - **Solution (permanent):** the stop is told from the stored candle (`Keeper.engine`, also when the worker is silent), since when each setup version is watched is stored (`strategy_engine.setups`), so are a trade's leverage and its own risk; an answer that cannot be read is no answer; the 2% of the stop is read again at the entry. Migration `20261227_120`.
 - **Covers:** a restart of either side, any setup and ticker, a stop of any length. **Not:** a ticker taken off while its trade is open: it cannot be followed without its candles; edge-bff logs `strategy_trade_unfollowed`, and the worker's README says to let the trade end first.
-- **Status:** on the branch; the migration is not applied.
+- **Status:** on the beta since 2026-12-27; the live site has no Strategy Monitor.
 - **Lesson:** ask of each loop what it still knows one second after a restart.
 
 ### M1520 — The Backtest page loaded a formula file before the module that keeps an example's settings in memory (found 2026-12-27 by the backend tests on `main` `33de61ad1`; fixed in `c5bc47e37`, on the beta and the live site since 2026-12-27; tested by its author only)

@@ -63184,16 +63184,18 @@
    "key": "agents_20261227-crypto-audit/agent1-A4",
    "finding_id": "agent1-A4",
    "title": "BTC daily candles of December 2017 differ from Binance and from the chart's own hourly candles",
-   "errors": [],
+   "errors": [
+    "M1535"
+   ],
    "finding": "agent 1, A4, low: shown: 14 of 135 full days of 2017-08-18..12-31; 2017-12-09 daily close 14,699.97; 2017-12-04 high and close 11,616; 2017-12-07 close 16,533.11 · should be: 14,656.07; 11,600 and 11,579; 16,599 (Binance archive, and the published 1h candles)",
    "fix_note": "",
    "author_test": "",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: which source wins for BTC in December 2017",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1535",
    "run": "agents_20261227-crypto-audit",
-   "open_row": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: which source wins for BTC in December 2017",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD966",
    "recheck": [],
    "tested_out_by": "none",
    "status": "open",
@@ -63234,23 +63236,27 @@
    "key": "agents_20261227-crypto-audit/agent1-A6",
    "finding_id": "agent1-A6",
    "title": "No alarm when the price cron itself dies or never runs",
-   "errors": [],
+   "errors": [
+    "M1537"
+   ],
    "finding": "agent 1, A6, low: shown: yesterday's candle is simply missing; the only sign is that the daily Telegram message does not come · should be: a 'late' or 'failed' message as asset-publisher has",
-   "fix_note": "",
-   "author_test": "",
+   "fix_note": "ERRORS M1537, Solution",
+   "author_test": "By its author only: test_publisher.py, test_telegram_monitor.py.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: a message when the price cron does not run",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1537",
    "run": "agents_20261227-crypto-audit",
-   "open_row": "EXEC.md EXEC-ASSET-DERIVATIVES, the audit of 2026-12-27: a message when the price cron does not run",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
-   "fix_commits": [],
+   "fix_commits": [
+    "79090a13f"
+   ],
    "from": "fix"
   },
   {
@@ -64182,7 +64188,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_the_stop_is_told_by_an_edge_bff_that_started_after_it",
    "status": "fixed",
    "open_row": "",
@@ -64217,7 +64223,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_setup_taken_off_or_raised_to_a_new_version",
    "status": "fixed",
    "open_row": "",
@@ -64252,7 +64258,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: service.test.ts \"Redis silent while a new publication comes\"",
    "status": "fixed",
    "open_row": "",
@@ -64287,7 +64293,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_setup_taken_off_or_raised_to_a_new_version (the part on a setup taken off); a ticker taken off: the log and the README rule",
    "status": "fixed",
    "open_row": "",
@@ -64322,7 +64328,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_the_size_never_passes_the_leverage",
    "status": "fixed",
    "open_row": "",
@@ -64357,7 +64363,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_the_day_moves_on_while_the_worker_is_silent",
    "status": "fixed",
    "open_row": "",
@@ -64392,7 +64398,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_an_answer_that_cannot_be_read_is_no_answer",
    "status": "fixed",
    "open_row": "",
@@ -64427,7 +64433,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_stop_farther_than_allowed_at_the_price_it_buys; 407 real signals judged at the close and at the next open: 0 differ",
    "status": "fixed",
    "open_row": "",
@@ -64462,7 +64468,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, database/migrations/20261227_120_edge_bff_strategy_watch.sql, apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: view.test.ts; test_the_size_never_passes_the_leverage",
    "status": "fixed",
    "open_row": "",
@@ -64498,7 +64504,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: engine.test.ts \"one dot of two\"; view.test.ts; look check H10. The figure stays high (the price is still under the band); the words now say 1 of 2",
    "status": "fixed",
    "open_row": "",
@@ -64534,7 +64540,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: engine.test.ts \"a condition with two roads\"",
    "status": "fixed",
    "open_row": "",
@@ -64569,7 +64575,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: as P1",
    "status": "fixed",
    "open_row": "",
@@ -64604,7 +64610,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: service.test.ts \"a ticker whose files fail\"",
    "status": "fixed",
    "open_row": "",
@@ -64639,7 +64645,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: setups.test.ts \"a typing error in a condition\"; service.test.ts \"a setup that cannot be computed\"",
    "status": "fixed",
    "open_row": "",
@@ -64674,7 +64680,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: setups.test.ts \"a typing error in a condition\"",
    "status": "fixed",
    "open_row": "",
@@ -64709,7 +64715,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: as P3",
    "status": "fixed",
    "open_row": "",
@@ -64744,7 +64750,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: service.test.ts \"an emptied Redis or a hole\"",
    "status": "fixed",
    "open_row": "",
@@ -64779,7 +64785,7 @@
     "667fcdf8"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: as P8",
    "status": "fixed",
    "open_row": "",
@@ -64814,7 +64820,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/strategy-worker/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: no code change: the research measured it the same way (one of 103 signals of D); STRATEGY_FORMULAS.md section 1 now says it",
    "status": "fixed",
    "open_row": "",
@@ -64849,7 +64855,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H1",
    "status": "fixed",
    "open_row": "",
@@ -64884,7 +64890,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H2",
    "status": "fixed",
    "open_row": "",
@@ -64919,7 +64925,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H3",
    "status": "fixed",
    "open_row": "",
@@ -64954,7 +64960,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H4",
    "status": "fixed",
    "open_row": "",
@@ -64989,7 +64995,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H5",
    "status": "fixed",
    "open_row": "",
@@ -65024,7 +65030,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H6",
    "status": "fixed",
    "open_row": "",
@@ -65059,7 +65065,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H7",
    "status": "fixed",
    "open_row": "",
@@ -65094,7 +65100,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H8",
    "status": "fixed",
    "open_row": "",
@@ -65130,7 +65136,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_the_size_never_passes_the_leverage; the tooltip and STRATEGY_FORMULAS.md section 6 by reading",
    "status": "fixed",
    "open_row": "",
@@ -65165,7 +65171,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H10",
    "status": "fixed",
    "open_row": "",
@@ -65201,7 +65207,7 @@
     "69534eaa"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H11",
    "status": "fixed",
    "open_row": "",
@@ -65243,7 +65249,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H12",
    "status": "fixed",
    "open_row": "",
@@ -65278,7 +65284,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H13",
    "status": "fixed",
    "open_row": "",
@@ -65313,7 +65319,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H14",
    "status": "fixed",
    "open_row": "",
@@ -65349,7 +65355,7 @@
     "69534eaa"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H15",
    "status": "fixed",
    "open_row": "",
@@ -65391,7 +65397,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H16",
    "status": "fixed",
    "open_row": "",
@@ -65426,7 +65432,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H17",
    "status": "fixed",
    "open_row": "",
@@ -65461,7 +65467,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H18",
    "status": "fixed",
    "open_row": "",
@@ -65496,7 +65502,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H19",
    "status": "fixed",
    "open_row": "",
@@ -65531,7 +65537,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H20",
    "status": "fixed",
    "open_row": "",
@@ -65566,7 +65572,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H21",
    "status": "fixed",
    "open_row": "",
@@ -65601,7 +65607,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H22",
    "status": "fixed",
    "open_row": "",
@@ -65637,7 +65643,7 @@
     "69534eaa"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H23",
    "status": "fixed",
    "open_row": "",
@@ -65679,7 +65685,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H24",
    "status": "fixed",
    "open_row": "",
@@ -65714,7 +65720,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H25",
    "status": "fixed",
    "open_row": "",
@@ -65749,7 +65755,7 @@
     "c3e9b90e"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, the lines H26",
    "status": "fixed",
    "open_row": "",
@@ -65768,6 +65774,60 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1534",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "M1534",
+   "title": "Three tests of main red after the Strategy Monitor came",
+   "finding": "ERRORS M1534 symptom: terminal-api's list of service accounts, the page's polls past the shell's door, the new Screener's file 102 characters over its limit.",
+   "errors": [
+    "M1534"
+   ],
+   "fix_commits": [
+    "db4d444b6"
+   ],
+   "fix_note": "apps/edge-bff/strategy_monitor/src/api.ts, shared/edge-session.ts; apps/terminal-api/tests/test_api.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_first_reads.py, test_storage_registry.py, screener2 bundle.test.mjs, test_strategy_browser.py, test_api.py.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "the page's reads and its kept panel sizes; the bundle tests of every page",
+   "tested_out_by": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1534",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1538",
+   "finding_id": "M1538",
+   "title": "Two red checks on main that no change of the day had caused",
+   "errors": [
+    "M1538"
+   ],
+   "finding": "\"Record statuses follow the deploys\" red on every push from 2ecc04e5a on (nine true headings called stale); \"Backend tests\" red since 9f5afb857 (screener-table copies a file its watch paths do not name).",
+   "fix_note": "ERRORS M1538, Solution",
+   "author_test": "By its author only: test_record_status.py, test_railway_ts_patterns.py, engine_lock.py read back.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1538",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "79090a13f"
+   ],
+   "from": "fix"
   }
  ]
 }

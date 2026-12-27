@@ -1579,8 +1579,9 @@ def build_asset_derivatives_message(r: AssetDerivatives) -> str:
     return f"⚠️ {what} berhenti ({d['at']} WIB)\nSudah {length} tanpa data baru. {meanwhile} Anda dikabari saat berjalan lagi."
 
 
-ASSET_PUBLISH_ID = re.compile(r"^asset-publish-(failed|late|recovered)-\d{8}T\d{6}$")
-ASSET_PUBLISH_FIELDS = {"failed": {"event", "since", "error", "runs"}, "late": {"event", "since", "hours"}, "recovered": {"event", "since", "after"}}
+ASSET_PUBLISH_ID = re.compile(r"^asset-publish-(failed|late|recovered|prices_late|prices_back)-\d{8}T\d{6}$")
+ASSET_PUBLISH_FIELDS = {"failed": {"event", "since", "error", "runs"}, "late": {"event", "since", "hours"}, "recovered": {"event", "since", "after"},
+                        "prices_late": {"event", "day", "there", "of"}, "prices_back": {"event", "day", "there", "of"}}      # UD964: yesterday's daily candles by 09:00 WIB
 ASSET_PUBLISH_AFTER = {"failed": "gagal", "late": "tertinggal"}
 
 
@@ -1598,6 +1599,11 @@ def parse_asset_publish(execution_id: str, details: object) -> AssetPublish:
     if not name or not isinstance(details, dict) or details.get("event") != name[1] or set(details) != ASSET_PUBLISH_FIELDS[name[1]]:
         raise bad
     whole = lambda v: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= 10 ** 6
+    if name[1].startswith("prices"):
+        if not (isinstance(details["day"], str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", details["day"]) and whole(details["there"]) and whole(details["of"]) and details["there"] <= details["of"]):
+            raise bad
+        date.fromisoformat(details["day"])
+        return AssetPublish(execution_id, details)
     if not isinstance(details["since"], str) or not ASSET_LIVE_AT.fullmatch(details["since"]):
         raise bad
     if name[1] == "failed" and not (isinstance(details["error"], str) and re.fullmatch(r"[A-Za-z]{1,60}", details["error"]) and whole(details["runs"]) and details["runs"] >= 1):
@@ -1618,6 +1624,12 @@ def build_asset_publish_message(r: AssetPublish) -> str:
     if d["event"] == "late":
         return (f"⚠️ Publikasi file crypto tertinggal\nJalan terakhir yang selesai: {d['since']} WIB, {d['hours']} jam lalu (seharusnya tiap jam). "
                 "Jalan ini sedang mencoba lagi; Anda dikabari saat selesai.")
+    if d["event"].startswith("prices"):
+        day, much = f"{date.fromisoformat(d['day']):%d/%m/%Y}", f"{d['there']} dari {d['of']} koin"
+        if d["event"] == "prices_back":
+            return f"✅ Harga harian koin {day} sudah masuk ({much})."
+        return (f"⚠️ Harga harian koin {day} belum masuk\nBaru ada untuk {much}, seharusnya lengkap sebelum 09:00 WIB. Pengambilan harga harian (asset-price-cron) mungkin tidak "
+                "berjalan atau berhenti di tengah. Grafik harian berhenti di hari sebelumnya; Anda dikabari saat sudah masuk.")
     return f"✅ Publikasi file crypto berjalan lagi, setelah {ASSET_PUBLISH_AFTER[d['after']]} sejak {d['since']} WIB."
 
 

@@ -50,7 +50,7 @@ def get(url: str) -> bytes | None:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "python"}), timeout=60) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in (400, 404):                           # no such file; no such pair at the address of `exact`
                 return None
             error = e
         except OSError as e:
