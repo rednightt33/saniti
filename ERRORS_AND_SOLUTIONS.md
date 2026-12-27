@@ -25746,6 +25746,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `chat.test.ts`; `earlier.mjs` 11 of 11 with no second call (8 of 11 on low and four second calls before), 1.5 s in the middle.
 - **Lesson:** a check that sends an answer back is tried on the names the page itself offers.
 
+### M1518 — "Institutions minus retail" against its own past held nothing, and nothing said so (found 2026-12-27 by the agent, on the first full round with real figures; fixed in `914ca7355`, on the branch, not deployed)
+
+- **Symptom:** the comparison the user had named themselves ("misalakn insti vs indi, hanya ada STD band, yowis pakai STD band saja di screener") was in the menu, and no stock had a figure for it, with any period. Seen when a right answer of the AI trial could not be asked.
+- **Verified root cause:** the core keeps a figure made of broker classes to its last day (`flow-kinds.json` `current_only`, the user 2026-11-07: "pengaman n/a tanggal lampau FL34"): the classes are today's. A comparison with the past reads the days before, which were all missing.
+- **General class:** a new kind of figure over an old one takes over the old one's guards, and a figure that is empty for every stock is built, listed and offered like any other. The same guard stands on FL56 and FL57.
+- **Solution (permanent):** a series against its own past is bound with the core's own switch for earlier days (`allDates`, as the Backtest has it), by today's classes, as the Terminal draws its band; the figure itself keeps its guard, and is not taken from the longer one (`calc.ts` `bindAll`, `lendable`).
+- **Test:** `past.test.ts`: every one of these figures has a stock with the settings a person starts with, FL34 with every period, and the figure itself still nothing for earlier days.
+- **Status:** on the branch; tested by its author only.
+- **Lesson:** a new family of figures is counted before it is called done: none may be empty for the whole market without a reason that is written down.
+
+### M1517 — The Screener's page did not send the new choice, so the answer was to another question (found 2026-12-27 by the agent, on the first look at the page with real figures; fixed in `8274d5920`, on the branch, not deployed)
+
+- **Symptom:** "Aggressive buys − sells, below 1.5 SD of its 120-day average" found 196 stocks and showed "−15.48 SD"; the service, asked the same, finds 61. The page had asked for the figure itself below 1.5%.
+- **Verified root cause:** `live.ts` `wire` wrote the condition out field by field, from a list of the fields known when it was written. A field that came later was left out without a word, and what was left was a valid question.
+- **General class:** a list of what may pass, on a way where the other end checks everything anyway: what is new is dropped in silence. The place where joined conditions (`g`) and averages (`avg`) had each to be added by hand.
+- **Solution (permanent):** the page leaves out its own two marks (switched on, "today only") and sends everything else; the service refuses what it does not take.
+- **Test:** `live.test.ts`: any other field of a condition is in what is sent, one made up for the test too.
+- **Status:** on the branch; tested by its author only.
+- **Lesson:** name what stays at home, not what may go, where the receiver checks.
+
 ### M1516 — The Screener's engine does not watch a file its image copies: `shared/screen-parts.ts` (found 2026-12-27 by the CI of `main`, `railway-cli-scope`, on `2ecc04e5a`; fixed in `da28cab7b`, on the branch, not deployed)
 
 - **Symptom:** `scripts/tests/test_railway_ts_patterns.py` red: "copied into the image but not in the service's watchPatterns: screener-table, /apps/edge-bff/shared/screen-parts.ts". Nothing a person sees changed: the beta's engine is a CLI upload, the shared one deploys from branch `live`.

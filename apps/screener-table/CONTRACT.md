@@ -15,8 +15,9 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `POST /v1/counts` | a list of at most 100 asks → how many stocks match each |
 | `POST /v1/why` | `{ticker, ask}` → that stock's row, or null |
 | `GET /v1/find?q=` | up to 8 `[ticker, name]` |
-| `PUT /v1/patterns` | Pattern Scan's newest scans (below) → `{patterns: {timeframe: version}}`; at most 4 MB, taken before the first table too |
-| `GET /v1/patterns` | `{patterns: {timeframe: version}}`: the scans held |
+| `PUT /v1/patterns` | Pattern Scan's newest scans (below) → `{patterns: {timeframe: version}}`; at most 12 MB, taken before the first table too |
+| `GET /v1/patterns` | `{patterns: {timeframe: version}}`: the scans held; one kept from before its lines came (UD957) says so in its version, and is sent again |
+| `GET /v1/patterns/shape?tf&t&k&st&b` | one pattern of an answer (its timeframe, stock, type, stage and breakout price) → `{version, shape: {from, broke, lines: [[role, bar, price, bar, price], ...]}}`; 404 when the newest scan has it no more |
 | `GET /v1/ask` | what the AI Screener starts with: `on` (a model key is set), `models` (`id`, `name`, `levels`, `level`, `price` {in, out} in US dollars per million tokens or null), `prices_at`, `dates`, `total`, `longest` |
 | `POST /v1/ask` | a question → a screen, a question back, or what is not in the data ("The AI Screener") |
 | `POST /v1/ask/screen` | an ask → the same screen shape, without the model: a condition taken off |
@@ -38,6 +39,7 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `p` | the settings: the place of each choice, from 0; one left out is the catalog's default. A setting with `len` in the catalog is how far back the indicator looks ("SMA length"); the page puts it with the value (UD926) |
 | `tf` | the candles it reads: `daily` (or left out), `4h`, `1h`, `15m`. Refused for an indicator of `meta.day_only` |
 | `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
+| `past` | a number against the stock's own past (UD948; `src/past.ts`): `sd` (`v` standard deviations, over 0 to 10, from its average of the days before; `op` `gt` above, `lt` below, `no` outside), `pct` (`v` a percentile, 1 to 99, of its last days) or `avg` (its own average, no `v`). Of how many days, and which filters have it, the catalog says (`f.past`, `f.start` the settings the Terminal starts with). `n`: on any of the newest 1 to 10 days. Not with `sh`, `avg`, `ref` or one broker; in `rank` `sd` and `pct` |
 | `avg` | `{k, n}` in place of `v`, for a number with `gt` or `lt`: the average of a group's own figures. `k`: `all`, `idx` `sec` `ind` `grp` (with `n`, a name of `meta`), `own_sec` or `own_ind` (each stock against its own) |
 
 | `ref` | `{t, d}` in place of `v`, for a number with `gt` (as much or more) or `lt` (as little or less): the same figure of the stock `t`, of its newest day (`d` 0) or up to 20 of its trading days before; refused for a figure kept for the newest day only. The stock itself is not found by its own newest figure |
@@ -64,12 +66,12 @@ figures of the newest day alone (price, market cap, rank of return) are not.
 break, and, where a condition reads them, its own broker data or candles that end before the others' (`late` gives their last days, `{broker, "1h", ...}`). `d5` and `vol` are figures of the table (I17, `vol_ratio`).
 
 **A cell** (`rows[].cells[id]`): `ok`, `v` (the figure today in the catalog's unit; of a line, how far the first side is from
-the second), `ago` (candles of `tf` since the crossing or the signal), `na: 1` when the stock has no figure; `lim` the average its own sector or industry has (`avg`); `pat` the patterns of a condition on a chart
+the second), `ago` (candles of `tf` since the crossing or the signal), `na: 1` when the stock has no figure; `lim` the average its own sector or industry has (`avg`), or its own average (`past`); with `past` `v` is how far it stood on the nearest day that met it, `ago` that day; `pat` the patterns of a condition on a chart
 pattern, the nearest its breakout first: `{k: type, d: 1 | -1, st: stage, b: breakout, g: target, to: % to the breakout or null, age}`.
 
 **Chart patterns** (EXEC UD929; the user 2026-12-27: "result dari pattern scan diturunkan dalam bentuk table"). Pattern Scan's types are indicators of the catalog (`src/patterns.ts`: `cp_<type>`, and
 `cp_any_bullish`, `cp_any_bearish`), a signal whose `pick` is the stage: `forming`, `awaiting`, `confirmed` (In play), `reached`, `active` (the first three). edge-bff (`app/pattern_table.py`) hands over the newest Strict scan of
-each timeframe: `{"4h": {version, as_of, finished_at, rows: [[ticker, type, stage, breakout, target, to_breakout, age_bars], ...]}}`, timeframes as Pattern Scan names them (`1D`). They are kept in `patterns.json` on the volume; a type
+each timeframe: `{"4h": {version, as_of, finished_at, rows: [[ticker, type, stage, breakout, target, to_breakout, age_bars, [first bar, breakout's bar or null, lines]], ...]}}`, timeframes as Pattern Scan names them (`1D`). They are kept in `patterns.json` on the volume; a type
 or a stage not known here is left out. `meta.patterns` says which scan of each timeframe is held. A timeframe never scanned has no figure (`na`).
 
 **The AI Screener** (UD929; `src/ask.ts`, `chat.ts`, `model.ts`, `words.ts`). `POST /v1/ask` `{q, turns: [{q, ask, gone?} | {q, said}], model, level}`: `gone` the chips of what a person took off that screen by hand (`ask` is already without it), said to the model before the question that follows; `q` at most 600 characters, the newest 4 `turns` are read. The model is given

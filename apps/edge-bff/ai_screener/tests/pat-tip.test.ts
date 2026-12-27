@@ -4,7 +4,7 @@ import { chart, type Drawn, type Shown } from '../src/pat-tip.ts';
 import { packCandles } from '../../shared/candle-pack.ts';
 
 const n = 60, t = Array.from({ length: n }, (_, k) => new Date(Date.UTC(2026, 9, 1 + k)).toISOString().slice(0, 10)), c = t.map((_, k) => 100 + (k % 5)), o = c.map(x => x - 1), h = c.map(x => x + 2), l = c.map(x => x - 3), candles = packCandles(t, o, h, l, c)!;
-const drawn = (x: Partial<Drawn['shape']> = {}): Drawn => ({ shape: { from: t[30], broke: t[50], lines: [['upper', t[30], 106, t[45], 106], ['lower', t[30], 97, t[45], 98]], ...x }, candles }), p = (x: Partial<Shown> = {}): Shown => ({ t: 'AAAA', k: 'bullish_flag', d: 1, st: 'confirmed', b: 106, g: 120, to: null, age: 9, tf: 'daily', ...x });
+const drawn = (x: Partial<Drawn['shape']> = {}): Drawn => ({ shape: { from: t[30], broke: t[50], lines: [['upper', t[30], 106, t[45], 106], ['lower', t[30], 97, t[45], 98]], ...x }, candles }), p = (x: Partial<Shown> = {}): Shown => ({ t: 'AAAA', k: 'bullish_flag', d: 1, st: 'confirmed', b: 106, g: 120, to: null, age: 9, tf: 'daily', n: 'PT Satu Tbk', ...x });
 const count = (s: string, x: string) => s.split(x).length - 1, ys = (s: string) => [...s.matchAll(/ y="([\d.-]+)"/g)].map(m => Number(m[1]));
 describe('the chart of a pattern', () => {
   it('draws the candles from some way before it, its lines to where it broke out, the breakout and the target', () => {

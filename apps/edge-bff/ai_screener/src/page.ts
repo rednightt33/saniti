@@ -180,7 +180,7 @@ export function start(api: Api, S0: Start): void {
   ta.addEventListener('input', () => { on = 0; typed(); drawAt(); typed() }); ta.addEventListener('keydown', e => { if (keyAt(e)) return; if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void ask(ta.value) } }); cp.addEventListener('submit', e => { e.preventDefault(); void ask(ta.value) });
   let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = window.setTimeout(fit, 80) });
   over.addEventListener('change', () => side(!over.matches && store.get('aiscrn.hist') !== '0'));
-  whyTips(); patternTips(p => api.pattern(p)); sized(); trig(); fresh(); side(!over.matches && store.get('aiscrn.hist') !== '0'); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1';
+  whyTips(); patternTips(p => api.pattern(p), t => logo(t)); sized(); trig(); fresh(); side(!over.matches && store.get('aiscrn.hist') !== '0'); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1';
   // the prices of the models may come a moment after the page (the service reads them from OpenRouter)
   if (!S.prices_at) void wait(4000).then(() => api.start()).then(s => { S = { ...S, prices_at: s.prices_at, models: S.models.map(m => Object.assign(m, { price: s.models.find(x => x.id === m.id)?.price ?? null })) }; if (menu) drawM() }).catch(() => {});
 }

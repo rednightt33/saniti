@@ -157,7 +157,8 @@ def test_the_chart_of_a_pattern_stands_beside_the_pointer_and_leaves_with_it(pag
     card = page.locator('.pt')
     card.wait_for(state='visible', timeout=3000)
     said = ' '.join(card.inner_text().split())
-    assert said.startswith('ABXX Potential Bullish Flag 1D') and 'Breakout 110' in said and 'Target 130' in said and 'To breakout +2.5%' in said, said
+    assert card.locator('header .fc[data-tk="ABXX"]').count() == 1, 'its logo, or the first letters where it has none (the user 2026-12-27)'
+    assert said.startswith('AB ABXX PT Tambang Dua Tbk Potential Bullish Flag 1D') and 'Breakout 110' in said and 'Target 130' in said and 'To breakout +2.5%' in said, said
     assert card.locator('svg rect').count() > 20 and card.locator('.pole').count() == 1
     b = card.bounding_box()
     assert b['x'] >= 0 and b['y'] >= 0 and b['x'] + b['width'] <= page.viewport_size['width'] and b['y'] + b['height'] <= page.viewport_size['height']

@@ -1,13 +1,13 @@
 /* A chart pattern beside the pointer (UD957, the user 2026-12-27: "Ini kalau hover ke pattern column, setiap tickernya bisa nggak kamu kasih tooltip? Ambil chartnya aja dari thread scan"): the lines and candles Pattern Scan kept of its
    scan, drawn small. Asked for once a pattern, when the pointer rests on it. A finger has no hover: a tap opens Pattern Scan as before. */
 import { openCandles, type CandlePack } from '../../shared/candle-pack.ts';
-import { esc } from '../../screener/src/format.ts';
 import { price } from '../../shared/fmt.ts';
 import type { Pattern } from './api.ts';
-import { nameOf } from './view.ts';
+import { esc, face, nameOf } from './view.ts';
 
 export interface Drawn { shape: { from: string; broke: string | null; lines: [string, string, number, string, number][] }; candles: CandlePack | null }
-export type Shown = Pattern & { tf: string };
+/** `n`: the company's name, as the table has it */
+export type Shown = Pattern & { tf: string; n: string };
 const W = 352, H = 178, AXIS = 46, n1 = (x: number) => x.toFixed(1), day = (t: string) => new Date(t.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 /** the pattern's own stretch of candles with some before it, its lines, where it broke out and how far the target is; '' without candles */
 export function chart({ shape, candles }: Drawn, p: Shown): string {
@@ -26,13 +26,13 @@ export function chart({ shape, candles }: Drawn, p: Shown): string {
 const N = (n: number) => `${n} candle${n === 1 ? '' : 's'} ago`;
 const foot = (p: Shown, broke: string | null) => [p.b === null ? '' : `<span>Breakout <b>${price(p.b)}</b></span>`, p.g === null ? '' : `<span>Target <b>${price(p.g)}</b></span>`, p.st === 'reached' ? '<span><b>Target reached</b></span>' : broke ? `<span>Broke out <b>${p.age ? N(p.age) : 'on the last candle'}</b></span>` : p.to === null ? '' : `<span>To breakout <b>${p.to > 0 ? '+' : p.to < 0 ? '−' : ''}${Math.abs(p.to).toFixed(1)}%</b></span>`].join('');
 
-/** `ask`: a pattern's lines and candles. The card follows the pointer from pattern to pattern and goes with it, with a scroll and with a key */
-export function patternTips(ask: (p: Shown) => Promise<Drawn>): void {
+/** `ask`: a pattern's lines and candles; `logo`: a company's own, as beside its name in the table. The card follows the pointer from pattern to pattern and goes with it, with a scroll and with a key */
+export function patternTips(ask: (p: Shown) => Promise<Drawn>, logo: (t: string) => string | null): void {
   const box = Object.assign(document.createElement('div'), { className: 'pt', hidden: true }), had = new Map<string, Promise<Drawn>>(); box.setAttribute('role', 'tooltip'); document.body.append(box); let on: HTMLElement | null = null, wait = 0;
   const away = () => { clearTimeout(wait); on?.closest('tr')?.classList.remove('pton'); on = null; box.hidden = true };
   const show = async (el: HTMLElement) => {
     const key = el.dataset.pt!, p = JSON.parse(key) as Shown; if (!had.has(key)) { const x = ask(p); had.set(key, x); x.catch(() => had.delete(key)) } let d: Drawn; try { d = await had.get(key)! } catch { return } if (on !== el || !el.isConnected) return; const svg = chart(d, p); if (!svg) return void had.delete(key);   // its candles are not there yet: asked again next time
-    box.innerHTML = `<header><b>${esc(p.t)}</b><span>Potential ${esc(nameOf(p))}</span><i>${p.tf === 'daily' ? '1D' : esc(p.tf)}</i></header>${svg}<footer>${foot(p, d.shape.broke)}</footer>`; box.hidden = false; el.closest('tr')?.classList.add('pton');
+    box.innerHTML = `<header>${face(p.t, logo(p.t))}<div><p><b>${esc(p.t)}</b> <span>${esc(p.n)}</span></p><p>Potential ${esc(nameOf(p))}</p></div><i>${p.tf === 'daily' ? '1D' : esc(p.tf)}</i></header>${svg}<footer>${foot(p, d.shape.broke)}</footer>`; box.hidden = false; el.closest('tr')?.classList.add('pton');
     const r = el.getBoundingClientRect(), h = box.offsetHeight, w = box.offsetWidth, down = r.bottom + 8 + h <= innerHeight - 8 || r.top < h + 16; box.style.left = Math.round(Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + 20))) + 'px'; box.style.top = Math.round(down ? Math.min(r.bottom + 8, innerHeight - h - 8) : r.top - 8 - h) + 'px';
   };
   document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = (e.target instanceof Element ? e.target.closest('td') : null)?.querySelector<HTMLElement>('[data-pt]') ?? null; if (el === on) return; away(); if (el) { on = el; wait = window.setTimeout(() => void show(el), 120) } });
