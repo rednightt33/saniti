@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-STRATEGY-ENGINE UD970: the strategy signals' own Telegram bot, its code (ERRORS M1539); the beta (`edge-bff` `5a83f1b0` on `0d35b8855`)
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang kode bot sinyal ini ke EDGE beta sekarang?", asked with the order of the steps, what is deployed again (the beta alone) and that the signals go by the beta's alert bot until the token is there.
+- **Sync (21:27 UTC):** `origin/main` `eb2dedbe` held (the beta ran it: `edge-bff` `27f5053b`, 20:54 UTC, another session's deploy, written here because no entry named it when read; `terminal-api` `501317b7`, 20:58 UTC, is the same session's); nothing WAITING or BUILDING. Tests on this tree: edge-bff 23, 40, 13, 46, 12, 37 and the generated files 2, the
+  page 23 and its look check, the Terminal's link 29, the Alerts page 13, the records' tests.
+- **`main` `eb2dedbe` to `0d35b8855`** (fast-forward, 21:27 UTC): **`edge-bff` `5a83f1b0`** SUCCESS (`/version`, `/ready` 200; the alert bot's `telegram_bot_ready`; the new routes answer 401 without a sign-in, the signals' webhook 401 without its secret). No other service or migration. Rollback: redeploy `27f5053b`.
+- **Variable still to come:** `TELEGRAM_STRATEGY_BOT_TOKEN` on `edge-bff`, set by the user in the dashboard (not there when read after the deploy); `.railway/railway.ts` names it once it is. **What the live site sees:** nothing (`/version` `4355db7fa`; `/api/strategy/v1/telegram` 404).
+
 ## 2026-12-28 — UD965: the watched files of `screener-table`; and the move of `live` of 27 December, 17:22 UTC, written down by another session
 
 - **The user's go (2026-12-28):** "Setuju semua saran, kerjakan", to three proposals, the third: one line in the Screener engine's watch paths before the next move of `live`.
