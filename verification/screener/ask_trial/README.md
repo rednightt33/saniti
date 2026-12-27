@@ -1,6 +1,6 @@
 # The AI Screener's trial (EXEC-SCREENER-SIMPLE UD929)
 
-68 questions as people type them, asked of each model and reasoning level through the service's own code (`apps/screener-table/src/chat.ts`, `model.ts`), and graded by what the answers find. The user 2026-12-27: "Mulai bangun /
+93 questions as people type them (68 first, 25 written after the first answers were read), asked of each model and reasoning level through the service's own code (`apps/screener-table/src/chat.ts`, `model.ts`), and graded by what the answers find. The user 2026-12-27: "Mulai bangun /
 Model kita mulai dari DeepSeek atau Xiaomi saja."
 
 | File | What |
@@ -12,6 +12,21 @@ Model kita mulai dari DeepSeek atau Xiaomi saja."
 
 An answer is right when it is one of the right screens or finds exactly the same stocks. Change the prompt, run it again, and write the figures here.
 
-## Results
+## Results, 27 December 2026
 
-None yet: the project's OpenRouter key has been refused (401) since 2026-11-22 (ERRORS M545). Three runs on 2026-12-27 reached no model and cost nothing.
+| Round | Questions | DeepSeek V4.1 Flash, High | DeepSeek, Low | MiMo V2.6 Flash, On | MiMo, Off |
+|---|---|---|---|---|---|
+| 1 | the first 68 | 66 right; 2.2 s; US$ 1.03 per 1,000 | 64; 1.8 s; 0.99 | 66; 2.0 s; 0.18 | 54; 1.5 s; 0.12 |
+| 2 | 93, the 25 new ones unseen | 92; 1.6 s; 0.41 | 90; 1.5 s; 0.32 | 90; 1.8 s; 0.14 | 76; 1.6 s; 0.16 |
+| 3, the rules as they are now | 93 | **93; 2.0 s; 0.53** | not run | 89; 2.9 s; 0.25 | not run |
+
+Seconds: the median; 9 of 10 answers came within 3.4 s (DeepSeek High) and 5.2 s (MiMo On) in round 3. Of the 25 unseen questions of round 2 DeepSeek High read 25, DeepSeek Low and MiMo On 24 each. All rounds together cost US$ 0.34.
+So the page starts with DeepSeek V4.1 Flash, High; MiMo starts with its reasoning on.
+
+What round 1 taught, put right for every indicator and not for the question alone:
+- a number's sign and size were not in the dictionary ("within 5% of its high" became below 5; the figures are negative): every number now carries where most stocks are today (`screen.ts` `range`), read from the table;
+- a setting's unit stood inside the choice's own words, and was copied with it: notes stand in `{}` now, and are read away;
+- DeepSeek's answers came from 12 providers, each paid for the whole dictionary once: `session_id` keeps one, which made it three times cheaper and faster at the end of the range;
+- the group a figure is compared with is not a filter; a triangle without a direction breaks up; "above average" is above 1; whoever buys, without days, is 5 days.
+
+Limits: the questions are the author's own, in Indonesian (one in English); real ones will differ. Chart patterns are graded by the screen, not by the stocks. Round 3 ran on rules written after round 2, so its 93 is no measure of unseen questions; round 2's 25 are.

@@ -20718,6 +20718,7 @@ in its staleness check.
   that work.
 - **Still so on 2026-12-27** (found again by the AI Screener's trial, EXEC UD929): the key of market-ai-orc answers 401; both monitors' lines of 07:01 UTC say so (`web_provider_key_invalid`, `ai_provider_credit_unknown`). The user was
   told where to put a new key the same day; after it market-web-governor is redeployed with the user's confirmation, and screener-table reads the same key by reference.
+- **New key, 2026-12-27 07:51 UTC** (set by the user on market-ai-orc; Railway deployed it and market-web-governor, which reads it by reference, at once): `ai_provider_credit` and `web_provider_credit` state OK, limit 10, remaining 10, no expiry. Part (2), the alert before a key ends, is still open.
 - **Lesson:** a credential with an end date needs an alert before the date, not a log line after it.
 
 ### M544 — Verified checker findings left unsolved when the work moved to the next phase (2026-11-22; found by the user; FIXED as working rules, AGENTS.md "Findings and fixes")
