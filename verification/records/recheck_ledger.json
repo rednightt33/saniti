@@ -61264,6 +61264,31 @@
    "from": "feature"
   },
   {
+   "key": "feature/open-interest-flow",
+   "finding_id": "EXEC-ASSET-DERIVATIVES",
+   "title": "Open Interest Flow (DV10, lab): longs and shorts opened and closed per candle",
+   "errors": [],
+   "finding": "On every timeframe, are the four parts the sums of the 5-minute ones (open interest up while buyers hit: longs open; up while sellers hit: shorts open; down while sellers hit: longs close; down while buyers hit: shorts close), nothing where a 5-minute reading is missing at either end? Do the live candles read as the published file does, at the join of the two and after a late reading of open interest too? Does the legend name each part's own figure, and is the bar of one side stacked on the other's? In percent, is the base what was open when the candle began; in USDT, the candle's closing price? Is the older Open Interest (DV03) unchanged?",
+   "fix_note": "",
+   "author_test": "By its author only: test_publisher.py (1), test_live_assets.py (1), derivatives.test.ts and derivatives_view.test.ts (2 new, 3 extended), derivatives_check.mjs (five paths in the browser), a picture beside the mock-up on the same rows of HYPE.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "9265edd8"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "feature/ai-screener-at",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
