@@ -62237,6 +62237,31 @@
    "recheck_action": "Start a job, replace it with another deployment, and see JOB_REPLACED and code 6; a job that ended before it was replaced must still be read as ended.",
    "author_test": "By its author only: test_run_job_guard.py with a stand-in for the Railway CLI",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1501"
+  },
+  {
+   "key": "errors/M1503",
+   "finding_id": "M1503",
+   "title": "Net Flow Streak as Cells: the tallest columns behind the title row's boxes",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal",
+   "execution": "EXEC-RP-LOOK-2",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1503"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "2441d29e4"
+   ],
+   "finding": "With Plot on Cells the uppermost squares of the longest buying run are cut or hidden by the boxes Broker, Board and Investor (4H 10 columns, 1H 12).",
+   "fix_note": "stripSeries.ts titleShare, indicators.ts inst.topMargin",
+   "recheck_action": "Cells on 5M to W at pane heights from the least to half the page, with one line and two lines of title, folded and unfolded, on a phone width: no square behind the title row, the zero line in the pane.",
+   "author_test": "By its author only: strip_intraday_check.mjs (fails on the build before, passes after), look_check11.mjs, the Terminal suite",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1503"
   }
  ]
 }
