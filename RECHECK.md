@@ -3475,9 +3475,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1484` | The AI Screener: an example showed initials where the logo belongs | `1a3e25811` | live | M1484 | 0 |
 | `errors/M1485` | The AI Screener: heads of a table in one to three lines, a logo lower than its code | `1a3e25811` | live | M1485 | 0 |
 | `errors/M1486` | The price of a stock whose broker or trade data ends early was written over by the day that data ends | `16d89b0bc` | live | M1486 | 0 |
-| `errors/M1500` | The AI Screener: a whole question after a screen took up to 60 s and sometimes kept an earlier condition | `ec3582ac6` | branch | M1500 | 0 |
-| `errors/M1501` | The AI Screener: a field's letters larger than the text around it on a phone | `d197dfee5` | branch | M1501 | 0 |
-| `errors/M1502` | The AI Screener: columns that did not say what they hold | `1e1f80f7b`, `6a30578ef` | branch | M1502 | 0 |
+| `errors/M1504` | The AI Screener: a whole question after a screen took up to 60 s and sometimes kept an earlier condition | `ec3582ac6` | branch | M1504 | 0 |
+| `errors/M1505` | The AI Screener: a field's letters larger than the text around it on a phone | `d197dfee5` | branch | M1505 | 0 |
+| `errors/M1506` | The AI Screener: columns that did not say what they hold | `1e1f80f7b`, `6a30578ef` | branch | M1506 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 

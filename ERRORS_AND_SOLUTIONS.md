@@ -25641,7 +25641,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
-### M1502 — The AI Screener: columns that did not say what they hold: two under one head, a state told as "Today", a change under the figure's own name (found 2026-12-27 by the agent while building UD943; fixed on the branch in `1e1f80f7b`, not deployed)
+### M1506 — The AI Screener: columns that did not say what they hold: two under one head, a state told as "Today", a change under the figure's own name (found 2026-12-27 by the agent while building UD943; fixed on the branch in `1e1f80f7b`, not deployed)
 
 - **Symptom:** "saham LQ45 yang YP dan PD dua-duanya rugi" gives two columns "Profit or loss, %", one of each broker, and nothing says which. The same with any figure asked twice: net buying of two brokers, RSI by the day and on 4 hours. And a state (how a broker trades, the colour of KAMA, a pattern on or off) had "Today" in its column, as if it had happened today. A condition on a change ("naik dibanding 5 hari lalu") showed the change under the name of the figure itself. (Seen with the sector's figures, before any deploy: a rank as "1.00", and a figure of the industry beside the name of the sector.)
 - **Verified root cause:** the head of a column is written from its own condition alone (`apps/screener-table/src/words.ts` `wordsOf`), so two conditions of one indicator get the same one; and the page read "0 days ago" of a state as the day of an event (`ai_screener/src/view.ts` `figure`), because the answer did not say which of the two a signal is.
@@ -25651,7 +25651,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `service.test.ts`, `view.test.ts`, a browser at 1440 and 390 px.
 - **Lesson:** look at an answer with the same figure twice.
 
-### M1501 — The AI Screener: the question's field was written larger than everything around it on a phone and in a narrow window (found 2026-12-27 by the user on the beta; fixed on the branch in `d197dfee5`, not deployed)
+### M1505 — The AI Screener: the question's field was written larger than everything around it on a phone and in a narrow window (found 2026-12-27 by the user on the beta; fixed on the branch in `d197dfee5`, not deployed)
 
 - **Symptom:** "font size itu harus konsisten satu dengan yang lain. Saya cek di ask in your own words, itu tulisannya masih gede sendiri." "Search history", built the same day, was so too.
 - **Verified root cause:** the page's sheet gave both fields 16 px in every window of 760 px and less, beside 13 px of the conversation. The size is there for the iPhone alone, which zooms a page into a field whose letters are under 16 px; the rule asked for the width of the window, not for the iPhone.
@@ -25661,7 +25661,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: 13.0 px in both fields at 1440, 700 and 390 px and with the iPhone's block, pills on their letters, nothing beyond the field.
 - **Lesson:** measure the letters of a field against the text beside it, at every width.
 
-### M1500 — The AI Screener: a whole question asked after another screen took 8 to 60 seconds, once without an answer, and sometimes kept a condition nobody had asked for (found 2026-12-27 by the user on the beta, pictures: "Saham yang net buy oleh @RX selama 5 hari"; fixed in `ec3582ac6`, on the beta since 2026-12-27, `screener-table-beta` `6a0e0104`)
+### M1504 — The AI Screener: a whole question asked after another screen took 8 to 60 seconds, once without an answer, and sometimes kept a condition nobody had asked for (found 2026-12-27 by the user on the beta, pictures: "Saham yang net buy oleh @RX selama 5 hari"; fixed in `ec3582ac6`, on the beta since 2026-12-27, `screener-table-beta` `6a0e0104`)
 
 - **Symptom:** "Reading your question… 44 s", then "The AI took too long" at 60 s (13:06 UTC); asked again 26 s and 5,442 words of the model for one condition (13:07). The same question on an empty page: 1.4 to 3.6 s, 277 to 941 words, 12 of 12 right.
 - **Verified root cause (the model's own reasoning read, `verification/screener/ask_trial`):** ERRORS M1498's second part. The service wrote before every question that follows a screen "[In force from the screen above, and kept unless the question starts anew or changes them: ...]", and the rules said that a whole question starts anew. For a whole question both are true ("this does both: it starts anew ... or changes them"), and the model weighed one against the other: 1,189 words on average over 24 runs, 425 with the line taken out, 5,489 at the most. After a screen of the Radar it kept the earlier condition in 4 of 6: a wrong answer, seen only by its chip. The figures are not the cause: every broker's net buying is worked out when the table is made; the screen itself takes 2 to 12 ms.

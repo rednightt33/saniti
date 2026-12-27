@@ -62174,17 +62174,17 @@
     "ec3582ac6"
    ],
    "from": "fix",
-   "key": "errors/M1500",
-   "finding_id": "M1500",
+   "key": "errors/M1504",
+   "finding_id": "M1504",
    "title": "The AI Screener: a whole question after a screen took up to 60 s and sometimes kept an earlier condition",
    "errors": [
-    "M1500"
+    "M1504"
    ],
-   "finding": "ERRORS M1500 symptom: \"Saham yang net buy oleh @RX selama 5 hari\" after other questions: 60 s without an answer, 26 s asked again; the pictures of the user.",
+   "finding": "ERRORS M1504 symptom: \"Saham yang net buy oleh @RX selama 5 hari\" after other questions: 60 s without an answer, 26 s asked again; the pictures of the user.",
    "fix_note": "apps/screener-table/src/chat.ts (the rules of a question that goes on; the line before a question)",
    "author_test": "By its author only: follow.mjs (31 questions, High 31, Low 31), the other sets, chat.test.ts.",
    "recheck_action": "Whole questions after screens of every kind (a broker, foreigners, the Radar, an industry, one stock, a question back): the time and the words of each; nothing of before kept. Changes and narrowings: all else kept.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1500"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1504"
   },
   {
    "key": "feature/ai-screener-explain",
@@ -62224,17 +62224,17 @@
     "d197dfee5"
    ],
    "from": "fix",
-   "key": "errors/M1501",
-   "finding_id": "M1501",
+   "key": "errors/M1505",
+   "finding_id": "M1505",
    "title": "The AI Screener: a field's letters larger than the text around it on a phone",
    "errors": [
-    "M1501"
+    "M1505"
    ],
-   "finding": "ERRORS M1501 symptom, the user's words.",
+   "finding": "ERRORS M1505 symptom, the user's words.",
    "fix_note": "apps/edge-bff/ai_screener (page.css, page.ts typed)",
    "author_test": "By its author only: styles.test.mjs, a browser at 1440, 700 and 390 px.",
    "recheck_action": "The computed size of every field and its placeholder beside its text at every width; on a real iPhone: no zoom on focus, the pills on their letters, the caret where one types.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1501"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1505"
   },
   {
    "key": "feature/ai-screener-broker-pnl",
@@ -62276,17 +62276,17 @@
     "6a30578ef"
    ],
    "from": "fix",
-   "key": "errors/M1502",
-   "finding_id": "M1502",
+   "key": "errors/M1506",
+   "finding_id": "M1506",
    "title": "The AI Screener: columns that did not say what they hold",
    "errors": [
-    "M1502"
+    "M1506"
    ],
-   "finding": "ERRORS M1502 symptom.",
+   "finding": "ERRORS M1506 symptom.",
    "fix_note": "apps/screener-table/src/words.ts (apart, naming, st, whole, industry), apps/edge-bff/ai_screener/src/view.ts (figure, columns)",
    "author_test": "By its author only: service.test.ts, view.test.ts, a browser at 1440 and 390 px.",
    "recheck_action": "Answers with one figure asked twice: two brokers, two lengths, two timeframes, a change beside the value, three at once; the heads stay whole at 1152 and 390 px; a state in every kind of screen.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1502"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1506"
   },
   {
    "key": "feature/ai-screener-sector",
