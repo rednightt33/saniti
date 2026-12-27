@@ -361,7 +361,7 @@ export function initIndicators(ctx: Ctx) {
       if(o.bandOf && out[o.bandOf]) s.color = out[o.bandOf].color;
       out[o.k] = s;
     });
-    return { out, guides:{ on:r.guides.length > 0 || !!(r.guideParams && r.guideParams.length), levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:r.fillOpacity ?? 10 }, opacity:100, offset:0,
+    return { out, guides:{ on:r.guides.length > 0 || !!(r.guideParams && r.guideParams.length), levels:r.guides.join(', ') }, fill:{ on:!r.fillOff && (!!r.fill || !!(r.fills && r.fills.length)), opacity:r.fillOpacity ?? 10 }, opacity:100, offset:0,
       ...(Array.isArray(r.layers) && r.layers.length ? { layers:Object.fromEntries(r.layers.map(l => [l.k, l.on !== false])) } : {}) };
   }
   /* EXEC-PINE-INDICATORS (the user 2026-11-23, "A": the labels as TradingView draws them): a label as Pine's
@@ -1303,7 +1303,10 @@ export function initIndicators(ctx: Ctx) {
       return { ...res, priceRange:{ minValue:Math.min(res.priceRange.minValue, ...lv), maxValue:Math.max(res.priceRange.maxValue, ...lv) } };
     } }));
     /* EXEC-ASSET-DERIVATIVES: a definition with a rule of its own for what its parts ask of the pane (null: nothing) */
-    if(panel && inst.def.scaleOf) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => { const res = orig(), priceRange = res?.priceRange && inst.def.scaleOf(pt, res.priceRange); return priceRange ? { ...res, priceRange } : null } }));
+    if(panel && inst.def.scaleOf) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => { const res = orig();
+      /* the values in view themselves: the library's own range of a bar always holds its base, 0 */
+      const seen = () => { const at = chart.timeScale().getVisibleLogicalRange(), a = inst.disp?.[pt.o.k]; let lo = Infinity, hi = -Infinity; if(at && a) for(let i = Math.max(0, Math.ceil(at.from)), e = Math.min(a.length - 1, Math.floor(at.to)); i <= e; i++) if(isN(a[i])) { lo = Math.min(lo, a[i]); hi = Math.max(hi, a[i]) } return lo <= hi ? { minValue:lo, maxValue:hi } : null };
+      const priceRange = res?.priceRange && inst.def.scaleOf(pt, res.priceRange, seen); return priceRange ? { ...res, priceRange } : null } }));
     /* UD664: a display with a range of its own: the zero in the middle, both sides as high (after the guides' provider, whose level it holds) */
     if(panel && inst.def.rangeOf?.(inst.params, 0, 0)) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => { const res = orig(), at = res?.priceRange;
       return { ...res, priceRange:inst.def.rangeOf(inst.params, at?.minValue ?? 0, at?.maxValue ?? 0) } } }));
@@ -2285,7 +2288,8 @@ export function initIndicators(ctx: Ctx) {
         const txt = pt.o.quad ? `<i class="ind-w">${pt.o.qname(v)}</i>${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
           : overlay && pt.kind !== 'marker' && pt.kind !== 'bubble' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : pt.kind === 'marker' && !pt.o.fmt && !inst.def.flow ? (v === 1 ? 'Yes' : 'No')   // ERRORS M1413 (B1-F9, B2-F5): a mark reads Yes/No
           : pt.o.fmt ? pt.o.fmt(v) : inst.def.words ? inst.def.words(inst.params, v) : inst.def.format(v);
-        if(inst.def.signInk && pt.kind === 'hist') return `<span style="color:${v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text-3)'}">${many ? `<i class="ind-ok">${pt.o.label}</i> ` : ''}${txt}</span>`;
+        const ownInk = inst.def.inkOf?.(pt, at, v, inst.disp);
+        if(ownInk) return `<span style="color:${ownInk}">${many ? `<i class="ind-ok">${pt.o.label}</i> ` : ''}${txt}</span>`;
         return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${(many || pt.kind === 'marker' && !inst.def.flow) && !pt.o.bare && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
       }).filter(Boolean).join(' &nbsp;');
       /* Flow: why it is empty. UD33 option B: a note about some outputs (noteOuts: those a settle rule empties) shows while
