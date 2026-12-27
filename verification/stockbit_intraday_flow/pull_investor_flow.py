@@ -7,7 +7,7 @@ A date is kept only when: no row of the wrong side or investor; the foreign tota
 result lies between 0 and the stock's flow (value, lots, trades); and three stocks read directly equal the subtraction.
 A window of the day already read is kept in OUT_DIR_windows until its date is written, so a stopped date goes on where it was (M1424).
 When the source answers no trades by stock, the third check cannot be made: the date is not written, its windows stay, and a later run
-checks it from them (M1425).
+checks it from them (M1425). An empty answer is never believed by itself (ended()).
 An expired token is read again from Railway every 5 minutes; a Stockbit round that runs goes first; 3 failed dates in a row stop it."""
 import csv,gzip,json,os,random,shutil,sys,threading,time
 from concurrent.futures import ThreadPoolExecutor
@@ -15,12 +15,9 @@ import sb, pull_full_day as full
 from pull_full_day import pgq
 R='/order-trade/running-trade'; A='RUNNING_TRADE_ACTION_TYPE_'; V='RUNNING_TRADE_INVESTOR_TYPE_FOREIGN_'; SIDE=('BUY','SELL')
 hm=lambda m:f'{m//60:02d}:{m%60:02d}'; EDGE=[480,541]+list(range(546,961,6))+[963,969,1020]
-stat={'req':0,'429':0,'other':0,'empty':0,'kept':0}; lock=threading.Lock(); pause=[0.0]; f=lambda x:float(str(x or 0).replace(',',''))
+stat={'req':0,'429':0,'other':0,'empty':0,'out':0,'kept':0}; lock=threading.Lock(); pause=[0.0]; sick=[0.0]; f=lambda x:float(str(x or 0).replace(',',''))
 class Expired(Exception): pass
 class Unanswered(Exception): pass
-def by_stock(d,sym):
-    """does the source answer a stock's own trades now? sym traded on d, so an empty list means its stock filter is out (M1425)"""
-    return bool(ask({'date':d,'limit':100,'sort':'ASC','order_by':'RUNNING_TRADE_ORDER_BY_TIME','symbols':[sym]}))
 def rupiah(t):
     """a trade's value. The source writes 0 on whole dates (2026-05-06, ERRORS M1423); price x lots x 100 is the same figure
     (3,000 of 3,000 trades of six other dates, 2026-12-26)."""
@@ -40,6 +37,29 @@ def ask(k):
         stat['other']+=1; bad+=1
         if c in (400,403) or bad==6: raise RuntimeError(f'raw trades {c} {str(j)[:120]}')
         time.sleep(3*bad)
+def ended(q,d,sym):
+    """the source can answer 200 with an empty list for trades that exist (M1425). An empty answer counts as the end only when the same
+    question stays empty four times (ten when the source failed so in the last 10 minutes), each between questions that must have
+    trades and were answered. Returns [] or the rows found."""
+    out=0
+    def well():   # one or two questions that must have trades, by chance, so no fixed rhythm of answered and unanswered requests passes
+        for _ in range(random.randint(1,2)):
+            if sym: c={x:q[x] for x in ('date','limit','sort','order_by','symbols')}
+            else: a=random.choice(range(546,673,6)); c={**{x:y for x,y in q.items() if x!='trade_number'},'time_range.start':hm(a),'time_range.end':hm(a+6)}
+            if not ask(c): sick[0]=time.time()+600; return False
+        return True
+    while True:
+        for _ in range(10 if time.time()<sick[0] else 4):
+            if not well(): break
+            L=ask(q)
+            if L: sick[0]=time.time()+600; return L
+            if not well(): break
+        else: return []
+        out+=1
+        with lock: stat['out']+=1; first=stat['out']%50==1
+        if first: print(time.strftime('%H:%M'),d,'the source answers empty lists for trades that exist: asking again until it answers',flush=True)
+        if sym and out==10: raise Unanswered(sym)
+        time.sleep(5 if sym else min(300,20*out))   # the longer it fails, the rarer it is asked
 def read(d,buyer,passive,a=None,b=None,sym=None):
     """foreign trades on one side: passive = the other side's order came later. Returns {id: (code, value, lots)}"""
     act=SIDE[(not buyer) if not passive else buyer]; who=0 if buyer else 1
@@ -47,12 +67,9 @@ def read(d,buyer,passive,a=None,b=None,sym=None):
     if a is not None: k.update({'time_range.start':hm(a),'time_range.end':hm(b)})
     if sym: k['symbols']=[sym]
     o={}; seen=set(); cur=None
-    lunch=a is not None and 690<=a<840 or a is not None and a>=963
     while True:
         q={**k,**({'trade_number':cur} if cur else {})}; L=ask(q)
-        for _ in range(0 if lunch and not cur else 2):   # an empty answer can be a silent refusal: asked again
-            if L: break
-            stat['empty']+=1; time.sleep(1.5); L=ask(q)
+        if not L: stat['empty']+=1; L=ended(q,d,sym)
         new=0
         for t in L:
             if t['id'] in seen: continue
@@ -107,8 +124,7 @@ def date(d,fulldir,ex,keep):
     for (t,i),o in zip(J,ex.map(lambda x:read(d,x[1]==0,False,sym=x[0]),J)):
         same=lambda o:all(abs(x-y)<1 for x,y in zip(total(o).get(t,[0,0,0]),out[t][2*i]))
         if same(o): continue
-        if not by_stock(d,t): raise Unanswered(t)   # the check could not be made: neither passed nor refused
-        o=read(d,i==0,False,sym=t)                  # the filter may have come back in between: once more, then it counts
+        o=read(d,i==0,False,sym=t)   # once more, then it counts
         a=total(o).get(t,[0,0,0]); b=out[t][2*i]
         if not same(o): raise RuntimeError(f'{d}: {t} {SIDE[i]} read directly {a}, by subtraction {b}')
     return out,S

@@ -55771,13 +55771,13 @@
   {
    "key": "errors/M1425",
    "finding_id": "M1425",
-   "title": "Good dates refused by the foreign flow pull when the source answers no trades by stock",
+   "title": "The foreign flow pull believed empty answers of the source",
    "errors": [
     "M1425"
    ],
-   "finding": "On 2026-12-27 pull_investor_flow.py refused 2025-11-26, 2025-11-25 and 2025-11-24 because the direct read of a stock was empty or cut, dropped their windows and stopped. Check: with the stock filter answering nothing, a date must be neither written nor dropped; with it answering, a real mismatch must still refuse the date.",
-   "fix_note": "verification/stockbit_intraday_flow/pull_investor_flow.py (by_stock, Unanswered); a research tool, nothing deployed",
-   "author_test": "By its author only, with made-up answers: written, waits (empty and cut read), written on the second read, refused on two wrong reads.",
+   "finding": "On 2026-12-27 pull_investor_flow.py refused 2025-11-26, 2025-11-25 and 2025-11-24 because the direct read of a stock was empty or cut, dropped their windows and stopped. The source answered empty lists for trades that exist, by stock and later for all stocks. Check: an empty answer from a failing source must never end a read; a date whose direct read cannot be made must be neither written nor dropped; a real mismatch must still refuse the date.",
+   "fix_note": "verification/stockbit_intraday_flow/pull_investor_flow.py (ended, Unanswered); a research tool, nothing deployed",
+   "author_test": "By its author only, with made-up answers: written, waits, written on the second read, refused; eight fault patterns with 400 reads each, 2 wrong reads (exactly every third answer empty).",
    "recheck_action": "",
    "run": "",
    "open_row": "",

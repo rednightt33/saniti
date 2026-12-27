@@ -134,8 +134,9 @@ The raw trades of 2026-05-06 all carry value 0: a trade's value is then price x 
 read (ERRORS M1423).
 The time windows of the date being read are kept in `OUT_DIR_windows/` until it is written, so a stopped date goes on where it was
 (ERRORS M1424).
-When the source answers no trades by stock (all stocks, since 2026-12-27 about 05:00 UTC), the third check cannot be made: the date
-is not written, its windows stay, and a later round checks it from them (ERRORS M1425).
+The source can answer with an empty list for trades that exist (since 2026-12-27): an empty answer counts only when questions that must
+have trades are answered around it, else the pull waits. A date whose three direct reads cannot be made is not written, its windows
+stay, and a later round checks it from them (ERRORS M1425).
 
 ## The pulled foreign flow, cross-checked (the user 2026-12-25: "lakukan pengecekan untuk data yang sudah diinjak so far")
 
