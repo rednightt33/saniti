@@ -25912,13 +25912,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_guest.py` `test_a_visitor_never_holds_everything_whatever_the_guest_plans_rows_say`.
 - **Lesson for new data:** none.
 
-### M1500 — The Backtest page loaded a formula file before the module that keeps an example's settings in memory (found 2026-12-27 by the backend tests on `main` `33de61ad1`; fixed on the branch in `27775c955`, not deployed; tested by its author only)
+### M1510 — The Backtest page loaded a formula file before the module that keeps an example's settings in memory (found 2026-12-27 by the backend tests on `main` `33de61ad1`; fixed in `c5bc47e37`, on the beta since 2026-12-27; tested by its author only)
 
 - **Symptom:** `tests/test_example_storage.py` red: `backtest: ../../shared/example-storage.ts must be the first module request (after @edge-lab)`.
 - **Verified root cause:** the split of I61-I68 into a file of their own (`b463b3027`, M1496) put its import above `example-storage.ts` in `apps/edge-bff/backtest/src/main.ts`. Nothing a person sees changed: neither that file nor the formula files it loads name localStorage, sessionStorage or IndexedDB.
 - **General class:** a module added at the top of a page's entry. The test derives the pages that show an example (Radar, Watchlist, Backtest, Screener) and holds the order on each; the other three are right.
 - **Solution (permanent):** the two lines change places; the formulas still come before the page that reads them.
-- **Lesson:** run `tests/test_example_storage.py` after a change of a page's `main.ts`.
+- **Lesson:** run `tests/test_example_storage.py` after a change of a page's `main.ts`. Two sessions fixed it the same day; the other's commit reached `main` first and is the one that runs. This entry was numbered M1500 on its branch, a number another entry of `main` had taken.
 
 ### M1496 — Three engines would not have started with the released indicators: the formula file and the chart pattern engine loaded each other, and one image lacked files (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the tests before the deploy to the beta; made in stage 3 of the same work; fixed in `b463b3027`, on the live site since 2026-12-27 (`live` `5827ebeaf`), before that on the beta since `e8e3e1c11`, 2026-12-27; tested by its author only)
 

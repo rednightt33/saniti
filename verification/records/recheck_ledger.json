@@ -62242,19 +62242,19 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "status": "waiting",
    "area": "Backtest: tripwire rilis indikator (ERRORS M553)",
    "fix_commits": [
-    "27775c955"
+    "c5bc47e37"
    ],
    "from": "fix",
-   "key": "errors/M1500",
-   "finding_id": "M1500",
+   "key": "errors/M1510",
+   "finding_id": "M1510",
    "title": "The Backtest page loaded a formula file before its storage module",
    "errors": [
-    "M1500"
+    "M1510"
    ],
    "finding": "ERRORS M1500 symptom: the backend test test_example_storage.py is red for the Backtest page: another module runs before the one that keeps an example's settings in memory.",
    "fix_note": "",
