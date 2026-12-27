@@ -25615,6 +25615,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** the Radar's part on the branch, commit `d3ce45eaa`, tested by its author only; the rest open (EXEC.md UD932).
 - **Lesson:** test a reader of questions with what its form cannot hold, not only with what it can.
 
+### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed on the branch, not deployed: `git log --grep M1469`)
+
+- **Symptom:** "Backend tests" red: `edge-bff (1/2)` (`test_table_rove.py`, `test_terminal_room_browser.py` at 1152 x 720), `edge-bff (2/2)` (`test_3f_public_bundles.py`), `edge-bff-pages` (the Terminal's `public-entries` and `coverage`). The page itself worked.
+- **Verified root cause (the logs):** (1) `ai_screener/src/main.ts` did not import `shared/table-rove.ts`, so its table was as many Tab stops as rows; it had arrow keys of its own. (2) `shared/import-walk.mjs`, which three suites walk every page with, could not resolve Vite's `?raw` (the models' logos). (3) The beta's menu has one lab tab more and runs past 720 px on the Monitor: it scrolls, as it is made to; the test had the number of tabs of 19 December in it.
+- **General class:** a check over every page that a new page's own tests do not name, so a targeted run leaves it out. The same can meet the next page, and the next lab tab.
+- **Solution (permanent):** the page imports the shared module and has no keys of its own; the walk reads Vite's suffixes (`?raw`, `?url`, `?inline`) as the file they name; the test asks for scrolling under 700 px and leaves 720 px to the number of lab tabs. `reference/new-page.md` names the checks every page is held to.
+- **Status:** on the branch; the browser test runs in CI alone (it needs PostgreSQL); tested by its author only.
+- **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
+
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 
 - **Symptom:** (1) a drag across the rank chart fills the table with the stocks of the range, and the grey band goes when the button is released: "di bagian screenshot 1 ini kita tidak tahu bagian mana ini in terms of the posisi". (2) With a range picked over 1D, pressing 1M keeps "112 stocks" and names others (AVJL → AEUK became AXOU → AJEC, made-up data). (3) With a range at the low end picked over 1M (595 stocks), pressing 1D (557) empties the window: "Waiting for data. Cannot read properties of undefined (reading 't')", with a Try again that gives the same.

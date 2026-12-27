@@ -61030,6 +61030,29 @@
    "author_test": "By its author only: chat.test.ts, service.test.ts (counted by hand for 1, 2 and every list), trial questions d3 to d7 and d10.",
    "recheck_action": "Ask for stocks in any, in at least 2 and in every Radar list; count them from the Radar's own lists; open the screen in the Screener and find the same stocks. The rest of M1468 is open (UD932).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1468"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [],
+   "from": "fix",
+   "key": "errors/M1469",
+   "finding_id": "M1469",
+   "title": "Three checks every page is held to had not been run for the AI Screener",
+   "errors": [
+    "M1469"
+   ],
+   "finding": "ERRORS M1469 symptom: \"Backend tests\" red on main after the AI Screener's deploy: the table rove, the import walk (?raw), the menu at 1152 x 720.",
+   "fix_note": "ai_screener/src/main.ts, shared/import-walk.mjs, tests/test_terminal_room_browser.py, new-page.md",
+   "author_test": "By its author only: test_table_rove, public-entries, coverage, test_3f_public_bundles; the browser test in CI.",
+   "recheck_action": "Tab through the AI Screener's table: one stop, the arrows between its rows; CI green on the commit that carries it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1469"
   }
  ]
 }

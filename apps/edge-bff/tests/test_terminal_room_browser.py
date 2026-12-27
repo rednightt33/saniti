@@ -807,10 +807,12 @@ def test_the_menu_scrolls_on_a_short_window(beta):
                     assert min(heights) >= 22, heights
                     # ERRORS M969 as measured: the beta admin's menu ran past 657 px on every page, past 720 px on the
                     # Terminal (its pin and its Statistics): those scroll now
-                    assert check_short_window(page, f'monitor {w}x{h} {theme}', h) == (h < 700)
+                    # Since the AI Screener (UD929) the beta's menu has one lab tab more and runs past 720 px on the Monitor too: at
+                    # 720 the number of lab tabs decides, under 700 it always scrolls, and at 1080 (below) nothing does (ERRORS M1469)
+                    assert check_short_window(page, f'monitor {w}x{h} {theme}', h) or h >= 700
                     page.locator('.side-nav .nav-screener').click()
                     page.wait_for_function('() => location.pathname === "/screener"')
-                    assert check_short_window(page, f'screener {w}x{h} {theme}', h) == (h < 700)
+                    assert check_short_window(page, f'screener {w}x{h} {theme}', h) or h >= 700
                     check_ribbon(page, f'screener {w}x{h} {theme}')
                     open_terminal_tab(page)
                     wait_state(page, 'hidden', 'hidden')

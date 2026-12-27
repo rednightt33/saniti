@@ -1,5 +1,6 @@
 /* The AI Screener (EXEC-SCREENER-SIMPLE UD929): EDGE's one theme (the shell's key, as the other pages), what the page starts with from the server, then the chat. */
 import '../../shared/focus-modality.ts';
+import '../../shared/table-rove.ts';
 import './styles/ai_screener.css';
 import { Said, api } from './api.ts';
 import { start } from './page.ts';
