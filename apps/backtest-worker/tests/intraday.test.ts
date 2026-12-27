@@ -283,7 +283,7 @@ test('a daily backtest with EDGE SMI Multitimeframe loads its 1h and 4h bars and
   assert.equal(r.meta.timeframe ?? 'daily', 'daily');
 });
 test('the core on a daily market with frames: Calc gives I67 the 1h and 4h bars as of each day (as calc/mtf.ts on the same bars)', async () => {
-  const { alphaSmiMtf } = await import('../../edge-bff/terminal/src/calc/indicators.ts');
+  const { alphaSmiMtf } = await import('../../edge-bff/terminal/src/calc/edgeIndicators.ts');
   const t = IM.stocks[0], s = (x: Ticker) => ({ ticker: x.ticker, dates: x.dates, bars: x.bars, dropped: 0 });
   const data = { ihsg: s(IM.ihsg.daily), classification: {}, excluded: [], tickers: { [t.ticker]: { prices: s(t.daily), frames: { '1h': s(t.h1), '4h': s(t.h4) }, corporate_actions: [] } } } as unknown as MarketData;
   const { calc } = tickerCalc(data, t.ticker, data.tickers[t.ticker], 'test');

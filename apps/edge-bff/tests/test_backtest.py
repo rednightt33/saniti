@@ -2189,7 +2189,7 @@ def test_backtest_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')   # EXEC-NAV-LEFT: the pages' menu on the left, icons only
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener'] + LAB_TABS   # EXEC-SCREENER: Screener last; the lab tabs after the pages a session without terminal-api still opens
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener', 'Pattern Scan'] + LAB_TABS   # EXEC-SCREENER: Screener last; the lab tabs after the pages a session without terminal-api still opens
                 page.locator('.side-nav button.nav-backtest').click()
                 page.wait_for_url(local.origin + '/backtest')
                 assert page.locator('.side-nav button.nav-backtest').get_attribute('aria-current') == 'page'

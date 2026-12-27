@@ -9,6 +9,7 @@ import type {
   MetricKind, ParamMap, ParamValue, PatternSide, TestForm, TestFormSpec, TestKind, TestOp,
 } from './core/contract.ts';
 import { FLOW_DATA_WORDS, type FlowData, type FlowNeed } from './core/contract.ts';
+import type { OutputDepth } from './core/flowmetrics.ts';
 import { formatOfMetric, formatOfOutput, type ValueFormat } from './format.ts';
 
 /** The prototype's group order (GORD): the 53-indicator catalogue first, then technical metrics, the candlestick patterns
@@ -449,7 +450,7 @@ export function flowOwnDepth(e: Entry, params: ParamMap = defaultParams(e), outp
   const line = e.params.find(p => p.key === 'ref'), rd = line ? f.ref_depth?.[String(params[line.key] ?? line.default)] : undefined;
   let d = typeof rd === 'number' ? rd : f.depth;
   // an output that reads another number of sessions than the entry's own (ERRORS M1493); a reference test by the output it tests
-  const own = output && f.output_depth?.[f.outputs.find(o => o.key === output)?.ref?.of ?? output];
+  const own = output && (f as OutputDepth).output_depth?.[f.outputs.find(o => o.key === output)?.ref?.of ?? output];
   if (typeof own === 'number') d += own - f.depth;
   for (const p of e.params) if (p.sessions && whenHolds(p, params, e.params)) { const v = params[p.key], d0 = p.default; if (typeof v === 'number' && Number.isFinite(v) && typeof d0 === 'number') d += v - d0 }
   return Math.max(1, d);

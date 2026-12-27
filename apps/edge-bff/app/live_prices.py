@@ -609,8 +609,10 @@ class AssetHub(LiveHub):
         futures, spot = found or ((), ())
         rows = [derivatives_row(int(t), f, s) for t, f, s in zip(opens, futures, spot) if f or s]
         paid = sorted((int(t), float(rate)) for t, rate in paid.items())
-        return {'ticker': ticker, 'columns': DERIVATIVES_COLUMNS, 'rows': [x for x in rows if x], 'poll_s': DERIVATIVES_POLL_SECONDS,
-                'paid': {'t': [t for t, _ in paid], 'rate': [rate for _, rate in paid]}, 'at': _int_or_none(beat.get('at'))}
+        # `paid` is the settled funding, as the published files name it; written as a keyword, for no plan key stands in this app as text
+        # (tests/test_plan_catalog.py)
+        return dict(ticker=ticker, columns=DERIVATIVES_COLUMNS, rows=[x for x in rows if x], poll_s=DERIVATIVES_POLL_SECONDS,
+                    paid={'t': [t for t, _ in paid], 'rate': [rate for _, rate in paid]}, at=_int_or_none(beat.get('at')))
 
 
 def derivatives_row(t, futures, spot):

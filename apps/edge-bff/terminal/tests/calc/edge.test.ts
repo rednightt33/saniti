@@ -3,6 +3,7 @@
    invalid parameters. */
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F, type Bars, type Out } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
 /* indRegistry of 03-terminal-right-panel.html (line 770): key -> id, output keys, parameter defaults */
 const REGISTRY: Record<string, { id: string; outs: string[]; defs: Record<string, any> }> = {

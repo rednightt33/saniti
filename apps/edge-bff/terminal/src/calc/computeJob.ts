@@ -6,8 +6,9 @@
    chart, the other timeframes' bars an indicator reads) and puts a daily-only indicator's values on the candles.
 
    One job, one set of bars: the compute and the drawing read the same arrays, so a formula that keeps its last answer by the
-   bars it read (I68's scan, calc/indicators.ts cpScan) answers the drawing from it, as in the page. */
+   bars it read (I68's scan, calc/edgeIndicators.ts cpScan) answers the drawing from it, as in the page. */
 import { DRAWINGS, F, type Bars, type Out, type Params } from './indicators';
+import './edgeIndicators';      // I61-I68 in F and DRAWINGS
 import { SETTLE, settled, type SettleRun } from './settle';
 import type { MtfInput } from './mtf';
 

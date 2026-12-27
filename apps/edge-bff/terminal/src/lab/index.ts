@@ -27,5 +27,7 @@
    calc/flow.ts FLOW (terminal/tests/calc/public_formulas.test.ts and calc/flow.test.ts "registry" compute every entry
    of the public build). */
 
-/* No indicator is at the lab stage (I61-I68 and FL53-FL62 released 2026-12-27, EXEC-LIVE-PARITY stage 3). */
-export {};
+/* No indicator is at the lab stage (I61-I68 and FL53-FL62 released 2026-12-27, EXEC-LIVE-PARITY stage 3). Every service, compute thread and registry
+   build loads this module before anything of its own (loader/register.mjs), so the released formulas that stand in a module of their own are
+   loaded here for them (ERRORS M1496); a page loads that module itself (calc/edgeIndicators.ts names who). */
+import '../calc/edgeIndicators';

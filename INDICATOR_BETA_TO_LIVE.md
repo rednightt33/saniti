@@ -238,7 +238,10 @@ Only when the user names the indicator ("I54 boleh ke live"); never on a schedul
    - move `DEFAULTS.<key>` into the `DEFAULTS` object and `F.<key>` into the `F` map of `terminal/src/calc/indicators.ts`
      (the `DEFAULTS` object and the `F` map), and remove both from `terminal/src/lab/index.ts` (leave its comment and `export {};`);
      a `DRAWINGS.<key>` or `SETTLE.<key>` line (Part A step 3) moves with them, into `calc/indicators.ts` `DRAWINGS` or
-     the `SETTLE` object of `calc/settle.ts`, or the public build draws the indicator without it;
+     the `SETTLE` object of `calc/settle.ts`, or the public build draws the indicator without it. A formula that reads another module
+     (another timeframe's bars `calc/mtf.ts`, the chart pattern engine) goes into `calc/edgeIndicators.ts`, where I61-I68 stand:
+     `calc/indicators.ts` loads no module, because engines built from a short list of files load it (ERRORS M1496;
+     `scripts/tests/test_image_imports.py`);
    - `releases.json`: its stage `released`;
    - `npm run registry` in `apps/backtest-worker` and `apps/edge-bff/screener`, then `registry:check` in both;
    - the release pins (the page tests count the public registry, which now holds it): `terminal/tests/calc/edge.test.ts`

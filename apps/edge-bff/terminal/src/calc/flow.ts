@@ -14,7 +14,8 @@
    ========================================================================== */
 
 import REG from '../data/flowRegistry.json' with { type: 'json' };
-import { blockSpikes, sma } from './indicators';
+import { sma } from './indicators';
+import { blockSpikes } from './edgeIndicators';
 import { fdQuadrant, fdShown } from './fd';
 import { InvPick, LIST_MAX, closeReturn } from './invPick';
 import { GROUPS, TYPE_INVESTORS, listOfParams, parseEntry, parseList, typedInvestors, type PickEntry } from '../../../shared/broker-entries';

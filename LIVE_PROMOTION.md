@@ -308,7 +308,7 @@ How a new piece of work enters:
     included). The workers' engine and registry versions change when the item is added. The Screener also needs its
     overlay entry (`screener-overlay.json`). The page tests pin the public registry's counts (67 indicators and 242
     outputs in the Screener on 2026-12-27): they change only at the release.
-  - Releasing it moves the formula into `calc/indicators.ts` and the stage to `"released"`, in one commit, with the
+  - Releasing it moves the formula into `calc/indicators.ts` (`calc/edgeIndicators.ts` when it reads another module, ERRORS M1496) and the stage to `"released"`, in one commit, with the
     page tests' pinned counts.
   - A lab Flow indicator's formula is registered from `terminal/src/lab/index.ts` with `calc/flow.ts` `registerFlow` and
     the shared `flowKit` (built 2026-11-23); `main.ts`, both workers, their threads and the generators import the lab

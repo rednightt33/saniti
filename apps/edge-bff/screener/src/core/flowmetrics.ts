@@ -236,6 +236,9 @@ export function refDepths(e: FlowRegistryEntry, sessions: number): Record<string
   return Object.fromEntries((line.options || []).map(optionValue).filter(v => v !== line.default)
     .map(v => [v, indicatorDepth(e, test.key, resolveFlowParams(e, { ref: v }, 'catalog', sessions))]));
 }
+/** The catalog's word for outputDepths' answer, beside `depth` in an entry's `flow` part (screener-worker catalog.ts writes it, the page's entries.ts reads
+    it). Here and not in contract.ts: the chart pattern engine's identity reads that file, and a change there makes every stored pattern scan stale. */
+export interface OutputDepth { output_depth?: Record<string, number> }
 /** The outputs that read another number of sessions than the entry's own output at the catalog's numbers (FL54: an average of 55 beside a z-score of
     60), so the page judges each output by its own (ERRORS M1493). null where every output reads the same. */
 export function outputDepths(e: FlowRegistryEntry, sessions: number): Record<string, number> | null {

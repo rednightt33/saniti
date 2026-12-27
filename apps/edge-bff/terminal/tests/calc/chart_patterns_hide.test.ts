@@ -8,6 +8,7 @@ import { MOCKUP, instance, walk } from './cp_instances';
 import { CP_AXIS_MAX, CP_EDGE_INSET, cpAxis, cpHit, cpPaint } from '../../src/app/cpDraw';
 import { CP_LEAVE_MS, CP_SWITCH_MS, CpHover, cpDates, cpEntry, cpHiddenOf, cpHide, cpNextSel, cpScope, cpShow } from '../../src/app/cpHide';
 import { DRAWINGS, F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
 const W = 560, H = 300, CHAR = 7;
 function recorder() {

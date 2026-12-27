@@ -21,7 +21,7 @@ It is written once and read by every place that shows a pattern:
 | Pattern Scan page (`apps/edge-bff/pattern_scan`, tab `pattern_scan`) | the market's patterns on 15m, 1h, 4h and 1D, a heatmap, filters, a table, the chosen pattern's chart | released (EXEC-LIVE-PARITY stage 3, 2026-12-27): Paid; a visitor and Free see its lock |
 | pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page | private service |
 | edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the scheduled scans (11:00, 15:00 and 20:30 WIB), the port of new patterns | both sites, one table: a slot is scanned once |
-| Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/calc/indicators.ts`) | draws the patterns on the chart of any timeframe (the types ticked in its settings, by Status); outputs `breakout_up`, `breakout_down` of the ticked types | released (EXEC-LIVE-PARITY stage 3), Terminal only (CP55 B) |
+| Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/calc/edgeIndicators.ts`) | draws the patterns on the chart of any timeframe (the types ticked in its settings, by Status); outputs `breakout_up`, `breakout_down` of the ticked types | released (EXEC-LIVE-PARITY stage 3), Terminal only (CP55 B) |
 | Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | an alert on I68's two outputs (events) | released with I68 |
 | New Screener and AI Screener (`apps/screener-table/src/patterns.ts`, `apps/edge-bff/app/pattern_table.py`) | each type as a condition with its stage, read from Pattern Scan's newest Strict scans, handed over as rows; no pattern is computed there | New Screener released, AI Screener lab (the beta's admin) |
 | Backtest | not yet (F5) | — |
@@ -185,7 +185,7 @@ change of them also makes the stored results stale.
     tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1
     `verification/pattern_scan/mockup_i68_drawing_v1.html`, its recommended switches: "Pakai rekomendasi"): one colour per
     family (Flag and pennant `#e8890c`, Continuation `#7928ca`, Sideways channel `#a16207`, Triangle and
-    rectangle `#2962ff`, Reversal `#0e8f7e`, Cup `#c026d3`; `terminal/src/calc/indicators.ts` `CP_FAMILIES`, the one place);
+    rectangle `#2962ff`, Reversal `#0e8f7e`, Cup `#c026d3`; `terminal/src/calc/edgeIndicators.ts` `CP_FAMILIES`, the one place);
     lines 2 px, solid where the price drew them (the zigzag, a pole, two-line shapes' boundaries, a reversal's lead-in
     leg) and dotted where projected (the neckline or rim carried to the breakout bar, the leg from the last
     point to the breakout, the target); two-line shapes from their first touches to the breakout bar or the apex, their area
@@ -327,7 +327,7 @@ overlap_study.ts`). The code is in Git up to `1c7269ffb`; the studies that name 
 `gallery3.ts`, `after_pole.ts`, `overlap_study.ts`) run on that commit's engine.
 
 The page groups the 32 types into 16 shapes and 6 families (`apps/edge-bff/pattern_scan/src/model.ts` `FAMS`, `SHAPES`,
-`GLYPH`); the Terminal names them in `terminal/src/calc/indicators.ts` `CP_NAME`.
+`GLYPH`); the Terminal names them in `terminal/src/calc/edgeIndicators.ts` `CP_NAME`.
 
 ## 5. Marks, profiles and what was measured
 
@@ -517,7 +517,7 @@ before step 9.
 9. **Show it.** The page: `pattern_scan/src/model.ts` (`SHAPES` with the shape, its family, its up and down types and
    names; `GLYPH`, a 16 px line icon in the design system's style), the heatmap and filters follow from it; its pole start
    is draggable only if it opens with a pole (`pole_start`), and its own target moves by `POLE_TARGET_FACTOR` (the profiles'
-   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/calc/indicators.ts`, and the up and down types as a row of their
+   `poleTargetK`). The Terminal: `CP_NAME` in `terminal/src/calc/edgeIndicators.ts`, and the up and down types as a row of their
    family in I68's Patterns list with their names (`terminal/src/data/indRegistry.json` I68 `hidden_types`: `groups`,
    `names`; `terminal/tests/data/type_choice.test.ts` fails when the list and the engine's types differ). Alerts:
    only if I68's outputs change (`shared/alert-output-kinds.json`). Then this file's section 4 row, `CONTRACT.md` if a field
@@ -560,6 +560,6 @@ answers of galleries I6 to I9 are kept but set no limit, the labels script readi
 | edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
 | Contract | `verification/pattern_scan/CONTRACT.md` |
 | Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`, its layout `mockup_layout_v3.html` since 2026-12-26) |
-| Terminal I68 | `apps/edge-bff/terminal/src/calc/indicators.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
+| Terminal I68 | `apps/edge-bff/terminal/src/calc/edgeIndicators.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
 | A refinement's handoff | `verification/chart_patterns/REFINE_HANDOFF.md`, the gallery example `verification/chart_patterns/handoff/gallery_example_N1.html` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

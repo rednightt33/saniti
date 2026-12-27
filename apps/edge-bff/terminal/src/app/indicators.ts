@@ -15,6 +15,7 @@ import { hasAlertKind } from './alertModel';
 const alertable = (inst: any) => !!(inst.def.reg || inst.def.flow) && hasAlertKind(inst.def.reg?.id ?? inst.def.flowId ?? inst.def.id, !!inst.def.flow) && !inst.def.served?.(inst.params);   // UD664: a served display has no output an alert reads
 import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
+import '../calc/edgeIndicators';      // I61-I68 in the same tables
 import { initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
 import { floatDialog } from '../ui/floatDialog';

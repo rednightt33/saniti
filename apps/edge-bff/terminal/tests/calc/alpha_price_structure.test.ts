@@ -4,6 +4,7 @@
 // built path; the Terminal's drawing (labels on the swing candles, never an output); and causality of every output.
 import { describe, expect, it } from 'vitest';
 import { DRAWINGS, F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
 type N = number | null;
 function bars(n: number, seed = 1618) {

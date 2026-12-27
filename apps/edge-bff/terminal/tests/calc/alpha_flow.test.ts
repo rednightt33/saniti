@@ -4,7 +4,7 @@
 // the public build, whose registry leaves the lab entries out, so their registry defaults are not merged here: every
 // call names the parameters it reads (the lab build, the workers and the look-ahead gate run them with the defaults).
 import { describe, expect, it } from 'vitest';
-import { blockSpikes } from '../../src/calc/indicators';
+import { blockSpikes } from '../../src/calc/edgeIndicators';
 import { percentileLine } from '../../src/calc/flow';
 import { computeFlow, flowRows, type FlowContext } from '../../src/calc/flow';
 

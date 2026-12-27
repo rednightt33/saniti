@@ -3,6 +3,7 @@
 // by default) against values computed by hand on six bars, and causality.
 import { describe, expect, it } from 'vitest';
 import { F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 
 const C = [10, 10, 20, 10, 5, 10], V = [1000, 2000, 8000, 1000, 1000, 5000];
 const B = { O: C, H: C.map(c => c + 1), L: C.map(c => c - 1), C, V, T: C.map((_, i) => String(i)) };

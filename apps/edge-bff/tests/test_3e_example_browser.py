@@ -25,6 +25,7 @@ from test_principal import db, make_user  # noqa: E402
 
 from example_docs import (RADAR_AS_OF as AS_OF, BACKTEST_AS_OF, OVERVIEW_DAYS, SCREENER_AS_OF,  # noqa: E402
                           backtest_example, overview_files, radar_example, screener_example, watchlist_files)
+from conftest import offer_beta_pages  # noqa: E402
 from test_examples import gz, examples_module  # noqa: E402
 
 
@@ -32,9 +33,7 @@ from test_examples import gz, examples_module  # noqa: E402
 def beta_pages(monkeypatch):
     """A site that still offers the Backtest and the current Screener, whose pages the live site has not (principal.BETA_ONLY_PAGES; EXEC-LIVE-PARITY
     stages 2 and 3); before `site` makes its app."""
-    from app import auth_flows, main as edge_main, principal
-    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS'), (auth_flows, 'BETA_ONLY_PAGES')):
-        monkeypatch.setattr(module, name, getattr(module, name) - {'screener', 'backtest'})
+    offer_beta_pages(monkeypatch)
 
 
 @pytest.fixture

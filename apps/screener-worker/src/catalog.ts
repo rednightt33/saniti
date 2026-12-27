@@ -26,6 +26,7 @@ import type { MetricDefinition, MetricsCatalog } from '../../edge-bff/screener/s
 import { INDICATORS, capOf, catalogIndicators } from '../../edge-bff/screener/src/core/registry.ts';
 import { availabilityMap } from '../../edge-bff/screener/src/core/validate.ts';
 import { catalogParams, indicatorDepth, outputDepths, refDepths, resolveFlowParams } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import type { OutputDepth } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowBindContext } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowRegistryEntry } from '../../edge-bff/screener/src/core/registry.ts';
 import type { Limits } from './config.ts';
@@ -146,7 +147,7 @@ function refDepthAt(f: NonNullable<MetricDefinition['flow']>, sessions: number):
   try { const d = refDepths(f, sessions); return d ? { ref_depth: d } : {} } catch { return {} }
 }
 /** ERRORS M1493: the outputs whose sessions differ from the entry's own (core outputDepths) */
-function outputDepthAt(f: NonNullable<MetricDefinition['flow']>, sessions: number): { output_depth?: Record<string, number> } {
+function outputDepthAt(f: NonNullable<MetricDefinition['flow']>, sessions: number): OutputDepth {
   if (f.requires) return {};
   try { const d = outputDepths(f, sessions); return d ? { output_depth: d } : {} } catch { return {} }
 }

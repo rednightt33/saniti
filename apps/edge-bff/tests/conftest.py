@@ -382,6 +382,14 @@ DOCKERFILE = Path(__file__).resolve().parents[1] / 'Dockerfile'
 COPIED_BUILD = re.compile(r'^COPY --from=\S+ /build/(\S+) \./static/(\S+)\s*$', re.M)
 
 
+def offer_beta_pages(monkeypatch, *tabs):
+    """A site that still offers pages the live site has not (principal.BETA_ONLY_PAGES; the current Screener and the Backtest since EXEC-LIVE-PARITY):
+    what those pages do for a paying account is held for the day a site offers them. Before the app is made."""
+    from app import auth_flows, main as edge_main, principal
+    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS'), (auth_flows, 'BETA_ONLY_PAGES')):
+        monkeypatch.setattr(module, name, getattr(module, name) - set(tabs or ('screener', 'backtest')))
+
+
 def image_builds():
     """{static folder name: the page build the image copies there}, from the Dockerfile."""
     root = DOCKERFILE.parent

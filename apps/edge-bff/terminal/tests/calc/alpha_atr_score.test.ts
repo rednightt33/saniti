@@ -4,6 +4,7 @@
 // (no score until the lookback is full), a score worked by hand, flat prices and causality.
 import { describe, expect, it } from 'vitest';
 import { F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 import { closedBars, mask, tv, tvBars } from './tradingview/parity';
 
 type N = number | null;

@@ -8,7 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F, pineSma } from '../../src/calc/indicators';
 import { probeMtf } from '../../src/calc/mtf';
-import { PINE_EPS, pineLt, pineNe, smiOfBars, smiV2 } from '../../src/calc/indicators';
+import { PINE_EPS, pineLt, pineNe } from '../../src/calc/indicators';
+import { smiOfBars, smiV2 } from '../../src/calc/edgeIndicators';
 
 const N = 1470, UPTO = 1469;
 function synthetic() {

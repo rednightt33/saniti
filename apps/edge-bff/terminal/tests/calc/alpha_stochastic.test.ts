@@ -6,6 +6,7 @@
 // tests run the public build and never see a lab formula.
 import { describe, expect, it } from 'vitest';
 import { F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 import { closedBars, mask, tv, tvBars } from './tradingview/parity';
 
 type N = number | null;
