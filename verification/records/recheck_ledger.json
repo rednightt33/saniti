@@ -58092,7 +58092,7 @@
     "db67aaa8c"
    ],
    "fix_note": "apps/screener-table (publication.ts, build.ts radarOf, screen.ts), apps/edge-bff/screener2/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: service.test.ts, checks.cjs round, the board of 23 December counted.",
    "status": "to_check",
    "open_row": "",
@@ -59024,7 +59024,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "db67aaa8c"
