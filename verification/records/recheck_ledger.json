@@ -66057,13 +66057,1845 @@
    "fix_note": "apps/strategy-worker/src (engine.ts, kinds.ts, setups.ts, nearness.ts, view.ts); apps/edge-bff/strategy_monitor/src (steps.ts, app.ts, chart.ts, view.ts); shared/table-fit.ts fill; docs/known-slop/probe/measure.mjs",
    "runs_on": "beta",
    "author_test": "By its author only: 42 engine tests (one against a separate reading of the rule), the parity on real KuCoin candles, the look check in 13 parts, 33 page tests, test_strategy.py and test_strategy_browser.py, the slop probe at every laptop width.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
    "recheck": [],
    "recheck_action": "",
-   "tested_out_by": "",
+   "tested_out_by": "agents_20261228-strategy: Five Sonnet 5.6 checkers at high effort (the user, 2026-12-28), 52 findings: A engine 6, B robustness 7, C words and figures 14, D look 11, E interaction, tests and records 14. Checker A's own reading of the rule: no difference on about 18,500 random setups.",
    "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Syarat yang harus aktif di samping yang berurutan\"",
    "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/A1",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "A1",
+   "title": "One trigger with `at_least` 2 or more crashes the engine (KS-24)",
+   "finding": "**A1. High (latent: no shipped setup): one trigger with `at_least` 2 or more crashes the engine** (KS-24)\n- Where: `apps/strategy-worker/src/engine.ts:91-92`.\n- Steps (`t1.mts`): 1h `outside_band` opener with `at_least` 2 plus an active EMA 20 5m. `readBook` accepts it; `read()` throws `TypeError: Cannot read properties of undefined (reading 'chains')`. `at_least` 3 does the same, 1 works.\n- Expected: signals. In the running service the setup would be logged `setup_failed` and lose its row and all signals (`engine-room.ts` `compute`).\n- Why: a group not yet counted (`k=0`) enters `while (g.k < slots.length)` and reads `slots[1]`, which does not exist with one trigger. Line 75 got the `?? []` guard; the loop did not.\n- Proof of scope: in a copy with `while (slots.length > 1 && ...)`, one-trigger setups with `at_least` 1 to 3 matched my reference on 1,500 of 1,500 (`fuzzfix.mts`).",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/A2",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "A2",
+   "title": "on the signal candle, the row, panel and chart can show another chain than the one the signal was stored from (KS-23)",
+   "finding": "**A2. Medium: on the signal candle, the row, panel and chart can show another chain than the one the signal was stored from** (KS-23)\n- Where: `view.ts:71` uses `r.group`, picked at `engine.ts:115` (farthest, then newest). The stored signal takes the farther stop (`engine.ts:86`).\n- Steps (`a3b.mts`): 1h red dot, then 5m breakout, plus active 1h EMA 50 above; standby 12, wait 48, max stop 2%. `walk(45)`, candle 3490:\n  - stored: stop 66.785, 2.24%, too far, so paper skips it as `stop_too_far`;\n  - row: stop 67.004, 1.92%, not too far.\n- What a person sees (from the code, not run in a browser): `app.ts:164` would write \"Not bought: the stop was 1.92% away, farther than this setup allows\". When the signal is taken, the Stop loss line, the panel, the size (`app/strategy.py:409`) and the chart marks belong to the newer chain, not the trade.\n- How often: 4 of 430 signals (one with the too-far split); 2 of 242 with wait 24; 1 of 194 for the test setup `mixed`; 0 of 655 for Merah A, C, D and E (`a3.mts`).\n- Why: waiting chains pile up and fire on the same candle.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/A3",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "A3",
+   "title": "with one trigger, the wait counts from the first event, but the page names the newest one (KS-21)",
+   "finding": "**A3. Medium: with one trigger, the wait counts from the first event, but the page names the newest one** (KS-21)\n- Where: `engine.ts:59` and `75-76`; `view.ts:46` and `61`.\n- Steps (`a4.mts`): 1h red dot (`at_least` 1) plus active 5m EMA 100, wait 3h. `walk(1)`, candle 3264: the row says \"2 dots, met 08:00\" but waits until 10:00, not 11:00. 2,833 of 5,777 sampled waiting candles disagree like this.\n- Lost chain: first dot closes 07:00, a new dot closes 10:00, the old chain ends at 10:00 and takes the new dot with it. The active condition turns on at 11:20 and there is no signal. I found 42 clusters where the active condition turned on within 3h of the newest dot with no signal.\n- Also: once such a chain is counted, `standby_hours` has no effect on it.\n- Question for the user: does \"wait after the last trigger\" mean after the newest dot? The mismatch between \"met at\" and \"waits until\" is wrong under either reading. With several triggers, first-trigger events that arrive while a chain waits are likewise absorbed and dropped when the wait ends.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "one trigger alone waits from its newest event; the author's reading of \"sesudah trigger terakhir\", told to the user",
+   "runs_on": "beta",
+   "author_test": "checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/A4",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "A4",
+   "title": "after a signal, a one-trigger setup can show score 99 and \"waiting for the trigger\" while everything holds (KS-21)",
+   "finding": "**A4. Medium: after a signal, a one-trigger setup can show score 99 and \"waiting for the trigger\" while everything holds** (KS-21)\n- Where: `engine.ts:115` hides the used chain; `nearness.ts:46` then scores a trigger that cannot start a new chain.\n- Steps (`a5.mts`): 1h Stochastic under 0 as the trigger plus active 5m EMA 50 above. `walk(1)`, candle 3399: both conditions have `holds: true`, yet the trigger row says `met: false, turn: true, near: .99, val \"−20 → 0\", needs \"under 0\"`, score 99, stage 0, no signal.\n- How often: 17,770 of 99,600 candles (18%), up to 157 candles in a row.\n- One signal per chain is right; what is shown is not. The same mechanism in Merah can only reach about 25.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/A5",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "A5",
+   "title": "a later trigger on 1h counts although its candle closed before the earlier trigger was met",
+   "finding": "**A5. Medium, older than this change (latent): a later trigger on 1h counts although its candle closed before the earlier trigger was met**\n- Where: `engine.ts:91-104` compares 5m indices, while `met(i)` reads the newest closed higher-timeframe candle (`kinds.ts:93`, `114`).\n- Steps (`a6.mts`): B = 5m breakout, then C = 1h engulfing. B is met at 03:15, C's candle closed at 03:00, the signal fires at 03:20.\n- How often: 1,151 of 3,245 signals (35%); 168 more where C closed at the same moment as B, counted without `same_candle`.\n- Expected under \"B then C in order\": C happens after B. If a trigger is meant as \"is true now\", this is intended, so it is worth asking the user.\n- The same step logic was in 46b9c491; the new trigger kinds that can go first widen it. Merah's triggers 2 to 4 are all 5m, so they are unaffected.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "a trigger counts by the close of its own candle; told to the user",
+   "runs_on": "beta",
+   "author_test": "checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/A6",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "A6",
+   "title": "`same_candle` on the second trigger is accepted and ignored (KS-22)",
+   "finding": "**A6. Low, older than this change (latent): `same_candle` on the second trigger is accepted and ignored** (KS-22)\n- Where: `engine.ts:110`, the first trigger is counted after the step loop; `setups.ts:63` accepts the flag.\n- Steps (`a2.mts`): 5m Stochastic under −50, then 5m engulfing with `same_candle`. 19 opening candles met both and 0 signalled there (18 signalled later, 1 never).",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker A's own scripts on the fixed code: fuzz 1,500 setups 0 differences (with the three rules as decided), look-ahead 957 cuts 0, t1 and a4 as they should be; engine.test.ts"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/B1",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "B1",
+   "title": "A setup with one trigger, `at_least` of 2 or more, and active conditions passes `readBook` but crashes every reading (KS-24)",
+   "finding": "**B1 - HIGH - A setup with one trigger, `at_least` of 2 or more, and active conditions passes `readBook` but crashes every reading (KS-24)**\n- Where: `/home/user/saniti/apps/strategy-worker/src/engine.ts:91-92`.\n- Repro: `B/one.ts`. `at_least` 1 gives 1 row and 12 signals. `at_least` 2 or 3 gives 0 rows, the ticker error \"one cannot be computed\", and the log \"Cannot read properties of undefined (reading 'chains')\". `B/rnd.ts`: 83 of 500 random legal setups throw exactly this, all of that shape. No other throw occurred.\n- Expected: the setup reads normally. The README allows it.\n- Why: `slots` now holds only the triggers. A group with fewer events than `at_least` has `g.k = 0`, which enters `while (g.k < slots.length)` and reads `slots[1].chains`. `slots[1]` does not exist. Lines 75 and 105 guard this with `?.`; line 92 does not. Introduced by this change.\n- Tests miss it because `one_trigger` in made-up.ts and the look page's one-trigger setup use `at_least` 1.\n- Fix tried on a copy (`B/fix`): `while (g.k < slots.length && slots[Math.max(1, g.k)])`. All 500 setups then run with no throw and no invariant break (`B/rnd_fix.ts`).",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/B2",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "B2",
+   "title": "On the signal candle the row can show a different stop from the one the signal is stored and judged with (KS-23)",
+   "finding": "**B2 - HIGH (wrong figure on screen; rare; older than this change) - On the signal candle the row can show a different stop from the one the signal is stored and judged with (KS-23)**\n- Where: `engine.ts:86` (the signal takes the group with the farther stop), `engine.ts:114-115` (the row takes the group with the latest event), `view.ts:71` (the row's plan), `apps/edge-bff/strategy_monitor/src/app.ts:164`.\n- Repro: `B/e2e.ts` then `B/e2e.py` (shipped Merah C, `walk(11, …, vol .0035)`, candle 11335). The row plan says stop 59.352, 1.78% away, `too_far` false. The stored signal says extreme 59.063, 2.26%, `too_far` true, so paper skips it. `state_of` then returns `skipped_for: stop_too_far` beside that plan.\n- What the person reads: \"Not bought: the stop was 1.78% away, farther than this setup allows\", where the limit is 2%. Telegram uses the signal's figure (2.26%), so the two disagree.\n- When both stops are inside the limit, the row shows a nearer stop and a larger size than the trade gets (by code reading).\n- Frequency on made-up data: 2 of 1,702 signals over 60 markets, both Merah C. It was also seen 1 of 200 with an active condition. The old 46b9c491 engine gives the same numbers.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/B3",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "B3",
+   "title": "With several conditions that have their own pane, the price candles disappear from the chart (KS-04)",
+   "finding": "**B3 - MEDIUM (latent with the shipped setups) - With several conditions that have their own pane, the price candles disappear from the chart (KS-04)**\n- Where: `strategy_monitor/src/chart.ts:31` (`pb = H - B0 - n*ph` has no floor).\n- Repro: `B/panes.mjs` against `B/srv2` (a setup with 6 pane conditions: 1 Volatile and 5 Stochastic, all valid). Price panel height is -107 px at 1440x900, -153 at 1280x720 and -150 at 390x844. The console shows \"rect attribute height: A negative value is not valid\". The first pane is pushed above the SVG.\n- Picture: `/tmp/claude-0/s/628112421367/scratchpad/ck/B/panes_1440_BeliP.png`.\n- Expected: the price panel keeps a minimum height.\n- Ten conditions of any kind are now advertised. The geometry line itself is older. Shipped setups have 2 panes.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/B4",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "B4",
+   "title": "A kind that needs more history than the engine holds is accepted, then works only part of the month (KS-19)",
+   "finding": "**B4 - LOW (latent) - A kind that needs more history than the engine holds is accepted, then works only part of the month (KS-19)**\n- Where: `kinds.ts` `LENGTH = whole(1, 1000)`. The history held is the previous and current month of 5m parts (`apps/asset-publisher/publisher.py`, `blocks[-2:]`).\n- Repro: `B/hist.ts`, EMA 200 on 4h as an active condition (about 33 days needed). With a 28 or 31 day window, 8 of 8 markets read \"no data\" and there are 0 signals. With 45 or 62 days it computes and signals.\n- So it would go silent at each month start, with no word at load. Shipped setups are not affected.",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "refused at the start with the days it needs",
+   "runs_on": "beta",
+   "author_test": "checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/B5",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "B5",
+   "title": "Wrong entries that `readBook` lets through, or refuses without naming the setup (KS-22)",
+   "finding": "**B5 - LOW - Wrong entries that `readBook` lets through, or refuses without naming the setup (KS-22)**\n- Repro: `B/fuzz.ts`, `B/misc.ts`, `B/lim.py`. File: `setups.ts`.\n- A raw TypeError with no setup name: `target` missing, a number or a string (line 74); a condition that is `null` or a string (line 46, `'any' in c`).\n- `tf: \"toString\"` or `\"constructor\"` is accepted because of the `in` check (line 30). With it on the opener, the score is NaN and there are no signals.\n- `paper` has no upper bound (line 75). With risk 90 and leverage 500, edge-bff uses them as defaults (a $51,429 position on a $1,000 balance). Saving any unrelated setting is then refused, because the dialog sends every setup.\n- `backtest` is not checked at all (`{}` and a string pass).\n- Unknown fields on the setup, `stop` or `target` are ignored. `target {r, atr}` silently uses `r`.\n- `early: true` on the third or a later trigger is accepted and changes nothing (0 of 10 markets differ, 61 signals).",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/B6",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "B6",
+   "title": "A setup version raised between a signal and its entry prices the entry with the new rules, stored under the old version",
+   "finding": "**B6 - LOW (latent; older) - A setup version raised between a signal and its entry prices the entry with the new rules, stored under the old version**\n- Where: `engine-room.ts:89` (`w.read.get(t.setup)?.c`); `strategy.py:191` `ask_of` sends no version.\n- Repro: `B/misc.ts`. The same v1 trade gets stop 62.266 (1%) from a v1 book and 60.379 (4%) from a v2 book. The window is small: a deploy right after a signal.",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/B7",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "B7",
+   "title": "The chart of a trade whose setup is removed or unwatched cannot be opened",
+   "finding": "**B7 - LOW (older) - The chart of a trade whose setup is removed or unwatched cannot be opened**\n- `Room.chart` returns null, so the answer is 404, while `bars` alone still works (`B/misc.ts`). By code reading, the page then shows no chart at all, because `app.ts` awaits both.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker B's fuzz.ts on the fixed code; setups.test.ts, service.test.ts, test_strategy.py; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C1",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C1",
+   "title": "a signalling row can show another stop than the stored signal, and then contradicts itself",
+   "finding": "**C1 (high): a signalling row can show another stop than the stored signal, and then contradicts itself.** This happens with the shipped Merah C.\n- Where: `strategy-worker/src/engine.ts:86-87` against `:115`; `view.ts:71`; `edge-bff/strategy_monitor/src/app.ts:164`.\n- Steps: `multi.mjs`, seed 97, i=7692 (also seed 164, i=9179).\n- Saw: row stop 75.27, 1.18% away, `too_far` false, take profit 81.55. The stored signal has stop 73.72, 3.2% away, `too_far` true, so edge-bff writes `stop_too_far`. The page line reads \"Not bought: the stop was 1.18% away, farther than this setup allows\" with a 2% limit, beside a stop and a take profit.\n- Should: the row shows the signal's own stop (3.2%) and no take profit.\n- Why: two groups signal on the same candle. The signal takes the farthest extreme. The shown group is the one with the latest event, and the row's plan and chart facts come from it.\n- Rate: over 3,707 shipped-setup signals, 9 differ in stop and 2 flip `too_far`.\n- Also bites: the chart's stop level, marks and standby ground. The group-choice code is the same at 46b9c491, so it predates this change.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C2",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C2",
+   "title": "with a red dot present, the row says \"none yet\" and \"0.9% away\"",
+   "finding": "**C2 (medium): with a red dot present, the row says \"none yet\" and \"0.9% away\".**\n- Where: `strategy-worker/src/kinds.ts:85`; `engine.ts:115`.\n- Steps: `dot2.mjs`, seed 1, merah_a, i=15119.\n- Saw: distance −4.250 is under the band −3.713, so the dot is there. The row says \"Red dots, 0.9% away\", \"Now none yet\", \"0 of 2 so far, the next nearer than on 100%\".\n- Why: the dot belongs to a group that already signalled. It is still extended but no longer shown. `say()` then prints the absolute gap, which here is the distance beyond the band.\n- Rate: 97 of 6,633 rows, shipped Merah setups included.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C3",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C3",
+   "title": "the chart draws a standby while the row says there is none, and starts it too early",
+   "finding": "**C3 (medium): the chart draws a standby while the row says there is none, and starts it too early.** (KS-21)\n- Where: `strategy-worker/src/view.ts:77`; `strategy_monitor/src/chart.ts:42`.\n- Steps: `look2.mjs` case E (merah_a, at=7820), picture `merah_a_1of2.png`.\n- Saw: \"not on standby yet\", Time left \"—\", \"Red dots, 1 of 2\", yet the chart shows \"Standby until 18:00\" with its switch on.\n- Also: the ground starts at the open of the first dot's candle. The engine's standby starts at the close of the candle that completes `at_least`. In `beli_1.png` the ground starts 17:00 while the trigger reads \"Met 18:00\".\n- Rate: 264 rows drew a ground at stage 0; 116 rows started 2 hours or more early.\n- Should: no ground before the group counts, and it starts when the engine's standby does.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C4",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C4",
+   "title": "an active condition that holds shows words saying it does not",
+   "finding": "**C4 (medium): an active condition that holds shows words saying it does not.** (KS-21)\n- Where: `strategy-worker/src/view.ts:58` and `:64`; `kinds.ts:85`, `:96`, `:118`.\n- Steps: `sweep.mjs`; browser case D, picture `act_vol.png`.\n- Red dots active: card says \"Now none yet / Needs 1 dot / Active now\" (24 rows).\n- Engulfing active: \"Active\", needs \"a red candle first\"; for a short setup \"a green candle first\" (123 rows).\n- Breakout active: \"Active\", needs \"a new swing high\" (18 rows).\n- Why: `say()` of these three kinds was written for a trigger that is still waited for and ignores `met`. Conditions that hold together take the same path.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C5",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C5",
+   "title": "an active condition's pane dot is grey while the list says \"Active\"",
+   "finding": "**C5 (medium): an active condition's pane dot is grey while the list says \"Active\".**\n- Where: `strategy_monitor/src/view.ts:24-26` (`dot: on[on.length-1]`).\n- Steps: browser case B, two_sto at=7902 with a running candle, picture `two_sto_form.png`; case C is the same on 5m.\n- Saw: \"EDGE Stochastic under −20, 1h: Active\" with a green dot in the list and card, and an empty circle on the pane. Without a running candle at the hour's end it was `pdt on`.\n- Why: `on[]` covers only closed candles' own time span. The last grid index is the running 5m candle, or lies in the unclosed hour or 4h.\n- Effect: live, with a running candle, a pane dot can never be green on 5m. On 1h and 4h it is grey except right at the period's end.\n- Same mechanism: the green strip under a 1h or 4h pane is blank over the current hour although the condition is active (`act_vol.png`). A trade chart's dot reports the window's end, not the signal candle.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C6",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C6",
+   "title": "several EMA lines cannot be told apart",
+   "finding": "**C6 (medium): several EMA lines cannot be told apart.** (KS-42)\n- Where: `strategy_monitor/src/view.ts:33`; `app.ts:154`.\n- Steps: picture `beli_1.png`.\n- Saw: two identical orange lines (EMA 100 and EMA 50) and one legend entry, \"EMA 100 · 1h\". Beli 10 has three lines and the same single entry.\n- Why: every line gets `k:'swing'` and only `a.lines[0].name` is listed.\n- From the code, not clicked: switching that entry off hides all the lines and the breakout segment, which share the key.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C7",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C7",
+   "title": "Candle A says \"more candles\" and \"no data\" when there is simply no Candle A level",
+   "finding": "**C7 (medium): Candle A says \"more candles\" and \"no data\" when there is simply no Candle A level.** (KS-21/KS-14)\n- Where: `strategy-worker/src/kinds.ts:72`.\n- Steps: `pa.mjs`; browser case C shows \"1h close over Candle A | — | more candles\".\n- Rate: 17–24% of candles, with 60 days of data loaded. The waiting line then reads \"Candle A, no data\".",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C8",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C8",
+   "title": "the card of a met trigger states wrong or empty \"Met with\" values",
+   "finding": "**C8 (low): the card of a met trigger states wrong or empty \"Met with\" values.**\n- Where: `view.ts:61` (and the `metAs` entries in `kinds.ts`); `strategy_monitor/src/steps.ts:59`.\n- `beli_1.png`: \"Met 18:00, and kept\" with \"Met with 3 dots\". Dots 2 and 3 came after 18:00. This applies to the shipped Merah C and D.\n- `met.mjs`: an EMA or Candle A trigger gives \"Met with holds\".\n- `met.mjs`: a divergence \"within hours\" trigger gives \"Met with 25m ago\", which counts from the met candle, not from now.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C9",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C9",
+   "title": "one name for two things, and two names for one thing",
+   "finding": "**C9 (low): one name for two things, and two names for one thing.** (KS-07/KS-21)\n- Where: `steps.ts:12`; `app.ts:154`, `:167`.\n- Two Stochastics (5m and 1h) and two EMA 100s (1h and 4h) show as identical \"STO STO EMA 100 EMA 100\" in the bar, the aria-label and the legend.\n- The Trades line reads \"Active Oversold, Oversold, EMA 100, EMA 100\" (`trade.mjs`).\n- The Trades tab says Oversold, Breakout, Engulfing and Red dots. The Setups tab says Stochastic, Price Structure, Candles and Volatile.\n- The legend shows \"3 Breakout\" for an active condition, which has a dot and no number elsewhere (`act_vol.png`).",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "7b18d541"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C10",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C10",
+   "title": "a higher-timeframe trigger after the first has its number badge on the wrong candle",
+   "finding": "**C10 (low, latent): a higher-timeframe trigger after the first has its number badge on the wrong candle.**\n- Where: `strategy_monitor/src/view.ts:32` with `strategy-worker/src/view.ts:88`.\n- Steps: `mark.mjs`.\n- Saw: a value of −20.5 read from the 18:00 1h candle; the badge sits at 19:25, over the 19:00 candle showing −27.9.\n- Why: the mark's time is the 5m signal time, plus half a higher candle.",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C11",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C11",
+   "title": "all-active (\"together\") setups lose their facts",
+   "finding": "**C11 (low, latent): all-active (\"together\") setups lose their facts.**\n- Where: `view.ts:71` and `:77`.\n- Steps: `trade.mjs`, `tog.mjs`.\n- A signal row has `plan` null, so there is no stop and no \"Not bought: …\" reason even when skipped.\n- Its trade has no marks, no steps and no \"Active\" part, only \"Bought\".",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C12",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C12",
+   "title": "rounded figures at the limit contradict \"Active\"",
+   "finding": "**C12 (low): rounded figures at the limit contradict \"Active\".** (KS-15)\n- \"Now −50 / Needs under −50 / Active\" (8 rows).\n- \"Now 68.59 / over 68.59 / Active\" (7 rows).",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C13",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C13",
+   "title": "an opener needing two events of a kind other than dots shows the event count as the value",
+   "finding": "**C13 (low, latent): an opener needing two events of a kind other than dots shows the event count as the value.**\n- Where: `view.ts:68`; `steps.ts:34`.\n- Steps: `op2.mjs`.\n- Saw: \"Stochastic: under −50, now 1 time\"; list \"Now 1 time / Needs under −50\".",
+   "errors": [
+    "M1560"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/C14",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "C14",
+   "title": "a worked example in `STRATEGY_FORMULAS.md:62` is wrong",
+   "finding": "**C14 (low): a worked example in `STRATEGY_FORMULAS.md:62` is wrong.** (KS-30)\n- It says (1 + 1 + 0,30 + 0)/4 = **58**. The code's `Math.round` gives **57** (57.4999…).\n- The second example (85) is right.",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "52f98bac"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" checker C's scripts mark, trade, tog, met, op2, pa and sweep on the fixed code; engine.test.ts, tests/steps.test.ts; look check part room"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D1",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D1",
+   "title": "the Setups table is wider than its card, so \"Time left\" and the \"Buy\" pill are cut",
+   "finding": "**D1, medium: the Setups table is wider than its card, so \"Time left\" and the \"Buy\" pill are cut.** KS-04. app.ts:55 and :59.\n- Measured, shipped setups: at viewport 450, 460, 480 and 500 px the table is 482 px in a 424 to 474 px card.\n- Splitter dragged fully left at 1440x900: 471 px in 438 during a buy signal, and the pill reads \"Bu\" (spbuy_minleft.png). In the kinds state it is 492 px in 438.\n- With longer tickers or names (1000SHIB, \"Puncak 2 jam lanjutan\"): 19 px over at 1140 and 1152 desktop, 20 to 56 px over at 480 to 660 (longov_1152x900_l.png).\n- The old page (46b9c491) fitted at 480 and with the splitter fully left.\n- Why: `slim = W<420` and `noWait = W<600` do not match the table's minimum width (about 482 to 510 without \"Waiting for\", 616 to 634 with it). The minima come from the `evenTable` options (steps min 200, signal min 90).",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D2",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D2",
+   "title": "with two sort keys the mark runs into the next head",
+   "finding": "**D2, medium: with two sort keys the mark runs into the next head.** KS-08, KS-38. styles/page.css:10.\n- Click \"Time left\" at 1440: \"Score ▼1\" overlaps \"Steps\" by 2 px and reads \"▼1Steps\" (sort.png). \"Time left ▼2\" loses 4 px at the card edge.\n- The mockup on the same clicks has about 18 px before \"Steps\" (sortm.png). The second clip (\"▼2\") is in the mockup too.\n- With the default single sort the gap before \"Steps\" is 5 px, against about 18 px between other columns.\n- Why: the mark is absolute and the Score column has no room for it (the mockup-era `.cv` right padding of 18 px is gone).",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D3",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D3",
+   "title": "met triggers lose their check mark at some widths, and widening the window can remove it",
+   "finding": "**D3, medium: met triggers lose their check mark at some widths, and widening the window can remove it.** steps.ts:28-29.\n- \"Beli 1\" shows ✓ at 1152, none at 1280, 1366 and 1440, and ✓ again from 1536.\n- \"Beli 5\" shows ✓ at 1600 and 1720, none at 1800, ✓ at 1920.\n- At 1440 neighbouring rows differ: Beli 1 has none, Beli 3 and Beli 4 have ✓ (kinds_1440x900_l.png).\n- At 390 no trigger has ✓ or a dot, so met against not met is colour only, although the foot says \"✓ met, kept\" (low_390x900_l.png).\n- Why: a chain's checks are all or nothing, judged against the longest name that fits the whole box, not the shortest (boxes use the shortest). The mockup follows the same name-first rule, so part of this was seen and agreed.\n- Related: below a 420 px list the \"Buy\" pill is not there, so a live buy differs from a \"Signal already given\" row at score 100 only by green. The old page also hid the pill there, but it showed checks.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D4",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D4",
+   "title": "different conditions get the same label",
+   "finding": "**D4, low (latent): different conditions get the same label.** KS-21. /home/user/saniti/apps/strategy-worker/src/kinds.ts:135, steps.ts:12.\n- EMA 100, EMA 50 and EMA 10 all shorten to \"EMA\", and two stochastics to \"STO\".\n- At 1152, \"Short 3\" reads EMA / DIV / PA / EMA, and \"Beli 1\" has a green \"EMA\" and a red \"EMA\" (kinds_1152x900_l.png).\n- On touch there is no card to tell them apart.\n- The EMA kind has no `ind_s`, and its three-letter form drops the length. Shipped setups have no EMA condition.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D5",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D5",
+   "title": "on a phone \"Waits for 2\" sits under the number circle",
+   "finding": "**D5, low: on a phone \"Waits for 2\" sits under the number circle.** styles/page.css:66 and :103.\n- At 390 (moment \"early\", row Merah D) the note is at x=29, 20 px wide, while the condition's name starts at x=59 (wfr390.png).\n- Why: the new `.wfr` element has no grid placement in the phone grid (`.ds` has one), so it is auto-placed in column 1.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D6",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D6",
+   "title": "the \"Ticker\" head is 6 px right of its figures from 480 to 760 px",
+   "finding": "**D6, low: the \"Ticker\" head is 6 px right of its figures from 480 to 760 px.** KS-40. styles/page.css:36.\n- At 480 and 600 the head text is at x=29 and \"HYPE\" at x=23.\n- Why: `table.su td:first-child{padding-left:10px}` now hits the Ticker cells (Direction moved into Signal), while the head keeps 16 px.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D7",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D7",
+   "title": "the chart legend breaks and leaves \"Met\" alone for the shipped setup Merah A. KS-36",
+   "finding": "**D7, low: the chart legend breaks and leaves \"Met\" alone for the shipped setup Merah A.** KS-36.\n- Two lines at 1440 (\"Met\" alone), \"Levels, Met\" on line 2 at 1366 and 1280, three lines at 1152.\n- The old page had one line at 1440. On the Trades tab the legend went from 24 to 52 px tall and the chart from 658 to 634 px.\n- Why: the standby switch's block beside the timeframes grew from 118 to 232 px. The mockup's legend had only four items.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "the legend still takes two lines at 1440 px, broken between groups, never \"Met\" alone",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D8",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D8",
+   "title": "long signal names are cut even where there is room",
+   "finding": "**D8, low (latent): long signal names are cut even where there is room.** KS-01. app.ts:59 (`cap ... max:150`).\n- \"Puncak 2 jam lanj...\" is cut at 1440, 1720 and 1920, although at 1920 the Steps column is about 520 px (long1920_1920x1080_l.png).\n- At 390, names starting \"Puncak\" all read \"Puncak...\" and cannot be told apart.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "a name may take 25% of the table and two lines on a phone; longer ends in \"…\"",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D9",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D9",
+   "title": "contrast is under the minimum in two places",
+   "finding": "**D9, low: contrast is under the minimum in two places.** styles/page.css:106 and :124.\n- The score \"now\" figure in light theme (15 px, 600, needs 4.5): amber 3.35, green 3.57, red 3.9.\n- The \"active\" dot on its green box in dark theme: 2.14:1 (3:1 for a non-text mark).",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D10",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D10",
+   "title": "rows are left half shown after a resize while the list is scrolled",
+   "finding": "**D10, low: rows are left half shown after a resize while the list is scrolled.** KS-03. app.ts:76.\n- Scroll to the end at 1440x900, then resize to 1366x820: the top row has 5.5 px hidden under the head and the last row is cut by 44 px.\n- At first load the seventh row is also 1.4 px short.\n- Why: `el.scrollTop = at` restores a pixel offset after the row height changed. The mechanism is older than this change; the longer lists now expose it.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/D11",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "D11",
+   "title": "two sizes are outside the page's own type scale (11 / 12 / 13 / 15 to 20)",
+   "finding": "**D11, low: two sizes are outside the page's own type scale (11 / 12 / 13 / 15 to 20).** styles/page.css:117.\n- \"Waiting for\" uses 12.5 and 11.5 px, while the two-line cells on Trades use 13 and 12 px.\n- The chart legend is 11.5 px and the step card 12.5 and 13.5 px.\n- The mockup has the same sizes, so tell the user before changing them.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "52f98bac",
+    "6c0faec4"
+   ],
+   "fix_note": "the table and the card use 13 and 12 px; the shared legend keeps its 11.5 px",
+   "runs_on": "beta",
+   "author_test": "look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check parts room and kinds, the slop probe at 6 widths and at every laptop width: 0 failing; contrast measured in both themes"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E1",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E1",
+   "title": "A screen reader no longer hears Long or Short in the Setups rows",
+   "finding": "**E1. A screen reader no longer hears Long or Short in the Setups rows.**\n- Where: `src/app.ts:27`, `src/styles/page.css:116` (`table.su .cs .dw{display:none}`).\n- Steps: `ax.mjs` and `ax2.mjs`. The row's accessible name is \"HYPE Beli 1 80 EMA 100 active, ...\". The arrow is `aria-hidden` and the word is `display:none`, with no label or title.\n- Should be: the direction has a text name. At 46b9c491 the Direction column showed and read the word above a 740 px card width.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E2",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E2",
+   "title": "The list under the table does not tell a screen reader which conditions are triggers and which must be active",
+   "finding": "**E2. The list under the table does not tell a screen reader which conditions are triggers and which must be active.**\n- Where: `src/steps.ts:51-55`.\n- Both group headings are `aria-hidden=\"true\"`, and the active mark is an empty dot.\n- An unmet active condition reads \"1h close over its EMA 50 74.06 over 76.96\", with no \"active\" or \"not active\". A met one reads \"Active\".",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E3",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E3",
+   "title": "The card cannot be dismissed with Escape or reached with the keyboard",
+   "finding": "**E3. The card cannot be dismissed with Escape or reached with the keyboard.**\n- Where: `src/steps.ts:63-70`.\n- Steps: `c.mjs`. Hover a step, press Escape: the card stays.\n- A met trigger's value (\"Met with 3 dots\") is only in the card. The list shows the time and the requirement. How-near percentages are only in the card or a `title`.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "Escape closes it; its content stands in the list for the keyboard (the value a trigger was met with: a title)",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E4",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E4",
+   "title": "The Standby switch stays on and enabled over a blank chart (KS-11)",
+   "finding": "**E4. The Standby switch stays on and enabled over a blank chart (KS-11).**\n- Where: `src/app.ts:170` `blank()` never calls `standby(false)`.\n- Steps: `s2.mjs`. Make `/chart` fail and choose a row, or open Trades with no trade. The switch reads checked and enabled above \"The candles could not be read\" or \"No trade yet\".",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E5",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E5",
+   "title": "With the list scrolled, an open card closes when nothing under it changed (KS-10)",
+   "finding": "**E5. With the list scrolled, an open card closes when nothing under it changed (KS-10).**\n- Where: `src/app.ts:74-76` and `src/steps.ts:70`.\n- Steps: `f.mjs`. At scrollTop 220, hover a step and let a state arrive that changes only the forming candle. The card goes (2 scroll events, the row not redrawn). At scrollTop 0 it stays.\n- Why: `fitSetups` sets `scrollTop=0` and then restores it, and the card treats that as a user scroll. With a resting pointer it does not come back.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E6",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E6",
+   "title": "Keyboard focus drops to `body` (KS-10)",
+   "finding": "**E6. Keyboard focus drops to `body` (KS-10). The mechanism predates this change.**\n- Where: `src/app.ts:42` `holding()` and `:196` `draw()`.\n- A focused row that leaves (a filtered list such as \"On standby\", or a row gone from the state) drops focus, and arrows stop working (`n2.mjs`).\n- Any window resize drops focus from a row or a head, because `draw()` does not go through `holding()` (`q.mjs`).",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E7",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E7",
+   "title": "Clicking a row can move it from under the pointer (KS-09)",
+   "finding": "**E7. Clicking a row can move it from under the pointer (KS-09).**\n- Where: `src/app.ts:67-77`.\n- Steps: `e.mjs`. At 1280x720 with 36 rows, 6 of 18 clicked rows ended 41-66 px away. In the five I saw with another row id, a second click would choose that other setup.\n- With 10-condition setups the jump reached 118 px at 1440x900.\n- The list's height follows the number of conditions of the chosen row. The four shipped setups on one ticker do not show it.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E8",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E8",
+   "title": "Redrawing the Setups table is slower than before (KS-13, latent)",
+   "finding": "**E8. Redrawing the Setups table is slower than before (KS-13, latent).**\n- Steps: `p.mjs`, 36 rows, old build against new, on a machine shared with the other checkers.\n\n| 36 rows, time to next frame | old 1x | new 1x | old 4x | new 4x |\n|---|---|---|---|---|\n| sort | 48 ms | 54 ms | 155 ms | 246 ms |\n| filter | 29 ms | 58 ms | 128 ms | 203 ms |\n| search letter | 28 ms | 51 ms | 148 ms | 173 ms |\n\n- New-state long task at 4x: 143-146 ms before, 177-264 ms now.\n- At 200 rows and 4x a sort takes about 1.0 s (0.74 s before).\n- It is within 100 ms at full speed, and production has 4 rows.\n- `PAGE_PERFORMANCE.md` says \"31 ms ... 133 ms at 4x\"; I did not get those figures.",
+   "errors": [
+    "M1561"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "28 to 34 ms for 36 rows; inside the budget at full speed",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1561",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E9",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E9",
+   "title": "The probe's new `rgba` branch is not covered by its self-test (KS-29)",
+   "finding": "**E9. The probe's new `rgba` branch is not covered by its self-test (KS-29).**\n- Where: `docs/known-slop/probe/measure.mjs:361`.\n- `fixture.html` has no `color-mix`. With the branch deleted in a copy, `selftest.mjs` still passes.\n- `oklab`, `oklch`, `lab`, `display-p3` and `srgb-linear` still return null. No page I checked uses them.",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E10",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E10",
+   "title": "Wrong changes that no test notices (KS-29)",
+   "finding": "**E10. Wrong changes that no test notices (KS-29).**\nI ran these on f911c938 only; I did not re-run them on 52f98bac, which adds tests.\n\nEngine (`mut_engine.py`; 42 engine tests plus the look check), 16 changes:\n- `engine.ts`: a signalled group ends at `wait` instead of `max(standby, wait)`. This gives a second signal from one chain (936 signals against 930 on made-up data).\n- `view.ts`: no level line for an active condition.\n- `view.ts`: an active condition's pane not marked active.\n- `view.ts`: an unmet active condition's nearness always 0.\n- `nearness.ts`: the score ignores active conditions. Only an unrelated legend-count check (H8) failed, because another row ranked first.\n\nPage (`mut_page.py`, `combo.py`; 33 unit tests plus the look-check parts, without ai, telegram and glide), 18 changes. These 11 went unnoticed:\n- the \"Holds now, counts after trigger N\" sentence removed\n- \"Waiting for\" names the farthest active condition instead of the nearest\n- the table ranked lowest score first\n- the card shown to a finger\n- the card not hidden on list scroll\n- the card not hidden on resize or blur\n- the card not hidden when its row is redrawn\n- the how-near colours reversed\n- the step fill always 100%\n- the card's percentage wrong\n- the sort by Time left ignored",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E11",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E11",
+   "title": "ERRORS_AND_SOLUTIONS.md` M1557 is wrong about the card",
+   "finding": "**E11. `ERRORS_AND_SOLUTIONS.md` M1557 is wrong about the card.** It says an early condition 'says \"Waits for 2\" in the list and the card'. The card says \"Holds now, counts after trigger 2\" (`src/steps.ts:58`).",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E12",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E12",
+   "title": "UI_TABLES_LAYOUT.md:46` is wrong about `fill`. It says a table too narrow for `min` \"leaves out its least needed column first, never squeezes them\"",
+   "finding": "**E12. `UI_TABLES_LAYOUT.md:46` is wrong about `fill`.** It says a table too narrow for `min` \"leaves out its least needed column first, never squeezes them\".\n- `evenTable` leaves out nothing. The page drops columns at fixed widths (600 and 420 px).\n- At 320 px the table is 326 px in a 294 px box, scrolls sideways and cuts setup names.\n- A direct call at W=250 gives a 390 px table.",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "7b18d541"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E13",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E13",
+   "title": "STRATEGY_FORMULAS.md:40` is wrong for many conditions",
+   "finding": "**E13. `STRATEGY_FORMULAS.md:40` is wrong for many conditions.** It says that on narrow screens the check and dot disappear and the name is shortened. With ten conditions the dots stay and the names go: steps show a dot, a number or nothing, at 390, 360 and also 1152 px.",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "7b18d541"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261228-strategy/E14",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "agents_20261228-strategy",
+   "finding_id": "E14",
+   "title": "Commit 1e77aec3's message cites UD987 and UD988. The records use UD990 and UD991, and UD987 is a different question in `EXEC.md`",
+   "finding": "**E14. Commit 1e77aec3's message cites UD987 and UD988.** The records use UD990 and UD991, and UD987 is a different question in `EXEC.md`.",
+   "errors": [
+    "M1562"
+   ],
+   "fix_commits": [
+    "6c0faec4"
+   ],
+   "fix_note": "recorded; a pushed commit is not rewritten",
+   "runs_on": "beta",
+   "author_test": "look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch",
+   "status": "fixed",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-strategy-self",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "By the author, as the user ordered on 2026-12-28: \"Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan.\" look check part hands, tests/steps.test.ts, ten of the wrong changes made again (five of the engine, five of the page): each fails a test now; the probe's self-test without the branch"
+    }
+   ],
+   "recheck_action": "",
+   "tested_out_by": "the author, as the user ordered on 2026-12-28: \"Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.\"",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1562",
+   "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },
@@ -66380,7 +68212,7 @@
     "47a8ea6ba"
    ],
    "fix_note": "apps/screener-table/src/chat.ts `place`; words.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/said.test.ts tries every setting of every indicator twice, in a condition, a figure and a ranking; 721 requests of the old trials read as before.",
    "recheck_action": "Write forms and ask questions with a time, a broker, a second length, a pick or a number where a filter may have no use for it; compare the stocks with the figures of each day.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1559",
@@ -66534,7 +68366,7 @@
     "47a8ea6ba"
    ],
    "fix_note": "apps/screener-table/src/sums.ts, flows.ts, screen.ts; apps/edge-bff/screener2/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: flows (8), service (33), said (16), test_screener2_browser.py; 282.8 in Industrials over 5 days as worked out by hand before; 5 questions to the model.",
    "recheck_action": "",
    "evidence": "EXEC.md UD988; apps/screener-table/CONTRACT.md",
@@ -66559,7 +68391,7 @@
     "47a8ea6ba"
    ],
    "fix_note": "apps/screener-table/src/groups.ts, said.ts; apps/edge-bff/app/screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: groups (6) against the same by hand, service (33), test_screener_connector.py (15); 8 calls on real figures through the protocol's own client.",
    "recheck_action": "",
    "evidence": "EXEC.md UD989; apps/screener-table/CONTRACT.md \"Groups\"",
@@ -66571,10 +68403,10 @@
    "finding_id": "stage 4",
    "title": "The AI's own alarms, ten slots, and what five auditors found",
    "errors": [
-    "M1560",
-    "M1561",
-    "M1562",
-    "M1563"
+    "M1563",
+    "M1564",
+    "M1565",
+    "M1566"
    ],
    "finding": "To check: that an alarm rings live exactly where its rehearsal rings, also after a restart; that a moved stop, a taken back entry, a pause and the day's limit hold from the right candle; that one bad decision or trade stops no other; that a call without an answer is told again and not more often than 1, 2, 4 and 8 hours; that the texts the AI reads name what they measure; the page's live price and its chart after a stop is moved.",
    "fix_note": "apps/ai-gateway/app/engine/desk.py, app/tools.py, app/alarms.py; apps/asset-indicator-worker/src/catalog.ts, sheet.ts, text.ts; apps/edge-bff/strategy_monitor/src/ai.ts; apps/edge-bff/app/ai_trader.py",

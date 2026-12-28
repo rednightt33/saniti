@@ -25777,17 +25777,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1560 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1563 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the branch, not deployed)
 
 - **Symptom:** a long at 100 whose stop the AI moved to 104 while the price stood at 106 was "passed at the open" of 100, in the candle that had opened before the decision; a target set at 108 after a spike to 112 was "reached". An entry whose candle had opened at 100 and fallen to 97 was "taken back" for $0. No trade had been made on the beta yet.
 - **Verified root cause (code, run):** the engine reads a candle when it closes and compared it whole with the levels that stood by then; the trade stayed `entering` until its first candle closed, though its price was fixed at the open.
-- **General class:** a rule of a later moment applied to data of an earlier one. The same here: pause and the day's limit between a decision and its candle, candles read late after an outage, the funding rate that comes after its candle (M1561).
+- **General class:** a rule of a later moment applied to data of an earlier one. The same here: pause and the day's limit between a decision and its candle, candles read late after an outage, the funding rate that comes after its candle (M1564).
 - **Solution (permanent):** `apps/ai-gateway/app/engine/desk.py`: what is decided holds from the first candle that opens after it. `levels` reads each level and its beginning from the decisions themselves, for every candle also after an outage; a close after the entry's open is a close; `may_open` is asked again at the entry.
 - **Covers:** several moves, an outage between them, both sides. **Not:** the order of the stop and the target inside one candle, which counts as the stop.
 - **Tested:** `verification/ai_trader/audit/sim.py`, a simulator the auditor wrote without the engine's code: 151 trades of three random runs with moved stops, no difference; `tests/test_engine.py`. A second reading of the fixes by one of the auditors found the money right, and a long strategy cut when read (fixed).
 - **Lesson:** each figure of a candle has its moment; a rule that begins inside one begins with the next.
 
-### M1561 — The AI Trader's engine: one figure that cannot be traded froze an account for good, and late or missing data was taken as zero (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1564 — The AI Trader's engine: one figure that cannot be traded froze an account for good, and late or missing data was taken as zero (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
 
 - **Symptom:** (1) an infinite stop, or a risk of 5e-324%, passed the gateway; the database refused the size, the whole look was rolled back every 10 seconds, and a healthy long with its stop at 95 stayed open at 70; the page of every AI answered 500. (2) A candle's funding rate comes 12 seconds or more after its price, the engine looks every 10: most candles were
   charged nothing. (3) A call without an answer lost its reasons (a stop that was hit, the owner's words), and nobody was told. (4) A coin that left the list could never be closed. (5) A coin read late after a restart lost its missed crossing. None had happened on the beta.
@@ -25798,7 +25798,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the auditor's own reproductions run again, and `tests/test_engine.py`, one test each.
 - **Lesson:** count what became of a thing (a trade followed, a call answered), not whether it was begun.
 
-### M1562 — What the AI trader reads could be misread: common things called unusual, an alarm's "value" that was not the value, a direction left out, the future in its past data (found 2026-12-28 by two of five auditors; fixed in `4a9437fd5` and `b895cf4b0`, on the branch, not deployed)
+### M1565 — What the AI trader reads could be misread: common things called unusual, an alarm's "value" that was not the value, a direction left out, the future in its past data (found 2026-12-28 by two of five auditors; fixed in `4a9437fd5` and `b895cf4b0`, on the branch, not deployed)
 
 - **Symptom:** (1) "EDGE Extract 99.7%" on 4h of nearly every coin: a band that creeps to its highest of 30 days, on up to 60% of all candles; 91 "unusual" entries for three coins, 51 without such lines. (2) "sma above 20" meant 20% above the average, OBV and CVD their change; the tool said "the value itself". (3) "just now: Taker Buy/Sell Futures" for buyers and for sellers; a
   state that had ended told as if it had begun; "Liquidations 1.4%" for the heaviest forced selling, written below zero. (4) The top traders' share stood on its own candle in the data for a test, though it is known a day later. (5) An argument a tool does not have (a condition's own timeframe, `wake_when`) was dropped without a word.
@@ -25810,7 +25810,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the texts on real candles before and after (`BTC`, `HYPE`, `PUMP`), 63 tests of the service, 715 ways to ask an alarm with the real service and none refused. The raw figures were right: about 10,000 values against Binance's files, 68 technical outputs counted again.
 - **Lesson:** a text for a model is read once by somebody who does not know the code, and asked what it says.
 
-### M1563 — The AI Trader tab stood still or counted wrong: a chart that did not follow its trade, "vs BTC" from the full hour before the start, a total of the newest 200 trades (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1566 — The AI Trader tab stood still or counted wrong: a chart that did not follow its trade, "vs BTC" from the full hour before the start, a total of the newest 200 trades (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
 
 - **Symptom:** the chart of a position kept "Goes in at the next candle" and the first stop after the trade was in, moved and closed, until a click; an account that had not traded showed "vs BTC +0.58%" (+0.03% from the price written down when it began); with 250 closed trades the total was of 200; "Next call in 1m or sooner" with the day's calls used up;
   +0.1% beside a position that stood at -$39 after costs; Telegram wrote a price as 3.712e-06, without long or short, and never told of a stop found more than 3 hours late.
@@ -25820,7 +25820,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the branch, not deployed)
+### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, in `main` and on the beta since 2026-12-28 (`8da056dcc`))
 
 - **Symptom:** "foreigners through institutional brokers", written as `set: ["who=Foreign","who=Institutions","window=5 days"]` of FL11, answers with the institutions of every client and says "(Institutions, 5 days)"; the foreigners are gone. `["window=5 days","window=20 days"]` answers with 20 days. Seen on the beta (`46b9c491d`).
 - **Verified root cause (code and beta):** `apps/screener-table/src/chat.ts`, `place`: `p[q!.k] = n` wrote over the choice read before it. One reader serves the AI Screener and the connector, in conditions, figures, ranks and "like".
@@ -26496,23 +26496,64 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   own candles read again. A coin loaded later takes the step after `derivatives_5m`; a run whose longer candles differ from their 5 minutes in over 0.5 % is held.
 - **Lesson for new data (Part A):** ask a bounded source how far back it goes at every timeframe a page shows, not only at the one that is stored.
 
-### M1557 — The Strategy Monitor's Setups table named a condition's event, not its indicator, and had one column per condition number, so it fitted neither other strategies nor more of them (found by the user, 2026-12-28; fixed in `1e77aec3`, on the beta since 2026-12-28 (`f911c9384`); tested by its author only)
+### M1557 — The Strategy Monitor's Setups table named a condition's event, not its indicator, and had one column per condition number, so it fitted neither other strategies nor more of them (found by the user, 2026-12-28; fixed in `1e77aec3`, on the beta since 2026-12-28 (`f911c9384`); checked by five checkers the same day)
 
 - **Symptom:** the user: "untuk setiap signals (kotak hitam) kurang jelas itu indicator apa"; "ini baru 2 signals, kedepan mungkin ada 20 signals dan 10 conditions berbeda / jadi kalau buat heatmap specifically untuk 4 kolom conditions rada kurang". A box said "Buy A" or
   "Oversold"; the heads said "Condition 1" to "4", which name another indicator in each row. A condition that held before its turn (EDGE Stochastic under its level) had no mark, and the user read it as a fault.
 - **Verified root cause (code):** `kinds.ts` gave each condition one title, its event; the table (`app.ts` `tile`) took its columns from the four Merah setups, which share one order. The engine knew two forms only, all in one order or all on one candle, so a setup with both could not be written at all.
 - **General class:** a view laid out on the shape of the first data (the same number, order and kind of parts) and labelled by position. Here any setup of another shape; the same risk in a table of alerts' conditions or of an AI trader's rules.
 - **Solution (permanent):** each kind carries its indicator, a short name and what it waits for (`ind`, `ev`); a row draws its own setup's steps in one bar (`steps.ts`), of 2 to 10 conditions, in order or active; the engine takes `active` and `wait_hours`; a condition that holds
-  early says "Waits for 2" in the list and the card.
+  early says "Waits for 2" in the list and "Holds now, counts after trigger 2" on the card.
 - **Covers:** any mix of the seven kinds without a page change. **Not:** a condition on funding, open interest or volume (no such kind yet); a condition of several ways (`any`) beside `active` (refused at the start by name).
-- **Status:** on the branch; tested by its author only: 42 engine tests, the parity on real candles, the look check (part `kinds`), the slop probe.
+- **Status:** on the beta since 2026-12-28; checked the same day by five checkers (run `agents_20261228-strategy`), whose findings are M1560 to M1562.
 - **Lesson:** a table for things that will differ is tried on made-up things that differ (number, order, kind) before it is built.
 
-### M1558 — The slop probe did not see a ground made with `color-mix()` and called a head off its column (found 2026-12-28 by its author on the new Setups table; fixed in `1e77aec3`, a check, in `main` and on the beta since 2026-12-28 (`f911c9384`); tested by its author only)
+### M1558 — The slop probe did not see a ground made with `color-mix()` and called a head off its column (found 2026-12-28 by its author on the new Setups table; fixed in `1e77aec3`, a check, in `main` and on the beta since 2026-12-28 (`f911c9384`); checked the same day)
 
 - **Symptom:** `KS-40 head-off-its-figures` failed 28 times at the laptop widths for "Steps", a head that stands exactly on its bar's left edge.
 - **Verified root cause (code):** `measure.mjs` `rgba` read `rgb()` and `rgba()` only; the browser computes a `color-mix()` to `color(srgb r g b / a)`, so the tinted steps counted as bare text and their centred words as the column's edge.
 - **General class:** a check that reads one spelling of a value the browser writes in several. Every probe rule that asks whether something has a ground (KS-06, KS-08, KS-34, KS-40).
-- **Solution (permanent):** `rgba` reads `color(srgb …)` too; the probe's self-test passes as before.
+- **Solution (permanent):** `rgba` reads `color(srgb …)` too; the probe's fixture holds a tinted column that fails without it (E9 of the check of 2026-12-28).
 - **Covers:** every mixed colour in sRGB. **Not:** `oklch()` or `lab()` grounds, which no page uses.
-- **Status:** on the branch; tested by its author only: the self-test, and the table at every laptop width without a failure.
+- **Status:** in `main` since 2026-12-28; checked by checker E the same day, who found the self-test did not cover it.
+
+### M1560 — The strategy engine: one legal shape of setup that could not be read, a row with another chain's stop, and words that contradicted their own state (found 2026-12-28 by the check round, checkers A to C; fixed in `52f98bac`, on the beta since 2026-12-28 (`7b18d5411`); each fix run again on the checkers' own scripts by the author)
+
+- **Symptom (findings A1 to A6, B1, B2, C1 to C4, C7, C8, C10 to C13):** a setup with one trigger that needs two events or more, beside active conditions, failed every reading. On a candle where two chains signalled, the row, the chart and the size came from the newer one and the
+  stored signal from the one with the farther stop: Merah C, 9 of 3,707 made-up signals, 2 of them "Not bought: the stop was 1.18% away, farther than this setup allows" with a limit of 2%. "None yet" beside a red dot whose chain had signalled, a standby drawn while the row said there was none,
+  "Active" beside "needs a red candle first", "no data" for a level that does not exist yet, "Now −50, needs under −50".
+- **Verified root cause (code):** `engine.ts` read `slots[1]` for a group that still gathered its events, which a single trigger does not have. The signal and the shown group were chosen by two rules (farthest stop; newest event). `say()` of three kinds was written for a trigger that is waited for and ignored that
+  the condition holds. The stop, the standby and the page's name for an event each took another event of the same run of dots. A later trigger was compared by the 5-minute candle it was read on, not by the close of its own candle.
+- **General class:** one fact (this signal's chain, this condition's state, this event's time) worked out in two places, and words written for one state used for all. Every kind of condition in both roles, and every figure shown beside a stored one.
+- **Solution (permanent):** the row, the chart and the plan of a signal come from the signal itself; a trigger counts by the close of its own candle (`Series.shut`), the second one may share the opener's candle with `same_candle`; one trigger alone waits from its newest event; `say()` knows whether the
+  condition holds, and a value that would round to its limit takes more decimals (`apart`); a spent event is said ("signal already given") and is near nothing.
+- **Covers:** every kind in both directions and roles (a test reads Now against Needs over 60 days for twelve conditions); 1,500 random setups against checker A's own plain reading of the rule, no difference, holes included; the four Merah setups give 50, 99, 73 and 31 trades as in the document.
+  **Not:** events of the first trigger that come while a finished chain of several triggers waits belong to that chain; only events after its end start a new one.
+- **Status:** on the beta.
+- **Lesson:** a new form of data is tried in every small variation (one part, several events) before it is called legal; the text for a state is tested against the state, not read.
+
+### M1561 — The Setups table left its card, moved rows under the pointer and lost the keyboard and the screen reader in places (found 2026-12-28 by the check round, checkers B, C, D and E; fixed in `52f98bac`, `6c0faec4` and `7b18d541`, on the beta since 2026-12-28 (`7b18d5411`); measured again by the author)
+
+- **Symptom (findings B3, B7, C5, C6, C9, D1 to D11, E1 to E8):** "Time left" and the "Buy" pill cut between 450 and 500 px and with the border dragged left; two sort keys written over the next head; checks that a wider window took away; two moving averages in one colour under one name; the candles pushed out of
+  the chart by six panes; a clicked row 41 to 118 px away from the pointer; Long and Short not said to a screen reader; the focus on nothing after a resize.
+- **Verified root cause (code):** the columns were left out at fixed widths, while what they need follows from the names in them; the list's height followed the number of conditions of the row chosen; each pane had a least height and the candles none; every average took the key and the colour of the first; the compact
+  direction pill hid its word with `display:none`; a redraw on resize did not go through `holding`.
+- **General class:** a layout decided by the window or by the selection instead of by what stands in it (KS-04, KS-05, KS-09), tried with the first data's short names and few parts.
+- **Solution (permanent):** the table is drawn with as many columns as stand whole (`COLS`), the names give way before the steps; the signs of a row follow one rule that only a narrower table loses; the card under the list has one height for every row, and the score, then the conditions, give room inside it; the panes
+  share at most 62% of the plot; a colour and an entry per average; words for a screen reader; the look check got the parts `room` and `hands`, the page `tests/steps.test.ts`.
+- **Covers:** 24 widths from 360 to 1920 px with two sort keys and a long name, both ends of the border, six window heights with ten conditions. **Not:** a name over 25% of the table's width still ends in "…" (its whole name stands over the list); the chart's legend takes two lines at 1440 px, broken between
+  groups; three letters do not fit ten steps on a laptop: numbers and dots, as in the list.
+- **Status:** on the beta.
+- **Lesson:** a table is measured with a long name, many parts and every row chosen once, not only at every width.
+
+### M1562 — `setups.json` took what it should refuse, and eleven wrong changes of the page passed every test (found 2026-12-28 by the check round, checkers B and E; fixed in `52f98bac` and `6c0faec4`, on the beta since 2026-12-28 (`7b18d5411`); ten of the sixteen changes that had passed made again by the author: each fails a test now)
+
+- **Symptom (findings B4 to B6, C14, E9 to E14):** a missing target, a condition that is `null` and `tf: "toString"` ended in a bare TypeError or no signal; paper risk 90% passed; EMA 200 on 4 hours would have been silent at every month's start; a setup whose rules changed between a signal and its entry priced the old signal
+  by the new rules. Of 18 wrong changes to the page 11, and of 16 to the engine 5, failed no test. Three sentences of the documents were wrong.
+- **Verified root cause (code):** the file's check read known fields and never the unknown ones; nothing compared a kind's history with the candles held (28 days at the start of a month, `HELD_DAYS`); a trade followed by the worker named its setup, not its version; the tests looked at the page's states, not at its words.
+- **General class:** a check that lists what is right and stays silent about the rest (KS-22), and tests that prove the shape and not the content (KS-29).
+- **Solution (permanent):** every level of the file refuses unknown fields and says what is missing by the setup's name; each kind says how many candles it needs (`history`) and a setup that needs more than are held is refused with the days; the trade carries its version; an old trade of a setup taken off keeps its candles;
+  unit tests of every word of a step, and tests that fail for the changes that passed.
+- **Covers:** every field of `setups.json`. **Not:** the message of commit `1e77aec3` names UD987 and UD988 for what the records call UD990 and UD991 (a pushed commit is not rewritten); a setup on EMA 100 of 4 hours needs 52 days of candles and waits until more are published.
+- **Status:** on the beta.
+- **Lesson:** a checker who changes the code on purpose finds the tests that prove nothing.
