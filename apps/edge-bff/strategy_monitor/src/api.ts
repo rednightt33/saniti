@@ -20,7 +20,11 @@ async function send<T>(method: string, path: string, body: unknown = {}): Promis
 const q = (o: Record<string, string | number | null>) => '?' + Object.entries(o).filter(([, v]) => v !== null).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
 export const api: Api & AiApi = {
   ai: () => get<AiState>('/ai'),
+  aiBars: (ticker, tf) => get<BarsAnswer>('/ai/bars' + q({ ticker, tf })),
   aiPause: (trader, paused) => send('POST', '/ai/pause', { trader, paused }),
+  aiLimit: (trader, calls_per_day) => send('POST', '/ai/limit', { trader, calls_per_day }),
+  aiCall: (trader, o) => send('POST', '/ai/call', { trader, ...o }),
+  aiUncall: (trader, id) => send('POST', '/ai/uncall', { trader, id }),
   state: () => get<State>('/state'),
   past: () => get<Past>('/trades'),
   bars: (ticker, trade) => get<BarsAnswer>('/bars' + q(trade === null ? { ticker } : { trade })),

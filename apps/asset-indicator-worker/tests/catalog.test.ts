@@ -6,6 +6,7 @@ import DERIV from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with
 import { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { TF_S } from '../src/bars.ts';
 import { itemOf, ITEMS, LEFT_OUT, paramsFor, said } from '../src/catalog.ts';
+import { MEANS } from '../src/means.ts';
 import { compute, yearBarsOf } from '../src/compute.ts';
 import { contractOf, fold, walk } from './fakes.ts';
 
@@ -17,6 +18,9 @@ test('every indicator of both registries is in the catalog, once, but the famili
 test('every output of a contract\'s indicator is described or left out on purpose', () => {
   const unsaid = deriv.flatMap(r => r.outs.filter((o: any) => !['dv_entry', 'dv_bubbles'].includes(r.key) && said(r.key, o.k) === undefined).map((o: any) => `${r.key}.${o.k}`));
   assert.deepEqual(unsaid, [], 'say in src/catalog.ts CONTRACT how to read them');
+});
+test('every indicator of a contract says what it measures, what high and low mean, and what it is counted from', () => {
+  for (const r of deriv) { const m = itemOf(r.key)!.means; assert.ok(m && [m.what, m.high, m.low].every(s => s.length > 5) && m.data.length, `${r.key}: say it in src/means.ts`) } assert.deepEqual(Object.keys(MEANS).filter(k => !itemOf(k)), []);
 });
 const five = walk(7, 80 * 288), rows = new Rows(3600); rows.addLive(contractOf(five, 8), { t: [five.t[0]], rate: [.0001] });
 const bars = fold(five, '1h'), whole = compute({ tf: '1h', bars, contract: { ...rows.on(bars.t, false), step: 3600, lsBefore: [] } as any, frames: { '4h': fold(five, '4h'), '1D': fold(five, '1D') }, yearBars: yearBarsOf(3600) });
@@ -35,4 +39,14 @@ test('the defaults that follow the candles are the Terminal\'s', () => {
   const at = (key: string, tf: string, k: string) => paramsFor(itemOf(key)!, tf, yearBarsOf(TF_S[tf]))[k];
   assert.deepEqual(['5m', '15m', '1h', '4h', '1D'].map(tf => at('vwap', tf, 'anchor')), ['Session', 'Session', 'Session', 'Week', 'Month']);
   assert.equal(at('hist_vol', '1h', 'annualization_periods'), 8760); assert.equal(at('hist_vol', '1D', 'annualization_periods'), 365); assert.equal(at('rsi', '1h', 'length'), 14);
+});
+test('each indicator has figures of its own, and what is drawn beside them is told apart', () => {
+  // by the registry's order and its word for an output: nothing is listed by hand (2026-12-28: a band crept to its highest of 30 days and was told as unusual on 60 % of the candles)
+  const own = (key: string) => itemOf(key)!.outs.filter(o => !o.aside && !['state', 'flag'].includes(o.kind)).map(o => o.k);
+  for (const x of ITEMS) { const m = x.outs.filter(o => !['state', 'flag'].includes(o.kind)); if (m.length) assert.ok(own(x.key).length, x.key); if (x.source === 'price') assert.ok(own(x.key).length <= 1, x.key); else assert.deepEqual(own(x.key), m.map(o => o.k)) }
+  assert.deepEqual(['alpha_extract', 'alpha_volatile', 'alpha_block_money', 'alpha_smi_mtf', 'bollinger', 'keltner', 'macd', 'vwap'].map(k => own(k)[0]), ['bdo', 'distance', 'fa', 'smi1', 'basis', 'basis', 'macd', 'vwap']);
+});
+test('the settings that follow the timeframe are named, and no output is known only later without saying so', () => {
+  assert.deepEqual(ITEMS.filter(x => x.follows.length).map(x => [x.key, ...x.follows]).sort(), [['hist_vol', 'annualization_periods'], ['vwap', 'anchor']]);
+  assert.deepEqual(ITEMS.flatMap(x => x.outs.filter(o => o.late).map(o => `${x.key}.${o.k}`)), ['dv_ls_top.top']);
 });

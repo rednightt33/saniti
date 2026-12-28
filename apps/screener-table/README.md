@@ -33,6 +33,9 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/say.json` | the words of the sentence that says what a condition finds, one phrase a filter |
 | `src/pages.ts`, `src/page.ts`, `src/page-pnl.ts`, `src/page-sector.ts`, `src/page-leaderboard.ts` | figures another EDGE page shows (Broker P&L, Sector Analysis, the Leaderboard), taken from the files that page reads by that page's own functions |
 | `src/flows.ts` | net buying between any two days: the rupiah of every broker-side and group added up since the first published broker day, one block a day |
+| `src/sums.ts` | which of those rows a figure of the catalog is with its settings, and the settings only they have (whose clients; the market of FL56), put into the catalog when it is read |
+| `src/groups.ts` | stocks put together: how many of each sector, index, owner's group or size match, and figures of them; net buying by type of broker and client |
+| `src/unusual.ts` | what is out of the ordinary on the newest day, over the whole market, without a condition |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
 | `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |
@@ -76,7 +79,7 @@ A choice of a broker indicator says whose trades it counts; `scripts/series.ts` 
 
 **When a round fails** (ERRORS M1257). The table in use stays. A failed round is tried again after 1, 2, 4, 8, then every 16 minutes; from the third time on without the files that may be missing, which are asked for
 again every ten minutes. A file cut short, a stock's or the table's, is made again. With under 1.6 GB free the stocks' files are cleared first (they are only what a round can reuse; the next one takes 9 minutes).
-**Net buying between two days** (UD987, the user 2026-12-28: "bangun cara disk"; "update data daily ... dan update data intraday nantinya"). `flows/sums-<n>.bin` holds, for each broker day since 2025-01-02, what every broker's foreign and domestic clients, each class of brokers, foreigners and domestic investors had bought minus sold in every
+**Net buying between two days** (UD987, the user 2026-12-28: "bangun cara disk"; "update data daily ... dan update data intraday nantinya"). `flows/sums-<n>.bin` holds, for each broker day since 2025-01-02, what every broker's foreign and domestic clients, each class of brokers (its foreign and its domestic clients apart), foreigners and domestic investors had bought minus sold in every
 stock up to that day; two days apart give any stretch, read from the disk (0.2 ms a figure), nothing in memory. An update compares the fingerprints of the published day files with those the sums were made from:
 
 | What came | Read | Written |
@@ -87,7 +90,7 @@ stock up to that day; two days apart give any stretch, read from the disk (0.2 m
 | an older day corrected | the files from that day on | their blocks |
 | a broker of another class, a new form, no room for one more stock | every file | everything, into a new file |
 
-What a reader has open is never written over, and the index that names the blocks is put in place last. The first time reads every day file: 160 days took 4 s here once they were on the disk. The size is about 2.4 MB a day, 1.1 GB for the days since 2025 (the volume of the live site's engine, 5 GB, has to be looked at before it goes there).
+A window with one kind of clients, or of several brokers as one, is read from here too (UD988): the last so many broker days, on any of the newest 21. What a reader has open is never written over, and the index that names the blocks is put in place last. The first time reads every day file: 160 days took 4 s here once they were on the disk. The size is about 2.4 MB a day, 1.1 GB for the days since 2025 (the volume of the live site's engine, 5 GB, has to be looked at before it goes there).
 
 A publication with under 90% of the stocks in use is refused. `/health` says when it is not well; the beta's edge-bff tells Telegram (`apps/edge-bff/app/table_health.py`).
 
@@ -154,6 +157,7 @@ The table on the volume goes on answering after a restart. A change of the formu
   and formulas (`SEED` and `DRAWS` choose others: 6,000 were run); the two shortcuts equal the formulas on every row; every filter of the catalog has its series.
 - `screen.test.ts`: conditions joined in part, what is left out and a signal that did not appear, against the same worked out by hand from each condition alone (200 invented stocks, half a second).
 - `chat.test.ts`: what the model writes becomes the request the page sends, refusals by the names it wrote, one retry, the call and its failures (no model, no table, one second).
+- `groups.test.ts`: stocks put together, a figure's place among stocks, two figures together, days counted and in order, and what is unusual, against the same worked out by hand.
 - `flows.test.ts`: the broker sums against the days added up one by one, and what each kind of update reads and writes.
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
   file that cannot be fetched, the refusals, fifty people at once.

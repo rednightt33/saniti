@@ -26,7 +26,7 @@ class Caller:
         task, token = self.tasks[trader]
         try:
             r = await self.http.post(ADDRESS.format(task=task), headers={**HEADERS, 'Authorization': f'Bearer {token}'}, json={'text': text[:60_000]})
-        except httpx.ConnectError as e:
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:       # it never left here
             raise NotTaken('Claude could not be reached', 120) from e
         except httpx.HTTPError:
             return None

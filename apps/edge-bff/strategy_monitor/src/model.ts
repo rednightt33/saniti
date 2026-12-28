@@ -1,6 +1,6 @@
 /* The page's pure words and figures: how a time, a dollar amount and a trade are written, and the orders a paper trade stands for. */
 import { MINUS, num } from '../../shared/fmt.ts';
-import type { CondRow, End, Skip, State, Trade } from './types.ts';
+import type { CondRow, End, Row, Skip, State, Trade } from './types.ts';
 
 const WIB = 7 * 3600, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const hhmm = (t: number) => new Date((t + WIB) * 1000).toISOString().slice(11, 16);
@@ -27,7 +27,7 @@ export function typed(text: string, thousands: boolean): number {
 export const overFar = (d: number): string => num(Math.ceil(d * 100 - 1e-9) / 100, 2);
 /** why a signal was not bought, as a sentence */
 export const whyNot = (why: Skip, dist: number): string => ({ signals_only: 'Not bought: this signal is set to signals only', stop_too_far: `Not bought: the stop was ${overFar(dist)}% away, farther than this setup allows`, already_open: 'Not bought: this signal already had an open trade', max_open: 'Not bought: the most open trades was reached',
-  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: orders were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off before the entry' })[why];
+  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: orders were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off or changed before the entry' })[why];
 /** a condition that is not met yet: against the coin's own last 30 days; one of several parts says which are done, and the figure is the next part's */
 export const howNear = (c: Pick<CondRow, 'near' | 'part'>): string => c.part ? `${c.part.done} of ${c.part.of} so far, the next nearer than on ${Math.round(c.part.next * 100)}% of the last 30 days` : `Nearer than on ${Math.round(c.near * 100)}% of the last 30 days`;
 /** the size a signal takes now: risk over the distance of the stop and its overshoot, at most the leverage (app/strategy.py sized) */
@@ -53,3 +53,9 @@ export function health(s: State): { ok: boolean; candle: number | null; late: st
   const sick = s.tickers.filter(t => t.error), dull = s.tickers.filter(t => !t.live), of = (l: State['tickers']) => l.map(t => t.symbol).join(', ');
   return { ok: s.tickers.every(t => !t.stopped) && c.length > 0, candle: c.length ? Math.min(...c) : null, late: !s.reachable ? 'The engine does not answer right now' : sick.length ? sick.map(t => `${t.symbol}: ${t.error}`).join('; ') : dull.length ? `The live candles of ${of(dull)} do not come in right now` : '' };
 }
+/** the score's colours by its value (UD990, the user 2026-12-28: "kalau <30 misalkan hitam .. spt conditional formatting kalau di excel"); every condition of four is
+    worth 25, so 50 is two met and 75 three. The colours stand in page.css, for both themes */
+export const SCORE_BANDS = [{ from: 0, c: '--sc0' }, { from: 30, c: '--sc1' }, { from: 50, c: '--sc2' }, { from: 75, c: '--sc3' }] as const;
+export const bandOf = (v: number): number => { let k = 0; while (k + 1 < SCORE_BANDS.length && v >= SCORE_BANDS[k + 1].from) k++; return k };
+/** "Waits for 2": the condition holds now, but an earlier one is not met yet, so it does not count ('' otherwise) */
+export const waits = (r: Row, c: CondRow): string => r.order === 'sequence' && !c.met && !c.turn && c.holds ? `Waits for ${r.stage + 1}` : '';

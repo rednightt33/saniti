@@ -22,7 +22,7 @@ export interface Sources { files: (ticker: string) => Promise<Published>; live: 
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
 interface Watched { ticker: string; setups: string[]; published: Published | null; askedAt: number; triedAt: number; x: Series | null; read: Map<string, { c: Compiled; r: Reading }>; rows: Row[]; forming: Forming | null; mark: string; live: number; gap: boolean; error: string | null; refused: boolean; ms: number }
 /** a trade edge-bff keeps: not entered yet (`held` null: the prices of its signal), or open */
-export interface TradeAsk { id: string; ticker: string; setup: string; signal_t: number; extreme: number; atr: number | null; held: Held | null }
+export interface TradeAsk { id: string; ticker: string; setup: string; /** of the rules its signal came from; left out by an older edge-bff */ version?: number; signal_t: number; extreme: number; atr: number | null; held: Held | null }
 /** the candles a chart holds: 28 days */
 export const CHART_BARS = 28 * 86400 / STEP;
 
@@ -86,8 +86,8 @@ export class Room {
     const w = this.tickers.get(t.ticker), b = w?.x?.b; if (!w || !b) return { id: t.id, error: 'the ticker is not read' };
     let h = t.held, entry: Record<string, unknown> | undefined;
     if (!h) {
-      const c = w.read.get(t.setup)?.c, i = after(b, t.signal_t), at = i < b.t.length ? { t: b.t[i], o: b.o[i] } : w.forming && w.forming.t > t.signal_t ? w.forming : null;
-      if (!c) return { id: t.id, error: 'the setup is not watched' }; if (!at) return { id: t.id };
+      const own = w.read.get(t.setup)?.c, c = own && (t.version === undefined || t.version === own.setup.version) ? own : undefined, i = after(b, t.signal_t), at = i < b.t.length ? { t: b.t[i], o: b.o[i] } : w.forming && w.forming.t > t.signal_t ? w.forming : null;
+      if (!c) return { id: t.id, error: own ? 'the setup has other rules now' : 'the setup is not watched' }; if (!at) return { id: t.id };
       const p = plan(c, t.extreme, t.atr, at.o); h = held(c, p, at.t);
       entry = { t: at.t, price: p.price, stop: p.stop, target: p.target, emergency: p.emergency, dist_pct: p.dist_pct, too_far: p.too_far, until: h.until, close_tf: h.close_tf };
     }
@@ -101,8 +101,11 @@ export class Room {
     const z = to === null ? b.t.length - 1 : after(b, to - STEP) - 1; if (z < 1) return null; return { w, b, a: Math.max(0, z - CHART_BARS + 1), z };
   }
   bars(ticker: string, to: number | null) { const q = this.window(ticker, to); return q ? { ticker, decimals: q.w.x!.dec, ...barsOut(q.b, q.a, q.z) } : null }
-  chart(ticker: string, setup: string, to: number | null) {
-    const q = this.window(ticker, to), k = q?.w.read.get(setup); if (!q || !k) return null;
+  /** `trade`: asked for a stored trade, whose setup may be watched no longer */
+  chart(ticker: string, setup: string, to: number | null, trade = false) {
+    const q = this.window(ticker, to), k = q?.w.read.get(setup); if (!q || (!k && !trade)) return null;
+    // a trade of a setup that is watched no longer: its candles and its own prices still make a chart
+    if (!k) return { ticker, setup, side: null, candle_t: q.b.t[q.z], from_t: q.b.t[q.a], panes: [], lines: [], levels: [], facts: { from: null, to: null, marks: [], segs: [], met: [] } };
     const r = q.z === q.b.t.length - 1 ? k.r : { ...k.r, group: null };
     return { ticker, setup, side: k.c.setup.side, candle_t: q.b.t[q.z], from_t: q.b.t[q.a], ...chart(k.c, r, q.a, q.z) };
   }

@@ -1,6 +1,6 @@
 /* What brokers bought minus what they sold between any two days (UD987, the user 2026-12-28: "bangun cara disk"; "datanya kalau historical harusnya tidak berubah.. dan ini yang kita backfil ... yang bergerak adalah data kedepan").
 
-   Kept: for every broker-side (its code and whose client it is), for every group (foreign, domestic, each class of brokers, all trading) and for every stock, the rupiah added up since the first published broker day; one
+   Kept: for every broker-side (its code and whose client it is), for every group (foreign, domestic, each class of brokers with its foreign and its domestic clients apart, all trading) and for every stock, the rupiah added up since the first published broker day; one
    block a day. What happened between two days is then one block less another: nothing is added up when it is asked, and nothing is held in memory.
 
      flows/sums-<n>.bin   blocks of equal size, [row][stock] in Float64 (whole rupiah, exact to 9e15); a block's place (`slot`) says nothing of its day
@@ -18,13 +18,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrokerDay } from '../../screener-worker/src/broker.ts';
+import { ALL, MARKETS, SIDES, rowOf, sideOf, type Market } from './sums.ts';
 
-const FORM = 1, SIDES = ['D', 'F'] as const;
-/** the two markets a figure is of, as the catalog's settings write them, and which boards (broker.ts BOARDS) they hold */
-export const MARKETS = { Regular: [0], 'Regular,Nego,Cash': [0, 1, 2] } as const;
-export type Market = keyof typeof MARKETS;
-/** a row: a broker's own clients ("YP D"), or a group of a market ("Regular|F"); ALL is everything bought there, what a percent is of */
-export const ALL = 'all', rowOf = (m: Market, group: string): string => `${m}|${group}`, sideOf = (code: string, s: 'D' | 'F'): string => `${code} ${s}`;
+/** 2: a class of brokers by whose clients (UD988); a file of another form is made again, whole */
+const FORM = 2;
 export interface DayRef { date: string; sha256: string }
 interface Kept { form: number; file: string; room: { rows: number; stocks: number }; classes: string; rows: string[]; stocks: string[]; days: (DayRef & { slot: number })[] }
 export interface Updated { days: number; from: string | null; to: string | null; /** the first day that was written, and how many */ since: string | null; written: number; whole: boolean; mb: number }
@@ -44,7 +41,7 @@ class Sums {
     const { rows, stocks } = this.room, market = Object.entries(MARKETS).map(([m, boards]) => ({ m: m as Market, holds: [0, 1, 2].map(b => (boards as readonly number[]).includes(b)) }));
     for (let t = 0; t < d.tickers.length; t++) { const s = this.place(this.stock, d.tickers[t], stocks), put = (name: string, v: number) => { if (v) this.x[this.place(this.row, name, rows) * stocks + s] += v };
       for (let r = d.starts[t]; r < d.starts[t + 1]; r++) { const code = d.brokers[d.b[r]], side = SIDES[d.i[r]], net = d.bv[r] - d.sv[r], cls = this.classes[code]; if (d.m[r] === 0) put(sideOf(code, side), net);
-        for (const { m, holds } of market) if (holds[d.m[r]]) { put(rowOf(m, side), net); put(rowOf(m, ALL), d.bv[r]); if (cls) put(rowOf(m, cls), net) } } }
+        for (const { m, holds } of market) if (holds[d.m[r]]) { put(rowOf(m, side), net); put(rowOf(m, ALL), d.bv[r]); if (cls) put(rowOf(m, sideOf(cls, side)), net) } } }
   }
 }
 class NoRoom extends Error { constructor() { super('the broker sums have no room for one more broker or stock') } }
@@ -79,7 +76,7 @@ async function write(dir: string, want: readonly DayRef[], classes: Record<strin
   return { days: days.length, from: days[0]?.date ?? null, to: days.at(-1)?.date ?? null, since: todo[0]?.date ?? null, written: todo.length, whole: !held, mb: Math.round(fs.statSync(path.join(dir, file)).size / 1e6) };
 }
 /** room for the brokers and stocks of a day, or of the file before where that had more, with some to spare */
-const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 2 * (3 + new Set(Object.values(classes)).size), old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
+const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 2 * (3 + 2 * new Set(Object.values(classes)).size), old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
 
 export interface Range { /** the first and last broker day in it */ from: string; to: string; sessions: number }
 /** The kept sums as they are read: two rows a figure, straight from the disk. */
@@ -94,6 +91,11 @@ export class Flows {
   range(from: string, to: string): Range | null { const D = this.k.days, a = D.findIndex(d => d.date >= from), z = D.findLastIndex(d => d.date <= to); return a < 0 || z < a ? null : { from: D[a].date, to: D[z].date, sessions: z - a + 1 } }
   /** the day so many broker days before the last of a range began */
   back(to: string, n: number): string { const D = this.k.days, z = D.findLastIndex(d => d.date <= to); return D[Math.max(0, z - n + 1)].date }
+  /** the broker day `d` before the newest, and the `n` days that end on it; null where there are not as many */
+  day(d: number): string | null { return this.k.days.at(-1 - d)?.date ?? null }
+  ending(d: number, n: number): Range | null { const from = this.day(d + n - 1), to = this.day(d); return from && to ? { from, to, sessions: n } : null }
+  /** the broker days of a stretch by their week (from Monday) or month, the newest first */
+  periods(r: Pick<Range, 'from' | 'to'>, every: 'week' | 'month'): Range[] { const D = this.k.days.filter(d => d.date >= r.from && d.date <= r.to).map(d => d.date), of = (d: string) => { if (every === 'month') return d.slice(0, 7); const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10) }, m = new Map<string, string[]>(); for (const d of D) { const k = of(d), xs = m.get(k); if (xs) xs.push(d); else m.set(k, [d]) } return [...m.values()].reverse().map(xs => ({ from: xs[0], to: xs.at(-1)!, sessions: xs.length })) }
   private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
   /** the rupiah of some rows added together between two broker days, by the place of a stock in `stocks`; NaN never: a broker that did not trade a stock is 0 */
   sum(rows: readonly string[], r: Pick<Range, 'from' | 'to'>): Float64Array {
@@ -101,16 +103,3 @@ export class Flows {
     for (const name of rows) { const k = this.row.get(name); if (k === undefined) continue; const p = this.at(z, k), q = a ? this.at(a - 1, k) : null; for (let s = 0; s < out.length; s++) out[s] += p[s] - (q ? q[s] : 0) } return out;
   }
 }
-
-/** the shortest stretch one named broker is told of across the market: day by day for many stocks is the broker summary itself, which is not given out (the user 2026-12-28; CONTRACT.md "Broker data given out") */
-export const LEAST_DAYS = 5;
-/** what a net buying figure of the catalog adds up, with the settings it has: the rows, and what a percent is of. Null: it is not such a sum (the top buyers change by the day), or its market is not kept for one broker.
-    tests/flows.test.ts holds each against the catalog's own figure of the last 5, 20 and 50 days */
-export function sumsOf(id: string, f: string, s: Record<string, unknown>): { one: boolean; rows: (br: string) => string[]; of: string | null } | null {
-  const market = (s.boards ?? 'Regular') as Market, group = (g: string, m: Market, share: boolean) => ({ one: false, rows: () => [rowOf(m, g)], of: share ? rowOf(m, ALL) : null }), one = (share: boolean) => market === 'Regular' ? { one: true, rows: (br: string) => [sideOf(br, 'D'), sideOf(br, 'F')], of: share ? rowOf(market, ALL) : null } : null;
-  if (id === 'fnet') return group('F', market, false); if (id === 'FL56') return group(s.group === 'inst' ? 'Institutional-heavy' : 'Retail-heavy', 'Regular,Nego,Cash', false); if (id === 'FL23') return f === 'n1' && s.holders === 'selected' ? one(false) : null;
-  if (id === 'FL11') return s.investors ? group(s.investors === 'Foreign' ? 'F' : 'D', market, true) : typeof s.class === 'string' ? group(s.class, market, true) : s.scope === 'selected' ? one(true) : null;
-  return null;
-}
-/** a setting that says over how long: two days stand in its place */
-export const isTime = (p: { o: readonly { s: Record<string, unknown> }[] }): boolean => p.o.some(o => 'window' in o.s || 'lookback' in o.s || 'period' in o.s) && p.o.every(o => Object.keys(o.s).length === 1);

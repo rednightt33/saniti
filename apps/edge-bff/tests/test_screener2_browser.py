@@ -274,6 +274,33 @@ def test_a_figure_that_held_on_one_of_the_last_days(site, chromium, store):
     assert wrong == []
 
 
+def test_whose_clients_a_broker_or_a_type_of_broker_bought_for(site, chromium, store):
+    """UD988: "asing lewat broker institusi" opened from an answer: the card says it, its field changes it, and it goes where it has no meaning (of the foreigners, beside the past)."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'whose', 'paid')
+    run = lambda js: frame.locator('#app').evaluate(js)   # noqa: E731
+    run("() => { sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', i: 'FL11', f: 'n1', op: 'gt', v: 2, n: 1, p: { who: 4 }, br: '' }, { id: 'c2', i: 'fnet', f: 'n1', op: 'gt', v: 0, n: 1, p: {}, br: '' }] })); location.reload() }")
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    card, whose = frame.locator('#condList .cd').nth(0), "() => window.__p.ask().conds.map(c => c.p.clients ?? null)"
+    assert run(whose) == [0, None] and 'clients' not in card.inner_text().lower()
+    card.locator('.nm').click()
+    field = card.locator('select[data-k="p.clients"]')
+    assert field.locator('option').all_inner_texts() == ['All', 'Foreign', 'Domestic']
+    field.select_option(label='Foreign')
+    assert run(whose) == [1, None] and 'Institutions · Foreign clients · ' in ' '.join(card.inner_text().split())
+    card.locator('select[data-k="p.who"]').select_option(label='Retail')
+    assert run(whose) == [1, None]
+    # one broker is kept for the regular market alone; foreigners are clients already
+    card.locator('select[data-k="p.who"]').select_option(label='One broker')
+    assert run(whose) == [1, None]
+    card.locator('select[data-k="p.board"]').select_option(label='All')
+    assert run(whose) == [0, None] and field.count() == 0
+    card.locator('select[data-k="p.board"]').select_option(label='Regular')
+    field.select_option(label='Domestic')
+    card.locator('select[data-k="p.who"]').select_option(label='Foreign')
+    assert run(whose) == [0, None] and field.count() == 0 and wrong == []
+
+
 def test_conditions_joined_in_part_and_stocks_left_out(site, chromium, store):
     """UD946 (the user 2026-12-27: "Bangun keduanya", "Pakai pilihan A"): the button + Or, the box of a group, Exclude in a list, None for the Radar."""
     page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')

@@ -1,0 +1,18 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261228_120_ai_trader_alarms.sql sha256=f4a18e787fb15839614686ea52367b8cf24a860e48821d58883ef0744b492c01
+OUT {"q": "tables", "ms": 3, "part": 0, "rows": [["account", true, false, false, true, true, true, false, false], ["alarm", true, true, false, true, false, false, false, false], ["alarm_ring", true, false, false, true, true, true, false, false], ["alarm_state", true, false, false, true, true, true, false, false], ["call", true, true, false, true, false, false, false, false], ["decision", true, true, false, true, false, false, false, false]]}
+OUT {"q": "tables", "ms": 3, "part": 1, "rows": [["engine", true, false, false, true, true, true, false, false], ["equity", false, false, false, true, true, false, false, false], ["experiment", true, true, false, true, false, false, false, false], ["experiment_result", true, true, false, true, false, false, false, false], ["handled", true, false, false, true, true, false, false, false], ["note", true, true, false, true, false, false, false, false]]}
+OUT {"q": "tables", "ms": 3, "part": 2, "rows": [["owner_call", false, false, false, true, true, true, false, false], ["run", true, false, false, true, true, true, false, false], ["strategy", true, true, false, true, false, false, false, false], ["trade", true, false, false, true, true, true, false, false]]}
+OUT {"q": "the_accounts", "ms": 4, "part": 0, "rows": [["claude-1", 24, false]]}
+ERR {"q": "the_gateway_sets_no_ring", "error": "ReadOnlySqlTransaction: cannot execute INSERT in a read-only transaction"}
+ERR {"q": "the_gateway_does_not_ask_for_a_call", "error": "InsufficientPrivilege: permission denied for table owner_call"}
+OUT {"q": "the_engine_reads_the_alarms", "ms": 1, "part": 0, "rows": [[0]]}
+ERR {"q": "the_engine_sets_no_alarm", "error": "ReadOnlySqlTransaction: cannot execute INSERT in a read-only transaction"}
+ERR {"q": "the_engine_reads_nothing_else", "error": "InsufficientPrivilege: permission denied for schema edge_bff\nLINE 1: SELECT count(*) FROM edge_bff.strategy_trades\n                             ^"}
+ERR {"q": "the_gateway_does_not_trade", "error": "ReadOnlySqlTransaction: cannot execute UPDATE in a read-only transaction"}
+OUT {"q": "what_there_is", "ms": 2, "part": 0, "rows": [[3, 1, 0, 7]]}
+OUT {"q": "other_schemas", "ms": 3, "part": 0, "rows": [["ai_audit", 9], ["ai_trader", 16], ["edge_bff", 49], ["index_stage", 2], ["migration_archive", 1], ["public", 126]]}
+OUT {"q": "other_schemas", "ms": 3, "part": 1, "rows": [["shadow", 2], ["terminal", 8]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

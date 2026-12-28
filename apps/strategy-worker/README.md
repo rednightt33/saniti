@@ -16,15 +16,18 @@ signals and the paper trades, sizes them, holds the limits and the pause and tel
 
 ## A setup
 
-One entry of `setups.json`; `src/setups.ts` checks it at the start and names what is wrong. `order: "sequence"`: the first condition opens the standby (`at_least` events, at most `gap` candles between two; `standby_hours`
-after the last), the others are met one after another. `order: "together"`: all hold on one candle. A condition is one step, or `any` of several chains of steps. The kinds are the entries of `KINDS` (`src/kinds.ts`); a step may be met on the
-candle that met the one before it only with `same_candle`, and before its turn only with `early`.
+One entry of `setups.json`; `src/setups.ts` checks it at the start and names what is wrong. Two kinds of condition (UD991): a **trigger** is met once and stays met, one after another; an **active** one (`"active": true`) must hold on the
+signal's own candle and may stop holding before it. `order: "sequence"`: the first trigger opens the standby (`at_least` events, at most `gap` candles between two; `standby_hours` after the last), the other triggers follow in the order written.
+Once they are all met, the signal is the first candle on which every active condition holds; it is waited for `wait_hours` after the last trigger, then the chain starts again (one trigger alone: after its newest event). A trigger counts by the close of its own candle: an hour that ended before the trigger in front of it is no answer to it. `order: "together"`: every condition is active. Two to ten conditions.
+An example, B then C in order while A and D must be active: the setup `mixed` of `tests/made-up.ts`. A condition is one step, or `any` of several chains of steps. The kinds are the entries of `KINDS` (`src/kinds.ts`); a step may be met on the
+candle that met the one before it only with `same_candle`, and before its turn only with `early` (the second trigger's). A setup that needs more candles than are always held (28 days at the start of a month: `HELD_DAYS`, each kind's
+`history`, its hours of waiting) is refused at the start.
 
 **A new setup or ticker** is data:
 1. Measure it first on real candles of that ticker (`scripts/parity.ts` shows how). Merah A, C, D and E are measured on HYPE alone; an early version of the red-dot idea lost money on ten other coins.
 2. Add the setup, or the ticker under `watch`. A changed rule of a setup raises its `version`: stored signals name theirs.
-3. `npm test`; `python3 scripts/strategy_formulas_doc.py --write` and its explanation; the look check of the page when a setup has another number of conditions.
-4. A new kind is one function in `KINDS` with its words, its distance and its tests, in both directions.
+3. `npm test`; `python3 scripts/strategy_formulas_doc.py --write` and its explanation. The page needs nothing: its row is one bar of the setup's own steps, whatever their number and kind (`strategy_monitor/src/steps.ts`; look check part `kinds`).
+4. A new kind is one function in `KINDS` with its words (the indicator's name, three letters for a narrow bar, what it waits for), its distance, `holds` when it can be the first trigger, the candles it needs (`history`), and its tests, in both directions.
 
 A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.
 
@@ -35,9 +38,9 @@ JSON; every route except `/health` needs `x-strategy-worker-key`.
 | Route | Body | Answer |
 |---|---|---|
 | `GET /health` | | the sources, and per ticker its candles, the newest one's age, a hole, an error, the time of a reading, the memory |
-| `POST /v1/exchange` | `{since, trades: [{id, ticker, setup, signal_t, extreme, atr, held}]}` | `{tickers, rows, signals, trades: [{id, entry?, end?}], setups}` |
+| `POST /v1/exchange` | `{since, trades: [{id, ticker, setup, version, signal_t, extreme, atr, held}]}` | `{tickers, rows, signals, trades: [{id, entry?, end?}], setups}` |
 | `POST /v1/bars` | `{ticker, to}` | 28 days of candles, ending at `to` or now |
-| `POST /v1/chart` | `{ticker, setup, to}` | the panes, their strips, the marks and the levels over them; no setting of EDGE Volatile (UD666) |
+| `POST /v1/chart` | `{ticker, setup, to, trade?}` | the panes, their strips, the marks and the levels over them; no setting of EDGE Volatile (UD666). `trade: true`: of a setup that is watched no longer the candles alone |
 
 ## Configuration
 

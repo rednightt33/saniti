@@ -13,18 +13,22 @@ import { logo, watchLogos } from './logo.ts';
 import type { AiApi } from './ai-types.ts';
 import { Said } from './api.ts';
 import { makeChart, type View } from './chart.ts';
-import { ended, health, hhmm, howNear, left, ordersOf, overFar, sg, stamp, ud, usd, usdSigned, whyNot, type Order } from './model.ts';
+import { bandOf, ended, health, hhmm, howNear, left, ordersOf, overFar, SCORE_BANDS, sg, stamp, ud, usd, usdSigned, waits, whyNot, type Order } from './model.ts';
 import { openSettings } from './settings.ts';
 import { openLink, telegramRow } from './telegram.ts';
 import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './tables.ts';
 import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Telegram, Ticker, Trade } from './types.ts';
-import { grid, LINE, setupView, tradeView } from './view.ts';
+import { grid, LINES, setupView, tradeView } from './view.ts';
+import { actives, bar, bare, fitNames, list, stepCard, summary, triggers, waiting } from './steps.ts';
 
 export const POLL_MS = 5000;
-const SPLIT = 'edge.pattern_split.sm', NARROW = '(max-width:1010px)', FEW = 6;
+const SPLIT = 'edge.pattern_split.sm', NARROW = '(max-width:1010px)', FEW = 6, SCORE_H = 132;
 const ic = (n: string) => `<svg class="ic ic-sm" aria-hidden="true"><use href="#i-${n}"/></svg>`, clamp = (v: number) => Math.max(0, Math.min(1, v));
 const dirc = (s: Side) => `<span class="dirc ${s === 'long' ? 'up' : 'dn'}"><i aria-hidden="true">${s === 'long' ? '▲' : '▼'}</i><span class="dw">${s === 'long' ? 'Long' : 'Short'}</span></span>`;
-const heat = (c: CondRow) => c.met ? 'h5' : 'h' + (c.near < .3 ? 0 : c.near < .55 ? 1 : c.near < .75 ? 2 : c.near < .9 ? 3 : 4), rowId = (r: Row) => `${r.ticker}|${r.setup}`;
+/** the Setups table's columns, the widest set first */
+interface Cols { wait: boolean; left: boolean; edge: number; gap: number; /** the least a name and the steps keep */ name: number; steps: number }
+const COLS: readonly Cols[] = [{ wait: true, left: true, edge: 16, gap: 18, name: 110, steps: 175 }, { wait: false, left: true, edge: 16, gap: 16, name: 80, steps: 170 }, { wait: false, left: false, edge: 10, gap: 10, name: 78, steps: 100 }];
+const rowId = (r: Row) => `${r.ticker}|${r.setup}`;
 type Tab = 'setups' | 'trades' | 'ai'; type Low = 'closed' | 'orders' | 'record'; type Sorted_ = 'setups' | 'open' | 'closed' | 'orders';
 
 export function start(api: Api & AiApi) {
@@ -40,7 +44,7 @@ export function start(api: Api & AiApi) {
   /** draws a list again and gives the keyboard its row or its head back */
   function holding(el: HTMLElement, draw: () => void) {
     const a = document.activeElement, q = a instanceof HTMLElement && el.contains(a) ? a.closest<HTMLElement>('tr[data-id],th[data-k]') : null, at = !q ? '' : q.dataset.id ? `tr[data-id="${CSS.escape(q.dataset.id)}"]` : `th[data-k="${q.dataset.k}"]`; draw(); if (!at) return;
-    const to = el.querySelector<HTMLElement>(at); if (to) to.focus({ preventScroll: true }); else if (q!.dataset.id) moved = q!.dataset.id;
+    const to = el.querySelector<HTMLElement>(at); if (to) to.focus({ preventScroll: true }); else if (q!.dataset.id) { moved = q!.dataset.id; if (el.id === 'tw') el.querySelector<HTMLElement>('tr.on')?.focus({ preventScroll: true }) }       // a signal that left its list gives the keyboard to the row chosen now
   }
   /** the row the keyboard was on left its list: a trade that ended stands in the other one, once that is read */
   let moved = '';
@@ -49,31 +53,47 @@ export function start(api: Api & AiApi) {
   /* ---- Setups ---- */
   function drawSetups() {
     const all = S!.rows, q = st.q.trim().toLowerCase(), list = all.filter(r => (st.dir === 'all' || st.dir === r.side) && (st.show === 'all' || (st.show === 'buy' ? r.signal : r.stage > 0)) && (!q || `${sym(r.ticker)} ${tick(r.ticker)?.name ?? ''} ${r.name}`.toLowerCase().includes(q)));
-    const value = (r: Row, k: string): unknown => k === 'score' ? r.score : k === 'left' ? r.left_s : k === 'asset' ? sym(r.ticker) : k === 'set' ? r.name : k === 'dir' ? (r.side === 'long' ? 1 : -1) : r.conditions[+k.slice(1)]?.near ?? null, keys = st.keys.setups, L = sorted(list, keys, value, (a, b) => b.score - a.score || rowId(a).localeCompare(rowId(b)));
+    const value = (r: Row, k: string): unknown => k === 'score' ? r.score : k === 'left' ? r.left_s : k === 'asset' ? sym(r.ticker) : k === 'set' ? r.name : null, keys = st.keys.setups, L = sorted(list, keys, value, (a, b) => b.score - a.score || rowId(a).localeCompare(rowId(b)));
     if (!L.some(r => rowId(r) === st.sel) && L.length) st.sel = rowId(L[0]);
-    const n = Math.max(1, ...all.map(r => r.conditions.length)), hd = (k: string, h: string, c: string) => `<th class="${c}${keys.some(x => x.k === k) ? ' on' : ''}" data-k="${k}" tabindex="0">${h}<span class="ar">${sortMark(keys, k)}</span></th>`, el = $('#tw');
-    const tile = (r: Row, c: CondRow | undefined) => c ? `<td class="ht ${heat(c)}${c.met || c.turn ? '' : ' wt'}${c.turn && !c.met && r.order === 'sequence' ? ' tn' : ''}" title="${esc(`${c.rule}. ${c.met ? 'Met' + (c.at ? ' at ' + hhmm(c.at) : '') : `Now ${c.now}, needs ${c.needs}`}${c.met || c.turn ? '' : '. Counts once the condition before it is met'}`)}"><span class="hn">${esc(c.name).replace(/ (\d+[mh])$/, '<span class="htf"> $1</span>')}</span><span class="hv">${c.met ? ic('check') : ''}<span class="lgv">${esc(c.val)}</span><span class="shv">${esc(c.short)}</span></span>${c.met ? '' : `<i class="nr"><i class="${heat(c)}" style="width:${Math.max(5, c.near * 100).toFixed(0)}%"></i></i>`}</td>` : '<td class="ht no">—</td>';
-    const line = (r: Row) => { const id = rowId(r), s = sym(r.ticker), m = r.left_s === null ? null : r.left_s / 60; return `<tr data-id="${id}" tabindex="0" aria-selected="${id === st.sel}" class="${id === st.sel ? 'on' : ''}${r.signal ? ' buy' : ''}"><td class="l cd">${dirc(r.side)}</td><td class="l ct"><span class="tkc">${logo(r.ticker)}<b>${esc(s)}</b></span></td><td class="l cs">${esc(r.name)}</td><td class="r cv"><span class="pb"><span class="pv">${r.score}</span><i><b style="width:${r.score}%"></b></i></span></td>${Array.from({ length: n }, (_, i) => tile(r, r.conditions[i])).join('')}<td class="r cl0">${r.signal ? `<span class="pill go${r.side === 'long' ? '' : ' sl'}">${r.side === 'long' ? 'Buy' : 'Sell'}</span>` : `<span class="${m !== null && m < 60 ? 'soon' : m === null ? 'mut' : ''}">${left(r.left_s)}</span>`}</td></tr>` };
-    el.innerHTML = L.length ? `<table class="su"><thead><tr>${hd('dir', '<span class="dw">Direction</span><span class="dn0">Side</span>', 'l cd') + hd('asset', 'Ticker', 'l ct') + hd('set', 'Signal', 'l cs') + hd('score', 'Score', 'r cv') + Array.from({ length: n }, (_, i) => hd('c' + i, `<span class="cl">Condition </span>${i + 1}`, 'c')).join('') + hd('left', 'Time left', 'r cl0')}</tr></thead><tbody>${L.map(line).join('')}</tbody></table>`
-      : all.length ? `<div class="empty"><strong>No setup matches</strong>${st.show === 'buy' && list.length === 0 && !q && st.dir === 'all' ? 'No buy signal at this candle.' : 'Change the search or the filters.'} <button class="lnk" type="button" data-clear="1">Show all</button></div>` : '<div class="empty"><strong>The engine is reading the candles</strong>The setups show here in a few seconds.</div>';
-    wireHeads(el, k => ['dir', 'asset', 'set'].includes(k), () => st.keys.setups, k => { st.keys.setups = k; drawSetups() }); wireRows(el, id => { st.sel = id; markRow(el, id); void chosen() });
-    $('#tS').textContent = `${L.length} of ${all.length}`; const nt = sortNote(keys, k => k[0] === 'c' ? 'Condition ' + (+k.slice(1) + 1) : ({ score: 'Score', left: 'Time left', asset: 'Ticker', set: 'Signal', dir: 'Direction' } as Record<string, string>)[k]); $('#tN').textContent = nt; $('#tN').hidden = !nt;
+    const hd = (k: string, h: string, c: string) => `<th class="${c}${keys.some(x => x.k === k) ? ' on' : ''}" data-k="${k}" tabindex="0">${h}<span class="ar arr">${sortMark(keys, k)}</span></th>`, el = $('#tw'), W = el.clientWidth;
+    const go = (r: Row) => `<span class="pill go${r.side === 'long' ? '' : ' sl'}">${r.side === 'long' ? 'Buy' : 'Sell'}</span>`;
+    const line = (r: Row, c: Cols) => { const id = rowId(r), s = sym(r.ticker), m = r.left_s === null ? null : r.left_s / 60; return `<tr data-id="${id}" tabindex="0" aria-selected="${id === st.sel}" class="${id === st.sel ? 'on' : ''}${r.signal ? ' buy' : ''}"><td class="l ct"><span class="tkc">${logo(r.ticker)}<b>${esc(s)}</b></span></td><td class="l cs">${dirc(r.side)}<span title="${esc(r.name)}">${esc(r.name)}</span></td><td class="r cv">${r.signal && !c.left ? go(r) : `<span class="pv">${r.score}</span>`}</td><td class="l stp1">${bar(r)}</td>${c.wait ? `<td class="l cw">${waiting(r)}</td>` : ''}${c.left ? `<td class="r cl0">${r.signal ? go(r) : `<span class="${m !== null && m < 60 ? 'soon' : m === null ? 'mut' : ''}">${left(r.left_s)}</span>`}</td>` : ''}</tr>` };
+    if (!L.length) el.innerHTML = all.length ? `<div class="empty"><strong>No setup matches</strong>${st.show === 'buy' && list.length === 0 && !q && st.dir === 'all' ? 'No buy signal at this candle.' : 'Change the search or the filters.'} <button class="lnk" type="button" data-clear="1">Show all</button></div>` : '<div class="empty"><strong>The engine is reading the candles</strong>The setups show here in a few seconds.</div>';
+    // as many columns as stand whole in the room, whatever the names: the last set stays whole by itself. A second sort key makes the mark after a head wider
+    else for (let k = W < 400 ? 2 : W < 560 ? 1 : 0; k < COLS.length; k++) {
+      const c = COLS[k], two = keys.length > 1; el.innerHTML = `<table class="su"><thead><tr>${hd('asset', 'Ticker', 'l ct') + hd('set', 'Signal', 'l cs') + hd('score', 'Score', 'r cv')}<th class="l stp1">Steps</th>${c.wait ? '<th class="l cw">Waiting for</th>' : ''}${c.left ? hd('left', 'Time left', 'r cl0') : ''}</tr></thead><tbody>${L.map(r => line(r, c)).join('')}</tbody></table>`;
+      const t = el.querySelector('table')!; evenTable(t, W, { sides: ['l', 'l', 'r', 'l', ...(c.wait ? ['l' as const] : []), ...(c.left ? ['r' as const] : [])], lead: c.edge, tail: two && keys.some(q => q.k === 'left') ? c.edge + 6 : c.edge, headMin: two ? 26 : 18, solid: 'svg,.slg,.dirc,.pill', cap: { col: 1, min: c.name, max: Math.max(150, W * .25) }, fill: { col: 3, gap: c.gap, min: c.steps, want: W * .38 } });
+      if (parseFloat(t.style.width) <= W + .5) break;
+    }
+    $('#tabSetups').classList.toggle('slim', L.length > 0 && !el.querySelector('.cl0'));
+    fitNames(el); steps.drawn(); wireHeads(el, k => ['asset', 'set'].includes(k), () => st.keys.setups, k => { st.keys.setups = k; drawSetups() }); wireRows(el, id => { st.sel = id; markRow(el, id); void chosen() });
+    $('#tS').textContent = `${L.length} of ${all.length}`; $('#tabSetups .hl').classList.toggle('nosign', !el.querySelector('.sl>:is(svg,.adot)')); const nt = sortNote(keys, k => ({ score: 'Score', left: 'Time left', asset: 'Ticker', set: 'Signal' } as Record<string, string>)[k]); $('#tN').textContent = nt; $('#tN').hidden = !nt;
     rowsShown = L.length; fitSetups();
   }
-  let rowsShown = 0;
-  /** whole rows in the room the conditions leave: again whenever they were drawn, since their number sets that room */
+  let rowsShown = 0; const steps = stepCard($('#tw'), id => S?.rows.find(r => rowId(r) === id), () => st.sel);
+  /** whole rows in a room that does not depend on the row chosen, so that a click never moves the rows under the pointer: up to six rows stand whole and the conditions take the rest; of a longer list, or in a low window, the
+      card under it has the height its conditions (up to six) and the score need, less where four rows would not stand. What a setup needs more of it takes from the score, then its conditions scroll */
   function fitSetups() {
-    const el = $('#tw'), tab = $('#tabSetups'), at = el.scrollTop, narrow = matchMedia(NARROW).matches; el.style.height = el.style.flex = ''; tab.classList.toggle('few', rowsShown <= FEW); if (!el.querySelector('table')) return;
-    // a short list stands whole and the conditions take the rest, unless the window is too low for both: then the list scrolls, never the conditions cut
-    if (tab.classList.contains('few')) { const c = $('.cond', tab), e = c.querySelector('.cdl')?.lastElementChild; if (narrow || !e || !c.offsetParent || e.getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom - .5) return; tab.classList.remove('few') }
-    if (narrow) capList(el, 8); else fitList(el); el.scrollTop = at;
+    const el = $('#tw'), tab = $('#tabSetups'), card = $('.tabc', tab), c = $('.cond', tab), at = el.scrollTop, narrow = matchMedia(NARROW).matches; el.style.height = el.style.flex = c.style.height = ''; tab.classList.toggle('few', rowsShown <= FEW); if (!el.querySelector('table')) return;
+    for (const q of el.querySelectorAll<HTMLElement>('tbody tr')) q.style.height = ''; el.scrollTop = 0;
+    if (narrow) { if (rowsShown > FEW) capList(el, 8) } else {
+      const all = S!.rows, li = c.querySelector<HTMLElement>('.cdl li:not(.hd)'), one = (li && parseFloat(getComputedStyle(li).minHeight)) || 36, two = all.some(q => triggers(q).length && actives(q).length), most = Math.max(...all.map(q => q.conditions.length)), need = (n: number) => $('.ph', c).offsetHeight + (n + 1) * one + (two ? one : 0);
+      const own = 5 + [...card.children].reduce((q, e) => q + (e === el ? 0 : (e as HTMLElement).offsetHeight), 0) + el.querySelector('thead')!.offsetHeight, row = tall(), room = tab.clientHeight - 12;
+      if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)) + SCORE_H, room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
+    }
+    // after a resize the list stands on whole rows again, on the row it stood on
+    el.scrollTop = topRow === null ? at : topRow * tall();
   }
+  /** the first row in sight while everything is laid out again in another size */
+  let topRow: number | null = null;
+  const tall = () => $('#tw tbody tr')?.getBoundingClientRect().height ?? 0, resized = (f: () => void) => { const h = tall(); topRow = h ? Math.round($('#tw').scrollTop / h) : null; try { f() } finally { topRow = null } };
   function drawConds(r: Row) {
-    const n = r.conditions.length, seq = r.order === 'sequence', s = sym(r.ticker);
-    $('#dT').innerHTML = `${logo(r.ticker, 18)}${esc(s)} · ${esc(r.name)}`; $('#dS').textContent = r.signal ? 'all conditions met' : seq ? (r.stage ? `${r.stage} of ${n} met, waiting for ${r.conditions[r.stage].name.toLowerCase()}` : 'not on standby yet') : `${r.stage} of ${n} hold`;
+    const s = sym(r.ticker), t = tick(r.ticker)?.candle_t ?? null, until = r.left_s === null || t === null ? null : t + 300 + r.left_s;
+    $('#dT').innerHTML = `${logo(r.ticker, 18)}${esc(s)} · ${esc(r.name)}`; $('#dS').textContent = summary(r, until);
     const long = (f: (c: CondRow) => string) => { const n = Math.max(...r.conditions.map(c => f(c).length)); return n > 13 ? Math.ceil(n * 7.7) + 'px' : '0px' }; $('#dl').style.setProperty('--nv', long(c => c.met ? '' : c.now + '   ')); $('#dl').style.setProperty('--nd', long(c => c.needs));
-    $('#dl').innerHTML = `<li class="hd" aria-hidden="true"><span></span><span>Condition</span><span class="r">Now</span><span class="r">Needs</span><span>How near</span></li>` + r.conditions.map(c => `<li class="${c.met ? 'done' : c.turn ? 'now' : 'todo'}${seq ? ' sq' : ''}"><span class="b">${c.met ? ic('check') : c.n}</span><span class="nm">${esc(c.rule)}</span><span class="nv r">${c.met ? (c.at ? `Met ${hhmm(c.at)}` : 'Holds') : esc(c.now)}</span><span class="nd r">${esc(c.needs)}</span><span class="ds ${heat(c)}" title="${c.met ? 'Met' : howNear(c)}"><i style="width:${Math.max(4, c.near * 100)}%"></i></span></li>`).join('');
+    $('#dl').innerHTML = list(r); steps.drawn();
   }
+  $('#scL').innerHTML = SCORE_BANDS.map((q, k) => `<span><i style="background:var(${q.c})"></i>${k ? k < SCORE_BANDS.length - 1 ? `${q.from} to ${SCORE_BANDS[k + 1].from}` : `${q.from} and over` : `Under ${SCORE_BANDS[1].from}`}</span>`).join('');
   /** the score of the chosen setup over the last 24 hours, every 15 minutes */
   function drawScore(r: Row) {
     const el = $('#sc'), box = $('#scw'), pn = box.parentElement!; el.innerHTML = ''; pn.classList.remove('nosc'); if (!box.offsetParent) return; if (el.clientHeight < 64) { pn.classList.add('nosc'); return }
@@ -81,7 +101,14 @@ export function start(api: Api & AiApi) {
     for (const q of [0, 50, 100]) g += `<line class="grid" x1="${L}" x2="${R}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" data-ax="yl" x="${L - 8}" y="${Y(q) + 3.5}" text-anchor="end">${q}</text>`;
     const n = (W > 460 ? 4 : 8) * 3600; for (let q = Math.ceil((a + 25200) / n) * n - 25200; q <= z; q += n) if (X(q) > L + 14 && X(q) < R - 14) g += `<text class="ax" data-ax="x" x="${X(q)}" y="${B + 16}" text-anchor="middle">${hhmm(q)}</text>`;
     const d = v.map((q, k) => k ? `H${X(q.t).toFixed(1)}V${Y(q.v).toFixed(1)}` : `M${X(q.t).toFixed(1)} ${Y(q.v).toFixed(1)}`).join('');
-    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Score over the last 24 hours, now ${r.score}">${g}<path d="${d}V${B}H${L}Z" fill="var(--blue)" opacity=".08"/><path d="${d}" fill="none" stroke="var(--blue)" stroke-width="1.6"/><circle cx="${X(z)}" cy="${Y(v[v.length - 1].v)}" r="3.5" fill="var(--blue)" stroke="var(--surface)" stroke-width="1.5"/></svg>`;
+    /* each piece in the colour of its own value (UD990, the user 2026-12-28: "spt conditional formatting kalau di excel"): the ground under it, and the line, whose
+       colour changes where it passes a limit (a hair under it, so a line that lies on the limit is whole in the colour above it) */
+    const now = v[v.length - 1].v, runs: { k: number; d: string }[] = [];   // pieces of one colour are one shape, and two shapes meet on a whole pixel: no seam between them
+    v.slice(0, -1).forEach((q, i) => { const k = bandOf(q.v), x1 = Math.round(X(v[i + 1].t)), on = runs[runs.length - 1], step = `V${Y(q.v).toFixed(1)}H${x1}`; if (on?.k === k) on.d += step; else runs.push({ k, d: `M${Math.round(X(q.t))} ${B}${step}` }) });
+    const fill = runs.map(q => `<path class="sgr" d="${q.d}V${B}Z" fill="var(${SCORE_BANDS[q.k].c})" opacity=".17"/>`).join('');
+    const at = (q: number) => ((Y(q) + 1.2 - T) / (B - T)).toFixed(4), stops = [...SCORE_BANDS].reverse().map((q, i, l) => { const c = `stop-color="var(${q.c})"`; return `<stop offset="${i ? at(l[i - 1].from) : 0}" ${c}/><stop offset="${i < l.length - 1 ? at(q.from) : 1}" ${c}/>` }).join('');
+    $('#scN').innerHTML = `<b style="color:var(${SCORE_BANDS[bandOf(now)].c}t)">${now}</b> now`;
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Score over the last 24 hours, now ${r.score}"><defs><linearGradient id="scg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${B}">${stops}</linearGradient></defs>${g}${fill}<path class="sln" d="${d}" fill="none" stroke="url(#scg)" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(z)}" cy="${Y(now)}" r="4" fill="var(${SCORE_BANDS[bandOf(now)].c})" stroke="var(--surface)" stroke-width="1.5"/></svg>`;
     const ax = axHover(el.querySelector('svg') as SVGSVGElement, [L, R]); el.onpointerleave = () => ax.hide(); el.onpointermove = e => { const t = a + (e.clientX - el.getBoundingClientRect().left - L) / (R - L) * (z - a); let k = 0; while (k < v.length - 1 && Math.abs(v[k + 1].t - t) <= Math.abs(v[k].t - t)) k++; const p = v[k]; ax.show({ lines: [[X(p.t), T, X(p.t), B], [L, Y(p.v), R, Y(p.v)]], chips: [{ ax: 'yl', x: L - 8, y: Y(p.v) + 3.5, a: 'end', t: String(p.v) }, { ax: 'x', x: X(p.t), y: B + 16, a: 'middle', t: hhmm(p.t) }] }) };
   }
 
@@ -135,21 +162,26 @@ export function start(api: Api & AiApi) {
   const fact = (a: string, b: string, c = '') => `<span>${a} <b class="${c}">${b}</b></span>`, step = (s: string, w = false) => `<span class="s${w ? ' w' : ''}">${s}</span>`;
   function head(ticker: string, side: Side, name: string, tag: string) { const s = sym(ticker); $('#cT').innerHTML = `${logo(ticker)}<span>${esc(s)}</span><span class="sep">·</span>${dirc(side)}<span class="sep">·</span><span>${esc(name)}</span>`; $('#cS').textContent = tag; headRow($('#cH')) }
   watchHeadRow($('#cH'));
-  function legend(V: View, a: ChartAnswer, names: string[]) {
-    const short = (s: string) => s.split(' · ')[0].replace('EDGE ', ''), seg = V.seg[0]?.n ?? String(a.levels.find(l => l.word.startsWith('Break'))?.n ?? ''), items = [...V.panes.map((p, i) => ({ key: p.k, label: `${p.n} ${short(p.name)}`, color: a.panes[i].kind === 'dots' ? 'var(--red)' : 'var(--blue)', on: true })), ...(a.lines.length ? [{ key: 'swing', label: a.lines[0].name, color: LINE, on: true }] : seg || names[1] ? [{ key: 'swing', label: `${seg || 2} ${(names[Number(seg || 2) - 1] ?? 'Breakout').replace(/ \d+[mh]$/, '')}`, color: 'var(--text)', on: true, dash: true }] : []),
-      { key: 'levels', label: 'Levels', color: 'var(--text-3)', on: true, dash: true }, { key: 'met', label: 'Met', color: 'var(--strip)', on: true }, ...(V.from !== null ? [{ key: 'standby', label: 'Standby', color: 'color-mix(in srgb,var(--red) 55%,var(--surface))', on: true }] : [])];
-    items.forEach(k => { k.on = !chart.hidden().has(k.key) }); $('#lg').innerHTML = legendHtml(items, 'Chart series'); wireLegend($('#lg'), (k, on) => chart.toggle(k, on));
+  /** the last `n` entries of the legend break to the next line together, never one alone (UI_TABLES_LAYOUT L9) */
+  function tailOf(el: HTMLElement, n: number) { const q = [...el.querySelectorAll<HTMLElement>('[data-k]')].slice(-n), g = document.createElement('span'); g.className = 'lgt'; q[0]?.before(g); g.append(...q) }
+  function legend(V: View, a: ChartAnswer, names: Record<number, string>) {
+    const seg = V.seg[0]?.n ?? String(a.levels.find(l => !l.active && l.word.startsWith('Break'))?.n ?? ''), items = [...V.panes.map((p, i) => ({ key: p.k, label: `${p.n} ${p.short}`.trim(), color: a.panes[i].kind === 'dots' ? 'var(--red)' : 'var(--blue)', on: true })), ...a.lines.map((l, n) => ({ key: 'line' + n, label: l.name, color: LINES[n % LINES.length], on: true })), ...(seg ? [{ key: 'swing', label: `${seg} ${names[Number(seg)] ?? 'Swing'}`, color: 'var(--text)', on: true, dash: true }] : []),
+      { key: 'levels', label: 'Levels', color: 'var(--text-3)', on: true, dash: true }, { key: 'met', label: 'Met', color: 'var(--strip)', on: true }, ];
+    items.forEach(k => { k.on = !chart.hidden().has(k.key) }); $('#lg').innerHTML = legendHtml(items, 'Chart series'); tailOf($('#lg'), 2); wireLegend($('#lg'), (k, on) => chart.toggle(k, on)); standby(V.from !== null);
   }
+  /** the standby's switch, the Terminal's own (UD990, the user 2026-12-28, with its picture): beside the timeframes, always in its place */
+  function standby(has: boolean) { const b = $<HTMLInputElement>('#bStand'); b.disabled = !has; b.checked = has && !chart.hidden().has('standby'); $('#lStand').title = has ? 'The time the setup waits for its other conditions' : 'Not on standby' }
+  $('#bStand').onchange = e => chart.toggle('standby', (e.target as HTMLInputElement).checked);
   function facts(r: Row | null, t: Trade | null) {
     const lv = $('#lv'), steps = $('#steps'), s = S!.settings;
     if (r) { const p = r.plan, q = r.side === 'long' ? 1 : -1; steps.innerHTML = '';
-      lv.innerHTML = p ? `${r.signal && r.skipped_for ? `<span class="dn">${esc(whyNot(r.skipped_for, p.dist_pct))}</span>` : `<span>${r.signal ? (q > 0 ? 'Buys at the next open' : 'Sells at the next open') : q > 0 ? 'If it buys now' : 'If it sells now'}</span>`}` + fact('Stop', `${pr(p.stop, r.ticker)} <span class="dn">${p.too_far ? (q > 0 ? '−' : '+') + overFar(p.dist_pct) : sg(-q * p.dist_pct, 1)}%</span>`) + (p.too_far ? r.skipped_for ? '' : '<span class="dn">Too far away, so it would be skipped</span>' : fact('Take profit', p.target !== null ? `${pr(p.target, r.ticker)} <span class="up">${sg((p.target / p.price - 1) * 100, 1)}%</span>` : 'none') + (p.size_usd && !r.skipped_for ? fact('Size', `${usd(p.size_usd, 0)}, ${num(p.size_usd / s.balance, 1)}x`) : '')) : `<span>${r.order === 'sequence' ? 'No stop yet: it comes from the lowest price since the first red dot' : 'Stop and size follow this setup’s own rule'}</span>` }
+      lv.innerHTML = p ? `${r.signal && r.skipped_for ? `<span class="dn">${esc(whyNot(r.skipped_for, p.dist_pct))}</span>` : `<span>${r.signal ? (q > 0 ? 'Buys at the next open' : 'Sells at the next open') : q > 0 ? 'If it buys now' : 'If it sells now'}</span>`}` + fact('Stop', `${pr(p.stop, r.ticker)} <span class="dn">${p.too_far ? (q > 0 ? '−' : '+') + overFar(p.dist_pct) : sg(-q * p.dist_pct, 1)}%</span>`) + (p.too_far ? r.skipped_for ? '' : '<span class="dn">Too far away, so it would be skipped</span>' : fact('Take profit', p.target !== null ? `${pr(p.target, r.ticker)} <span class="up">${sg((p.target / p.price - 1) * 100, 1)}%</span>` : 'none') + (p.size_usd && !r.skipped_for ? fact('Size', `${usd(p.size_usd, 0)}, ${num(p.size_usd / s.balance, 1)}x`) : '')) : `<span>${r.order === 'sequence' ? `No stop yet: it comes from the ${q > 0 ? 'lowest' : 'highest'} price since the first trigger` : 'Stop and size follow this setup’s own rule'}</span>` }
     else if (t) { const skip = t.status === 'skipped', last = t.exit ?? t.price ?? null;
       lv.innerHTML = fact(skip || t.entry === null ? 'Signal at' : 'Entry', pr(t.entry ?? t.close, t.ticker)) + (skip ? `<span class="dn">${esc(whyNot(t.skipped_for!, t.dist_pct))}</span>` : t.entry === null ? '<span>Bought at the next open</span>' : fact(t.exit === null ? 'Now' : 'Exit', pr(last, t.ticker)) + fact('Return', `${sg(t.result_pct ?? 0)}%, ${sg(t.result_r ?? 0)}R`, ud(t.result_pct ?? 0)) + fact('Size', `${usd(t.size_usd!, 0)}${t.leverage === null ? '' : `, ${num(t.leverage, 1)}x`}`) + `<span title="${esc(STOPS)}">Risk <b>${usd(t.risk_usd!, 0)}</b></span>`) + (t.gone ? '<span>The candles were corrected since: they no longer give this signal</span>' : '');
-      steps.innerHTML = t.facts.met.slice(0, skip || t.entry_t === null ? undefined : -1).map(m => step(`<b>${esc(m.name.replace(/ \d+[mh]$/, ''))}</b> ${hhmm(m.t)}`)).join('') + (skip || t.entry_t === null ? '' : step(`<b>Bought</b> ${hhmm(t.entry_t)}`) + (t.ended_t === null ? step(`until ${stamp(t.until!)}`, true) : step(`<b>${ended(t)}</b> ${stamp(t.ended_t)}`))) }
+      steps.innerHTML = t.facts.met.slice(0, skip || t.entry_t === null || t.facts.active ? undefined : -1).map((m, k) => step(`<b>${esc(bare(t.facts.met.map(q => q.name))[k])}</b> ${hhmm(m.t)}`)).join('') + (t.facts.active ? step(`<b>Active</b> ${esc(bare(t.facts.active).join(', '))}`) : '') + (skip || t.entry_t === null ? '' : step(`<b>Bought</b> ${hhmm(t.entry_t)}`) + (t.ended_t === null ? step(`until ${stamp(t.until!)}`, true) : step(`<b>${ended(t)}</b> ${stamp(t.ended_t)}`))) }
     else { lv.innerHTML = ''; steps.innerHTML = '' }
   }
-  function blank(text: string) { chart.clear(); shownKey = drawn = ''; let e = $('#cvE'); if (!e) { e = document.createElement('div'); e.id = 'cvE'; e.className = 'empty cve'; $('#cvw').append(e) } e.innerHTML = text; $('#lg').innerHTML = '' }
+  function blank(text: string) { standby(false); chart.clear(); shownKey = drawn = ''; let e = $('#cvE'); if (!e) { e = document.createElement('div'); e.id = 'cvE'; e.className = 'empty cve'; $('#cvw').append(e) } e.innerHTML = text; $('#lg').innerHTML = '' }
   async function chosen(): Promise<void> {
     const n = ++asked, r = st.tab === 'setups' ? S!.rows.find(q => rowId(q) === st.sel) ?? S!.rows[0] ?? null : null, t = st.tab === 'trades' ? allTrades().find(q => String(q.id) === st.trade) ?? null : null, what = r ?? t;
     if (r) { drawConds(r); fitSetups(); drawScore(r); head(r.ticker, r.side, r.name, `Score ${r.score}`) } else if (t) head(t.ticker, t.side, setupName(t.setup), t.status === 'skipped' ? 'Skipped' : t.status === 'closed' ? `Closed: ${ended(t).toLowerCase()}` : t.status === 'open' ? 'Open' : 'Buying'); facts(r, t);
@@ -158,7 +190,7 @@ export function start(api: Api & AiApi) {
     try {
       const [b, a] = await Promise.all([ask<BarsAnswer>(`b|${t ? 't' + t.id : what.ticker}`, () => api.bars(what.ticker, id)), ask<ChartAnswer>(`c|${tag}|${what.setup}`, () => api.chart(what.ticker, what.setup, id))]); if (n !== asked) return;
       const now = tick(what.ticker), live = now?.forming && a.candle_t === now.candle_t ? now.forming : null, G = grid(b, live), V = r ? setupView(S!.rows.find(q => rowId(q) === rowId(r)) ?? r, sym(r.ticker), decOf(r.ticker), G, a) : tradeView(allTrades().find(q => q.id === t!.id) ?? t!, sym(t!.ticker), setupName(t!.setup), decOf(t!.ticker), G, a);
-      $('#cvE')?.remove(); shownKey = live ? what.ticker : ''; drawn = what.ticker; broken = false; legend(V, a, (r?.conditions ?? []).map(c => c.name)); chart.show(V);
+      $('#cvE')?.remove(); shownKey = live ? what.ticker : ''; drawn = what.ticker; broken = false; legend(V, a, Object.fromEntries((r?.conditions ?? []).map(c => [c.n, c.ind ?? c.name]))); chart.show(V);
     } catch (e) { if (n === asked) { broken = true; blank(`<strong>The candles could not be read</strong>${esc(e instanceof Error ? e.message : '')}`) } } finally { clearTimeout(slow) }
   }
 
@@ -206,8 +238,8 @@ export function start(api: Api & AiApi) {
     else if (q.id === 'tgn') { q.toggleAttribute('disabled', true); api.telegram().then(t => { chat(t); if (S!.telegram !== 'linked') openLink(api, t.bot, n => { chat(n); toast('Telegram is linked') }, toast) }, (x: Error) => toast(x.message)).finally(() => q.toggleAttribute('disabled', false)) }
     else if (q.id === 'bOpen') { const r = st.tab === 'setups' ? S.rows.find(x => rowId(x) === st.sel) : allTrades().find(x => String(x.id) === st.trade); if (r) api.terminal(r.ticker) } });
   $<HTMLInputElement>('#q').oninput = e => { if (!S) return; st.q = (e.target as HTMLInputElement).value; const had = st.sel; drawSetups(); if (had !== st.sel) void chosen() };
-  makeSplit($('#wk'), $('#dummy'), $('#splV'), $('#dummyS'), (_, rests) => { if (rests && S) { if (st.tab === 'setups') { drawSetups(); const r = S.rows.find(q => rowId(q) === st.sel); if (r) drawScore(r) } else drawTrades() } }, SPLIT);
-  let size = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== size) { size = w; draw() } }).observe(document.documentElement); void document.fonts.ready.then(draw);
+  makeSplit($('#wk'), $('#dummy'), $('#splV'), $('#dummyS'), (_, rests) => { if (rests && S) { if (st.tab === 'setups') resized(() => { drawSetups(); const r = S!.rows.find(q => rowId(q) === st.sel); if (r) drawScore(r) }); else drawTrades() } }, SPLIT);
+  let size = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== size) { size = w; resized(() => holding($(st.tab === 'trades' ? '#tabTrades' : '#tw'), draw)) } }).observe(document.documentElement); void document.fonts.ready.then(draw);
   document.addEventListener('visibilitychange', () => { if (seen()) void poll() }); controls(); void poll();
   return { redraw: draw };
 }

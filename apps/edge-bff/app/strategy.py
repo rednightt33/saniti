@@ -191,7 +191,7 @@ class StrategyStore:
 def ask_of(t):
     """A stored trade as the worker follows it."""
     held = None if t['entry_at'] is None else {'side': t['side'], 'entry_t': secs(t['entry_at']), 'stop': t['stop'], 'target': t['target'], 'emergency': t['emergency'], 'close_tf': t['close_tf'], 'until': secs(t['until_at'])}
-    return {'id': str(t['trade_id']), 'ticker': t['ticker'], 'setup': t['setup'], 'signal_t': secs(t['signal_at']), 'extreme': t['extreme'], 'atr': t['atr'], 'held': held}
+    return {'id': str(t['trade_id']), 'ticker': t['ticker'], 'setup': t['setup'], 'version': t['version'], 'signal_t': secs(t['signal_at']), 'extreme': t['extreme'], 'atr': t['atr'], 'held': held}
 
 
 class Keeper:
@@ -289,7 +289,8 @@ class Keeper:
             t, e, z = running.get(a['id']), a.get('entry'), a.get('end')
             if t is None:
                 continue
-            if t['status'] == 'entering' and not e and t['ticker'] not in (setups.get(t['setup']) or {'watched': []})['watched']:
+            now = setups.get(t['setup']) or {'watched': [], 'version': None}         # taken off, or running other rules than the signal came from
+            if t['status'] == 'entering' and not e and (t['ticker'] not in now['watched'] or now['version'] != t['version']):
                 c.execute("UPDATE edge_bff.strategy_trades SET status = 'skipped', skipped_for = 'not_watched' WHERE trade_id = %s AND status = 'entering'", (t['trade_id'],))
                 continue
             if t['status'] == 'entering' and e and e.get('too_far'):       # the rule reads the price it buys at, a candle after the signal's close
@@ -506,14 +507,14 @@ class Strategy:
             if trade is None:
                 raise missing('This trade does not exist.')
             ticker, setup = trade['ticker'], trade['setup'] if setup is not None else None
-        self.known(ticker, setup)
+        self.known(ticker, setup if trade is None else None)           # a trade's setup may be watched no longer: its candles still make a chart
         newest = next(t['candle_t'] for t in self.got['tickers'] if t['ticker'] == ticker)
         old = trade is not None and newest and newest - secs(trade['signal_at']) > OLD_TRADE_SECONDS
         to = secs(trade['ended_at'] or trade['until_at'] or trade['signal_at']) + 86400 if old else None
         key = (path, ticker, setup, to, newest)
         if key not in self.charts:
             try:
-                r = self.client.post(path, {'ticker': ticker, 'to': to, **({'setup': setup} if setup else {})})
+                r = self.client.post(path, {'ticker': ticker, 'to': to, **({'setup': setup, 'trade': trade is not None} if setup else {})})
             except httpx.HTTPError as e:
                 raise not_ready('The strategy engine does not answer right now. Try again in a few seconds.') from e
             if r.status_code == 404:

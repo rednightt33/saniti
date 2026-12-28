@@ -106,13 +106,14 @@ test('a trade is followed from its own prices: entered at the next open, ended a
     const e = a.entry, h = { side: 'long' as const, entry_t: e.t, stop: e.stop, target: e.target, emergency: e.emergency, close_tf: e.close_tf, until: e.until }, z = (room.exchange(0, [{ ...ask, setup: 'gone', held: h }]).trades as any[])[0]; assert.deepEqual(z.end ?? null, q.end); if (q.end) ended++ } }
   assert.ok(n > 5 && ended > 5, `${n} trades, ${ended} ended`);
   const late = { id: 'x', ticker: HYPE, setup: 'merah_a', signal_t: b.t[now - 1], extreme: b.l[now - 1], atr: .5, held: null }, a = (room.exchange(0, [late]).trades as any[])[0]; assert.equal(a.entry.t, b.t[now], 'the running candle gives the entry: its open does not change'); assert.equal(a.entry.price, b.o[now]);
+  const v = (version: number) => (room.exchange(0, [{ ...late, version }]).trades as any[])[0]; assert.equal(v(1).entry.t, b.t[now]); assert.match(v(2).error, /other rules now/, 'never priced by rules its signal did not come from (B6)');
   assert.match((room.exchange(0, [{ ...late, ticker: 'CRYPTO:NONE' }]).trades as any[])[0].error, /not read/);
 });
 
 test('the chart: 28 days of candles once, a setup\'s panes over them, and an old trade\'s window', async () => {
   const now = b.t.length - 1, room = roomAt(() => now - 200, () => now); await room.tick(); const q = room.bars(HYPE, null)!, g = room.chart(HYPE, 'merah_a', null)!;
   assert.equal(q.n, 8064); assert.equal(q.t0 + (q.n - 1) * 300, b.t[now - 1]); assert.equal(q.c[q.n - 1], b.c[now - 1]); assert.equal(g.from_t, q.t0); assert.deepEqual(g.panes.map(p => p.n), [1, 3]); assert.equal(g.panes[1].v.length, q.n); assert.ok(g.panes[0].met.every(([a, z]) => z > a && a % 3600 === 0));
-  const to = b.t[20 * DAY], old = room.chart(HYPE, 'merah_a', to)!; assert.equal(old.candle_t, to - 300); assert.equal(old.facts.from, null); assert.equal(room.bars(HYPE, b.t[0]), null); assert.equal(room.chart(HYPE, 'gone', null), null);
+  const to = b.t[20 * DAY], old = room.chart(HYPE, 'merah_a', to)!; assert.equal(old.candle_t, to - 300); assert.equal(old.facts.from, null); assert.equal(room.bars(HYPE, b.t[0]), null); assert.equal(room.chart(HYPE, 'gone', null), null); const bare = room.chart(HYPE, 'gone', to, true)!; assert.deepEqual([bare.candle_t, bare.panes, bare.levels, bare.side], [to - 300, [], [], null], 'an old trade of a setup taken off still has its candles (B7)');
   assert.ok(!/ma_length|lookback|z_multiplier|"ma"/.test(JSON.stringify(g)), 'no setting of EDGE Volatile leaves the worker (UD666)'); assert.ok(!/"ma"|lookback|"z"|gap/.test(JSON.stringify(room.exchange(0, []).rows)));
 });
 

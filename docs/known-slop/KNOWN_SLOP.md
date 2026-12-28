@@ -415,7 +415,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -809,7 +809,7 @@ names what to measure.
   /* before */ n: f.st ? 1 : c.within ?? 5                                   // a time said of a state is lost
   /* after  */ if (!uses(f, 'within') && given(c.within)) refuse(...)        // used, or refused with the way out
   ```
-- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556.
+- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice), M1567 (ten days asked, one looked at).
 
 ## Index
 
@@ -1386,6 +1386,17 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1550 | A line twice as thick as the others under a table: two lines side by side (found by the user, 2026-12-28) | KS-43 |
 | M1555 | A time, a broker or a distance said in a question is dropped without a word | KS-44 |
 | M1556 | The timeframe named once taken for one condition only (found by the user, 2026-12-28) | KS-44 |
+| M1557 | A box that names the event and not the indicator, in a table shaped for the first four strategies (found by the user, 2026-12-28) | KS-21, KS-19 |
+| M1558 | The probe took a colour-mixed ground for none and failed a head that was right | KS-29 |
+| M1559 | A setting named twice in one figure is read as the last one, without a word | KS-44 |
+| M1560 | One legal shape of a setup that crashed the engine, a row with another chain's stop, words that contradicted their state (check round, 2026-12-28) | KS-21, KS-23, KS-24, KS-15 |
+| M1561 | The Setups table wider than its card, rows that moved under the pointer, two averages in one colour, Long and Short unsaid (check round, 2026-12-28) | KS-04, KS-05, KS-08, KS-09, KS-10, KS-36, KS-42 |
+| M1562 | A setups file that took wrong entries, and wrong changes no test noticed (check round, 2026-12-28) | KS-19, KS-22, KS-29, KS-30 |
+| M1563 | A moved stop or target applied to the prices from before the decision | KS-18 |
+| M1564 | One figure that cannot be traded froze a whole account and every AI's page; a missing funding rate read as 0 | KS-14, KS-22 |
+| M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
+| M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
+| M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry
 

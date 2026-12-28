@@ -23,6 +23,8 @@ export class Questions {
   async start(S: Screener) { const p = await this.prices.now(); return { on: !!this.client, models: MODELS.map(m => ({ ...m, price: p.of[m.id] ?? null })), prices_at: p.at, dates: this.dates(S), total: S.n, longest: MAX_QUESTION } }
   /** a screen as an answer shows it: its words, the stocks that match and the days of the data */
   screen(S: Screener, a: Ask) { const r = S.screen(a), told: Told = tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, r.avg, r.ref, r.like?.day ?? null), { rows, near, ...rest } = r; return { ask: a, words: told, answer: { ...rest, rows: rows.slice(0, r.match), ...(r.match ? {} : this.loosen(S, a, told)) }, dates: this.dates(S, a) } }
+  /** what a request asks, in words, and the days of its data, without its stocks */
+  asks(S: Screener, a: Ask) { return { ask: a, words: tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar), dates: this.dates(S, a) } }
   /** the days on which one stock met the conditions: their words, and each day with its figures */
   days(S: Screener, t: string, a: Ask) { const r = S.days(t, a); return { stock: t, ask: a, words: tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, {}, r.ref), found: r, dates: this.dates(S, a) } }
   stock(S: Screener, t: string) { return { stock: t, about: about(S, this.cat, t), dates: this.dates(S) } }

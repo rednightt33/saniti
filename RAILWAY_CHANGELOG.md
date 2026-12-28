@@ -1,5 +1,64 @@
 # Railway changelog
 
+## 2026-12-28 — EXEC-AI-TRADER: an alarm of two timeframes or two coins, the contract computed once a candle; `asset-indicator-worker` `9c892b72`, `ai-gateway` `c123f6dc`, `ai-trader-engine` `78744af7`, `edge-bff` `5a6a4500` on `4b6dc0c73`
+
+- **The user's go (2026-12-28):** "ya", to both questions: "Menghitung indikator futures dan spot sekali per candle, bukan tiga kali?" (asked with the saving, about $0.40 a month, and that these figures then reach the AI up to 70 seconds after a close) and "Membolehkan satu alarm menggabungkan dua timeframe atau dua koin?" (asked with a cost of about nothing).
+- **Sync (12:30 UTC):** `origin/main` `b6b935f5e` held whole; nothing WAITING or BUILDING. No open trade, no migration, no variable.
+- **1. `asset-indicator-worker` `9c892b72`** SUCCESS 12:31 UTC (it was `d9515d60`), first, for the one before would have judged the new conditions on the wrong timeframe. **2. `ai-gateway` `c123f6dc`** (it was `86862d57`) and **`ai-trader-engine` `78744af7`** (it was `632ea92a`) SUCCESS 12:32 UTC. **3. `main` `b6b935f5e` to `4b6dc0c73`** (fast-forward):
+  **`edge-bff` `5a6a4500`** SUCCESS (`/version` `4b6dc0c73`). **4. The scheduled task** has one sentence more, that of `task/claude-1.md` (12:36 UTC). Rollback: the ones named, `b2232c7c`.
+- **Read back:** `verification/ai_trader/audit/mixed_job.log`: over 200 seconds with a close in them the service answered 541 times, 9 ms in the middle and 271 ms at most (it was 800 to 1,800 ms in the first minute after a close); an alarm of 5m, 1h, 4h and BTC judged for 11 coins, and rehearsed over 35 days in 1.8 s (13.5 calls a day); 321 MB.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
+## 2026-12-28 — EXEC-AI-TRADER: the audit's fixes, and the coin's price beside its chart; `ai-gateway` `86862d57`, `asset-indicator-worker` `d9515d60`, `ai-trader-engine` `632ea92a`, `edge-bff` `1405b741` on `9a90b9672`
+
+- **The user's go (2026-12-28):** "Setiap temuan kamu verifikasi kembali. Kemudian apabila memang indeed a bug, you fix it. Dan sebelum deploy, lakukan konfirmasi kepada saya apabila ada perubahan terkait dengan cost in terms of we running this system." No fix changes what the services cost (measured: 52 ms of processor a coin and close to read the sheets, before and after), so none was asked for; what does is asked of the user and not built.
+  And "tambah harga pump di bagian chartnya …, yang harga harus update real time", "price di chart dikasih pills", "% change juga".
+- **Sync (12:01 UTC):** `origin/main` `a55d5d619` held whole; nothing WAITING or BUILDING. No open trade, no migration, no variable.
+- **1. `ai-gateway` `86862d57`** SUCCESS 12:02 UTC (it was `7d18894f`; it works with both versions of the service it asks). **2. `asset-indicator-worker` `d9515d60`** (it was `ff977b4a`) and **`ai-trader-engine` `632ea92a`** (it was `41185879`) SUCCESS 12:03 UTC. **3. `main` `a55d5d619` to `9a90b9672`** (fast-forward): **`edge-bff` `1405b741`** SUCCESS (`/version` `9a90b9672`, `/ready` 200). Rollback: the ones named, `f49da77d`.
+- **What it holds:** ERRORS M1563 to M1566. **Read back:** `verification/ai_trader/audit/inside_job.log`; the market as the AI reads it, through the user's own connector.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
+## 2026-12-28 — UD990 and UD991: signals of any number and kind of condition, the Setups table of steps, and the fixes of its check; `strategy-worker` `a4b1106c` then `ca5f62d5`, `edge-bff` `397bb6dc` on `f911c9384` then `f49da77d` on `7b18d5411`
+
+- **The user's go (2026-12-28):** "pasang, kemudian assign 5 Sonnet 5,6 high subagents tipe high untuk cek integritas, robustness, accuracy, visual. Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan. Dan unless ada yang perlu konfirmasi saya, feel free untuk langsung
+  lakukan deployment.", to "Boleh saya pasang mesin strategi dan halaman baru ini ke beta?". The live site is not in it.
+- **First (10:42 UTC):** `origin/main` `46b9c491d` held whole, nothing WAITING or BUILDING. `strategy-worker` `a4b1106c` SUCCESS (`deploy.sh`; it was `bcb5b169`), then `main` `46b9c491d` to `f911c9384`: `edge-bff` `397bb6dc` SUCCESS (it was `9746e9a7`).
+- **After the check (11:46 UTC; 52 findings, ERRORS M1560 to M1562):** `origin/main` `8da056dcc` merged (the Screener's and the AI Trader's work of other sessions, on the beta since 11:22 UTC as `b8b4b96a`), nothing WAITING or BUILDING. `strategy-worker` `ca5f62d5` SUCCESS, then `main` to `7b18d5411`: `edge-bff` `f49da77d` SUCCESS
+  (`/version` `7b18d5411`, `/ready` 200).
+- **Tests on the merged result:** strategy-worker 53, the page 59, `test_strategy.py` 22 and the browser test, the look check in all its parts, the slop probe at every laptop width; the four Merah setups on real KuCoin candles equal to the document (50, 99, 73 and 31 trades). No setup rose its version: a stored signal is never rewritten.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `b8b4b96a` and `strategy-worker` `a4b1106c` (either order: each page reads each engine's answers).
+
+## 2026-12-28 — UD988, UD989, M1559: whose clients, several brokers as one, groups of stocks; `screener-table-beta` `468119ad`, `edge-bff` `b8b4b96a` on `8da056dcc`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang paket 1, paket 2, dan perbaikan bug ini ke beta?", asked with the two services of the beta, that the broker sums are made once again, that nothing is calculated more every day, and that the live site gets nothing.
+- **Sync (11:20 UTC):** `origin/main` merged twice, records of the AI Trader and the Strategy Monitor alone (`a3b33a1c1`, `9c381fc59`), no code of the services deployed here; the beta ran `f3da68cde`; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `468119ad`** SUCCESS 11:21 UTC (CLI upload of `34c25ff6f`, whose `apps` are those of `8da056dcc`; it was `e858814c`): ready with the table it had; the broker sums whole again in their new form in 25 s (472 days, 1,044 MB). **2. `main` to `8da056dcc`** (fast-forward): **`edge-bff` `b8b4b96a`** SUCCESS (`/version` `8da056dcc`, `/ready` 200).
+  No variable, no migration, no volume changed. Rollback: `e858814c` (it makes the sums again in its own form), `051fbd1d`.
+- **Read back from outside:** foreigners through institutional brokers over 5 days, regular market: Industrials Rp 282.8 B, as worked out before; AK, BK and RX as one; sectors by kind of investor; a setting named twice, `by` in a screen and "broker" as a group refused with the way out. 79 to 127 ms.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` not touched).
+
+## 2026-12-28 — EXEC-AI-TRADER stage 4: the AI sets its own alarms, ten slots, the new page; `asset-indicator-worker` `ff977b4a`, `ai-gateway` `7d18894f`, `ai-trader-engine` `41185879`, `edge-bff` `051fbd1d` on `f3da68cde`
+
+- **The user's go (2026-12-28):** "Oke, pasang", to "Setuju dengan tambahan instruksi AI itu?" and "Boleh saya pasang kelima langkah?" (the tables; the three services; the keys of slots 2 to 10; the page on the beta; the AI's instructions). The live site is not in it.
+- **Sync (10:54 UTC):** `origin/main` `f911c9384` held whole; the beta ran `397bb6dc` (10:43 UTC); nothing WAITING or BUILDING. The AI had no open trade.
+- **1. The database:** DATABASE_CHANGELOG.md this date.
+- **2. `asset-indicator-worker` `ff977b4a`** SUCCESS 10:57 UTC (it was `d89f6a7d`), **`ai-gateway` `7d18894f`** SUCCESS 10:57 UTC (it was `a64e7f03`; `/health` 200 from the internet), **`ai-trader-engine` `41185879`** SUCCESS 10:58 UTC (it was `a4f3b238`): ten slots, `claude-1` connected.
+- **3. Variables, without a deployment of their own:** `AI_TRADER_KEY_CLAUDE_2` to `_10` on `ai-gateway`, made unseen (64 characters each, all different), set before the two services started; on `ai-trader-engine` `AI_TRADERS` (ten names) and `AI_TRADER_TASK_CLAUDE_2` to `_10`, `AI_TRADER_FIRE_TOKEN_CLAUDE_2` to `_10` with the word `empty`.
+- **4. `main` `f911c9384` to `f3da68cde`** (fast-forward, 11:00 UTC): **`edge-bff` `051fbd1d`** SUCCESS (`/version` `f3da68cde`, `/ready` 200); `telegram-monitor` and `screener-worker` skipped it. Rollback: `397bb6dc`.
+- **5. The scheduled task "AI Trader 1 (uang simulasi)"** has the text of `apps/ai-gateway/task/claude-1.md` (11:04 UTC).
+- **From inside** (`verification/ai_trader/stage4/inside_job.py`): PASS. One trader shown of ten slots; without the key 401 at every change; 8,064 five-minute candles without a hole; alarms judged on 11 coins on every timeframe in 4 to 8 ms. In the first minute after a close the indicator service answered in 0.8 to 1.8 s.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
+## 2026-12-28 — UD987: net buying between any two days, by sector; `screener-table-beta` `e858814c`, `edge-bff` `9746e9a7` on `46b9c491d`
+
+- **The user's go (2026-12-28):** "Boleh", to "Boleh saya pasang rentang bebas ini ke beta?", asked with the two services of the beta, that the table is not calculated again, that the days since 2025 are read once, and that the live site gets nothing.
+- **Sync (09:58 UTC):** `origin/main` `92bdbd577` held whole; the beta ran it; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `e858814c`** SUCCESS 09:59 UTC (CLI upload of `46b9c491d`; it was `d4523189`): ready with the table it had; then the broker sums, once: 472 broker days from 2025-01-02 to 2026-12-23 in 48 s, 1,044 MB on its volume (3.2 of 50 GB used before). **2. `main` `92bdbd577` to `46b9c491d`** (fast-forward): **`edge-bff` `9746e9a7`**
+  SUCCESS (`/version` `46b9c491d`, `/ready` 200). No variable, no migration, no volume changed. Rollback: `d4523189`, `719d5c74` (the older engine leaves `/data/flows` alone).
+- **Read back from outside and through the user's own connector:** what RX bought from March to May 2026 and from October to December 2025 is to the decimal what the Leaderboard's worker answers; with a condition on RSI beside it; by sector; two days of one broker refused. 91 to 189 ms.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` not touched). Its volume is 5 GB, 2.4 used: to be made larger, with the user's go, before this goes there.
+
 ## 2026-12-28 — UD986: a distance from an average, from one stock or from its own average; `screener-table-beta` `d4523189`, `edge-bff` `719d5c74` on `92bdbd577`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang pembanding dengan jarak ini ke beta?", asked with the two services of the beta, that the table is not calculated again and that the live site gets nothing.

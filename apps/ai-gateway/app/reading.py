@@ -1,4 +1,4 @@
-"""One value of a sheet, as a wake condition compares it: the same for the gateway, which refuses a condition that is true already, and for the engine, which waits for it."""
+"""Figures as a person writes them, and the conditions a decision itself carried before the alarms (EXEC-AI-TRADER, until 2026-12-28): the engine still waits for those of the newest decision."""
 import re
 from decimal import Decimal
 

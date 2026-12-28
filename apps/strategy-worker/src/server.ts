@@ -28,7 +28,7 @@ const readBody = (req: http.IncomingMessage) => new Promise<any>((ok, no) => {
 export function tradesOf(v: unknown): TradeAsk[] {
   if (!Array.isArray(v) || v.length > 1000) throw bad('trades', 'trades is a list of at most 1,000.');
   return v.map((t, k) => { const h = t?.held, at = `trades[${k}]`;
-    if (!str(t?.id) || !str(t.ticker) || !str(t.setup) || !num(t.signal_t) || !num(t.extreme) || !(t.atr === null || num(t.atr))) throw bad(at, `${at} is {id, ticker, setup, signal_t, extreme, atr, held}.`);
+    if (!str(t?.id) || !str(t.ticker) || !str(t.setup) || !num(t.signal_t) || !num(t.extreme) || !(t.atr === null || num(t.atr)) || !(t.version === undefined || num(t.version))) throw bad(at, `${at} is {id, ticker, setup, signal_t, extreme, atr, held}.`);
     if (h !== null && !((h?.side === 'long' || h?.side === 'short') && num(h.entry_t) && num(h.stop) && num(h.until) && str(h.close_tf) && [h.target, h.emergency].every(q => q === null || num(q)))) throw bad(`${at}.held`, `${at}.held is null, or {side, entry_t, stop, target, emergency, close_tf, until}.`);
     return t as TradeAsk });
 }
@@ -44,7 +44,7 @@ export function makeServer(workerKey: string, room: Room): http.Server {
       if (path === '/v1/bars' || path === '/v1/chart') {
         const b = await readBody(req), to = b.to ?? null; if (!str(b.ticker)) throw bad('ticker', 'ticker is an asset code such as CRYPTO:HYPE.'); if (to !== null && !num(to)) throw bad('to', 'to is a time in UTC seconds, or null for the newest candles.');
         if (path === '/v1/chart' && !str(b.setup)) throw bad('setup', 'setup is a setup\'s id such as merah_a.');
-        const out = path === '/v1/bars' ? room.bars(b.ticker, to) : room.chart(b.ticker, b.setup, to); if (!out) throw new Refusal(404, 'NO_CANDLES', 'No candles are held for this ticker, setup and time.'); return send(res, 200, out);
+        const out = path === '/v1/bars' ? room.bars(b.ticker, to) : room.chart(b.ticker, b.setup, to, b.trade === true); if (!out) throw new Refusal(404, 'NO_CANDLES', 'No candles are held for this ticker, setup and time.'); return send(res, 200, out);
       }
       throw new Refusal(404, 'NOT_FOUND', 'No such route.');
     })().catch(e => { if (e instanceof Refusal) return send(res, e.status, { error: { code: e.code, message: e.message, ...(e.field ? { field: e.field } : {}) } }); log('error', 'request_failed', { path, error: (e as Error).name, message: (e as Error).message }); send(res, 500, { error: { code: 'INTERNAL_ERROR' } }) });

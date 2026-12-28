@@ -6,7 +6,8 @@ import { ENDS } from './model.ts';
 import type { BarsAnswer, ChartAnswer, Facts, Forming, Nn, PaneAnswer, Row, Trade } from './types.ts';
 
 const RED = 'var(--red-600, var(--red))', GRN = 'var(--green-600, var(--green))', GREY = '#6b6b6b';
-export const LINE = 'var(--amber-500, #f5a623)';
+/** the lines of moving averages, told apart: the first, the second, ... */
+export const LINES = ['var(--amber-500, #f5a623)', '#8b5cf6', '#0ea5a4', '#db2777', '#64748b'];
 /** the candles on the grid and, for each candle sent, its place there */
 export interface Grid { bars: Bars; at: Int32Array; closed: number }
 export function grid(a: BarsAnswer, forming: Forming | null): Grid {
@@ -23,19 +24,19 @@ function pane(p: PaneAnswer, g: Grid): Pane {
   if (k === 1) for (let i = 0; i < p.v.length; i++) own[g.at[i]] = i; else p.t.forEach((t, i) => { const a = (t - t0) / STEP; for (let q = Math.max(0, a); q < Math.min(n, a + k); q++) own[q] = i });
   for (const [a, z] of p.met) for (let q = Math.max(0, (a - t0) / STEP); q < Math.min(n, (z - t0) / STEP); q++) on[q] = 1;
   const of = (s: Nn[] | null) => (i: number): Nn => { const j = own[i] ?? -1; return j < 0 || !s ? null : s[j] }, hot = (i: number) => { const j = own[i] ?? -1; return j >= 0 && p.hot?.[j] === 1 };
-  return { k: 'p' + p.n, n: String(p.n), name: p.name, at: of(p.v), now: p.now, fmt: v => num(v, p.decimals), met: i => on[i] === 1, ...(p.ref === null ? {} : { ref: { v: p.ref, c: 'var(--green)', below: p.below } }),
+  return { k: 'p' + p.n, n: p.active ? '' : String(p.n), ...(p.active ? { dot: p.on === true } : {}), name: p.name, short: '', at: of(p.v), now: p.now, fmt: v => num(v, p.decimals), met: i => on[i] === 1, ...(p.ref === null ? {} : { ref: { v: p.ref, c: 'var(--green)', below: p.below } }),
     series: p.kind === 'dots' ? [{ t: 'line', v: of(p.band), c: () => 'var(--green)', w: 1.4 }, { t: 'dots', v: of(p.v), c: i => hot(i) ? 'var(--red)' : 'var(--blue)', every: k }] : [{ t: 'line', v: of(p.v), c: () => 'var(--blue)' }] };
 }
 /** `f`: where the conditions were met, of the setup now or of the trade */
 function base(id: string, label: string, dec: number, g: Grid, a: ChartAnswer, f: Facts): View {
-  const t0 = g.bars.t[0], ix = (t: number) => (t - t0) / STEP, panes = a.panes.map(p => pane(p, g)), i = g.bars.t.length - 1, marks: Mark[] = [];
+  const t0 = g.bars.t[0], ix = (t: number) => (t - t0) / STEP, of = (p: PaneAnswer) => p.name.split(' · ')[0].replace('EDGE ', ''), panes = a.panes.map(p => ({ ...pane(p, g), short: a.panes.some(q => q !== p && of(q) === of(p) && q.tf_s !== p.tf_s) ? `${of(p)} ${p.name.split(' · ')[1]}` : of(p) })), i = g.bars.t.length - 1, marks: Mark[] = [];
   for (const m of f.marks) { const k = m.pane === null ? -1 : a.panes.findIndex(p => p.n === m.pane); if (m.pane !== null && k < 0) continue; marks.push({ i: ix(m.t) + (k < 0 ? 0 : a.panes[k].tf_s / STEP / 2 - (a.panes[k].tf_s === STEP ? .5 : 0)), n: String(m.n), pane: k, v: m.v, ...(m.below ? { below: true } : {}) }) }
-  const lines = a.lines.map(l => { const at = new Map(l.t.map((t, k) => [t, l.v[k]])); let last: Nn = null; const v = g.bars.t.map(t => { const h = t - t % l.tf_s; if (at.has(h)) last = at.get(h)!; return last }); return { k: 'swing', c: LINE, v: (k: number) => v[k] ?? null } });
+  const lines = a.lines.map((l, n) => { const at = new Map(l.t.map((t, k) => [t, l.v[k]])); let last: Nn = null; const v = g.bars.t.map(t => { const h = t - t % l.tf_s; if (at.has(h)) last = at.get(h)!; return last }); return { k: 'line' + n, c: LINES[n % LINES.length], v: (k: number) => v[k] ?? null } });
   const from = f.from === null ? null : Math.max(0, ix(f.from)), a0 = from === null ? i - 230 : Math.min(Math.max(from - 30, i - 190), i - 130);
   return { id, label, bars: g.bars, now: i, dec, home: [a0, i + (i - a0) * .3], from, to: f.to === null ? null : ix(f.to), levels: [], lines, seg: f.segs.filter(s => ix(s.b) >= 0).map(s => ({ k: 'swing', a: Math.max(0, ix(s.a)), b: ix(s.b), v: s.v, n: String(s.n) })), marks, panes, zone: null };
 }
 export function setupView(r: Row, symbol: string, dec: number, g: Grid, a: ChartAnswer): View {
-  const V = base(`${r.ticker}|${r.setup}`, `${symbol}, 5-minute candles, ${r.name}`, dec, g, a, a.facts), L: Level[] = a.levels.map(l => ({ k: 'c' + l.n, v: l.v, lab: `${l.n} ${l.word}`, c: INK, dash: '4 3' })), p = r.plan;
+  const V = base(`${r.ticker}|${r.setup}`, `${symbol}, 5-minute candles, ${r.name}`, dec, g, a, a.facts), L: Level[] = a.levels.map(l => ({ k: 'c' + l.n, v: l.v, lab: l.active ? l.word : `${l.n} ${l.word}`, c: INK, dash: '4 3' })), p = r.plan;
   if (p) { L.push({ k: 'sl', v: p.stop, lab: r.signal ? 'Stop loss' : 'Stop', c: RED }); if (r.signal && p.target !== null) L.push({ k: 'tp', v: p.target, lab: 'Take profit', c: GRN }) }
   if (r.order === 'together') V.home = [V.now - 300, V.now + 90];
   V.levels = L; return V;
@@ -47,6 +48,7 @@ export function tradeView(t: Trade, symbol: string, name: string, dec: number, g
     if (t.skipped_for === 'stop_too_far') V.levels = [{ k: 'sl', v: t.close * (1 - (t.side === 'long' ? 1 : -1) * t.dist_pct / 100), lab: 'Stop too far', c: GREY }]; return V;
   }
   const e0 = ix(t.entry_t), out = t.ended_t === null ? null : ix(t.ended_t) - 1, e = out ?? now, a0 = Math.max((V.from ?? e0 - 110) - 24, e0 - 110), pad = Math.max(30, (e - a0) * .3), at = (k: string, v: number, lab: string, c: string, dash?: string): Level => ({ k, v, lab, c, from: e0, ...(dash ? { dash } : {}) });
+  V.panes = V.panes.map(p => p.dot === undefined ? p : { ...p, dot: true });         // each was active on the candle that bought
   V.home = [a0, e + pad]; V.end = e; V.zone = { e: e0, x: out ?? now + pad * .5, p: t.entry, sl: t.stop, tp: t.target };
   V.levels = [at('en', t.entry, 'Entry', INK), at('sl', t.stop, 'Stop loss', RED), ...(t.target === null ? [] : [at('tp', t.target, 'Take profit', GRN)])];
   if (out === null) { if (t.emergency !== null) V.levels.push(at('em', t.emergency, 'Emergency stop', GREY, '2 3')) }

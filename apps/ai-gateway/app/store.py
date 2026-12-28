@@ -5,9 +5,12 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
+from . import alarms
+
 READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdict FROM ai_trader.experiment_result LIMIT 0', 'SELECT version FROM ai_trader.strategy LIMIT 0',
          'SELECT wake FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0',
-         'SELECT tested, close_from FROM ai_trader.trade LIMIT 0', 'SELECT calls_per_hour FROM ai_trader.account LIMIT 0', 'SELECT words FROM ai_trader.handled LIMIT 0')
+         'SELECT tested, close_from FROM ai_trader.trade LIMIT 0', 'SELECT calls_per_hour FROM ai_trader.account LIMIT 0', 'SELECT words FROM ai_trader.handled LIMIT 0',
+         'SELECT quiet_minutes FROM ai_trader.alarm LIMIT 0', 'SELECT run_id FROM ai_trader.alarm_ring LIMIT 0', 'SELECT owner FROM ai_trader.run LIMIT 0', 'SELECT calls_per_day FROM ai_trader.account LIMIT 0')
 # the newest version of each name
 STRATEGIES = 'SELECT DISTINCT ON (name) strategy_id, name, version, status, rules, reason, experiments, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY name, version DESC'
 
@@ -45,10 +48,22 @@ class Store:
     async def strategies(self, trader):
         return await self._all(STRATEGIES, (trader,))
 
+    async def versions(self, trader, name):
+        return await self._all('SELECT name, version, status, rules, reason, created_at FROM ai_trader.strategy WHERE trader = %s AND name = %s ORDER BY version DESC', (trader, name))
+
     async def add_strategy(self, trader, name, status, rules, reason, experiments):
         """the next version of `name`; two calls at the same moment cannot take one number (UNIQUE), the second fails and is told to try again"""
         return await self._one('INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, experiments) SELECT %(t)s::text, %(n)s::text, coalesce(max(version), 0) + 1, %(s)s::text, %(r)s::text, %(w)s::text, %(e)s::bigint[] '
                                'FROM ai_trader.strategy WHERE trader = %(t)s AND name = %(n)s RETURNING strategy_id, version', {'t': trader, 'n': name, 's': status, 'r': rules, 'w': reason, 'e': experiments})
+
+    async def alarms(self, trader):
+        return await alarms.in_force(self._all, trader)
+
+    async def add_alarm(self, trader, a, status, past):
+        """the next version of the alarm of that name -> its number; two at the same moment cannot take one (UNIQUE)"""
+        return (await self._one('INSERT INTO ai_trader.alarm (trader, name, version, status, tickers, timeframe, match, conditions, quiet_minutes, once, reason, past) SELECT %(t)s::text, %(n)s::text, coalesce(max(version), 0) + 1, %(s)s::text, '
+                                '%(c)s::text[]::ai_trader.ticker[], %(f)s::text, %(m)s::text, %(q)s, %(w)s::integer, %(o)s::boolean, %(r)s::text, %(p)s FROM ai_trader.alarm WHERE trader = %(t)s AND name = %(n)s RETURNING version',
+                                {'t': trader, 'n': a['name'], 's': status, 'c': a['coins'], 'f': a['timeframe'], 'm': a['match'], 'q': Jsonb(a['conditions']), 'w': a['quiet_minutes'], 'o': a['once'], 'r': a['reason'], 'p': Jsonb(past)}))['version']
 
     async def add_decision(self, trader, d):
         return (await self._one('INSERT INTO ai_trader.decision (trader, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons, wake, next_check_minutes) '
@@ -66,7 +81,8 @@ class Store:
                                            'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT %s', (trader, newest)),
             'counts': await self._one('SELECT count(*) AS all, count(r.experiment_id) AS finished, count(*) FILTER (WHERE r.verdict = \'supported\') AS supported FROM ai_trader.experiment e '
                                       'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s', (trader,)),
-            'decisions': await self._all('SELECT d.*, s.name, s.version, h.words FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.handled h USING (decision_id) '
+            'decisions': await self._all('SELECT d.*, s.name, s.version, coalesce(\'Not entered: \' || t.not_entered, h.words) AS words, t.status, t.entry, t.entry_at, t.exit, t.ended_by, t.result_usd, t.result_r FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.handled h USING (decision_id) '
+                                         'LEFT JOIN ai_trader.trade t USING (decision_id) '
                                          'WHERE d.trader = %s ORDER BY decision_id DESC LIMIT %s', (trader, newest)),
             'notes': await self._all('SELECT created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s ORDER BY note_id DESC LIMIT %s', (trader, newest)),
         }
@@ -79,7 +95,10 @@ class Store:
             'closed': await self._all("SELECT t.*, s.name, s.version FROM ai_trader.trade t JOIN ai_trader.strategy s USING (strategy_id) WHERE t.trader = %s AND t.status = 'closed' ORDER BY ended_at DESC, trade_id DESC LIMIT 20", (trader,)),
             'made': await self._all('''SELECT s.name, t.tested, count(*) AS trades, count(*) FILTER (WHERE result_r > 0) AS won, avg(result_r) AS average_r, sum(result_usd) AS usd FROM ai_trader.trade t JOIN ai_trader.strategy s
                 USING (strategy_id) WHERE t.trader = %s AND t.status = 'closed' GROUP BY s.name, t.tested ORDER BY sum(result_usd) DESC''', (trader,)),
-            'calls': (await self._one("SELECT count(*) AS n FROM ai_trader.run WHERE trader = %s AND state <> 'refused' AND called_at > now() - interval '1 hour'", (trader,)))['n'],
+            'alarms': await self.alarms(trader),
+            # its own calls: the owner's do not count (engine/desk.py USED)
+            **(await self._one("SELECT count(*) FILTER (WHERE called_at > now() - interval '1 hour') AS calls, count(*) FILTER (WHERE called_at >= date_trunc('day', now(), 'Asia/Jakarta')) AS calls_today FROM ai_trader.run WHERE trader = %s AND state <> 'refused' AND NOT owner "
+                               "AND (called_at > now() - interval '1 hour' OR called_at >= date_trunc('day', now(), 'Asia/Jakarta'))", (trader,))),
         }
 
     async def note_call(self, *what):

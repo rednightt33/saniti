@@ -3,6 +3,8 @@
 - In at the open of the first 5-minute candle after the decision; out at the stop or target when a candle touches it, the stop first when it touches both, and at the open when a candle opens past it.
 - FEE_PCT per side for fees and slippage. Funding by the rate at each candle, on the position's value: a long pays a rate above zero.
 - The risk is what is lost at the stop, both sides' costs included; the size follows from it, so a near stop means leverage. All positions together stay within max_leverage x the balance."""
+import math
+
 from ..checks import FEE_PCT
 
 FEE, YEAR_S, STEP_S = FEE_PCT / 100, 365 * 86400, 300
@@ -24,6 +26,8 @@ def sized(balance, risk_pct, entry, stop, in_use, max_leverage):
     if room <= 0:
         raise NotOpened(f'the open positions use the whole leverage of {max_leverage:g}x already')
     quantity = min(balance * risk_pct / 100 / lost, room / entry)
+    if not (math.isfinite(quantity) and quantity * lost > 0):
+        raise NotOpened('its stop and its risk give no size that can be traded')
     return quantity, quantity * lost, quantity * entry / balance
 
 
