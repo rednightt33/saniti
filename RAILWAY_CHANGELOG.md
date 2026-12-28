@@ -1,5 +1,36 @@
 # Railway changelog
 
+## 2026-12-28 — EXEC-AI-TRADER stage 2: the new service `ai-gateway` `8fdfbe0c` in `dev`, with a public address; `asset-indicator-worker` `32cb6fe6`
+
+- **The user's go (2026-12-28):** "ok", to "Boleh saya jalankan langkah 1 sampai 3 di `dev`: membuat tabel jurnal AI beserta akunnya di database, memasang ulang `asset-indicator-worker`, dan memasang `ai-gateway` dengan alamat internet yang dikunci?"; asked with the risk of the public address and what a stolen
+  key gives.
+- **Before it:** nothing WAITING; the beta's `edge-bff` was building another session's push, which this does not touch. Uploaded from the branch `claude/ai-gateway` at `14a3e7723`, which held the latest `main`.
+- **1. The journal** and its login (DATABASE_CHANGELOG.md this date).
+- **2. `asset-indicator-worker` `32cb6fe6`** SUCCESS 01:29 UTC (it was `eb219dcb`): the route `/v1/history`. From inside (`verification/ai_trader/stage2/history_job.py`): PASS, 11 coins at five timeframes, every candle the database's, the last reading the sheet's; 308 MB; no warning since.
+- **3. `ai-gateway`** created in `dev` (`47d01299-336a-480f-b046-69a0fbcabf84`): one replica, `/health`, never asleep, `https://ai-gateway-dev-6ffdfe82.up.railway.app`. Variables: `AI_GATEWAY_DB_PASSWORD` and `AI_TRADER_KEY_CLAUDE_1` (its own secrets, made in the command, never printed), `AI_GATEWAY_DATABASE_URL`,
+  `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY` (a reference), `AI_TRADER_MAX_RISK_PCT`, `PORT`. `48833437` 01:31 UTC without an address first, then the address, then a temporary key `AI_TRADER_KEY_INSTALL_CHECK` for the check (`6e8e9d7f`), taken away again: **`8fdfbe0c`** 01:44 UTC runs.
+- **From the internet** (`outside_check.py`): PASS. No key, a wrong one and the key in another header: 401 everywhere; both forms of the protocol; 11 coins fresh; 10,160 candles of history in 1.5 s; the refusals of a trade that cannot be carried out; the temporary key is refused since. About 110 to 130 MB.
+- **What the live site and the beta see:** nothing. No AI is connected yet: that is the user's step in their Claude account (apps/ai-gateway/README.md "Deploy" 4).
+- **Rollback:** the address off (`ai-gateway`, Networking) shuts the door at once; the service off; the journal may stay.
+
+## 2026-12-28 — UD963, UD964, UD966: a message when the coins' prices do not come, and the candles of every Binance pair corrected; telegram-monitor `9fc586e9`, asset-publisher `9cce187d`, asset-price-loader (runs of 27 December)
+
+- **The user's go (2026-12-28):** "Ok boleh sekalian", to "Boleh saya pasang peringatan Telegram dan perbaikan BTC sekarang, dan apakah koin lain ikut diperbaiki?", asked with the services it moves and that the live site sees nothing.
+- **1. `main` to `654adac3c`** (20:46 UTC): **`telegram-monitor` `9fc586e9`** SUCCESS (`prices_late`, `prices_back`). `edge-bff` SKIPPED. That push was made over an unfinished merge and took five records of another session off `main` for two minutes (no code); `b63d72578` put them back. The script that sends to `main` now refuses an open merge.
+- **2. `asset-publisher` `9cce187d`** 20:48 UTC (it was `8468a5c4`): the two messages, and a run reads only the spans that were written.
+- **3. `asset-price-loader`** (uploads of 20:49 to 21:25 UTC; the last ran 21:26 to 22:09): `LOADER_STEPS` `migrate,exact`, `LOADER_ONLY` `*`, `LOADER_EXACT_TF` `1D,4h,1h,30m,15m,5m`. First without writing (556 days, 3,523 of 4 hours, 507 hours would change), then with `LOADER_EXACT_APPLY=true` (DATABASE_CHANGELOG this date). `false` again since; the next use sets it.
+- **4. Published** at 22:45 UTC by a run by hand: 122 coins, 750 files, 430 s; then the night's daily run, 486 coins, through 27 December (01:10 UTC).
+- **What the live site sees:** nothing: coins are on the beta alone.
+- **Rollback:** telegram-monitor `c24ac0c6`'s code by a revert, asset-publisher `8468a5c4`; the candles by the steps `backfill` and `archive`.
+
+## 2026-12-28 — UD971: two tests of `main` say what holds now (ERRORS M1543); the beta (`edge-bff` `3af2bd80`) on `fe729ed35`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang perapian dua tes itu ke beta sekarang?", asked with what moves (tests alone, the beta rebuilds itself, about a minute) and that the live site sees nothing.
+- **Sync (01:25 UTC):** `origin/main` `02d2030c4` held whole; nothing WAITING or BUILDING. Both tests pass on the merged result.
+- **`main` `02d2030c4` to `fe729ed35`** (fast-forward, 01:26 UTC): **`edge-bff` `3af2bd80`** SUCCESS (`/version` `fe729ed35`, `/ready` 200). No page, service, variable or migration changes. Rollback: `127e537f`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **`terminal-publisher` `24c4a9a0`, its first scheduled run** (00:34 to 00:39 UTC): done, no failed family, nothing to write (no new market day); the cleaning took old versions alone, `tradeflow` of 27 December and `tradeflow-long` stand in the bucket.
+
 ## 2026-12-27 — `asset-indicator-worker` `eb219dcb`, leaner and without the chart patterns (the first upload, `0efca979`, read no coin: ERRORS M1542); the branch of stage 1 to `main` (EXEC-AI-TRADER)
 
 - **The user's go (2026-12-28 WIB):** "setuju dengan penghematan, pattern scan kita takeout dulu entirely. fix it / gabung ke main, buat ai gateway di branch", to "Boleh saya pasang versi hemat ini ke `asset-indicator-worker` di `dev`, lalu menggabungkan tahap 1 ke `main` (situs beta akan terpasang ulang,

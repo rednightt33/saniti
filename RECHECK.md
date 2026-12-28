@@ -280,7 +280,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | branch |
 
-## Menunggu uji ulang: 1364 item
+## Menunggu uji ulang: 1366 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -635,7 +635,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
-| Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 39 | 0 | 39 | 0 | 0 | 0 |
+| Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 39 | 2 | 0 | 0 |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 2 | 0 | 2 | 0 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
 
@@ -3707,13 +3707,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1520` | The Backtest page loaded a formula file before its storage module | `c5bc47e37` | live | M1520 | 0 |
 
-### Data crypto: audit 27 Desember (39)
+### Data crypto: audit 27 Desember (41)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agents_20261227-crypto-audit/agent1-A1` | XMR funding rate is invented for 17.5 months: 0.0100% on every day 2020-07-15 to 2021-12-31 | `a9ff14553` | beta | M1525 | 0 |
 | `agents_20261227-crypto-audit/agent1-A2` | Liquidations shown as zero ('None') on days the source had no data at all | `a9ff14553` | beta | M1525 | 0 |
 | `agents_20261227-crypto-audit/agent1-A3` | One missing Binance daily file stops all later corrections of that coin, silently and for good | `a9ff14553` | beta | M1526 | 0 |
+| `agents_20261227-crypto-audit/agent1-A4` | BTC daily candles of December 2017 differ from Binance and from the chart's own hourly candles | `80656720f` | branch | M1535 | 0 |
 | `agents_20261227-crypto-audit/agent1-A5` | A newly listed futures contract loaded in its first month never gets its monthly funding file | `a9ff14553` | beta | M1526 | 0 |
 | `agents_20261227-crypto-audit/agent1-A6` | No alarm when the price cron itself dies or never runs | `654adac3c` | beta | M1537 | 0 |
 | `agents_20261227-crypto-audit/agent2-A2-1` | A candle summed from 5-minute rows of which some have no taker buy shows the partial sum as the whole candle (today's futures CVD, taker buy/sell, HAKA/HAKI; Open Interest Flow sho | `a9ff14553` | beta | M1521 | 0 |
@@ -3750,6 +3751,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-crypto-audit/agent5-F15` | DV17 Style tab names the green colour 'Net buy' although green marks SELLING absorbed (net selling) | `a9ff14553` | beta | M1527 | 0 |
 | `agents_20261227-crypto-audit/agent5-F16` | Short Accounts (and Long/Short 'Short %') bars are GREEN for more short, while Liquidations' info promises green is always long and red always short | `a9ff14553` | beta | M1527 | 0 |
 | `errors/M1538` | Two red checks on main that no change of the day had caused | `654adac3c` | beta | M1538 | 0 |
+| `errors/M1536` | Some hours of December 2021 were cut short by the archive's monthly files | `80656720f` | branch | M1536 | 0 |
 
 ### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (2)
 
@@ -3768,17 +3770,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1364 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1366 |
 | `fixed` | diuji ulang agen lain: beres | 459 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 168 |
+| `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 254 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 120 |
-| **Total** | | **2410** |
+| **Total** | | **2411** |
 
-Dari 168 baris `open`, 101 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

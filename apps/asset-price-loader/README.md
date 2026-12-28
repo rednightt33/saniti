@@ -41,7 +41,7 @@ because autovacuum reads a loaded table again within a minute. It waits while ot
 | `LOADER_CUTOFF` | the last close to store, ISO time in UTC |
 | `LOADER_WORKERS` | connections to TradingView (8 used) |
 | `LOADER_ONLY` | optional, a comma list of asset ids |
-| `LOADER_EXACT_TF`, `LOADER_EXACT_APPLY`, `LOADER_EXACT_FROM`, `LOADER_EXACT_TO` | the step `exact`: the timeframes (default `1D`), `true` to write (without it it only counts, per month), and the days from and up to which it looks (default all). It needs `LOADER_ONLY` (`*`: every pair on Binance) |
+| `LOADER_EXACT_TF`, `LOADER_EXACT_APPLY` | the step `exact`: the timeframes (default `1D`; the hours before what is under an hour, whose months are chosen by them), and `true` to write (without it it only counts, per month). It needs `LOADER_ONLY` (`*`: every pair on Binance) |
 | `ARCHIVE_MAX_GB` | the database size at which `archive` and `derivatives` stop (40) |
 | `ARCHIVE_THREADS` | downloads at a time per worker of `derivatives` (24) |
 | `TV_AUTH_TOKEN` | the user's TradingView token, set through stdin (`railway variable set TV_AUTH_TOKEN --stdin`) and deleted after the run |

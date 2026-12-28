@@ -34,7 +34,8 @@ EQUAL_SHARE, DAYS_OFF_SHARE, DAYS_OFF_MIN = 0.995, 0.02, 3
 UTC = timezone.utc
 URL = os.environ.get("ARCHIVE_BASE", "https://data.binance.vision") + "/data/spot/monthly/klines/{s}/{tf}/{s}-{tf}-{m}.zip"
 # pairs Binance renamed: TradingView shows one history, the archive keeps the older part under the older name. The two checks prove each.
-FORMER = {"RENDERUSDT": "RNDRUSDT", "XNOUSDT": "NANOUSDT", "FRAXUSDT": "FXSUSDT"}
+FORMER = {"RENDERUSDT": "RNDRUSDT", "XNOUSDT": "NANOUSDT", "FRAXUSDT": "FXSUSDT",
+          "BIANRENSHENGUSDT": "币安人生USDT"}                    # and the pair TradingView writes in Latin letters
 Bar = tuple[int, float, float, float, float, float]
 
 

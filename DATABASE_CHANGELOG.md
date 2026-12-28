@@ -1,5 +1,23 @@
 # Database changelog
 
+## 2026-12-28 — EXEC-AI-TRADER stage 2: the AI traders' journal, schema `ai_trader`, and its login
+
+- **The user's go (2026-12-28):** "ok", to "Boleh saya jalankan langkah 1 sampai 3 di `dev`: membuat tabel jurnal AI beserta akunnya di database, memasang ulang `asset-indicator-worker`, dan memasang `ai-gateway` dengan alamat internet yang dikunci?".
+- **`20261228_100_ai_trader_journal.sql`** (sha256 `e34d6cfd…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied, 01:28 UTC. A new operational schema of six tables (experiment, experiment_result, strategy, decision, note, call), two domains and the role `ai_trader_runtime`,
+  which may SELECT and INSERT there and nothing else. No existing table, role, grant or row changed.
+- **`ai_gateway_login`** made by `scripts/provision_ai_gateway_login.py` (job `5c65cce4`): it reaches exactly those six tables; its password is a Railway variable of `ai-gateway`, never printed.
+- **Read back:** the role is refused at `edge_bff.strategy_trades`; the rows of the trader `install-check` are those of the installation check and stay, for nothing here is deleted.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage2/`. Rollback: the block at the end of the file.
+
+## 2026-12-28 — Postgres-Assets: the stored candles of Binance pairs written as Binance's own (UD963, UD966; ERRORS M1535, M1536)
+
+- **The user's go (2026-12-28):** "Ok boleh sekalian" (RAILWAY_CHANGELOG this date).
+- **Migration `20261228_013_load_log_exact.sql`** (sha256 `cf3230b3…`, 27 December 20:49 UTC): the text of `asset_load_log.mode` alone.
+- **`asset_price`** (27 December, 21:17 to 22:09 UTC, the step `exact` of asset-price-loader, `mode` `exact` in `asset_load_log`): 30,624 candles of 122 coins: 1D 578 (45 coins), 4h 3,640 (94), 1h 526 (119), 30m 1,690 (117), 15m 4,989 (117), 5m 19,201 (117); 686 of them new rows. The weeks and months of the coins whose days changed were made again. The replaced values are not
+  kept; `backfill` and `archive` bring them back.
+- **Left as they were:** LINK on 12 March 2020 (Binance's low is 0.0001), the time before SUN's change of unit and SNDKB's split, and series with fewer than 100 candles.
+- **Read back (28 December, 01:35 UTC, `verification/asset_door/longer_vs_hourly.py`):** one day of 171,017 and one 4-hour candle of 1,035,012 differ from the hours by more than 0.1 % (LINK's); before, 371 and 2,275.
+
 ## 2026-12-27 — EXEC-AI-TRADER stage 1: the asset-indicator-worker's terminal-api account
 
 - **The user's go (2026-12-28 WIB):** "Ok", to "Boleh saya jalankan keempat langkah pemasangan itu di `dev`?", whose first step was one read-only service account.

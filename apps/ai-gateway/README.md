@@ -1,6 +1,6 @@
 # ai-gateway: the one door of the AI traders (EXEC-AI-TRADER stage 2)
 
-**Not deployed** (2026-12-28, on the branch `claude/ai-gateway`): "Deploy" below holds the steps, each with the user's go.
+**Deployed in `dev`** since 2026-12-28 (RAILWAY_CHANGELOG.md): `https://ai-gateway-dev-6ffdfe82.up.railway.app`. No AI is connected yet: step 4 of "Deploy" is the user's.
 
 An AI trader is a scheduled task of a Claude account: every call is a new session that remembers nothing and reaches nothing of EDGE. This service is what it reaches. It reads the market through
 `asset-indicator-worker` and keeps the trader's memory in the database. It places no order, moves no money and calls no model.
@@ -50,6 +50,8 @@ One key per trader, two ways in:
 
 `python -m pytest tests` with `AI_TRADER_TEST_POSTGRES_URL` naming a PostgreSQL where databases may be made (CI: `.github/workflows/backend-tests.yml`, job `ai-gateway`): a real server, the migration itself, the protocol's own client in both forms, two traders. The indicator service is made up there
 (`tests/fake_worker.py`). On 2026-12-28 the whole chain also ran once with the real `asset-indicator-worker` on Binance's candles of BTC, HYPE and PEPE: every tool, two files of history, the longest answer 40 ms and a file 0.3 s.
+
+After a deploy: `verification/ai_trader/stage2/outside_check.py` with a key of its own trader (`AI_TRADER_KEY_INSTALL_CHECK`, set for the check and taken away).
 
 Not tested: a call from Claude's own servers, a scheduled task with this connector, the key added by the session's environment.
 

@@ -63239,21 +63239,23 @@
     "M1535"
    ],
    "finding": "agent 1, A4, low: shown: 14 of 135 full days of 2017-08-18..12-31; 2017-12-09 daily close 14,699.97; 2017-12-04 high and close 11,616; 2017-12-07 close 16,533.11 · should be: 14,656.07; 11,600 and 11,579; 16,599 (Binance archive, and the published 1h candles)",
-   "fix_note": "",
-   "author_test": "",
+   "fix_note": "ERRORS M1535, Solution",
+   "author_test": "By its author only: test_exact.py; longer_vs_hourly.py before and after; the published files of three coins against Binance.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1535",
    "run": "agents_20261227-crypto-audit",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD966",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
-   "fix_commits": [],
+   "fix_commits": [
+    "80656720f"
+   ],
    "from": "fix"
   },
   {
@@ -65985,13 +65987,40 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1536",
+   "finding_id": "M1536",
+   "title": "Some hours of December 2021 were cut short by the archive's monthly files",
+   "errors": [
+    "M1536"
+   ],
+   "finding": "DYDX, 7 December 2021 23:00 UTC: stored with a volume of 35 and one price; Binance gives 122,558 and 8.703 to 9.002.",
+   "fix_note": "ERRORS M1536, Solution",
+   "author_test": "By its author only: test_exact.py; longer_vs_hourly.py before and after; the published files of three coins against Binance.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1536",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "80656720f"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/ai-gateway",
    "finding_id": "stage 2",
    "title": "The one door of the AI traders: reads the sheets, keeps the journal",
    "errors": [],
    "finding": "To check: a stolen or missing key; one trader reaching another's rows; past data without an open experiment; a decision that could not be carried out; the journal unchangeable; a call from Claude's own servers and from a scheduled task; the database or the indicator service away and back; what an answer says of the inside.",
    "fix_note": "apps/ai-gateway, database/migrations/20261228_100_ai_trader_journal.sql, scripts/provision_ai_gateway_login.py, apps/asset-indicator-worker/src/room.ts history",
-   "author_test": "By its author only: 18 tests with a real PostgreSQL and the protocol's client, the worker's 40, once the whole chain with the real indicator service on Binance's candles.",
+   "author_test": "By its author only: 18 tests with a real PostgreSQL and the protocol's client, the worker's 40, once the whole chain with the real indicator service on Binance's candles; in dev the journal's rights, the history of 11 coins against the database, and every tool from the internet (verification/ai_trader/stage2).",
    "recheck_action": "",
    "step8_fate": null,
    "step8_key": null,
