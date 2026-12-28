@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — UD981: the connector says how a figure is read; `screener-table-beta` `efb33f30`, `edge-bff` `67908384` on `1d5490bc5`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang perbaikan satuan ini ke beta?", asked with the two services of the beta it starts again.
+- **Sync (05:33 UTC):** `origin/main` `3ae679525` held whole; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `efb33f30`** SUCCESS 05:34 UTC (CLI upload of `1d5490bc5`; it was `f96142d3`). **2. `main` `3ae679525` to `1d5490bc5`** (fast-forward): **`edge-bff` `67908384`** SUCCESS (`/version` `1d5490bc5`, `/ready` 200). Rollback: `f96142d3`, `3dd6c8a5`.
+- **Read back through the user's own connector:** a search for "buy sell ratio" tells of each figure how it is read, 100 is equal for the ratios.
+- **What the live site sees:** nothing (`/version` `4355db7fa`); its engine `b756a2be` not touched.
+- **What the connector costs us, measured (the user asked):** the first real question took 13 calls, 46,285 characters, 0.42 s in all on our side; 34 MB of memory more on the beta's `edge-bff` (USD 0.34 a month at Railway's USD 10 a GB); no model of ours is asked.
+
 ## 2026-12-28 — UD980: one line where two lay side by side, on three more pages; the beta (`edge-bff` `3dd6c8a5`) on `3ae679525`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang ke beta?", asked with the three pages, that only looks change and that the live site gets nothing.
