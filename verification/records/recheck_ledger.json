@@ -66435,6 +66435,31 @@
    "evidence": "EXEC.md UD986",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-between-days",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD987",
+   "title": "Net buying between any two days, and rupiah added up by sector",
+   "finding": "In the connector \"dates\" (two days) stands in place of the window of FL11, fnet, FL23 (one broker) and FL56, in a condition, a ranking or a figure, from 2025-01-02 on; one broker over 5 trading days or more. \"by\" adds up rupiah by sector or industry. The sums are kept on the disk: a round of prices writes nothing, a new or repeated newest broker day one block, a corrected day those after it; when they cannot be made the Screener answers as before.",
+   "fix_commits": [
+    "3c45709ff"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD987; apps/screener-table/README.md",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
