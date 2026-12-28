@@ -68465,7 +68465,8 @@
    "title": "Figures by type of broker on past days, by the types of today, and the words that say it",
    "finding": "FL34, FL56 and FL57 are told of the 20 days before the newest in the page, the AI Screener and the connector; every figure of institutions or retail brokers (FL02, FL03, FL04, FL06, FL10, FL11 too) of such days says \"based on current broker type\". To check: the figures of a past day against the brokers' own rows, FL57's big day within N days, that no answer of past days lacks the words and none of today has them.",
    "fix_commits": [
-    "3d0fec78f"
+    "3d0fec78f",
+    "7644f8fee"
    ],
    "fix_note": "apps/screener-table/src/calc.ts `bindAll`, words.ts `byType`, `earlier`; catalog.json",
    "runs_on": "branch",
