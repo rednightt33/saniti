@@ -25776,6 +25776,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1544 — The Screener: on a phone the letters of "Add an indicator", "Find a stock", "Look up a stock" and of every number were larger than the words beside them (found 2026-12-28 by its author on the pictures of UD972; fixed in `dd41b795d`, on the branch, not deployed)
+
+- **Symptom:** 16 px in the fields beside 13 px of the page, on every window of 760 px and less; "Add an indicator" of the builder is no field at all but a button drawn as one, and was so too.
+- **Verified root cause:** M1505's, on another page: `screener2/src/styles/page.css` gave every `.inp` 16 px by the width of the window, for the iPhone's zoom. M1505 fixed the AI Screener and wrote the other pages down (UD944: Market Overview and Sector Analysis), without this one: its rule is by width and was not found by a search for `pointer:coarse`.
+- **General class:** a size set for one device's sake on every narrow window, against the text beside it.
+- **Solution (permanent):** the page's own size everywhere; on an iPhone (`@supports(-webkit-touch-callout:none)`) a field to type in keeps 16 px and is drawn smaller, from a box as much larger, so letters and box are seen as on any other phone. The rule names kinds of places (a search field, a number, a named field), not single fields.
+- **Not covered:** a real iPhone (the block was tried in Chromium with its condition taken as met); the small windows of Market Overview and Sector Analysis (UD944, asked).
+- **Verified:** `gates.cjs fields` (12 fields: none over 14 px as seen; with the iPhone's block every one 16 px, and letters and box the same as without), the browser at 390 px on the page as built.
+- **Status:** on the branch; tested by its author only.
+- **Lesson:** a defect of a kind of thing is searched by what it does (a field whose letters differ from the text beside it, measured on every page), not by the words of the rule that caused it once.
+
 ### M1543 — Two tests of `main` red after page changes that ran other tests: the image's list of files, the mailbox's sentence (found 2026-12-27 by reading CI at the end of UD969's work; fixed in `e52075ae7`, on the beta since 2026-12-28 (`fe729ed35`))
 
 - **Symptom:** "Backend tests", `edge-bff (2/2)`, red on `eb2dedbe9` and `52161ae70`: `test_support_browser.py` (a visitor's box no longer says "Contact support is for EDGE accounts") and, from `bc510056f` on, `test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` (one file more in the Dockerfile's COPY lines). The pages and the image are right.

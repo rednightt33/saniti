@@ -30,6 +30,8 @@ CONDITIONS_HARD = 20                    # apps/screener-table/src/screen.ts MAX_
 SAVED_HARD = 200
 SAVED_KEY = 'scrn.saved'                # the account's preference the saved screens are kept in (shared/edge-session.ts STORAGE)
 KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric')
+# Read by the page (src/page.ts) and here. uni: the filters a new screen and a ready-made one start with; opening: the ready-made screen the page opens on; example: the one a visitor's and a Free account's example shows.
+# A public file: it names no indicator (the public faces are catalog/screener2_faces.json, the server's). The page carries it whole, so its explanation stands here.
 FILE = Path(__file__).resolve().parent.parent / 'screener2' / 'src' / 'public.json'
 FACES_FILE = Path(__file__).resolve().parent.parent / 'catalog' / 'screener2_faces.json'
 

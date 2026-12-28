@@ -62978,7 +62978,7 @@
    "run": "",
    "finding_id": "ai-screener-save",
    "title": "The AI Screener: an answer saved as one of the person's own screens",
-   "finding": "To check (UD969): (1) a saved answer, opened from Saved in the Screener, finds the stocks of the answer, joined conditions, stocks left out, comparisons with the past and an average among them; (2) a ranking and \"as much as BBCA\" are kept as the number of the day (the dialog does not say it, the user 2026-12-27), a ranking that is not kept at all is told; (3) the plan's number of screens, a full account and a name used again are refused or told as in the Screener; (4) a screen saved here is on another device of the account; (5) keyboard alone, the window of all rows behind the dialog, dark, 360 px; (6) saving in the Screener itself works as before.",
+   "finding": "To check (UD969): (1) a saved answer, opened from Saved in the Screener, finds the stocks of the answer, joined conditions, stocks left out, comparisons with the past and an average among them; (2) a ranking is kept as a ranking (UD972), \"as much as BBCA\" as the number of the day (the dialog does not say it, the user 2026-12-27); (3) the plan's number of screens, a full account and a name used again are refused or told as in the Screener; (4) a screen saved here is on another device of the account; (5) keyboard alone, the window of all rows behind the dialog, dark, 360 px; (6) saving in the Screener itself works as before.",
    "errors": [],
    "fix_commits": [
     "2c90c30b6",
@@ -62994,6 +62994,58 @@
    "tested_out_by": "none",
    "evidence": "apps/edge-bff/ai_screener/src/save.ts",
    "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/screener-top-n",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "screener-top-n",
+   "title": "The Screener: the first N stocks by a figure, \"Highest\" and \"Lowest\"",
+   "finding": "To check (UD972): (1) \"Highest 10\" among the stocks that pass the rest, with All, Any and At least, in and out of a group, two rankings at once, with a figure against its own past, holds the stocks a sort by hand gives, in that order, and a stock without the figure never; (2) \"All stocks\" ranks what the filter bar leaves; (3) the number of stocks (0, 2.5, 501, empty), another operator and another indicator after it leave nothing of the ranking behind; (4) saved, opened again, on another device, from \"Open in Screener\" and \"Save screen\" of the AI Screener it is the same ranking; (5) questions with a ranking first, a chain (\"dari 20 ..., 5 yang ...\") and two lists are read as meant, one ranking at the end as before; (6) a page of this version against the live engine, which does not know it, says so in words; (7) phone, dark, keyboard alone, an iPhone's fields (ERRORS M1544).",
+   "errors": [],
+   "fix_commits": [
+    "dd41b795d"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: screen.test.ts, chat.test.ts, past.test.ts, say.test.ts, save.test.ts, test_screener2_browser.py, gates.cjs top and fields, ask_trial/top.mjs.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/screener-table/src/screen.ts",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1544",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "M1544",
+   "title": "The Screener: a phone's fields written larger than the words beside them",
+   "finding": "On a window of 760 px and less the letters of \"Add an indicator\", \"Find a stock\", \"Look up a stock\" and of every number field are 16 px beside 13 px of the page.",
+   "errors": [
+    "M1544"
+   ],
+   "fix_commits": [
+    "dd41b795d"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: gates.cjs fields; the browser at 390 px, with the iPhone's block too.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/edge-bff/screener2/src/styles/page.css",
+   "from": "fix",
    "step8_fate": null,
    "step8_key": null
   },

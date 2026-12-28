@@ -1353,6 +1353,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1535 | The daily and 4-hour candles of a coin's first years are not its exchange's (crypto audit, 2026-12-27) | KS-23 |
 | M1537 | Nobody was told when the daily price job did not run (crypto audit, 2026-12-27) | KS-29 |
 | M1539 | A strategy message with no linked Telegram was dropped in silence, and the page did not say so | KS-21, KS-24 |
+| M1544 | The Screener's fields 16 px beside 13 px on a phone: M1505 on the page it had not been searched on (its author, 2026-12-28) | KS-07 |
 
 ### Checker findings with no ERRORS entry
 
