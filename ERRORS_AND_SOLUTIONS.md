@@ -26439,7 +26439,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   own candles read again. A coin loaded later takes the step after `derivatives_5m`; a run whose longer candles differ from their 5 minutes in over 0.5 % is held.
 - **Lesson for new data (Part A):** ask a bounded source how far back it goes at every timeframe a page shows, not only at the one that is stored.
 
-### M1557 — The Strategy Monitor's Setups table named a condition's event, not its indicator, and had one column per condition number, so it fitted neither other strategies nor more of them (found by the user, 2026-12-28; fixed in `1e77aec3`, on the branch, not deployed; tested by its author only)
+### M1557 — The Strategy Monitor's Setups table named a condition's event, not its indicator, and had one column per condition number, so it fitted neither other strategies nor more of them (found by the user, 2026-12-28; fixed in `1e77aec3`, on the beta since 2026-12-28 (`f911c9384`); tested by its author only)
 
 - **Symptom:** the user: "untuk setiap signals (kotak hitam) kurang jelas itu indicator apa"; "ini baru 2 signals, kedepan mungkin ada 20 signals dan 10 conditions berbeda / jadi kalau buat heatmap specifically untuk 4 kolom conditions rada kurang". A box said "Buy A" or
   "Oversold"; the heads said "Condition 1" to "4", which name another indicator in each row. A condition that held before its turn (EDGE Stochastic under its level) had no mark, and the user read it as a fault.
@@ -26451,7 +26451,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: 42 engine tests, the parity on real candles, the look check (part `kinds`), the slop probe.
 - **Lesson:** a table for things that will differ is tried on made-up things that differ (number, order, kind) before it is built.
 
-### M1558 — The slop probe did not see a ground made with `color-mix()` and called a head off its column (found 2026-12-28 by its author on the new Setups table; fixed in `1e77aec3`, on the branch: a check, nothing deployed; tested by its author only)
+### M1558 — The slop probe did not see a ground made with `color-mix()` and called a head off its column (found 2026-12-28 by its author on the new Setups table; fixed in `1e77aec3`, a check, in `main` and on the beta since 2026-12-28 (`f911c9384`); tested by its author only)
 
 - **Symptom:** `KS-40 head-off-its-figures` failed 28 times at the laptop widths for "Steps", a head that stands exactly on its bar's left edge.
 - **Verified root cause (code):** `measure.mjs` `rgba` read `rgb()` and `rgba()` only; the browser computes a `color-mix()` to `color(srgb r g b / a)`, so the tinted steps counted as bare text and their centred words as the column's edge.
