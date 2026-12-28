@@ -67,7 +67,7 @@ export function start(api: Api & AiApi) {
     }
     $('#tabSetups').classList.toggle('slim', L.length > 0 && !el.querySelector('.cl0'));
     fitNames(el); steps.drawn(); wireHeads(el, k => ['asset', 'set'].includes(k), () => st.keys.setups, k => { st.keys.setups = k; drawSetups() }); wireRows(el, id => { st.sel = id; markRow(el, id); void chosen() });
-    $('#tS').textContent = `${L.length} of ${all.length}`; $('#tabSetups .hl').classList.toggle('nosign', !el.querySelector('.sl>:is(svg,.adot)')); const nt = sortNote(keys, k => ({ score: 'Score', left: 'Time left', asset: 'Ticker', set: 'Signal' } as Record<string, string>)[k]); $('#tN').textContent = nt; $('#tN').hidden = !nt;
+    $('#tS').textContent = `${L.length} of ${all.length}`; $('#tabSetups .hl').classList.toggle('nosign', !el.querySelector('.sl :is(svg,.adot)')); const nt = sortNote(keys, k => ({ score: 'Score', left: 'Time left', asset: 'Ticker', set: 'Signal' } as Record<string, string>)[k]); $('#tN').textContent = nt; $('#tN').hidden = !nt;
     rowsShown = L.length; fitSetups();
   }
   let rowsShown = 0; const steps = stepCard($('#tw'), id => S?.rows.find(r => rowId(r) === id), () => st.sel);
@@ -164,10 +164,13 @@ export function start(api: Api & AiApi) {
   watchHeadRow($('#cH'));
   /** the last `n` entries of the legend break to the next line together, never one alone (UI_TABLES_LAYOUT L9) */
   function tailOf(el: HTMLElement, n: number) { const q = [...el.querySelectorAll<HTMLElement>('[data-k]')].slice(-n), g = document.createElement('span'); g.className = 'lgt'; q[0]?.before(g); g.append(...q) }
+  /** the legend stands beside the switches while it needs at most two lines there */
+  const lgRow = $('#lg').parentElement!; let lgW = 0; function legendRow() { lgRow.classList.remove('stack'); lgRow.classList.toggle('stack', $('#lg').clientHeight > 66) }
+  new ResizeObserver(() => { if (lgRow.clientWidth !== lgW) { lgW = lgRow.clientWidth; legendRow() } }).observe(lgRow);
   function legend(V: View, a: ChartAnswer, names: Record<number, string>) {
     const seg = V.seg[0]?.n ?? String(a.levels.find(l => !l.active && l.word.startsWith('Break'))?.n ?? ''), items = [...V.panes.map((p, i) => ({ key: p.k, label: `${p.n} ${p.short}`.trim(), color: a.panes[i].kind === 'dots' ? 'var(--red)' : 'var(--blue)', on: true })), ...a.lines.map((l, n) => ({ key: 'line' + n, label: l.name, color: LINES[n % LINES.length], on: true })), ...(seg ? [{ key: 'swing', label: `${seg} ${names[Number(seg)] ?? 'Swing'}`, color: 'var(--text)', on: true, dash: true }] : []),
       { key: 'levels', label: 'Levels', color: 'var(--text-3)', on: true, dash: true }, { key: 'met', label: 'Met', color: 'var(--strip)', on: true }, ];
-    items.forEach(k => { k.on = !chart.hidden().has(k.key) }); $('#lg').innerHTML = legendHtml(items, 'Chart series'); tailOf($('#lg'), 2); wireLegend($('#lg'), (k, on) => chart.toggle(k, on)); standby(V.from !== null);
+    items.forEach(k => { k.on = !chart.hidden().has(k.key) }); $('#lg').innerHTML = legendHtml(items, 'Chart series'); tailOf($('#lg'), 2); wireLegend($('#lg'), (k, on) => chart.toggle(k, on)); legendRow(); standby(V.from !== null);
   }
   /** the standby's switch, the Terminal's own (UD990, the user 2026-12-28, with its picture): beside the timeframes, always in its place */
   function standby(has: boolean) { const b = $<HTMLInputElement>('#bStand'); b.disabled = !has; b.checked = has && !chart.hidden().has('standby'); $('#lStand').title = has ? 'The time the setup waits for its other conditions' : 'Not on standby' }

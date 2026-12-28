@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=29412da502c576ae4016aa3418e9f10a, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=61bfa8b47324ca7d263ade332cdbbdfb -->
+<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=61bfa8b47324ca7d263ade332cdbbdfb -->
 
 ## 1. Dari mana angkanya datang
 
@@ -25,7 +25,7 @@ Tiap strategi punya 2 sampai 10 kondisi. Ada dua jenis (keputusan user 2026-12-2
 **Sinyal** muncul di candle pertama saat semua trigger sudah terpenuhi dan semua yang harus aktif benar bersamaan. Kalau trigger-nya sudah selesai tetapi ada yang belum aktif, sinyalnya **ditunggu** paling lama `wait_hours` jam sejak trigger terakhir.
 Halaman menulis sampai jam berapa ("waits until 08:25"). Lewat dari itu rantainya mulai dari awal. Selama ditunggu, batas masa siap diganti oleh batas menunggu ini. Strategi yang hanya punya satu trigger menghitungnya dari kejadian terakhir trigger itu, misalnya titik merah yang paling baru.
 
-**Contoh** (bukan strategi yang dipakai): A = EMA 100, B = Volatile, C = Stochastic, D = Funding; B lalu C berurutan, A dan D harus aktif. B terpicu 19:00, C terpicu 02:25, D belum aktif: belum ada sinyal, ditunggu sampai 08:25 (6 jam). D aktif jam 04:10 dan A juga aktif: sinyal di candle 04:10.
+**Contoh** (bukan strategi yang dipakai): A = EMA 100, B = Volatile, C = EDGE Stochastic, D = Funding; B lalu C berurutan, A dan D harus aktif. B terpicu 19:00, C terpicu 02:25, D belum aktif: belum ada sinyal, ditunggu sampai 08:25 (6 jam). D aktif jam 04:10 dan A juga aktif: sinyal di candle 04:10.
 
 Merah A, C, D dan E tidak punya kondisi yang harus aktif. Keempatnya terpicu berurutan:
 
@@ -33,11 +33,16 @@ Merah A, C, D dan E tidak punya kondisi yang harus aktif. Keempatnya terpicu ber
    masa siap (**Standby**, latar kuning di grafik, mulai saat titik yang mencukupi tutup), dan masa itu berakhir sekian jam sesudah titik merah terakhir ("Time left"). Candle sinyalnya harus mulai sebelum masa itu berakhir; belinya di candle
    berikutnya, paling lambat tepat saat masa itu berakhir. Backtest di dokumen strategi dihitung dengan cara yang sama.
 2. **Breakout 5m.** Candle 5 menit tutup di atas puncak (swing high) terakhir. Merah D punya jalan kedua: bull divergence, lalu Buy A.
-3. **Oversold 5m.** Garis EDGE Stochastic turun di bawah batasnya.
+3. **Oversold 5m.** Garis WT1 dari **EDGE Stochastic** turun di bawah batasnya. Ini bukan Stochastic RSI dan bukan Stochastic Oscillator: kedua indikator itu bergerak dari 0 sampai 100, sedangkan garis WT1 bisa minus, dan batasnya di sini −40 atau −50.
 4. **Engulfing 5m.** Candle hijau yang menutup candle merah sebelumnya. Boleh terjadi di candle yang sama dengan nomor 3.
 
 Trigger yang belum gilirannya ditulis abu-abu. Ia bisa saja sedang "benar" menurut chart, tetapi belum dihitung ("Waits for 2" di daftar). Karena itu **strip hijau** di bawah tiap indikator berarti "syarat ini terpenuhi kalau dibaca sendiri", sedangkan **hijau dengan centang** di tabel
-berarti "terpenuhi pada gilirannya". Kotak bergaris hitam adalah trigger yang sedang ditunggu. Di layar sempit centang dan titiknya hilang dan namanya disingkat (Stoch atau STO = Stochastic, E100 = EMA 100); warnanya tetap. Kalau tiga huruf pun tidak muat, misalnya 10 kondisi di laptop, trigger ditulis dengan nomornya dan yang aktif dengan titiknya, sama seperti di daftar bawah. Dua syarat dari indikator yang sama diberi timeframe-nya. Satu gerombolan titik merah hanya memberi satu sinyal. Titik merah lain dari gerombolan yang sudah memberi sinyal ditulis "signal already given" dan kedekatannya 0%: gerombolan berikutnya belum bisa diukur.
+berarti "terpenuhi pada gilirannya". Kotak bergaris hitam adalah trigger yang sedang ditunggu.
+
+Setiap kotak punya dua baris: nama indikatornya, dan di bawahnya **timeframe** candle yang dibaca (1h atau 5m) dengan centang atau titiknya. Di layar sempit namanya disingkat (EDGE Stoch atau STO = EDGE Stochastic, STR = Price Structure, E100 = EMA 100); nama lengkapnya ada di kartu yang muncul saat kursor di atas kotak, misalnya
+"EDGE Bullish Price Structure". Kalau tiga huruf pun tidak muat, misalnya 10 kondisi di laptop, trigger ditulis dengan nomornya dan yang aktif dengan titiknya, sama seperti di daftar bawah; kalau timeframe pun tidak muat, hanya baris pertama yang tersisa. Di daftar bawah, timeframe punya kolom sendiri.
+
+Satu gerombolan titik merah hanya memberi satu sinyal. Titik merah lain dari gerombolan yang sudah memberi sinyal ditulis "signal already given" dan kedekatannya 0%: gerombolan berikutnya belum bisa diukur.
 Kalau dua gerombolan memberi sinyal di candle yang sama, sinyalnya satu dan memakai stop yang lebih jauh; tabel, grafik, dan trade-nya memakai gerombolan yang sama.
 
 **Contoh** (candle contoh dari mockup): Merah A punya 14 titik merah dan breakout di 74,06, jadi dua dari empat kondisi terpenuhi. EDGE Stochastic masih 36, harus di bawah −50. Strip di bawah EDGE Stochastic punya empat potongan hijau di jam-jam
@@ -149,7 +154,7 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `strategy-worker/src` | `29412da502c576ae4016aa3418e9f10a` |
+| `strategy-worker/src` | `021acbbf8ca694628a647266437b8d94` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
 | `app/strategy.py` | `61bfa8b47324ca7d263ade332cdbbdfb` |
 
