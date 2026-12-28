@@ -75,6 +75,14 @@ def test_nothing_is_answered_without_a_key(gateway, database):
     assert httpx.post(f'{gateway}/mcp', content=b'x' * 300_000, headers={'Authorization': f'Bearer {KEYS["claude-1"]}', 'content-type': 'application/json', 'accept': 'application/json, text/event-stream'}).status_code == 413
 
 
+def test_a_key_in_the_connector_of_another_is_refused(gateway, database):
+    """one address per connector (Claude refuses a second one with the same, 2026-12-28), so the address names its AI"""
+    ask = lambda n, key: httpx.post(f'{gateway}/mcp?trader={n}', json={'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list', 'params': {}}, headers={'Authorization': f'Bearer {KEYS[key]}', 'accept': 'application/json, text/event-stream'})      # noqa: E731
+    assert ask('claude-2', 'claude-2').status_code == 200 and ask('claude-1', 'claude-1').status_code == 200
+    wrong = ask('claude-2', 'claude-1')
+    assert wrong.status_code == 403 and 'Put the key of claude-2' in wrong.text and not any(k in wrong.text for k in KEYS.values())
+
+
 @pytest.mark.parametrize('mode', ['legacy', 'auto'])
 def test_reading(gateway, fake, mode):
     assert 'All coins' in says(gateway, 'read_market', mode=mode)

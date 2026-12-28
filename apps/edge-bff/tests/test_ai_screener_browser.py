@@ -37,7 +37,29 @@ CHART = {'shape': {'from': DAYS[30], 'broke': None, 'lines': [['pole', DAYS[25],
          'candles': {'t0': DAYS[0], 'd': [1] * 51, 'k': 0, 'c': [100, *[1, -1] * 25, 1], 'o': [-1] * 52, 'h': [2] * 52, 'l': [-3] * 52}}
 
 
+FIGURE = {'i': 'fnet', 'text': 'Foreign net buying (1–23 Dec)', 'unit': 'Rp B', 'head': 'Foreign net', 'sub': '1–23 Dec'}
+RANKED = {'id': 'f1', 'i': 'fnet', 'f': 'n1', 'op': 'gt', 'v': 0, 'v2': None, 'n': 1, 'p': {}, 'sh': 0, 'br': '', 'two': 0, 'pick': '', 'tf': 'daily'}
+SCREENS = []
+
+
+def tabled(shape, figures, table, **data):
+    return {'kind': 'table', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': []}, 'words': {**WORDS, 'conds': []}, 'table': {'shape': shape, 'figures': figures, **table},
+            'data': {'shape': shape, 'figures': [FIGURE] if figures else [], **data}}
+
+
+def of_days(q):
+    """Twenty-four stocks on ten days (UD989 phase 2); by sector otherwise."""
+    if 'hari' in q:
+        days = [f'2026-12-{d}' for d in (10, 11, 14, 15, 16, 17, 18, 21, 22, 23)]
+        return tabled('time', [{**RANKED, 'last': 10}], {'count': {'op': 'above', 'v': 10}}, every='day', end='count', of=24, spans=[{'from': d, 'to': d} for d in days],
+                      rows=[{'t': r['t'], 'name': r['name'], 'sector': None, 'v': [((k * 7 + d * 13) % 90) - 45 if (k + d) % 11 else None for d in range(10)], 'end': 9 - k // 3} for k, r in enumerate(ROWS[:24])])
+    row = lambda n, v: {'name': n, 'of': 40, 'stocks': 40, 'v': [v], 'first': [['ABXX', 30.5], ['ACXX', 12.1], ['ADXX', 3]]}
+    return tabled('groups', [RANKED], {'by': 'sector', 'first': 3}, by=['sector'], match=80, eligible=80, cols=[{'text': 'x', 'unit': 'Rp B'}], rows=[row('Industrials', 305), row('Consumer Non-Cyclicals', -1262)], all={**row('All of these', -957), 'first': []})
+
+
 def answer(q):
+    if 'per hari' in q or 'per sektor' in q:
+        return of_days(q)
     if 'flag' in q:
         rows = [{**ROWS[1], 't': 'ABXX', 'cells': {'c1': {'ok': True, 'v': None, 'ago': 0, 'pat': [FLAG]}}}]
         return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': [{**ASK['conds'][0], 'i': 'cp_bullish_flag', 'f': 's1', 'op': 'in', 'pick': 'active'}]},
@@ -56,6 +78,9 @@ def serve(route):
             return route.fulfill(json=START)
         if path.endswith('/ask'):
             return route.fulfill(json=answer(json.loads(req.post_data)['q']))
+        if path.endswith('/screen'):
+            SCREENS.append(json.loads(req.post_data))
+            return route.fulfill(json={k: v for k, v in answer('x').items() if k in ('ask', 'words', 'dates', 'answer')})
         if path.endswith('/patterns'):
             ASKED.append([v for _, v in parse_qsl(urlsplit(route.request.url).query)])
             return route.fulfill(json=[CHART] * len(ASKED[-1]))
@@ -223,3 +248,49 @@ def test_an_answer_is_saved_as_a_screen_of_the_persons_own(page):
     handed = json.loads(page.evaluate("() => sessionStorage.getItem('scrn.open')"))
     assert handed['mine'] == kept[0]['id'] and handed['conds'][0]['i'] == 'I13'
     assert page.errors == []
+
+
+SHEET = """sel => { const t = document.querySelector(sel + ' table.hm'), h = [...t.tHead.rows[0].cells], w = h.map(c => c.getBoundingClientRect().width), n = document.querySelector('.lw') ? 1 : 0, days = w.slice(1, -1), box = t.parentElement;
+  const cells = [...t.querySelectorAll('.ht')].map(x => { const a = x.getBoundingClientRect(), b = x.parentElement.getBoundingClientRect(); return Math.max(Math.abs(a.width - b.width), Math.abs(a.height - b.height)) });
+  return { days: days.length, even: Math.max(...days) - Math.min(...days), fills: Math.max(...cells), round: [...t.querySelectorAll('.ht')].some(x => getComputedStyle(x).borderRadius !== '0px'), cut: [...t.rows].flatMap(r => [...r.cells]).filter(c => c.scrollWidth > c.clientWidth + 1).length,
+    over: document.documentElement.scrollWidth - innerWidth, wide: box.scrollWidth - box.clientWidth, first: h[0].getBoundingClientRect().left } }"""
+
+
+def test_stocks_through_time_are_a_plain_sheet(page):
+    """The user 2026-12-28: "Heatmap-nya kartun banget [...] Dibuat kayak versi Excel": the colour fills its cell, square, every day as wide as the next; a phone shows the last days and scrolls through all of them in the window."""
+    ask(page, 'institusi beli bank per hari')
+    phone = page.viewport_size['width'] < 760
+    m = page.evaluate(SHEET, '.an')
+    assert m['days'] == 3 and m['even'] < 1.5 and not m['cut'] and m['over'] <= 0 and m['wide'] <= 0, f'the small panel and a phone show the last three: {m}'
+    if not phone:                                                 # the large card has room for all ten
+        page.click('[data-a="size"]')
+        page.wait_for_function('document.querySelectorAll(".an table.hm th:not([hidden])").length > 6')
+        m = page.evaluate(SHEET, '.an')
+    assert m['days'] == (3 if phone else 10) and m['even'] < 1.5 and m['fills'] < 2.5 and not m['round'] and not m['cut'] and m['over'] <= 0 and m['wide'] <= 0, m
+    assert page.locator('.an .rt-f').count() == 1
+    page.click('.an [data-a="all"]')
+    page.wait_for_selector('.lw tr[data-t]')
+    page.wait_for_timeout(300)
+    m = page.evaluate(SHEET, '.lw')
+    assert m['days'] == 10 and m['even'] < 1.5 and not m['cut'] and m['over'] <= 0 and (m['wide'] > 0) == phone, m
+    w = page.evaluate(MEASURE)
+    assert w['under'] < 1.5 and w['over'] < 1.5, f'whole rows at the window\'s foot: {w}'
+    if phone:                                                     # the stock stays while the days move under it
+        page.evaluate("document.querySelector('.lw .rt').scrollLeft = 200")
+        assert abs(page.evaluate(SHEET, '.lw')['first'] - m['first']) < 1
+    assert page.locator('.lw .xw-t').inner_text() == '24 stocks'
+
+
+def test_a_sector_pressed_shows_its_stocks_and_no_model_is_asked(page):
+    ask(page, 'net asing per sektor')
+    assert page.locator('.an tr[data-t]').all_inner_texts()[0].startswith('Industrials')
+    SCREENS.clear()
+    page.click('.an tr[data-t="Consumer Non-Cyclicals"]')
+    page.wait_for_function('document.querySelectorAll(".an .by").length > 1')
+    sent, = SCREENS
+    assert sent['uni']['sec'] == ['Consumer Non-Cyclicals'] and sent['rank'] == {'c': {**RANKED, 'id': 'rank'}, 'dir': 'high', 'n': 10}
+    assert page.locator('.an .by').nth(1).inner_text() == 'From the table above · no AI was asked, no cost'
+    # the whole market's row is no list of stocks
+    page.click('.an tr[data-w]')
+    page.wait_for_timeout(100)
+    assert len(SCREENS) == 1

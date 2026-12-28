@@ -114,7 +114,7 @@ The alarms (stage 4), each step with the user's confirmation, in this order, for
 
 The handoffs and the five AIs, in this order: the migration `20261228_130_ai_trader_handoff.sql` (the services of before run on it unchanged), `ai-gateway`, `ai-trader-engine`, `edge-bff` from `main`, then the text of every task (`task/text.py`): the one before still ends a call with a decision.
 
-A new AI trader, once a slot is there: its text (`task/`), a scheduled task in the environment `AI Trader 2-5` (the gateway's host and package registries, no key), its key from Railway into a connector of its own in the Claude account ("EDGE AI Trader 2", the same address), that connector alone on the task, then the task's id and its API
+A new AI trader, once a slot is there: its text (`task/`), a scheduled task in the environment `AI Trader 2-5` (the gateway's host and package registries, no key), its key from Railway into a connector of its own in the Claude account ("EDGE AI Trader 2", at `https://<domain>/mcp?trader=claude-2`: Claude takes one connector per address, and a key of another AI is refused there), that connector alone on the task, then the task's id and its API
 token into the engine's two variables. Two tasks that share a connector write as one trader.
 
 The scheduled task of `claude-1` is `trig_01SSQPAbDPFHWg8T8Ls6irmU`. The texts, agreed with the user on 2026-12-28, are made of `task/common.md`, `task/market_maker.md` (every AI but the first) and `task/focus.json`; `python3 apps/ai-gateway/task/text.py 3` gives one whole. A change is made there and in the task. What it needs (code.claude.com/docs/en/routines, read 2026-12-28):

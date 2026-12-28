@@ -2,6 +2,7 @@
    A line opens it again: its conditions are worked out on the newest figures, no model is asked. The server keeps it, each person's own (app/ai_screener_history.py). */
 import type { Api, Past, Reply } from './api.ts';
 import type { Name } from './names.ts';
+import { named } from './tables.ts';
 import { int } from '../../shared/fmt.ts';
 import { asked, clock, day, dayOf, esc, face, svg } from './view.ts';
 
@@ -17,8 +18,8 @@ export function told(then: { at: string; n: number | null }, r: Reply, now: Date
 }
 /** a conversation as its line shows it after one more answer, as the server writes it down (ai_screener_history.py turn_of); null: an answer that is not kept */
 export function past(id: string, q: string, r: Reply, old: Past | undefined, now: Date): Past | null {
-  if (r.kind !== 'screen' && r.kind !== 'days' && r.kind !== 'stock') return null; const like = r.kind === 'screen' ? r.words.like?.t : null;
-  const top = r.kind === 'screen' ? r.answer.rows.filter(x => x.t !== like).sort((a, b) => (b.adv ?? 0) - (a.adv ?? 0)).slice(0, 3).map(x => x.t) : [r.stock];
+  if (r.kind !== 'screen' && r.kind !== 'table' && r.kind !== 'days' && r.kind !== 'stock') return null; const like = r.kind === 'screen' ? r.words.like?.t : null;
+  const top = r.kind === 'screen' ? r.answer.rows.filter(x => x.t !== like).sort((a, b) => (b.adv ?? 0) - (a.adv ?? 0)).slice(0, 3).map(x => x.t) : r.kind === 'table' ? named(r) : [r.stock];
   return { id, at: now.toISOString(), q: old?.q ?? q, more: old ? `${old.more} ${q}`.trim() : '', n: r.kind === 'screen' ? r.answer.match : null, top };
 }
 export interface Env { api: Api; e: HTMLElement; button: HTMLElement; names: () => readonly Name[] | null; /** a line holds a name chosen with @: the list that tells its kind and where it ends */ readNames: () => void; logo: (t: string) => string | null; /** the conversation on the page */ now: () => string; open: (id: string) => void; removed: (ids: string[]) => void; say: (t: string, undo?: () => void) => void; fail: (e: unknown, t: string) => void }

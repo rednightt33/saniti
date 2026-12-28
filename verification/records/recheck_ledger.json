@@ -68238,11 +68238,65 @@
    "fix_commits": [
     "4f37d7857"
    ],
-   "fix_note": "apps/screener-table/src/screen.ts `widthOf`, `daysOf`, `reach`; words.ts, groups.ts (brokers by their type of today)",
+   "fix_note": "apps/screener-table/src/screen.ts `widthOf`, `daysOf`, `reach`; words.ts, groups.ts (based on current broker type)",
    "runs_on": "beta",
    "author_test": "By its author only: tests/groups.test.ts and tests/service.test.ts ask for past days in every way, with and without the added settings; 722 requests of the old trials read as before.",
-   "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"brokers by their type of today\".",
+   "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"based on current broker type\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1567",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1572"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1572",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1572",
+   "title": "A line of two pixels above \"Show all\" in the AI Screener's answers",
+   "finding": "The line between the last row of an answer and the bar with \"Show all\" is twice as thick as the lines between the rows.",
+   "fix_commits": [
+    "36d3d8a75"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/styles/page.css `.rt .sz td`",
+   "runs_on": "beta",
+   "author_test": "By its author only: the slop probe on 16 answers at 1440, 1152, 390 and 360 px, no two-lines-as-one.",
+   "recheck_action": "Look at the foot of every kind of answer (stocks, patterns, days, tables) and of the window of all stocks, light and dark, on a phone too.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1572",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1571"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1571",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1571",
+   "title": "\"Above a line in the last N days\" counts a day on which the two were equal",
+   "finding": "A line asked for on one of the last days (Stochastic RSI above its signal, in the last 2 days) is found for a stock that stood on the line on the earlier day and never above it: the state is told from the last crossing.",
+   "fix_commits": [
+    "1bdca826c"
+   ],
+   "fix_note": "apps/screener-table/src/calc.ts `compute`, screen.ts `column`, duck.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: 41 random conditions on real figures against the Screener of each day, none different; tests/history.test.ts on an invented market.",
+   "recheck_action": "Ask for lines within some days where the two sides are equal on one of them (an oscillator at 0 or 100, a price that stands still), in the page, the AI Screener and the connector.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1571",
    "step8_fate": null,
    "step8_key": null
   },
@@ -68451,6 +68505,100 @@
    "step8_key": null
   },
   {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-types-past-days",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD992",
+   "title": "Figures by type of broker on past days, by the types of today, and the words that say it",
+   "finding": "FL34, FL56 and FL57 are told of the 20 days before the newest in the page, the AI Screener and the connector; every figure of institutions or retail brokers (FL02, FL03, FL04, FL06, FL10, FL11 too) of such days says \"based on current broker type\". To check: the figures of a past day against the brokers' own rows, FL57's big day within N days, that no answer of past days lacks the words and none of today has them.",
+   "fix_commits": [
+    "3d0fec78f",
+    "7644f8fee"
+   ],
+   "fix_note": "apps/screener-table/src/calc.ts `bindAll`, words.ts `byType`, `earlier`; catalog.json",
+   "runs_on": "beta",
+   "author_test": "By its author only: service (34) against the sums of the brokers' rows, 3,600 random conditions against the current Screener's core with the same switch, past (7), said (17).",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD992; apps/screener-table/CONTRACT.md \"Types of brokers are those of today\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "checked",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-screener-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "five checkers, 45 answers of the AI Screener and some 200 of the connector: 70 findings, each a row of its own (UD1004)"
+    }
+   ],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/ai-screener-tables",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD989",
+   "title": "Tables in the AI Screener: by sector, through time as a sheet of colours, the months of the year, what is unusual; conditions of two periods and of days counted",
+   "finding": "Questions that want a table in place of a list of stocks (UD989 phase 2, the mockup of UD1001). To check: that questions are read as the right shape, with the days, weeks and months meant, also as a follow-up; every figure of a table against the Screener and the connector; the sentence above each table against its figures (bought or sold, most or least, in both languages); a pressed sector (its stocks, no AI asked); a table opened again from the history; the sheet and its window at every width, dark too; that a plain screen is read as before.",
+   "fix_commits": [
+    "0f94ee53b",
+    "ce61fb0e7",
+    "36d3d8a75"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts, tables.ts, words.ts, ask.ts; apps/edge-bff/ai_screener/src/tables.ts, view.ts, page.ts, list.ts; apps/edge-bff/app/ai_screener_history.py",
+   "runs_on": "beta",
+   "author_test": "By its author only: figures worked out a second time in tests/tables.test.ts; 16 questions on real figures in the built page beside mockup v5; five questions to the model, five right.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD989, UD1001; apps/screener-table/CONTRACT.md \"The AI Screener\"; verification/screener/ask_trial/README.md \"Tables\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "checked",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20261228-screener-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-28",
+     "evidence": "five checkers, 45 answers of the AI Screener and some 200 of the connector: 70 findings, each a row of its own (UD1004)"
+    }
+   ],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-past-connector",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD989",
+   "title": "The past in the connector: price change between two days, weekly and monthly candles, a past day, a test over the whole market, the months of the year",
+   "finding": "dates and every on the price change (I17); tf weekly and monthly; as_of on screens, groups and figures; test_condition (first day a signal, bought at the next open, sold at the close of day N, no costs, IHSG and any day beside it); seasonality. To check: figures of a past day against a chart of that day, outcomes worked out by hand from bars, that nothing of a later day is read, splits and suspended stocks, what is refused and whether the way out works, memory and the time others wait while tests stand in line.",
+   "fix_commits": [
+    "1bdca826c"
+   ],
+   "fix_note": "apps/screener-table/src/prices.ts, history.ts, after.ts, seasons.ts, screen.ts, said.ts, server.ts, job.ts; apps/edge-bff/app/screener_connector.py",
+   "runs_on": "beta",
+   "author_test": "By its author only: every price figure of the newest day equal to the table (149,430 on real prices); no figure changed by later days (16 stocks, 9 cuts); 263 random conditions against the Screener of each day; a market of three stocks by hand; 12 calls on real figures through the protocol's own client.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD989, UD999, UD1000; apps/screener-table/CONTRACT.md \"The past\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/ai-trader-stage-4",
    "finding_id": "stage 4",
    "title": "The AI's own alarms, ten slots, and what five auditors found",
@@ -68478,6 +68626,34 @@
    "fix_commits": [
     "4a9437fd5",
     "b895cf4b0"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-five",
+   "finding_id": "five AIs",
+   "title": "Five AI traders: what a call hands over to the next, files, the confirmation of an entry",
+   "errors": [
+    "M1573"
+   ],
+   "finding": "To check: that a handoff is read first by the next call and says nothing of another AI; that the figures it named are EDGE's own, then and now; that an address for a file or past data works for its AI, its purpose and its time alone; that an entry of claude-2 to -5 without a technical indicator is refused and one of claude-1 is not; that a position keeps its reason however many calls follow; that the oldest files go above 100 MB and no other AI's; that a new AI is called at once.",
+   "fix_note": "database/migrations/20261228_130_ai_trader_handoff.sql; apps/ai-gateway/app/tools.py, links.py, door.py, main.py, store.py, engine/desk.py, engine/state.py; apps/ai-gateway/task/; apps/edge-bff/strategy_monitor/src/ai.ts",
+   "author_test": "105 tests of the gateway and the engine with a real PostgreSQL and a running clock, 64 of the page and its look check; the migration rehearsed and probed on the real database; the first calls of claude-1 and claude-2 read whole (2026-12-28).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Lima AI, serah terima antar sesi, dan lampiran\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "653d3f508",
+    "e78fe1b96"
    ],
    "from": "feature"
   },
@@ -68617,6 +68793,1973 @@
     "fc9bdaf2f"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M1574",
+   "finding_id": "M1574",
+   "title": "A message said that paper buys, and nothing told that it did not",
+   "errors": [
+    "M1574"
+   ],
+   "finding": "\"Paper enters at the next candle.\" was the last word of a signal until its trade closed; a trade refused at that candle for its stop, or whose setup was taken off, was left out without a message.",
+   "fix_note": "ERRORS M1574, Solution",
+   "author_test": "By its author only: test_strategy.py (each way a signal ends, one message each; the real engine over made-up candles: one message a signal, one an end).",
+   "recheck_action": "Follow signals of every outcome to the outbox: several setups on one candle with mixed outcomes, an engine or an EDGE that stops between the signal and its entry, two EDGE at once, the bot blocked, short setups, prices of eight decimals.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1574",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "95573e28"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1575",
+   "finding_id": "M1575",
+   "title": "\"Buy signal\" for the signals of every setup",
+   "errors": [
+    "M1575"
+   ],
+   "finding": "The user: \"Ada tulisan by signal, padahal harusnya signal saja.\" The filter, a setting and three empty states of the Strategy Monitor.",
+   "fix_note": "ERRORS M1575, Solution",
+   "author_test": "By its author only: the words searched in the page, its look check.",
+   "recheck_action": "Read the page with a short setup in it: every word that says buy.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1575",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "95573e28"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-1",
+   "finding_id": "tables-1",
+   "title": "Days asked over three months are counted as months",
+   "errors": [
+    "M1576"
+   ],
+   "finding": "high, ai: Days asked over three months are counted as months. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1576, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1576",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-2",
+   "finding_id": "tables-2",
+   "title": "Asked when a stock falls, the sentence names the month it rises most",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "high, ai: Asked when a stock falls, the sentence names the month it rises most. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-3",
+   "finding_id": "tables-3",
+   "title": "A stock named for one month is told as \"0 stocks\", with a note that is false for it",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "high, ai: A stock named for one month is told as \"0 stocks\", with a note that is false for it. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-4",
+   "finding_id": "tables-4",
+   "title": "By size, the first and last row are called the most and the least",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "high, ai: By size, the first and last row are called the most and the least. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-5",
+   "finding_id": "tables-5",
+   "title": "A stock that was bought is named as what a sector was sold for",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "high, ai: A stock that was bought is named as what a sector was sold for. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-6",
+   "finding_id": "tables-6",
+   "title": "What is unusual names stocks that have not traded for days",
+   "errors": [
+    "M1581"
+   ],
+   "finding": "high, both: What is unusual names stocks that have not traded for days. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1581, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1581",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-7",
+   "finding_id": "tables-7",
+   "title": "Months that did not rise are counted as falls",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "high, ai: Months that did not rise are counted as falls. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-8",
+   "finding_id": "tables-8",
+   "title": "Big against small stocks: the least sold is \"market cap not known\"",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "medium, ai: Big against small stocks: the least sold is \"market cap not known\". (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577: what is not known is left out of the sentence; the model may still write its own split of sizes in the note",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-9",
+   "finding_id": "tables-9",
+   "title": "A plain average of three stocks is not said to be one",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "medium, ai: A plain average of three stocks is not said to be one. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-10",
+   "finding_id": "tables-10",
+   "title": "\"All groups\" is every stock, most of them in no group",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "low, both: \"All groups\" is every stock, most of them in no group. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-11",
+   "finding_id": "tables-11",
+   "title": "A figure without data gives a table of empty rows",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: A figure without data gives a table of empty rows. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-12",
+   "finding_id": "tables-12",
+   "title": "\"The most stocks\" is answered by the largest part of an industry alone",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "medium, ai: \"The most stocks\" is answered by the largest part of an industry alone. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-13",
+   "finding_id": "tables-13",
+   "title": "Weeks are counted under \"Days\", and one stock is \"the most often\"",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "medium, ai: Weeks are counted under \"Days\", and one stock is \"the most often\". (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-14",
+   "finding_id": "tables-14",
+   "title": "By investor, the note on today's broker types is missing",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "low, ai: By investor, the note on today's broker types is missing. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-15",
+   "finding_id": "tables-15",
+   "title": "A table by days has no total",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "low, ai: A table by days has no total. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/tables-16",
+   "finding_id": "tables-16",
+   "title": "Stocks a condition picked stand in the order of their value traded",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "low, ai: Stocks a condition picked stand in the order of their value traded. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-1",
+   "finding_id": "conditions-1",
+   "title": "Net buying \"against the value traded\" is ranked in rupiah under a note that says it was divided",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "high, ai: Net buying \"against the value traded\" is ranked in rupiah under a note that says it was divided. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-2",
+   "finding_id": "conditions-2",
+   "title": "A figure added to a screen of last week is of the last five days, without a word",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "high, ai: A figure added to a screen of last week is of the last five days, without a word. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-3",
+   "finding_id": "conditions-3",
+   "title": "The volume of two weeks is answered by one day against another",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "high, ai: The volume of two weeks is answered by one day against another. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-4",
+   "finding_id": "conditions-4",
+   "title": "\"Borong dulu, baru breakout\" takes any net buying of one day",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "high, ai: \"Borong dulu, baru breakout\" takes any net buying of one day. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582: the rule and its example; asked again the model took net buying over five days, which is still weak",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-5",
+   "finding_id": "conditions-5",
+   "title": "Stocks that fell are listed as rising faster than their sector, whose average is not told",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "high, ai: Stocks that fell are listed as rising faster than their sector, whose average is not told. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582: the average is told; asked again the model took the gain against the sector without the second condition",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-6",
+   "finding_id": "conditions-6",
+   "title": "Up on four of the last five days cannot be asked",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "high, both: Up on four of the last five days cannot be asked. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "the change of a day is read of every day where a question is of more than one (screen.ts `asChange`)",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-7",
+   "finding_id": "conditions-7",
+   "title": "A stock split leads the list of the worst falls",
+   "errors": [
+    "M1581"
+   ],
+   "finding": "high, both: A stock split leads the list of the worst falls. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1581, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1581",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-8",
+   "finding_id": "conditions-8",
+   "title": "\"Bought more than last month\" lists stocks foreigners only sold less of",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: \"Bought more than last month\" lists stocks foreigners only sold less of. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-9",
+   "finding_id": "conditions-9",
+   "title": "An indicator without data gives \"none matches\"",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: An indicator without data gives \"none matches\". (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-10",
+   "finding_id": "conditions-10",
+   "title": "\"Those that fall\" after a ranking of a month is read of today alone",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: \"Those that fall\" after a ranking of a month is read of today alone. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582: the rule on the days of a screen above; not asked of the model again",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-11",
+   "finding_id": "conditions-11",
+   "title": "The choices of a question asked back drop the rest of what was asked",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: The choices of a question asked back drop the rest of what was asked. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582: the question before still holds (chat.ts); not asked of the model again",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-12",
+   "finding_id": "conditions-12",
+   "title": "The connector writes the newest figure under a head that counts days",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "medium, connector: The connector writes the newest figure under a head that counts days. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "the cell says \"4 of 5\" (app/screener_connector.py `cell`)",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-13",
+   "finding_id": "conditions-13",
+   "title": "The rules teach net buying divided by one day's value",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, connector: The rules teach net buying divided by one day's value. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/conditions-14",
+   "finding_id": "conditions-14",
+   "title": "What one broker bought is headed \"Position\"",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "low, ai: What one broker bought is headed \"Position\". (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "words.ts `naming`: \"Net buying\"",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-1",
+   "finding_id": "dialogue-1",
+   "title": "\"The first one above\" gives a broken sentence with an empty stock",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "high, ai: \"The first one above\" gives a broken sentence with an empty stock. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-2",
+   "finding_id": "dialogue-2",
+   "title": "\"Last week\" is answered with the last five days",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: \"Last week\" is answered with the last five days. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582: `timeless`; the model's answer to it was not had (the last call failed on the key)",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-3",
+   "finding_id": "dialogue-3",
+   "title": "\"From the last answer\" of stocks that were not in it",
+   "errors": [
+    "M1578"
+   ],
+   "finding": "medium, ai: \"From the last answer\" of stocks that were not in it. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1578, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1578",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-4",
+   "finding_id": "dialogue-4",
+   "title": "\"This week\" is read as five days",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: \"This week\" is read as five days. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-5",
+   "finding_id": "dialogue-5",
+   "title": "A false premise about a stock is left standing",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: A false premise about a stock is left standing. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-6",
+   "finding_id": "dialogue-6",
+   "title": "\"Then it surely rises?\" is not answered",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: \"Then it surely rises?\" is not answered. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-7",
+   "finding_id": "dialogue-7",
+   "title": "What happened after a condition is called missing data",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: What happened after a condition is called missing data. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582: the words; the AI Screener has no test of the past (EXEC.md UD989 C, put off by the user)",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "EXEC.md UD989 (C, put off by the user)",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "open",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-8",
+   "finding_id": "dialogue-8",
+   "title": "\"Cheap\" is answered as missing data, not asked back",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, ai: \"Cheap\" is answered as missing data, not asked back. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-9",
+   "finding_id": "dialogue-9",
+   "title": "Weekly candles are there in the connector and not in the AI Screener",
+   "errors": [],
+   "finding": "medium, ai: Weekly candles are there in the connector and not in the AI Screener. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "kept: the answer says it read the day's candles; weekly candles in the AI Screener are EXEC.md UD989 C, put off by the user",
+   "author_test": "",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1004",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "EXEC.md UD989 (C, put off by the user)",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-10",
+   "finding_id": "dialogue-10",
+   "title": "A stock that stopped trading in April stands among this week's crossings",
+   "errors": [
+    "M1581"
+   ],
+   "finding": "medium, ai: A stock that stopped trading in April stands among this week's crossings. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1581, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1581",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/dialogue-11",
+   "finding_id": "dialogue-11",
+   "title": "Advice is called missing data",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "low, ai: Advice is called missing data. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-1",
+   "finding_id": "figures-1",
+   "title": "One broker's single day in every stock by taking one stretch from another",
+   "errors": [
+    "M1583"
+   ],
+   "finding": "high, connector: One broker's single day in every stock by taking one stretch from another. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1583, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1583",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-2",
+   "finding_id": "figures-2",
+   "title": "The same by a past day and a window of one day",
+   "errors": [
+    "M1583"
+   ],
+   "finding": "medium, connector: The same by a past day and a window of one day. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1583, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1583",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-3",
+   "finding_id": "figures-3",
+   "title": "Rankings and averages of the day hold stocks that have not traded",
+   "errors": [
+    "M1581"
+   ],
+   "finding": "high, both: Rankings and averages of the day hold stocks that have not traded. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1581, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1581",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-4",
+   "finding_id": "figures-4",
+   "title": "A stock split is told as a fall, without a word",
+   "errors": [
+    "M1581"
+   ],
+   "finding": "high, both: A stock split is told as a fall, without a word. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1581, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1581",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-5",
+   "finding_id": "figures-5",
+   "title": "A line held some days ago is told with today's distance",
+   "errors": [
+    "M1584"
+   ],
+   "finding": "high, both: A line held some days ago is told with today's distance. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1584, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1584",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-6",
+   "finding_id": "figures-6",
+   "title": "Equal is still counted as above in a table made before the fix",
+   "errors": [
+    "M1571"
+   ],
+   "finding": "medium, both: Equal is still counted as above in a table made before the fix. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "the beta's table was made again with the fix on 2026-12-28, 16:29 UTC",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1571",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-7",
+   "finding_id": "figures-7",
+   "title": "\"Five days\" of a suspended stock are its last five, months ago",
+   "errors": [
+    "M1581"
+   ],
+   "finding": "medium, connector: \"Five days\" of a suspended stock are its last five, months ago. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1581, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1581",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-8",
+   "finding_id": "figures-8",
+   "title": "The last place of a ranking is shared by stocks that are not shown",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "medium, both: The last place of a ranking is shared by stocks that are not shown. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "the answer says how many share it (screen.ts `tied`)",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-9",
+   "finding_id": "figures-9",
+   "title": "Five days of buying divided by one day's value",
+   "errors": [
+    "M1582"
+   ],
+   "finding": "medium, both: Five days of buying divided by one day's value. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1582, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1582",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-10",
+   "finding_id": "figures-10",
+   "title": "Types of brokers are read as kinds of investors",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "medium, both: Types of brokers are read as kinds of investors. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-11",
+   "finding_id": "figures-11",
+   "title": "A share of what was bought is headed \"part of all above 0\"",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "low, connector: A share of what was bought is headed \"part of all above 0\". (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1577, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-12",
+   "finding_id": "figures-12",
+   "title": "Empty cells without a reason",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "low, connector: Empty cells without a reason. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "n/a, with its reason under the table (app/screener_connector.py)",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-13",
+   "finding_id": "figures-13",
+   "title": "A market cap that is not known is told as Rp 0 T",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "medium, connector: A market cap that is not known is told as Rp 0 T. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "app/screener_connector.py `one_stock`",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/figures-14",
+   "finding_id": "figures-14",
+   "title": "\"Price that day\" holds a change",
+   "errors": [
+    "M1577"
+   ],
+   "finding": "low, connector: \"Price that day\" holds a change. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "app/screener_connector.py `on_days`",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1577",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-1",
+   "finding_id": "past-1",
+   "title": "\"Any day\" beside a test of net buying is of other years",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "high, connector: \"Any day\" beside a test of net buying is of other years. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-2",
+   "finding_id": "past-2",
+   "title": "Too few days are answered with \"0 of 862 match\"",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "high, connector: Too few days are answered with \"0 of 862 match\". (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-3",
+   "finding_id": "past-3",
+   "title": "Stocks listed later are counted on a past day",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "high, connector: Stocks listed later are counted on a past day. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-4",
+   "finding_id": "past-4",
+   "title": "A stock suspended for years leads the oversold of a past day",
+   "errors": [
+    "M1581"
+   ],
+   "finding": "high, connector: A stock suspended for years leads the oversold of a past day. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1581, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1581",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-5",
+   "finding_id": "past-5",
+   "title": "The months are of stocks that are liquid today",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "high, connector: The months are of stocks that are liquid today. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579: said in the answer; the limits themselves stay those of today",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-6",
+   "finding_id": "past-6",
+   "title": "A year without broker data gives \"0 signals\"",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "high, connector: A year without broker data gives \"0 signals\". (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-7",
+   "finding_id": "past-7",
+   "title": "The first day of the broker data is written by hand, and wrong",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "medium, connector: The first day of the broker data is written by hand, and wrong. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-8",
+   "finding_id": "past-8",
+   "title": "A past day uses today's lists and types without saying so",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "medium, connector: A past day uses today's lists and types without saying so. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-9",
+   "finding_id": "past-9",
+   "title": "A week or month that has just begun is not marked",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "medium, connector: A week or month that has just begun is not marked. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-10",
+   "finding_id": "past-10",
+   "title": "A test of the one-day change is refused without the way that works",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "medium, connector: A test of the one-day change is refused without the way that works. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-11",
+   "finding_id": "past-11",
+   "title": "A day that is still to come is answered with the newest",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "low, connector: A day that is still to come is answered with the newest. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-12",
+   "finding_id": "past-12",
+   "title": "Unchanged trades are counted in the average loss",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "low, connector: Unchanged trades are counted in the average loss. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-13",
+   "finding_id": "past-13",
+   "title": "A past price is adjusted for later splits and not said to be",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "low, connector: A past price is adjusted for later splits and not said to be. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-14",
+   "finding_id": "past-14",
+   "title": "Stock-years are told as years",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "low, connector: Stock-years are told as years. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-r1/past-15",
+   "finding_id": "past-15",
+   "title": "\"Fell in the most years\" counts years without a change",
+   "errors": [
+    "M1579"
+   ],
+   "finding": "low, connector: \"Fell in the most years\" counts years without a change. (The checker's own words hold figures of the market and are not in Git.)",
+   "fix_note": "ERRORS M1579, Solution",
+   "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
+   "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1579",
+   "run": "agents_20261228-screener-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261228-screener-mem/M1580",
+   "finding_id": "M1580",
+   "title": "The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates",
+   "errors": [
+    "M1580"
+   ],
+   "finding": "A round that fails ends without giving back the file cache (1.6 GB until the next good one, 27 December); every stock's file stays in the cache to the end of a full recalculation (0.8 GB), which reaches 3.97 of 4 GB; build.ts holds the published documents by names of its own during the calculation (0.15 GB).",
+   "fix_note": "apps/screener-table/src/job.ts, build.ts",
+   "author_test": "By its author only: the service's suite (35); the memory is to be read on Railway after the next full recalculation.",
+   "recheck_action": "Read the memory of screener-table-beta by the minute over a full recalculation and after a round that fails.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1580",
+   "run": "agents_20261228-screener-mem",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "04c8eb05c"
+   ],
+   "from": "fix"
   }
  ]
 }

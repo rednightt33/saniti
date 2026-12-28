@@ -1,5 +1,58 @@
 # Railway changelog
 
+## 2026-12-28 — UD1004: what the check of the Screener's connector and the AI Screener found; `screener-table-beta` `c0dd1bda` and `edge-bff` `5bad9695` on `b5ee70acd`
+
+- **The user's go (2026-12-28, before going offline):** "setiap verifikasi kamu lakukan pengecekan lagi. Udah verifikasi, apabila ini temuan, kamu perbaiki. Unless ada yang perlu dikonfirmasi, langsung deploy." It holds for the beta and for the fixes of this check round.
+- **Sync (17:14 UTC):** `origin/main` `aeb1f5cc6` merged (the AI traders, the signals' bot); nothing WAITING or BUILDING. No migration, no variable.
+- **`screener-table-beta` `c0dd1bda`** SUCCESS 17:15 UTC (a CLI upload of the Dockerfile's paths from `b5ee70acd`). No figure is calculated again: the formulas are the same; its table, prices and broker sums were in use within a second of the start.
+- **`main` `aeb1f5cc6` to `b5ee70acd`** (fast-forward): **`edge-bff` `5bad9695`** SUCCESS 17:16 UTC; `/version` `b5ee70acd`, `/ready` 200. The engine went first: the page takes the sentence above a table from it.
+- **What it holds:** ERRORS M1576 to M1584.
+- **`main` `3e1c891e7` to `705a91c15`** (17:28 UTC, fast-forward; another session's records merged): `edge-bff` again, the same code with two ids in its comments; `/version` `705a91c15`.
+- **Read back on the beta (ten calls of the connector):** one broker's single day by taking one stretch from another is refused; the first rises of the day are of stocks that traded; a test of net buying is set beside the same days; IHSG by itself; a sector's gain has figures; 522 stocks on a day of June 2019, not 865.
+- **Not applied yet:** `.railway/railway.ts` names one file more that redeploys `screener-table` (`table-words.ts`); it goes with the next `config apply`, at the latest when `live` moves past this commit.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine is locked to `live`).
+- **Rollback:** redeploy `screener-table-beta` `4e928844` and `edge-bff` `9cb8deb3`.
+
+## 2026-12-28 — UD1003: a signal's Telegram message says what paper did; `strategy-worker` `8bf21d77`, `edge-bff` `9cb8deb3` on `aeb1f5cc6`
+
+- **The user's go (2026-12-28):** "Pakai B dan pasang", to "Pakai versi B, lalu saya bangun dan pasang ke beta?" (asked with the mockup, that the beta starts again for a moment, and that the live site does not change). With it the word the user named the same hour: "Signal", not "Buy signal".
+- **Sync (17:02 UTC):** `origin/main` `f57ce0328` merged (records and the gateway's code of another session, deployed by it); nothing WAITING or BUILDING. No migration, no variable.
+- **1. `strategy-worker` `8bf21d77`** SUCCESS 17:03 UTC (`deploy.sh`; it was `6d6a8c4f`). **2. `main` to `aeb1f5cc6`** (fast-forward): **`edge-bff` `9cb8deb3`** SUCCESS 17:04 UTC (it was `c8a4b48f`; `/version` `aeb1f5cc6`, `/ready` 200). Both bots ready; Telegram did not answer the alert bot's first call, its retry 70 seconds later did. **Read back:** `verification/strategy_monitor/s3/check_after_ud1003.log`: PASS, the running engine equal to what is computed again.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `c8a4b48f` and `strategy-worker` `6d6a8c4f` (either order).
+
+## 2026-12-28 — The beta runs `6549299c0`: `edge-bff` `5111c5f5`, then `c8a4b48f` (the same code, for a variable)
+
+- **Read back by the session of EXEC-AI-TRADER (16:55 UTC),** whose records check asked for it: `main` `35b6b81c6` to `6549299c0` was pushed by the session of UD989 (the AI Screener's connector and its look at the past; ERRORS M1571 and M1572), `edge-bff` `5111c5f5` SUCCESS 16:15 UTC; `c8a4b48f` (16:46 UTC) is the redeploy of UD970 below. `/version` says `6549299c0`. What it changes is told by that session.
+
+## 2026-12-28 — EXEC-AI-TRADER: five AI traders, a handoff from call to call; `ai-gateway` `eaeaa10d` then `f688df5a`, `ai-trader-engine` `d2b0fc46` then `d6d5d019` and later, `edge-bff` `8dd5c36d` on `35b6b81c6`
+
+- **The user's go (2026-12-28):** "go, mulai bangun kelima AI sekarang" (DATABASE_CHANGELOG.md of this date); asked with a cost of the servers of at most about $1 a month for four more AIs, and under $0.20 for the files.
+- **Sync (15:29 UTC):** `origin/main` `fc9bdaf2f` merged before the uploads; no open trade.
+- **1.** The migration `20261228_130`. **2. `ai-gateway` `eaeaa10d`** (it was `c123f6dc`) and **`ai-trader-engine` `d2b0fc46`** (it was `78744af7`) SUCCESS 15:31 UTC. **3. `main` `fc9bdaf2f` to `35b6b81c6`** (fast-forward): **`edge-bff` `8dd5c36d`** SUCCESS (`/version` `35b6b81c6`). **4.** The text of the scheduled task of `claude-1` (16:10 UTC).
+- **5. In the user's Claude account:** the cloud environment `AI Trader 2-5` (the gateway's host and package registries, no variable, no secret) and the tasks of `claude-2` to `claude-5`, made here with the user's approval; the connectors "EDGE AI Trader 2" to "5" and the tasks' API tokens, by the user. Claude takes one connector per address, so each one's address names its AI (`/mcp?trader=claude-2`), and
+  **`ai-gateway` `f688df5a`** (16:37 UTC) refuses a key that is another AI's.
+- **6. Variables of `ai-trader-engine`:** `AI_TRADER_FIRE_TOKEN_CLAUDE_2` to `_5` by the user (each compared with the hint of its own task, no value shown); `AI_TRADER_TASK_CLAUDE_2` first (`d6d5d019`, 16:38 UTC), 3 to 5 after its first call was read.
+- **Read back:** `verification/ai_trader/five/`. Rollback: the ones named; a task's variable back to `empty` stops one AI.
+- **What the live site sees:** nothing.
+
+## 2026-12-28 — UD970: the strategy signals' own Telegram bot; `TELEGRAM_STRATEGY_BOT_TOKEN` on the beta
+
+- **Done by the user (2026-12-28, 16:46 UTC):** the bot at @BotFather (`edge_strategy_signals_bot`, "EDGE Signals") and its token as a variable of `edge-bff` in the dashboard, with its deploy: `c8a4b48f` SUCCESS, the same code as before (it was `5111c5f5`). Name, scope and state only; the value was not read.
+- **Read back (16:47 UTC):** `telegram_bot_ready` for `edge_strategy_signals_bot` beside the alert bot's; the bot's webhook answers 401 without its secret; `edge-bff-live` has no such variable. `.railway/railway.ts` names it (`preserve()`).
+- **From now on** the signals, closed trades and "engine stopped", and the AI traders' messages, go by this bot, not by the alert bot: nothing reaches the phone until the user links its chat (Trading settings, Link Telegram). Linked by the user the same day, 16:48 UTC (`telegram_linked`, one row in `edge_bff.telegram_links`); the test message came through (the user: "Pesan uji masuk").
+- **Rollback:** remove the variable; the alert bot carries the messages again.
+
+## 2026-12-28 — UD1002: the Screener's connector reads the past and the AI Screener answers with tables (UD989 phases 1 and 2); `screener-table-beta` `4e928844` and `edge-bff` `5111c5f5` on `6549299c0`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang semua yang berstatus "belum dipasang" ini ke beta sekarang, termasuk halaman AI Screener yang unduhannya naik dari 47 ke 56 KB?" (asked with the cost, the engine's one recalculation and its memory, and that the live site does not change).
+- **Sync (16:13 UTC):** `origin/main` `3ce872b11` held whole; nothing WAITING or BUILDING. No migration, no variable.
+- **`screener-table-beta` `4e928844`** SUCCESS 16:15 UTC (a CLI upload of the Dockerfile's paths from `6549299c0`; two uploads before it were refused with 429, nothing was made of them). Its table is calculated again once; the old one answers meanwhile, and what needs the prices since 2018 says that they are being prepared.
+- **`main` `3ce872b11` to `6549299c0`** (fast-forward): **`edge-bff` `5111c5f5`** SUCCESS 16:16 UTC; `/version` `6549299c0`, `/ready` 200.
+- **What it holds:** UD992 (figures by type of broker of past days), UD989 B and C in the connector (two days of a price, weekly and monthly candles, a past day, a test over the market, the months), A and B in the AI Screener (tables, conditions of two periods), ERRORS M1571 and M1572.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `screener-table` is locked to `live`).
+- **Rollback:** redeploy `screener-table-beta` `4779069c` and `edge-bff` `8dd5c36d`.
+
 ## 2026-12-28 — UD997: the futures indicators' colour legend in a low pane, its eye and its type; `edge-bff` `cbd070bc` on `fc9bdaf2f`
 
 - **The user's go (2026-12-28):** "Oke", to "Boleh saya pasang ketiga perubahan legend itu ke situs beta setelah ujinya lolos?"
@@ -48,6 +101,16 @@
   **`edge-bff` `5a6a4500`** SUCCESS (`/version` `4b6dc0c73`). **4. The scheduled task** has one sentence more, that of `task/claude-1.md` (12:36 UTC). Rollback: the ones named, `b2232c7c`.
 - **Read back:** `verification/ai_trader/audit/mixed_job.log`: over 200 seconds with a close in them the service answered 541 times, 9 ms in the middle and 271 ms at most (it was 800 to 1,800 ms in the first minute after a close); an alarm of 5m, 1h, 4h and BTC judged for 11 coins, and rehearsed over 35 days in 1.8 s (13.5 calls a day); 321 MB.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
+
+## 2026-12-28 — UD989 A and M1567: figures together, days counted and in order, weeks and months, what moves a group, what is unusual; `screener-table-beta` `4779069c`, `edge-bff` `b2232c7c` on `b6b935f5e`
+
+- **The user's go (2026-12-28):** "A, ok", to "Boleh saya pasang kelompok A dan perbaikan M1567 ke beta?" ("A" read as the answer to UD992 in the same message). The live site was not part of it.
+- **Before (12:19 UTC):** `origin/main` `062efa1f5` held whole, nothing WAITING or BUILDING.
+- **Engine first (12:20:01 UTC):** a CLI upload of the image's own files (`git archive` of `b6b935f5e`) to `screener-table-beta`, SUCCESS; the same table and broker sums in use, nothing worked out again. **Then the website (12:20:44 UTC):** a fast-forward of `main` to `b6b935f5e`, `edge-bff` SUCCESS (`/version` `b6b935f5e`, `/ready` 200).
+- **Tests on the merged result:** the engine's nine suites and its service (34); connector, rights, AI Screener and browser tests (65); the generated files, but for the old Screener's registry (9.5 minutes; its sources are not touched, CI runs it).
+- **Read back through the connector:** nine tools; seven calls, 96 to 184 ms; past days of FL56 refused with the reason.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; `screener-table` `b756a2be` not touched).
+- **Rollback:** redeploy `screener-table-beta` `468119ad` and `edge-bff` `1405b741` (the website first: its new tool asks the new engine).
 
 ## 2026-12-28 — EXEC-AI-TRADER: the audit's fixes, and the coin's price beside its chart; `ai-gateway` `86862d57`, `asset-indicator-worker` `d9515d60`, `ai-trader-engine` `632ea92a`, `edge-bff` `1405b741` on `9a90b9672`
 

@@ -126,8 +126,36 @@ def table(head, rows):
 
 
 def dated(d, patterns=()):
+    text = days_of(d, patterns)
+    # a week or a month that has just begun holds a few days: its volume is not that of a whole one
+    for k, r in (d.get('candles') or {}).items():
+        text += f' The newest {k} candle holds {r["sessions"]} trading day{"" if r["sessions"] == 1 else "s"}, {r["from"]} to {r["to"]}.'
+    return text
+
+
+def not_yet(day, s):
+    """A day asked for that the data does not have yet is said, never answered as if it were there."""
+    return f'There is no {day} here yet: the newest day is {s["dates"]["price"]}, and this is of that day.\n' if day and not s['ask'].get('as_of') and str(day) > s['dates']['price'] else ''
+
+
+def left_out(xs, now, every=False):
+    """The stocks left out (the service's `aside`), and why; `every`: all of them, not those alone that would have stood in the answer."""
+    if not xs:
+        return []
+    most = 4 if every else 12
+    some = lambda ys, f: ', '.join(map(f, ys[:most])) + (f' and {len(ys) - most} more' if len(ys) > most else '')        # noqa: E731
+    idle, torn = [x for x in xs if x['why'] == 'trade'], [x for x in xs if x['why'] == 'price']
+    return ['Left out' + ('' if every else ', though the figure they have would match') + ': ' + '; '.join(
+        [*([f'no trade on {now}: ' + some(idle, lambda x: f'{x["t"]} (last {x["day"]})')] if idle else []), *(['the price is not adjusted for a split, bonus or rights issue: ' + some(torn, lambda x: f'{x["t"]} ({x["day"]})')] if torn else [])]) + '.']
+
+
+# a past day is worked out with what is known of the stocks now
+THEN = 'Sectors, indices, owner groups, broker types and share counts are those of today; stocks that have left the exchange since are not in it.'
+
+
+def days_of(d, patterns=()):
     late = [f'{"1D" if tf == "daily" else tf} to {d["patterns"][tf]["as_of"]}' for tf in dict.fromkeys(patterns) if d['patterns'].get(tf)]
-    return f'Prices to {d["price"]}, broker data to {d["broker"]}' + (f', chart patterns on {", ".join(late)}' if late else '') + '.'
+    return f'Prices to {d["price"]}, broker data to {d["broker"] or "no day: it starts later"}' + (f', chart patterns on {", ".join(late)}' if late else '') + '.'
 
 
 def asked(ask, told):
@@ -164,13 +192,23 @@ def ordered(s):
 def cell(c, w, names):
     if not c:
         return ''
+    if w.get('of') and c.get('held') is not None:
+        return f'{c["held"]} of {w["of"]}'
     if w['kind'] == 'pattern':
         return ', '.join(f'{names.get("cp_" + p["k"], p["k"])} {p["st"]}, breakout {number(p["b"])}, target {number(p["g"])}' for p in c.get('pat') or []) or '-'
     if w['kind'] == 'signal':
         n = c.get('ago')
         return ('yes' if c['ok'] else 'no') if n is None or w.get('st') or w.get('not') else 'newest candle' if n == 0 else ago(n)
-    # a figure that is not the newest one: the condition held some candles ago
-    return number(c.get('v')) + (f' (no. {c["at"]})' if c.get('at') else '') + (f' (held on {c["held"]})' if c.get('held') is not None else '') + (f' ({ago(c["ago"])})' if c.get('ago') else '')
+    if c.get('v') is None:
+        return NONE
+    # a figure that is not the newest one: the condition held some candles ago. How far apart two lines are is known of the newest candle alone
+    then = f' ({"now; it held " if w["kind"] == "line" else ""}{ago(c["ago"])})' if c.get('ago') else ''
+    return number(c['v']) + (f' (no. {c["at"]})' if c.get('at') else '') + then
+
+
+# an empty cell, said under the table
+NONE = 'n/a'
+WHY_NONE = 'n/a: there is no figure. The stock was not listed or did not trade in those days, its data is not there, or the figure would be divided by nothing or less.'
 
 
 def ago(n):
@@ -179,7 +217,7 @@ def ago(n):
 
 def figure(v):
     """One figure, or the figures of several candles in one cell, the newest first."""
-    return ', '.join('-' if x is None else number(x) for x in v) if isinstance(v, list) else number(v)
+    return ', '.join('-' if x is None else number(x) for x in v) if isinstance(v, list) else NONE if v is None else number(v)
 
 
 # why a cell of a named broker is empty (screener-table CONTRACT.md "Broker data given out")
@@ -201,7 +239,14 @@ def screened(s, most, names, more):
     a, told, rows = s['answer'], s['words'], [r for r in ordered(s) if not r.get('near')]
     columns = [*told['conds'], *([{**told['rank'], 'id': 'rank'}] if told.get('rank') else []), *((told.get('like') or {}).get('figures') or [])]
     columns = [w for k, w in enumerate(columns) if w['kind'] != 'signal' or not w.get('st') and not w.get('not')]
-    out = [f'Screen: {asked(s["ask"], told)}', dated(s['dates'], [w['tf'] for w in told['conds'] if w['kind'] == 'pattern'])]
+    # a condition on the very figure the ranking goes by is not a column of its own beside it
+    same = lambda c: [c.get(k) for k in ('i', 'f', 'p', 'br', 'dates', 'tf', 'sh', 'place', 'past', 'with')]        # noqa: E731
+    twice = {c['id'] for c in s['ask']['conds'] if (s['ask'].get('rank') or {}).get('c') and same(c) == same(s['ask']['rank']['c']) and not any(c.get(k) for k in ('w', 'times', 'avg', 'ref'))}
+    columns = [w for w in columns if w['id'] not in twice]
+    then = s['ask'].get('as_of')
+    out = [f'Screen{f" as it was on {then}" if then else ""}: {asked(s["ask"], told)}', dated(s['dates'], [w['tf'] for w in told['conds'] if w['kind'] == 'pattern'])]
+    if then:
+        out.append(THEN)
     if told.get('like'):
         out.append(f'Nearest of {a["like"]["of"]} stocks with these figures; likeness 100 is the same.')
     else:
@@ -210,20 +255,30 @@ def screened(s, most, names, more):
         out += [f'Without "{x["text"]}": {x["n"]} stocks.' for x in a.get('loose') or []] + ([f'"{a["alone"]["text"]}" alone: {a["alone"]["n"]} stocks.'] if a.get('alone') else [])
     shown, lists = rows[:most], {x['id']: x['n'] for p in told['stocks'] for x in p.get('lists') or []}
     if shown:
-        head = ['stock', 'company', 'sector', 'price Rp', '1 day', *(['likeness'] if told.get('like') else []), *(headed(w['head'], w) for w in columns), *(headed(w['text'], w) for w in more['of']), *(['in Radar lists'] if lists else [])]
-        line = lambda r: [r['t'], r['name'], r['sector'] or '', number(r['last']), signed(r['chg']), *([number(r['cells']['like']['v'])] if 'like' in r['cells'] else []), *(cell(r['cells'].get(w['id']), w, names) for w in columns), *map(figure, more['rows'].get(r['t'], [])), *([', '.join(n for i, n in lists.items() if r['radar'].get(i))] if lists else [])]        # noqa: E731
+        note = lambda r: '' if (r.get('note') or '').startswith('Broker lots') and not s['dates'].get('flow') else r.get('note') or ''        # noqa: E731 - of broker data alone
+        noted = any(map(note, shown))
+        head = ['stock', 'company', 'sector', 'price Rp' + (' (adjusted for later splits)' if then else ''), '1 day', *(['price since then'] if then else []), *(['likeness'] if told.get('like') else []), *(w['head'] if w.get('of') else headed(w['head'], w) for w in columns), *(headed(w['text'], w) for w in more['of']), *(['in Radar lists'] if lists else []), *(['note'] if noted else [])]
+        line = lambda r: [r['t'], r['name'], r['sector'] or '', number(r['last']), signed(r['chg']), *([signed(r.get('since'))] if then else []), *([number(r['cells']['like']['v'])] if 'like' in r['cells'] else []), *(cell(r['cells'].get(w['id']), w, names) for w in columns), *map(figure, more['rows'].get(r['t'], [])), *([', '.join(n for i, n in lists.items() if r['radar'].get(i))] if lists else []), *([note(r)] if noted else [])]        # noqa: E731
         out += ([''] if any(w.get('last') for w in more['of']) else []) + [each(w) for w in more['of'] if w.get('last')]
-        out += ['', table(head, [line(r) for r in ([a['like']['row']] if told.get('like') else []) + shown])]
+        text = table(head, [line(r) for r in ([a['like']['row']] if told.get('like') else []) + shown])
+        out += ['', text]
+        if NONE in text:
+            out.append(WHY_NONE)
+        if (a.get('rank') or {}).get('tied'):
+            out.append(f'{a["rank"]["tied"]} stocks have the very figure of the last one; of those the first by code are shown.')
         left = a['match'] - len(shown)
         if left > 0:
             out.append(f'{left} more are not shown here' + (f'; ask again with rows up to {MOST_ROWS}, or with a rank.' if most < min(MOST_ROWS, len(rows)) else '; narrow the screen or give it a rank.'))
-    return '\n'.join(out)
+    return '\n'.join(out + left_out(a.get('aside'), s['dates']['price']))
 
 
 def in_groups(g, most):
     """Groups of stocks: how many of each match, and the figures of those (the service's groups.ts)."""
     ask, told, by, cross = g['ask'], g['words'], g['by'], 'of' in g or len(g['by']) > 1
-    out = [f'{"All together" if by == ["all"] else "Groups by " + " and ".join(by)}: {asked(ask, told)}', dated(g['dates']), f'{g["match"]} of {g["eligible"]} stocks match the conditions. The figures count those that match alone.' if ask['conds'] else f'{g["match"]} stocks.']
+    then = f'As it was on {ask["as_of"]}. ' if ask.get('as_of') else ''
+    out = [f'{then}{"All together" if by == ["all"] else "Groups by " + " and ".join(by)}: {asked(ask, told)}', dated(g['dates']), f'{g["match"]} of {g["eligible"]} stocks match the conditions. The figures count those that match alone.' if ask['conds'] else f'{g["match"]} stocks.']
+    if ask.get('as_of'):
+        out.append(THEN)
     if g.get('many'):
         out.append('A stock may be in several of these groups: they do not add up to all of them.')
     if cross:
@@ -231,6 +286,8 @@ def in_groups(g, most):
     if g.get('few'):
         out.append(FEW)
     who, narrow = by[0] == 'investor', bool(ask['conds'])
+    if 'investor' in by:
+        out.append('Investors are told by the type of broker they trade through, as it is today, and whether they are foreign or domestic: "Foreign via retail brokers" is foreign money at brokers whose clients are mostly small investors.')
     heads = [c['text'] if cross else headed(c['text'], c) for c in g['cols']]
     named = any('first' in r for r in g['rows'])
     head = [by[0], *([] if who else ['match', 'of', '%'] if narrow else ['stocks']), *heads, *(['first, by what each adds to it in points' if g.get('pull') else 'first'] if named else [])]
@@ -241,7 +298,7 @@ def in_groups(g, most):
     out += ['', table(head, [line(r) for r in [*g['rows'][:most], *([g['all']] if g.get('all') else [])]])]
     if len(g['rows']) > most:
         out.append(f'{len(g["rows"]) - most} more groups are not shown here; ask again with rows up to {MOST_ROWS}.')
-    return '\n'.join(out)
+    return '\n'.join(out + left_out(g.get('aside'), g['dates']['price'], True))
 
 
 def out_of_the_ordinary(u):
@@ -256,6 +313,55 @@ def out_of_the_ordinary(u):
             out.append(f'{u["count"] - len(u["stocks"])} more are not shown here' + (f'; ask again with rows up to {MOST_ROWS}.' if len(u['stocks']) < MOST_ROWS else '.'))
     if u['signals']:
         out += ['', 'Signals few of them gave on the newest day:', *(f'- {x["text"]}: {", ".join(x["stocks"])}' + (f' and {x["count"] - len(x["stocks"])} more' if x['count'] > len(x['stocks']) else '') for x in u['signals'])]
+    return '\n'.join(out + left_out(u.get('aside'), u['dates']['price'], True))
+
+
+def pct(v):
+    return '-' if v is None else f'{v:+.2f}'
+
+
+USUAL = ' (the usual limits; give stocks to change them)'
+
+
+def tested(t):
+    """What prices did after a condition came true, over every stock and year there is (the service's after.ts)."""
+    days = lambda n: f'{n} day{"" if n == 1 else "s"}'        # noqa: E731
+    out = [f'Test: {asked(t["ask"], t["words"])}' + (USUAL if t.get('usual') else ''),
+           f'{t["from"]} to {t["to"]}: {t["signals"]:,} signals in {t["stocks"]} of {t["of"]} stocks, on {t["days"]:,} trading days. A signal is the first day on which everything holds.',
+           'Bought at the open of the next trading day, sold at the close of the day named, before costs. Sectors and indices are those of today; stocks that have left the exchange are not in it.']
+    if t.get('since'):
+        out.append(f'It starts on {t["since"]}, not on the day asked for: net buying is known from then on.')
+    if not t['signals']:
+        return '\n'.join(out)
+    if t['held'][0]['n'] < FEWEST:
+        out.append(f'Fewer than {FEWEST} signals: too few to conclude anything from.')
+    out += ['', table(['held', 'signals', 'rose %', 'unchanged %', 'average % (expectancy)', 'median %', 'average gain %', 'average loss %', 'profit factor', 'best %', 'worst %', 'IHSG the same days %', 'same stocks on any day %'],
+                      [[days(h['days']), f'{h["n"]:,}', number(h['win']), number(h['flat']), pct(h['avg']), pct(h['median']), pct(h['up']), pct(h['down']), '-' if h['factor'] is None else number(h['factor']), pct(h['best']), pct(h['worst']), pct(h['ihsg']), f'{pct(h["any"]["avg"])} (rose {number(h["any"]["win"])})'] for h in t['held'] if h['n']])]
+    if len(t['years']) > 1:
+        out += ['', f'By year, held {days(t["main"])}:', table(['year', 'signals', 'rose %', 'average %', 'IHSG %'], [[y['year'], f'{y["n"]:,}', number(y['win']), pct(y['avg']), pct(y['ihsg'])] for y in t['years']])]
+    out += ['', 'The newest signals:', table(['stock', 'day', *(f'after {days(h["days"])} %' for h in t['held'])], [[x['t'], x['day'], *map(pct, x['ret'])] for x in t['newest']])]
+    return '\n'.join(out)
+
+
+MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
+
+
+def by_month(s):
+    """What prices did in each month of the year (the service's seasons.ts)."""
+    who, year = 'IHSG' if s.get('index') else asked(s['ask'], s['words']) + (USUAL if s.get('usual') else ''), lambda x: f'{pct(x[0])} ({x[1]})'        # noqa: E731
+    told = lambda x: '-' if x is None else f'{x["up"]} of {x["n"]}, {pct(x["avg"])}'        # noqa: E731
+    out = [f'{MONTHS[s["month"] - 1] if s.get("month") else "The months of the year"}: {who}', f'Months from {s["from"]} to {s["to"]}, each the last close against that of the month before; the month that runs is not counted. A few years are few: read the count first.']
+    if s.get('index'):
+        return '\n'.join([*out, '', table(['month', 'years it rose', 'years it fell', 'average %', 'median %', 'best %', 'worst %'], [[MONTHS[m['month'] - 1], f'{x["up"]} of {x["n"]}', f'{x["down"]} of {x["n"]}', pct(x['avg']), pct(x['median']), year(x['best']), year(x['worst'])] for m in s['months'] if (x := m['ihsg'])])])
+    if not s.get('names') and not (s['ask']['uni'].get('only')):
+        out.append('These are the stocks as they trade today: those that grew are among them, so their past is better than one could have known then.')
+    if s.get('month'):
+        row = lambda name, x, *more: [name, *more, f'{x["up"]} of {x["n"]}', f'{x["down"]} of {x["n"]}', pct(x['avg']), pct(x['median']), year(x['best']), year(x['worst'])]        # noqa: E731
+        out += ['', table(['stock', 'company', 'sector', 'years it rose', 'years it fell', 'average %', 'median %', 'best %', 'worst %'], [*([row('IHSG', s['ihsg'], 'the index', '')] if s['ihsg'] else []), *(row(x['t'], x, x['name'], x['sector'] or '') for x in s['stocks'])])]
+        if s['count'] > len(s['stocks']):
+            out.append(f'{s["count"] - len(s["stocks"])} more are not shown here' + (f'; ask again with rows up to {MOST_ROWS}.' if len(s['stocks']) < MOST_ROWS else '.'))
+    else:
+        out += ['In the cells: in how many of the years it rose, and the average %.' + ('' if s.get('names') else ' Of the stocks together every year of every stock is counted by itself.'), '', table(['month', 'IHSG', *(s.get('names') or [f'the {s["of"]} stocks, every year of each'])], [[MONTHS[m['month'] - 1], told(m['ihsg']), *(map(told, m['each']) if 'each' in m else [told(m['all'])])] for m in s['months']])]
     return '\n'.join(out)
 
 
@@ -265,7 +371,7 @@ def on_days(s, most):
     if not f['days'] and f.get('best'):
         out.append(f'The nearest it came: {number(f["best"]["v"])} on {f["best"]["day"]}.')
     if f['days']:
-        out += ['', table(['day', 'price that day', 'price since then', *(headed(w['head'], w) for w in told)], [[d['day'], signed(d['chg']), signed(d['since']), *(number(d['v'].get(w['id'])) for w in told)] for d in f['days'][:most]])]
+        out += ['', table(['day', 'change that day', 'change since then', *(headed(w['head'], w) for w in told)], [[d['day'], signed(d['chg']), signed(d['since']), *(number(d['v'].get(w['id'])) for w in told)] for d in f['days'][:most]])]
         if len(f['days']) > most:
             out.append(f'{len(f["days"]) - most} earlier days are not shown here.')
     return '\n'.join(out)
@@ -279,20 +385,21 @@ def one_stock(a, d):
         'Chart patterns': [f'{x["n"]} on {"1D" if x["tf"] == "daily" else x["tf"]}, {x["st"]}, breakout {number(x["b"])}, target {number(x["g"])}' for x in a['patterns']],
         'Signals of the newest day': [f'{x["text"]}{size(x)}' for x in a['signals']],
         'Figures at the edge of the market': [f'{x["text"]}: {number(x["v"])}{" " + x["unit"] if x["unit"] else ""}, above {x["above"]}% of the stocks' for x in a['edges']]}
-    top = f'{a["t"]}, {a["name"]} ({a["sector"]}, {a["industry"]}): Rp {number(a["last"])}, {signed(a["chg"])} in a day, {signed(a["d5"])} in 5 days; Rp {number((a["adv"] or 0) / 1e9)} B traded a day; market cap Rp {number((a["cap"] or 0) / 1e12)} T.'
+    top = f'{a["t"]}, {a["name"]} ({a["sector"]}, {a["industry"]}): Rp {number(a["last"])}, {signed(a["chg"])} in a day, {signed(a["d5"])} in 5 days; Rp {number((a["adv"] or 0) / 1e9)} B traded a day; market cap {"not known" if a["cap"] is None else f"Rp {number(a['cap'] / 1e12)} T"}.'
     return '\n'.join([top, *([a['note']] if a['note'] else []), dated(d), *(f'\n{k}:\n' + '\n'.join(f'- {x}' for x in v) for k, v in parts.items() if v)])
 
 
 INSTRUCTIONS = """EDGE's stock screener for the Indonesian exchange (IDX): about 860 stocks, some 180 indicators (prices, broker flow, foreigners, trade flow, chart patterns, sectors), the Radar's lists and ready-made screens. It only reads; nothing here places an order.
 
-Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, screen for the stocks, compare_groups for sectors, industries, owners or kinds of investors, and whats_unusual when nothing particular is looked for. A question may need several calls: do them.
+Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, screen for the stocks, compare_groups for sectors, industries, owners or kinds of investors, test_condition for whether a condition has worked, seasonality for months of the year, and whats_unusual when nothing particular is looked for. A question may need several calls: do them.
 Answer in the person's language. Say which conditions you used and the day of the data: the figures are of the last trading day that is closed, never live. Give only figures that stand in an answer. What is not in the data (P/E, news, a forecast) is said to be not there, not guessed; whether to buy is the person's to decide."""
-MOST_WORDS, EACH = 6, 4        # texts looked up in one call, and how many indicators are told of each
+TEST_S = 60                    # seconds: tests wait for one another in the service (one at a time, a second or two each)
+MOST_WORDS, EACH, FEWEST = 6, 4, 30        # texts looked up in one call, and how many indicators are told of each
 # the kinds of names, by how the service heads their part of the text
 KINDS = {'radar': 'Radar lists', 'sectors': 'stocks.sectors', 'industries': 'stocks.industries', 'indices': 'stocks.indices', 'groups': 'stocks.groups', 'brokers': 'Brokers', 'missing': 'Not in the data', 'days': 'Days of the data', 'screens': 'Ready-made screens'}
 ONE = 'The same form as a screen; only conditions on daily numbers count here.'
 # what a comparison of groups takes of the service's form: its own fields are the service's `groups`
-GROUPS = ('by', 'figures', 'first', 'order', 'conditions', 'logic', 'need', 'stocks', 'preset')
+GROUPS = ('by', 'figures', 'first', 'order', 'conditions', 'logic', 'need', 'stocks', 'preset', 'as_of')
 STOCK = {'stock': {'type': 'string', 'description': "The stock's code, for example BBCA"}}
 SHOWN = {'rows': {'type': 'integer', 'minimum': 1, 'maximum': MOST_ROWS, 'description': f'How many to show; {ROWS} when left out'}}
 # name: (title, what it does, its own fields, the fields of the service's form it takes besides (None: all), which are required, the route of the service that answers)
@@ -302,9 +409,14 @@ TOOLS = {
                         {'words': {'type': ['array', 'string'], 'items': {'type': 'string', 'maxLength': 80}, 'maxItems': MOST_WORDS, 'description': f'English words of its name or what it measures; up to {MOST_WORDS} things at once: ["foreign net buying", "stochastic"]'}}, (), (), '/v1/said/find'),
     'list_names': ('List names', 'The names a form can hold, of one kind or of all: Radar lists with their levels, sectors, industries, indices, groups of owners, brokers, ready-made screens; what is not in the data; the trading days there are.', {'kind': {'type': 'string', 'enum': list(KINDS), 'description': 'Only these; left out: all of them (long)'}}, (), (), '/v1/said/lists'),
     'explain': ('Explain a term', "What an indicator, a Radar list, a ready-made screen or a broker is, in EDGE's own words, for a question such as \"what does net buying % mean?\".", {'ids': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1, 'maxItems': 3, 'description': 'Ids or names, for example I13, S1, YP'}}, (), ('ids',), '/v1/said/explain'),
-    'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing; with "last" a figure is told for each of the last so many days or candles, up to 21, of one broker for one stock at a time. Net buying takes "dates", two days in place of its window, and "every" week or month between them. "minus" and "per" set a figure against another one. For the figures of named stocks: stocks.only with figures or a rank, no condition.', SHOWN, None, (), '/v1/ask/screen'),
+    'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing; with "last" a figure is told for each of the last so many days or candles, up to 21, of one broker for one stock at a time. Net buying and the price change take "dates", two days in place of a window, and "every" week or month between them. "minus" and "per" set a figure against another one; "as_of" is the screen of a past day, with what each price did since. For the figures of named stocks: stocks.only with figures or a rank, no condition.', SHOWN, None, (), '/v1/ask/screen'),
     'compare_groups': ('Compare groups', 'Groups of stocks beside one another: how many stocks of each sector, industry, index, owner\'s group or size match conditions, with figures of them added up, on average, as a share of the whole or spread out; the first stocks of each; two groupings as a cross table; and net buying by type of broker and whose clients. The stocks and conditions are written as for a screen; without conditions every stock counts.', SHOWN, GROUPS, ('by',), '/v1/said/groups'),
     'whats_unusual': ('Find what is unusual', 'What is out of the ordinary in the market on the newest day, without a condition: the stocks whose figures stand furthest from their own usual (trades, broker flow, foreigners, concentration), and the signals few stocks gave. "stocks" narrows it, as in a screen.', SHOWN, ('stocks',), (), '/v1/said/unusual'),
+    'test_condition': ('Test a condition', 'What prices did after conditions came true, over every stock and every day since 2018 (net buying since the broker data starts; the answer says from which day): how often they rose, average, median, gain, loss and profit factor after some trading days, beside IHSG and the same stocks on any day, by year. For "does this work?", "setelah syarat ini, 5 hari kemudian naik berapa?". Conditions are of daily prices, price indicators and net buying.',
+                       {'days': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1, 'maximum': 250}, 'maxItems': 6, 'description': 'How many trading days it is held; [1, 5, 10, 20, 60] when left out'}, 'from': {'type': 'string', 'description': 'The first day of signals, "2024-01-01"; all there are when left out'}, 'to': {'type': 'string', 'description': 'The last day of signals'}},
+                       ('logic', 'need', 'conditions', 'stocks'), ('conditions',), '/v1/said/after'),
+    'seasonality': ('See the months of the year', 'What prices did in each month of the year since 2018. With "month": the stocks that rose in the most years of it. Without: all twelve months of IHSG beside up to 5 stocks named, or the stocks of a sector, an industry or an index together; stocks.only ["IHSG"] is the index alone.',
+                    {'month': {'type': 'integer', 'minimum': 1, 'maximum': 12, 'description': '1 is January'}, 'order': {'type': 'string', 'enum': ['highest', 'lowest'], 'description': 'lowest: the stocks that fell in the most years first'}, **SHOWN}, ('stocks',), (), '/v1/said/seasons'),
     'when_did_it_pass': ('Find the days', f'On which of the last trading days one stock met conditions, and what its price did since. {ONE}', {**STOCK, **SHOWN}, ('logic', 'need', 'conditions'), ('stock', 'conditions'), '/v1/ask/days'),
     'look_at_stock': ('Look at one stock', 'One stock through every filter there is: the ready-made screens and Radar lists it is in and nearly in, its chart patterns, the signals of its newest day, and the figures at which it stands at the edge of the market.', STOCK, (), ('stock',), '/v1/ask/again'),
 }
@@ -355,7 +467,7 @@ class Connector:
 
     async def tool(self, p, name, given):
         """One call of one reader. The place where a plan's calls a day are counted, when plans have them."""
-        ask, route = (lambda method, path, body=None: self.screener2.data(p, method, path, body)), TOOLS[name][5]
+        ask, route = (lambda method, path, body=None, **more: self.screener2.data(p, method, path, body, **more)), TOOLS[name][5]
         _, _, own, takes, must, _ = TOOLS[name]
         odd = None if takes is None else next((k for k in given if k not in own and k not in takes), None)
         if odd:
@@ -417,6 +529,15 @@ class Connector:
                 raise p.refusal(AI)                         # it names every indicator there is
             # every stock that is left is looked at: the form of all of them as one group
             return out_of_the_ordinary(await ask('POST', route, {'ask': (await ask('POST', '/v1/said', {'by': ['all'], **given}))['ask'], 'rows': most}))
+        if name == 'seasonality':
+            if not whole:
+                raise p.refusal(AI)                         # a list of the whole market, until a plan says how much of it
+            own_ = {k: given.pop(k) for k in ('month', 'order') if k in given}
+            only = (given.get('stocks') or {}).get('only') if isinstance(given.get('stocks'), dict) else None
+            if isinstance(only, list) and only and all(str(x).strip().upper() == 'IHSG' for x in only):        # the index is no stock of the form
+                given, own_ = {k: v for k, v in given.items() if k != 'stocks'}, {**own_, 'index': True}
+            return by_month(await ask('POST', route, {'ask': (await ask('POST', '/v1/said', {'by': ['all'], **given}))['ask'], 'rows': most, **own_}))
+        over = {k: given.pop(k) for k in ('days', 'from', 'to') if k in given} if name == 'test_condition' else {}
         form = await ask('POST', '/v1/said', given)
         if name == 'look_at_stock':
             if not whole:
@@ -428,11 +549,18 @@ class Connector:
         if name == 'compare_groups':
             if not whole:
                 raise p.refusal(AI)                         # its first stocks of every group are more than a plan's number of stocks, until a plan says how many
-            return in_groups(await ask('POST', route, {'ask': q, **{k: form[k] for k in ('by', 'figures', 'first', 'order') if form.get(k)}}), most)
+            g = await ask('POST', route, {'ask': q, **{k: form[k] for k in ('by', 'figures', 'first', 'order') if form.get(k)}})
+            return not_yet(given.get('as_of'), g) + in_groups(g, most)
+        if name == 'test_condition':
+            if not whole:
+                raise p.refusal(AI)                         # a second or two of the engine a call, until a plan says how many
+            return tested(await ask('POST', route, {'ask': q, **over}, timeout=TEST_S))
         if name == 'when_did_it_pass':
             return on_days(await ask('POST', route, {'stock': form['stock'], 'ask': q}), most)
         s = await ask('POST', route, q)
+        newest = not_yet(given.get('as_of'), s)
         s['answer'] = rights.cut(p, s['answer'])
         shown = [r['t'] for r in ordered(s) if not r.get('near')][:most]
-        more = await ask('POST', '/v1/figures', {'stocks': shown, 'of': form['figures']}) if form.get('figures') and shown else {'of': [], 'rows': {}}
-        return screened(s, most, names, more)
+        more = await ask('POST', '/v1/figures', {'stocks': shown, 'of': form['figures'], **({'as_of': q['as_of']} if q.get('as_of') else {})}) if form.get('figures') and shown else {'of': [], 'rows': {}}
+        s['dates'] = {**s['dates'], **({'candles': {**(s['dates'].get('candles') or {}), **more['candles']}} if more.get('candles') else {})}
+        return newest + screened(s, most, names, more)
