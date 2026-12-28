@@ -344,10 +344,10 @@ export default defineRailway(() => {
     healthcheckTimeout: 120,
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS", sleepApplication: false },
-    env: { AI_GATEWAY_DATABASE_URL: preserve(), AI_GATEWAY_DB_PASSWORD: preserve(), AI_TRADER_KEY_CLAUDE_1: preserve(), AI_TRADER_MAX_RISK_PCT: preserve(), INDICATOR_WORKER_KEY: preserve(), INDICATOR_WORKER_URL: preserve(), PORT: preserve() },
+    env: { AI_GATEWAY_DATABASE_URL: preserve(), AI_GATEWAY_DB_PASSWORD: preserve(), AI_TRADER_KEY_CLAUDE_1: preserve(), AI_TRADER_KEY_CLAUDE_10: preserve(), AI_TRADER_KEY_CLAUDE_2: preserve(), AI_TRADER_KEY_CLAUDE_3: preserve(), AI_TRADER_KEY_CLAUDE_4: preserve(), AI_TRADER_KEY_CLAUDE_5: preserve(), AI_TRADER_KEY_CLAUDE_6: preserve(), AI_TRADER_KEY_CLAUDE_7: preserve(), AI_TRADER_KEY_CLAUDE_8: preserve(), AI_TRADER_KEY_CLAUDE_9: preserve(), AI_TRADER_MAX_RISK_PCT: preserve(), INDICATOR_WORKER_KEY: preserve(), INDICATOR_WORKER_URL: preserve(), PORT: preserve() },
   });
   // The AI traders' paper engine (the same directory, engine.Dockerfile; EXEC-AI-TRADER stage 3, 2026-12-28): CLI upload (apps/ai-gateway/deploy.sh ai-trader-engine), private, one replica, never asleep. It follows
-  // the paper trades and calls the AI's scheduled task (AI_TRADER_TASK_<NAME> with AI_TRADER_FIRE_TOKEN_<NAME>: not set yet, so nobody is called). Own login, ai_trader_engine_login (migration 20261228_110). edge-bff
+  // the paper trades and calls the AI's scheduled task (AI_TRADER_TASK_<NAME> with AI_TRADER_FIRE_TOKEN_<NAME>; ten slots since stage 4, `empty` where there is no trader yet). Own login, ai_trader_engine_login (migration 20261228_110). edge-bff
   // (the beta alone) reads it with AI_TRADER_ENGINE_KEY, a reference to its AI_ENGINE_KEY.
   const aiTraderEngine = service("ai-trader-engine", {
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
@@ -355,7 +355,7 @@ export default defineRailway(() => {
     healthcheckTimeout: 120,
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS", sleepApplication: false },
-    env: { AI_ENGINE_DATABASE_URL: preserve(), AI_ENGINE_DB_PASSWORD: preserve(), AI_ENGINE_KEY: preserve(), AI_TRADERS: preserve(), INDICATOR_WORKER_KEY: preserve(), INDICATOR_WORKER_URL: preserve(), PORT: preserve() },
+    env: { AI_ENGINE_DATABASE_URL: preserve(), AI_ENGINE_DB_PASSWORD: preserve(), AI_ENGINE_KEY: preserve(), AI_TRADERS: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_1: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_10: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_2: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_3: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_4: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_5: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_6: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_7: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_8: preserve(), AI_TRADER_FIRE_TOKEN_CLAUDE_9: preserve(), AI_TRADER_TASK_CLAUDE_1: preserve(), AI_TRADER_TASK_CLAUDE_10: preserve(), AI_TRADER_TASK_CLAUDE_2: preserve(), AI_TRADER_TASK_CLAUDE_3: preserve(), AI_TRADER_TASK_CLAUDE_4: preserve(), AI_TRADER_TASK_CLAUDE_5: preserve(), AI_TRADER_TASK_CLAUDE_6: preserve(), AI_TRADER_TASK_CLAUDE_7: preserve(), AI_TRADER_TASK_CLAUDE_8: preserve(), AI_TRADER_TASK_CLAUDE_9: preserve(), INDICATOR_WORKER_KEY: preserve(), INDICATOR_WORKER_URL: preserve(), PORT: preserve() },
   });
   // EDGE Screener worker (apps/screener-worker, EXEC-SCREENER P3 a): built from GitHub main with the repository root as context
   // EXEC-BACKTEST-REVAMP K10 a (user 2026-11-15): a push to main is to deploy only once its GitHub checks pass (the

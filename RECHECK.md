@@ -269,7 +269,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector` | The Screener as a connector of Claude: seven read-only tools | `c90aad2ff` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector-days` | The connector: figures by the day beside a screen, several searches in one call | `f5fe2b822` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-distance` | A distance from an average, from one stock or from its own average | `c330fd29d` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-between-days` | Net buying between any two days, and rupiah added up by sector | `3c45709ff` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-between-days` | Net buying between any two days, and rupiah added up by sector | `3c45709ff` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -283,7 +283,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-steps` | Signals of any number and kind of condition: triggers in order beside conditions that must be active; one bar of steps per signal | `1e77aec3` | branch |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-steps` | Signals of any number and kind of condition: triggers in order beside conditions that must be active; one bar of steps per signal | `1e77aec3` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
