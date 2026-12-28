@@ -255,19 +255,52 @@
        "words": "Liquidations, shorts liquidated: above percentile 90",
        "met": false,
        "coin": null,
-       "now": "p37"
+       "now": "p37",
+       "is": {
+        "name": "Shorts liquidated",
+        "kind": "figure",
+        "unit": "USDT",
+        "below_zero": false,
+        "timeframe": null,
+        "compare": "percentile",
+        "op": "above",
+        "level": 90.0,
+        "value": 36.9
+       }
       },
       {
        "words": "CVD Futures, taker buy minus sell, futures: below -1 standard deviations",
        "met": false,
        "coin": null,
-       "now": "+1.5 sd"
+       "now": "+1.5 sd",
+       "is": {
+        "name": "Taker buy minus sell, futures",
+        "kind": "figure",
+        "unit": "coins",
+        "below_zero": false,
+        "timeframe": null,
+        "compare": "sd",
+        "op": "below",
+        "level": -1.0,
+        "value": 1.5
+       }
       },
       {
        "words": "Price of BTC on 4h: above 47000",
        "met": true,
        "coin": "CRYPTO:BTC",
-       "now": "48344.7"
+       "now": "48344.7",
+       "is": {
+        "name": "Price",
+        "kind": "price",
+        "unit": "",
+        "below_zero": false,
+        "timeframe": "4h",
+        "compare": "value",
+        "op": "above",
+        "level": 47000.0,
+        "value": 48344.68
+       }
       }
      ]
     },
@@ -302,13 +335,35 @@
        "words": "Price: below 0.00305",
        "met": false,
        "coin": null,
-       "now": "0.00309838"
+       "now": "0.00309838",
+       "is": {
+        "name": "Price",
+        "kind": "price",
+        "unit": "",
+        "below_zero": false,
+        "timeframe": null,
+        "compare": "value",
+        "op": "below",
+        "level": 0.00305,
+        "value": 0.0030983836404572507
+       }
       },
       {
        "words": "Price: above 0.0034",
        "met": false,
        "coin": null,
-       "now": "0.00309838"
+       "now": "0.00309838",
+       "is": {
+        "name": "Price",
+        "kind": "price",
+        "unit": "",
+        "below_zero": false,
+        "timeframe": null,
+        "compare": "value",
+        "op": "above",
+        "level": 0.0034,
+        "value": 0.0030983836404572507
+       }
       }
      ]
     }
@@ -752,7 +807,12 @@
      "created_at": 1798685706,
      "entry_at": null,
      "ended_at": null,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
+      "confirmed_by": [],
+      "closed": null
+     }
     }
    ],
    "closed": [
@@ -780,7 +840,12 @@
      "created_at": 1798680906,
      "entry_at": 1798681200,
      "ended_at": 1798685700,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 20,
@@ -806,7 +871,12 @@
      "created_at": 1798659006,
      "entry_at": 1798659300,
      "ended_at": 1798670400,
-     "closing": true
+     "closing": true,
+     "why": {
+      "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
+      "confirmed_by": [],
+      "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
+     }
     },
     {
      "trade_id": 19,
@@ -832,7 +902,12 @@
      "created_at": 1798654806,
      "entry_at": 1798655100,
      "ended_at": 1798659000,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 18,
@@ -858,7 +933,12 @@
      "created_at": 1798653906,
      "entry_at": 1798654200,
      "ended_at": 1798654800,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 17,
@@ -884,7 +964,12 @@
      "created_at": 1798640406,
      "entry_at": 1798640700,
      "ended_at": 1798646700,
-     "closing": true
+     "closing": true,
+     "why": {
+      "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk long dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
+      "confirmed_by": [],
+      "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
+     }
     },
     {
      "trade_id": 16,
@@ -910,7 +995,12 @@
      "created_at": 1798581606,
      "entry_at": 1798581900,
      "ended_at": 1798586700,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 15,
@@ -936,7 +1026,12 @@
      "created_at": 1798566606,
      "entry_at": 1798566900,
      "ended_at": 1798576800,
-     "closing": true
+     "closing": true,
+     "why": {
+      "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
+      "confirmed_by": [],
+      "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
+     }
     },
     {
      "trade_id": 14,
@@ -962,7 +1057,12 @@
      "created_at": 1798546506,
      "entry_at": 1798546800,
      "ended_at": 1798566600,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 13,
@@ -988,7 +1088,12 @@
      "created_at": 1798536906,
      "entry_at": 1798537200,
      "ended_at": 1798546500,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 12,
@@ -1014,7 +1119,12 @@
      "created_at": 1798518006,
      "entry_at": 1798518300,
      "ended_at": 1798519500,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 11,
@@ -1040,7 +1150,12 @@
      "created_at": 1798515006,
      "entry_at": 1798515300,
      "ended_at": 1798518000,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 10,
@@ -1066,7 +1181,12 @@
      "created_at": 1798513206,
      "entry_at": 1798513500,
      "ended_at": 1798515000,
-     "closing": false
+     "closing": false,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     }
     },
     {
      "trade_id": 8,
@@ -1092,7 +1212,8 @@
      "created_at": 1798497306,
      "entry_at": 1798497600,
      "ended_at": 1798502100,
-     "closing": false
+     "closing": false,
+     "why": null
     },
     {
      "trade_id": 7,
@@ -1118,7 +1239,8 @@
      "created_at": 1798481706,
      "entry_at": 1798482000,
      "ended_at": 1798484100,
-     "closing": false
+     "closing": false,
+     "why": null
     },
     {
      "trade_id": 6,
@@ -1144,7 +1266,8 @@
      "created_at": 1798480806,
      "entry_at": 1798481100,
      "ended_at": 1798481700,
-     "closing": false
+     "closing": false,
+     "why": null
     },
     {
      "trade_id": 5,
@@ -1170,7 +1293,8 @@
      "created_at": 1798459806,
      "entry_at": 1798460100,
      "ended_at": 1798466100,
-     "closing": false
+     "closing": false,
+     "why": null
     },
     {
      "trade_id": 4,
@@ -1196,7 +1320,8 @@
      "created_at": 1798456506,
      "entry_at": 1798456800,
      "ended_at": 1798459800,
-     "closing": false
+     "closing": false,
+     "why": null
     },
     {
      "trade_id": 3,
@@ -1222,7 +1347,8 @@
      "created_at": 1798455906,
      "entry_at": 1798456200,
      "ended_at": 1798456500,
-     "closing": false
+     "closing": false,
+     "why": null
     },
     {
      "trade_id": 2,
@@ -1248,7 +1374,8 @@
      "created_at": 1798441206,
      "entry_at": 1798441500,
      "ended_at": 1798448700,
-     "closing": true
+     "closing": true,
+     "why": null
     },
     {
      "trade_id": 1,
@@ -1274,7 +1401,8 @@
      "created_at": 1798439706,
      "entry_at": 1798440000,
      "ended_at": 1798441200,
-     "closing": false
+     "closing": false,
+     "why": null
     }
    ],
    "decisions": [
@@ -2344,7 +2472,7 @@
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
      "experiments": [],
-     "at": 1798470525
+     "at": 1798479179
     }
    ],
    "experiments": [
@@ -2361,7 +2489,7 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798470548
+     "at": 1798479202
     }
    ]
   }

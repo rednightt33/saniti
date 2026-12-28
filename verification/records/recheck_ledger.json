@@ -68658,6 +68658,32 @@
    "from": "feature"
   },
   {
+   "key": "feature/ai-trader-page-tree",
+   "finding_id": "AI Trader lists",
+   "title": "The AI Trader tab's lists as a tree, borders that are dragged, a window for an idea, copying, and why a trade was opened or closed in its Telegram message",
+   "errors": [],
+   "finding": "To check: that a row lights the heads it stands under and no other; that a head folds and stays folded in its own list alone; that a condition of an alarm says its unit and its reading right for an indicator nobody named here; that every order keeps every AI and its alarms; that the window goes through the ideas in the order of the list and keeps the focus; that the copied text is whole; that the curves follow a dragged border; that a message of a trade carries the reason of that trade also when more than 100 decisions and handoffs came after it, and that no trade is left out of a joined message for the reasons of another.",
+   "fix_note": "apps/ai-gateway/app/engine/state.py; apps/edge-bff/app/ai_trader.py, telegram_alerts.py; apps/edge-bff/strategy_monitor/src/ai.ts, ai-words.ts, ai-copy.ts, styles/ai.css; apps/edge-bff/pattern_scan/src/split.ts",
+   "author_test": "106 tests of the gateway and the engine with a real PostgreSQL, those of edge-bff for the tab, the signals and Telegram, 67 of the page and its look check of 100 points for the tab, light and dark, 360 to 1920 wide (2026-12-28).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Alarms dan Strategies yang terbaca, batas panel yang ditarik, alasan di Telegram\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "2454fcbae",
+    "d432bb084"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "errors/M1568",
    "finding_id": "M1568",
    "title": "A hover changed the colours of bars that stand on each other",

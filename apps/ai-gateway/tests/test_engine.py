@@ -413,6 +413,26 @@ def test_the_service_away_rings_nothing_and_loses_nothing(stand):
     assert stand.look()
 
 
+def test_a_page_is_told_what_a_condition_measures_by_the_catalog(stand):
+    """its name, kind and unit: a page that guessed them from the words would be wrong for the next indicator"""
+    from app.engine.state import measured
+    out = lambda **k: {'k': 'x', 'note': '', **k}
+    catalog = {'indicators': [{'key': 'ema', 'name': 'Exponential Moving Average', 'group': 'Overlap', 'unit': 'price', 'params': {'length': 20}, 'outs': [out(label='EMA', kind='line')]},
+                              {'key': 'wr', 'name': 'Williams %R', 'group': 'Momentum', 'unit': 'index_minus100_0', 'params': {'length': 14}, 'outs': [out(label='%R', kind='figure')]},
+                              {'key': 'roc', 'name': 'Rate of Change', 'group': 'Momentum', 'unit': 'percent_signed', 'params': {}, 'outs': [out(label='ROC', kind='figure')]},
+                              {'key': 'band', 'name': 'EDGE SMA Band', 'group': 'EDGE', 'unit': 'price', 'params': {}, 'outs': [out(label='Distance from SMA (%)', kind='figure'), out(k='wt', label='WT1 (up)', kind='figure')]},
+                              {'key': 'dv', 'name': 'Liquidations', 'group': 'Contract', 'unit': 'volume_derived', 'params': {}, 'outs': [out(label='Longs liquidated (USDT, written below zero)', kind='figure'), out(k='rate', label='Running funding rate (% a year)', kind='figure')]}]}
+    said = lambda key, k='x', **c: (lambda m: (m['name'], m['kind'], m['unit'], m['below_zero']))(measured({'indicator': key, 'output': k, 'compare': 'value', 'op': 'above', 'level': 1.0, **c}, 2.0, catalog))
+    assert [said('ema'), said('wr'), said('roc')] == [('EMA 20', 'line', '%', False), ('Williams %R 14', 'figure', '', False), ('ROC', 'figure', '%', False)]
+    assert [said('band'), said('band', 'wt')] == [('EDGE SMA Band: distance from SMA', 'figure', '%', False), ('EDGE SMA Band: WT1 (up)', 'figure', '', False)]
+    assert [said('dv'), said('dv', 'rate'), said('price', None)] == [('Longs liquidated', 'figure', 'USDT', True), ('Running funding rate', 'figure', '% a year', False), ('Price', 'price', '', False)]
+    assert measured({'indicator': 'gone', 'output': 'x', 'compare': 'value', 'op': 'above', 'level': 1.0}, None, catalog) is None, 'the words of the engine stand'
+    stand.alarm()
+    stand.look()
+    with stand.page() as page:
+        assert page('/v1/state')[1]['traders'][0]['alarms'][0]['conditions'][0]['is'] == {'name': 'Price', 'kind': 'price', 'unit': '', 'below_zero': False, 'timeframe': None, 'compare': 'value', 'op': 'above', 'level': 105.0, 'value': 100.0}
+
+
 def test_an_alarm_that_led_to_a_trade_is_known(stand):
     stand.alarm()
     assert stand.step(100, 106, 100, 106)
@@ -423,7 +443,7 @@ def test_an_alarm_that_led_to_a_trade_is_known(stand):
     stand.hand(check=10_000)
     with stand.page() as page:
         [x] = page('/v1/state')[1]['traders'][0]['alarms']
-    assert (x['rings'], x['trades'], x['last_coins'], x['coin'], x['met']) == (2, 1, [A], A, 1) and x['conditions'] == [{'words': 'Price: above 105', 'met': True, 'coin': None, 'now': '107'}] and x['quiet_minutes'] == 5
+    assert (x['rings'], x['trades'], x['last_coins'], x['coin'], x['met']) == (2, 1, [A], A, 1) and [{k: v for k, v in c.items() if k != 'is'} for c in x['conditions']] == [{'words': 'Price: above 105', 'met': True, 'coin': None, 'now': '107'}] and x['quiet_minutes'] == 5
 
 
 def test_a_year_of_rings_is_read_quickly(stand):
@@ -566,6 +586,32 @@ def test_a_trade_from_the_decision_to_its_stop(stand):
     assert (t['status'], t['ended_by'], t['exit']) == ('closed', 'stop', 98) and t['result_usd'] == pytest.approx(-100) and t['result_r'] == pytest.approx(-1)
     assert called and 'the stop was reached, -$100.00 (-1.00 R)' in called[0] and 'BALANCE $9,900.00' in stand.claude.calls[-1] and 'OPEN POSITIONS 0' in stand.claude.calls[-1]
     assert stand.step() is None, 'told once'
+
+
+def test_a_trade_carries_its_reasons_however_many_decisions_came_after_it(stand):
+    """what is told of its end needs them, and the list of decisions holds only the newest (state.DECISIONS)"""
+    def told():
+        with stand.page() as page:
+            t = page('/v1/state')[1]['traders'][0]
+        return [*t['open'], *t['closed']][0]['why'], t['decisions']
+
+    def write(words, stood=None):
+        stand.sql('UPDATE ai_trader.decision SET reasons = %s, confirmed_by = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', words, stood and Jsonb(stood))
+    stand.decide('open', side='long', stop=98., target=110., check=10_000)
+    write('Alasan masuk yang ditulis AI.', [{'indicator': 'rsi', 'output': 'rsi', 'timeframe': '1h', 'ticker': A, 'v': 31.0}])
+    stand.taken()
+    assert told()[0] == {'opened': 'Alasan masuk yang ditulis AI.', 'confirmed_by': ['RSI on 1h 31'], 'closed': None}, 'while it waits for its candle'
+    stand.step(100, 104, 100, 104)
+    stand.sql("INSERT INTO ai_trader.handoff (trader, created_at, saw) SELECT %s, to_timestamp(%s), 'What this call saw of the market.' FROM generate_series(1, 120)", stand.trader, stand.m.now + 1)
+    why, decisions = told()
+    assert why['opened'] == 'Alasan masuk yang ditulis AI.' and {d['action'] for d in decisions} == {'handoff'}
+    stand.decide('close', check=10_000)
+    write('Alasan keluar yang ditulis AI.')
+    stand.taken()
+    stand.step(103, 104, 102, 104)
+    assert stand.trade['ended_by'] == 'ai' and told()[0] == {'opened': 'Alasan masuk yang ditulis AI.', 'confirmed_by': ['RSI on 1h 31'], 'closed': 'Alasan keluar yang ditulis AI.'}
+    stand.m.now += 3 * 86400
+    assert told()[0] is None, 'long over: nothing is told of it any more'
 
 
 def test_a_short_to_its_target_and_the_risk_follows_the_balance(stand):

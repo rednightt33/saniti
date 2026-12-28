@@ -128,9 +128,9 @@ def _foot(*parts):
     return ' · '.join(html.escape(p, False) for p in parts if p)
 
 
-def _said(i):
-    """A message's text; `parts` ([a name, its lines], ...) stand under it, each name in bold."""
-    return html.escape(i.get('text') or '', False) + ''.join(f'\n\n<b>{html.escape(h, False)}</b>\n{html.escape(t, False)}' for h, t in i.get('parts') or [])
+def _said(i, whole=True):
+    """A message's text; `parts` ([a name, its lines], ...) stand under it, each name in bold, and after them `more`: the same, left out where several messages have no room for it."""
+    return html.escape(i.get('text') or '', False) + ''.join(f'\n\n<b>{html.escape(h, False)}</b>\n{html.escape(t, False)}' for h, t in [*(i.get('parts') or []), *(i.get('more') or [] if whole else [])])
 
 
 def compose(items, origin):
@@ -147,8 +147,10 @@ def compose(items, origin):
     strategies = all(i.get('open') for i in items)
     lines, used = [f'<b>{len(items)} {"messages" if strategies else "alerts"}</b>'], 0
     foot = _foot(items[0].get('data') if same else '', DELAYED if any(i.get('delayed') for i in items) else '')
+    told = lambda i, whole: f'\n<b>{html.escape(i["ticker"], False)}</b> {html.escape(i["name"], False)}\n{_said(i, whole) if i.get("open") else _foot(reading(i), "" if same else i.get("data"))}'.rstrip()
+    whole = sum(len(told(i, True)) + 1 for i in items[:LISTED]) + len(lines[0]) + len(foot) <= TEXT_MAX       # what happened is never left out for the reasons of another
     for i in items[:LISTED]:
-        line = f'\n<b>{html.escape(i["ticker"], False)}</b> {html.escape(i["name"], False)}\n{_said(i) if i.get("open") else _foot(reading(i), "" if same else i.get("data"))}'.rstrip()
+        line = told(i, whole)
         if sum(map(len, lines)) + len(line) + len(foot) > TEXT_MAX:
             break
         lines.append(line)
