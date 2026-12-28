@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — UD975: asset-publisher drops the cache its run left in Postgres-Assets; asset-publisher `c349eb25`
+
+- **The user's go (2026-12-28):** "Go, pasang", to "Pasang pembersihan memori ini sekarang?", asked with the one new right, the upload and that the live site sees nothing.
+- **1. `asset-price-loader`** 03:07 UTC with `LOADER_STEPS=migrate` (it was `migrate,exact`): migration `20261228_014` (DATABASE_CHANGELOG this date), its own cache drop.
+- **2. `asset-publisher` `c349eb25`** SUCCESS 03:07 UTC (it was `9cce187d`), run by hand at 03:09: 8 coins looked at after the spot corrections of the night, no file changed, `cache tries=1 ms=1427 evicted=true`.
+- **Not verified yet:** the night's run of 486 coins, for which it is made (read on 2026-12-29).
+- **Rollback:** redeploy `9cce187d`; the right may stay.
+
 ## 2026-12-28 — UD972: the first stocks by a figure, "Highest" and "Lowest"; the beta (`screener-table-beta` `129e176b`, `edge-bff` `e465998e`) on `8ccbc7b33`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang fitur peringkat ini ke beta?", asked with the two parts (the engine of the beta's Screener, then its page) and that the live site does not change.
