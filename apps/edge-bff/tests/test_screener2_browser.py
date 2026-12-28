@@ -200,6 +200,45 @@ def test_a_screen_saved_from_an_answer_of_the_ai_opens_as_that_screen(site, chro
         frame.locator('#condList .cd').first.wait_for()
         assert frame.locator('#app').evaluate("() => { const S = window.__p.S; return [S.name, S.src && S.src.id, S.dirty] }") == want
         assert frame.locator('tr[data-tk]').count() > 0
+    # one saved on a newer page: the condition this page does not have is left out and told (ERRORS M1546)
+    frame.locator('#app').evaluate("() => { const c = (id, op) => ({ id, i: 'I13', f: 'n1', op, v: 100, n: 1, p: {}, br: '' }); window.__p.load('Newer', null, { cards: [c('c1', 'lt'), c('c2', 'later')] }); window.__p.go(); return window.__p.now() }")
+    frame.locator('.toast', has_text='Newer opened without RSI').wait_for()
+    assert frame.locator('#condList .cd').count() == 1
+    assert wrong == []
+
+
+def test_the_first_stocks_by_a_figure(site, chromium, store):
+    """UD972 (the user 2026-12-28: "A"): Highest with a number of stocks is an operator; the table holds that many, in that order; the ranking is saved as one, not as the day's number; an answer of the AI brings its own."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'top', 'paid')
+    run = lambda js: frame.locator('#app').evaluate(js)   # noqa: E731
+    run("() => { const p = window.__p, c = (i, x) => p.make(p.cat.indicators.find(y => y.id === i), x); p.load('Mine', null, { cards: [c('I13', { v: 100 }), c('I17', { op: 'gt', v: -99 })] }); p.S.per = 100; p.go(); return p.now() }")
+
+    def rows(n):
+        """the answer to what the screen holds now is drawn, with n rows (any number: None)"""
+        run("() => new Promise((ok, no) => { const t = Date.now(), f = () => { const p = window.__p, c = p.S.cards[1], k = document.querySelectorAll('tr[data-tk]').length;"
+            " if (c && p.R.rows.some(r => r.cells[c.id]) && k > 0 && (%s)) ok(); else if (Date.now() - t > 8000) no('waited for %s rows, there are ' + k); else setTimeout(f, 50) }; f() })" % ('true' if n is None else f'k === {n}', n))
+        return frame.locator('tr[data-tk]').evaluate_all('xs => xs.map(x => x.dataset.tk)')
+
+    rows(None)
+    by = run("() => { const p = window.__p, id = p.S.cards[1].id; return p.R.rows.filter(r => r.met === 2 && r.cells[id].v != null).map(r => [r.t, r.cells[id].v]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]) }")
+    card = frame.locator('#condList .cd').nth(1)
+    card.locator('.nm').click()
+    card.locator('[data-k="op"]').select_option('top')
+    assert card.locator('input[data-k="v"]').input_value() == '10' and card.locator('.vrow').inner_text().strip() == 'stocks'
+    card.locator('input[data-k="v"]').fill('3')
+    frame.locator('#head [data-a="now"]').click()
+    assert rows(3) == by[:3]
+    assert card.locator('.ps').inner_text().strip() == f'3 of {len(by)} pass' and frame.locator('.rs-h .big').inner_text().startswith('3 match')
+    # among all stocks is a condition as any other, and goes with the screen it is saved in
+    card.locator('[data-k="among"]').select_option('all')
+    assert run("() => window.__p.ask().conds.map(c => [c.op, c.v, c.among ?? null])") == [['lt', 100, None], ['top', 3, 'all']]
+    card.locator('[data-k="op"]').select_option('gt')
+    assert run("() => { const c = window.__p.S.cards[1]; return [c.op, 'among' in c] }") == ['gt', False]
+    run("() => { sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: 100, n: 1, p: {}, br: '' }, { id: 'c2', i: 'I17', f: 'n1', op: 'top', v: 2, n: 1, p: {}, br: '' }] })); location.reload() }")
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    assert rows(2) == by[:2]
+    shot(page, 'paid_top')
     assert wrong == []
 
 

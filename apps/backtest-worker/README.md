@@ -3,6 +3,8 @@
 Private HTTP service that computes the EDGE backtests. It is part of the backtest feature described in
 `apps/edge-bff/backtest/CONTRACT.md`, which holds the rules and the decisions taken for the user.
 
+- **Stopped since 2026-12-28** (UD974, the user: "Matikan keduanya"). Do not delete the service: other services read its variables by reference
+  (`python3 scripts/railway_reference_consumers.py --all`), and seven images copy its files. Back: `RAILWAY_CHANGELOG.md` of that date.
 - **Caller.** edge-bff (`app/backtest.py` WorkerClient) is the only caller. The page never reaches the worker.
 - **Runtime.** Node 22 with type stripping and no npm dependency (user decision K1 = C, 2026-10-26).
 - **What computes a result.** Every number comes from the shared core (`apps/edge-bff/backtest/src/core`). The core

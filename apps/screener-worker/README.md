@@ -6,6 +6,9 @@ screens, chart previews and counts. It is the service the approval-gate report d
 MULTI-USER SCALE AND COST (versions, caches, gzip relay, per-owner lanes), `08` API CONTRACT (8.8 errors, 8.9 limits,
 8.10 caches, 8.11 the private API) and `07` §7.1 (its files). The rules it promises edge-bff are in `CONTRACT.md`.
 
+- **Stopped since 2026-12-28** (UD974, the user: "Matikan keduanya"), and a push no longer deploys it. Do not delete the service: broker-pnl-worker
+  and pattern-worker read its variables by reference (`python3 scripts/railway_reference_consumers.py --all`), and three images copy its
+  files. Back: `RAILWAY_CHANGELOG.md` of that date.
 - **Caller.** edge-bff (`apps/edge-bff/app/screener.py`) is the only caller, on the private network. The browser never
   reaches the worker.
 - **Runtime.** Node 22 with type stripping and no npm dependency, started with the backtest worker's module loader

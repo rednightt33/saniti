@@ -49,8 +49,8 @@ from the daily candles (UD551).
 
 A changed part is rebuilt from its published rows before the first changed candle plus the database's rows from there on,
 then counted against the database (an index-only count); a difference, or no published file, reads the whole part. So a
-daily run reads a few days of candles, not the year the current parts cover (which would stay in the database's memory,
-billed, until the loader's next cache drop).
+daily run reads a few days of candles, not the year the current parts cover. What it did read stays in the database's
+memory, which is billed, so a run that published drops it (`drop_cache`).
 """
 import datetime as dt
 import gzip
@@ -96,6 +96,7 @@ ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 
 REF_NAMES = ('assets', 'logos')
 LOADER_LOCK = 'asset-price-loader'          # apps/asset-price-loader/loader.py main: held for a whole run
 RUN_LOCK = 'asset-publisher'
+CACHE_TRIES, CACHE_AGAIN_S = 10, 30     # the database's cache is dropped once nothing else runs there: asked this often, this far apart
 THREADS = 16                    # ASSET_BUCKET_THREADS: the bucket is in another region, about 0.55 s a request
 DELETE_AFTER_SECONDS = 600      # ASSET_DELETE_AFTER_SECONDS: a reader's link to a replaced file lasts 120 s
 GC_GRACE_SECONDS = 3600
@@ -701,6 +702,20 @@ class Publisher:
             self.uploads.close()
             self.conn.execute('SELECT pg_advisory_unlock(hashtext(%s))', (RUN_LOCK,))
 
+    def drop_cache(self):
+        """The pages this run read, out of the database's memory (public.evict_file_cache, asset migrations 004 and 014): after the night's 1.9 million rows it stood at 1.8 GB
+        for an hour and more, for the loader's own drop is refused while this run holds its lock. Never fails a run: the files are out already."""
+        import psycopg
+        try:
+            for n in range(1, CACHE_TRIES + 1):
+                r = self.conn.execute('SELECT public.evict_file_cache()').fetchone()[0]
+                if r['evicted'] or n == CACHE_TRIES:
+                    log('cache', tries=n, **r)
+                    return
+                self.sleep(CACHE_AGAIN_S)                       # the live service writes for a moment every 5 minutes; autovacuum takes a minute
+        except psycopg.Error as e:                              # without the right, or before migration 014: as it was
+            log('cache_failed', error=type(e).__name__)
+
     def _run(self, mode, only, started):
         if mode == 'daily' and self.conn.execute(LOCK_HELD_SQL, (LOADER_LOCK,)).fetchone()[0]:
             log('skipped', why='a loader runs')                 # its series are whole only when it has ended
@@ -778,6 +793,7 @@ class Publisher:
                        'seconds': round(time.monotonic() - started, 1)}}
         self.store.put('state.json', json.dumps(new, separators=(',', ':')).encode(), 'application/json')
         log('published', **new['run'], assets=listed, price_through=through, seen_load=new['seen_load'])
+        self.drop_cache()                                       # before the wait below, which holds the lock for minutes more
         if replaced:
             wait = float(os.environ.get('ASSET_DELETE_AFTER_SECONDS') or DELETE_AFTER_SECONDS)
             self.sleep(wait)                                    # no reader still holds a link to a replaced file

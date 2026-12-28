@@ -16,15 +16,19 @@ describe('the sentence of a condition', () => {
   });
   it('is whole for every operator and every choice of every filter', () => {
     let n = 0; const odd: string[] = [];
-    for (const i of cat.indicators) for (const f of i.f) { const ops = f.kind === 'number' ? ['gt', 'lt', 'bt', 'no', ...(f.x ? ['xu', 'xd'] : [])] : f.kind === 'line' ? ['ab', 'be', 'xu', 'xd'] : ['in', 'out'], ps = [{}, ...i.p.flatMap(p => p.o.map((_, k) => ({ [p.k]: k })))];
-      const as: Partial<Cond>[] = [...ops.flatMap(op => ps.flatMap(p => (f.pick ?? [{ v: '' }]).map(q => ({ op, p, pick: q.v, n: 5 }) as Partial<Cond>))), ...Object.entries(f.past ?? {}).flatMap(([past, [v]]) => (past === 'sd' ? ['gt', 'lt', 'no'] : ['gt', 'lt']).map(op => ({ past, op, v, n: 3 }) as Partial<Cond>)), ...(f.ch ? ['gt', 'lt', 'bt', 'no'].map(op => ({ op, sh: 5 }) as Partial<Cond>) : [])];
-      for (const a of as) { const t = text(i.id, { f: f.k, v: 7, v2: 9, two: i.p[0] ? i.p[0].o.length - 1 : 0, ...a }); n++; if (!/^(Stocks|Every stock but) .+\.$/.test(t) || /undefined|NaN|[{}[\]~|]|\s\s|\(\)|\(,|,,|, ?\.|\s,/.test(t)) odd.push(`${i.id}.${f.k} ${JSON.stringify(a)}: ${t}`) } }
+    for (const i of cat.indicators) for (const f of i.f) { const ops = f.kind === 'number' ? ['gt', 'lt', 'bt', 'no', 'top', 'bot', ...(f.x ? ['xu', 'xd'] : [])] : f.kind === 'line' ? ['ab', 'be', 'xu', 'xd'] : ['in', 'out'], ps = [{}, ...i.p.flatMap(p => p.o.map((_, k) => ({ [p.k]: k })))];
+      const as: Partial<Cond>[] = [...ops.flatMap(op => ps.flatMap(p => (f.pick ?? [{ v: '' }]).map(q => ({ op, p, pick: q.v, n: 5 }) as Partial<Cond>))), ...Object.entries(f.past ?? {}).flatMap(([past, [v]]) => (past === 'sd' ? ['gt', 'lt', 'no', 'top', 'bot'] : past === 'pct' ? ['gt', 'lt', 'top', 'bot'] : ['gt', 'lt']).map(op => ({ past, op, v, n: 3 }) as Partial<Cond>)), ...(f.ch ? ['gt', 'lt', 'bt', 'no', 'top', 'bot'].map(op => ({ op, sh: 5 }) as Partial<Cond>) : [])];
+      for (const a of as) { const t = text(i.id, { f: f.k, v: 7, v2: 9, two: i.p[0] ? i.p[0].o.length - 1 : 0, ...a }); n++; if (!/^(Stocks|Every stock but|The one stock|The \d+ stocks) .+\.$/.test(t) || /undefined|NaN|[{}[\]~|]|\s\s|\(\)|\(,|,,|, ?\.|\s,/.test(t)) odd.push(`${i.id}.${f.k} ${JSON.stringify(a)}: ${t}`) } }
     expect(odd).toEqual([]); expect(n).toBeGreaterThan(3000);
   });
   it('says the number that was typed, and by any amount where it is 0', () => {
     expect(text('FL57', { v: 5000 })).toBe('Stocks that foreigners bought more of than they sold today, by more than 5,000 lots.'); expect(text('FL57', { v: 0 })).toBe('Stocks that foreigners bought more of than they sold today, by any amount.');
     expect(text('FL57', { op: 'lt', v: -5000 })).toBe('Stocks that foreigners sold more of than they bought today, by more than 5,000 lots.'); expect(say('FL57', { v: 5000 })).toContain('<b>more than 5,000 lots</b>');
     expect(text('sec_rank', { op: 'lt', v: 4 })).toContain('is 1, 2 or 3.'); expect(text('hi52', { v: -5 })).toBe('Stocks priced at most 5% below their highest of the last 52 weeks.'); expect(text('I13', { op: 'lt', v: 30, tf: '1h' })).toBe('Stocks whose RSI of 14 candles (0 to 100, low: it fell fast) is below 30, on 1h candles.');
+  });
+  it('says a ranking: how many, by what, and among which stocks (UD972)', () => {
+    expect(text('FL11', { op: 'top', v: 10, p: { window: 1 } })).toBe('The 10 stocks whose net buying by foreigners over the last 5 days is highest compared with all trading, among those that pass the rest.'); expect(text('I13', { op: 'bot', v: 1, among: 'all' })).toBe('The one stock whose RSI of 14 days (0 to 100, low: it fell fast) is lowest, among all stocks.');
+    expect(text('FL11', { op: 'bot', v: 5, sh: 5, g: 'g1' })).toBe('The 5 stocks whose net buying by foreigners over the last 5 days fell the most against 5 days ago, among all stocks.'); expect(text('vol_ratio', { op: 'top', v: 20 })).toBe('The 20 stocks whose volume today is highest compared with the average of the 20 days before, among those that pass the rest.'); expect(text('FL58', { op: 'top', v: 3, past: 'sd' })).toMatch(/^The 3 stocks whose .+ is furthest above its usual of the last 120 days, among/); expect(say('I13', { op: 'top', v: null })).toContain('<b>… stocks</b>');
   });
   it('says a comparison with its own past', () => {
     expect(text('FL58', { past: 'sd', op: 'lt', v: 1, n: 5 })).toBe('Stocks where sellers were in more of a hurry over the last 5 days than usual: over 1 SD below the average of the last 120 days, on any of the last 5 days.');

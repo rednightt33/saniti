@@ -25776,6 +25776,46 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1547 — A false warning that the live prices have stopped, 45 minutes after the market opens (found 2026-12-28 by its author after UD974's deploy; open, asked as UD976)
+
+- **Symptom:** `alert_health_stale` on the beta at 02:45, 02:54 and 03:37 UTC (45, 55 and 98 minutes), told on Telegram each time, while idx-redis-worker took some 3,000 frames a minute, 56 of 56 sockets open. The first came before that day's deploys.
+- **Verified root cause (code and log):** the alert-worker reports the newest live bar it read by the bar's opening time (`apps/alert-worker/src/market.ts` 105, `bars[...].b`), and `apps/edge-bff/app/alert_health.py` `stale_ms` counts from it (45 minutes, inside the session). The bars are those of the alerts there are: one alert on the beta, whose bar opened at 09:00 WIB (02:00 UTC, the 98 minutes at 03:37). A daily or hourly bar opened at 09:00 is over 45 minutes old by 09:45 on any day.
+- **General class:** the age of a thing measured from when it began, not from when it was last written. The same check would be wrong for any bar longer than its limit.
+- **Solution:** none yet. Proposed: count from the bar's opening plus its timeframe's length, or from the time of its last write; a test with one daily alert.
+- **Not covered:** whether the live site's watcher tells it too (it runs on the beta only).
+- **Status:** open. Not caused by UD974: neither stopped worker is read by the Alerts.
+- **Lesson:** a freshness check is tried with the longest bar it can meet.
+
+### M1546 — The Screener: a saved screen with a kind of condition this page does not know cannot be opened, without a word (found 2026-12-28 by its author before UD972's deploy; fixed in `3910c4dbc`, on the beta since 2026-12-28 (`8ccbc7b33`))
+
+- **Symptom:** a screen with "Highest 10" saved on the beta, opened on a page of the live site's version (`4355db7fa`, tried locally): nothing happens (a page error, "Cannot read properties of undefined"); the other saved screens open.
+- **Verified root cause:** an account's saved screens are one list for the beta and the live site, which run different versions; `load` in `screener2/src/page.ts` left out an indicator it did not have and said so, but took any operator.
+- **General class:** what is kept for an account is read by an older page than the one that wrote it. The same: the AI Screener's history, the Terminal's layouts. Not a case: what a page keeps for itself in the browser of one address.
+- **Solution (permanent, for every page from this version on):** an operator the page does not have is left out and told by the same rule as an indicator. **Not covered:** the live site as it runs now, until `live` moves to this version; a new field beside a known operator (UD948's comparison with the past on the live site) is read without it.
+- **Status:** on the beta (`8ccbc7b33`, 2026-12-28), not on the live site; tested by its author only: `test_screener2_browser.py`. Only the admin uses both sites.
+- **Lesson:** before a deploy of a new kind of saved thing, open it with the version the live site runs.
+
+### M1545 — The AI Screener's answers take twice as long, and cost twice as much, on some days: the provider is drawn once for each text of the dictionary and kept (found 2026-12-28 by its author in UD972's trial; open, asked as UD973)
+
+- **Symptom:** the full trial of the new rules took 2.9 s in the middle (9 of 10 within 8.6 s), $0.67 per 1,000 questions; the day before 1.5 s, 2.6 s, $0.35.
+- **Verified root cause:** `apps/screener-table/src/model.ts` sends a session id made from the dictionary's text, so that every question finds the dictionary in one provider's cache; OpenRouter picks a provider at the first question of an id and stays with it. A new text (new rules; the names and ranges of a new table) is a new id and a new draw. The same 57 questions on `low`: the old rules at CoreWeave 1.5 s, the new rules at CoreWeave 1.7 s (372 words of the model, $0.42), the new rules at InferenceNet 3.3 s (569 words, $0.65). With twelve ids at once 28 of 36 were at CoreWeave, 4 at Cohere (4.4 s, 1,219 words). The provider makes the difference, not the rules: the same model writes two to three times as many words of thought there.
+- **Not verified:** which provider a site is at today: the service keeps no line of it.
+- **General class:** a choice made by chance once and kept for every later request: speed and cost follow the draw. The same: every conversation of `market-ai-orc`, which sends its conversation's id (there a slow provider is tried last, `AI_PROVIDER_MIN_THROUGHPUT`).
+- **Solution:** none yet; a provider setting needs the user's approval. Proposed (UD973): the service measures its own answers and draws again when the one it is at writes far more words than the last ones did; no provider's name in the code. A preference by speed alone does not do, tried (`preferred_min_throughput` 200, 57 questions): it drew one that writes 429 words a second and three times as many, and InferenceNet still; 1.8 s and 4.3 s.
+- **Status:** open; the answers are as right there (500 of 509).
+- **Lesson:** a trial tells the provider beside the time, and two versions are compared at the same one.
+
+### M1544 — The Screener: on a phone the letters of "Add an indicator", "Find a stock", "Look up a stock" and of every number were larger than the words beside them (found 2026-12-28 by its author on the pictures of UD972; fixed in `dd41b795d`, on the beta since 2026-12-28 (`8ccbc7b33`))
+
+- **Symptom:** 16 px in the fields beside 13 px of the page, on every window of 760 px and less; "Add an indicator" of the builder is no field at all but a button drawn as one, and was so too.
+- **Verified root cause:** M1505's, on another page: `screener2/src/styles/page.css` gave every `.inp` 16 px by the width of the window, for the iPhone's zoom. M1505 fixed the AI Screener and wrote the other pages down (UD944: Market Overview and Sector Analysis), without this one: its rule is by width and was not found by a search for `pointer:coarse`.
+- **General class:** a size set for one device's sake on every narrow window, against the text beside it.
+- **Solution (permanent):** the page's own size everywhere; on an iPhone (`@supports(-webkit-touch-callout:none)`) a field to type in keeps 16 px and is drawn smaller, from a box as much larger, so letters and box are seen as on any other phone. The rule names kinds of places (a search field, a number, a named field), not single fields.
+- **Not covered:** a real iPhone (the block was tried in Chromium with its condition taken as met); the small windows of Market Overview and Sector Analysis (UD944, asked).
+- **Verified:** `gates.cjs fields` (12 fields: none over 14 px as seen; with the iPhone's block every one 16 px, and letters and box the same as without), the browser at 390 px on the page as built.
+- **Status:** on the beta (`8ccbc7b33`, 2026-12-28), not on the live site; tested by its author only.
+- **Lesson:** a defect of a kind of thing is searched by what it does (a field whose letters differ from the text beside it, measured on every page), not by the words of the rule that caused it once.
+
 ### M1543 — Two tests of `main` red after page changes that ran other tests: the image's list of files, the mailbox's sentence (found 2026-12-27 by reading CI at the end of UD969's work; fixed in `e52075ae7`, on the beta since 2026-12-28 (`fe729ed35`))
 
 - **Symptom:** "Backend tests", `edge-bff (2/2)`, red on `eb2dedbe9` and `52161ae70`: `test_support_browser.py` (a visitor's box no longer says "Contact support is for EDGE accounts") and, from `bc510056f` on, `test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` (one file more in the Dockerfile's COPY lines). The pages and the image are right.

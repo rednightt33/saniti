@@ -31,7 +31,7 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 |---|---|
 | `id` | its own name in the request |
 | `i`, `f` | an indicator and one of its filters, as `catalog.json` names them |
-| `op` | number: `gt` `lt` `bt` (between) `no` (not in) `xu` `xd` (crosses above, below); line: `ab` `be` `xu` `xd`; signal: `in`, or `out`: the stocks that have the signal's figure and did not have it in those candles |
+| `op` | number: `gt` `lt` `bt` (between) `no` (not in) `xu` `xd` (crosses above, below) `top` `bot` (the first `v` stocks by it, from the highest or the lowest); line: `ab` `be` `xu` `xd`; signal: `in`, or `out`: the stocks that have the signal's figure and did not have it in those candles |
 | `v`, `v2` | the numbers, in the unit the catalog shows (`Rp B` = billions) |
 | `n` | for a crossing or a signal: within (for `out`: not within) the last `n` candles of `tf` (trading days on `daily`), 1 (the last one) to 20 |
 | `sh` | 0 the value, 5 or 10 its change over that many candles of `tf` |
@@ -40,6 +40,7 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `tf` | the candles it reads: `daily` (or left out), `4h`, `1h`, `15m`. Refused for an indicator of `meta.day_only` |
 | `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
 | `past` | a number against the stock's own past (UD948; `src/past.ts`): `sd` (`v` standard deviations, over 0 to 10, from its average of the days before; `op` `gt` above, `lt` below, `no` outside), `pct` (`v` a percentile, 1 to 99, of its last days) or `avg` (its own average, no `v`). Of how many days, and which filters have it, the catalog says (`f.past`, `f.start` the settings the Terminal starts with). `n`: on any of the newest 1 to 10 days. Not with `sh`, `avg`, `ref` or one broker; in `rank` `sd` and `pct` |
+| `among` | of `top` and `bot` (UD972; `v` a whole number, 1 to 500): left out (or `rest`), the stocks that pass the rest of the screen are ranked, whatever joins them, so the screen finds `v` stocks where as many pass; two of them rank the same stocks, and a stock must be among the first of both. `all`: every stock the filters leave is ranked, and it is a condition as any other ("of the 50 most traded, those with an RSI under 40"); needed in a group. Equal figures go by the code; a stock without the figure is not ranked. The answer has `ranked` {condition: how many were ranked}, a stock's cell `at`, its place; with one of the first kind there is no `near`, and `need` in the request does not count it. Not with `avg`, `ref`, the past's `avg`, nor for the days of one stock |
 | `avg` | `{k, n}` in place of `v`, for a number with `gt` or `lt`: the average of a group's own figures. `k`: `all`, `idx` `sec` `ind` `grp` (with `n`, a name of `meta`), `own_sec` or `own_ind` (each stock against its own) |
 
 | `ref` | `{t, d}` in place of `v`, for a number with `gt` (as much or more) or `lt` (as little or less): the same figure of the stock `t`, of its newest day (`d` 0) or up to 20 of its trading days before; refused for a figure kept for the newest day only. The stock itself is not found by its own newest figure |

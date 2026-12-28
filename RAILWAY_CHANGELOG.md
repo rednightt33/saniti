@@ -13,10 +13,38 @@
 - **What the live site and the beta see:** nothing. No AI is connected yet: that is the user's step in their Claude account (apps/ai-gateway/README.md "Deploy" 4).
 - **Rollback:** the address off (`ai-gateway`, Networking) shuts the door at once; the service off; the journal may stay.
 
+## 2026-12-28 — UD974: `screener-worker` and `backtest-worker` stopped; the beta (`edge-bff` `01500377`) on `d2b5d7bca` without the Backtest and the current Screener
+
+- **The user's go (2026-12-28):** "Matikan keduanya", to "Boleh saya sembunyikan halaman Backtest dan Screener lama di beta, lalu hentikan `screener-worker` dan `backtest-worker`?", asked with what each reaches on the beta and the live site, that neither is deleted, and that the live site gets no deploy.
+- **1. `screener-worker` no longer deploys from a push** (03:30 UTC): its watch paths are the one file nobody makes, `/apps/screener-worker/STOPPED-UD974` (disconnecting its repository was refused twice for this session, "connection closed"; ERRORS M514). Held: the push below changed its README and it was SKIPPED. Its paths until then: `.railway/railway.ts` at `95440a704`.
+- **2. Variables of `edge-bff`** (no deploy of their own): `BACKTEST_WORKER_URL` and `SCREENER_WORKER_URL` emptied (they were `http://backtest-worker.railway.internal:8080`, `http://screener-worker.railway.internal:8080`), `BACKTEST_WORKER_KEY` and `SCREENER_WORKER_KEY` deleted (references `${{backtest-worker.BACKTEST_WORKER_KEY}}`, `${{screener-worker.SCREENER_WORKER_KEY}}`; a reference cannot be emptied, it keeps its value).
+- **3. `main` `b1a312ffa` to `d2b5d7bca`** (fast-forward, 03:37 UTC): **`edge-bff` `01500377`** SUCCESS (`/version`, `/ready` 200). A page is offered only while its engine has an address (`principal.engineless_pages`). Tests before: 686 of edge-bff in three parts and the rule's own seven, one of them the beta's rail in a browser.
+- **4. Both deployments removed** (03:39 UTC, `deploymentRemove`; `railway down` does not see a sleeping one): `screener-worker` `1856047a`, `backtest-worker` `87cc524d`. The services, their variables and their code stay.
+- **Read back:** the beta: `hidden_tabs` backtest and screener, `/backtest`, `/screener` and their page apps 404, the eleven other pages and their apps 200, no new error in its log. The live site: `/version` `4355db7fa`, `/ready` 200, the same eleven answer as before, no deploy. The settings five services and edge-bff-live read of the two by reference are whole; `engine_lock.py`: every engine locked to `live`.
+- **Back:** the two addresses and the two references on `edge-bff`, screener-worker's watch paths, then a deployment of each (`railway redeploy`, or the upload of `apps/backtest-worker`) and one of `edge-bff`: the pages come back by themselves.
+- **Never delete either service:** broker-pnl-worker, pattern-worker, alert-worker, strategy-worker, asset-indicator-worker and edge-bff-live read their variables, and refuse to start on an empty one.
+
+## 2026-12-28 — UD975: asset-publisher drops the cache its run left in Postgres-Assets; asset-publisher `c349eb25`
+
+- **The user's go (2026-12-28):** "Go, pasang", to "Pasang pembersihan memori ini sekarang?", asked with the one new right, the upload and that the live site sees nothing.
+- **1. `asset-price-loader`** 03:07 UTC with `LOADER_STEPS=migrate` (it was `migrate,exact`): migration `20261228_014` (DATABASE_CHANGELOG this date), its own cache drop.
+- **2. `asset-publisher` `c349eb25`** SUCCESS 03:07 UTC (it was `9cce187d`), run by hand at 03:09: 8 coins looked at after the spot corrections of the night, no file changed, `cache tries=1 ms=1427 evicted=true`.
+- **Not verified yet:** the night's run of 486 coins, for which it is made (read on 2026-12-29).
+- **Rollback:** redeploy `9cce187d`; the right may stay.
+
+## 2026-12-28 — UD972: the first stocks by a figure, "Highest" and "Lowest"; the beta (`screener-table-beta` `129e176b`, `edge-bff` `e465998e`) on `8ccbc7b33`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang fitur peringkat ini ke beta?", asked with the two parts (the engine of the beta's Screener, then its page) and that the live site does not change.
+- **Sync (02:50 UTC):** `origin/main` `a9e0e2193` held whole; nothing WAITING or BUILDING. What ran, `68ed8ee5` from `19bef72eb`, is in this tree.
+- **1. `screener-table-beta` `129e176b`** SUCCESS 02:52 UTC (CLI upload of the paths its Dockerfile copies at `102baf6b2`, named in its message; it was `68ed8ee5`). It used the table of its volume at once (`2026-12-23-67f6c597aef0`); nothing worked out anew.
+- **Read back** (`past_check.py`, which asks for rankings now): the first ten and the last ten of three figures are those of the whole answer sorted by hand, in that order; of the 50 most traded, 22 with RSI under 40 (13 ms); 2.5 stocks refused in words; the comparisons with the past and 60 of 60 patterns' lines as before.
+- **2. `main` `a9e0e2193` to `8ccbc7b33`** (fast-forward, 02:53 UTC): **`edge-bff` `e465998e`** SUCCESS (`/version` `8ccbc7b33`, `/ready` 200; the page holds the new choice). `screener-worker` and the live site skipped it. No variable and no migration. Rollback: `3af2bd80`, then the engine `68ed8ee5`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`, its engine `b756a2be`). A screen saved with a ranking on the beta does not open there until `live` moves (ERRORS M1546).
+
 ## 2026-12-28 — UD963, UD964, UD966: a message when the coins' prices do not come, and the candles of every Binance pair corrected; telegram-monitor `9fc586e9`, asset-publisher `9cce187d`, asset-price-loader (runs of 27 December)
 
 - **The user's go (2026-12-28):** "Ok boleh sekalian", to "Boleh saya pasang peringatan Telegram dan perbaikan BTC sekarang, dan apakah koin lain ikut diperbaiki?", asked with the services it moves and that the live site sees nothing.
-- **1. `main` to `654adac3c`** (20:46 UTC): **`telegram-monitor` `9fc586e9`** SUCCESS (`prices_late`, `prices_back`). `edge-bff` SKIPPED. That push was made over an unfinished merge and took five records of another session off `main` for two minutes (no code); `b63d72578` put them back. The script that sends to `main` now refuses an open merge.
+- **1. `main` to `654adac3c`** (20:46 UTC): **`telegram-monitor` `9fc586e9`** SUCCESS (`prices_late`, `prices_back`). The websites were not deployed by it. That push was made over an unfinished merge and took five records of another session off `main` for two minutes (no code); `b63d72578` put them back. The script that sends to `main` now refuses an open merge.
 - **2. `asset-publisher` `9cce187d`** 20:48 UTC (it was `8468a5c4`): the two messages, and a run reads only the spans that were written.
 - **3. `asset-price-loader`** (uploads of 20:49 to 21:25 UTC; the last ran 21:26 to 22:09): `LOADER_STEPS` `migrate,exact`, `LOADER_ONLY` `*`, `LOADER_EXACT_TF` `1D,4h,1h,30m,15m,5m`. First without writing (556 days, 3,523 of 4 hours, 507 hours would change), then with `LOADER_EXACT_APPLY=true` (DATABASE_CHANGELOG this date). `false` again since; the next use sets it.
 - **4. Published** at 22:45 UTC by a run by hand: 122 coins, 750 files, 430 s; then the night's daily run, 486 coins, through 27 December (01:10 UTC).

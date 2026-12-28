@@ -36,7 +36,7 @@ from .shell_files import ShellFiles
 from .presets import Presets
 from .accounts import EMAIL_MAX, PENDING_CHECKED
 from .passwords import PasswordWork
-from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, tab_state
+from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, tab_state, hidden_pages
 from .drawings import Drawings
 from .overview import Overview
 from .sector import Sector
@@ -835,8 +835,9 @@ def create_app(settings=None, store=None, orc=None):
         return await shell_page(request)
 
     def on_this_site(tab):
-        """Whether this site serves a tab's pages: the live site has none of the beta-only tabs (principal.py)."""
-        return not (settings.site == LIVE and tab in BETA_ONLY_TABS)
+        """Whether this site serves a tab's pages: the live site has none of the beta-only tabs, and neither a page whose engine has no
+        address (principal.hidden_pages)."""
+        return not (settings.site == LIVE and tab in BETA_ONLY_TABS or tab in hidden_pages(settings))
 
     # EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: "membangun dukungan tab lab dulu"): the address of a tab declared in
     # catalog/lab_tabs.json (app/lab_tabs.py; the shell draws it from the session answer's lab_tabs) is the shell's page

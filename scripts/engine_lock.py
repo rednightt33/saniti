@@ -31,8 +31,8 @@ REPOSITORY, LIVE, SITE_LIVE, SITE_BETA, API_LIVE = "rednightt33/saniti", "live",
 # The backends of a site that are not locked, each with why; every other one its config names is an engine (a new one is an engine until it is listed)
 OWN = {
     "terminal-api": "each site has its own (terminal-api-live)",
-    "backtest-worker": "the Backtest is a page of the beta alone (EXEC-LIVE-PARITY stage 3)",
-    "screener-worker": "the current Screener is a page of the beta alone (EXEC-LIVE-PARITY stage 3)",
+    "backtest-worker": "the Backtest is a page of the beta alone (EXEC-LIVE-PARITY stage 3); stopped since 2026-12-28 (UD974)",
+    "screener-worker": "the current Screener is a page of the beta alone (EXEC-LIVE-PARITY stage 3); stopped since 2026-12-28 (UD974)",
     "strategy-worker": "the Strategy Monitor is a lab tab of the beta alone (EXEC-STRATEGY-ENGINE)",
     "market-ai-orc": "the AI is the beta's alone (decision D1; the AI Screener too, the user 2026-12-27)",
 }

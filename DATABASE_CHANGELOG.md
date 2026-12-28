@@ -9,6 +9,11 @@
 - **Read back:** the role is refused at `edge_bff.strategy_trades`; the rows of the trader `install-check` are those of the installation check and stay, for nothing here is deleted.
 - **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage2/`. Rollback: the block at the end of the file.
 
+## 2026-12-28 — Postgres-Assets: the role `asset_reader` may call `evict_file_cache()` (UD975)
+
+- **The user's go (2026-12-28):** "Go, pasang".
+- **Migration `20261228_014_publisher_drops_the_cache.sql`** (sha256 `e214764c…`, applied 03:07 UTC by the loader's step `migrate`): `GRANT EXECUTE` on the one function, and its comment. No table, row or other right changes. Read back: asset-publisher, whose login holds that role, called it at 03:10 UTC.
+
 ## 2026-12-28 — Postgres-Assets: the stored candles of Binance pairs written as Binance's own (UD963, UD966; ERRORS M1535, M1536)
 
 - **The user's go (2026-12-28):** "Ok boleh sekalian" (RAILWAY_CHANGELOG this date).
