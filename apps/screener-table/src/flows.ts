@@ -97,6 +97,8 @@ export class Flows {
   get id(): string { return `${this.k.file} ${this.k.days.length} ${this.k.days.at(-1)!.sha256}` }
   /** the broker days between two days, both in it; null where there is none */
   range(from: string, to: string): Range | null { const D = this.k.days, a = D.findIndex(d => d.date >= from), z = D.findLastIndex(d => d.date <= to); return a < 0 || z < a ? null : { from: D[a].date, to: D[z].date, sessions: z - a + 1 } }
+  /** the places of a stretch's days among the broker days */
+  places(r: Pick<Range, 'from' | 'to'>): number[] { return this.k.days.flatMap((d, k) => d.date >= r.from && d.date <= r.to ? [k] : []) }
   /** the day so many broker days before the last of a range began */
   back(to: string, n: number): string { const D = this.k.days, z = D.findLastIndex(d => d.date <= to); return D[Math.max(0, z - n + 1)].date }
   /** the broker day `d` before the newest, and the `n` days that end on it; null where there are not as many */
