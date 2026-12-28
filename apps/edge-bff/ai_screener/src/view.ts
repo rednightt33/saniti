@@ -119,8 +119,8 @@ export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean, labe
 export function waiting(left: number, id: boolean): string {
   return `<div class="nw"><button type="button" class="btn primary ready" data-a="now" aria-keyshortcuts="Alt+S"${left ? '' : ' disabled'}>${PLAY}<span>Screen now</span><kbd>Alt+S</kbd></button><span>${left ? id ? `Syarat berubah, belum dihitung ulang. ${left} syarat tersisa.` : `The conditions changed and are not screened yet: ${left} left.` : id ? 'Semua syarat dihapus. Kembalikan salah satu, atau tulis pertanyaan baru.' : 'Every condition is off. Put one back, or ask a new question.'}</span></div>`;
 }
-/** whether the Screener can hold the screen of an answer: stocks like another have no conditions, and a ranking alone that found nothing would leave a screen of every stock */
-const holds = (s: Screen) => !s.words.like && (forScreener(s).conds.length > 0 || !s.ask.rank && s.words.stocks.length > 0);
+/** whether the Screener can hold the screen of an answer: not stocks like another, which have no conditions */
+const holds = (s: Screen) => !s.words.like;
 /** under an answer that is a screen: kept as one of the person's own (save.ts), and opened in the Screener. `kept`: the name it was saved under; in the small panel and on a phone in one word, so that the row stays one line */
 export const acts = (kept: string | undefined, wide: boolean) => `<span class="act">${kept ? `<span class="kp" role="status" title="Saved as ${esc(kept)}">${svg('M3.5 8.5l3 3 6-7')}<span>${wide ? `Saved as <b>${esc(kept)}</b>` : 'Saved'}</span></span>` : `<button type="button" class="btn sm" data-a="save" aria-haspopup="dialog"${wide ? '' : ' aria-label="Save screen"'}>Save${wide ? ' screen' : ''}</button>`}<button type="button" class="btn sm" data-a="open">Open in Screener</button></span>`;
 interface Seen { /** the name this answer was saved under */ kept?: string; wide: boolean; logo: (t: string) => string | null; sort?: SortKey[] }
@@ -202,11 +202,11 @@ export const why = (d: Screen['dates'], broker: boolean, more = ''): string => `
 export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)}`;
 
 /* ---- the way to the Screener ---- */
-/** the screen as the Screener's page opens it: a ranking becomes the condition that finds the same stocks today */
+/** the screen as the Screener's page opens it: a ranking is its last condition, which ranks the stocks that pass the rest (UD972) */
 export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni: Ask['uni']; logic: Ask['logic']; need: number } {
   // a figure of another stock becomes the number that finds the same stocks today
-  const r = s.ask.rank, b = s.answer.rank?.bound, conds = s.ask.conds.map(c => { const { ref, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }), fits = s.ask.logic === 'all' || conds.length < 2; if (r && b != null && fits) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'gt' : 'lt', v: b, v2: null });
-  return { name: 'From a question', conds, uni: s.ask.uni, logic: fits ? 'all' : s.ask.logic, need: s.ask.need };
+  const r = s.ask.rank, conds = s.ask.conds.map(c => { const { ref, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
+  return { name: 'From a question', conds, uni: s.ask.uni, logic: s.ask.logic, need: s.ask.need };
 }
 
 /* ---- what is chosen with @ (names.ts) ---- */

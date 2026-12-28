@@ -140,6 +140,10 @@ hari (default)" answered with the three top buyers of one day). The settings of 
 
 **Every set at once** (`every.mjs`, 510 questions): for a change that touches what every question reads. 27 December 2026, low level: 487 of 493 right (17 are read by eye), 1.5 s in the middle, 9 of 10 within 2.6 s, $0.35 per 1,000; the six that were not are one each of six sets, and right in the round before but for "saham yang dibeli YP 10 hari terakhir", which kept "liquid" of the screen above. The names and ranges must come from a table that holds every page's figures: with one that had none of Broker P&L, "rugi lebih dari 1 triliun" was written as above 1,000 three times of three, for the dictionary did not show that a loss lies under 0.
 
+### A ranking that comes first, and two at once (`top.mjs`, 28 December 2026, UD972)
+
+17 questions, the first 14 with their answers written first: "dari 50 saham paling ramai, mana yang RSI-nya di bawah 40?", "masuk 20 besar net buy asing dan juga 20 besar kenaikan sebulan", and rankings at the end, which stay `rank`. First round, low level, 10 of 13 (one read by eye): "dari 20 saham dengan market cap terbesar, 5 yang RSI-nya paling rendah" came as two lists a stock must be in both of, which finds two stocks; the two others were the right answers' own faults (50 days left out of one; "paling ramai" without saying in what may be asked back). The rule tells a chain from two lists now, with an example of each, and t15 to t17 ask it in other words: 16 of 16.
+
 ### What is left out is said, and questions about the result (`unsaid.mjs`, 27 December 2026, ERRORS M1510)
 
 Twenty questions: a part that is not in the data ("di luar std band", "ex dividen minggu depan"), and questions for what the result above used ("standard deviation yang dipakai apa?", "kenapa cuma 5 hari?"). `noted`: a screen whose note says what was left out; `above`: the program tells the screen above; `meaning`: what a thing means.
