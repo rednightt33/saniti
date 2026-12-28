@@ -119,7 +119,8 @@ class Engine:
         if self.clock() - self.asked_at > every:
             self.asked_at = self.clock()
             try:
-                coins = [c for c in await self.worker.map() if 'price' in c]
+                every_coin = await self.worker.map()
+                self.desk.coins, coins = tuple(c['ticker'] for c in every_coin), [c for c in every_coin if 'price' in c]
                 self.coins = [{'ticker': c['ticker'], 'price': c['price'], 'change': c['change']['24h'], 'trend': c.get('trend', [])} for c in coins]
                 self.closed.update({c['ticker']: f['closed_at'] for c in coins for f in c['frames'] if f['tf'] == '5m'})
             except Unavailable:

@@ -133,3 +133,32 @@ def test_ten_slots_of_which_some_are_empty_or_half_filled():
     for change, said in (({'AI_TRADERS': ''}, 'AI_TRADERS'), ({'AI_TRADERS': 'Claude 1'}, 'AI_TRADERS'), ({'AI_ENGINE_KEY': 'short'}, 'AI_ENGINE_KEY')):
         with pytest.raises(ValueError, match=said):
             config.load_engine({**ENGINE, **change})
+
+
+def test_a_journal_can_be_read_whatever_was_written_into_it():
+    """nothing in it can be deleted: 22 retired strategies made it longer than an answer may be, for good (2026-12-28)"""
+    from datetime import datetime, timezone
+
+    from app.tools import MOST_CHARACTERS, journal_text
+    t = datetime(2026, 12, 28, tzinfo=timezone.utc)
+    s = lambda i, status: {'name': f'idea_{i}', 'version': 1, 'status': status, 'rules': 'r' * 6000, 'reason': 'w' * 2000, 'created_at': t}      # noqa: E731
+    d = {'decision_id': 1, 'created_at': t, 'action': 'open', 'side': 'long', 'ticker': 'CRYPTO:BTC', 'name': 'idea_1', 'version': 1, 'price': 100., 'stop': 95., 'target': None, 'risk_pct': 1., 'reasons': 'x' * 4000, 'words': 'Goes in at the open.',
+         'status': 'closed', 'entry': 100., 'entry_at': t, 'exit': 95., 'ended_by': 'stop', 'result_usd': -101.5, 'result_r': -1.015}
+    e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000}
+    j = {'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
+    text = journal_text(j)
+    assert len(text) < MOST_CHARACTERS and 'read_journal with strategy "idea_1"' in text and 'older ones are left out' in text
+    j['strategies'] = j['strategies'][:2]
+    text = journal_text(j)
+    assert 'r' * 6000 in text and 'What became of it: in at 100, out at 95: stop, -$101.50 (-1.0' in text
+
+
+def test_a_number_that_is_none_is_no_argument():
+    from pydantic import ValidationError
+
+    from app.tools import build
+    tool = build(None, None, 1, lambda: '')._tool_manager.get_tool('submit_decision')
+    for wrong in ({'stop': float('inf')}, {'target': float('nan')}, {'risk_pct': float('inf')}, {'wake_when': []}):
+        with pytest.raises(ValidationError):
+            tool.fn_metadata.arg_model.model_validate({'action': 'wait', 'reasons': 'x' * 20, **wrong})
+    assert tool.parameters['additionalProperties'] is False

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crossed, read, sig } from '../src/read.ts';
 import { just, odd, trend } from '../src/sheet.ts';
+import { num } from '../src/text.ts';
 
 const up = Array.from({ length: 100 }, (_, i) => i + 1), n = 100;
 test('a figure: now, before, its rank and its run', () => {
@@ -25,10 +26,12 @@ test('a running sum is read by its change over 20 candles, wherever it began', (
 test('an index multiplied up is read in percent, wherever it began', () => { const a = up.map(i => 1000 + i * i), r = read('compound', a, up, n) as any; assert.deepEqual(r, read('compound', a.map(x => 8 * x), up, n)); assert.equal(r.change, sig(100 * (11000 / 7400 - 1))) });
 test('a state and how long it has stood; a flag and how long ago', () => {
   assert.deepEqual(read('state', [1, 1, -1, -1, -1], [1, 1, 1, 1, 1], 5), { v: -1, for: 3 });
-  assert.deepEqual(read('flag', [0, 1, 0, 0], [1, 1, 1, 1], 4), { on: false, ago: 2 }); assert.deepEqual(read('flag', [0, 0, 1, 1], [1, 1, 1, 1], 4), { on: true, ago: 2 }); assert.deepEqual(read('flag', [0, 0, 0, 0], [1, 1, 1, 1], 4), { on: false, ago: null });
+  assert.deepEqual(read('flag', [0, 1, 0, 0], [1, 1, 1, 1], 4), { on: false, ago: 2, ran: 1, often: 1 }); assert.deepEqual(read('flag', [0, 0, 1, 1], [1, 1, 1, 1], 4), { on: true, ago: 2, ran: 2, often: 2 }); assert.deepEqual(read('flag', [0, 0, 0, 0], [1, 1, 1, 1], 4), { on: false, ago: null, ran: 0, often: 0 });
+  assert.deepEqual(read('flag', [1, 0, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1], 6), { on: false, ago: 1, ran: 3, often: 4 });
 });
 test('a guide crossed, and one only touched from one side', () => {
   assert.deepEqual(crossed([20, 40, 75, 65, 60], [30, 70], 5), { level: 70, up: false, ago: 1 }); assert.equal(crossed([0, 5, 0, 8], [0], 4), null);
+  assert.equal(crossed([5, 10.950000000000001, 20, 10.95, 10.950000000000001], [10.95], 5)!.ago, 1, 'the noise of a calculation crosses nothing');
 });
 test('a coin at 0.0000041 keeps its price', () => { assert.equal(sig(.00000412345678), .00000412346); assert.equal((read('line', up.map(i => i * 1e-8), up.map(i => i * 1.01e-8), n) as any).away, 1) });
 test('a reading later than the others of its source is not among the unusual or the new ones; a contract that is late as a whole still is', () => {
@@ -42,3 +45,11 @@ test('the line of a day: one close an hour and the newest, an hour without its c
   assert.deepEqual(trend(bars(all)), Array.from({ length: 25 }, (_, h) => n - (24 - h) * 12)); assert.deepEqual(trend(bars(all.filter(t => t !== (n - 36) * 300))).length, 24);
   assert.deepEqual(trend(bars(all.slice(0, 13))), [0, 12]); assert.deepEqual(trend(bars([])), []);
 });
+test('of one indicator the most telling flag that began, never one that has just ended as if it had begun', () => {
+  const flag = (k: string, r: any) => ({ k, kind: 'flag', r: { late: undefined, ...r }, last: [] }) as any, on = (ago: number, often: number) => ({ on: true, ago, ran: ago, often }), off = (ago: number, ran: number, often: number) => ({ on: false, ago, ran, often });
+  const of = (...list: any[]) => just(new Map([['alpha_sma_band', list]])).map(({ key: _, ...x }) => x);
+  assert.deepEqual(of(flag('outside', on(1, 40)), flag('above_upper', on(1, 21)), flag('leave_any', on(1, 30))), [{ k: 'above_upper', ago: 0, ended: false }]);
+  assert.deepEqual(of(flag('above_upper', off(1, 9, 21)), flag('inside', on(1, 500))), [{ k: 'inside', ago: 0, ended: false }], 'what holds now goes before what is over'); assert.deepEqual(of(flag('above_upper', off(1, 9, 21))), [{ k: 'above_upper', ago: 1, ended: true }]);
+  assert.deepEqual(of(flag('back_in_any', off(1, 1, 30))), [{ k: 'back_in_any', ago: 1, ended: false }], 'an event of one candle has happened'); assert.deepEqual(of(flag('inside', on(3, 3))), []);
+});
+test('a figure is written so that it can be read, however small', () => { assert.deepEqual([2e-19, 1.23456e-12, .00000371, .5, 48211, -1.2345e9, 0].map(num), ['2e-19', '1.235e-12', '0.00000371', '0.5', '48,211', '-1.234B', '0']) });

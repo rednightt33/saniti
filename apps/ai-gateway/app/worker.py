@@ -54,6 +54,10 @@ class Worker:
     async def coins(self):
         return [c['ticker'] for c in (await self._get('/health')).json()['coins']]
 
+    async def past(self, tickers, timeframe):
+        """{coin: how many candles of its past a history gives}"""
+        return {c['ticker']: f['past'] for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
+
     async def map_text(self):
         return (await self._get('/v1/map', **{'as': 'text'})).text
 

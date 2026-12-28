@@ -71,6 +71,8 @@ test('the history is every candle held, with the indicators at their close; the 
   assert.equal(h.columns['rsi.rsi'][n - 1], s1.room.series(A, '1h', 'rsi', 1)!.values.rsi[0]); for (const c of Object.values<any[]>(h.columns)) assert.equal(c.length, n);
   const five5 = (await ask(`ticker=${A}&tf=5m`)).body, held = s1.room.coins.get(A)!.frames.get('5m')!.bars.t; assert.equal(five5.t[0], held[1500]); assert.equal(five5.t.at(-1), held.at(-1));
   const last = (await ask(`ticker=${A}&tf=1h&keys=rsi&candles=2`)).body; assert.deepEqual([last.t, last.columns['rsi.rsi']], [h.t.slice(-2), h.columns['rsi.rsi'].slice(-2)]); assert.equal((await ask(`ticker=${A}&tf=1h&candles=0`)).status, 422);
+  // the top traders' share is published a day after its candle: on it, a test of the past would know the future (2026-12-28)
+  assert.deepEqual(Object.keys((await ask(`ticker=${A}&tf=1h&keys=dv_ls_top,rsi`)).body.columns), ['rsi.rsi']);
   assert.equal((await ask(`ticker=${A}&tf=1h&keys=nope`)).status, 422); assert.equal((await ask(`ticker=${A}&tf=1h&keys=${ITEMS.slice(0, 13).map(x => x.key).join()}`)).status, 422); assert.equal((await ask('ticker=CRYPTO:NONE&tf=1h')).status, 404);
 });
 const post = (p: string, body: unknown) => fetch(base + p, { method: 'POST', headers: { [KEY_HEADER]: KEY }, body: typeof body === 'string' ? body : JSON.stringify(body) });
@@ -90,7 +92,8 @@ test('the alarms\' questions over the wire: the key, the answers, and what is wr
   for (const [path, body, status] of [['/v1/check', {}, 422], ['/v1/check', 'x', 422], ['/v1/rehearse', { alarm: a }, 422], ['/v1/other', {}, 404], ['/health', {}, 404], ['/v1/check', 'x'.repeat(500_000), 413]] as const) { const r = await post(path, body); assert.equal(r.status, status, path); assert.ok((await r.json()).error.message.length > 10) }
 });
 test('the sheet as JSON and in words', async () => {
-  const j = await (await get(`/v1/sheet?ticker=${A}&tf=1h`)).json(); assert.equal(j.frames.length, 1); assert.equal(j.frames[0].readings.rsi.rsi.kind, 'figure'); const t = await (await get(`/v1/sheet?ticker=${A}&as=text`)).text(); assert.match(t, /## 5m[\s\S]*### Momentum\nRelative Strength Index \(14\): RSI: [\d.]+, was [\d.]+/); assert.doesNotMatch(t, /undefined|NaN|null|\[object/); assert.match(await (await get('/v1/map?as=text')).text(), /## AAA: /);
+  const j = await (await get(`/v1/sheet?ticker=${A}&tf=1h`)).json(); assert.equal(j.frames.length, 1); assert.equal(j.frames[0].readings.rsi.rsi.kind, 'figure'); const t = await (await get(`/v1/sheet?ticker=${A}&as=text`)).text(); assert.match(t, /## 5m[\s\S]*### Momentum\nRelative Strength Index \(14\): RSI: [\d.]+, was [\d.]+/); assert.doesNotMatch(t, /undefined|NaN|null|\[object/); const map = await (await get('/v1/map?as=text')).text(); assert.match(map, /## AAA: /); assert.doesNotMatch(map, /undefined|NaN/); assert.match(map, / p\d/);
+  assert.match(t, /Bollinger Bands \(20\): .*close [+-]?[\d.]+%/); assert.match(t, /## 1D[\s\S]*Volume Weighted Average Price \(from the start of the (month|quarter)\)/); assert.doesNotMatch(t, /, price [+-]/);
   assert.match(t, /CVD Futures: .*Taker buy minus sell, futures \(coins\): .* \[avg -?[\d.,KMB]+, [+-][\d.]+ sd, p\d+(, (ABOVE|BELOW) ITS LINE)?\]/); assert.match(t, /In \[ \]: .*The last 300 instead of 100 for Funding Rate, Liquidations/); assert.ok(j.frames[0].readings.rsi.rsi.beside.sd !== null);
 });
 test('a wrong setting is named, never its value', () => {

@@ -4,7 +4,8 @@ from ..reading import WORDS, said
 from .desk import midnight
 from .rules import open_value
 
-CLOSED, DECISIONS = 200, 100
+CLOSED, DECISIONS, SILENT = 200, 100, 2                     # SILENT: so many calls in a row without a decision are a trouble the owner is told of
+NOT_FOLLOWED_S = 900                                        # an open trade whose candles were not read for this long, whatever the cause
 
 
 def secs(t):
@@ -38,7 +39,7 @@ def alarm_out(a, desk, catalog):
     k = max(coins, key=lambda x: sum(x['each']), default=None)
     return {**{q: a[q] for q in ('name', 'version', 'timeframe', 'match', 'quiet_minutes', 'once', 'reason', 'past', 'rings', 'trades', 'last_coins')}, 'coins': a['coins'], 'at': secs(a['created_at']), 'last': secs(a['last']),
             'error': seen.get('error'), 'coin': k and k['ticker'], 'met': sum(1 for x in coins if x['met']),
-            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'now': alarms.number(q, k['now'][i]) if k else None} for i, q in enumerate(a['conditions'])]}
+            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'now': alarms.number(q, k['now'][i], catalog) if k else None} for i, q in enumerate(a['conditions'])]}
 
 
 async def of(c, trader, desk, late, catalog=None):
@@ -63,23 +64,26 @@ async def of(c, trader, desk, late, catalog=None):
     mine = await alarms.in_force(lambda statement, args: rows(c, statement, *args), trader)
     tests = await rows(c, 'SELECT e.experiment_id, e.hypothesis, e.tickers::text[] AS tickers, e.timeframe, e.created_at, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note FROM ai_trader.experiment e LEFT JOIN ai_trader.experiment_result r '
                        'USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT 50', trader)
-    due = await desk.next_check(c, acc, latest)
+    due, free = await desk.next_check(c, acc, latest), await desk.free(c, acc, eng, hour, day)
+    silent, _ = await desk.silent(c, trader)
+    trouble = eng['trouble'] or (f'its last {silent} calls ended without a decision' if silent >= SILENT else None)
+    behind = [t for t in alive if t['status'] == 'open' and (now - t['read_to']).total_seconds() > NOT_FOLLOWED_S + 300]
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
     live = [trade_out(t, names) for t in alive]
     seen = eng['waiting'].get('seen', []) if latest and eng['waiting'].get('of') == latest['decision_id'] else []
     return {
-        'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': eng['trouble'], 'hold_until': secs(eng['hold_until']),
+        'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'hold_until': secs(eng['hold_until']),
         # the coins it holds, else those it waits for: a coin that left the list hides no open trade's
-        'prices_late': late({t['ticker'] for t in alive}) if alive else late({t for a in mine for t in a['coins'] or []} | {w['ticker'] for w in (latest['wake'] if latest else [])}, held=False),
+        'prices_late': (late({t['ticker'] for t in alive}) or behind and {'since': secs(min(t['read_to'] for t in behind)), 'tickers': sorted({t['ticker'] for t in behind})} or None) if alive else late({t for a in mine for t in a['coins'] or []} | {w['ticker'] for w in (latest['wake'] if latest else [])}, held=False),
         'limits': {k: acc[k] for k in ('start_balance', 'risk_pct', 'max_open', 'day_loss_pct', 'max_leverage', 'calls_per_hour', 'calls_per_day', 'rest_minutes', 'must_be_tested')},
         # day: its own calls today (WIB); owner: those the owner asked for
-        'calls': {'hour': hour, 'day': day, 'owner': calls['owner'], 'last': secs(calls['last']), 'thinking': thinking}, 'next_check': secs(due[0]),
+        'calls': {'hour': hour, 'day': day, 'owner': calls['owner'], 'last': secs(calls['last']), 'thinking': thinking, 'free': secs(free)}, 'next_check': secs(due[0]),
         'alarms': [alarm_out(a, desk, catalog) for a in mine],
         'owner_calls': [{'id': o['owner_call_id'], 'due': secs(o['due_at']), 'days': o['days'], 'message': o['message']} for o in await rows(c, "SELECT * FROM ai_trader.owner_call WHERE trader = %s AND status = 'active' ORDER BY due_at, owner_call_id", trader)],
         'balance': balance, 'value': balance + sum(t['result_usd'] for t in live if t['status'] == 'open'), 'today_usd': sum(t['result_usd'] for t in closed if t['ended_at'] >= today),
         'record': record(closed), 'record_tested': record([t for t in closed if t['tested']]), 'record_untested': record([t for t in closed if not t['tested']]),
-        # the account's first hour with BTC's price then: the points are of 90 days
-        'began': next(([secs(p['at']), p['btc']] for p in await rows(c, 'SELECT at, btc FROM ai_trader.equity WHERE trader = %s ORDER BY at LIMIT 1', trader)), None),
+        # when the account began, and BTC's price at that moment (its first row is written then, under the hour it is in): the points are of 90 days
+        'began': next(([secs(acc['created_at']), p['btc']] for p in await rows(c, 'SELECT btc FROM ai_trader.equity WHERE trader = %s ORDER BY at LIMIT 1', trader)), None),
         'points': [[secs(p['at']), p['value'], p['btc']] for p in await rows(c, "SELECT at, value, btc FROM ai_trader.equity WHERE trader = %s AND at > %s - interval '90 days' ORDER BY at", trader, now)],
         'open': live, 'closed': [trade_out(t, names) for t in closed[:CLOSED]],
         'waiting': [{'words': said(w), 'ticker': w['ticker'], 'timeframe': w['timeframe'], 'op': WORDS[w['op']], 'level': w['level'], 'value': s and s['value'], 'met': bool(s and s['met'])}

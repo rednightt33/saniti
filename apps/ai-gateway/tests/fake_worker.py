@@ -6,7 +6,7 @@ import httpx
 T = 1_798_400_100
 OUTS = {'rsi': [{'k': 'rsi', 'label': 'RSI', 'kind': 'figure', 'note': ''}], 'sma': [{'k': 'sma', 'label': 'SMA', 'kind': 'line', 'note': ''}],
         'macd': [{'k': 'macd', 'label': 'MACD', 'kind': 'figure', 'note': ''}, {'k': 'signal', 'label': 'Signal', 'kind': 'figure', 'note': ''}],
-        'supertrend': [{'k': 'direction', 'label': 'Direction', 'kind': 'state', 'note': '1 up trend, -1 down trend'}], 'dv_bubbles': [],
+        'supertrend': [{'k': 'direction', 'label': 'Direction', 'kind': 'state', 'note': '1 up trend, -1 down trend'}], 'dv_bubbles': [], 'dv_ls_top': [{'k': 'top', 'label': 'Top traders\' positions, long (%), a day late', 'kind': 'figure', 'note': '', 'late': True}],
         'dv_cvd_futures': [{'k': 'cvd', 'label': 'CVD, futures (coins)', 'kind': 'running', 'note': ''}, {'k': 'delta', 'label': 'Taker buy minus sell, futures (coins)', 'kind': 'figure', 'note': ''}],
         'dv_liquidations': [{'k': 'short', 'label': 'Shorts liquidated (USDT)', 'kind': 'figure', 'note': ''}, {'k': 'bar_l', 'label': 'Unusually many longs liquidated', 'kind': 'flag', 'note': ''}]}
 NAMES = {'dv_cvd_futures': 'CVD Futures', 'dv_liquidations': 'Liquidations', 'dv_bubbles': 'Absorption Bubbles'}
@@ -30,7 +30,7 @@ class FakeWorker:
         assert r.headers['x-indicator-worker-key'] == 'w' * 32
         q, path = r.url.params, r.url.path
         if path == '/health':
-            return httpx.Response(200, json={'coins': [{'ticker': 'CRYPTO:BTC'}, {'ticker': 'CRYPTO:HYPE'}]})
+            return httpx.Response(200, json={'coins': [{'ticker': 'CRYPTO:BTC', 'frames': [{'tf': '1h', 'past': 2160}]}, {'ticker': 'CRYPTO:HYPE'}]})
         if path == '/v1/catalog':
             return httpx.Response(200, json=CATALOG)
         if path == '/v1/rehearse' and r.method == 'POST':

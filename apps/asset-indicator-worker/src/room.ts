@@ -128,12 +128,12 @@ export class Room {
     return { ticker, tf, key, t: f.bars.t.slice(a), close: f.bars.c.slice(a), values: Object.fromEntries(x.outs.filter(o => v[o.k]).map(o => [o.k, v[o.k].slice(a).map(round)])) };
   }
   /** every candle held (or the `newest` alone) with the values of `keys` at its close, as columns, for a test of an idea on the past. Where older candles than those held exist, the first SETTLE are left out: a formula that
-      began there does not have the value yet that the chart shows (README "How much history") */
+      began there does not have the value yet that the chart shows (README "How much history"). An output that is known a day after its candle is not in it: on its candle it would be the future */
   history(ticker: string, tf: string, keys: readonly string[], newest = Infinity) {
     const c = this.coins.get(ticker), f = c?.frames.get(tf), items = keys.map(itemOf).filter((x): x is Item => !!x); if (!c || !f || !c.published) return null;
-    const got = this.values(c, f, items), b = f.bars, a = Math.max(b.t.length >= keepOf(tf) ? SETTLE : 0, b.t.length - newest), round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
+    const got = this.values(c, f, items), b = f.bars, a = Math.max(settled(f), b.t.length - newest), round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
     return { ticker, tf, seconds: TF_S[tf], t: b.t.slice(a), open: b.o.slice(a), high: b.h.slice(a), low: b.l.slice(a), close: b.c.slice(a), volume: b.v.slice(a).map(v => sig(v)), failed: got.failed.map(x => x.key),
-      columns: Object.fromEntries(items.flatMap(x => x.outs.filter(o => got.values.get(x.key)?.[o.k]).map(o => [`${x.key}.${o.k}`, got.values.get(x.key)![o.k].slice(a).map(round)]))) };
+      columns: Object.fromEntries(items.flatMap(x => x.outs.filter(o => !o.late && got.values.get(x.key)?.[o.k]).map(o => [`${x.key}.${o.k}`, got.values.get(x.key)![o.k].slice(a).map(round)]))) };
   }
   /** every alarm at the closes of each of its coins since `after` (the newest alone without it, and always), oldest first. A coin whose candles have a hole is left out until it is filled. `waits`: a close has passed that cannot be
       judged yet, for the contract is not there or not whole. Per close: at; met, was: whether it is true, and was a candle before; each: every condition; now: the number each compares */
@@ -176,9 +176,11 @@ export class Room {
   }
   health(now = Date.now()) {
     return { ok: true, last_tick_at: this.lastTickAt ? new Date(this.lastTickAt).toISOString() : null, list: this.gates.list.health(), files: this.gates.files.health(), live: this.gates.live.health(),
-      coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, ...this.clock(f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
+      coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, /** those a history gives */ past: f.bars.t.length - settled(f), ...this.clock(f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
   }
 }
+/** the first candles of a longer past, where a formula has not its value yet */
+const settled = (f: Frame): number => f.bars.t.length >= keepOf(f.tf) ? SETTLE : 0;
 function side(mark: string, items: readonly Item[], q: Input, end = q.bars.t.length - 1): Side {
   const readings: Readings = new Map(), c = compute(q, items, (x, v) => { const got = readOne(x, v, q.bars, q.tf, end); if (got.length) readings.set(x.key, got) });
   return { mark, readings, failed: c.failed, ms: Object.values(c.ms).reduce((a, b) => a + b, 0) };

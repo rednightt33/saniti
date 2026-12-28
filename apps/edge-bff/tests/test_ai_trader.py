@@ -222,3 +222,15 @@ def test_the_settings(settings):
         if said:
             with pytest.raises(ValueError, match=said):
                 dataclasses.replace(settings, **bad).validate()
+
+
+def test_a_message_is_right_for_any_coin_and_for_a_trade_found_late(engine):
+    """3.712e-06 is no price for a person, a loss from 48,000 to 48,500 needs its side, and a stop found after an outage was never told (2026-12-28)"""
+    state = copy.deepcopy(engine.state)
+    t, now = state['traders'][0], state['now']
+    x = {**t['closed'][0], 'trade_id': 9001, 'side': 'short', 'ticker': 'CRYPTO:PEPE', 'entry': 3.712e-06, 'exit': 3.76e-06, 'ended_by': 'stop', 'result_usd': -101.2, 'result_r': -1.01, 'ended_at': now - 5 * 3600}
+    t['closed'] = [x]
+    said = dict(A.messages(state, now))
+    assert said['ai:claude-1:out:9001']['text'].startswith('Short, 0.000003712 to 0.00000376, the stop: ')
+    t.update(trouble='its last 2 calls ended without a decision', silent=2, hold_until=None)
+    assert any(k.startswith('ai:claude-1:silent:') and 'Its last 2 calls' in v['text'] for k, v in A.messages(state, now))

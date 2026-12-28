@@ -11,7 +11,8 @@ export interface Figure { v: number; prev: number | null; pct: number | null; ru
 export interface Line { v: number; away: number; pct: number | null; run: number; late?: number }
 export interface Running { change: number; pct: number | null; run: number; late?: number }
 export interface State { v: number; for: number; late?: number }
-export interface Flag { on: boolean; ago: number | null; late?: number }
+/** ran: for how many candles it was on when it was on last; often: on how many of the window's */
+export interface Flag { on: boolean; ago: number | null; ran: number; often: number; late?: number }
 export type Reading = Figure | Line | Running | State | Flag;
 
 export const LEAST = 60, BACK = 20;
@@ -51,17 +52,18 @@ export function read(kind: Kind, v: Col | undefined, close: Col, n: number): Rea
   if (kind === 'running' || kind === 'compound') { const change = (k: number) => { const a = val(k), b = k >= BACK ? val(k - BACK) : null; return a === null || b === null || kind === 'compound' && !b ? null : kind === 'compound' ? 100 * (a / b - 1) : a - b }, c = change(i); return c === null ? null : { change: sig(c), pct: share(change, i, n), run: runOf(val, i), ...late(last, i) } }
   if (kind === 'state') { let k = i; while (k > 0 && val(k - 1) === x) k--; return { v: x, for: i - k + 1, ...late(last, i) } }
   // a flag: on for so many candles, or on last so many candles ago
-  const on = x === 1; let k = i;
-  if (on) { while (k > 0 && val(k - 1) === 1) k--; return { on, ago: i - k + 1, ...late(last, i) } }
+  const on = x === 1, runAt = (e: number) => { let k = e; while (k > 0 && val(k - 1) === 1) k--; return e - k + 1 }; let k = i, often = 0;
+  for (let q = i; q >= 0 && q > i - n; q--) if (v[q] === 1) often++;
+  if (on) { const ran = runAt(i); return { on, ago: ran, ran, often, ...late(last, i) } }
   while (k >= 0 && k > i - n && val(k) !== 1) k--;
-  return { on, ago: k >= 0 && k > i - n ? i - k : null, ...late(last, i) };
+  return k >= 0 && k > i - n ? { on, ago: i - k, ran: runAt(k), often, ...late(last, i) } : { on, ago: null, ran: 0, often, ...late(last, i) };
 }
 
 /** the last time `v` crossed one of its indicator's guides (RSI 30 and 70) within the window; a guide it only ever touches from one side (0 of an amount) is not one it crosses */
 export interface Cross { level: number; up: boolean; ago: number }
 export function crossed(v: Col | undefined, guides: readonly number[], n: number): Cross | null {
   if (!v || !guides.length) return null;
-  const from = Math.max(0, v.length - n), two = guides.filter(g => { let lo = false, hi = false; for (let i = from; i < v.length; i++) { const x = v[i]; if (is(x)) { lo ||= x < g; hi ||= x > g } } return lo && hi });
-  for (let i = v.length - 1; i > 0 && i > v.length - 1 - n; i--) { const a = v[i - 1], b = v[i]; if (!is(a) || !is(b)) continue; for (const g of two) if (a <= g !== b <= g) return { level: g, up: b > a, ago: v.length - 1 - i } }
+  const from = Math.max(0, v.length - n), over = (x: number, g: number) => x - g > 1e-9 * Math.abs(g), two = guides.filter(g => { let lo = false, hi = false; for (let i = from; i < v.length; i++) { const x = v[i]; if (is(x)) { lo ||= x < g; hi ||= over(x, g) } } return lo && hi });
+  for (let i = v.length - 1; i > 0 && i > v.length - 1 - n; i--) { const a = v[i - 1], b = v[i]; if (!is(a) || !is(b)) continue; for (const g of two) if (over(a, g) !== over(b, g)) return { level: g, up: b > a, ago: v.length - 1 - i } }
   return null;
 }
