@@ -17,7 +17,7 @@ import { aiLogo, logo, sideTag } from './logo.ts';
 import { esc } from './tables.ts';
 import type { BarsAnswer, Forming } from './types.ts';
 
-const SORT_KEY = 'edge.ai_trader_sort', FOLD_KEY = 'edge.ai_trader_folded', names = (s: string): string[] => { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v.map(String) : [] } catch { return [] } }, stored = (k: string): string => { try { return localStorage.getItem(k) ?? '' } catch { return '' } };
+const SORT_KEY = 'aitr.sort', FOLD_KEY = 'aitr.folded', names = (s: string): string[] => { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v.map(String) : [] } catch { return [] } }, stored = (k: string): string => { try { return localStorage.getItem(k) ?? '' } catch { return '' } };
 export const AI_POLL_MS = 10_000, BARS_AGAIN_MS = 15_000;
 const LATE_S = 180, SHOWN = 20, HOLD = 'Buy and hold BTC', COL = ['var(--c1)', 'var(--c2)', 'var(--c4)', 'var(--c3)', 'var(--c5)', 'var(--c6)', 'var(--a7)', 'var(--a8)', 'var(--a9)', 'var(--a10)'], DAY = 86400;
 /** 'claude-1' as a name: "Claude 1" */
@@ -188,7 +188,7 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
     const was = b.innerHTML; b.classList.add('did'); b.innerHTML = icon('check') + (b.id ? '<span>Copied</span>' : ''); toast('Copied. Paste it into another AI.'); setTimeout(() => { b.classList.remove('did'); b.innerHTML = was }, 1600);
   }
   /** one idea or strategy in a window of its own: its text grows and shrinks (kept in the browser), the window fills the page or is pulled by its corner */
-  const ZOOM = [13, 14, 16, 18, 20, 23, 26], ZKEY = 'edge.ai_trader_text';
+  const ZOOM = [13, 14, 16, 18, 20, 23, 26], ZKEY = 'aitr.text';
   function openIdea(key: string) {
     const [who, kind, id] = key.split('|'), t = all().find(q => q.trader === who); if (!t) return; const S_ = own(t), list = kind === 's' ? S_.map(q => q.name) : t.experiments.map(q => String(q.experiment_id)), m = $('#modal'), back = document.activeElement as HTMLElement | null, off = new AbortController();
     let k = Math.max(0, list.indexOf(id)), z = 2, wide = false; try { z = Math.min(ZOOM.length - 1, Math.max(0, Number(localStorage.getItem(ZKEY) ?? 2))) } catch { /* storage off */ }
