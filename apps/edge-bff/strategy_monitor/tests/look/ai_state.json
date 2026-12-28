@@ -208,12 +208,12 @@
    "limits": {
     "start_balance": 10000.0,
     "risk_pct": 1.0,
-    "max_open": 3,
+    "max_open": 5,
     "day_loss_pct": 5.0,
     "max_leverage": 5.0,
     "calls_per_hour": 5,
     "calls_per_day": 24,
-    "rest_minutes": 240,
+    "rest_minutes": 120,
     "must_be_tested": false
    },
    "calls": {
@@ -730,7 +730,7 @@
    "open": [
     {
      "trade_id": 22,
-     "decision_id": 48,
+     "decision_id": 26,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "entering",
@@ -758,7 +758,7 @@
    "closed": [
     {
      "trade_id": 21,
-     "decision_id": 46,
+     "decision_id": 25,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -784,7 +784,7 @@
     },
     {
      "trade_id": 20,
-     "decision_id": 43,
+     "decision_id": 23,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -810,7 +810,7 @@
     },
     {
      "trade_id": 19,
-     "decision_id": 42,
+     "decision_id": 22,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -836,7 +836,7 @@
     },
     {
      "trade_id": 18,
-     "decision_id": 41,
+     "decision_id": 21,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -862,7 +862,7 @@
     },
     {
      "trade_id": 17,
-     "decision_id": 39,
+     "decision_id": 19,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -888,7 +888,7 @@
     },
     {
      "trade_id": 16,
-     "decision_id": 31,
+     "decision_id": 18,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -914,7 +914,7 @@
     },
     {
      "trade_id": 15,
-     "decision_id": 28,
+     "decision_id": 16,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -940,7 +940,7 @@
     },
     {
      "trade_id": 14,
-     "decision_id": 26,
+     "decision_id": 15,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -966,7 +966,7 @@
     },
     {
      "trade_id": 13,
-     "decision_id": 25,
+     "decision_id": 14,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -992,7 +992,7 @@
     },
     {
      "trade_id": 12,
-     "decision_id": 22,
+     "decision_id": 13,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -1018,7 +1018,7 @@
     },
     {
      "trade_id": 11,
-     "decision_id": 21,
+     "decision_id": 12,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -1044,7 +1044,7 @@
     },
     {
      "trade_id": 10,
-     "decision_id": 20,
+     "decision_id": 11,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -1070,7 +1070,7 @@
     },
     {
      "trade_id": 8,
-     "decision_id": 15,
+     "decision_id": 9,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -1096,7 +1096,7 @@
     },
     {
      "trade_id": 7,
-     "decision_id": 12,
+     "decision_id": 8,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -1122,7 +1122,7 @@
     },
     {
      "trade_id": 6,
-     "decision_id": 11,
+     "decision_id": 7,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -1148,7 +1148,7 @@
     },
     {
      "trade_id": 5,
-     "decision_id": 7,
+     "decision_id": 6,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -1174,7 +1174,7 @@
     },
     {
      "trade_id": 4,
-     "decision_id": 6,
+     "decision_id": 5,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -1200,7 +1200,7 @@
     },
     {
      "trade_id": 3,
-     "decision_id": 5,
+     "decision_id": 4,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -1226,7 +1226,7 @@
     },
     {
      "trade_id": 2,
-     "decision_id": 3,
+     "decision_id": 2,
      "ticker": "CRYPTO:PUMP",
      "side": "long",
      "status": "closed",
@@ -1252,7 +1252,7 @@
     },
     {
      "trade_id": 1,
-     "decision_id": 2,
+     "decision_id": 1,
      "ticker": "CRYPTO:PUMP",
      "side": "short",
      "status": "closed",
@@ -1277,10 +1277,9 @@
      "closing": false
     }
    ],
-   "waiting": [],
    "decisions": [
     {
-     "decision_id": 48,
+     "decision_id": 26,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -1299,22 +1298,21 @@
      "at": 1798685706,
      "session_url": "https://claude.ai/code/session_49",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 47,
-     "action": "wait",
+     "decision_id": -22,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00305924",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 31 Dec 02:00 UTC: PUMP Liquidations, shorts liquidated p94, CVD Futures, taker buy minus sell, futures -1.6 sd, Price of BTC on 4h 48344.7"
      ],
@@ -1322,11 +1320,10 @@
      "at": 1798682406,
      "session_url": "https://claude.ai/code/session_48",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 46,
+     "decision_id": 25,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -1339,28 +1336,27 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": "closed",
      "at": 1798680906,
      "session_url": "https://claude.ai/code/session_47",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 45,
-     "action": "wait",
+     "decision_id": -21,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00295178",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 23:00 UTC: ETH Liquidations, shorts liquidated p93, CVD Futures, taker buy minus sell, futures -2.7 sd, Price of BTC on 4h 48344.7"
      ],
@@ -1368,11 +1364,10 @@
      "at": 1798671606,
      "session_url": "https://claude.ai/code/session_46",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:ETH"
     },
     {
-     "decision_id": 44,
+     "decision_id": 24,
      "action": "close",
      "ticker": "CRYPTO:PUMP",
      "side": null,
@@ -1385,17 +1380,16 @@
      "done": true,
      "words": "Closed at the open of the next 5-minute candle.",
      "woke": [
-      "180 minutes have passed since your last decision"
+      "180 minutes have passed since your last call"
      ],
      "trade": null,
      "at": 1798670106,
      "session_url": "https://claude.ai/code/session_45",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 43,
+     "decision_id": 23,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -1414,11 +1408,10 @@
      "at": 1798659006,
      "session_url": "https://claude.ai/code/session_44",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 42,
+     "decision_id": 22,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -1437,11 +1430,10 @@
      "at": 1798654806,
      "session_url": "https://claude.ai/code/session_43",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 41,
+     "decision_id": 21,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -1454,17 +1446,16 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "120 minutes have passed since your last decision"
+      "120 minutes have passed since your last call"
      ],
      "trade": "closed",
      "at": 1798653906,
      "session_url": "https://claude.ai/code/session_42",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 40,
+     "decision_id": 20,
      "action": "close",
      "ticker": "CRYPTO:PUMP",
      "side": null,
@@ -1483,11 +1474,10 @@
      "at": 1798646406,
      "session_url": "https://claude.ai/code/session_41",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 39,
+     "decision_id": 19,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -1500,97 +1490,93 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": "closed",
      "at": 1798640406,
      "session_url": "https://claude.ai/code/session_40",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 38,
-     "action": "wait",
+     "decision_id": -20,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00296011",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": null,
      "at": 1798631106,
      "session_url": "https://claude.ai/code/session_39",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 37,
-     "action": "wait",
+     "decision_id": -19,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00285157",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": null,
      "at": 1798621806,
      "session_url": "https://claude.ai/code/session_38",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 36,
-     "action": "wait",
+     "decision_id": -18,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00296395",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": null,
      "at": 1798612506,
      "session_url": "https://claude.ai/code/session_37",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 35,
-     "action": "wait",
+     "decision_id": -17,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00277829",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 04:00 UTC: PEPE Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.4 sd, Price of BTC on 4h 48344.7"
      ],
@@ -1598,45 +1584,43 @@
      "at": 1798603206,
      "session_url": "https://claude.ai/code/session_36",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:PEPE"
     },
     {
-     "decision_id": 34,
-     "action": "wait",
+     "decision_id": -16,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00282142",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": null,
      "at": 1798601706,
      "session_url": "https://claude.ai/code/session_35",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 33,
-     "action": "wait",
+     "decision_id": -15,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00302253",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 01:00 UTC: BTC Liquidations, shorts liquidated p97, CVD Futures, taker buy minus sell, futures -1.1 sd, Price of BTC on 4h 48344.7",
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 30 Dec 01:00 UTC: PUMP Price 0.00302253"
@@ -1645,22 +1629,21 @@
      "at": 1798592406,
      "session_url": "https://claude.ai/code/session_34",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:BTC"
     },
     {
-     "decision_id": 32,
-     "action": "wait",
+     "decision_id": -14,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00307584",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003079748: the target was reached, $40.60 (+0.42 R)"
      ],
@@ -1668,11 +1651,10 @@
      "at": 1798586706,
      "session_url": "https://claude.ai/code/session_33",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 31,
+     "decision_id": 18,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -1691,11 +1673,10 @@
      "at": 1798581606,
      "session_url": "https://claude.ai/code/session_32",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 30,
+     "decision_id": 17,
      "action": "close",
      "ticker": "CRYPTO:PUMP",
      "side": null,
@@ -1708,28 +1689,27 @@
      "done": true,
      "words": "Closed at the open of the next 5-minute candle.",
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": null,
      "at": 1798576506,
      "session_url": "https://claude.ai/code/session_31",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 29,
-     "action": "wait",
+     "decision_id": -13,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00323041",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 18:00 UTC: XMR Liquidations, shorts liquidated p100, CVD Futures, taker buy minus sell, futures -2.0 sd, Price of BTC on 4h 48344.7"
      ],
@@ -1737,11 +1717,10 @@
      "at": 1798567206,
      "session_url": "https://claude.ai/code/session_30",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:XMR"
     },
     {
-     "decision_id": 28,
+     "decision_id": 16,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -1760,34 +1739,32 @@
      "at": 1798566606,
      "session_url": "https://claude.ai/code/session_29",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 27,
-     "action": "wait",
+     "decision_id": -12,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00328876",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
-      "180 minutes have passed since your last decision"
+      "180 minutes have passed since your last call"
      ],
      "trade": null,
      "at": 1798557606,
      "session_url": "https://claude.ai/code/session_28",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 26,
+     "decision_id": 15,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -1806,11 +1783,10 @@
      "at": 1798546506,
      "session_url": "https://claude.ai/code/session_27",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 25,
+     "decision_id": 14,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -1823,28 +1799,27 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": "closed",
      "at": 1798536906,
      "session_url": "https://claude.ai/code/session_26",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 24,
-     "action": "wait",
+     "decision_id": -11,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00329808",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 07:00 UTC: XMR Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.1 sd, Price of BTC on 4h 48344.7"
      ],
@@ -1852,22 +1827,21 @@
      "at": 1798527606,
      "session_url": "https://claude.ai/code/session_25",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:XMR"
     },
     {
-     "decision_id": 23,
-     "action": "wait",
+     "decision_id": -10,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00324781",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003245848: the stop was reached, -$98.32 (-1.00 R)"
      ],
@@ -1875,11 +1849,10 @@
      "at": 1798519506,
      "session_url": "https://claude.ai/code/session_24",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 22,
+     "decision_id": 13,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -1898,11 +1871,10 @@
      "at": 1798518006,
      "session_url": "https://claude.ai/code/session_23",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 21,
+     "decision_id": 12,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -1921,11 +1893,10 @@
      "at": 1798515006,
      "session_url": "https://claude.ai/code/session_22",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 20,
+     "decision_id": 11,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -1944,22 +1915,21 @@
      "at": 1798513206,
      "session_url": "https://claude.ai/code/session_21",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 19,
-     "action": "wait",
+     "decision_id": -9,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00320336",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 02:00 UTC: PEPE Liquidations, shorts liquidated p98, CVD Futures, taker buy minus sell, futures -2.1 sd, Price of BTC on 4h 48344.7"
      ],
@@ -1967,22 +1937,21 @@
      "at": 1798509606,
      "session_url": "https://claude.ai/code/session_20",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:PEPE"
     },
     {
-     "decision_id": 18,
-     "action": "wait",
+     "decision_id": -8,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00331351",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your short in CRYPTO:PUMP was not entered: the candle after your decision opened at 0.003294181, past the stop"
      ],
@@ -1990,11 +1959,10 @@
      "at": 1798502706,
      "session_url": "https://claude.ai/code/session_19",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 17,
+     "decision_id": 10,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -2013,22 +1981,21 @@
      "at": 1798502106,
      "session_url": "https://claude.ai/code/session_18",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 16,
-     "action": "wait",
+     "decision_id": -7,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00323425",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 23:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -1.2 sd, Price of BTC on 4h 48344.7"
      ],
@@ -2036,11 +2003,10 @@
      "at": 1798498806,
      "session_url": "https://claude.ai/code/session_17",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:BTC"
     },
     {
-     "decision_id": 15,
+     "decision_id": 9,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -2053,28 +2019,27 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": "closed",
      "at": 1798497306,
      "session_url": "https://claude.ai/code/session_16",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 14,
-     "action": "wait",
+     "decision_id": -6,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00313361",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 20:00 UTC: ETH Liquidations, shorts liquidated p92, CVD Futures, taker buy minus sell, futures -1.6 sd, Price of BTC on 4h 48344.7"
      ],
@@ -2082,22 +2047,21 @@
      "at": 1798488006,
      "session_url": "https://claude.ai/code/session_15",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:ETH"
     },
     {
-     "decision_id": 13,
-     "action": "wait",
+     "decision_id": -5,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00317685",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your long in CRYPTO:PUMP ended at 0.003171877: the target was reached, $119.48 (+1.19 R)"
      ],
@@ -2105,11 +2069,10 @@
      "at": 1798484106,
      "session_url": "https://claude.ai/code/session_14",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 12,
+     "decision_id": 8,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -2128,11 +2091,10 @@
      "at": 1798481706,
      "session_url": "https://claude.ai/code/session_13",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 11,
+     "decision_id": 7,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -2151,45 +2113,43 @@
      "at": 1798480806,
      "session_url": "https://claude.ai/code/session_12",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 10,
-     "action": "wait",
+     "decision_id": -4,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00315222",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": null,
      "at": 1798475406,
      "session_url": "https://claude.ai/code/session_11",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 9,
-     "action": "wait",
+     "decision_id": -3,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.",
+     "reasons": "What it saw: Rasio long/short PUMP sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.\nFigures: Price of PUMP on 1h 0.00320456",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003224439: the target was reached, $82.15 (+0.82 R)"
      ],
@@ -2197,22 +2157,21 @@
      "at": 1798466106,
      "session_url": "https://claude.ai/code/session_10",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 8,
-     "action": "wait",
+     "decision_id": -2,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00327316",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 13:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -2.3 sd, Price of BTC on 4h 48344.7"
      ],
@@ -2220,11 +2179,10 @@
      "at": 1798462806,
      "session_url": "https://claude.ai/code/session_9",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:BTC"
     },
     {
-     "decision_id": 7,
+     "decision_id": 6,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -2243,11 +2201,10 @@
      "at": 1798459806,
      "session_url": "https://claude.ai/code/session_8",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 6,
+     "decision_id": 5,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -2266,11 +2223,10 @@
      "at": 1798456506,
      "session_url": "https://claude.ai/code/session_7",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 5,
+     "decision_id": 4,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -2283,17 +2239,16 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "120 minutes have passed since your last decision"
+      "120 minutes have passed since your last call"
      ],
      "trade": "closed",
      "at": 1798455906,
      "session_url": "https://claude.ai/code/session_6",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 4,
+     "decision_id": 3,
      "action": "close",
      "ticker": "CRYPTO:PUMP",
      "side": null,
@@ -2312,11 +2267,10 @@
      "at": 1798448406,
      "session_url": "https://claude.ai/code/session_5",
      "strategy": null,
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 3,
+     "decision_id": 2,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "long",
@@ -2335,11 +2289,10 @@
      "at": 1798441206,
      "session_url": "https://claude.ai/code/session_4",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 2,
+     "decision_id": 1,
      "action": "open",
      "ticker": "CRYPTO:PUMP",
      "side": "short",
@@ -2352,37 +2305,35 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "150 minutes have passed since your last decision"
+      "150 minutes have passed since your last call"
      ],
      "trade": "closed",
      "at": 1798439706,
      "session_url": "https://claude.ai/code/session_3",
      "strategy": "idea v1",
-     "wake": [],
      "coin": "CRYPTO:PUMP"
     },
     {
-     "decision_id": 1,
-     "action": "wait",
+     "decision_id": -1,
+     "action": "handoff",
      "ticker": null,
      "side": null,
      "price": null,
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.",
+     "reasons": "What it saw: Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.\nFigures: Price of PUMP on 1h 0.00328904",
      "next_check_minutes": 150,
-     "done": true,
-     "words": "Nothing to do.",
+     "done": null,
+     "words": null,
      "woke": [
-      "Your last call ended without a decision"
+      "Your last call ended without a handoff"
      ],
      "trade": null,
      "at": 1798430406,
      "session_url": "https://claude.ai/code/session_2",
      "strategy": null,
-     "wake": [],
-     "coin": null
+     "coin": "CRYPTO:PUMP"
     }
    ],
    "strategies": [
@@ -2393,7 +2344,7 @@
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
      "experiments": [],
-     "at": 1798460871
+     "at": 1798470525
     }
    ],
    "experiments": [
@@ -2410,7 +2361,7 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798460893
+     "at": 1798470548
     }
    ]
   }

@@ -1,10 +1,10 @@
 """What the page of the owner shows of every trader (edge-bff asks for it, /v1/state). Read only."""
 from .. import alarms
-from ..reading import WORDS, said
-from .desk import midnight
+from ..checks import HANDED
+from .desk import LATEST, midnight
 from .rules import open_value
 
-CLOSED, DECISIONS, SILENT = 200, 100, 2                     # SILENT: so many calls in a row without a decision are a trouble the owner is told of
+CLOSED, DECISIONS, SILENT = 200, 100, 2                     # SILENT: so many calls in a row that brought nothing are a trouble the owner is told of
 NOT_FOLLOWED_S = 900                                        # an open trade whose candles were not read for this long, whatever the cause
 
 
@@ -42,6 +42,19 @@ def alarm_out(a, desk, catalog):
             'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'coin': q.get('ticker'), 'now': alarms.number(q, k['now'][i], catalog) if k else None} for i, q in enumerate(a['conditions'])]}
 
 
+def handed(h, catalog):
+    """a handoff as one text, with the figures it named"""
+    out = [f'{title}: {h[k]}' for k, title in HANDED if h[k]]
+    if h['watch']:
+        out.append('Figures: ' + '; '.join(f'{alarms.named(w, catalog)} {"not read" if w["v"] is None else alarms.number({**w, "compare": "value"}, w["v"], catalog)}' for w in h['watch']))
+    return '\n'.join(out)
+
+
+# the call something came from: the newest before it, in the same hour
+WOKE = """LEFT JOIN LATERAL (SELECT run_id, reasons, session_url FROM ai_trader.run r WHERE r.trader = d.trader AND r.state <> 'refused' AND r.called_at <= d.created_at AND r.called_at > d.created_at - interval '1 hour'
+        ORDER BY r.run_id DESC LIMIT 1) r ON true"""
+
+
 async def of(c, trader, desk, late, catalog=None):
     acc = (await rows(c, 'SELECT * FROM ai_trader.account WHERE trader = %s', trader))
     if not acc:
@@ -52,11 +65,14 @@ async def of(c, trader, desk, late, catalog=None):
     names = {s['strategy_id']: f'{s["name"]} v{s["version"]}' for s in strategies}
     alive = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open') ORDER BY trade_id DESC", trader)
     closed = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status = 'closed' ORDER BY ended_at DESC, trade_id DESC", trader)
-    decisions = await rows(c, '''SELECT d.*, h.done, coalesce('Not entered: ' || t.not_entered || '.', h.words) AS words, t.status AS became, r.run_id, r.reasons AS woke, r.session_url FROM ai_trader.decision d LEFT JOIN ai_trader.handled h USING (decision_id) LEFT JOIN ai_trader.trade t USING (decision_id)
-        LEFT JOIN LATERAL (SELECT run_id, reasons, session_url FROM ai_trader.run r WHERE r.trader = d.trader AND r.state <> 'refused' AND r.called_at <= d.created_at AND r.called_at > d.created_at - interval '1 hour'
-        ORDER BY r.run_id DESC LIMIT 1) r ON true WHERE d.trader = %s ORDER BY d.decision_id DESC LIMIT %s''', trader, DECISIONS)
-    latest = decisions[0] if decisions else None
-    # the coin a call was about, for a decision that names none: the first an alarm rang for
+    decisions = await rows(c, f'''SELECT d.*, h.done, coalesce('Not entered: ' || t.not_entered || '.', h.words) AS words, t.status AS became, r.run_id, r.reasons AS woke, r.session_url FROM ai_trader.decision d LEFT JOIN ai_trader.handled h USING (decision_id)
+        LEFT JOIN ai_trader.trade t USING (decision_id) {WOKE} WHERE d.trader = %s ORDER BY d.decision_id DESC LIMIT %s''', trader, DECISIONS)
+    # a handoff stands among them under a number of its own, below zero
+    decisions += [{**h, **dict.fromkeys(('ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'done', 'words', 'became', 'strategy_id')), 'decision_id': -h['handoff_id'], 'action': 'handoff', 'reasons': handed(h, catalog)}
+                  for h in await rows(c, f'SELECT d.*, r.run_id, r.reasons AS woke, r.session_url FROM ai_trader.handoff d {WOKE} WHERE d.trader = %s ORDER BY d.handoff_id DESC LIMIT %s', trader, DECISIONS)]
+    decisions = sorted(decisions, key=lambda d: d['created_at'], reverse=True)[:DECISIONS]
+    latest = await desk.one(c, LATEST, trader)
+    # the coin a call was about, for what names none: the first an alarm rang for, else the first a handoff looks at
     rang = {r['run_id']: r['coin'] for r in await rows(c, 'SELECT DISTINCT ON (run_id) run_id, tickers[1]::text AS coin FROM ai_trader.alarm_ring WHERE trader = %s AND run_id = ANY(%s) ORDER BY run_id, ring_id', trader, [d['run_id'] for d in decisions if d['run_id']])}
     today = midnight(now)
     hour, day, thinking = await desk.used(c, trader)
@@ -66,15 +82,14 @@ async def of(c, trader, desk, late, catalog=None):
                        'USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT 50', trader)
     due, free = await desk.next_check(c, acc, latest), await desk.free(c, acc, eng, hour, day)
     silent, _ = await desk.silent(c, trader)
-    trouble = eng['trouble'] or (f'its last {silent} calls ended without a decision' if silent >= SILENT and not acc['paused'] and desk.caller.connected(trader) else None)
+    trouble = eng['trouble'] or (f'its last {silent} calls ended without a handoff' if silent >= SILENT and not acc['paused'] and desk.caller.connected(trader) else None)
     behind = [t for t in alive if t['status'] == 'open' and (now - t['read_to']).total_seconds() > NOT_FOLLOWED_S + 300]
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
     live = [trade_out(t, names) for t in alive]
-    seen = eng['waiting'].get('seen', []) if latest and eng['waiting'].get('of') == latest['decision_id'] else []
     return {
         'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'hold_until': secs(eng['hold_until']),
         # the coins it holds, else those it waits for: a coin that left the list hides no open trade's
-        'prices_late': (late({t['ticker'] for t in alive}) or behind and {'since': secs(min(t['read_to'] for t in behind)), 'tickers': sorted({t['ticker'] for t in behind})} or None) if alive else late({t for a in mine for t in a['coins'] or []} | {w['ticker'] for w in (latest['wake'] if latest else [])}, held=False),
+        'prices_late': (late({t['ticker'] for t in alive}) or behind and {'since': secs(min(t['read_to'] for t in behind)), 'tickers': sorted({t['ticker'] for t in behind})} or None) if alive else late({t for a in mine for t in a['coins'] or []}, held=False),
         'limits': {k: acc[k] for k in ('start_balance', 'risk_pct', 'max_open', 'day_loss_pct', 'max_leverage', 'calls_per_hour', 'calls_per_day', 'rest_minutes', 'must_be_tested')},
         # day: its own calls today (WIB); owner: those the owner asked for
         'calls': {'hour': hour, 'day': day, 'owner': calls['owner'], 'last': secs(calls['last']), 'thinking': thinking, 'free': secs(free)}, 'next_check': secs(due[0]),
@@ -86,11 +101,9 @@ async def of(c, trader, desk, late, catalog=None):
         'began': next(([secs(acc['created_at']), p['btc']] for p in await rows(c, 'SELECT btc FROM ai_trader.equity WHERE trader = %s ORDER BY at LIMIT 1', trader)), None),
         'points': [[secs(p['at']), p['value'], p['btc']] for p in await rows(c, "SELECT at, value, btc FROM ai_trader.equity WHERE trader = %s AND at > %s - interval '90 days' ORDER BY at", trader, now)],
         'open': live, 'closed': [trade_out(t, names) for t in closed[:CLOSED]],
-        'waiting': [{'words': said(w), 'ticker': w['ticker'], 'timeframe': w['timeframe'], 'op': WORDS[w['op']], 'level': w['level'], 'value': s and s['value'], 'met': bool(s and s['met'])}
-                    for w, s in zip(latest['wake'] if latest else [], seen or [None] * 10)],
         'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke')}, 'trade': d['became'], 'at': secs(d['created_at']),
                        # a link of the page: the AI's own session and nothing else
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,
-                       'strategy': names.get(d['strategy_id']), 'wake': [said(w) for w in d['wake']], 'coin': d['ticker'] or rang.get(d['run_id']) or next((w['ticker'] for w in d['wake']), None)} for d in decisions],
+                       'strategy': names.get(d['strategy_id']), 'coin': d['ticker'] or rang.get(d['run_id']) or next((w['ticker'] for w in d.get('watch') or []), None)} for d in decisions],
         'strategies': [{**{k: s[k] for k in ('name', 'version', 'status', 'rules', 'reason', 'experiments')}, 'at': secs(s['created_at'])} for i, s in enumerate(strategies) if s['name'] not in {q['name'] for q in strategies[:i]}],
         'experiments': [{**{k: e[k] for k in ('experiment_id', 'hypothesis', 'tickers', 'timeframe', 'verdict', 'trades', 'win_rate_pct', 'average_net_pct', 'note')}, 'at': secs(e['created_at'])} for e in tests]}

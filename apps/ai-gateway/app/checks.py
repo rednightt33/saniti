@@ -1,6 +1,8 @@
 """What a decision must be before it is stored: checked against the indicator service's own prices, so nothing is listed here by hand. The words of a refusal are for the AI: what is wrong and what
 would be right. An alarm is checked in alarms.py."""
 
+OWNER = 'Your owner asks for this call'                   # how the reasons of a call name its owner's words (engine/desk.py), and where the journal finds them again
+HANDED = (('saw', 'What it saw'), ('positions', 'Open positions'), ('waiting_for', 'Waiting for'), ('ruled_out', 'Looked at and ruled out'))     # the parts of a handoff, as they are read
 FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
 PRICE = 'price'
 
@@ -20,7 +22,7 @@ def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk
     if action != 'open':
         return
     if not fresh:
-        raise Refused('The newest candles of this coin are late, so its price is not known. Nothing can be opened now: decide "wait".')
+        raise Refused('The newest candles of this coin are late, so its price is not known. Nothing can be opened now.')
     missing = [n for n, v in (('side', side), ('strategy', strategy), ('stop', stop), ('risk_pct', risk_pct)) if v is None]
     if missing:
         raise Refused(f'To open a trade, also give: {", ".join(missing)}. A trade belongs to a strategy that is written down (save_strategy).')

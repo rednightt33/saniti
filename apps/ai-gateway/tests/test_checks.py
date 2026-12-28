@@ -80,7 +80,7 @@ def test_a_trade_that_could_not_be_carried_out_is_refused_in_words():
     s, ok = {'name': 'a', 'status': 'active'}, dict(action='open', side='long', strategy={'name': 'a', 'status': 'active'}, stop=98, target=105, risk_pct=1, price=100, fresh=True, max_risk_pct=1)
     trade(**ok)
     trade(**{**ok, 'side': 'short', 'stop': 102, 'target': 95})
-    trade(**{**ok, 'action': 'wait', 'stop': None, 'fresh': False})
+    trade(**{**ok, 'action': 'close', 'stop': None, 'fresh': False})
     for change, said in (({'fresh': False}, 'late'), ({'stop': None, 'risk_pct': None}, 'stop, risk_pct'), ({'strategy': None}, 'strategy'), ({'strategy': {**s, 'status': 'retired'}}, 'retired'), ({'stop': 101}, 'below'), ({'stop': 100}, 'below'),
                          ({'target': 99}, 'above'), ({'side': 'short'}, 'above'), ({'risk_pct': 1.5}, 'at most 1%'), ({'stop': 99.9}, 'cost')):
         with pytest.raises(Refused, match=said):
@@ -147,11 +147,13 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
     d = {'decision_id': 1, 'created_at': t, 'action': 'open', 'side': 'long', 'ticker': 'CRYPTO:BTC', 'name': 'idea_1', 'version': 1, 'price': 100., 'stop': 95., 'target': None, 'risk_pct': 1., 'reasons': 'x' * 4000, 'words': 'Goes in at the open.',
          'status': 'closed', 'entry': 100., 'entry_at': t, 'exit': 95., 'ended_by': 'stop', 'result_usd': -101.5, 'result_r': -1.015}
     e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000}
-    j = {'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
-    text = journal_text(j)
-    assert len(text) < MOST_CHARACTERS and 'read_journal with strategy "idea_1"' in text and 'older ones are left out' in text
+    h = {'created_at': t, 'saw': 's' * 4000, 'positions': 'p' * 2500, 'waiting_for': 'w' * 2000, 'ruled_out': 'o' * 2000, 'watch': [{'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'indicator': 'rsi', 'output': 'rsi', 'v': 1., 'pct': 2}] * 12}
+    more = {'handoffs': [h] * 6, 'owner': [{'at': t, 'text': 'm' * 1000}] * 10, 'files': [{'created_at': t, 'name': 'n' * 80, 'about': 'a' * 300, 'size': 9}] * 50}
+    j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
+    text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
+    assert len(text) < MOST_CHARACTERS and 'read_journal with strategy "idea_1"' in text and 'older ones are left out' in text and 'o' * 2000 in text, 'the last handoff is whole'
     j['strategies'] = j['strategies'][:2]
-    text = journal_text(j)
+    text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
     assert 'r' * 6000 in text and 'What became of it: in at 100, out at 95: stop, -$101.50 (-1.0' in text
 
 
@@ -159,8 +161,8 @@ def test_a_number_that_is_none_is_no_argument():
     from pydantic import ValidationError
 
     from app.tools import build
-    tool = build(None, None, 1, lambda: '')._tool_manager.get_tool('submit_decision')
+    tool = build(None, None, 1, lambda: '', None)._tool_manager.get_tool('submit_decision')
     for wrong in ({'stop': float('inf')}, {'target': float('nan')}, {'risk_pct': float('inf')}, {'wake_when': []}):
         with pytest.raises(ValidationError):
-            tool.fn_metadata.arg_model.model_validate({'action': 'wait', 'reasons': 'x' * 20, **wrong})
+            tool.fn_metadata.arg_model.model_validate({'action': 'close', 'ticker': 'CRYPTO:BTC', 'reasons': 'x' * 20, **wrong})
     assert tool.parameters['additionalProperties'] is False
