@@ -32,7 +32,7 @@ KEY = 'c' * 43
 SOURCE = Path(__file__).resolve().parents[2] / 'screener-table/src'
 COND = {'type': 'object', 'properties': {'i': {'type': 'string'}, 'op': {'enum': ['above', 'below']}}, 'required': ['i', 'op']}
 FORM = {'schema': {'logic': {'enum': ['all', 'any', 'some']}, 'need': {'type': 'integer'}, 'conditions': {'type': 'array', 'items': COND}, 'stocks': {'type': 'object'}, 'rank': {'type': 'object'}, 'like': {'type': 'object'}, 'figures': {'type': 'array'},
-                   'something_new': {'type': 'string'}}, 'rules': '# How a condition is written\n- i and f: an id and one of its filters.', 'answers': {}}
+                   'something_new': {'type': 'string'}}, 'groups': {'by': {'type': 'array'}, 'first': {'type': 'integer'}, 'order': {'enum': ['highest', 'lowest']}, 'figures': {'type': 'array', 'items': {'how': 1}}}, 'rules': '# How a condition is written\n- i and f: an id and one of its filters.', 'answers': {}}
 DATES = {'price': '2026-12-23', 'broker': '2026-12-22', 'flow': False, 'patterns': {'daily': {'as_of': '2026-12-23'}, '1h': {'as_of': '2026-12-22'}}}
 RSI = {'id': 'c1', 'i': 'I13', 'f': 'n1', 'op': 'lt', 'v': 40, 'n': 1, 'p': {'period': 2}, 'tf': 'daily'}
 ASK = {'logic': 'all', 'need': 1, 'conds': [RSI, {**RSI, 'id': 'c2', 'i': 'macross', 'f': 's1', 'op': 'in', 'v': None}], 'uni': {}}
@@ -147,7 +147,9 @@ def test_the_tools_are_there_in_both_forms_of_the_protocol_with_the_services_own
     for t in tools:
         assert t.title and t.description and t.annotations.read_only_hint is True and t.input_schema['type'] == 'object'
     # a field that is new in the service is offered by itself
-    assert by['screen'].input_schema['properties'] == {**connector.SHOWN, **connector.BY, **FORM['schema']}
+    assert by['screen'].input_schema['properties'] == {**connector.SHOWN, **FORM['schema']}
+    groups = by['compare_groups'].input_schema
+    assert groups['required'] == ['by'] and groups['properties'] == {**connector.SHOWN, **{k: v for k, v in {**FORM['schema'], **FORM['groups']}.items() if k in connector.GROUPS}} and set(FORM['groups']) < set(groups['properties'])
     assert set(by['when_did_it_pass'].input_schema['properties']) == {'stock', 'rows', 'logic', 'need', 'conditions'} and by['when_did_it_pass'].input_schema['required'] == ['stock', 'conditions']
 
 
@@ -224,17 +226,33 @@ def test_a_figure_of_an_earlier_candle_says_so_and_a_figure_by_the_day_names_the
     assert '21.5 (3 candles ago) |' in text and text.split('\n')[-2].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
 
 
-def test_rupiah_adds_up_by_sector_beside_the_stocks(site, engine):
-    engine.answers['/v1/said'] = (200, {'ask': ASK, 'figures': [FIGURE, {**FIGURE, 'last': 3}]}, {})
-    engine.answers['/v1/said/totals'] = (200, {'by': 'sector', 'of': [{'text': 'Position (broker RX, 2 Mar to 29 May 2026, 54 trading days)', 'unit': 'Rp B'}], 'groups': [
-        {'name': 'Energy', 'stocks': 11, 'v': [{'plus': 26.02, 'minus': -74.1}]}, {'name': 'Financials', 'stocks': 18, 'v': [{'plus': 115.3, 'minus': -103.1}]}]}, {})
-    bad, text = call(site, 'screen', conditions=[{}], by='sector')
-    assert not bad and 'by' not in asked(engine, '/v1/said')[0]['body'] and asked(engine, '/v1/said/totals')[0]['body'] == {'ask': ASK, 'by': 'sector', 'figures': [FIGURE]}
-    assert text.split('\n')[-5:] == ['By sector, every stock that matches (a ranking cuts nothing here):', '',
-                                     'sector | stocks | Position (broker RX, 2 Mar to 29 May 2026, 54 trading days), Rp B | where above 0 | where below 0',
-                                     'Financials | 18 | 12.2 | 115.3 | -103.1', 'Energy | 11 | -48.08 | 26.02 | -74.1']
-    engine.answers['/v1/said/totals'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'by', 'message': 'Only amounts in rupiah add up.'}}, {})
-    assert call(site, 'screen', conditions=[{}], by='sector') == (True, 'by: Only amounts in rupiah add up.')
+def groups(**more):
+    """An answer of the service's groups, with the words and days of what was asked."""
+    return (200, {'ask': ASK, 'words': {'conds': [told('c1', 'RSI 14 below 30')], 'rank': None, 'stocks': []}, 'dates': {'price': '2026-12-23', 'broker': '2026-12-23', 'patterns': {}}, 'match': 29, 'eligible': 178, **more}, {})
+
+
+def test_groups_go_out_with_their_own_fields_and_come_back_as_a_table(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'by': ['sector'], 'first': 2, 'figures': [{**FIGURE, 'how': 'share'}]}, {})
+    engine.answers['/v1/said/groups'] = groups(by=['sector'], cols=[{'text': 'Position (broker RX, 5 days)', 'unit': 'Rp B'}, {'text': 'part of all above 0: Position (broker RX, 5 days)', 'unit': '%'}], rows=[
+        {'name': 'Energy', 'of': 78, 'stocks': 11, 'v': [-48.08, 18.4], 'first': [['PGAS', 41.3], ['MEDC', 2]]}, {'name': 'Banks', 'of': 100, 'stocks': 18, 'v': [None, 0]}], all={'name': 'All of these', 'of': 178, 'stocks': 29, 'v': [12.2, 100]})
+    bad, text = call(site, 'compare_groups', by=['sector'], first=2, conditions=[{}], figures=[{'i': 'FL23', 'how': 'share'}])
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'by': ['sector'], 'first': 2, 'conditions': [{}], 'figures': [{'i': 'FL23', 'how': 'share'}]}
+    assert asked(engine, '/v1/said/groups')[0]['body'] == {'ask': ASK, 'by': ['sector'], 'first': 2, 'figures': [{**FIGURE, 'how': 'share'}]}
+    assert text.split('\n') == ['Groups by sector: RSI 14 below 30', 'Prices to 2026-12-23, broker data to 2026-12-23.', '29 of 178 stocks match the conditions. The figures count those that match alone.', '',
+                                'sector | match | of | % | Position (broker RX, 5 days), Rp B | part of all above 0: Position (broker RX, 5 days), % | first', 'Energy | 11 | 78 | 14.1 | -48.08 | 18.4 | PGAS 41.3, MEDC 2',
+                                'Banks | 18 | 100 | 18 | - | 0 | ', 'All of these | 29 | 178 | 16.29 | 12.2 | 100 | ']
+    # two groupings: what the cells hold is said once above; kinds of investors are no stocks, and a stock in several groups is told
+    engine.answers['/v1/said/groups'] = groups(by=['index', 'investor'], many=1, cols=[{'text': 'Institutions, foreign', 'unit': 'Rp B'}], of={'text': 'Net buying (5 days, Regular market)', 'unit': 'Rp B'}, rows=[{'name': 'LQ45', 'of': 45, 'stocks': 9, 'v': [3.5]}])
+    text = call(site, 'compare_groups', by=['index', 'investor'])[1]
+    assert 'A stock may be in several of these groups' in text and 'In the cells: Net buying (5 days, Regular market), Rp B.' in text and text.endswith('index | match | of | % | Institutions, foreign\nLQ45 | 9 | 45 | 20 | 3.5')
+    engine.answers['/v1/said/groups'] = groups(by=['investor'], cols=[{'text': 'Net buying (5 days, Regular market)', 'unit': 'Rp B'}], rows=[{'name': f'Kind {k}', 'of': 9, 'stocks': 9, 'v': [k]} for k in range(8)])
+    text = call(site, 'compare_groups', by=['investor'], rows=2)[1]
+    assert text.endswith('investor | Net buying (5 days, Regular market), Rp B\nKind 0 | 0\nKind 1 | 1\n6 more groups are not shown here; ask again with rows up to 100.')
+    # `by` of an older conversation's screen is sent to where it is now, and a comparison names its groups
+    assert call(site, 'screen', conditions=[{}], by='sector')[0] and 'compare_groups' in call(site, 'screen', conditions=[{}], by='sector')[1]
+    assert call(site, 'compare_groups', conditions=[{}])[1].startswith('by is missing. ') and 'It takes rows, by, figures' in call(site, 'compare_groups', by=['sector'], rank={})[1]
+    engine.answers['/v1/said'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'by', 'message': 'by is "broker".'}}, {})
+    assert call(site, 'compare_groups', by=['broker']) == (True, 'by: by is "broker".')
 
 
 def test_a_refusal_says_where_and_how_to_go_on(site, engine):

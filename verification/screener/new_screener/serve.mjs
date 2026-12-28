@@ -4,13 +4,14 @@
 import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cardTf, dates, E, esbuild, rd, release } from '../old_refined_mockup/shared.mjs';
 import { pageCatalog } from '../../../apps/screener-table/src/page-catalog.ts';
+import { withClients } from '../../../apps/screener-table/src/sums.ts';
 import { withPast } from '../../../apps/screener-table/src/with-past.ts';
 const here = path.dirname(fileURLToPath(import.meta.url)), old = path.join(here, '../old_refined_mockup'), [port = '8099', key = ''] = process.argv.slice(2);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scrn-serve-')), out = path.join(tmp, 'x.mjs');
 const code = ["boot } from " + JSON.stringify(path.join(old, 'interactive/pre.ts')), "sample } from " + JSON.stringify(path.join(here, 'sample.ts')), "server } from " + JSON.stringify(path.join(here, 'dummy.ts'))].map(x => `export { ${x};`).join('\n');
 fs.writeFileSync(out, (await esbuild.build({ bundle: true, write: false, logLevel: 'warning', plugins: [cardTf, dates, release], loader: { '.json': 'json', '.css': 'empty' }, stdin: { contents: code, resolveDir: here, loader: 'ts' }, platform: 'node', format: 'esm' })).outputFiles[0].text);
 const from = await import(pathToFileURL(out).href); fs.rmSync(tmp, { recursive: true });
-const raw = withPast(JSON.parse(rd(path.join(E, '../screener-table/catalog.json')))), cat = pageCatalog(raw), made = await from.sample(await from.boot(), raw), frame = per => ({ through: made.data.price, per_year: per, window: 1500 });
+const raw = withPast(JSON.parse(rd(path.join(E, '../screener-table/catalog.json')))), cat = pageCatalog(withClients(raw)) /* the settings of the broker sums, of which there are none here: they are offered, and refused when run */, made = await from.sample(await from.boot(), raw), frame = per => ({ through: made.data.price, per_year: per, window: 1500 });
 Object.assign(made.data, { day: JSON.parse(rd(path.join(E, '../screener-table/src/series.json'))).day, frames: { '4h': frame(504), '1h': frame(1765), '15m': frame(5647) } });
 const api = from.server(made.data, cat.indicators, cat.radar, '2026-12-24T00:42:21Z', cat.timeframes), named = x => ({ table: 'invented', ...x });
 const answer = async (method, url, body) => {

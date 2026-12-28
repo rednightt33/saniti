@@ -26,4 +26,10 @@ export const Q = [
   ['g19', 'RSI-nya minimal 5 poin lebih tinggi dari BBCA', [{ c: [c('I13', 'n1', 'above', null, { value_of: 'BBCA', by: '5' })] }]],
   ['g20', 'trade flow 5 hari yang 20 poin di atas rata-ratanya sendiri', [{ c: [c('FL58', 'n1', 'above', null, { past: 'average', by: '20', set: ['window=5 days'] })] }]],
   ['g21', 'net buy asing 5 hari 2x lipat rata-rata semua saham', ['eye']],
+  // whose clients, of a type of broker or of one, and several brokers as one (UD988, ERRORS M1557: "sektornyg paling banyak masuk oleh asing dan institutional heavy" was read as the institutions alone)
+  ['g22', 'saham yang paling banyak dibeli asing lewat broker institusi 5 hari terakhir', [{ c: [], r: { ...c('FL56', 'n1', 'above', 0, { set: ['clients=Foreign clients', 'window=5 days', 'board=Regular market'] }), order: 'highest', count: 10 } }]],
+  ['g23', 'asing di broker AK beli saham apa aja 10 hari terakhir', [{ c: [c('FL23', 'n1', 'above', 0, { set: ['who=One broker', 'clients=Foreign clients', 'window=10 days'], broker: 'AK' })] }]],
+  ['g24', 'gabungan AK, BK dan RX net beli di atas 50 miliar dalam 20 hari', [{ c: [c('FL23', 'n1', 'above', 50, { set: ['who=One broker', 'window=20 days'], broker: 'AK+BK+RX' })] }]],
+  ['g25', 'saham yang asing dan institusi sama-sama net beli 5 hari terakhir', [{ c: [c('fnet', 'n1', 'above', 0), c('FL56', 'n1', 'above', 0, { set: ['window=5 days'] })] }, { c: [c('fnet', 'n1', 'above', 0), c('FL11', 'n1', 'above', 0, { set: ['who=Institutions', 'window=5 days'] })] }]],
+  ['g26', 'asing net jual 5 hari, tapi klien domestik di broker institusi malah beli', [{ c: [c('fnet', 'n1', 'below', 0), c('FL56', 'n1', 'above', 0, { set: ['clients=Domestic clients', 'window=5 days', 'board=Regular market'] })] }]],
 ];

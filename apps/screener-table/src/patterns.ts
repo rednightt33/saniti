@@ -3,6 +3,7 @@
    Each type of the engine is one more indicator of the catalog, its stage the choice, so a condition reads it as any other. Names, stages and types are the page's own
    (pattern_scan/src/model.ts): a type the engine adds is here by itself. No pattern is computed here, and no file is read (scans-file.ts): the Screener's mockup runs
    screen.ts in a browser. */
+import { withClients } from './sums.ts';
 import { withPast } from './with-past.ts';
 import { PATTERNS, STAGES } from '../../edge-bff/pattern_scan/src/model.ts';
 import { DAY } from './keys.ts';
@@ -35,9 +36,9 @@ const LOOKS: Record<string, [string, string, string[], string]> = {
   cb: ['A round bottom between two rims at about the same level (the cup), with hardly a handle after it.', 'A round top between two rims at about the same level (the cup upside down), with hardly a handle after it.', RIM, DEEP], csh: ['A round bottom between two rims at about the same level (the cup), then a pullback of 6 to 9 candles (a short handle).', 'A round top between two rims at about the same level (the cup upside down), then a bounce of 6 to 9 candles (a short handle).', RIM, DEEP] };
 /** a chart pattern in the program's words, or null: "any bullish pattern" has no shape of its own */
 export function lookOf(id: string): string[] | null { const p = PATTERNS.find(p => `cp_${p.k}` === id), x = p && LOOKS[p.s]; if (!x) return null; const k = p.d === 1 ? 0 : 1; return [x[k] as string, `It breaks out with a close ${k ? 'below' : 'above'} ${x[2][k]}; the target from there is ${x[3]}, ${k ? 'downwards' : 'upwards'}.`] }
-/** the catalog with the chart patterns in it; what the page, the table's questions and the AI's dictionary read */
+/** the catalog with the chart patterns in it, and whose clients a net buying is of; what the page, the table's questions and the AI's dictionary read */
 export function withPatterns<T extends { indicators: any[] }>(file: T): T {
-  const catalog = withPast(file);
+  const catalog = withClients(withPast(file));
   const pick = [...KEPT.map(v => ({ v, t: STAGES[v].n })), { v: ACTIVE, t: 'Any active stage' }];
   return { ...catalog, indicators: [...catalog.indicators, ...[...WHAT.values()].map(x => ({ id: x.id, h: x.n, n: x.n, s: x.n, y: ['pattern', 'pola', x.d === 1 ? 'bullish' : 'bearish'], g: GROUP, sub: GROUP, desc: x.one ? `A ${x.d === 1 ? 'bullish' : 'bearish'} shape on the chart, found by Pattern Scan.` : `Every ${x.d === 1 ? 'bullish' : 'bearish'} shape Pattern Scan finds.`,
     how: 'Forming: still taking shape. Awaiting: complete, waiting for a close beyond the breakout price. In play: broken out, on its way to the target. Active is the three together. Pattern Scan reads the market at its own hours; its day stands beside the result.', d: 's1', p: [], f: [{ k: 's1', kind: 'signal', l: 'Stage is', o: {}, pick, st: 1 }] }))] };

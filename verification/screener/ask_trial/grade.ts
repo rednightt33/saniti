@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { read } from '../../../apps/screener-table/src/chat.ts';
+import { Flows } from '../../../apps/screener-table/src/flows.ts';
 import { withPatterns } from '../../../apps/screener-table/src/patterns.ts';
 import { Screener, type Ask } from '../../../apps/screener-table/src/screen.ts';
 import { Table, readCurrent } from '../../../apps/screener-table/src/table.ts';
@@ -11,7 +12,7 @@ import { saidOf } from './questions.mjs';
 const { Q } = await import(`./${process.env.TRIAL_SET || 'questions'}.mjs`) as { Q: any[] };
 
 const [dir, ...logs] = process.argv.slice(2), cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../../apps/screener-table/catalog.json'), 'utf8'))) as any;
-const S = new Screener(new Table(path.join(dir, 'tables', readCurrent(dir)!.id)), cat);
+const S = new Screener(new Table(path.join(dir, 'tables', readCurrent(dir)!.id)), cat); if (fs.existsSync(path.join(dir, 'flows/sums.json'))) S.flows = new Flows(path.join(dir, 'flows'));
 const bare = (a: Ask) => JSON.stringify([a.conds.length > 1 ? a.logic : 'all', a.conds.map(c => JSON.stringify({ ...c, id: '' })).sort(), a.uni, a.rank ?? null, a.like ?? null]);
 const found = (a: Ask) => S.screen(a).rows.filter(r => r.met >= (a.logic === 'all' ? a.conds.length : 1)).map(r => r.t).sort().join(), pat = (a: Ask) => a.conds.some(c => c.i.startsWith('cp_'));
 const right1 = (id: string, w: any): Ask => { try { return read(saidOf(w) as any, cat, S).ask } catch (e: any) { throw new Error(`${id}: ${e.field} ${e.message}`) } };
