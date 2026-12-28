@@ -6,7 +6,7 @@ import '../../src/app/lab/deriv/formulas';
 import { heldOn, heldOver, type HeldRow } from '../../src/app/lab/deriv/held';
 import { DAY, positions, Rows, trapped } from '../../src/data/derivatives';
 import { derivHooks } from '../../src/app/derivHooks';
-import { said } from '../../src/app/lab/deriv/index';
+import { lacking, said } from '../../src/app/lab/deriv/index';
 import REG from '../../src/app/lab/deriv/registry.json';
 
 const rnd = (() => { let s = 11; return () => (s = s * 16807 % 2147483647) / 2147483647 })(), T0 = Date.UTC(2026, 11, 1) / 1000, N = 520;
@@ -95,6 +95,10 @@ describe('what the pane says of them', () => {
       .toEqual(['Taker Buy/Sell Spot (buyers, % of the volume of 6 candles, Binance)', 'Taker Buy/Sell Spot (USDT, total of 6 candles, Binance)', 'Taker Buy/Sell Spot (USDT per candle, Binance)', 'HAKA/HAKI Strength (futures + spot, total of 6 candles, Binance)', 'Absorption (USDT, total of 6 candles, futures, Binance)', 'Absorption Bubbles (USDT, total of 6 candles, futures, Binance)', 'Absorption Bubbles (USDT, futures, Binance)']);
     expect([title('dv_trap', {}), title('dv_trap', { days:1 }), title('dv_trap', { days:14 })]).toEqual(['3 days', '1 day', '14 days'].map(x => `Long/Short Trap (opened in ${x}, USDT, Binance)`));
     expect(said('dv_trap', 0, { trap_l:[-9], trap_s:[2], big_l:[0], big_s:[0], in_l:[90], in_s:[80], px:[87.3] }, { days:14 }, 3, 'ready', false)).toContain('all longs of 14 days averaged 90');
+  });
+  it('a candle that has its data and no figure says which is missing', () => {
+    expect([lacking('dv_absorption', 0, { net:[5], ret:[1] }, { roll:12 }), lacking('dv_absorption', 0, { net:[null], ret:[1] }, { roll:12 }), lacking('dv_oi_flow', 0, {}, { roll:12 }), lacking('dv_oi_flow', 0, {}, { roll:1 }), lacking('dv_cvd_futures', 0, {}, { roll:12, show:'Cumulative' }), lacking('dv_ls_top', 0, {}, {})])
+      .toEqual(['Price did not follow the flow in the candles before: no usual move to compare with', 'Part of the last 12 candles is not known', 'Part of the last 12 candles is not known', '', '', '']);
   });
   it('every one that counts per candle can roll, the levels cannot, and a cumulative CVD does not ask', () => {
     const has = (k: string) => (REG as any[]).filter(r => r.params.some((q: any) => q.k === k)).map(r => r.key);
