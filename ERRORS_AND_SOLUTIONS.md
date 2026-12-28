@@ -22199,6 +22199,7 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-28 (second run of the day):** Backend tests of `main` `b6b935f5e` (run 52293749302, edge-bff 2/2): the same test at 390-844 and 360-800, the same button, three tries each; green for `a55d5d619` an hour before, which holds the same shell, and 5 of 5 here on `9402638c1`.
 - **Again 2026-12-28:** Backend tests of `main` `46b9c491d` (run 52271288161, edge-bff 2/2): the same test at 390-844, the same button, four tries (three on the button, one on the notice of a changed password); 5 of 5 here. The commit touches the connector and screener-table only. The failed job was run again the same day.
 - **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
   (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
