@@ -25834,6 +25834,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1588 — "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there (found 2026-12-29 by its author, trying the thousand questions; open, with C of UD989)
+
+- **Symptom:** `when_did_it_pass` for one stock with `chg_1d_pct` below -2 answers "1-day change is kept for the newest day only". The same asked with `I17`, `period=1`, gives the days.
+- **Verified root cause (code, a probe on the engine and one call on the beta):** the table keeps `chg_1d_pct` for the newest day; a screen, a table through time, figures and the test over the years turn it into the price change of one day (`screen.ts` `asChange`), the days of one stock (`screen.ts` `days`) do not. The AI Screener's rules send the model to `chg_1d_pct`, so "days" of it is refused there too.
+- **General class:** a rule applied on every path but one. An event or a state asked for the days of one stock ("kapan hammer?") is refused as well, for the table keeps those for today: told in the refusal, not a defect.
+- **Solution:** not built. The days of one stock are to be read from the daily bars since 2018 in C, which takes `asChange` with it; if C waits, the one line comes first.
+- **Status:** open, owner EXEC-SCREENER-SIMPLE UD1011.
+- **Lesson:** a form that is accepted is tried through to its answer in each kind of answer, not only in the check of the form.
+
 ### M1587 — The AI Trader's page kept three view choices in the browser that the storage registry did not know: CI red on `main` (found 2026-12-28 by CI, run 52356143686; fixed in `24e9a1e2f`, on the beta since 2026-12-28 (`1c3791176`))
 
 - **Symptom:** "Backend tests" failed on `main` `7b39d1b82` (1 of 1,167 in its half): `test_every_storage_key_is_classified`, "storage calls whose key the test cannot read: strategy_monitor/src/ai.ts".

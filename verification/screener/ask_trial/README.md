@@ -8,6 +8,7 @@ Model kita mulai dari DeepSeek atau Xiaomi saja."
 | `questions.mjs` | the questions, and for each every right answer: a screen, "ask" or "cannot" |
 | `names.ts` | writes `names.json` (not in Git): the names of sectors, indices, groups and brokers from a table on this machine; no stock, no figure |
 | `run.sh <params.json> <log>` | runs `trial.ts` on orc-test-runner; `{"runs": ["deepseek-low", "xiaomi-off", "deepseek-high", "xiaomi-on"], "ids": []}`. The key is a Railway reference to market-ai-orc's `OPENROUTER_API_KEY`, set for the run only |
+| `thousand/` | a thousand questions five agents wrote as users (28 December 2026; brokers, flow, technical, the past, ten kinds of people), the group of each (`codes.json`) and `build.py`, which says what each group can be asked of now and writes the sheet. Read by hand once, no model asked: for choosing what to build (EXEC UD1011) |
 | `grade.ts <folder> [log ...]` | on a table of this machine: how many are right, the seconds, the cost, and each wrong answer in full. Without a log: that every right answer can be asked |
 
 An answer is right when it is one of the right screens or finds exactly the same stocks. Change the prompt, run it again, and write the figures here.
