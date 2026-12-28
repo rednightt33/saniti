@@ -40,7 +40,7 @@ export function thingsOf(ids: unknown, S: Screener, cat: any): Thing[] {
 /** the settings of a screen's figures, those left as they are included: the program's own words, so what was not used is never said to be */
 export function usedOf(a: Ask, words: Told, things: Thing[], cat: any): Used {
   const cs: Cond[] = [...a.conds, ...(a.rank ? [{ ...a.rank.c, id: 'rank' } as Cond] : []), ...(a.like?.of ?? [])], by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i]));
-  const how = cs.map(c => { const i = by.get(c.i), set = i.p.map((q: any) => { const o = q.o[c.p[q.k]]; return `${q.l}: ${o.t}${o.b && c.br ? ` (${c.br})` : ''}` }); return { n: i.n, text: [...set, ...(isPattern(i.id) || set.length || c.tf !== 'daily' ? [`Timeframe: ${c.tf === 'daily' ? '1D' : c.tf}`] : []), ...(i.fix ? [i.fix] : [])].join(' · ') } });
+  const how = cs.map(c => { const i = by.get(c.i), set = i.p.filter((q: any) => !q.sum || c.p[q.k]).map((q: any) => { const o = q.o[c.p[q.k]]; return `${q.l}: ${o.t}${o.b && c.br ? ` (${c.br})` : ''}` }); return { n: i.n, text: [...set, ...(isPattern(i.id) || set.length || c.tf !== 'daily' ? [`Timeframe: ${c.tf === 'daily' ? '1D' : c.tf}`] : []), ...(i.fix ? [i.fix] : [])].join(' · ') } });
   return { ask: a, words, how: how.filter((x, k) => x.text && how.findIndex(y => y.n === x.n && y.text === x.text) === k), not: things.filter(x => !cs.some(c => c.i === x.id)).map(x => x.n) };
 }
 /** a figure of the screen above as the example: of the stock the question names, else the first of the answer; none where the screen holds no such figure */

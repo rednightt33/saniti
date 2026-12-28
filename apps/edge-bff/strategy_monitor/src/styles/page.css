@@ -30,10 +30,10 @@ table.su th.c{text-align:center;padding:0 4px}
 .sr{display:grid;grid-template-columns:minmax(80px,1fr) 190px 68px 88px 96px;gap:12px;align-items:center;font-size:13px}.sr.h{font-size:12px;color:var(--text-3)}.sr b{font-weight:600}.sr .r{text-align:right;font-variant-numeric:tabular-nums}.sr .inp{text-align:right}.lims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:6px}.lims label{display:grid;gap:4px;font-size:12px;color:var(--text-3)}.tgl{display:flex;flex-wrap:wrap;gap:10px 20px;font-size:13px;padding-top:4px}.tgl label{display:flex;align-items:center;gap:8px}
 @media (max-width:1240px){.wk{grid-template-columns:minmax(0,1.3fr) 12px minmax(0,1fr)}}
 .lc2{container-type:inline-size}
-@container (max-width:740px){table.su .dw{display:none}.su .pb i{display:none}.cdl li{grid-template-columns:20px minmax(0,1.5fr) minmax(0,1fr) 72px}.kc{padding:10px 8px}.kc span,.kc small{font-size:11px}.kc b{font-size:15px}}
+@container (max-width:740px){.su .pb i{display:none}.cdl li{grid-template-columns:20px minmax(0,1.5fr) minmax(0,1fr) 72px}.kc{padding:10px 8px}.kc span,.kc small{font-size:11px}.kc b{font-size:15px}}
 @media (max-width:1010px){.wk{display:flex;flex-direction:column;gap:12px}.lc2,.tabv{height:auto}.lc2{width:100%}.tabv .pn{height:auto!important;flex:none!important}.wk .tabc{height:auto}#cvw{height:420px}.pg{height:auto}.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.chartc,.wk .tabc{order:0}.few .scw{height:150px;flex:none}}
 @media (max-width:760px){.head{flex-wrap:wrap;gap:4px 16px}.head .tabs{order:3;flex-basis:100%}.head .actions{margin-left:0;flex-wrap:wrap}.tfl.fw-k{flex-wrap:wrap}.hl .ex{display:none}
- table.su .ct .slg{display:none}table.su td,table.su th{padding:0 4px}table.su td:first-child{padding-left:10px}.cdl li{grid-template-columns:20px minmax(0,1fr);gap:2px 12px;padding:8px 0}.cdl .nd{grid-column:2;text-align:left}.cdl .ds{grid-column:2}
+ table.su .ct .slg{display:none}.cdl li{grid-template-columns:20px minmax(0,1fr);gap:2px 12px;padding:8px 0}.cdl .nd{grid-column:2;text-align:left}.cdl .ds{grid-column:2}
  .sr{grid-template-columns:1fr 64px 84px}.sr.h span:nth-child(2),.sr.h span:nth-child(5){display:none}.sr .seg{grid-column:1/-1;grid-row:2;justify-self:start}.sr .out{grid-column:1/-1;text-align:left}.lims{grid-template-columns:1fr}.setg .bd{padding:16px}.trk,.trl{width:104px}}
 /* ---- v3: the polish (the user 2026-12-27: "polish lagi designnya") ----
    one type scale: 11 (a label inside a tile or a chart), 12 (notes, heads), 13 (what is read), 15 to 20 (the figure that matters) */
@@ -103,7 +103,7 @@ img.slg{object-fit:cover;background:#fff;box-shadow:0 0 0 1px var(--border)}td>.
 .wfr{font-size:12px;font-weight:400;color:var(--text-3);white-space:nowrap}
 @container (max-width:900px){.fig{display:none}}
 /* the score in the colour of its value */
-:root{--sc0:var(--text);--sc1:var(--down);--sc2:#c97a0a;--sc3:var(--up)}:root.dark{--sc2:#f0a63a}
+:root{--sc0:var(--text);--sc1:var(--down);--sc2:#c97a0a;--sc3:var(--up);--sc0t:var(--text);--sc1t:var(--red-tag);--sc2t:var(--amber-tag);--sc3t:var(--green-tag)}:root.dark{--sc2:#f0a63a}
 .scw h4{display:flex;align-items:baseline;gap:4px 16px}.scl{display:flex;gap:12px;margin-left:auto;font-weight:400;color:var(--text-3);white-space:nowrap}.scl span{display:inline-flex;align-items:center;gap:5px}.scl i{width:9px;height:9px;border-radius:2px}.scn{color:var(--text-3);white-space:nowrap}.scn b{font-size:15px;font-variant-numeric:tabular-nums}
 @container (max-width:560px){.scl{display:none}.scn{margin-left:auto}}
 /* the standby's switch: the Terminal's `.toggle` in its small size (terminal.css, "T02 mini toggle"), with the colour of the ground as its key */
@@ -113,8 +113,8 @@ img.slg{object-fit:cover;background:#fff;box-shadow:0 0 0 1px var(--border)}td>.
 .toggle:has(input:focus-visible) .track{outline:2px solid var(--focus-ring);outline-offset:1px}:root.dark .toggle .track{background:var(--surface-2);border-color:var(--border-2)}:root.dark .toggle input:checked+.track{background:var(--text);border-color:var(--text)}:root.dark .toggle input:checked~.thumb{background:#1f1f1f}@media (prefers-reduced-motion:reduce){.toggle *{transition:none}}
 /* the Setups table, one bar of steps per row (UD991, the user 2026-12-28: "A ok..", mockup v9; src/steps.ts): a trigger is an arrow into the next one, an active condition a box of its own. --p is how near a step is, --h its colour */
 table.su td{height:44px}
-table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{display:inline-block;max-width:calc(100% - 27px);overflow:hidden;text-overflow:ellipsis;vertical-align:middle}table.su .cs .dirc{width:20px;height:20px;padding:0;justify-content:center;margin-right:7px}table.su .cs .dw{display:none}
-.cw b{display:block;font-weight:600;font-size:12.5px;line-height:16px}.cw small{display:block;font-size:11.5px;line-height:15px;color:var(--text-3);white-space:nowrap}
+table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{display:inline-block;max-width:calc(100% - 27px);overflow:hidden;text-overflow:ellipsis;vertical-align:middle}table.su .cs .dirc{width:20px;height:20px;padding:0;justify-content:center;margin-right:7px}table.su .cs .dw,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}table.su .cs .dirc{position:relative}
+.cw b{display:block;font-weight:600;font-size:13px;line-height:16px}.cw small{display:block;font-size:12px;line-height:15px;color:var(--text-3);white-space:nowrap}
 .steps1{--a:8px;display:flex;gap:6px;width:100%}.steps1 .one{flex:1 1 0;min-width:0;display:flex}.chain{display:flex;min-width:0}.one .stg{border-radius:7px}
 .stg{flex:1 1 0;min-width:0;height:28px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;font-weight:600;white-space:nowrap;background:var(--surface-2);color:var(--text-3)}.stg .sl{position:relative;z-index:1;display:inline-flex;align-items:center;gap:2px}.stg .ic{width:11px;height:11px;stroke-width:2.4;flex:none}
 .stg.s-ok{background:color-mix(in srgb,var(--up) 30%,var(--surface));color:var(--text)}.stg.s-live{color:var(--text);background:linear-gradient(90deg,var(--h) var(--p),color-mix(in srgb,var(--h) 38%,var(--surface)) 0)}.stg.s-wait{font-weight:500}
@@ -122,17 +122,23 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 .chain>.stg.s-now{background:var(--text);color:var(--text)}.chain>.stg.s-now::before{content:"";position:absolute;inset:1.5px 2.4px;clip-path:polygon(0 0,calc(100% - var(--a) + .6px) 0,100% 50%,calc(100% - var(--a) + .6px) 100%,0 100%,calc(var(--a) - .6px) 50%);background:linear-gradient(90deg,var(--h) var(--p),color-mix(in srgb,var(--h) 38%,var(--surface)) 0)}
 .chain>.stg.s-now:first-child::before{left:1.5px;border-radius:6px 0 0 6px;clip-path:polygon(0 0,calc(100% - var(--a) + .6px) 0,100% 50%,calc(100% - var(--a) + .6px) 100%,0 100%)}.chain>.stg.s-now:last-child::before{right:1.5px;border-radius:0 6px 6px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,calc(var(--a) - .6px) 50%)}.chain>.stg.s-now:only-child::before{inset:1.5px;border-radius:6px;clip-path:none}
 .adot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--green-600,var(--green));margin-right:3px}
-.hl .ex{display:inline-flex;align-items:center;gap:4px}.hl .ex .adot{width:7px;height:7px;border-radius:50%;background:var(--green-600,var(--green));margin:0 0 0 10px}.hl .ex>span{margin-left:10px}
+.hl .ex{display:inline-flex;align-items:center;gap:4px}.hl .ex .adot{width:7px;height:7px;border-radius:50%;margin:0}.hl .ex>span{margin-left:10px}
 /* a step under the pointer: the others of its bar step back, its card says the rest, its line in the list is marked */
 .steps1:has(.hov) .stg:not(.hov){opacity:.55}.cdl li.hov{background:var(--hover);box-shadow:-16px 0 0 var(--hover),16px 0 0 var(--hover)}
-#stip{position:fixed;z-index:70;width:264px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:12.5px;color:var(--text);pointer-events:none}#stip[hidden]{display:none}#stip .t1{display:flex;align-items:baseline;gap:6px}#stip .t1 b{font-size:13.5px;font-weight:600}#stip .t1 span{color:var(--text-3);font-size:12px}#stip .t1 .tn{margin-left:auto}#stip p{margin:4px 0 8px;color:var(--text-2);line-height:17px;text-wrap:pretty}
+#stip{position:fixed;z-index:70;width:264px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:13px;color:var(--text);pointer-events:none}#stip[hidden]{display:none}#stip .t1{display:flex;align-items:baseline;gap:6px}#stip .t1 b{font-size:13px;font-weight:600}#stip .t1 span{color:var(--text-3);font-size:12px}#stip .t1 .tn{margin-left:auto}#stip p{margin:4px 0 8px;color:var(--text-2);line-height:17px;text-wrap:pretty}
 #stip dl{display:grid;grid-template-columns:62px minmax(0,1fr);gap:5px 10px;margin:0}#stip dt{color:var(--text-3)}#stip dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}#stip dd.nr1{display:flex;align-items:center;gap:8px}#stip .nr1>i{flex:1;height:6px;border-radius:3px;overflow:hidden;background:var(--surface-2)}#stip .nr1 i i{display:block;height:100%;border-radius:3px;background:var(--h)}#stip .t2{margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-weight:500}#stip .t2.ok{color:var(--green-tag)}#stip .t2.wt{color:var(--text-3)}
 /* the list: the triggers joined by their line, then what must be active */
 .cdl li.f1::before{display:none}.cdl .ac .b,.cdl .ac.done .b,.cdl .ac.now .b{border:0;background:none}.cdl .ac .b i{width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--text-3)}.cdl .ac.done .b i{border:0;background:var(--green-600,var(--green))}.cdl .ac.now,.cdl .ac.now :is(.nm b,.nd){font-weight:400}.cdl .gh{margin-top:2px;border-top:1px solid var(--border);padding-top:4px}
-#tabSetups:not(.few) .scw{display:flex;flex:0 0 132px}
-/* many conditions: the score gives its room, then the conditions scroll (src/app.ts fitSetups) */
-.noscore .scw{display:none!important}.cut .tabc{flex:none!important}.cut .cond{flex:1 1 0!important;min-height:0}.cut .cdl{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;align-content:start}
+#tabSetups .scw{display:flex}#tabSetups .cdl{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .pdt{fill:var(--surface);stroke:var(--text-3);stroke-width:1.5}.pdt.on{fill:var(--green-600,var(--green));stroke:none}
 @container (max-width:740px){table.su .ct .slg{display:none}}
-@media (max-width:760px){.ft.hl{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.hl i{flex:none}.hl .ex{margin-left:0;flex-basis:100%}.hl .ex .adot{margin-left:10px}}
+@media (max-width:760px){.ft.hl{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.hl i{flex:none}.hl .ex{margin-left:0;flex-basis:100%}}
+@media (max-width:1010px){#tabSetups .scw{height:150px;flex:none}}
 @media (max-width:760px){.cdl:has(.gh) .hd{display:block;min-height:0;padding:8px 0 0 30px}.cdl .hd>:not(:nth-child(2)){display:none}}
+.stg .adot,.hl .ex .adot{background:var(--green-tag)}
+.hl .sg{display:inline-flex;align-items:center;gap:4px}.hl .ex{gap:14px}.hl .ex>span{margin:0}.hl.nosign .sg{display:none}
+.lgt{display:inline-flex;flex:none}
+/* a phone: a long name takes two lines, and the note "Waits for 2" stands where the bar would */
+.slim table.su .cs{white-space:normal}.slim table.su .cs>span:last-child{white-space:normal;line-height:15px;display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media (max-width:760px){.cdl .wfr{grid-column:2;grid-row:2}}
+#tabSetups .pn>:is(.ph,.tfl,.ft){flex:none}

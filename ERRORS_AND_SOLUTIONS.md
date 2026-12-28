@@ -22199,6 +22199,7 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-28:** Backend tests of `main` `46b9c491d` (run 52271288161, edge-bff 2/2): the same test at 390-844, the same button, four tries (three on the button, one on the notice of a changed password); 5 of 5 here. The commit touches the connector and screener-table only. The failed job was run again the same day.
 - **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
   (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
 - **Again 2026-12-26:** Backend tests of `main` `15c1da92e` (run 51908457956, edge-bff 1/2): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`, the "Add bookmark" button of the phone's history not
@@ -25776,17 +25777,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1559 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1560 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the branch, not deployed)
 
 - **Symptom:** a long at 100 whose stop the AI moved to 104 while the price stood at 106 was "passed at the open" of 100, in the candle that had opened before the decision; a target set at 108 after a spike to 112 was "reached". An entry whose candle had opened at 100 and fallen to 97 was "taken back" for $0. No trade had been made on the beta yet.
 - **Verified root cause (code, run):** the engine reads a candle when it closes and compared it whole with the levels that stood by then; the trade stayed `entering` until its first candle closed, though its price was fixed at the open.
-- **General class:** a rule of a later moment applied to data of an earlier one. The same here: pause and the day's limit between a decision and its candle, candles read late after an outage, the funding rate that comes after its candle (M1560).
+- **General class:** a rule of a later moment applied to data of an earlier one. The same here: pause and the day's limit between a decision and its candle, candles read late after an outage, the funding rate that comes after its candle (M1561).
 - **Solution (permanent):** `apps/ai-gateway/app/engine/desk.py`: what is decided holds from the first candle that opens after it. `levels` reads each level and its beginning from the decisions themselves, for every candle also after an outage; a close after the entry's open is a close; `may_open` is asked again at the entry.
 - **Covers:** several moves, an outage between them, both sides. **Not:** the order of the stop and the target inside one candle, which counts as the stop.
 - **Tested:** `verification/ai_trader/audit/sim.py`, a simulator the auditor wrote without the engine's code: 159 trades of four random runs with moved stops, no difference; `tests/test_engine.py`.
 - **Lesson:** each figure of a candle has its moment; a rule that begins inside one begins with the next.
 
-### M1560 — The AI Trader's engine: one figure that cannot be traded froze an account for good, and late or missing data was taken as zero (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1561 — The AI Trader's engine: one figure that cannot be traded froze an account for good, and late or missing data was taken as zero (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
 
 - **Symptom:** (1) an infinite stop, or a risk of 5e-324%, passed the gateway; the database refused the size, the whole look was rolled back every 10 seconds, and a healthy long with its stop at 95 stayed open at 70; the page of every AI answered 500. (2) A candle's funding rate comes 12 seconds or more after its price, the engine looks every 10: most candles were
   charged nothing. (3) A call without an answer lost its reasons (a stop that was hit, the owner's words), and nobody was told. (4) A coin that left the list could never be closed. (5) A coin read late after a restart lost its missed crossing. None had happened on the beta.
@@ -25797,7 +25798,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the auditor's own reproductions run again, and `tests/test_engine.py`, one test each.
 - **Lesson:** count what became of a thing (a trade followed, a call answered), not whether it was begun.
 
-### M1561 — What the AI trader reads could be misread: common things called unusual, an alarm's "value" that was not the value, a direction left out, the future in its past data (found 2026-12-28 by two of five auditors; fixed in `4a9437fd5` and `b895cf4b0`, on the branch, not deployed)
+### M1562 — What the AI trader reads could be misread: common things called unusual, an alarm's "value" that was not the value, a direction left out, the future in its past data (found 2026-12-28 by two of five auditors; fixed in `4a9437fd5` and `b895cf4b0`, on the branch, not deployed)
 
 - **Symptom:** (1) "EDGE Extract 99.7%" on 4h of nearly every coin: a band that creeps to its highest of 30 days, on up to 60% of all candles; 91 "unusual" entries for three coins, 51 without such lines. (2) "sma above 20" meant 20% above the average, OBV and CVD their change; the tool said "the value itself". (3) "just now: Taker Buy/Sell Futures" for buyers and for sellers; a
   state that had ended told as if it had begun; "Liquidations 1.4%" for the heaviest forced selling, written below zero. (4) The top traders' share stood on its own candle in the data for a test, though it is known a day later. (5) An argument a tool does not have (a condition's own timeframe, `wake_when`) was dropped without a word.
@@ -25809,7 +25810,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the texts on real candles before and after (`BTC`, `HYPE`, `PUMP`), 63 tests of the service, 715 ways to ask an alarm with the real service and none refused. The raw figures were right: about 10,000 values against Binance's files, 68 technical outputs counted again.
 - **Lesson:** a text for a model is read once by somebody who does not know the code, and asked what it says.
 
-### M1562 — The AI Trader tab stood still or counted wrong: a chart that did not follow its trade, "vs BTC" from the full hour before the start, a total of the newest 200 trades (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1563 — The AI Trader tab stood still or counted wrong: a chart that did not follow its trade, "vs BTC" from the full hour before the start, a total of the newest 200 trades (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
 
 - **Symptom:** the chart of a position kept "Goes in at the next candle" and the first stop after the trade was in, moved and closed, until a click; an account that had not traded showed "vs BTC +0.58%" (+0.03% from the price written down when it began); with 250 closed trades the total was of 200; "Next call in 1m or sooner" with the day's calls used up;
   +0.1% beside a position that stood at -$39 after costs; Telegram wrote a price as 3.712e-06, without long or short, and never told of a stop found more than 3 hours late.
@@ -25818,6 +25819,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the page keeps the id and builds the chart from every answer; the start, the total, the count and the result are the engine's own; the engine says until when a limit is used up.
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
+
+### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the branch, not deployed)
+
+- **Symptom:** "foreigners through institutional brokers", written as `set: ["who=Foreign","who=Institutions","window=5 days"]` of FL11, answers with the institutions of every client and says "(Institutions, 5 days)"; the foreigners are gone. `["window=5 days","window=20 days"]` answers with 20 days. Seen on the beta (`46b9c491d`).
+- **Verified root cause (code and beta):** `apps/screener-table/src/chat.ts`, `place`: `p[q!.k] = n` wrote over the choice read before it. One reader serves the AI Screener and the connector, in conditions, figures, ranks and "like".
+- **General class:** M1555's: a part of a form that is read and not used, without a refusal. Any of the 104 of 180 indicators with a setting of two or more choices. M1555's test tries every field on every filter once, never one setting twice.
+- **Found on the way, the same class:** FL56 (net buying by type of broker, in rupiah) counts every market, Nego included, and its words did not say so: a crossing of Rp 481 B in MAPI put Consumer Cyclicals before Industrials. Its words say "All markets" now, and it can be asked for the regular market alone.
+- **Solution (permanent):** a setting named twice with another choice is refused, both choices named, with the way out: two conditions, or, where one is a kind of client and the other a type of broker or a broker, the one figure that is both (UD988: the setting `clients`). The same choice twice says one thing. The groups of UD989 refuse a figure that names somebody where the rows are the investors.
+- **Not covered:** a choice that is not offered at all is still the nearest one with a note, in the AI Screener (its rule).
+- **Kept by:** `tests/said.test.ts` "a setting named twice is refused, on every setting there is" (every indicator, in a condition, a figure and a ranking).
+- **Verified:** 721 of 721 different requests of the old trials are read as before; the user's own question in both ways; 5 questions to the model (UD988). By its author only.
+- **Status:** on the branch, not deployed.
+- **Lesson:** a test that tries every field must also try each one twice.
 
 ### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
 

@@ -1,6 +1,7 @@
 /* What a condition says, in a few words: the chips under an answer of the AI Screener ("RSI 14 below 60", "Bullish Flag on 4h, in play"). They are written from the condition that was asked, never by the
    model, so a person sees what the question was read as. The names are the catalog's own. */
-import { isTime, type Range } from './flows.ts';
+import type { Range } from './flows.ts';
+import { codesOf, isTime } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
 import type { Ask, Avg, Cond, RefFigure, Uni } from './screen.ts';
@@ -14,24 +15,29 @@ const TF: Record<string, string> = { [DAY]: '1D' }, tfOf = (tf: string) => TF[tf
 const date = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
 const value = (x: number | null, u: string) => x === null ? '' : x === 0 ? '0' : u.startsWith('Rp') ? `Rp ${plain(x)}${u.slice(3)}` : u === '%' || u === '×' ? plain(x) + u : plain(x) + (u ? ` ${u}` : ''), OP: Record<string, string> = { gt: 'above', lt: 'below', bt: 'between', no: 'outside', xu: 'crossed above', xd: 'crossed below', ab: 'above', be: 'below' };
 /** two days as a stretch of time: "2 Mar to 29 May 2026, 54 days" */
-const spanOf = (r: Range): string => { const day = (d: string, year: boolean) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace('Sept', 'Sep'); return `${day(r.from, r.from.slice(0, 4) !== r.to.slice(0, 4))} to ${day(r.to, true)}, ${r.sessions} trading ${r.sessions === 1 ? 'day' : 'days'}` };
-/** settings a reader needs even when they are the default ones: whose trades, over how long */
-const TOLD = /^(who|window|group|since|top|anchor|period|against)$/;
+export const spanOf = (r: Range): string => { const day = (d: string, year: boolean) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace('Sept', 'Sep'); return `${day(r.from, r.from.slice(0, 4) !== r.to.slice(0, 4))} to ${day(r.to, true)}, ${r.sessions} trading ${r.sessions === 1 ? 'day' : 'days'}` };
+/** one broker, or several counted as one: "brokers AK + BK + RX" */
+const brokers = (br: string): string => { const xs = codesOf(br); return xs.length > 1 ? `brokers ${xs.join(' + ')}` : `broker ${br}` };
+/** settings a reader needs even when they are the default ones: whose trades, over how long. The market is told where it is not the usual one, the regular market: a crossing in Nego is in the figure then, also of one that has no other (FL56) */
+const ALL = 'All markets', TOLD = /^(who|window|group|since|top|anchor|period|against)$/;
 /** the group an average is of: a list's name (screen.ts meta.lists has a group's), else the name itself */
 const groupOf = (a: Avg, called: Map<string, string>) => a.k === 'all' ? 'every stock' : a.k === 'own_sec' ? 'its own sector' : a.k === 'own_ind' ? 'its own industry' : called.get(a.n) ?? a.n;
 function name(i: Ind & { p: any[] }, c: Cond): { len: string; rest: string[] } {
-  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? `broker ${c.br}` : p.o[c.p[p.k]].t); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
+  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : p.o[c.p[p.k]].t); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
 }
 /** an indicator's name with the filter's: a filter that begins with the indicator's name is said once ("Profit or loss, Rp") */
 const both = (i: Ind & { h: string; f: Filter[] }, f: Filter & { alone?: 1 }, len: string): string => { const title = `${i.h}${len ? ` ${len}` : ''}`; return i.f.length === 1 || f.l === i.h ? title : f.alone || !len && f.l.startsWith(`${i.h},`) ? f.l : `${title}: ${f.l}` };
 /** a setting that says what the name is of (`as`: "Sector") puts its choice into the name: "Industry gain vs IHSG", and is not told beside it */
 const naming = <T extends Ind & { p: any[] }>(i: T, c: Cond): T => { const as = i.p.find(p => p.as && c.p[p.k] !== p.d); if (!as) return i; const to = as.o[c.p[as.k]].t as string, put = (t: string) => t.replace(new RegExp(as.as, 'gi'), m => m[0] === m[0].toUpperCase() ? to : to.toLowerCase()); const x = i as any; return { ...x, h: put(x.h), ...(x.s ? { s: put(x.s) } : {}), f: x.f.map((f: Filter) => ({ ...f, l: put(f.l) })) } };
+/** the unit of the figure a condition has: a place among stocks is a percent of them */
+export const unitIn = (i: Ind, f: Filter, c: Cond): string => c.place ? '%' : unitOf(i, f, c.p);
+const placeT = (c: Cond, lists?: Map<string, string>) => `place among ${c.place!.k === 'all' ? 'all stocks' : groupOf(c.place!, lists ?? new Map())}`;
 /** a figure by its name, without what it is compared with: "Net buying in a row (Foreign)" */
-export function titleOf(c: Cond, i0: Ind & { h: string; f: Filter[] }): string { const i = naming(i0 as any, c) as typeof i0, f = i.f.find(x => x.k === c.f)!, { len, rest } = name(i as any, c); return `${both(i, f, len)}${rest.length ? ` (${rest.join(', ')})` : ''}${c.tf === DAY ? '' : ` on ${tfOf(c.tf)}`}` }
+export function titleOf(c: Cond, i0: Ind & { h: string; f: Filter[] }, lists?: Map<string, string>): string { const i = naming(i0 as any, c) as typeof i0, f = i.f.find(x => x.k === c.f)!, { len, rest } = name(i as any, c); return `${both(i, f, len)}${rest.length ? ` (${rest.join(', ')})` : ''}${c.tf === DAY ? '' : ` on ${tfOf(c.tf)}`}${c.place ? `, ${placeT(c, lists)}` : ''}` }
 /** a figure as it is said, three digits of it: "53.7%", "Rp 12.3 B" */
 export const figureOf = (v: number, i: Ind & { f: Filter[] }, f: Filter, c: Cond): string => value(Math.abs(v) >= 1000 ? Math.round(v) : Number(v.toPrecision(3)), unitOf(i, f, c.p));
 export function wordsOf(c: Cond, i0: Ind & { h: string; s?: string; f: Filter[] }, many: boolean, lists: Map<string, string>, avg?: { v: number | null; n: number }, ref?: RefFigure): Words {
-  const i = naming(i0 as any, c) as typeof i0, f = i.f.find(x => x.k === c.f)!, unit = unitOf(i, f, c.p), { len, rest } = name(i as any, c), on = c.tf !== DAY || many ? ` on ${tfOf(c.tf)}` : '', back = (n: number) => n === 1 ? c.tf === DAY ? 'today' : 'on the last candle' : `in the last ${step(c.tf, n)}`, base = { id: c.id, unit, tf: c.tf, ...((f as any).whole ? { whole: 1 as const } : {}), ...(i.p.some(p => p.o[c.p[p.k]].s.group === 'industry') ? { industry: 1 as const } : {}) };
+  const i = naming(i0 as any, c) as typeof i0, f = i.f.find(x => x.k === c.f)!, unit = unitIn(i, f, c), { len, rest } = name(i as any, c), on = c.tf !== DAY || many ? ` on ${tfOf(c.tf)}` : '', back = (n: number) => n === 1 ? c.tf === DAY ? 'today' : 'on the last candle' : `in the last ${step(c.tf, n)}`, base = { id: c.id, unit, tf: c.tf, ...((f as any).whole ? { whole: 1 as const } : {}), ...(i.p.some(p => p.o[c.p[p.k]].s.group === 'industry') ? { industry: 1 as const } : {}) };
   // on one of the newest so many candles, where that is asked of a number, a line or a pattern (`w`)
   const held = c.w ? `, on one of the last ${step(c.tf, c.w)}` : '';
   // the head of a number: a change says that it is one
@@ -40,8 +46,10 @@ export function wordsOf(c: Cond, i0: Ind & { h: string; s?: string; f: Filter[] 
   const who = rest.length ? ` (${rest.join(', ')})` : '', title = `${i.h}${len ? ` ${len}` : ''}`, one = i.f.length === 1;
   if (f.kind === 'signal') return { ...base, ...none, ...(f.st && c.n === 1 ? { st: 1 as const } : {}), kind: 'signal', head: i.s && i.s.length < 18 ? i.s : 'Seen', text: `${title}${(one || f.l === i.h) && !f.pick ? '' : `: ${one ? '' : f.l}${f.pick ? `${one ? '' : ' '}${f.pick.find(p => p.v === c.pick)?.t ?? ''}` : ''}`}${who}${on}${c.op === 'out' ? `: not ${f.st && c.n === 1 ? 'now' : back(c.n)}` : f.st && c.n === 1 ? '' : `, ${back(c.n)}`}` };
   if (f.kind === 'line') { const two = f.two ? i.p[0].o[c.two].t : '', side = f.two ? `${i.h} ${len} ${OP[c.op]} ${i.h} ${two}` : f.b === i.h ? `${f.a} ${OP[c.op]} ${title}` : f.a === 'Price' || f.a === i.h || f.a === 'Volume' ? `${f.a} ${OP[c.op]} ${f.b}${f.a === i.h || one ? '' : ` of ${title}`}` : `${title}: ${f.a} ${OP[c.op]} ${f.b}`; return { ...base, kind: 'line', head: f.two ? 'Gap' : `vs ${f.b}`.length < 18 ? `vs ${f.b}` : 'Gap', text: `${side}${who}${on}${c.op[0] === 'x' ? `, ${back(c.n)}` : held}` } }
+  // its place among stocks in place of the figure
+  if (c.place && !ranks(c)) { const of = c.op === 'gt' ? `over ${plain(c.v!)}%` : c.op === 'lt' ? `under ${plain(c.v!)}%` : c.op === 'bt' ? `${plain(c.v!)}% to ${plain(c.v2!)}%` : `under ${plain(c.v!)}% or over ${plain(c.v2!)}%`; return { ...base, kind: 'number', head: `${headOf}, ${placeT(c, lists)}`, text: `${both(i, f, len)}${who}${on} higher than that of ${of} of ${c.place.k === 'all' ? 'all stocks' : `the stocks of ${groupOf(c.place, lists)}`}` } }
   // the first so many by it: of all stocks, or of those that pass the rest (UD972)
-  if (ranks(c)) return { ...base, unit: c.past === 'sd' ? 'SD' : c.past === 'pct' ? '%' : unit, kind: 'number', head: c.past ? `${i.f.length === 1 ? i.s ?? i.h : f.l} vs its past` : headOf, text: `${both(i, f, len)}${who}${on}${c.sh ? `, change over ${step(c.tf, c.sh)}` : c.past ? ' against its own past' : ''}: among the ${plain(c.v ?? 0)} ${c.op === 'top' ? 'highest' : 'lowest'}${after(c) ? ' of those that pass the rest' : ''}` };
+  if (ranks(c)) return { ...base, unit: c.past === 'sd' ? 'SD' : c.past === 'pct' ? '%' : unit, kind: 'number', head: c.past ? `${i.f.length === 1 ? i.s ?? i.h : f.l} vs its past` : headOf, text: `${both(i, f, len)}${who}${on}${c.place ? `, ${placeT(c, lists)}` : ''}${c.sh ? `, change over ${step(c.tf, c.sh)}` : c.past ? ' against its own past' : ''}: among the ${plain(c.v ?? 0)} ${c.op === 'top' ? 'highest' : 'lowest'}${after(c) ? ' of those that pass the rest' : ''}` };
   // against its own past: said as a person says it, "the highest 10% of its last 40 days", with how far it stands as the figure of its column
   if (c.past) { const [, days] = f.past![c.past]!, at = `${both(i, f, len)}${who}${on} `, its = `its last ${days} days`, k = plain(c.v ?? 0); return { ...base, unit: c.past === 'sd' ? 'SD' : c.past === 'pct' ? '%' : unit, ...(c.past === 'avg' ? { avg: { of: `its own ${days} days`, v: null, n: 0 } } : {}), kind: 'number', head: c.past === 'avg' ? headOf : `${i.f.length === 1 ? i.s ?? i.h : f.l} vs its past`,
     text: `${at}${c.past === 'avg' ? `${sideOf(c, v => value(v, unit))} its ${days}-day average` : c.past === 'pct' ? c.op === 'gt' ? `in the highest ${plain(100 - c.v!)}% of ${its}` : `in the lowest ${k}% of ${its}` : c.op === 'no' ? `more than ${k} SD from the average of ${its}` : `more than ${k} SD ${OP[c.op]} the average of ${its}`}${c.n > 1 ? `, on one of the last ${c.n} days` : ''}` } }
@@ -93,5 +101,5 @@ export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string;
   if (!a.rank) return { ...tied, conds: apart(a.conds.map(one), a.conds, inds), rank: null, stocks }; const w = one({ ...a.rank.c, op: 'gt', v: 0 });
   // the figure of the stocks named, all of them shown: no ranking to a reader ("RSI BBCA berapa?")
   if (a.uni.only.length && a.uni.only.length <= a.rank.n && !a.conds.length) return { conds: [], stocks, rank: { ...w, id: 'rank', text: titleOf(a.rank.c, inds.get(a.rank.c.i)) } };
-  return { ...tied, conds: apart(a.conds.map(one), a.conds, inds), stocks, rank: { ...w, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${a.rank.c.past ? `${titleOf(a.rank.c, inds.get(a.rank.c.i))} against its own past` : w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` } };
+  return { ...tied, conds: apart(a.conds.map(one), a.conds, inds), stocks, rank: { ...w, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${a.rank.c.place ? titleOf(a.rank.c, inds.get(a.rank.c.i), called) : a.rank.c.past ? `${titleOf(a.rank.c, inds.get(a.rank.c.i))} against its own past` : w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` } };
 }

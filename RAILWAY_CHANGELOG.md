@@ -12,6 +12,15 @@
 - **From inside** (`verification/ai_trader/stage4/inside_job.py`): PASS. One trader shown of ten slots; without the key 401 at every change; 8,064 five-minute candles without a hole; alarms judged on 11 coins on every timeframe in 4 to 8 ms. In the first minute after a close the indicator service answered in 0.8 to 1.8 s.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 
+## 2026-12-28 — UD987: net buying between any two days, by sector; `screener-table-beta` `e858814c`, `edge-bff` `9746e9a7` on `46b9c491d`
+
+- **The user's go (2026-12-28):** "Boleh", to "Boleh saya pasang rentang bebas ini ke beta?", asked with the two services of the beta, that the table is not calculated again, that the days since 2025 are read once, and that the live site gets nothing.
+- **Sync (09:58 UTC):** `origin/main` `92bdbd577` held whole; the beta ran it; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `e858814c`** SUCCESS 09:59 UTC (CLI upload of `46b9c491d`; it was `d4523189`): ready with the table it had; then the broker sums, once: 472 broker days from 2025-01-02 to 2026-12-23 in 48 s, 1,044 MB on its volume (3.2 of 50 GB used before). **2. `main` `92bdbd577` to `46b9c491d`** (fast-forward): **`edge-bff` `9746e9a7`**
+  SUCCESS (`/version` `46b9c491d`, `/ready` 200). No variable, no migration, no volume changed. Rollback: `d4523189`, `719d5c74` (the older engine leaves `/data/flows` alone).
+- **Read back from outside and through the user's own connector:** what RX bought from March to May 2026 and from October to December 2025 is to the decimal what the Leaderboard's worker answers; with a condition on RSI beside it; by sector; two days of one broker refused. 91 to 189 ms.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` not touched). Its volume is 5 GB, 2.4 used: to be made larger, with the user's go, before this goes there.
+
 ## 2026-12-28 — UD986: a distance from an average, from one stock or from its own average; `screener-table-beta` `d4523189`, `edge-bff` `719d5c74` on `92bdbd577`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang pembanding dengan jarak ini ke beta?", asked with the two services of the beta, that the table is not calculated again and that the live site gets nothing.

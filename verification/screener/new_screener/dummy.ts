@@ -36,7 +36,7 @@ export function server(d: any, inds: Ind[], radar: { id: string; lv: [string, st
     // a stock's own row (the last price, the day's change, the value traded, the market cap): the figure the table shows beside it
     if (id in R[0]) R.forEach((r, k) => { for (let d = 0; d < days; d++) v![d * N + k] = r[id] ?? NaN });
     else if (broker !== NOBODY) {
-      const own = unitOf(i, f, Object.fromEntries(i.p.map((q, k) => [q.k, +part[k + 1]]))), name = `${id}.${f.k}`, q = d.spread[`${name}|${own}`] ?? d.spread[name] ?? [0, 0];
+      const own = unitOf(i, f, { ...Object.fromEntries(i.p.map(q => [q.k, q.d])), ...Object.fromEntries(i.p.filter(q => !('sum' in q) /* no part of a series' name */).map((q, k) => [q.k, +part[k + 1]])) }), name = `${id}.${f.k}`, q = d.spread[`${name}|${own}`] ?? d.spread[name] ?? [0, 0];
       if (f.kind === 'number') { const scale = own === 'Rp T' ? 1e12 : own === 'Rp B' ? 1e9 : own === 'Rp M' ? 1e6 : 1; places(id + tf, key).forEach((u, k) => { v![k] = figure(q, u) * scale }) }
       else if (f.kind === 'line') { const u = places(id + tf, key), x = (day: number, k: number) => figure(q, u[day * N + k]); for (let k = 0; k < N; k++) { v[k] = x(0, k); v[N + k] = x(0, k) > 0 ? 1 : 2; v[2 * N + k] = v[3 * N + k] = -1; for (let day = 0; day < WITHIN; day++) { const now = x(day, k) > 0, was = x(day + 1, k) > 0; if (now !== was) { const at = (now ? 2 : 3) * N + k; if (v[at] < 0) v[at] = day } } } }
       // the share seen within 1, 5 and 20 days, the stocks taken in the order of their hash

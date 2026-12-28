@@ -214,12 +214,25 @@ def screened(s, most, names, more):
     return '\n'.join(out)
 
 
-def summed(t):
-    """Amounts of every stock that matches, by sector or industry: bought and sold apart, for the two may cancel out."""
-    out = [f'By {t["by"]}, every stock that matches (a ranking cuts nothing here):']
-    for k, w in enumerate(t['of']):
-        groups = sorted(t['groups'], key=lambda g: -(g['v'][k]['plus'] + g['v'][k]['minus']))
-        out += ['', table([t['by'], 'stocks', headed(w['text'], w), 'where above 0', 'where below 0'], [[g['name'], g['stocks'], number(g['v'][k]['plus'] + g['v'][k]['minus']), number(g['v'][k]['plus']), number(g['v'][k]['minus'])] for g in groups])]
+def in_groups(g, most):
+    """Groups of stocks: how many of each match, and the figures of those (the service's groups.ts)."""
+    ask, told, by, cross = g['ask'], g['words'], g['by'], len(g['by']) > 1
+    out = [f'Groups by {" and ".join(by)}: {asked(ask, told)}', dated(g['dates']), f'{g["match"]} of {g["eligible"]} stocks match the conditions. The figures count those that match alone.' if ask['conds'] else f'{g["match"]} stocks.']
+    if g.get('many'):
+        out.append('A stock may be in several of these groups: they do not add up to all of them.')
+    if cross:
+        out.append(f'In the cells: {headed(g["of"]["text"], g["of"])}.' if g['of'] else 'In the cells: how many stocks match.')
+    who, narrow = by[0] == 'investor', bool(ask['conds'])
+    heads = [c['text'] if cross else headed(c['text'], c) for c in g['cols']]
+    named = any('first' in r for r in g['rows'])
+    head = [by[0], *([] if who else ['match', 'of', '%'] if narrow else ['stocks']), *heads, *(['first'] if named else [])]
+
+    def line(r):
+        count = [] if who else [r['stocks'], r['of'], number(100 * r['stocks'] / r['of']) if r['of'] else ''] if narrow else [r['stocks']]
+        return [r['name'], *count, *('-' if v is None else number(v) for v in r['v']), *([', '.join(f'{t} {number(v)}' for t, v in r.get('first') or [])] if named else [])]
+    out += ['', table(head, [line(r) for r in [*g['rows'][:most], *([g['all']] if g.get('all') else [])]])]
+    if len(g['rows']) > most:
+        out.append(f'{len(g["rows"]) - most} more groups are not shown here; ask again with rows up to {MOST_ROWS}.')
     return '\n'.join(out)
 
 
@@ -249,13 +262,14 @@ def one_stock(a, d):
 
 INSTRUCTIONS = """EDGE's stock screener for the Indonesian exchange (IDX): about 860 stocks, some 180 indicators (prices, broker flow, foreigners, trade flow, chart patterns, sectors), the Radar's lists and ready-made screens. It only reads; nothing here places an order.
 
-Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, and screen for the stocks. A question may need several calls: do them.
+Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, screen for the stocks, and compare_groups for sectors, industries, owners or kinds of investors. A question may need several calls: do them.
 Answer in the person's language. Say which conditions you used and the day of the data: the figures are of the last trading day that is closed, never live. Give only figures that stand in an answer. What is not in the data (P/E, news, a forecast) is said to be not there, not guessed; whether to buy is the person's to decide."""
 MOST_WORDS, EACH = 6, 4        # texts looked up in one call, and how many indicators are told of each
 # the kinds of names, by how the service heads their part of the text
 KINDS = {'radar': 'Radar lists', 'sectors': 'stocks.sectors', 'industries': 'stocks.industries', 'indices': 'stocks.indices', 'groups': 'stocks.groups', 'brokers': 'Brokers', 'missing': 'Not in the data', 'days': 'Days of the data', 'screens': 'Ready-made screens'}
-BY = {'by': {'type': 'string', 'enum': ['sector', 'industry'], 'description': 'Also adds up the rupiah figures of every stock that matches, by sector or industry'}}
 ONE = 'The same form as a screen; only conditions on daily numbers count here.'
+# what a comparison of groups takes of the service's form: its own fields are the service's `groups`
+GROUPS = ('by', 'figures', 'first', 'order', 'conditions', 'logic', 'need', 'stocks', 'preset')
 STOCK = {'stock': {'type': 'string', 'description': "The stock's code, for example BBCA"}}
 SHOWN = {'rows': {'type': 'integer', 'minimum': 1, 'maximum': MOST_ROWS, 'description': f'How many to show; {ROWS} when left out'}}
 # name: (title, what it does, its own fields, the fields of the service's form it takes besides (None: all), which are required, the route of the service that answers)
@@ -265,7 +279,8 @@ TOOLS = {
                         {'words': {'type': ['array', 'string'], 'items': {'type': 'string', 'maxLength': 80}, 'maxItems': MOST_WORDS, 'description': f'English words of its name or what it measures; up to {MOST_WORDS} things at once: ["foreign net buying", "stochastic"]'}}, (), (), '/v1/said/find'),
     'list_names': ('List names', 'The names a form can hold, of one kind or of all: Radar lists with their levels, sectors, industries, indices, groups of owners, brokers, ready-made screens; what is not in the data; the trading days there are.', {'kind': {'type': 'string', 'enum': list(KINDS), 'description': 'Only these; left out: all of them (long)'}}, (), (), '/v1/said/lists'),
     'explain': ('Explain a term', "What an indicator, a Radar list, a ready-made screen or a broker is, in EDGE's own words, for a question such as \"what does net buying % mean?\".", {'ids': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1, 'maxItems': 3, 'description': 'Ids or names, for example I13, S1, YP'}}, (), ('ids',), '/v1/said/explain'),
-    'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing; with "last" a figure is told for each of the last so many days or candles, up to 21, of one broker for one stock at a time. Net buying takes "dates", two days in place of its window. For the figures of named stocks: stocks.only with figures or a rank, no condition.', {**SHOWN, **BY}, None, (), '/v1/ask/screen'),
+    'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing; with "last" a figure is told for each of the last so many days or candles, up to 21, of one broker for one stock at a time. Net buying takes "dates", two days in place of its window. For the figures of named stocks: stocks.only with figures or a rank, no condition.', SHOWN, None, (), '/v1/ask/screen'),
+    'compare_groups': ('Compare groups', 'Groups of stocks beside one another: how many stocks of each sector, industry, index, owner\'s group or size match conditions, with figures of them added up, on average, as a share of the whole or spread out; the first stocks of each; two groupings as a cross table; and net buying by type of broker and whose clients. The stocks and conditions are written as for a screen; without conditions every stock counts.', SHOWN, GROUPS, ('by',), '/v1/said/groups'),
     'when_did_it_pass': ('Find the days', f'On which of the last trading days one stock met conditions, and what its price did since. {ONE}', {**STOCK, **SHOWN}, ('logic', 'need', 'conditions'), ('stock', 'conditions'), '/v1/ask/days'),
     'look_at_stock': ('Look at one stock', 'One stock through every filter there is: the ready-made screens and Radar lists it is in and nearly in, its chart patterns, the signals of its newest day, and the figures at which it stands at the edge of the market.', STOCK, (), ('stock',), '/v1/ask/again'),
 }
@@ -291,12 +306,13 @@ class Connector:
 
     async def list_tools(self, ctx, params):
         try:
-            form = (await self.screener2.data(await self.reader(), 'GET', '/v1/said/form'))['schema']
+            told = await self.screener2.data(await self.reader(), 'GET', '/v1/said/form')
+            form, groups = told['schema'], {**told['schema'], **told['groups']}
         except (Screener2Error, Refusal):
-            form = {}                                       # the tools are named all the same; a call says why it cannot be answered
+            form = groups = {}                              # the tools are named all the same; a call says why it cannot be answered
         ro = types.ToolAnnotations(read_only_hint=True, open_world_hint=False)
         return types.ListToolsResult(tools=[types.Tool(name=n, title=title, description=what, annotations=ro, input_schema={
-            'type': 'object', 'properties': {**own, **{k: v for k, v in form.items() if takes is None or k in takes}}, **({'required': list(must)} if must else {})}) for n, (title, what, own, takes, must, _) in TOOLS.items()])
+            'type': 'object', 'properties': {**own, **{k: v for k, v in (groups if takes is GROUPS else form).items() if takes is None or k in takes}}, **({'required': list(must)} if must else {})}) for n, (title, what, own, takes, must, _) in TOOLS.items()])
 
     async def call_tool(self, ctx, params):
         began, refused, text = time.monotonic(), None, ''
@@ -326,7 +342,8 @@ class Connector:
         most = ROWS if most is None else most
         if not isinstance(most, int) or isinstance(most, bool) or not 1 <= most <= MOST_ROWS:
             raise Said(f'rows is a whole number, 1 to {MOST_ROWS}.')
-        by = given.pop('by', None) if name == 'screen' else None
+        if name == 'screen' and 'by' in given:
+            raise Said('A screen tells of stocks. By sector, industry, index, owner\'s group, size or kind of investor is the tool compare_groups: the same form, with by.')
         whole = served.holds_originals(p)
         cat = await self.screener2.catalog() if whole else rights.view_of(p, await self.screener2.catalog())
         names, held = {i['id']: i['n'] for i in cat['indicators']}, (lambda i: whole or i in names)
@@ -379,13 +396,14 @@ class Connector:
             return one_stock(r['about'], r['dates'])
         q, = await self.screener2.allowed(p, [{**form['ask'], **({'figures': form['figures']} if form.get('figures') else {})}])
         q = {k: v for k, v in q.items() if k != 'figures'}
+        if name == 'compare_groups':
+            if not whole:
+                raise p.refusal(AI)                         # its first stocks of every group are more than a plan's number of stocks, until a plan says how many
+            return in_groups(await ask('POST', route, {'ask': q, **{k: form[k] for k in ('by', 'figures', 'first', 'order') if form.get(k)}}), most)
         if name == 'when_did_it_pass':
             return on_days(await ask('POST', route, {'stock': form['stock'], 'ask': q}), most)
         s = await ask('POST', route, q)
         s['answer'] = rights.cut(p, s['answer'])
         shown = [r['t'] for r in ordered(s) if not r.get('near')][:most]
         more = await ask('POST', '/v1/figures', {'stocks': shown, 'of': form['figures']}) if form.get('figures') and shown else {'of': [], 'rows': {}}
-        text = screened(s, most, names, more)
-        if by is None:
-            return text
-        return text + '\n\n' + summed(await ask('POST', '/v1/said/totals', {'ask': q, 'by': by, 'figures': [f for f in form.get('figures') or [] if not f.get('last')]}))
+        return screened(s, most, names, more)

@@ -4,7 +4,7 @@
 import type { Past, PastKind } from './keys.ts';
 import type { By } from '../../shared/screen-parts.ts';
 export type Opt = { t: string; s: Record<string, any>; b?: 1; u?: string };
-export type Param = { k: string; l: string; d: number; /** how far back the indicator looks: it stands with the value (page.ts `lens`) */ len?: 1; o: Opt[] };
+export type Param = { k: string; l: string; d: number; /** read from the broker sums (screener-table sums.ts), not kept against the past; `with`: for which filters it can be set, and beside which choices of the others */ sum?: 1; with?: { f: string[]; p: Record<string, number>[] }; /** how far back the indicator looks: it stands with the value (page.ts `lens`) */ len?: 1; o: Opt[] };
 export type Filter = { /** not offered for one broker */ nb?: 1; k: string; kind: 'number' | 'line' | 'signal'; l: string; u?: string; ch?: boolean; x?: boolean; v?: number; op?: string; a?: string; b?: string; two?: 1; st?: 1; pick?: { v: string; t: string }[]; /** a figure to be read against the stock's own past, and the settings that starts with (keys.ts) */ past?: Past; start?: Record<string, number>; o: Record<string, string> };
 export type Ind = { id: string; h: string; n: string; s: string; y: string[]; g: string; sub: string; desc: string; /** how to read it, in a hint */ how?: string; d: string; p: Param[]; f: Filter[]; fix: string; beta?: 1 };
 /** one condition. op: number gt lt bt no xu xd, line ab be xu xd, signal in (seen) out (not seen). n: within the last n days. sh: 0 the value, 5 or 10 its change */
