@@ -4,7 +4,7 @@
 
 - **The user's go (2026-12-28):** "Pakai B dan pasang", to "Pakai versi B, lalu saya bangun dan pasang ke beta?" (asked with the mockup, that the beta starts again for a moment, and that the live site does not change). With it the word the user named the same hour: "Signal", not "Buy signal".
 - **Sync (17:02 UTC):** `origin/main` `f57ce0328` merged (records and the gateway's code of another session, deployed by it); nothing WAITING or BUILDING. No migration, no variable.
-- **1. `strategy-worker` `8bf21d77`** SUCCESS 17:03 UTC (`deploy.sh`; it was `6d6a8c4f`). **2. `main` to `aeb1f5cc6`** (fast-forward): **`edge-bff` `9cb8deb3`** SUCCESS 17:04 UTC (it was `c8a4b48f`; `/version` `aeb1f5cc6`, `/ready` 200). Both bots ready; Telegram did not answer the alert bot's first call, its retry 70 seconds later did.
+- **1. `strategy-worker` `8bf21d77`** SUCCESS 17:03 UTC (`deploy.sh`; it was `6d6a8c4f`). **2. `main` to `aeb1f5cc6`** (fast-forward): **`edge-bff` `9cb8deb3`** SUCCESS 17:04 UTC (it was `c8a4b48f`; `/version` `aeb1f5cc6`, `/ready` 200). Both bots ready; Telegram did not answer the alert bot's first call, its retry 70 seconds later did. **Read back:** `verification/strategy_monitor/s3/check_after_ud1003.log`: PASS, the running engine equal to what is computed again.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 - **Rollback:** redeploy `edge-bff` `c8a4b48f` and `strategy-worker` `6d6a8c4f` (either order).
 
