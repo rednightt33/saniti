@@ -449,7 +449,7 @@ class Desk:
         """when the AI is called even if nothing happens: as long after its last handoff as that asked for; after a call that brought nothing, an hour after that call, then two, four and eight"""
         run = await self.one(c, "SELECT * FROM ai_trader.run WHERE trader = %s AND state <> 'refused' ORDER BY run_id DESC LIMIT 1", acc['trader'])
         if latest is None and run is None:
-            return self.now(), FIRST
+            return acc['created_at'], FIRST                 # a moment that has passed, whenever the clock is read again
         if run is not None and (latest is None or run['called_at'] > latest['created_at']):
             n, _ = await self.silent(c, acc['trader'])
             return run['called_at'] + timedelta(minutes=min(MOST_SILENCE_MINUTES, AFTER_SILENCE_MINUTES * 2 ** max(0, min(n, 5) - 1))), CARRIED
