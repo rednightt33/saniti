@@ -28,7 +28,7 @@ export const FORM_OF = (() => { const schema = { logic: P.logic, need: P.need, c
   return { schema, answers: ANSWERS } })();
 /** what the AI Screener's model is not told, for its form has no such field; the lines in the middle are its own (chat.ts) */
 const together = `# A stock's place, groups, two figures, days, the past
-- place_in: v is then the % of other stocks with a lower figure: "RSI lebih tinggi dari 80% saham lain" I13 above 80, "all". Own stocks, also in average_of: "stocks:BBCA".
+- place_in: v is then the % of other stocks with a lower figure: "RSI lebih tinggi dari 80% saham lain" I13 above 80, "all". Own stocks: "stocks:BBCA".
 - compare_groups: "sektor yang paling dibeli RX": by ["sector"], figure FL23 of RX; "persen saham di atas SMA 50": that condition, no figure; "berapa persen beli asing ke bank": by ["industry"], fnet, "share"; "siapa yang beli bank": by ["investor"], stocks Banks, fnet; "siapa yang menekan sektor": chg_1d_pct, how "weighted", first 3, order "lowest".
 ${TOGETHER}
 - every: "net asing per minggu": fnet with dates and every "week".
