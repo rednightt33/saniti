@@ -81,6 +81,10 @@ export function evenGaps(cols: Col[], W: number, o: { room?: number[]; lead?: nu
   if (n === 1) pr[0] += Math.max(0, W - least);
   return { w: cols.map((c, i) => pl[i] + c.max + pr[i]), pl, pr, gap, need: least + base.reduce((q, b) => q + top - b, 0), least };
 }
+/** the width of a column that takes what the others leave (a strip, a small chart: no text of its own): every gap at least `gap`, one that needs more keeps what it needs (UD988) */
+export function fillOf(cols: Col[], col: number, gap: number, W: number, o: { room?: number[]; lead?: number; tail?: number; after?: number } = {}): number {
+  const z = evenGaps(cols.map((c, i) => (i === col ? { ...c, max: 0, med: 0 } : c)), 0, o); return Math.floor(W - z.least - z.gap.reduce((q, g) => q + Math.max(0, gap - g), 0));
+}
 /** the columns of an evened table from the widths of its texts: `ink` each row's (null or 0: an empty cell), `heads` the heads'
     with their sort marks. `cap` a column's widest text that gives way (a name cut with "…"). `room` for evenGaps: two
     neighbours of one row stand `min` apart at least (two heads `headMin`), and no more is kept where the widest texts of the
@@ -269,10 +273,11 @@ export function setGaps(table: HTMLTableElement, g: ReturnType<typeof evenGaps>,
     `sides` its columns' (a last column of buttons, its head marked `data-action`, is left out and keeps its own width), `cap` a
     column whose text gives way and the least and the most width it takes ("…" ends it): it is the first to give when equal
     gaps need more than the box. A head's label (.thb) wider than its figures takes two lines (T1); its sort mark (.arr) stands
-    in the room after it, `headMin` between two heads. `solid` what is drawn to its own edge in a cell. A table wider than its
+    in the room after it, `headMin` between two heads. `fill` a column drawn as wide as the others leave it, at gaps of `gap`, `min`
+    at least (the `cap` column gives way for it). `solid` what is drawn to its own edge in a cell. A table wider than its
     box at the least scrolls, `open` px more in each gap. Tables with the same columns, one under the other, are given together:
     their columns stand under each other. */
-export function evenTable(of: HTMLTableElement | HTMLTableElement[], W: number, o: { sides: Side[]; cap?: { col: number; min: number; max: number }; solid?: string; headMin?: number; lead?: number; tail?: number; open?: number }): void {
+export function evenTable(of: HTMLTableElement | HTMLTableElement[], W: number, o: { sides: Side[]; cap?: { col: number; min: number; max: number }; fill?: { col: number; gap: number; min: number }; solid?: string; headMin?: number; lead?: number; tail?: number; open?: number }): void {
   const ts = Array.isArray(of) ? of : [of], hs = ts.map(t => [...(t.tHead?.rows[0]?.cells ?? [])]), ths = hs[0] ?? [], n = o.sides.length; if (hs.some(h => h.length < n) || !ths.length || !W) return;
   ts.forEach(t => t.classList.add('evg'));                                // its cells' own rules hold while its texts are read
   const rows = ts.flatMap(t => [...t.tBodies]).flatMap(b => [...b.rows]).filter(r => r.cells.length === ths.length);
@@ -288,7 +293,8 @@ export function evenTable(of: HTMLTableElement | HTMLTableElement[], W: number, 
   const act = ths.length > n ? Math.ceil(Math.max(0, ...rows.map(r => inkOf(r.cells[n], 'button')))) + (o.tail ?? 8) : 0, P = { ...o, tail: act ? (o.tail ?? 8) : o.tail };
   let c = o.cap?.max;
   const read = () => { const e = evenCols(ink, heads, o.sides, o.sides.map((_, i) => (i === o.cap?.col ? c : undefined)), 8, o.headMin); return { e, z: evenGaps(e.cols, 0, { ...P, room: e.room }) } };
-  let q = read(); while (o.cap && q.z.need > W - act && c! > o.cap.min) { c = Math.max(o.cap.min, c! - 8); q = read() }
+  if (o.fill) { const { col, gap, min } = o.fill, set = (v: number) => { for (const r of ink) r[col] = v }, room = () => { set(0); const { e } = read(); return fillOf(e.cols, col, gap, W - act, { ...P, room: e.room }) }; let v = room(); while (o.cap && v < min && c! > o.cap.min) { c = Math.max(o.cap.min, c! - 8); v = room() } set(Math.max(min, v)) }
+  let q = read(); while (o.cap && !o.fill && q.z.need > W - act && c! > o.cap.min) { c = Math.max(o.cap.min, c! - 8); q = read() }
   const g = evenGaps(q.e.cols, q.z.least > W - act ? Math.min(q.z.need, q.z.least + (o.open ?? 0) * (n - 1)) : W - act, { ...P, room: q.e.room });
   if (act) { g.w.push(act); g.pl.push(0); g.pr.push(o.tail ?? 8) }
   const w = g.w.reduce((x, y) => x + y, 0).toFixed(2) + 'px'; ts.forEach(t => { setGaps(t, g); t.style.width = t.style.minWidth = w });

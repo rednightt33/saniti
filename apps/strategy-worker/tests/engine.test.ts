@@ -123,9 +123,9 @@ test('UD988: what the page is told while the chain waits: the triggers kept, the
   const x = series(walk(303, 150 * DAY)), s = EXTRA.find(q => q.id === 'mixed')!, c = compile(s, x), r = read(c); let seen = 0;
   for (let i = 30 * DAY; i < x.b.t.length && seen < 12; i++) if (r.stage[i] === 2 && !r.signals.some(q => q.i === i)) {
     const cut = compile(s, series(slice(x.b, 0, i + 1))), q = read(cut), w = row(cut, q, 'T'); seen++;
-    assert.deepEqual(w.conditions.map(k => [k.active ?? false, k.n]), [[true, 1], [false, 2], [false, 3], [true, 4]]); assert.ok(w.conditions[1].met && w.conditions[2].met && !w.signal && w.score < 100 && w.score >= 50);
+    assert.deepEqual(w.conditions.map(k => [k.active ?? false, k.n]), [[true, 3], [false, 1], [false, 2], [true, 4]]); assert.ok(w.conditions[1].met && w.conditions[2].met && !w.signal && w.score < 100 && w.score >= 50);
     assert.ok(!(w.conditions[0].met && w.conditions[3].met)); for (const k of [0, 3]) assert.equal(w.conditions[k].turn, !w.conditions[k].met);
-    assert.equal(w.left_s, x.b.t[q.group!.at[1]] + 300 + 6 * 3600 - (x.b.t[i] + 300)); const f = chart(cut, q, 0, i).facts; i += 5; assert.deepEqual(f.marks.map(m => m.n), [2, 3]); assert.equal(f.active, undefined);
+    assert.equal(w.left_s, x.b.t[q.group!.at[1]] + 300 + 6 * 3600 - (x.b.t[i] + 300)); const f = chart(cut, q, 0, i).facts; i += 5; assert.deepEqual(f.marks.map(m => m.n), [1, 2]); assert.equal(f.active, undefined);
   }
   assert.ok(seen > 3); const q = r.signals[0], o = signalOut(c, q, 'T'); assert.deepEqual(o.facts.active, ['EMA 100 1h', 'EMA 50 5m']); assert.equal(o.facts.met.length, 2);
 });

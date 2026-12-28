@@ -1,7 +1,7 @@
 // EXEC-UD188-PANELS, UI_TABLES_LAYOUT.md (the user 2026-12-10: equal column gaps, whole rows, no blank space): the arithmetic of
 // shared/table-fit.ts. The rendered result is measured by the Terminal look check (look_check11.mjs, the UD188 steps).
 import { describe, expect, it } from 'vitest';
-import { evenCols, evenGaps, gapExtras, LAYOUT_STEP, median, onGrid, rowFit, shareHeights } from '../../../shared/table-fit';
+import { evenCols, evenGaps, fillOf, gapExtras, LAYOUT_STEP, median, onGrid, rowFit, shareHeights } from '../../../shared/table-fit';
 
 describe('equal gaps between the columns of a typical row', () => {
   const gaps = (med: number[], max: number[], free: number) => {
@@ -105,6 +105,10 @@ describe('equal gaps for any mix of left, centred and right columns (UD540 A)', 
     expect(q.cols.map(c => c.max)).toEqual([70, 82]);
     expect(q.room).toEqual([0]);                                           // 13 px of the date's own slack are already there
     expect(evenCols([[70, 82]], [55, 40], ['l', 'r']).room).toEqual([8]);  // in one row: 8 px between them
+  });
+  it('a column that takes what the others leave (UD988): the gaps stand at the width asked for, one with a long text keeps what it needs, and the table is as wide as its box', () => {
+    for (const col of [2, 5]) { const W = 1500, F = fillOf(cols, col, 20, W), full = cols.map((c, i) => (i === col ? { ...c, max: F, med: F } : c)), g = evenGaps(full, W), base = evenGaps(full, 0).gap; expect(F).toBeGreaterThan(100);
+      expect(Math.abs(g.w.reduce((a, b) => a + b, 0) - W)).toBeLessThan(1); g.gap.forEach((v, i) => expect(Math.abs(v - Math.max(20, base[i]))).toBeLessThan(1)) }
   });
   it('a sort mark keeps its room after a head (T9): never less before the border', () => {
     const g = evenGaps(cols, 0, { room: Array(8).fill(20), after: 17 });

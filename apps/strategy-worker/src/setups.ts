@@ -40,7 +40,7 @@ export function readBook(doc: unknown, kinds: Readonly<Record<string, KindSpec>>
     if (s.order !== 'sequence' && s.order !== 'together') fail(at, 'order is sequence (one after another) or together (all at once).');
     if (s.order === 'sequence') pos(s.standby_hours, at, 'standby_hours');
     pos(s.hold_hours, at, 'hold_hours');
-    if (!Array.isArray(s.conditions) || s.conditions.length < 2 || s.conditions.length > 8) fail(at, 'conditions holds 2 to 8 conditions.');
+    if (!Array.isArray(s.conditions) || s.conditions.length < 2 || s.conditions.length > 10) fail(at, 'conditions holds 2 to 10 conditions.');
     // read before what depends on it: a wrong word here is named as such
     s.conditions.forEach((c, k) => { const here = `${at}, condition ${k + 1}`, v = (c as StepSpec)?.active; if (c && 'any' in c && Object.keys(c).length > 1) fail(here, `a condition with any takes nothing beside it, not ${Object.keys(c).filter(q => q !== 'any').join(', ')}.`); if (v !== undefined && (v !== true || s.order !== 'sequence')) fail(here, 'active is true, on a condition of a sequence (conditions that hold together are all active already).') });
     const first = s.order === 'sequence' ? s.conditions.findIndex(c => !isActive(c)) : -1, waits = s.conditions.some(isActive);
