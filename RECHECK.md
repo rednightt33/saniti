@@ -3580,11 +3580,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261228-screener-r1/dialogue-8` | "Cheap" is answered as missing data, not asked back | `04c8eb05c` | beta | M1582 | 0 |
 | `agents_20261228-screener-r1/dialogue-10` | A stock that stopped trading in April stands among this week's crossings | `04c8eb05c` | beta | M1581 | 0 |
 | `agents_20261228-screener-r1/dialogue-11` | Advice is called missing data | `04c8eb05c` | beta | M1582 | 0 |
-| `agents_20261228-screener-r1/figures-1` | One broker's single day in every stock by taking one stretch from another | `04c8eb05c` | beta | M1574 | 0 |
-| `agents_20261228-screener-r1/figures-2` | The same by a past day and a window of one day | `04c8eb05c` | beta | M1574 | 0 |
+| `agents_20261228-screener-r1/figures-1` | One broker's single day in every stock by taking one stretch from another | `04c8eb05c` | beta | M1583 | 0 |
+| `agents_20261228-screener-r1/figures-2` | The same by a past day and a window of one day | `04c8eb05c` | beta | M1583 | 0 |
 | `agents_20261228-screener-r1/figures-3` | Rankings and averages of the day hold stocks that have not traded | `04c8eb05c` | beta | M1581 | 0 |
 | `agents_20261228-screener-r1/figures-4` | A stock split is told as a fall, without a word | `04c8eb05c` | beta | M1581 | 0 |
-| `agents_20261228-screener-r1/figures-5` | A line held some days ago is told with today's distance | `04c8eb05c` | beta | M1575 | 0 |
+| `agents_20261228-screener-r1/figures-5` | A line held some days ago is told with today's distance | `04c8eb05c` | beta | M1584 | 0 |
 | `agents_20261228-screener-r1/figures-6` | Equal is still counted as above in a table made before the fix | `04c8eb05c` | beta | M1571 | 0 |
 | `agents_20261228-screener-r1/figures-7` | "Five days" of a suspended stock are its last five, months ago | `04c8eb05c` | beta | M1581 | 0 |
 | `agents_20261228-screener-r1/figures-8` | The last place of a ranking is shared by stocks that are not shown | `04c8eb05c` | beta | M1577 | 0 |

@@ -69902,15 +69902,15 @@
    "finding_id": "figures-1",
    "title": "One broker's single day in every stock by taking one stretch from another",
    "errors": [
-    "M1574"
+    "M1583"
    ],
    "finding": "high, connector: One broker's single day in every stock by taking one stretch from another. (The checker's own words hold figures of the market and are not in Git.)",
-   "fix_note": "ERRORS M1574, Solution",
+   "fix_note": "ERRORS M1583, Solution",
    "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
    "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1574",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1583",
    "run": "agents_20261228-screener-r1",
    "open_row": "",
    "recheck": [],
@@ -69929,15 +69929,15 @@
    "finding_id": "figures-2",
    "title": "The same by a past day and a window of one day",
    "errors": [
-    "M1574"
+    "M1583"
    ],
    "finding": "medium, connector: The same by a past day and a window of one day. (The checker's own words hold figures of the market and are not in Git.)",
-   "fix_note": "ERRORS M1574, Solution",
+   "fix_note": "ERRORS M1583, Solution",
    "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
    "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1574",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1583",
    "run": "agents_20261228-screener-r1",
    "open_row": "",
    "recheck": [],
@@ -70010,15 +70010,15 @@
    "finding_id": "figures-5",
    "title": "A line held some days ago is told with today's distance",
    "errors": [
-    "M1575"
+    "M1584"
    ],
    "finding": "high, both: A line held some days ago is told with today's distance. (The checker's own words hold figures of the market and are not in Git.)",
-   "fix_note": "ERRORS M1575, Solution",
+   "fix_note": "ERRORS M1584, Solution",
    "author_test": "By its author only: worked out again from the raw data before the fix; the call or the recorded answer played again after it.",
    "recheck_action": "Ask it again in the AI Screener or the connector on the beta, against the raw data; look for the same mechanism in another figure, table or tool.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1575",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1584",
    "run": "agents_20261228-screener-r1",
    "open_row": "",
    "recheck": [],

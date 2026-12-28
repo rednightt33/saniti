@@ -183,7 +183,7 @@ test('the call: what is sent, what comes back, and a failure by its kind', async
   } finally { srv.closeAllConnections(); srv.close() }
 });
 
-/* ---- the check of 2026-12-28 (ERRORS M1574 to M1581) ---- */
+/* ---- the check of 2026-12-28 (ERRORS M1576 to M1584) ---- */
 const at = (day: string) => { const X = new Screener({ file: { id: 'dated', meta: { rows, same: {}, waiting: {}, empty: [], day: {}, frames: {}, brokers: [{ code: 'YP', name: 'Broker YP' }], price: day, broker: day, days: Array.from({ length: 40 }, (_, k) => new Date(Date.parse(day) - k * 864e5)).filter(d => ![0, 6].includes(d.getUTCDay())).map(d => d.toISOString().slice(0, 10)) } }, at: new Map(rows.map((r, k) => [r.ticker, k])), keys: () => cat.indicators.map((i: any) => `${i.id}.n1`), width: () => 21, read: () => null } as any, cat); return X };
 test('a week or a month a person names is told as dates, from the calendar; a screen of the newest day alone is no answer to it', () => {
   const X = at('2026-12-23'), told = listsOf(cat, X).at(-1)!; for (const w of ['"minggu ini" 2026-12-21..2026-12-23', '"minggu lalu" 2026-12-14..2026-12-18', '"bulan ini" 2026-12-01..2026-12-23', '"bulan lalu" 2026-11-01..2026-11-30', '"tahun ini" 2026-01-01..2026-12-23']) assert.ok(told.includes(w), w); assert.ok(listsOf(cat, at('2027-01-04')).at(-1)!.includes('"minggu lalu" 2026-12-28..2027-01-01, "bulan ini" 2027-01-01..2027-01-04, "bulan lalu" 2026-12-01..2026-12-31'));

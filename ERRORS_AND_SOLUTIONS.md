@@ -25834,6 +25834,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1584 — A line that held some days ago is told with today's distance (found 2026-12-28 by the check round of UD1004, checkers' figures-5; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** "Price above its 20-day average, 3 candles ago" stood beside −0.63%, which is today's.
+- **Verified root cause (code, raw data):** The table keeps the distance of a line for the newest candle alone (`screen.ts` `column`), and page and connector wrote it as that of the day named.
+- **General class:** a figure of one day beside the date of another.
+- **Solution (permanent):** both say that it is today's: "−0.6% now (3d ago)". Kept as it is: the distance of that day would be another series for every line.
+- **Verified:** `tests/view.test.ts`, `tests/test_screener_connector.py`. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** a figure and its day come from the same candle, or the text says so.
+
+### M1583 — One broker's single day in every stock could be had by taking one stretch from another (found 2026-12-28 by the check round of UD1004, checkers' figures-1, figures-2; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** Asked for 16 to 23 December less 16 to 22 December, the connector gave what one broker did on 23 December in 849 stocks; with a past day and a window of one day it gave any day there is. The user's rule: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor."
+- **Verified root cause (code, raw data):** The rule of five days stood where two dates are read (`screen.ts` `cond`) and where days are listed (`said.ts`), not where figures are put together or a past day is chosen.
+- **General class:** a rule on what is told, held at some of the ways to ask.
+- **Solution (permanent):** one check of what an answer tells (`screen.ts` `apart`, `given`): on how many days a broker by name stands apart once both stretches are set against one another; under five it is refused for more than one stock, for conditions, rankings, figures and groups, at the connector's door and in the service itself. Still open, asked as UD1006: whoever asks for two allowed answers can subtract them.
+- **Verified:** every way the checkers used and four more (`tests/history.test.ts`); on the figures of 23 December all are refused, and this week against last week is answered. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** a rule about data given out is written on the answer, not on the question.
+
 ### M1582 — Words of a question read as other days, another ratio or data that is not there (found 2026-12-28 by the check round of UD1004, checkers' conditions-1, -2, -3, -5, -8, -9, -10, -11, -13, dialogue-1, -2, -4, -5, -6, -8, -11, tables-11; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
 
 - **Symptom:** "Minggu ini" was the last five days, "minggu lalu" the newest day under a note that named last week; a figure added to a screen of two days was of other days; "dibanding nilai transaksi" was ranked in rupiah, or five days of buying were divided by one day's value; "naik lebih kencang dari sektornya" listed stocks that fell; an indicator without data gave "none matches"; "yang paling atas tadi" gave "saham ." as missing; "kenapa BBRI anjlok?" of a stock that rose was left standing; advice was called missing data.
@@ -25903,26 +25923,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** the question asked again: 9 of 63 days, as counted from the raw closes; `tests/tables.test.ts`. By its author only.
 - **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
 - **Lesson:** where data is there for longer than a table keeps it, the question goes to the data.
-
-### M1575 — A line that held some days ago is told with today's distance (found 2026-12-28 by the check round of UD1004, checkers' figures-5; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
-
-- **Symptom:** "Price above its 20-day average, 3 candles ago" stood beside −0.63%, which is today's.
-- **Verified root cause (code, raw data):** The table keeps the distance of a line for the newest candle alone (`screen.ts` `column`), and page and connector wrote it as that of the day named.
-- **General class:** a figure of one day beside the date of another.
-- **Solution (permanent):** both say that it is today's: "−0.6% now (3d ago)". Kept as it is: the distance of that day would be another series for every line.
-- **Verified:** `tests/view.test.ts`, `tests/test_screener_connector.py`. By its author only.
-- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
-- **Lesson:** a figure and its day come from the same candle, or the text says so.
-
-### M1574 — One broker's single day in every stock could be had by taking one stretch from another (found 2026-12-28 by the check round of UD1004, checkers' figures-1, figures-2; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
-
-- **Symptom:** Asked for 16 to 23 December less 16 to 22 December, the connector gave what one broker did on 23 December in 849 stocks; with a past day and a window of one day it gave any day there is. The user's rule: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor."
-- **Verified root cause (code, raw data):** The rule of five days stood where two dates are read (`screen.ts` `cond`) and where days are listed (`said.ts`), not where figures are put together or a past day is chosen.
-- **General class:** a rule on what is told, held at some of the ways to ask.
-- **Solution (permanent):** one check of what an answer tells (`screen.ts` `apart`, `given`): on how many days a broker by name stands apart once both stretches are set against one another; under five it is refused for more than one stock, for conditions, rankings, figures and groups, at the connector's door and in the service itself. Still open, asked as UD1005: whoever asks for two allowed answers can subtract them.
-- **Verified:** every way the checkers used and four more (`tests/history.test.ts`); on the figures of 23 December all are refused, and this week against last week is answered. By its author only.
-- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
-- **Lesson:** a rule about data given out is written on the answer, not on the question.
 
 ### M1573 — An AI trader that had never been called was never called: two readings of the clock were compared (found 2026-12-28 when `claude-2` stayed silent after its start; fixed in `e78fe1b96`, in `dev` since 2026-12-28 (`ai-trader-engine` `d0852dd9`))
 

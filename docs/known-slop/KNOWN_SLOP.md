@@ -1402,8 +1402,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1570 | The chart moved 20 px as the pointer went over its candles: the Strategy Monitor's at 1040 to 1280 px, Pattern Scan's zoomed out at every width | KS-09 |
 | M1571 | "Above a line in the last N days" counts a day on which the two were equal | KS-44 |
 | M1572 | A line of two pixels above "Show all": a hidden row of the table still drew its line, after M1550 | KS-43 |
-| M1574 | One broker's single day in every stock could be had by taking one stretch from another | KS-24 |
-| M1575 | A line that held some days ago is told with today's distance | KS-21 |
 | M1576 | "How many days in three months" is answered with months | KS-44 |
 | M1577 | The sentence above a table says the opposite of its figures | KS-21, KS-16 |
 | M1578 | "From the last answer" is said of a screen that finds other stocks | KS-21 |
@@ -1411,6 +1409,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1580 | The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates | KS-39 |
 | M1581 | A stock that has not traded for months, or whose price holds a split, stands in the answers as today's | KS-21, KS-14 |
 | M1582 | Words of a question read as other days, another ratio or data that is not there | KS-44, KS-21 |
+| M1583 | One broker's single day in every stock could be had by taking one stretch from another | KS-24 |
+| M1584 | A line that held some days ago is told with today's distance | KS-21 |
 
 ### Checker findings with no ERRORS entry
 
