@@ -5,7 +5,7 @@
 - **The user's go (2026-12-28):** "Pakai A dan pasang", to "Pakai pilihan A, lalu saya bangun dan pasang ke beta?" (asked with the mockup, that the engine and the beta's page start again for a moment, and that the live site does not change).
 - **Sync (14:04 UTC):** `origin/main` `9402638c1` held whole; nothing WAITING or BUILDING. No migration, no variable.
 - **1. `strategy-worker` `6d6a8c4f`** SUCCESS 14:05 UTC (`deploy.sh`; it was `ca5f62d5`), first: the page before it reads its answers too. **2. `main` `9402638c1` to `8a3f55be8`** (fast-forward): **`edge-bff` `b6c9a85a`** SUCCESS (it was `5a6a4500`; `/version` `8a3f55be8`, `/ready` 200).
-- **What it holds:** ERRORS M1568 and M1569. **Read back:** `verification/strategy_monitor/s3/check_after_ud993.log`: PASS, the running engine's candles, stages, scores and signals equal to those computed again.
+- **What it holds:** ERRORS M1570 and M1569. **Read back:** `verification/strategy_monitor/s3/check_after_ud993.log`: PASS, the running engine's candles, stages, scores and signals equal to those computed again.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 - **Rollback:** redeploy `edge-bff` `5a6a4500` and `strategy-worker` `ca5f62d5` (either order).
 

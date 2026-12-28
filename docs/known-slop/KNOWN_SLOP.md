@@ -242,7 +242,7 @@ names what to measure.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
 - **Detect (a control row).** Put the row in every state a person can (each filter chosen, cleared, counts of one and three digits) at every laptop width and compare each control's place with the first state: `verification/screener/new_screener/gates.cjs still` (M1241: 1,206 moves, then 0).
-- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer), M1568 (the readings over the candles took a second line on an older candle: the chart 20 px lower); ledger `check/C1207/C1207-J03`.
+- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer), M1570 (the readings over the candles took a second line on an older candle: the chart 20 px lower); ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -1397,8 +1397,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
 | M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
 | M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
-| M1568 | The chart moved 20 px as the pointer went over its candles, on laptops from 1040 to 1280 px | KS-09 |
 | M1569 | "Stochastic" can be read as Stochastic RSI; the figure is EDGE Stochastic's | KS-21 |
+| M1570 | The chart moved 20 px as the pointer went over its candles, on laptops from 1040 to 1280 px | KS-09 |
 
 ### Checker findings with no ERRORS entry
 

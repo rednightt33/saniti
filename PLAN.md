@@ -34,11 +34,11 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
-## PATTERN-SCAN-READINGS — Pattern Scan's chart moves under the pointer when several candles are drawn as one (ERRORS M1568; found 2026-12-28)
+## PATTERN-SCAN-READINGS — Pattern Scan's chart moves under the pointer when several candles are drawn as one (ERRORS M1570; found 2026-12-28)
 
 - **What:** the line of readings over the candles (`apps/edge-bff/pattern_scan/src/chart.ts` `ohlc`) takes a second line where it adds the second date and "4 candles as one": the chart starts 20 px lower at 1024, 1152, 1216 and 1280 px (still at 1344 and 1440).
 - **Fix proposed:** the line keeps the height of its longest reading at this width, as `apps/edge-bff/strategy_monitor/src/chart.ts` `reserve`, with a check that goes over the candles with the pointer at every laptop width.
-- **Owner and trigger:** the Strategy Monitor's session, on the user's answer to UD994; else whoever next changes Pattern Scan's chart. The page is on the live site: it reaches it only with a move of `live`.
+- **Owner and trigger:** the Strategy Monitor's session, on the user's answer to UD998; else whoever next changes Pattern Scan's chart. The page is on the live site: it reaches it only with a move of `live`.
 
 ## ALERT-WORKER-LONG-READINGS — the alert worker's two long readings at 10,000 alerts (ERRORS M952, L-07 and E-03; found 2026-12-18)
 

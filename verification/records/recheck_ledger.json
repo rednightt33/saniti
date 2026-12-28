@@ -68486,7 +68486,7 @@
    "finding_id": "UD993",
    "title": "Every step says its timeframe; an indicator by a name that is no other's",
    "errors": [
-    "M1568",
+    "M1570",
     "M1569"
    ],
    "finding": "To check: every step of every row has the timeframe of the condition it stands for (the list, the card, the chart's pane and setups.json say the same), readable on every colour, light and dark, at every width, on a phone, with ten conditions; the check and the dot beside it as before; the card names the indicator the engine computes; the legend and its switches at every laptop width; nothing moves under the pointer.",
@@ -68510,19 +68510,19 @@
    "from": "feature"
   },
   {
-   "key": "errors/M1568",
-   "finding_id": "M1568",
+   "key": "errors/M1570",
+   "finding_id": "M1570",
    "title": "The chart moved as the pointer went over its candles",
    "errors": [
-    "M1568"
+    "M1570"
    ],
    "finding": "On laptops from 1040 to 1280 px wide the line of readings over the candles takes a second line on an older candle, and the chart starts 20 px lower than at rest.",
-   "fix_note": "ERRORS M1568, Solution",
+   "fix_note": "ERRORS M1570, Solution",
    "author_test": "By its author only: 16 places of the pointer at 18 widths from 1040 to 1312, 13 widths moved before and none after; kept by the look check, part frames.",
    "recheck_action": "Go over the candles with the pointer at many widths, with other setups, a trade, a pane switched off, a price of eight decimals.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1568",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1570",
    "run": "",
    "open_row": "",
    "recheck": [],

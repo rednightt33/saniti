@@ -26572,16 +26572,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta.
 - **Lesson:** a checker who changes the code on purpose finds the tests that prove nothing.
 
-### M1568 — The Strategy Monitor's chart moved 20 px down and up as the pointer went over its candles, on laptops from 1040 to 1280 px wide (found 2026-12-28 by its author while building UD993; fixed in `8a3f55be`, on the beta since 2026-12-28 (`8a3f55be8`); tested by the author only)
-
-- **Symptom (measured, before the change):** at rest the line of readings over the candles is one line ("27 Dec 23:45 O 74.34 … Stochastic 36"); on any older candle "Volatile −2.90" is added, the line takes two, and the chart starts 20 px lower. Seen at 13 of the 18 widths tried, from 1040 to 1280 px; the five checkers did not report it.
-- **Verified root cause (code):** `chart.ts` `line` left out a pane without a value, which an hourly reading has on every running hour, and the line's height followed its text, so what the pointer was on decided where the chart begins.
-- **General class:** a part of the layout whose height follows the value under the pointer (KS-09). The same can happen on every chart that writes its readings in the flow above it.
-- **Solution (permanent):** a pane without a value says "—", and the line keeps the height of its longest reading, measured once per setup, width and set of panes from each pane's lowest and highest value (`reserve`).
-- **Covers:** every setup, trade, price scale and width of this page. **Not:** Pattern Scan's chart, which has the same fault when it is zoomed out until several candles are drawn as one (measured the same day on its made-up market: 20 px at 1024, 1152, 1216 and 1280 px, none at 1344 and 1440): an item of `PLAN.md`, not changed here.
-- **Status:** on the beta.
-- **Lesson:** a check of "nothing moves" goes over the candles with the pointer, at the widths where a line is about to break.
-
 ### M1569 — "Stochastic" on the Strategy Monitor can be read as Stochastic RSI (found 2026-12-28 by the user: "Coba baca dokumennya dulu, ini bisa rancu. Stokastiknya ini apa? Stochastic RSI atau atau edge stochastic?"; fixed in `8a3f55be`, on the beta since 2026-12-28 (`8a3f55be8`); tested by the author only)
 
 - **Symptom:** the step, "Waiting for", the card, the legend and the line of readings said "Stochastic"; EDGE has three indicators of that word: EDGE Stochastic (I63, the one computed), Stochastic RSI (I14) and Stochastic Oscillator (I15). The figures were right.
@@ -26592,3 +26582,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every kind there is and every one to come. **Not:** three letters (STO), used only where a name does not fit; "Price Structure" beside EDGE Price Structure V2, short on purpose (told to the user), whole on the card; steps stored with signals before the change still say "Stochastic 5m".
 - **Status:** on the beta.
 - **Lesson:** a short name is checked against the whole list it is taken from.
+
+### M1570 — The Strategy Monitor's chart moved 20 px down and up as the pointer went over its candles, on laptops from 1040 to 1280 px wide (found 2026-12-28 by its author while building UD993; fixed in `8a3f55be`, on the beta since 2026-12-28 (`8a3f55be8`); tested by the author only)
+
+- **Symptom (measured, before the change):** at rest the line of readings over the candles is one line ("27 Dec 23:45 O 74.34 … Stochastic 36"); on any older candle "Volatile −2.90" is added, the line takes two, and the chart starts 20 px lower. Seen at 13 of the 18 widths tried, from 1040 to 1280 px; the five checkers did not report it.
+- **Verified root cause (code):** `chart.ts` `line` left out a pane without a value, which an hourly reading has on every running hour, and the line's height followed its text, so what the pointer was on decided where the chart begins.
+- **General class:** a part of the layout whose height follows the value under the pointer (KS-09). The same can happen on every chart that writes its readings in the flow above it.
+- **Solution (permanent):** a pane without a value says "—", and the line keeps the height of its longest reading, measured once per setup, width and set of panes from each pane's lowest and highest value (`reserve`).
+- **Covers:** every setup, trade, price scale and width of this page. **Not:** Pattern Scan's chart, which has the same fault when it is zoomed out until several candles are drawn as one (measured the same day on its made-up market: 20 px at 1024, 1152, 1216 and 1280 px, none at 1344 and 1440): an item of `PLAN.md`, not changed here. The message of commit `8a3f55be` and the comment in `strategy_monitor/src/chart.ts` name this entry M1568, a number another session's entry took on `main` the same hour; the comment is put right with the page's next change.
+- **Status:** on the beta.
+- **Lesson:** a check of "nothing moves" goes over the candles with the pointer, at the widths where a line is about to break.
