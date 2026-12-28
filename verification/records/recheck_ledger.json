@@ -66253,7 +66253,9 @@
    "key": "feature/ai-trader-engine",
    "finding_id": "stage 3",
    "title": "The AI traders' paper engine and the AI Trader tab",
-   "errors": [],
+   "errors": [
+    "M1552"
+   ],
    "finding": "To check: a trade's size, stop, target, gap, funding and costs against a hand count; never more than the calls an hour allowed, also after a restart and with two engines at once; what happens to open trades while the engine, the database, the indicator service or Claude is away; the pause; that nobody but the beta's admin sees or stops it; that no order can leave EDGE.",
    "fix_note": "apps/ai-gateway/app/engine, database/migrations/20261228_110_ai_trader_engine.sql, scripts/provision_ai_gateway_login.py, apps/edge-bff/app/ai_trader.py, apps/edge-bff/strategy_monitor/src/ai.ts",
    "author_test": "By its author only: the engine and the gateway with a real PostgreSQL and a made-up market, the two logins on the real migrations, edge-bff's routes and rights, the page on the engine's own answer at five widths. In dev: the key, the account, 11 coins and their prices beside another exchange, the beta's own address and key, every logo (verification/ai_trader/stage3). Never yet with a real call to Claude.",
@@ -66270,7 +66272,8 @@
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
-    "bfc4071a6"
+    "bfc4071a6",
+    "1ed2f9805"
    ],
    "from": "feature"
   }
