@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-28 — UD1010: Long/Short Trap, the longs against the shorts; `edge-bff` `309cc909` on `c8da0b53e`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang ke situs beta setelah uji terakhirnya lolos?"
+- **Sync (18:05 UTC):** `origin/main` `3257723af` held whole (the AI Trader's work of another session, already running as `edge-bff` `f183c555`); nothing WAITING or BUILDING. No migration, no variable, no new file.
+- **`main` `3257723af` to `c8da0b53e`** (fast-forward): **`edge-bff` `309cc909`** SUCCESS, `/version` `c8da0b53e`, `/ready` 200, after `look_check11.mjs` PASS. Rollback: `f183c555`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; DV11 is a lab item). `asset-indicator-worker` was not uploaded: its sheet names neither new view, so its figures are as they were.
+
 ## 2026-12-29 — UD1007: V4.1 Flash 1214 (the default) and 1017 in the AI Screener, a bar that resizes its question box; `screener-table-beta` `001a0605` and `edge-bff` `90df2aa9` on `9d5b013c5`
 
 - **The user's go (2026-12-29):** "Jadikan 1214 default", to "Boleh saya bangun sesuai mockup, uji dengan maksimal 5 pertanyaan ke AI, lalu pasang ke beta?".
