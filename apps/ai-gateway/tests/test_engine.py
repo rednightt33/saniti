@@ -277,6 +277,26 @@ def test_a_crossing_while_the_engine_was_away_rings_when_it_is_back(stand):
     stand.decide('wait', check=10_000)
     stand.start()
     assert stand.look() is None and len(stand.rows('SELECT 1 AS x FROM ai_trader.alarm_ring WHERE trader = %s', stand.trader)) == 1, 'and once'
+    # the engine starts again while the indicator service is away: what it could not judge is judged later
+    stand.step(100, 100, 100, 100)
+    stand.m.down = True
+    stand.step(100, 106, 100, 106)
+    stand.step(106, 106, 106, 106)
+    stand.start()
+    assert stand.look() is None
+    stand.m.down = False
+    assert len(stand.look()) == 1
+
+
+def test_one_that_rings_once_does_so_though_closes_are_caught_up(stand):
+    stand.alarm(op='crosses_above', once=True)
+    stand.step(100, 101, 100, 101)
+    stand.start()
+    for p in (106, 100, 106, 107):
+        stand.m.now = stand.m.now // 300 * 300
+        stand.m.tick(p, p, p, p)
+    stand.m.now += 5
+    assert len(stand.look()) == 1 and len(stand.rows('SELECT 1 AS x FROM ai_trader.alarm_ring WHERE trader = %s', stand.trader)) == 1
 
 
 def test_a_session_that_still_works_after_its_decision_is_left_to_finish(stand):
@@ -291,6 +311,29 @@ def test_a_session_that_still_works_after_its_decision_is_left_to_finish(stand):
     assert stand.look() is None
     stand.m.now += 40
     assert stand.look() == ['Your owner asks for this call']
+    # it reads past data and tests in its own shell: twenty minutes without a word are no silence yet
+    stand.sql("INSERT INTO ai_trader.call (trader, created_at, name, asked, ok, ms, characters) VALUES (%s, to_timestamp(%s), 'history.csv', '{}', true, 5, 5)", stand.trader, stand.m.now + 780)
+    stand.step(106, 106, 100, 100)
+    assert stand.step(100, 107, 100, 107) is None and stand.step(107, 107, 107, 107, n=5) is None
+    stand.decide('wait', check=10_000)
+    stand.m.now += 95
+    assert '"near"' in stand.look()[0]
+
+
+def test_an_ai_without_its_task_gathers_no_rings(stand):
+    from dataclasses import replace
+    stand.alarm()
+    stand.step(100, 101, 100, 101)
+    stand.s = replace(stand.s, tasks={})
+    stand.start()
+
+    async def once():
+        await stand.e.pool.open()
+        try:
+            return await stand.e.alarms()
+        finally:
+            await stand.e.pool.close()
+    assert asyncio.run(once()) == {}
 
 
 def test_what_is_true_when_an_alarm_is_set_is_not_new(stand):

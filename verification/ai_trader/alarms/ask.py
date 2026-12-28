@@ -1,4 +1,4 @@
-"""The gateway's own client and checks against the real indicator service (service.ts): every output of the catalog in every way an AI may compare it, a rehearsal, and the definitions. 2026-12-28: 723 ways, none refused."""
+"""The gateway's own client and checks against the real indicator service (service.ts): every output of the catalog in every way an AI may compare it, a rehearsal, and the definitions. 2026-12-28: 719 ways, none refused."""
 from pathlib import Path
 import asyncio, sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'apps/ai-gateway'))

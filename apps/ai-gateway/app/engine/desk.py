@@ -17,6 +17,7 @@ from .caller import NotTaken
 WIB, STEP = timezone(timedelta(hours=7)), timedelta(minutes=5)
 ANSWER_MINUTES, AFTER_SILENCE_MINUTES = 15, 60              # an AI that has not decided by then gave no answer; called again after this long
 STILL_AT_IT = timedelta(seconds=90)                         # its session goes on after a decision while it uses the gateway: another call waits this long after the last use
+TESTING = timedelta(minutes=30)                             # before its decision it may test an idea in its own shell this long without a word
 SETTLE_S = 150                                              # a close is judged for all coins of an alarm at once: those that come later are waited for this long (the contract's last values take 70 s)
 MOST_REASONS, MOST_REASON, MOST_BYTES = 20, 400, 9000       # what is kept of the reasons of a call; ai_trader.run holds 10,000 bytes
 RINGS_TOLD, RINGS_CHARS = 8, 4000                           # the newest rings in a call; the ones before are counted
@@ -66,7 +67,7 @@ class Desk:
         self.checked = {}                                   # {alarm id: its coins at their newest candle}, for the page
         self.judged = {}                                    # {(alarm id, coin): the close it was last judged at}
         self.failed = set()                                 # the parts of a look that do not work now, by trader
-        self.off_since = {}                                 # {trader: when the engine last looked before this process}
+        self.off_since = {}                                 # {trader: when its alarms were last judged before this process}
 
     def now(self):
         return at(self.clock())
@@ -78,8 +79,8 @@ class Desk:
                 return await (await c.execute(statement, args)).fetchall()
             mine = await alarms.standing(ask, trader)
             if mine and trader not in self.off_since:
-                r = await self.one(c, 'SELECT ticked_at FROM ai_trader.engine WHERE trader = %s', trader)
-                self.off_since[trader] = r['ticked_at'].timestamp() if r else self.clock()
+                r = await self.one(c, 'SELECT coalesce(judged_at, ticked_at) AS at FROM ai_trader.engine WHERE trader = %s', trader)
+                self.off_since[trader] = r['at'].timestamp() if r else self.clock()
         seen = {}
         for (alarm_id, _), closed in self.judged.items():
             seen[alarm_id] = min(closed, seen.get(alarm_id, closed))
@@ -305,8 +306,13 @@ class Desk:
             if s is None or (met, changed, last) != (s['met'], s['at'], s['rang_at']):
                 await c.execute('''INSERT INTO ai_trader.alarm_state (alarm_id, ticker, met, at, rang_at) VALUES (%s, %s, %s, %s, %s) ON CONFLICT (alarm_id, ticker) DO UPDATE SET met = excluded.met, at = excluded.at, rang_at = excluded.rang_at''',
                                 (a['alarm_id'], k['ticker'], met, changed, last))
-        catalog = await self.names() if rang else None
+        await c.execute('UPDATE ai_trader.engine SET judged_at = %s WHERE trader = %s', (self.now(), acc['trader']))
+        catalog, over = await self.names() if rang else None, set()
         for (alarm_id, closed), (a, coins) in sorted(rang.items(), key=lambda x: (x[0][1], x[0][0])):
+            if alarm_id in over:                            # it was to ring once, and closes were caught up
+                continue
+            if a['once']:
+                over.add(alarm_id)
             said = [f'{t.split(":")[1]} ' + ', '.join(f'{alarms.named(q, catalog)} {alarms.number(q, v)}' for q, v, on in zip(a['conditions'], x['now'], x['each']) if on) for t, x in coins]
             more = f'; also {", ".join(t.split(":")[1] for t, _ in coins[3:])}' if len(coins) > 3 else ''
             words = f'Your alarm "{a["name"]}" rang at the {a["timeframe"]} close of {closed:%d %b %H:%M} UTC: {"; ".join(said[:3])}{more}'[:2000]
@@ -383,7 +389,7 @@ class Desk:
         await c.execute('''UPDATE ai_trader.run r SET state = 'answered', ended_at = d.at FROM (SELECT r2.run_id, min(d.created_at) AS at FROM ai_trader.run r2 JOIN ai_trader.decision d ON d.trader = r2.trader
             AND d.created_at > r2.called_at WHERE r2.trader = %s AND r2.state IN ('called', 'silent') GROUP BY r2.run_id) d WHERE d.run_id = r.run_id AND d.at < r.called_at + make_interval(mins => %s)''', (trader, AFTER_SILENCE_MINUTES))
         await c.execute("UPDATE ai_trader.run SET state = 'silent', ended_at = %s WHERE trader = %s AND state = 'called' AND called_at < %s AND NOT EXISTS (SELECT 1 FROM ai_trader.call u WHERE u.trader = %s AND u.created_at > %s)",
-                        (now, trader, now - timedelta(minutes=ANSWER_MINUTES), trader, now - STILL_AT_IT))
+                        (now, trader, now - timedelta(minutes=ANSWER_MINUTES), trader, now - TESTING))
 
     async def next_check(self, c, acc, latest):
         """when the AI is called even if nothing happens: as long after its last decision as it asked for; after a call that brought none, an hour after that call"""
@@ -407,8 +413,10 @@ class Desk:
         trader, now = acc['trader'], self.now()
         async with self.pool.connection() as c, c.transaction():
             due, words = await self.next_check(c, acc, latest)
+            if acc['paused'] or not self.caller.connected(trader):
+                return None
             why = [*why, *await self.untold(c, trader)]
-            if acc['paused'] or not self.caller.connected(trader) or eng['hold_until'] and eng['hold_until'] > now or not why and not asked and due > now:
+            if eng['hold_until'] and eng['hold_until'] > now or not why and not asked and due > now:
                 return None
             hour, day, thinking = await self.used(c, trader)
             if thinking or not asked and (hour >= acc['calls_per_hour'] or day >= acc['calls_per_day']):

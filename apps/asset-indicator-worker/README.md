@@ -50,7 +50,7 @@ sums and indexes that count from the first candle (OBV, PVT, ADL, CVD, NVI, PVI)
 
 ## Tests
 
-`npm test` (58): the catalog against the registries, the readings, the independence of the history and of the price's unit, the joins, and the service end to end on made-up terminal-api, bucket and Redis (a late contract, a corrected candle, Redis
+`npm test` (57): the catalog against the registries, the readings, the independence of the history and of the price's unit, the joins, and the service end to end on made-up terminal-api, bucket and Redis (a late contract, a corrected candle, Redis
 gone or refusing, files gone or damaged, a coin that joins later, the key, wrong questions).
 
 Outside them, 2026-12-28, by the author: 17 values (RSI, EMA, SMA, MACD, ATR, Bollinger, Stochastic, CCI, ADX, MFI, CMF, Williams %R, Historical Volatility, open interest, net taker volume, long accounts) against an own calculation in Python on real candles of three coins,

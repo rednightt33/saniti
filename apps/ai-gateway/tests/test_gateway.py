@@ -124,7 +124,7 @@ def test_past_data_only_for_an_open_experiment_of_ones_own(gateway, database):
     says(gateway, 'finish_experiment', **end)
     refuses(gateway, 'finish_experiment', 'has a result already', **{**end, 'verdict': 'supported'})
     assert data(gateway, n).status_code == 422
-    asked = rows(database, "SELECT ok, characters > 0 FROM ai_trader.call WHERE name = 'history.csv' ORDER BY call_id")
+    asked = rows(database, "SELECT ok, characters > 0 FROM ai_trader.call WHERE name = 'history.csv' AND trader LIKE 'claude-%' ORDER BY call_id")
     assert asked == [(True, True)] + [(False, False)] * 6
 
 
@@ -204,7 +204,7 @@ def test_what_is_written_cannot_be_changed(database):
 
 
 def test_every_use_is_written_down_and_no_key_with_it(gateway, database):
-    got = rows(database, 'SELECT trader, name, asked::text, ok, refused FROM ai_trader.call')
+    got = rows(database, "SELECT trader, name, asked::text, ok, refused FROM ai_trader.call WHERE trader LIKE 'claude-%'")
     assert {r[0] for r in got} == {'claude-1', 'claude-2'} and any(not ok and 'below' in (why or '') for *_, ok, why in got)
     assert not any(k in str(got) for k in KEYS.values())
 

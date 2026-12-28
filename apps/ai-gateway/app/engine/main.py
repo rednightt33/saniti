@@ -86,8 +86,8 @@ class Engine:
                     log('look_failed', trader=trader, error=words, sqlstate=getattr(e, 'sqlstate', None))
 
     async def alarms(self):
-        """{trader: its alarms in force}, all asked about in one question. Without an answer none rings now, and everything else goes on"""
-        mine = {t: a for t in self.s.traders if (a := await self.desk.alarms(t))}
+        """{trader: its alarms in force} of those that can be called, all asked about in one question. Without an answer none rings now, and everything else goes on"""
+        mine = {t: a for t in self.s.traders if self.caller.connected(t) and (a := await self.desk.alarms(t))}
         asked, words = [for_worker(a, a['after']) for v in mine.values() for a in v], None
         try:
             self.desk.checked = await self.worker.check(asked) if asked else {}

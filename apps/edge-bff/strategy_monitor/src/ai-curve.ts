@@ -20,14 +20,14 @@ export function held(t: AiOne, btc: readonly Price[], now: number): number | nul
 /** how much more (%) the AI has than BTC would have given since it began */
 export function versus(t: AiOne, btc: readonly Price[], now: number): number | null { const h = held(t, btc, now); return h ? 100 * (t.value / h - 1) : null }
 
-export interface Curve { who: AiOne | null; t: number[]; y: number[]; /** where the AI leaves BTC's line; null: before the period */ from: { t: number; y: number } | null }
+export interface Curve { who: AiOne | null; t: number[]; y: number[]; /** where the AI leaves BTC's line; null: before the period, or before the points that are kept */ from: { t: number; y: number } | null }
 /** the lines of a period in dollars: BTC first. `base`: the AI whose balance the dollars are exactly; another one stands where its money would be, had it begun with what `base`'s was worth in BTC then */
 export function curves(traders: readonly AiOne[], base: AiOne, btc: readonly Price[], now: number, span: number): Curve[] {
   const start = span ? now - span : Math.min(...traders.map(t => began(t, now))) - 7 * 86400, b0 = first(base, btc, now), bal = base.limits.start_balance, inside = btc.filter(p => p[0] >= start);
   const out: Curve[] = b0 && inside.length > 1 ? [{ who: null, t: inside.map(p => p[0]), y: inside.map(p => bal * p[1] / b0), from: null }] : [];
   for (const who of traders) {
     const t0 = began(who, now), a = b0 && first(who, btc, now), scale = (a && b0 ? bal * a / b0 : bal) / who.limits.start_balance, all = [...who.points.filter(p => p[0] < now).map(p => [p[0], p[1]]), [now, who.value]], k = all.findLastIndex(p => p[0] < start), cut = all.slice(Math.max(0, k));
-    if (k >= 0) cut[0] = [start, cut[0][1]]; out.push({ who, t: cut.map(p => p[0]), y: cut.map(p => p[1] * scale), from: t0 >= start ? { t: t0, y: cut[0][1] * scale } : null });
+    if (k >= 0) cut[0] = [start, cut[0][1]]; out.push({ who, t: cut.map(p => p[0]), y: cut.map(p => p[1] * scale), from: t0 >= start && (who.points[0]?.[0] ?? now) <= t0 ? { t: t0, y: cut[0][1] * scale } : null });
   }
   return out;
 }

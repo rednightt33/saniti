@@ -28,6 +28,8 @@ ALTER TABLE ai_trader.account ADD COLUMN calls_per_day integer NOT NULL DEFAULT 
 COMMENT ON COLUMN ai_trader.account.calls_per_day IS 'The most calls in a day (WIB) for the AI''s own reasons; a call the owner asked for does not count.';
 ALTER TABLE ai_trader.run ADD COLUMN owner boolean NOT NULL DEFAULT false;
 ALTER TABLE ai_trader.trade ADD COLUMN not_entered text CHECK (length(not_entered) BETWEEN 1 AND 300);
+ALTER TABLE ai_trader.engine ADD COLUMN judged_at timestamptz;
+COMMENT ON COLUMN ai_trader.engine.judged_at IS 'When an alarm of this trader was last judged: after a restart the closes since then are judged, also those that passed while asset-indicator-worker was away.';
 COMMENT ON COLUMN ai_trader.trade.not_entered IS 'Why it was never entered: what the engine made of the decision stands in ai_trader.handled, written before the candle came.';
 COMMENT ON COLUMN ai_trader.run.owner IS 'The owner asked for this call: it counts in no limit.';
 
@@ -112,5 +114,5 @@ COMMIT;
 -- Rollback (a new forward migration with this body), only after the ai-gateway and the ai-trader-engine of before are back; the alarms and their record are lost:
 -- BEGIN;
 -- DROP TABLE ai_trader.owner_call, ai_trader.alarm_ring, ai_trader.alarm_state, ai_trader.alarm;
--- ALTER TABLE ai_trader.trade DROP COLUMN not_entered; ALTER TABLE ai_trader.run DROP COLUMN owner; ALTER TABLE ai_trader.account DROP COLUMN calls_per_day;
+-- ALTER TABLE ai_trader.engine DROP COLUMN judged_at; ALTER TABLE ai_trader.trade DROP COLUMN not_entered; ALTER TABLE ai_trader.run DROP COLUMN owner; ALTER TABLE ai_trader.account DROP COLUMN calls_per_day;
 -- COMMIT;
