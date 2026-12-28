@@ -25777,7 +25777,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1563 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1563 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the beta since 2026-12-28 (`9a90b9672`))
 
 - **Symptom:** a long at 100 whose stop the AI moved to 104 while the price stood at 106 was "passed at the open" of 100, in the candle that had opened before the decision; a target set at 108 after a spike to 112 was "reached". An entry whose candle had opened at 100 and fallen to 97 was "taken back" for $0. No trade had been made on the beta yet.
 - **Verified root cause (code, run):** the engine reads a candle when it closes and compared it whole with the levels that stood by then; the trade stayed `entering` until its first candle closed, though its price was fixed at the open.
@@ -25787,7 +25787,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** `verification/ai_trader/audit/sim.py`, a simulator the auditor wrote without the engine's code: 151 trades of three random runs with moved stops, no difference; `tests/test_engine.py`. A second reading of the fixes by one of the auditors found the money right, and a long strategy cut when read (fixed).
 - **Lesson:** each figure of a candle has its moment; a rule that begins inside one begins with the next.
 
-### M1564 — The AI Trader's engine: one figure that cannot be traded froze an account for good, and late or missing data was taken as zero (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1564 — The AI Trader's engine: one figure that cannot be traded froze an account for good, and late or missing data was taken as zero (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the beta since 2026-12-28 (`9a90b9672`))
 
 - **Symptom:** (1) an infinite stop, or a risk of 5e-324%, passed the gateway; the database refused the size, the whole look was rolled back every 10 seconds, and a healthy long with its stop at 95 stayed open at 70; the page of every AI answered 500. (2) A candle's funding rate comes 12 seconds or more after its price, the engine looks every 10: most candles were
   charged nothing. (3) A call without an answer lost its reasons (a stop that was hit, the owner's words), and nobody was told. (4) A coin that left the list could never be closed. (5) A coin read late after a restart lost its missed crossing. None had happened on the beta.
@@ -25798,7 +25798,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the auditor's own reproductions run again, and `tests/test_engine.py`, one test each.
 - **Lesson:** count what became of a thing (a trade followed, a call answered), not whether it was begun.
 
-### M1565 — What the AI trader reads could be misread: common things called unusual, an alarm's "value" that was not the value, a direction left out, the future in its past data (found 2026-12-28 by two of five auditors; fixed in `4a9437fd5` and `b895cf4b0`, on the branch, not deployed)
+### M1565 — What the AI trader reads could be misread: common things called unusual, an alarm's "value" that was not the value, a direction left out, the future in its past data (found 2026-12-28 by two of five auditors; fixed in `4a9437fd5` and `b895cf4b0`, on the beta since 2026-12-28 (`9a90b9672`))
 
 - **Symptom:** (1) "EDGE Extract 99.7%" on 4h of nearly every coin: a band that creeps to its highest of 30 days, on up to 60% of all candles; 91 "unusual" entries for three coins, 51 without such lines. (2) "sma above 20" meant 20% above the average, OBV and CVD their change; the tool said "the value itself". (3) "just now: Taker Buy/Sell Futures" for buyers and for sellers; a
   state that had ended told as if it had begun; "Liquidations 1.4%" for the heaviest forced selling, written below zero. (4) The top traders' share stood on its own candle in the data for a test, though it is known a day later. (5) An argument a tool does not have (a condition's own timeframe, `wake_when`) was dropped without a word.
@@ -25810,7 +25810,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the texts on real candles before and after (`BTC`, `HYPE`, `PUMP`), 63 tests of the service, 715 ways to ask an alarm with the real service and none refused. The raw figures were right: about 10,000 values against Binance's files, 68 technical outputs counted again.
 - **Lesson:** a text for a model is read once by somebody who does not know the code, and asked what it says.
 
-### M1566 — The AI Trader tab stood still or counted wrong: a chart that did not follow its trade, "vs BTC" from the full hour before the start, a total of the newest 200 trades (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
+### M1566 — The AI Trader tab stood still or counted wrong: a chart that did not follow its trade, "vs BTC" from the full hour before the start, a total of the newest 200 trades (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the beta since 2026-12-28 (`9a90b9672`))
 
 - **Symptom:** the chart of a position kept "Goes in at the next candle" and the first stop after the trade was in, moved and closed, until a click; an account that had not traded showed "vs BTC +0.58%" (+0.03% from the price written down when it began); with 250 closed trades the total was of 200; "Next call in 1m or sooner" with the day's calls used up;
   +0.1% beside a position that stood at -$39 after costs; Telegram wrote a price as 3.712e-06, without long or short, and never told of a stop found more than 3 hours late.
