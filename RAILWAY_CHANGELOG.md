@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-29 — UD1007: V4.1 Flash 1214 (the default) and 1017 in the AI Screener, a bar that resizes its question box; `screener-table-beta` `001a0605` and `edge-bff` `90df2aa9` on `9d5b013c5`
+
+- **The user's go (2026-12-29):** "Jadikan 1214 default", to "Boleh saya bangun sesuai mockup, uji dengan maksimal 5 pertanyaan ke AI, lalu pasang ke beta?".
+- **Sync (17:46 UTC):** `origin/main` `cfe7c7993` merged; nothing WAITING or BUILDING. No migration, no variable, no figure calculated again.
+- **1. `screener-table-beta` `001a0605`** SUCCESS 17:47 UTC (a CLI upload of the Dockerfile's paths; it was `c0dd1bda`). **2. `main` `cfe7c7993` to `9d5b013c5`** (fast-forward): **`edge-bff` `90df2aa9`** SUCCESS 17:48 UTC (it was `e46bad9f`); `/version` `9d5b013c5`, `/ready` 200; the connector answers.
+- **Five questions to the paid AI before it** (orc-test-runner, 17:42 to 17:45 UTC, the key's reference taken off again): US$ 0.0069.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine is locked to `live`).
+- **Rollback:** redeploy `edge-bff` `e46bad9f` and `screener-table-beta` `c0dd1bda` (either order).
+
 ## 2026-12-28 — UD1005: a switch that keeps a signal from opening a trade, per row and for every long or short setup; `edge-bff` `e46bad9f` on `cfe7c7993`
 
 - **The user's go (2026-12-28):** "Setuju, bangun & pasang", to the proposal with mockup v12 (a switch in the last column, the trade left out and the signal still told, one switch for all Long and one for all Short; the beta only).
