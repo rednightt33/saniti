@@ -25776,15 +25776,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1553 — The connector's first real question was asked at the wrong scale: "2" for twice as much, where 100 means equal (found by its author 2026-12-28; fixed in `89ab833f9`, not deployed: UD981)
+### M1553 — The connector's first real question was asked at the wrong scale: "2" for twice as much, where 100 means equal (found by its author 2026-12-28; fixed in `89ab833f9`, on the beta since 2026-12-28 (`1d5490bc5`))
 
 - **Symptom:** "gross buy : gross sell signifikan" became "Foreign buy ÷ sell above 2": 26 stocks, one of them at 108. Seen from the figures of the answer (108 to 12,087) and asked again above 150.
 - **Verified root cause:** the line that says what an indicator is gives the unit "%" and the usual range of its first setting (0 to 51, a share). That the two ratios are 100 where buying equals selling stands only in the catalog's text beside the indicator (`how`), which neither the line nor the connector's search showed.
 - **General class:** a figure's scale told only in the text of the page and not in what a model reads. At least 14 more indicators have what is normal for them in that text alone (`vol_ratio` 1, `FL21` 50, `I19` 100).
-- **Solution (permanent, both on the branch):** the connector's search gives that text with every indicator it finds, from the catalog, so a new one has it by itself. The description of this indicator says "100 is equal, 200 twice as much", so the AI Screener's own model reads it as well.
+- **Solution (permanent):** the connector's search gives that text with every indicator it finds, from the catalog, so a new one has it by itself. The description of this indicator says "100 is equal, 200 twice as much", so the AI Screener's own model reads it as well.
 - **Not covered:** the AI Screener's prompt does not hold the other texts (about 20,000 characters more for every question). Whether it misreads one of them is suspected, not verified; the check: these 15 indicators asked in words ("volume dua kali biasa") in the trial.
 - **Verified:** tests of both sides. By its author only.
-- **Status:** on the branch (`89ab833f9`), not deployed.
+- **Status:** on the beta since 2026-12-28 (`1d5490bc5`): the connector and the beta's AI Screener.
 - **Lesson:** a unit is not a scale: say which number is normal.
 
 ### M1552 — The AI Trader's engine measured its health by its own loop: with the indicator service away it said it was well while no stop was followed (found 2026-12-28 by its author before the first deploy; fixed in `1ed2f9805`)
