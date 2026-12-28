@@ -6,7 +6,7 @@ import { DAY } from './keys.ts';
 import type { Range } from './flows.ts';
 import { FIELDS, HOW, ownOf, type GroupAsk } from './groups.ts';
 import { LEAST_DAYS, LONG } from './sums.ts';
-import { SCHEMA, WhichStock, lineOf, listsOf, read, ruleOf, stockOf, tell, type Said } from './chat.ts';
+import { SCHEMA, TOGETHER, WhichStock, between, lineOf, listsOf, read, ruleOf, stockOf, tell, type Said } from './chat.ts';
 import { presetAsk } from './about.ts';
 import { meaning, thingsOf, type Thing } from './explain.ts';
 import { titleOf, unitIn } from './words.ts';
@@ -15,7 +15,7 @@ import { titleOf, unitIn } from './words.ts';
    parts of the AI Screener's own prompt, the texts are the catalog's. Nothing of them is written here a second time. A new kind of answer is a new entry below (tests/said.test.ts fails without it), and edge-bff's
    tests/test_screener_connector.py fails when a route named here has no tool. */
 /** each kind of answer of the AI Screener, and the route that gives it here; null: the caller asks and refuses in its own words */
-export const ANSWERS: Record<Said['answer'], string | null> = { screen: '/v1/ask/screen', days: '/v1/ask/days', stock: '/v1/ask/again', explain: '/v1/said/explain', ask: null, cannot: null };
+export const ANSWERS: Record<Said['answer'], string | null> = { screen: '/v1/ask/screen', table: '/v1/said/groups' /* and its other shapes: /v1/figures, /v1/said/seasons, /v1/said/unusual */, days: '/v1/ask/days', stock: '/v1/ask/again', explain: '/v1/said/explain', ask: null, cannot: null };
 const PARTS = ['How a condition is written', 'Which stocks', 'What the words usually mean', 'Dictionary'], P = (SCHEMA as any).properties, least = (x: any, required: string[]) => ({ ...x, required }), COND = P.conditions.items, FIGURE = P.like.anyOf[1].properties.figures.items, RANK = P.rank.anyOf[1], LIKE = P.like.anyOf[1];
 /** what of the rules speaks of the AI Screener's own page: a name chosen with @ there, a note under its answer in its own words */
 const PAGES_OWN = /^- A name after an @ .*\n/m;
@@ -26,17 +26,13 @@ const EVERY = { type: 'string', enum: ['week', 'month'], description: 'with date
 /** the form as a JSON schema, with only what cannot be left out required */
 export const FORM_OF = (() => { const schema = { logic: P.logic, need: P.need, conditions: { ...P.conditions, items: least(COND_ON, ['i', 'op']) }, stocks: least(P.stocks, []), rank: least(RANK_ON, ['i']), like: { ...least(LIKE, ['stock', 'figures']), properties: { ...LIKE.properties, figures: { ...LIKE.properties.figures, items: least(FIGURE, ['i']) } } }, figures: { type: 'array', items: { ...least(FIGURE_ON, ['i']), properties: { ...FIGURE_ON.properties, last: LAST, every: EVERY } }, maxItems: MAX_FIGURES }, preset: { type: ['string', 'null'] }, as_of: { type: ['string', 'null'], description: 'a past day, "2026-06-30": the screen as it was then, and what each price did since' } };
   return { schema, answers: ANSWERS } })();
-/** what the AI Screener's model is not told, for its form has no such field */
-const between = (S: Screener): string => !S.flows ? '' : `# Between two days
-- dates: in a condition, a figure or rank, two days in place of the window: "2026-03-01..2026-05-31" for Maret sampai Mei, "2026-08-24..2026-12-23" for 4 bulan terakhir (count back from the newest day). For: ${S.between()}. In rupiah: fnet, FL23, FL56; in % of the value traded: FL11. Broker data from ${S.flows.first} to ${S.flows.last}${S.bars ? `, prices from ${S.bars.days[0]}` : ''}. Leave window and period out of set.
-  Right: what broker RX bought most from March to May: "rank":{"i":"FL23","set":["who=One broker"],"broker":"RX","dates":"2026-03-01..2026-05-31"}. Wrong: "window=40 days" beside dates.
-  A window the list has ("5 hari") stays a window. One broker needs ${LEAST_DAYS} trading days or more. Whose clients, and several brokers as one, go with dates too.`, together = `# A stock's place, groups, two figures, days, the past
-- place_in: v is then the % of other stocks with a lower figure: "RSI lebih tinggi dari 80% saham lain" I13 above 80, "all". Own stocks (average_of too): "stocks:BBCA,BBRI".
-- compare_groups: "sektor yang paling dibeli RX": by ["sector"], figure FL23 of RX; "persen saham sektor di atas SMA 50": that condition, no figure; "berapa persen beli asing ke bank": by ["industry"], fnet, "share"; "siapa yang beli bank": by ["investor"], stocks Banks, fnet; "siapa yang menekan sektor": chg_1d_pct, how "weighted", first 3, order "lowest".
-- minus, per: "asing beli Desember lebih dari November": fnet, dates of December, minus fnet, dates of November, above 0; "net asing dibanding nilai transaksi": fnet per adv20_idr (%).
-- times: "RSI di atas 50 pada 15 dari 20 hari": within 20, times 15. after: "asing beli dulu, baru breakout": 1 fnet (window=1 day) above 0, 2 breakout with after 1 (in 20 days).
+/** what the AI Screener's model is not told, for its form has no such field; the lines in the middle are its own (chat.ts) */
+const together = `# A stock's place, groups, two figures, days, the past
+- place_in: v is then the % of other stocks with a lower figure: "RSI lebih tinggi dari 80% saham lain" I13 above 80, "all". Own stocks, also in average_of: "stocks:BBCA".
+- compare_groups: "sektor yang paling dibeli RX": by ["sector"], figure FL23 of RX; "persen saham di atas SMA 50": that condition, no figure; "berapa persen beli asing ke bank": by ["industry"], fnet, "share"; "siapa yang beli bank": by ["investor"], stocks Banks, fnet; "siapa yang menekan sektor": chg_1d_pct, how "weighted", first 3, order "lowest".
+${TOGETHER}
 - every: "net asing per minggu": fnet with dates and every "week".
-- tf also weekly, monthly ("RSI mingguan"). as_of, "RSI di bawah 30 pada 30 Juni": prices and net buying alone.`;
+- tf also weekly, monthly. as_of, "RSI di bawah 30 pada 30 Juni": prices and net buying alone.`;
 /** with the rules to write it by: the candles a day has are the table's */
 export const formOf = (S: Screener) => { const parts = PARTS.map(p => ruleOf(p, S)); return { ...FORM_OF, groups: { ...FIELDS, figures: { ...FORM_OF.schema.figures, items: { ...FIGURE_ON, required: ['i'], properties: { ...FIGURE_ON.properties, every: EVERY, how: HOW } } } }, rules: [...parts.slice(0, -1), between(S), together, parts.at(-1)].filter(Boolean).join('\n\n').replace(PAGES_OWN, '') } };
 /** every name a form can hold that is no indicator's: the end of the AI Screener's dictionary, and the ready-made screens */
