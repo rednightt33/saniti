@@ -8,12 +8,16 @@ import type { Item, Kind } from './catalog.ts';
 import type { Computed, Values } from './compute.ts';
 import { crossed, read, sig } from './read.ts';
 import type { Cross, Reading } from './read.ts';
+import { comparedOf, place, pointAt } from './relative.ts';
+import type { Point } from './relative.ts';
 
-export interface Read { k: string; kind: Kind; r: Reading; cross?: Cross }
+/** now, before: the number compared at the newest candle of its source and at the one before, beside the ones before them (relative.ts) */
+export interface Read { k: string; kind: Kind; r: Reading; cross?: Cross; now: Point | null; before: Point | null }
 export type Readings = Map<string, Read[]>;
-export function readOne(x: Item, v: Values, bars: Bars, tf: string): Read[] {
+/** `end`: the newest candle its source has: the contract may be one behind the price */
+export function readOne(x: Item, v: Values, bars: Bars, tf: string, end = bars.t.length - 1): Read[] {
   const n = windowOf(tf), got: Read[] = [];
-  x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}) }) });
+  x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; const at = comparedOf(o.kind, v[o.k], bars.c); got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}), now: pointAt(at, end, n, x.window), before: pointAt(at, end - 1, n, x.window) }) });
   return got;
 }
 export function readAll(items: readonly Item[], c: Computed, bars: Bars, tf: string): Readings {
@@ -31,6 +35,17 @@ function old(all: Readings): (key: string, r: Reading) => boolean {
   const least: Record<string, number> = {}, of = (key: string) => itemOf(key)?.source ?? 'price', late = (r: Reading) => (r as { late?: number }).late ?? 0;
   for (const [key, list] of all) for (const { r } of list) least[of(key)] = Math.min(least[of(key)] ?? Infinity, late(r));
   return (key, r) => late(r) > least[of(key)];
+}
+/** the numbers that stand outside the reference line their chart draws by default */
+export interface Beyond { key: string; k: string; up: boolean; sd: number; place: number }
+export function sideOfLine(x: Item, q: Read): 1 | -1 | 0 {
+  const p = q.now, l = x.line; if (!l || l.k !== q.k || !p || p.sd === null) return 0;
+  return l.by === 'sd' ? p.sd > l.at ? 1 : p.sd < -l.at ? -1 : 0 : p.lo! > l.at ? 1 : p.hi! < 100 - l.at ? -1 : 0;
+}
+export function beyond(all: Readings): Beyond[] {
+  const out: Beyond[] = [], stale = old(all);
+  for (const [key, list] of all) for (const q of list) { const s = stale(key, q.r) ? 0 : sideOfLine(itemOf(key)!, q); if (s) out.push({ key, k: q.k, up: s > 0, sd: sig(q.now!.sd!, 3), place: Math.round(place(q.now!)!) }) }
+  return out;
 }
 export interface Odd { key: string; k: string; pct: number }
 export function odd(all: Readings): Odd[] {

@@ -5,6 +5,8 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { Redis } from '../../alert-worker/src/redis.ts';
+import { alarmOf, MOST_ALARMS } from './alarm.ts';
+import type { Alarm } from './alarm.ts';
 import { TIMEFRAMES } from './bars.ts';
 import { itemOf, ITEMS } from './catalog.ts';
 import { describeConfig, loadConfig } from './config.ts';
@@ -14,11 +16,11 @@ import { Room } from './room.ts';
 import { mapText, sheetText } from './text.ts';
 
 export const KEY_HEADER = 'x-indicator-worker-key';
-const HANG_MS = 300_000, MOST_CANDLES = 1000, MOST_KEYS = 12;
+const HANG_MS = 300_000, MOST_CANDLES = 1000, MOST_KEYS = 12, MOST_BODY = 400_000;
 export const log = (level: 'info' | 'warn' | 'error', event: string, fields: Record<string, unknown> = {}) => { process.stdout.write(JSON.stringify({ ts: new Date().toISOString(), level, event, ...fields }) + '\n') };
 class Refusal extends Error { status: number; code: string; constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code } }
 
-const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}) }]))])) })) });
+const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}), beside: x.now }]))])) })) });
 export function answer(room: Room, url: URL): { json?: unknown; text?: string } {
   const q = url.searchParams, text = q.get('as') === 'text', one = (k: string) => { const v = q.get(k); if (!v) throw new Refusal(422, 'INVALID_INPUT', `${k} is missing.`); return v };
   const tf = (v: string) => { if (!TIMEFRAMES.includes(v)) throw new Refusal(422, 'INVALID_INPUT', `${v} is not a timeframe of the sheet: ${TIMEFRAMES.join(', ')}.`); return v };
@@ -41,17 +43,30 @@ export function answer(room: Room, url: URL): { json?: unknown; text?: string } 
   }
   throw new Refusal(404, 'NOT_FOUND', 'No such route.');
 }
+/** the questions that carry alarms */
+export async function asked(room: Room, path: string, body: any): Promise<unknown> {
+  const one = (x: unknown): Alarm => { const a = alarmOf(x); if (typeof a === 'string') throw new Refusal(422, 'INVALID_INPUT', a); return a };
+  if (path === '/v1/check') { const list = body?.alarms; if (!Array.isArray(list) || list.length > MOST_ALARMS) throw new Refusal(422, 'INVALID_INPUT', `alarms is a list of at most ${MOST_ALARMS}.`); return { alarms: room.check(list.map(one)) } }
+  if (path === '/v1/rehearse') { const q = body?.quiet_seconds; if (!Number.isFinite(q) || q < 0) throw new Refusal(422, 'INVALID_INPUT', 'quiet_seconds is a number from 0.'); return room.rehearse(one(body.alarm), q) }
+  throw new Refusal(404, 'NOT_FOUND', 'No such route.');
+}
+async function bodyOf(req: http.IncomingMessage): Promise<unknown> {
+  let s = ''; for await (const part of req) { s += part; if (s.length > MOST_BODY) throw new Refusal(413, 'TOO_LARGE', 'The request is too large.') }
+  try { return JSON.parse(s) } catch { throw new Refusal(422, 'INVALID_INPUT', 'The request is not JSON.') }
+}
 export function makeServer(workerKey: string, room: Room): http.Server {
   const key = Buffer.from(workerKey), known = (got: unknown) => { if (typeof got !== 'string') return false; const g = Buffer.from(got); return g.length === key.length && crypto.timingSafeEqual(g, key) };
   const send = (res: http.ServerResponse, status: number, body: unknown, type = 'application/json') => { const s = typeof body === 'string' ? body : JSON.stringify(body); res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(s), 'cache-control': 'no-store' }); res.end(s) };
-  return http.createServer((req, res) => {
+  return http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://worker');
     try {
-      if (req.method !== 'GET') throw new Refusal(404, 'NOT_FOUND', 'No such route.');
-      if (url.pathname === '/health') return send(res, 200, room.health());
+      if (req.method !== 'GET' && req.method !== 'POST') throw new Refusal(404, 'NOT_FOUND', 'No such route.');
+      if (url.pathname === '/health' && req.method === 'GET') return send(res, 200, room.health());
       if (!known(req.headers[KEY_HEADER])) throw new Refusal(401, 'UNAUTHORIZED', 'The key is missing or wrong.');
+      if (req.method === 'POST') return send(res, 200, await asked(room, url.pathname, await bodyOf(req)));
       const a = answer(room, url); return a.text !== undefined ? send(res, 200, a.text, 'text/plain; charset=utf-8') : send(res, 200, a.json);
     } catch (e) {
+      if (e instanceof Refusal && e.status === 413) res.setHeader('connection', 'close');         // the rest of it is not read
       if (e instanceof Refusal) return send(res, e.status, { error: { code: e.code, message: e.message } });
       log('error', 'request_failed', { path: url.pathname, error: (e as Error).name, message: (e as Error).message }); send(res, 500, { error: { code: 'INTERNAL_ERROR' } });
     }
