@@ -1,0 +1,272 @@
+"""The Screener as a connector of Claude (UD979, app/screener_connector.py) from outside, through the library Claude's side speaks too, against a fake screener-table (tests/test_screener2.py). It checks: the door
+(no key, nothing asked), both forms of the protocol, what reaches the service and as whom, the answers as text, the refusals, the rights of an account that is not the admin (what more accounts will need), and that the
+connector can do every kind of answer the AI Screener has. Test documents, no market data."""
+import asyncio
+import contextlib
+import dataclasses
+import json
+from pathlib import Path
+import re
+import socket
+import threading
+import time
+
+import httpx
+import httpx2
+import pytest
+import uvicorn
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+
+from app import screener_connector as connector
+from app.errors import Refusal
+from app.main import create_app
+from app.principal import Principal
+from app.screener import owner_tag
+from app.screener2 import Screener2, Screener2Error
+from conftest import FakeOrc
+from test_screener2 import KEY as SERVICE_KEY, service, with_service          # noqa: F401 - service is a fixture
+from test_screener2_rights import CATALOG
+
+KEY = 'c' * 43
+SOURCE = Path(__file__).resolve().parents[2] / 'screener-table/src'
+COND = {'type': 'object', 'properties': {'i': {'type': 'string'}, 'op': {'enum': ['above', 'below']}}, 'required': ['i', 'op']}
+FORM = {'schema': {'logic': {'enum': ['all', 'any', 'some']}, 'need': {'type': 'integer'}, 'conditions': {'type': 'array', 'items': COND}, 'stocks': {'type': 'object'}, 'rank': {'type': 'object'}, 'like': {'type': 'object'}, 'figures': {'type': 'array'},
+                   'something_new': {'type': 'string'}}, 'rules': '# How a condition is written\n- i and f: an id and one of its filters.', 'answers': {}}
+DATES = {'price': '2026-12-23', 'broker': '2026-12-22', 'flow': False, 'patterns': {'daily': {'as_of': '2026-12-23'}, '1h': {'as_of': '2026-12-22'}}}
+RSI = {'id': 'c1', 'i': 'I13', 'f': 'n1', 'op': 'lt', 'v': 40, 'n': 1, 'p': {'period': 2}, 'tf': 'daily'}
+ASK = {'logic': 'all', 'need': 1, 'conds': [RSI, {**RSI, 'id': 'c2', 'i': 'macross', 'f': 's1', 'op': 'in', 'v': None}], 'uni': {}}
+FIGURE = {**RSI, 'id': 'f1', 'i': 'I17'}
+
+
+def told(i, text, kind='number', unit='', **more):
+    return {'id': i, 'unit': unit, 'tf': 'daily', 'kind': kind, 'head': text.split(' below')[0], 'text': text, **more}
+
+
+def row(t, rsi, cap, ago=0):
+    return {'t': t, 'name': f'PT {t}', 'sector': 'Energy', 'industry': 'Coal', 'last': 1250, 'chg': 1.5, 'd5': -2, 'adv': 2e9, 'cap': cap, 'met': 2, 'near': False, 'radar': {},
+            'cells': {'c1': {'ok': True, 'v': rsi, 'ago': None}, 'c2': {'ok': True, 'v': None, 'ago': ago}}}
+
+
+SCREEN = {'ask': ASK, 'words': {'conds': [told('c1', 'RSI 14 below 40'), told('c2', 'SMA golden cross, in the last 5 days', 'signal')], 'rank': None, 'stocks': [{'k': 'idx', 'v': 'LQ45', 'text': 'Index: LQ45'}]}, 'dates': DATES,
+          'answer': {'match': 3, 'eligible': 45, 'total': 862, 'need': 2, 'pass': {}, 'rows': [row('AAAA', 35.123456, 3e12, 2), row('BBBB', 21.5, 1e12), row('CCCC', None, 2e12, 1)]}}
+
+
+@pytest.fixture
+def engine(service):          # noqa: F811
+    service.answers.update({'/v1/catalog': (200, CATALOG, {}), '/v1/said/form': (200, FORM, {}), '/v1/said': (200, {'ask': ASK}, {}), '/v1/ask/screen': (200, SCREEN, {}), '/v1/said/lists': (200, {'text': '## stocks.sectors\nEnergy'}, {}),
+                            '/v1/figures': (200, {'of': [{'text': 'Price change (21 days)', 'unit': '%'}], 'rows': {'AAAA': [4.2], 'BBBB': [-1.25], 'CCCC': [None]}}, {}),
+                            '/v1/said/find': (200, {'found': [{'id': 'I13', 'part': 'Momentum', 'line': 'I13 | RSI | ...'}, {'id': 'secret', 'part': 'Momentum', 'line': 'secret | A lab one | ...'}], 'more': 2}, {})})
+    return service
+
+
+@pytest.fixture
+def site(settings, store, engine):
+    sock = socket.socket()
+    sock.bind(('127.0.0.1', 0))
+    s = dataclasses.replace(with_service(settings, engine), origin=f'http://127.0.0.1:{sock.getsockname()[1]}', screener_connector_key=KEY)
+    server = uvicorn.Server(uvicorn.Config(create_app(s, store, FakeOrc()), log_level='critical', access_log=False))
+    thread = threading.Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True)
+    thread.start()
+    for _ in range(300):
+        if server.started:
+            break
+        time.sleep(0.02)
+    assert server.started
+    yield s
+    server.should_exit = True
+    thread.join(timeout=10)
+    sock.close()
+
+
+@contextlib.asynccontextmanager
+async def desk(s, mode='auto'):
+    async with httpx2.AsyncClient(headers={'Authorization': f'Bearer {KEY}'}, timeout=20) as http:
+        async with Client(streamable_http_client(s.origin + connector.PATH, http_client=http), mode=mode) as c:
+            yield c
+
+
+def call(s, tool, /, mode='auto', **given):
+    async def run():
+        async with desk(s, mode) as c:
+            r = await c.call_tool(tool, given)
+            return bool(r.is_error), r.content[0].text
+    return asyncio.run(run())
+
+
+def asked(service, path):          # noqa: F811
+    return [c for c in service.calls if c['path'].split('?')[0] == path]
+
+
+def post(s, headers, content=b'{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}'):
+    return httpx.post(s.origin + connector.PATH, content=content, headers={'content-type': 'application/json', 'accept': 'application/json, text/event-stream', **headers})
+
+
+def test_nothing_is_read_or_asked_without_the_key_and_guessing_is_slowed(site, engine):
+    before = len(engine.calls)
+    for h in ({}, {'Authorization': 'Bearer nope'}, {'Authorization': KEY}, {'Authorization': f'Basic {KEY}'}, {'Cookie': f'edge_session={KEY}'}):
+        r = post(site, h)
+        assert r.status_code == 401 and r.json()['error']['code'] == 'UNAUTHORIZED' and 'tools' not in r.text
+    assert httpx.get(site.origin + connector.PATH).status_code == 401 and post(site, {}, b'x' * 300_000).status_code == 401
+    for _ in range(connector.WRONG):
+        r = post(site, {'Authorization': 'Bearer wrong'})
+    assert r.status_code == 429 and r.headers['retry-after'] == '60'
+    assert not call(site, 'list_names')[0], 'the right key is let in all the same'
+    assert all(KEY not in json.dumps(c) for c in engine.calls[before:]), 'the key goes no further than the door'
+    # the pages stay behind their own door: the key opens nothing else
+    assert httpx.get(site.origin + '/api/screener2/v1/catalog', headers={'Authorization': f'Bearer {KEY}'}).status_code == 401
+
+
+def test_a_key_makes_at_most_its_calls_a_minute():
+    now, seen = [0.0], []
+
+    async def inner(scope, receive, send):
+        seen.append(connector.owner_of_request.get())
+    door = connector.Door(None, inner, lambda digest: 'owner-1', clock=lambda: now[0])
+
+    async def one():
+        out = []
+
+        async def send(m):
+            out.append(m)
+        await door({'type': 'http', 'path': connector.PATH, 'headers': [(b'authorization', b'Bearer x')]}, None, send)
+        return out[0]['status'] if out else 200
+    assert [asyncio.run(one()) for _ in range(connector.CALLS + 1)] == [200] * connector.CALLS + [429] and set(seen) == {'owner-1'}
+    now[0] = 61
+    assert asyncio.run(one()) == 200
+
+
+@pytest.mark.parametrize('mode', ['legacy', 'auto'])
+def test_the_tools_are_there_in_both_forms_of_the_protocol_with_the_services_own_form(site, mode):
+    async def run():
+        async with desk(site, mode) as c:
+            return (await c.list_tools()).tools, c.instructions
+    tools, words = asyncio.run(run())
+    by = {t.name: t for t in tools}
+    assert list(by) == list(connector.TOOLS) and 'how_to_ask' in words
+    for t in tools:
+        assert t.title and t.description and t.annotations.read_only_hint is True and t.input_schema['type'] == 'object'
+    # a field that is new in the service is offered by itself
+    assert by['screen'].input_schema['properties'] == {**connector.SHOWN, **FORM['schema']}
+    assert set(by['when_did_it_pass'].input_schema['properties']) == {'stock', 'rows', 'logic', 'need', 'conditions'} and by['when_did_it_pass'].input_schema['required'] == ['stock', 'conditions']
+
+
+def test_a_screen_goes_out_as_it_was_written_and_comes_back_as_a_table(site, engine):
+    given = {'conditions': [{'i': 'I13', 'op': 'below', 'v': 40}], 'something_new': 'kept'}
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'figures': [FIGURE]}, {})
+    bad, text = call(site, 'screen', **given)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == given and asked(engine, '/v1/ask/screen')[0]['body'] == ASK
+    assert asked(engine, '/v1/ask/screen')[0]['headers']['x-screener-owner'] == owner_tag(SERVICE_KEY, site.owner), 'the configured owner, as a tag'
+    assert text.split('\n') == [
+        'Screen: RSI 14 below 40 and SMA golden cross, in the last 5 days; Index: LQ45', 'Prices to 2026-12-23, broker data to 2026-12-22.', '3 of 862 stocks match (45 are left by the narrowing).', '',
+        'stock | company | sector | price Rp | 1 day | RSI 14 | SMA golden cross, in the last 5 days | Price change (21 days), %',
+        # the lowest first, as in the AI Screener's table; a stock without the figure last
+        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | 21.5 | newest candle | -1.25', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | 35.12 | 2 candles ago | 4.2', 'CCCC | PT CCCC | Energy | 1,250 | +1.50% |  | 1 candle ago | ']
+    assert asked(engine, '/v1/figures')[0]['body'] == {'stocks': ['BBBB', 'AAAA', 'CCCC'], 'of': [FIGURE]}
+    few = call(site, 'screen', rows=1, **given)[1]
+    assert 'AAAA' not in few and '2 more are not shown here; ask again with rows up to 100' in few and 'rows' not in asked(engine, '/v1/said')[-1]['body']
+
+
+def test_conditions_joined_by_or_and_a_screen_without_a_stock_are_told(site, engine):
+    conds = [RSI, {**RSI, 'id': 'c2', 'g': 'g1'}, {**RSI, 'id': 'c3', 'g': 'g1'}]
+    engine.answers['/v1/ask/screen'] = (200, {**SCREEN, 'ask': {**ASK, 'conds': conds}, 'words': {'conds': [told('c1', 'A'), told('c2', 'B'), told('c3', 'C', 'pattern')], 'rank': None, 'stocks': []}, 'answer': {
+        'match': 0, 'eligible': 862, 'total': 862, 'need': 2, 'pass': {}, 'rows': [], 'loose': [{'k': 'cond', 'v': 'c1', 'text': 'A', 'n': 7}], 'alone': {'k': 'cond', 'v': 'c1', 'text': 'A', 'n': 9}}}, {})
+    text = call(site, 'screen', conditions=[{}])[1]
+    assert text.split('\n') == ['Screen: A and (B or C)', 'Prices to 2026-12-23, broker data to 2026-12-22, chart patterns on 1D to 2026-12-23.', '0 of 862 stocks match.', 'Without "A": 7 stocks.', '"A" alone: 9 stocks.']
+
+
+def test_the_days_of_a_stock_and_one_stock_through_every_filter(site, engine):
+    engine.answers.update({'/v1/said': (200, {'ask': ASK, 'stock': 'AAAA'}, {}), '/v1/ask/days': (200, {'stock': 'AAAA', 'ask': ASK, 'words': SCREEN['words'], 'dates': DATES, 'found': {
+        't': 'AAAA', 'name': 'PT AAAA', 'of': 21, 'from': '2026-11-25', 'to': '2026-12-23', 'days': [{'day': '2026-12-22', 'ago': 1, 'chg': 2, 'since': -0.5, 'v': {'c1': 33, 'c2': None}}, {'day': '2026-12-01', 'ago': 15, 'chg': None, 'since': 4, 'v': {'c1': 31, 'c2': None}}]}}, {}),
+        '/v1/ask/again': (200, {'answers': [{'kind': 'stock', 'stock': 'AAAA', 'dates': DATES, 'about': {
+            **row('AAAA', 1, 3e12), 'note': '', 'of': 862, 'filters': [{'k': 'radar', 'n': 'Heavy foreign buying', 'why': 'Why.', 'count': 12}, {'k': 'preset', 'n': 'Golden Cross', 'why': 'Because.', 'count': 3}], 'near': [{'n': 'Squeeze', 'lacks': ['RSI below 30']}], 'patterns': [],
+            'signals': [{'text': 'Doji, today', 'count': 20}], 'edges': [{'text': 'CCI', 'v': 156.04, 'unit': '', 'above': 96.6}]}}]}, {})})
+    text = call(site, 'when_did_it_pass', stock='AAAA', conditions=[{'i': 'I13', 'op': 'below', 'v': 40}], rows=1)[1]
+    assert asked(engine, '/v1/ask/days')[0]['body'] == {'stock': 'AAAA', 'ask': ASK} and 'True on 2 of the 21 trading days searched, 2026-11-25 to 2026-12-23.' in text and '2026-12-22 | +2.00% | -0.50% | 33' in text and text.endswith('1 earlier days are not shown here.')
+    text = call(site, 'look_at_stock', stock='AAAA')[1]
+    assert asked(engine, '/v1/ask/again')[0]['body'] == {'turns': [{'kind': 'stock', 'stock': 'AAAA'}]}
+    assert text.index('- Golden Cross (3 of 862 stocks): Because.') < text.index('- Radar: Heavy foreign buying (12 of 862 stocks): Why.') and '- Squeeze: lacks RSI below 30' in text and 'Chart patterns' not in text and '- CCI: 156, above 96.6% of the stocks' in text
+
+
+def test_a_refusal_says_where_and_how_to_go_on(site, engine):
+    assert call(site, 'when_did_it_pass', conditions=[{'i': 'I13', 'op': 'below'}]) == (True, "stock is missing. The stock's code, for example BBCA")
+    assert call(site, 'find_indicators', q='rsi') == (True, "There is no 'q' here. It takes words.") and call(site, 'screen', rows=101)[1] == 'rows is a whole number, 1 to 100.'
+    assert 'There are: how_to_ask' in call(site, 'buy')[1]
+    engine.answers['/v1/said'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'conditions[0].i', 'message': 'There is no indicator "RSI". For "RSI" there is: I13 RSI.'}}, {})
+    assert call(site, 'screen', conditions=[{'i': 'RSI', 'op': 'below'}]) == (True, 'conditions[0].i: There is no indicator "RSI". For "RSI" there is: I13 RSI.')
+    # the service gone: the tools are named all the same, a call says so
+    for path in ('/v1/said', '/v1/said/form'):
+        engine.answers[path] = (500, {}, {})
+
+    async def run():
+        async with desk(site) as c:
+            return len((await c.list_tools()).tools)
+    assert asyncio.run(run()) == len(connector.TOOLS) and call(site, 'screen', conditions=[]) == (True, 'The Screener cannot be reached. Try again in a minute.')
+
+
+@pytest.fixture
+def runner():
+    with asyncio.Runner() as r:
+        yield r
+
+
+def test_an_account_that_is_not_the_admin_is_held_to_its_plan(settings, engine, runner):
+    """What more accounts will need: the same rights as on the pages, by the account the key stands for."""
+    class Auth:
+        def configured_owner(self):
+            return 'u_x'
+
+        def owner_principal(self, owner):
+            assert owner == 'u_x'
+            return self.p
+    auth, caps = Auth(), {'ai_screener.view', 'screener2.view', 'screener2.change_filters'}
+    c = connector.Connector(dataclasses.replace(with_service(settings, engine), screener_connector_key=KEY), Screener2(with_service(settings, engine)), auth)
+
+    def plan(held, **limits):
+        auth.p = Principal(1, 'u_x', 'x', 'user', 'paid', 'active', None, True, frozenset(held), {f'screener2.{k}': v for k, v in limits.items()}, grants={k: True for k in held}, kinds={k: 'flag' for k in held})
+
+    async def use(name, **given):
+        token = connector.owner_of_request.set('u_x')
+        try:
+            return await c.tool(await c.reader(), name, given)
+        finally:
+            connector.owner_of_request.reset(token)
+    plan(set())
+    with pytest.raises(Refusal, match='CAPABILITY_REQUIRED'):
+        runner.run(use('list_names'))
+    plan(caps, rows=1)
+    text = runner.run(use('screen', conditions=[{}]))
+    # the plan's number of stocks, the largest first, as the page cuts them
+    assert 'AAAA' in text and 'BBBB' not in text and '3 of 862 stocks match' in text and '2 more are not shown here; narrow' in text
+    plan(caps, conditions=1)
+    with pytest.raises(Refusal, match='LIMIT_REACHED'):
+        runner.run(use('screen', conditions=[{}]))
+    # an indicator the plan's list does not hold: not found, not asked with, not as a figure either
+    plan(caps)
+    assert 'secret' not in runner.run(use('find_indicators', words='rsi')) and 'I13' in runner.run(use('find_indicators', words='rsi'))
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'figures': [{**FIGURE, 'i': 'secret'}]}, {})
+    with pytest.raises(Screener2Error) as e:
+        runner.run(use('screen', conditions=[{}]))
+    assert e.value.error['field'] == 'figures[0]'
+    with pytest.raises(Refusal, match='CAPABILITY_REQUIRED'):
+        runner.run(use('look_at_stock', stock='AAAA'))
+
+
+def test_what_the_ai_screener_can_answer_the_connector_can(settings):
+    """The user 2026-12-28: "connector ini harus berubah selaras dengan kemampuan AI kita di new screener menjawab". Red: the AI Screener has a kind of answer without a tool here: add it to TOOLS."""
+    said, server = (SOURCE / 'said.ts').read_text(), (SOURCE / 'server.ts').read_text()
+    answers = re.search(r'export const ANSWERS[^=]*= \{(.+?)\};', said).group(1)
+    routes = set(re.findall(r"'(/v1/[a-z/]+)'", answers))
+    used = {t[5] for t in connector.TOOLS.values()}
+    assert len(routes) == 4 and routes <= used and all(f"{path}'" in server for path in used)
+    assert connector.MOST_ROWS == int(re.search(r'MOST_STOCKS = (\d+)', said).group(1))
+
+
+def test_without_a_key_there_is_no_such_address_and_a_weak_key_is_refused(settings, store, engine):
+    from fastapi.testclient import TestClient
+    with TestClient(create_app(with_service(settings, engine), store, FakeOrc())) as c:
+        assert c.post(connector.PATH, headers={'Authorization': f'Bearer {KEY}'}).status_code == 403          # as any address a page of this site did not send from
+        assert c.post(connector.PATH, headers={'Authorization': f'Bearer {KEY}', 'Origin': settings.origin}).status_code in (404, 405)
+    for bad in ({'screener_connector_key': 'short'}, {'screener_connector_key': KEY, 'screener_table_url': '', 'screener_table_key': ''}):
+        with pytest.raises(ValueError, match='SCREENER_CONNECTOR_KEY'):
+            dataclasses.replace(with_service(settings, engine), **bad).validate()

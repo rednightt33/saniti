@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 import functools
 import hmac
 import json
@@ -367,6 +367,10 @@ def create_app(settings=None, store=None, orc=None):
     throttle = Throttle(store, settings.session_secret)
     # EXEC-MU-ACCOUNTS Phase 1: the principal of every request (app/principal.py) and the account preferences
     auth = Auth(settings, store)
+    connector = None                                    # UD979: the Screener as a connector of Claude; its library is loaded only where a key is set
+    if settings.screener_connector_key:
+        from . import screener_connector
+        connector = screener_connector.Connector(settings, screener2, auth)
     session_cookie = cookie_name(COOKIE, settings.secure_cookie)      # re-check R2-22
     # Phase 3a: the worker re-checks the owner's principal when it dispatches a queued run (monitor.chat, the model)
     worker.access = auth.owner_principal
@@ -540,7 +544,8 @@ def create_app(settings=None, store=None, orc=None):
                     pass
         # the first attempt before the first request, as before; while it fails it is made again in the background
         starter = None if await start_up() else asyncio.create_task(keep_starting())
-        yield
+        async with connector.run() if connector else nullcontext():
+            yield
         stopping.set()
         started['serving'] = False
         worker.stop()
@@ -740,6 +745,10 @@ def create_app(settings=None, store=None, orc=None):
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
         response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/pattern_scan-app/', '/screener2-app/', '/ai_screener-app/', '/alerts-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
         return response
+
+    # UD979: the Screener's connector of Claude, at an address of its own before the site: its key is checked before anything of the request is read
+    if connector:
+        app.add_middleware(screener_connector.Door, inner=connector.app, owner_of=connector.owner_of)
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503
     # here and logged by its class and SQLSTATE only, and never reaches Starlette's ServerErrorMiddleware, which

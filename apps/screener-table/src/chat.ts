@@ -38,15 +38,21 @@ const filterOf = (f: any, range?: [number, number] | null, named = false) => f.k
 /** the comparisons with a stock's own past, in the words of the form */
 const PAST_WORD: Record<PastKind, string> = { sd: 'sd', pct: 'percentile', avg: 'average' }, pastOf = (x: unknown) => (Object.keys(PAST_WORD) as PastKind[]).find(k => same(x, PAST_WORD[k]) || same(x, k));
 const setOf = (p: any) => `${p.k}: ${p.o.map((o: any, k: number) => `${o.t}${k === p.d ? '*' : ''}${o.u || o.b ? ` {${[o.u ? `figure in ${o.u}` : '', o.b ? 'needs broker' : ''].filter(Boolean).join(', ')}}` : ''}`).join(' | ')}`;
+/** a line of the dictionary: all that is needed to write a condition with the indicator */
+export const lineOf = (i: any, S: Screener, dayOnly: boolean): string => `${i.id} | ${i.n}${dayOnly ? ' [daily only]' : ''} | ${i.desc} | ${i.f.map((f: any) => filterOf(f, S.range(i.id, f.k), i.f.length === 1 && (i.n.includes(f.l) || i.h === f.l))).join('; ')}${i.p.length ? ` | ${i.p.map(setOf).join('; ')}` : ''}`;
 export function dictionary(cat: Cat, S: Screener): string {
   const M = S.meta(false) as any, out: string[] = [], groups = [...new Set(cat.indicators.map(i => i.sub))] as string[];
   for (const g of groups) { const xs = cat.indicators.filter(i => i.sub === g && S.has(i.id)), plain = xs.every(i => i.f.length === 1 && !i.p.length && i.f[0].kind === 'signal'); if (!xs.length) continue;
     out.push(`## ${g}${plain ? ` (each has the one filter ${filterOf({ ...xs[0].f[0], l: xs[0].f[0].pick ? xs[0].f[0].l : 'seen' })}; no settings)` : ''}`);
-    for (const i of xs) out.push(plain ? `${i.id} | ${i.n}${g === GROUP ? '' : ` | ${i.desc}`}` : `${i.id} | ${i.n}${i.id in M.day_only ? ' [daily only]' : ''} | ${i.desc} | ${i.f.map((f: any) => filterOf(f, S.range(i.id, f.k), i.f.length === 1 && (i.n.includes(f.l) || i.h === f.l))).join('; ')}${i.p.length ? ` | ${i.p.map(setOf).join('; ')}` : ''}`) }
-  const called = new Map<string, string>((M.lists ?? []).map((l: any) => [l.code, l.name])), names = (f: string) => S.names(f).map(x => plain(called.get(x) ?? x) === plain(x) ? x : `${x} (${called.get(x)})`).join(' | ');
+    for (const i of xs) out.push(plain ? `${i.id} | ${i.n}${g === GROUP ? '' : ` | ${i.desc}`}` : lineOf(i, S, i.id in M.day_only)) }
+  out.push(...listsOf(cat, S)); return out.join('\n');
+}
+/** the end of the dictionary: every name a form can hold that is not an indicator's, what is not in the data, and its days */
+export function listsOf(cat: Cat, S: Screener): string[] {
+  const M = S.meta(false) as any, out: string[] = [], called = new Map<string, string>((M.lists ?? []).map((l: any) => [l.code, l.name])), names = (f: string) => S.names(f).map(x => plain(called.get(x) ?? x) === plain(x) ? x : `${x} (${called.get(x)})`).join(' | ');
   out.push('## Radar lists (stocks.radar)', ...cat.radar.map((r: any) => `${r.id} | ${r.n} | ${r.why} | levels ${r.lv.map((l: any) => l[0]).join(', ')}`), '## stocks.sectors', names('sector'), '## stocks.industries', names('industry'), '## stocks.indices', names('indices'), '## stocks.groups (conglomerates and owners)', names('groups'), '## Brokers', M.brokers.map((b: any) => `${b.code} ${b.name}`).join(' | '), '## Not in the data', [...cat.missing.map((m: any) => m[0]), ...cat.indicators.filter(i => !S.has(i.id)).map(i => i.n)].join(' | '));
   const D = S.table.file.meta as any, days = (D.days ?? []) as string[]; if (days.length) out.push(`## Days of the data\nNewest day of the prices ${D.price}, of the broker data ${D.broker}. Trading days, the newest first: ${days.slice(0, DAYS_KEPT).join(' ')}`);
-  return out.join('\n');
+  return out;
 }
 const RULES = `You turn a question about Indonesian stocks (IDX) into a screen: conditions a program checks on every stock. The program finds the stocks and shows every figure. You never name a stock as a result and never write a stock's figure. Answer with one JSON object of the given form and nothing else.
 
@@ -141,6 +147,8 @@ A line that says what the person selected gives the words "ini", "itu", "saham i
 # Dictionary
 Each line: id | name | what it is | filters | settings. The default choice of a setting carries *. [a to b] after a number is where most stocks are today: it shows its sign and its size (a distance below a high is negative: within 5% of it is above -5).
 `;
+/** a part of the rules by its head, for a caller that writes the form itself (said.ts): the same words the model reads, never a copy */
+export const ruleOf = (head: string): string => { const x = RULES.split(/\n(?=# )/).find(y => y.startsWith(`# ${head}\n`)); if (!x) throw new Error(`The rules have no part "${head}".`); return x.trim() };
 export const systemPrompt = (cat: Cat, S: Screener): string => RULES + dictionary(cat, S);
 
 /* ---- from the model's words to a request ---- */

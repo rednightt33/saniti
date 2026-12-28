@@ -174,6 +174,15 @@ test('in some of the Radar\'s lists; and where nothing matches, what is found wi
   // three parts no stock meets together: what each costs is what the screen without it finds; nothing is said where stocks match
   const no = { ...RSI, id: 'z', op: 'gt', v: 1000 }, conds = [{ ...RSI, id: 'a', v: 0 }, no], r = await get({ idx: ['LQ45'] }, conds), without = await get({ idx: ['LQ45'] }, [conds[0]]); assert.equal(r.answer.match, 0); assert.deepEqual(r.answer.loose.map((x: any) => [x.k, x.v, x.n]), [['cond', 'z', without.answer.match]]); assert.deepEqual([r.answer.alone.v, r.answer.alone.n], ['z', 0]); assert.equal(without.answer.loose, undefined); assert.equal((await get({}, [no])).answer.loose, undefined);
 });
+test('a caller that is a model itself: it looks up what there is, its form becomes the request of the pages, and figures stand beside the answer (UD979)', async () => {
+  const found = (await call('/v1/said/find?q=rsi')).body; assert.equal(found.found[0].id, 'I13'); assert.ok((await call('/v1/said/find')).body.parts.length > 10);
+  const form = (await call('/v1/said', { conditions: [{ i: 'I13', op: 'above', v: 0 }], rank: { i: 'I17', order: 'highest', count: 2 }, figures: [{ i: 'I17' }, { i: 'I13' }] })).body, screen = (await call('/v1/ask/screen', form.ask)).body, top = screen.answer.rows.map((r: any) => r.t); assert.equal(top.length, 2);
+  const f = (await call('/v1/figures', { stocks: top, of: form.figures })).body; assert.equal(f.of.length, 2); assert.match(f.of[1].text, /RSI/);
+  // the same numbers as the columns of the screen
+  for (const r of screen.answer.rows) { assert.equal(f.rows[r.t][0], r.cells.rank.v); assert.equal(f.rows[r.t][1], r.cells.c1.v) }
+  const bad = await call('/v1/said', { conditions: [{ i: 'RSI', op: 'below', v: 30 }] }); assert.deepEqual([bad.status, bad.body.error.field], [400, 'conditions[0].i']); assert.match(bad.body.error.message, /there is: I13 RSI/); assert.equal((await call('/v1/figures', { stocks: ['XXXX'], of: form.figures })).status, 400);
+  assert.equal((await call('/v1/said', {}, { 'x-screener-table-key': 'wrong' })).status, 401);
+});
 test('the same question about the same figures is read by the model once', async () => {
   let n = 0, fail = false; const H = (o: string) => ({ 'x-screener-table-key': KEY, 'x-screener-owner': `9${o}`.repeat(8) }), ask = (q: string, o = 'a', more: object = {}) => call('/v1/ask', { q, ...more }, H(o));
   modelSays = u => { if (u.endsWith('/models')) return new Response('{"data":[]}'); n++; if (fail) return new Response('{}', { status: 400 }); return new Response(JSON.stringify({ provider: 'P', choices: [{ message: { content: '{"answer":"screen","language":"id","conditions":[{"i":"I13","f":"n1","op":"above","v":0}]}' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, cost: .0001 } })) };

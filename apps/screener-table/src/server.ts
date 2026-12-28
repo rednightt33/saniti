@@ -18,6 +18,7 @@ import { loadScans, saveScans } from './scans-file.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, readCurrent } from './table.ts';
 import { NoAnswer, Questions } from './ask.ts';
+import { FORM_OF, explained, figures, lists, lookUp, readForm } from './said.ts';
 
 /** past these the service says of itself that it is not well (GET /health `ok`): the publication not to be read for this long, a newer one not taken after this long, rounds failed in a row */
 export const BLIND_MS = 15 * 60_000, BEHIND_MS = 45 * 60_000, ROUNDS = 3;
@@ -87,6 +88,13 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'POST /v1/ask/screen') { const a = S.ask(ours(await body(req))); spend(owner, 1 + a.conds.length); return questions.screen(S, a) }
     if (at === 'POST /v1/ask/again') { const b = await body(req) as any; spend(owner, Array.isArray(b?.turns) ? 1 + b.turns.length : 1); return questions.again(S, b) }
     if (at === 'POST /v1/ask/days') { const b = await body(req) as any, a = S.ask(b?.ask, 'ask.'); spend(owner, 1 + a.conds.length); return questions.days(S, String(b?.stock ?? ''), a) }
+    // a caller that is a model itself writes the form of the AI Screener's model (said.ts, UD979): what can be asked, the form read, figures of stocks beside an answer. No model is asked here
+    if (at === 'GET /v1/said/find') { spend(owner, 1); return lookUp((url.searchParams.get('q') ?? '').slice(0, 80), catalog, S) }
+    if (at === 'GET /v1/said/form') { spend(owner, 1); return FORM_OF }
+    if (at === 'GET /v1/said/lists') { spend(owner, 1); return lists(catalog, S) }
+    if (at === 'GET /v1/said/explain') { spend(owner, 1); return explained(url.searchParams.getAll('id').slice(0, 10), catalog, S) }
+    if (at === 'POST /v1/said') { const b = await body(req); spend(owner, 1); return readForm(b, catalog, S) }
+    if (at === 'POST /v1/figures') { const b = await body(req) as any; spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return figures(b, catalog, S) }
     throw new Answered(404, { code: 'NOT_FOUND', message: `There is no ${at}. CONTRACT.md lists the routes.` });
   }
   /** GET /v1/ai: the DuckDB file's name and size; GET /v1/ai/<name>: the file, or a part of it (Range), as DuckDB reads it over HTTP */
