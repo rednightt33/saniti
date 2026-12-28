@@ -32027,7 +32027,7 @@ User: "Ini kan multi-time frame ya. [...] Coba kasih mockup dulu deh.", lalu "Pa
 - **Beda dari mockup:** teks timeframe di atas warna lebih gelap (kontras terendahnya di mockup 2,75, sekarang 7,9) dan "Volatile —" di baris angka selama candle 1 jam belum tutup. Selain itu sama, dibandingkan berdampingan di 1440 px.
 - **Diuji penulisnya saja:** mesin 54, halaman 65, server 22 dan 1 di peramban, semua bagian pemeriksaan tampilan (bagian baru `frames`), alat ukur umum di 20 lebar tanpa kesalahan; di beta pemeriksaan dari dalam PASS (`verification/strategy_monitor/s3/check_after_ud993.log`). Sinyal, score dan aturan strategi tidak berubah; versi strategi tetap.
 
-### Sakelar "Trade" per baris, dan untuk semua Long atau Short (UD1005, 2026-12-28): di beta (`cfe7c7993`)
+### Sakelar "Trade" per baris, dan untuk semua Long atau Short (UD1005, 2026-12-28): di beta (`cfe7c7993`, lalu `07e9d24e8`)
 
 User: "Di strategi monitor ini sekarang masih strateginya long semua. Tapi market direction kan saya bisa tahu. Jadi saya minta opsi nanti mungkin di kolom sebelah kanan atau paling kiri ditambah kayak tombol goalnya adalah tombol tersebut kalau seandainya signal trigger, maka trade-nya di-postpone. [...] Feel free konfirmasi dulu.", lalu "Setuju, bangun & pasang"
 atas usulan dengan mockup v12 (`verification/strategy_monitor/mockup/v12`): letaknya kolom paling kanan, trade-nya dilewati sedangkan sinyalnya tetap dikabari, dan satu sakelar untuk semua Long dan satu untuk semua Short.
@@ -32038,6 +32038,7 @@ atas usulan dengan mockup v12 (`verification/strategy_monitor/mockup/v12`): leta
 - **Beda dari mockup, untuk layar sempit:** di ponsel sakelarnya ada di atas daftar syarat strategi yang dipilih, karena di tabel tidak muat tanpa memotong nama.
 - **Tanpa perubahan database:** tersimpan di setelan yang ada (`sides`, `off`); `strategy-worker` tidak berubah.
 - **Diuji penulisnya saja:** server 25 dan 1 di peramban dengan server asli, halaman 64, semua bagian pemeriksaan tampilan (satu bagian baru, `switches`), probe slop di lebar laptop dan lima lebar lain. Belum dilihat di beta sebagai admin.
+- **Sesudahnya (M1586):** dua sakelar yang ditekan hampir bersamaan: yang kedua sempat terlihat menyala lagi, padahal yang tersimpan benar. Dipasang di beta 2026-12-28 dengan "Ok" user.
 
 ### Pesan sinyal dengan hasilnya (UD1003, 2026-12-28): di beta (`aeb1f5cc6`)
 
