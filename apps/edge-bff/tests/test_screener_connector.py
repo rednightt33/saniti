@@ -147,7 +147,7 @@ def test_the_tools_are_there_in_both_forms_of_the_protocol_with_the_services_own
     for t in tools:
         assert t.title and t.description and t.annotations.read_only_hint is True and t.input_schema['type'] == 'object'
     # a field that is new in the service is offered by itself
-    assert by['screen'].input_schema['properties'] == {**connector.SHOWN, **FORM['schema']}
+    assert by['screen'].input_schema['properties'] == {**connector.SHOWN, **connector.BY, **FORM['schema']}
     assert set(by['when_did_it_pass'].input_schema['properties']) == {'stock', 'rows', 'logic', 'need', 'conditions'} and by['when_did_it_pass'].input_schema['required'] == ['stock', 'conditions']
 
 
@@ -222,6 +222,19 @@ def test_a_figure_of_an_earlier_candle_says_so_and_a_figure_by_the_day_names_the
     text = call(site, 'screen', conditions=[{}])[1]
     assert 'Net buying (Institutions, 1 day): each day, the newest first: 2026-12-23, 12-22, 12-21.\nStochastic on 1h: the last 2 candles, the newest first (of 2026-12-23).\n\nstock |' in text
     assert '21.5 (3 candles ago) |' in text and text.split('\n')[-2].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
+
+
+def test_rupiah_adds_up_by_sector_beside_the_stocks(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'figures': [FIGURE, {**FIGURE, 'last': 3}]}, {})
+    engine.answers['/v1/said/totals'] = (200, {'by': 'sector', 'of': [{'text': 'Position (broker RX, 2 Mar to 29 May 2026, 54 trading days)', 'unit': 'Rp B'}], 'groups': [
+        {'name': 'Energy', 'stocks': 11, 'v': [{'plus': 26.02, 'minus': -74.1}]}, {'name': 'Financials', 'stocks': 18, 'v': [{'plus': 115.3, 'minus': -103.1}]}]}, {})
+    bad, text = call(site, 'screen', conditions=[{}], by='sector')
+    assert not bad and 'by' not in asked(engine, '/v1/said')[0]['body'] and asked(engine, '/v1/said/totals')[0]['body'] == {'ask': ASK, 'by': 'sector', 'figures': [FIGURE]}
+    assert text.split('\n')[-5:] == ['By sector, every stock that matches (a ranking cuts nothing here):', '',
+                                     'sector | stocks | Position (broker RX, 2 Mar to 29 May 2026, 54 trading days), Rp B | where above 0 | where below 0',
+                                     'Financials | 18 | 12.2 | 115.3 | -103.1', 'Energy | 11 | -48.08 | 26.02 | -74.1']
+    engine.answers['/v1/said/totals'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'by', 'message': 'Only amounts in rupiah add up.'}}, {})
+    assert call(site, 'screen', conditions=[{}], by='sector') == (True, 'by: Only amounts in rupiah add up.')
 
 
 def test_a_refusal_says_where_and_how_to_go_on(site, engine):

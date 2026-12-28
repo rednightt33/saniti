@@ -3,6 +3,7 @@
    figures of stocks beside an answer (`figures`). The request is answered by the routes every page uses, so edge-bff can hold it against the reader's rights in between (CONTRACT.md "A form"). */
 import { DAYS_KEPT, MAX_FIGURES, Refused, type Ask, type Cond, type Screener } from './screen.ts';
 import { DAY, unitOf } from './keys.ts';
+import { LEAST_DAYS } from './flows.ts';
 import { SCHEMA, WhichStock, lineOf, listsOf, read, ruleOf, stockOf, tell, type Said } from './chat.ts';
 import { presetAsk } from './about.ts';
 import { meaning, thingsOf, type Thing } from './explain.ts';
@@ -16,12 +17,20 @@ export const ANSWERS: Record<Said['answer'], string | null> = { screen: '/v1/ask
 const PARTS = ['How a condition is written', 'Which stocks', 'What the words usually mean', 'Dictionary'], P = (SCHEMA as any).properties, least = (x: any, required: string[]) => ({ ...x, required }), COND = P.conditions.items, FIGURE = P.like.anyOf[1].properties.figures.items, RANK = P.rank.anyOf[1], LIKE = P.like.anyOf[1];
 /** what of the rules speaks of the AI Screener's own page: a name chosen with @ there, a note under its answer in its own words */
 const PAGES_OWN = /^- A name after an @ .*\n/m;
+/** what only this caller's form has: two days in place of a window (flows.ts) */
+const DATES = { type: ['string', 'null'], description: 'two days in place of a window, for net buying: "2026-03-01..2026-05-31"' }, dated = (x: any) => ({ ...x, properties: { ...x.properties, dates: DATES } }), COND_ON = dated(COND), FIGURE_ON = dated(FIGURE), RANK_ON = dated(RANK);
 const LAST = { type: 'integer', minimum: 1, maximum: DAYS_KEPT, description: `the figure on each of the last so many candles, the newest first (days, or candles of tf), 1 to ${DAYS_KEPT}; left out: the newest` };
 /** the form as a JSON schema, with only what cannot be left out required */
-export const FORM_OF = (() => { const schema = { logic: P.logic, need: P.need, conditions: { ...P.conditions, items: least(COND, ['i', 'op']) }, stocks: least(P.stocks, []), rank: least(RANK, ['i']), like: { ...least(LIKE, ['stock', 'figures']), properties: { ...LIKE.properties, figures: { ...LIKE.properties.figures, items: least(FIGURE, ['i']) } } }, figures: { type: 'array', items: { ...least(FIGURE, ['i']), properties: { ...FIGURE.properties, last: LAST } }, maxItems: MAX_FIGURES }, preset: { type: ['string', 'null'] } };
+export const FORM_OF = (() => { const schema = { logic: P.logic, need: P.need, conditions: { ...P.conditions, items: least(COND_ON, ['i', 'op']) }, stocks: least(P.stocks, []), rank: least(RANK_ON, ['i']), like: { ...least(LIKE, ['stock', 'figures']), properties: { ...LIKE.properties, figures: { ...LIKE.properties.figures, items: least(FIGURE, ['i']) } } }, figures: { type: 'array', items: { ...least(FIGURE_ON, ['i']), properties: { ...FIGURE_ON.properties, last: LAST } }, maxItems: MAX_FIGURES }, preset: { type: ['string', 'null'] } };
   return { schema, answers: ANSWERS } })();
+/** what the AI Screener's model is not told, for its form has no such field */
+const between = (S: Screener): string => !S.flows ? '' : `# Net buying between two days
+- dates: in a condition, a figure or rank, two days in place of the window: "2026-03-01..2026-05-31" for Maret sampai Mei, "2026-08-24..2026-12-23" for 4 bulan terakhir (count back from the newest day). For: ${S.between()}. In rupiah: fnet, FL23 and FL56; in % of the value traded: FL11. Broker data from ${S.flows.first} to ${S.flows.last}; the days counted are said in the answer. Leave window out of set.
+  Right: what broker RX bought most from March to May: "rank":{"i":"FL23","set":["who=One broker"],"broker":"RX","dates":"2026-03-01..2026-05-31"}. Wrong: "set":["who=One broker","window=40 days"] beside dates.
+  A window the list has ("5 hari", "sebulan") stays a window. One broker needs ${LEAST_DAYS} trading days or more. No price change and no profit or loss between two days.
+- by: "sector" or "industry" adds up the rupiah figures of all stocks that match: "RX paling banyak masuk ke sektor mana" is a figure FL23 of RX, no condition, by "sector".`;
 /** with the rules to write it by: the candles a day has are the table's */
-export const formOf = (S: Screener) => ({ ...FORM_OF, rules: PARTS.map(p => ruleOf(p, S)).join('\n\n').replace(PAGES_OWN, '') });
+export const formOf = (S: Screener) => { const parts = PARTS.map(p => ruleOf(p, S)); return { ...FORM_OF, rules: [...parts.slice(0, -1), between(S), parts.at(-1)].filter(Boolean).join('\n\n').replace(PAGES_OWN, '') } };
 /** every name a form can hold that is no indicator's: the end of the AI Screener's dictionary, and the ready-made screens */
 export const lists = (cat: any, S: Screener): { text: string } => ({ text: [...listsOf(cat, S), '## Ready-made screens (preset)', ...cat.presets.map((p: any) => `${p.id} | ${p.n} | ${p.why}`)].join('\n') });
 /** the catalog's own text of up to three things: an indicator, a Radar list, a ready-made screen, a broker */
@@ -50,7 +59,7 @@ function filled(x: unknown, form: any, cat: any, S: Screener, at: string): any {
   // the AI Screener's model never sees an indicator the table does not hold (dictionary); this caller may know its id from before
   const i = cat.indicators.find((i: any) => i.id === known.i); if (i && !S.has(i.id)) throw new Refused(`${at}.i`, `${i.n} is not in the data now. Look for another one, or say that it is not there.`);
   // a figure or a ranking is a number: where the indicator's first filter is a line, its first number
-  const nums = (i?.f ?? []).filter((x: any) => x.kind === 'number'), f = known.f ?? (form === COND ? undefined : (nums.find((x: any) => x.k === i.d) ?? nums[0])?.k) ?? i?.d; return { ...usual(form), ...known, ...(f === undefined ? {} : { f }) };
+  const nums = (i?.f ?? []).filter((x: any) => x.kind === 'number'), f = known.f ?? (form === COND_ON ? undefined : (nums.find((x: any) => x.k === i.d) ?? nums[0])?.k) ?? i?.d; return { ...usual(form), ...known, ...(f === undefined ? {} : { f }) };
 }
 const list = (x: unknown, at: string): unknown[] => { if (x == null) return []; if (!Array.isArray(x)) throw new Refused(at, `${at} must be a list.`); return x };
 export interface Form { ask: Ask; /** the one stock asked about, when there is one */ stock?: string; /** numbers wanted beside the answer, as conditions without a side; `last`: on each of the newest so many candles */ figures?: Seen[] }
@@ -64,10 +73,10 @@ export function readForm(b: any, cat: any, S: Screener): Form {
     // a ready-made screen is its conditions and its stocks, as the AI Screener is told one chosen with @; what the form holds besides comes on top of them
     if (b.preset != null) { const w = bare(b.preset), p = cat.presets.find((x: any) => bare(x.id) === w || bare(x.n) === w); if (!p) throw new Refused('preset', `There is no ready-made screen ${JSON.stringify(String(b.preset).slice(0, 40))}. There are: ${cat.presets.map((x: any) => x.n).join(', ')}.`); const t = tell(presetAsk(p, S, cat), cat); b = { ...b, conditions: [...t.conditions, ...list(b.conditions, 'conditions')], stocks: { ...t.stocks, ...b.stocks } } }
     const stock = b.stock == null ? undefined : stockOf(b.stock, S), said = (x: object) => ({ answer: 'screen', language: 'en', note: '', logic: 'all', need: 1, conditions: [], stocks: {}, rank: null, like: null, question: '', choices: [], missing: [], ...x }) as unknown as Said;
-    const lasts = list(b.figures, 'figures').map((x: any, k) => { const n = x?.last ?? 1; if (!Number.isInteger(n) || n < 1 || n > DAYS_KEPT) throw new Refused(`figures[${k}].last`, `last is ${JSON.stringify(n)?.slice(0, 40)}. Write on how many of the newest candles the figure is wanted, a whole number from 1 to ${DAYS_KEPT}.`); return n as number }), wanted = list(b.figures, 'figures').map((x: any, k) => filled(isObject(x) ? { ...x, last: undefined } : x, FIGURE, cat, S, `figures[${k}]`));
+    const lasts = list(b.figures, 'figures').map((x: any, k) => { const n = x?.last ?? 1; if (!Number.isInteger(n) || n < 1 || n > DAYS_KEPT) throw new Refused(`figures[${k}].last`, `last is ${JSON.stringify(n)?.slice(0, 40)}. Write on how many of the newest candles the figure is wanted, a whole number from 1 to ${DAYS_KEPT}.`); if (n > 1 && x.dates != null) throw new Refused(`figures[${k}].last`, 'Between two days a figure is one number. Leave last out, or leave dates out for the newest days one by one.'); return n as number }), wanted = list(b.figures, 'figures').map((x: any, k) => filled(isObject(x) ? { ...x, last: undefined } : x, FIGURE_ON, cat, S, `figures[${k}]`));
     const figures = wanted.length ? seen(wanted, cat, S, said).map((c, k): Seen => lasts[k] > 1 ? { ...c, last: lasts[k] } : c) : undefined;
-    const conditions = list(b.conditions, 'conditions').map((x, k) => filled(x, COND, cat, S, `conditions[${k}]`)), like = b.like == null ? null : { count: 10, ...b.like, figures: list(b.like.figures, 'like.figures').map((x, k) => filled(x, FIGURE, cat, S, `like.figures[${k}]`)) };
-    const rank = b.rank == null ? null : { order: 'highest', count: 10, ...filled(b.rank, RANK, cat, S, 'rank') };
+    const conditions = list(b.conditions, 'conditions').map((x, k) => filled(x, COND_ON, cat, S, `conditions[${k}]`)), like = b.like == null ? null : { count: 10, ...b.like, figures: list(b.like.figures, 'like.figures').map((x, k) => filled(x, FIGURE, cat, S, `like.figures[${k}]`)) };
+    const rank = b.rank == null ? null : { order: 'highest', count: 10, ...filled(b.rank, RANK_ON, cat, S, 'rank') };
     // one stock's own card or figures: nothing is screened
     const empty = !conditions.length && !rank && !like && !Object.values(b.stocks ?? {}).some(v => v !== null && !(Array.isArray(v) && !v.length)), ask = empty && (stock || figures) ? S.ask({ conds: [], uni: {} }) : read(said({ ...(stock ? { answer: 'days' } : {}), logic: b.logic ?? 'all', need: b.need ?? 1, conditions, stocks: b.stocks ?? {}, rank, like }), cat, S).ask;
     return { ask, ...(stock ? { stock } : {}), ...(figures ? { figures } : {}) };
@@ -101,4 +110,11 @@ export function figures(b: any, cat: any, S: Screener): { of: Told[]; rows: Reco
     // a stock that did not trade on a day has no figure of it, and the next one is not moved up into its place
     const on = stocks.map(t => { const k = S.at(t); return new Map(vs.map((v, d) => [S.dayOf(k, c, d), v[k]] as const)) }), days = [...new Set(on.flatMap(m => [...m.keys()]))].filter((d): d is string => d !== null).sort().reverse().slice(0, n), row = new Map(stocks.map((t, k) => [S.at(t), on[k]])); return { days, at: (k: number) => days.map(d => short(row.get(k)!.get(d) ?? NaN)) } });
   return { of: of.map((c, j) => { const i = by.get(c.i)!; return { text: `${titleOf(c, i)}${c.sh ? `, change over ${c.sh} ${c.tf === DAY ? 'days' : 'candles'}` : ''}`, unit: unitOf(i, i.f.find((f: any) => f.k === c.f), c.p), ...(lasts[j] > 1 ? { last: lasts[j], days: cols[j].days } : {}) } }), rows: Object.fromEntries(stocks.map(t => { const k = S.at(t); return [t, cols.map(x => x.at(k))] })) };
+}
+/** The rupiah figures of a request, of every stock that matches, added up by sector or industry: those of its conditions, its ranking and the figures beside it, each once. */
+export function totals(b: any, cat: any, S: Screener): { of: Told[]; by: string; groups: { name: string; stocks: number; v: { plus: number; minus: number }[] }[] } {
+  if (b?.by !== 'sector' && b?.by !== 'industry') throw new Refused('by', `by is ${JSON.stringify(b?.by)?.slice(0, 40)}. Write "sector" or "industry".`); const a = S.ask(b.ask), by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), wanted = list(b.figures, 'figures'), figs = wanted.length ? S.ask({ conds: [], uni: {}, like: { t: S.stocks()[0][0], d: 0, of: wanted, n: 1 } }).like!.of : [];
+  const all = [...a.conds.filter(c => c.op !== 'top' && c.op !== 'bot' && !c.past), ...(a.rank && !a.rank.c.past ? [a.rank.c] : []), ...figs].map(c => { const i = by.get(c.i)!, f = i.f.find((f: any) => f.k === c.f); return { c, text: titleOf(c, i), unit: f.kind === 'number' ? unitOf(i, f, c.p) as string : '' } }).filter(x => x.unit.startsWith('Rp') && x.unit !== 'Rp'), of = all.filter((x, k) => all.findIndex(y => y.text === x.text) === k);
+  if (!of.length) throw new Refused('by', 'Only amounts in rupiah add up, and nothing here is one. Ask for one of them in figures, for example fnet, FL23 or FL56.');
+  return { of: of.map(({ text, unit }) => ({ text, unit })), by: b.by, groups: S.totals(a, of.map(x => x.c), b.by).map(g => ({ ...g, v: g.v.map(x => ({ plus: Number(x.plus.toPrecision(7)), minus: Number(x.minus.toPrecision(7)) })) })) };
 }
