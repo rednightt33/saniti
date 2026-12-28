@@ -207,7 +207,7 @@ export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)
 /** the screen as the Screener's page opens it: a ranking is its last condition, which ranks the stocks that pass the rest (UD972) */
 export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni: Ask['uni']; logic: Ask['logic']; need: number } {
   // a figure of another stock becomes the number that finds the same stocks today
-  const r = s.ask.rank, conds = s.ask.conds.map(c => { const { ref, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
+  const r = s.ask.rank, conds = s.ask.conds.map(c => { const { ref, by, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
   return { name: 'From a question', conds, uni: s.ask.uni, logic: s.ask.logic, need: s.ask.need };
 }
 

@@ -5,7 +5,7 @@ import { DAY, unitOf } from './keys.ts';
 import type { Catalog, Cond, Filter, Ind } from './api.ts';
 import { esc } from '../../screener/src/format.ts';
 import { step } from './tf.ts';
-import { ranks } from '../../shared/screen-parts.ts';
+import { ranks, sideOf } from '../../shared/screen-parts.ts';
 
 const plain = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 4 }), b = (t: string) => `<b>${esc(t)}</b>`, low = (t: string) => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 const BIG: Record<string, string> = { M: ' million', B: ' billion', T: ' trillion' }, ONE: Record<string, string> = { days: 'day', brokers: 'broker', lots: 'lot', shares: 'share', points: 'point' };
@@ -36,8 +36,8 @@ export function sayOf(c: Cond, i: Ind, cat: Pick<Catalog, 'say'>, broker: string
   if (ranks(c)) { const up = c.op === 'top', n = c.v ?? '…'; return end(`the ${b(n === 1 ? 'one stock' : `${n} stocks`)} whose ${put(what)} ${c.sh ? `${b(up ? 'rose' : 'fell')} the most against ${b(`${c.sh} ${d}s ago`)}` : c.past ? `is ${b(`furthest ${up ? 'above' : 'below'}`)} its usual of the ${b(`last ${f.past?.[c.past]?.[1]} days`)}` : `is ${b(up ? 'highest' : 'lowest')}${of ? ` compared with ${put(of.replace(/^(of|times) /, ''))}` : ''}`}, among ${c.among || c.g ? b('all stocks') : 'those that pass the rest'}`) }
   // against its own past: more so than usual, than on how many of its days, or than on an average one
   if (c.past) { const len = f.past?.[c.past]?.[1], P = S.past[`${i.id}.${f.k}`].split('|'), days = b(`last ${len} days`), x = `stocks ${put(P[c.op === 'gt' ? 0 : c.op === 'lt' ? 1 : 2])}${i.p.some(p => p.k === 'window') ? ` ${slot('over')}` : ''}`, n = c.v == null ? '…' : plain(v);
-    return end(`${x} than ${c.past === 'sd' ? `usual: ${b(`over ${n} SD`)} ${c.op === 'gt' ? 'above' : c.op === 'lt' ? 'below' : 'away from'} the average of the ${days}` : c.past === 'pct' ? `on ${b(`${c.v == null ? n : plain(c.op === 'gt' ? v : 100 - v)}%`)} of the ${days}` : `usual: ${b(c.op === 'gt' ? 'above' : 'below')} its average of the ${days}`}${c.n > 1 ? `, ${any}` : ''}`) }
-  if (c.avg) return end(`${its()} is ${b(dn ? 'below' : 'above')} the average of ${b(c.avg.k === 'all' ? 'every stock' : c.avg.k === 'own_sec' ? 'its own sector' : c.avg.k === 'own_ind' ? 'its own industry' : c.avg.n)}`);
+    return end(`${x} than ${c.past === 'sd' ? `usual: ${b(`over ${n} SD`)} ${c.op === 'gt' ? 'above' : c.op === 'lt' ? 'below' : 'away from'} the average of the ${days}` : c.past === 'pct' ? `on ${b(`${c.v == null ? n : plain(c.op === 'gt' ? v : 100 - v)}%`)} of the ${days}` : `usual: ${b(sideOf(c, x => amount(x, unitOf(i, f, c.p))))} its average of the ${days}`}${c.n > 1 ? `, ${any}` : ''}`) }
+  if (c.avg) return end(`${its()} is ${b(sideOf(c, x => amount(x, unitOf(i, f, c.p))))} the average of ${b(c.avg.k === 'all' ? 'every stock' : c.avg.k === 'own_sec' ? 'its own sector' : c.avg.k === 'own_ind' ? 'its own industry' : c.avg.n)}`);
   if (c.sh) { const t = b(`${c.sh} ${d}s ago`); return end(!mid && (dn ? v <= 0 : v >= 0) ? `${its()} is ${b(dn ? 'lower' : 'higher')} than ${t},${by(Math.abs(v))}` : `${its()} changed by ${c.op === 'bt' ? `${num(c.v)} to ${num(c.v2)}` : c.op === 'no' ? `under ${num(c.v)} or over ${num(c.v2)}` : `${b(dn ? 'less' : 'more')} than ${num(c.v)}`}${ofT} against ${t}`) }
   if (c.op[0] === 'x') return end(at(`${its()} ${b(dn ? 'fell below' : 'rose above')} ${num(c.v)}${ofT}`));
   // a figure about more or less than nothing: what happened, and by how much

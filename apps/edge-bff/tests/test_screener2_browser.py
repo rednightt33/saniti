@@ -262,6 +262,15 @@ def test_a_figure_that_held_on_one_of_the_last_days(site, chromium, store):
     card.locator('select[data-k="w"]').select_option('4')
     card.locator('[data-k="op"]').select_option('xu')
     assert run(sent)[0][2] is None and card.locator('select[data-k="w"]').count() == 0, 'a crossing says its time with n'
+    # how far from an average (UD986): said on the card, sent, and gone with the average
+    run("() => { sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: null, n: 1, avg: { k: 'all', n: '' }, by: { v: 4, u: '' }, p: {}, br: '' }] })); location.reload() }")
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    far = n()
+    assert 'at least 4 below the average of every stock' in card.inner_text().lower() and run("() => window.__p.ask().conds[0].by") == {'v': 4, 'u': ''} and far > 0
+    card.locator('.nm').click()
+    card.locator('[data-a^="noavg"]').click()
+    assert run("() => { const c = window.__p.ask().conds[0]; return [c.by ?? null, c.avg ?? null] }") == [None, None]
     assert wrong == []
 
 

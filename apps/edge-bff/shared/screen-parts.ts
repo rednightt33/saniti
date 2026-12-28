@@ -18,3 +18,10 @@ export const holds = (logic: string, oks: readonly boolean[]): boolean => (logic
 export function untied<T extends Joined>(conds: T[]): T[] { const n = new Map<string, number>(); for (const c of conds) if (c.g) n.set(c.g, (n.get(c.g) ?? 0) + 1); for (const c of conds) if (c.g !== undefined && (n.get(c.g) ?? 0) < 2) delete c.g; return conds }
 /** the word beside a stock whose figures want a second look, from the note the service gives it; the note itself is its hint */
 export const markOf = (note: string): string => (!note ? '' : note.startsWith('Last') ? 'No trade' : note.startsWith('Its') ? 'Older data' : 'Check');
+/** how far from what it is compared with a figure must be (UD986, the user 2026-12-28: "RSI 10 poin di bawah rata-rata bank"): in its own unit (""), as a share of it ("%"), or so many times it ("x") */
+export interface By { v: number; u: '' | '%' | 'x' }
+type Far = { op?: string; by?: By };
+/** the figure a condition with a distance starts at, from the average or the other stock's figure `m`; a share of nothing, or of less, is none */
+export const edgeOf = (m: number, c: Far): number => { const b = c.by, up = c.op === 'gt' ? 1 : -1; return !b ? m : !b.u ? m + up * b.v : !(m > 0) ? NaN : b.u === 'x' ? m * b.v : m * (1 + up * b.v / 100) };
+/** its side in words, before what it is compared with: "above", "at least 10 below", "at least 20% above", "at least 2×"; of a figure that is a percent itself, "at least 20 points above", which 20% of it is not */
+export const sideOf = (c: Far, amount: (v: number) => string): string => { const b = c.by, up = c.op === 'gt', side = up ? 'above' : 'below'; return !b ? side : b.u === 'x' ? `${up ? 'at least' : 'at most'} ${b.v}×` : `at least ${b.u ? b.v + '%' : amount(b.v).replace(/%$/, b.v === 1 ? ' point' : ' points')} ${side}` };
