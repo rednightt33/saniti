@@ -1397,6 +1397,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
 | M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
 | M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
+| M1568 | A hover raised one series over another and hid its colour: opened shorts read as opened longs (the user, 2026-12-28) | KS-08 |
 | M1569 | "Stochastic" can be read as Stochastic RSI; the figure is EDGE Stochastic's | KS-21 |
 | M1570 | The chart moved 20 px as the pointer went over its candles, on laptops from 1040 to 1280 px | KS-09 |
 

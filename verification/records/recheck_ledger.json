@@ -68482,6 +68482,33 @@
    "from": "feature"
   },
   {
+   "key": "errors/M1568",
+   "finding_id": "M1568",
+   "title": "A hover changed the colours of bars that stand on each other",
+   "errors": [
+    "M1568"
+   ],
+   "finding": "The red bars of Open Interest Flow (shorts opened) turn green when the pointer crosses the pane and stay so; PUMPUSDT, 5 minutes, 28 December 2026.",
+   "fix_note": "ERRORS M1568, Solution",
+   "author_test": "By its author only: derivatives_check.mjs path \"the pointer changes no bar\" on the old and the new build; test_chart_whole_labels.py.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1568",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8d8fcaa51"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/strategy-timeframes",
    "finding_id": "UD993",
    "title": "Every step says its timeframe; an indicator by a name that is no other's",
