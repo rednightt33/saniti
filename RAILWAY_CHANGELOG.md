@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-28 — UD989 A and M1567: figures together, days counted and in order, weeks and months, what moves a group, what is unusual; `screener-table-beta` `4779069c`, `edge-bff` `b2232c7c` on `b6b935f5e`
+
+- **The user's go (2026-12-28):** "A, ok", to "Boleh saya pasang kelompok A dan perbaikan M1567 ke beta?" ("A" read as the answer to UD992 in the same message). The live site was not part of it.
+- **Before (12:19 UTC):** `origin/main` `062efa1f5` held whole, nothing WAITING or BUILDING.
+- **Engine first (12:20:01 UTC):** a CLI upload of the image's own files (`git archive` of `b6b935f5e`) to `screener-table-beta`, SUCCESS; the same table and broker sums in use, nothing worked out again. **Then the website (12:20:44 UTC):** a fast-forward of `main` to `b6b935f5e`, `edge-bff` SUCCESS (`/version` `b6b935f5e`, `/ready` 200).
+- **Tests on the merged result:** the engine's nine suites and its service (34); connector, rights, AI Screener and browser tests (65); the generated files, but for the old Screener's registry (9.5 minutes; its sources are not touched, CI runs it).
+- **Read back through the connector:** nine tools; seven calls, 96 to 184 ms; past days of FL56 refused with the reason.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; `screener-table` `b756a2be` not touched).
+- **Rollback:** redeploy `screener-table-beta` `468119ad` and `edge-bff` `1405b741` (the website first: its new tool asks the new engine).
+
 ## 2026-12-28 — EXEC-AI-TRADER: the audit's fixes, and the coin's price beside its chart; `ai-gateway` `86862d57`, `asset-indicator-worker` `d9515d60`, `ai-trader-engine` `632ea92a`, `edge-bff` `1405b741` on `9a90b9672`
 
 - **The user's go (2026-12-28):** "Setiap temuan kamu verifikasi kembali. Kemudian apabila memang indeed a bug, you fix it. Dan sebelum deploy, lakukan konfirmasi kepada saya apabila ada perubahan terkait dengan cost in terms of we running this system." No fix changes what the services cost (measured: 52 ms of processor a coin and close to read the sheets, before and after), so none was asked for; what does is asked of the user and not built.

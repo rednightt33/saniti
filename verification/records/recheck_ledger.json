@@ -68239,7 +68239,7 @@
     "4f37d7857"
    ],
    "fix_note": "apps/screener-table/src/screen.ts `widthOf`, `daysOf`, `reach`; words.ts, groups.ts (brokers by their type of today)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/groups.test.ts and tests/service.test.ts ask for past days in every way, with and without the added settings; 722 requests of the old trials read as before.",
    "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"brokers by their type of today\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1567",
@@ -68443,7 +68443,7 @@
     "4f37d7857"
    ],
    "fix_note": "apps/screener-table/src/screen.ts, said.ts, groups.ts, unusual.ts, words.ts, flows.ts; apps/edge-bff/app/screener_connector.py, screener2_rights.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: groups (12) against the same by hand, service (34), test_screener_connector.py (17), test_screener2_rights.py; 15 calls on real figures through the protocol's own client.",
    "recheck_action": "",
    "evidence": "EXEC.md UD989; apps/screener-table/CONTRACT.md \"Two figures together\", \"Days\", \"What moves a group\", \"What is unusual\"",
