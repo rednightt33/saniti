@@ -330,6 +330,8 @@ class World:
     def run(self, mode='daily', only=None, older=None):
         self.store.puts.clear()
         p = P.Publisher(self.db, self.store, n=4, clock=lambda: getattr(self, 'now', NOW), sleep=self.sleeps.append, get=self.logo, older=older)
+        if not getattr(self, 'real_cache', False):
+            p.drop_cache = lambda: None                         # it waits for the scratch server's autovacuum: a test of its own
         return p.run(mode, only), p
 
     def manifest(self, code):
@@ -752,6 +754,43 @@ def test_the_hourly_run_tells_missing_prices_when_it_finds_nothing_to_publish(wo
     world.candles(key, vkey, '1D', T0 + 100 * DAY, 1)           # the cron ran after all
     at['now'] += 3600
     assert P.main(['publisher.py', 'daily']) == 0 and told.sent[1:] == [('prices_back', {'day': '2026-12-10', 'there': 1, 'of': 1})]
+
+
+@needs_db
+def test_a_run_that_published_drops_the_databases_cache_before_it_waits(world, monkeypatch, capsys):
+    """UD975: asked as the publisher's own role, again while something else runs there, and a refusal for good ends no run. Needs a server of its own: any session's advisory lock is a refusal"""
+    import psycopg
+    monkeypatch.setattr(P, 'CACHE_TRIES', 3)
+    key, vkey = world.asset(1, 'AAA')
+    world.history(key, vkey, days=100)
+    world.real_cache = True
+    for table in ('asset_price', 'asset_load_log'):             # autovacuum may not start beside the test
+        for (name,) in world.db.execute("SELECT relid::regclass::text FROM pg_partition_tree(%s::regclass) WHERE isleaf", (table,)).fetchall() or [(table,)]:
+            world.db.execute(f'ALTER TABLE {name} SET (autovacuum_enabled = false)')
+    lines = lambda: [json.loads(l) for l in capsys.readouterr().out.splitlines() if '"cache' in l]      # noqa: E731
+    world.db.execute('SET ROLE asset_reader')                   # reads, and nothing else but this one function
+    with psycopg.connect(URL, autocommit=True) as job:          # a job at work: refused each time, the publication stands
+        job.execute('SELECT pg_advisory_lock(7)')
+        world.run('backfill')
+    said = lines()
+    assert len(said) == 1 and (said[0]['tries'], said[0]['evicted'], said[0]['reason']) == (3, False, 'job') and world.sleeps == [P.CACHE_AGAIN_S] * 2 and world.manifest('CRYPTO:AAA')
+    world.sleeps.clear()
+    world.db.execute('RESET ROLE')
+    world.candles(key, vkey, '5m', T0 + 100 * DAY, 288)
+    world.db.execute('SET ROLE asset_reader')
+    world.db.execute('SET default_transaction_read_only = on')  # as its login is set
+    world.run()
+    world.db.execute('SET default_transaction_read_only = off')
+    said = lines()
+    assert len(said) == 1 and said[0]['evicted'] is True and world.sleeps[-1] == P.DELETE_AFTER_SECONDS      # dropped first, then the wait for the replaced files
+    world.run()
+    assert lines() == []                                        # nothing published, nothing read: nothing to drop
+    world.db.execute('RESET ROLE')
+    world.db.execute('REVOKE EXECUTE ON FUNCTION public.evict_file_cache() FROM asset_reader')
+    world.candles(key, vkey, '5m', T0 + 101 * DAY, 288)
+    world.db.execute('SET ROLE asset_reader')
+    assert world.run()[0]['why'] == {'candles': 1} and lines()[0]['error'] == 'InsufficientPrivilege'
+    world.db.execute('RESET ROLE')
 
 
 @needs_db

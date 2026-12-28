@@ -47,10 +47,10 @@ in the form of the stock files. Every key this job names is made in one place, w
 | `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4) |
 | `ASSET_BUCKET_THREADS` (16), `ASSET_DELETE_AFTER_SECONDS` (600) | only to change the default |
 
-A full publication (`backfill`) and `verify` read every candle of Postgres-Assets, and what they read stays in its memory
-as file cache (the limit, 2 GB, was reached on 2026-12-25). This job logs in read-only and cannot drop it: after one of
-them, start `asset-price-loader` once (`LOADER_STEPS=migrate,prepare`, `apps/asset-price-loader/deploy.sh`); every run of
-the loader ends with the cache drop, as the price cron's does each morning. The hourly run reads one day and needs nothing.
+What a run reads stays in Postgres-Assets' memory as file cache, which Railway bills (the night's run of 1.9 million rows left 1.8 GB for an hour and more on 2026-12-28: the loader's own
+drop is refused while this job holds its lock). So a run that published drops it itself, right after the publication and before the wait for the replaced files (`drop_cache`, UD975:
+`evict_file_cache()`, which asset migration 014 lets the role `asset_reader` call; the log line `cache`). It asks up to ten times, 30 s apart, while something else runs there. `verify` reads
+every candle and drops nothing: after one, start `asset-price-loader` once (`LOADER_STEPS=migrate,prepare`, `apps/asset-price-loader/deploy.sh`), whose every run ends with the drop.
 
 The schedule (`35 * * * *`) and the restart policy `NEVER` are the service's own settings on Railway (set 2026-12-25 06:39
 UTC, ERRORS M1156), not this folder's `railway.json`, which Railway does not read for this service: until they were set,
