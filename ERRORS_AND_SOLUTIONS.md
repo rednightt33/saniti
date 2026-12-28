@@ -25777,6 +25777,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1568 — A hover changed the colours of bars that stand on each other: Open Interest Flow showed opened shorts as opened longs (found 2026-12-28 by the user on PUMPUSDT: "indikator yang sama, waktu yang sama, tapi liat warnanya bisa beda ... trigger adalah hover ke area chart dari kiri ke kanan"; fixed in `8d8fcaa51`, not deployed; tested by its author only)
+
+- **Symptom:** the red bars ("Short dibuka") turn green when the pointer crosses the pane, and stay so after it. Reproduced: 4,014 red pixels before, 0 from the first long bar the pointer touched. The figures in the pane's line were right; the picture was not.
+- **Verified root cause:** lightweight-charts 5.2 draws the series under the pointer on top of the others (`hoveredSeriesOnTop`, true unless told otherwise). Where bars stand on each other the order is the picture: the longs are drawn to the end of longs and shorts, with the shorts in front; raised, they hide them.
+- **General class:** a library's default that changes what is drawn after the page has drawn it. It met Open Interest Flow, HAKA/HAKI Strength and Liquidations (all three failed the new check on the build of before), and can meet any chart whose series overlap, the stocks' pages included.
+- **Solution (permanent):** no chart of EDGE changes the order of its series by the pointer: `STEADY` in `apps/edge-bff/shared/lw-axis.ts`, taken by the Terminal's every chart (`densePriceAxes`), by the Screener's and the Backtest's (`wholeLabels`) and by Broker P&L's. `tests/test_chart_whole_labels.py` fails on a chart without it; `derivatives_check.mjs`, "the pointer changes no bar",
+  counts every colour while the pointer crosses.
+- **Does not cover:** a line drawn thicker on a legend hover (CHART_INTERACTIONS.md C16), which is meant.
+- **Lesson:** a check of a chart moves the pointer over it and looks again.
+
 ### M1563 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the beta since 2026-12-28 (`9a90b9672`))
 
 - **Symptom:** a long at 100 whose stop the AI moved to 104 while the price stood at 106 was "passed at the open" of 100, in the candle that had opened before the decision; a target set at 108 after a spike to 112 was "reached". An entry whose candle had opened at 100 and fallen to 97 was "taken back" for $0. No trade had been made on the beta yet.
