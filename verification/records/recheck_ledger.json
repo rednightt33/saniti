@@ -66144,6 +66144,31 @@
     "80656720f"
    ],
    "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-connector",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD979",
+   "title": "The Screener as a connector of Claude: seven read-only tools",
+   "finding": "To check: the door (no key, a wrong one, guessing, more than 120 calls a minute, a large body, the key nowhere in a log or an answer); the answers against the same screen on the Screener and AI Screener pages; every tool in a chat of Claude with questions in Indonesian; what a refusal says; an account that is not the admin (rows, conditions, held-back indicators); the live site has no such address.",
+   "fix_commits": [
+    "c90aad2ff"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"The Screener's connector\"",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
