@@ -1,5 +1,6 @@
 """The AI Trader tab in edge-bff (EXEC-AI-TRADER stage 3, app/ai_trader.py). The engine is a fake that says what the real one said on a made-up market (strategy_monitor/tests/look/ai_state.json; the
 engine's own tests hold that file to its shape)."""
+import asyncio
 import copy
 import dataclasses
 import json
@@ -120,10 +121,47 @@ def test_the_messages(engine):
     if t['open'] and t['open'][0]['status'] == 'open':
         m = dict(A.messages(s, t['open'][0]['entry_at'] + 60))[f'ai:claude-1:in:{t["open"][0]["trade_id"]}']
         assert 'at risk' in m['text'] and 'not tested' in m['text']
+    t['read_at'] = now + 10 * 86400                         # the engine is at work: what is left out is old, not unseen
     assert A.messages(s, now + 10 * 86400) == [], 'nothing old is told by an edge-bff that starts'
     t['trouble'], t['hold_until'] = 'Claude takes no more calls now', now + 600
     [(k, m)] = [(k, m) for k, m in A.messages(s, now) if ':trouble:' in k]
     assert 'cannot be called' in m['name'] and 'keep their stop' in m['text'] and k == dict([(k2, 1) for k2, _ in A.messages(s, now + 30) if ':trouble:' in k2]).popitem()[0], 'told once a day'
+
+
+def test_what_leaves_a_trade_without_its_stop_is_told(engine):
+    t, now = engine.state['traders'][0], SAID['now']
+    keys = lambda at: [(k, m) for k, m in A.messages(engine.state, at) if k.split(':')[2] in ('prices', 'still')]
+    assert keys(now) == []
+    t['prices_late'] = {'since': now - 1000, 'tickers': ['CRYPTO:HYPE', 'CRYPTO:PEPE']}
+    [(k, m)] = keys(now)
+    assert 'HYPE, PEPE since' in m['text'] and 'not followed' in m['text'] and keys(now + 9000)[0][0] == k, 'once per outage'
+    t['prices_late'] = {'since': now - 1000, 'tickers': []}
+    assert 'any coin' in keys(now)[0][1]['text']
+    t['prices_late'] = None
+    assert keys(t['read_at'] + 800) == [] and 'engine stopped' in keys(t['read_at'] + 1000)[0][1]['name']
+
+
+def test_an_engine_that_is_gone_is_told(settings, store, engine):
+    sent, now = [], [1000000.]
+
+    class Bot:
+        ready = True
+
+        class store:
+            enqueue = staticmethod(lambda c, owner, key, note: sent.append(key) or 'sent')
+    a = A.AiTrader(dataclasses.replace(settings, **ON), store, Bot, lambda: 'owner', httpx.MockTransport(engine.handler), lambda: now[0])
+    engine.fail = 'gone'
+    for wait, told in ((0, 0), (600, 0), (400, 1), (60, 1)):
+        now[0] += wait
+        with pytest.raises(A.LayoutError):
+            asyncio.run(a.state())
+        a.tell(None)
+        assert len(set(sent)) == told, wait
+    engine.fail = None
+    now[0] += 60
+    asyncio.run(a.state())
+    a.tell(None)
+    assert a.since is None and len(set(sent)) == 1
 
 
 def test_the_loop_tells_through_the_outbox(settings, store, engine):

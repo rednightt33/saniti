@@ -30,7 +30,7 @@ def trade_out(t, names):
     return out
 
 
-async def of(c, trader, desk):
+async def of(c, trader, desk, late):
     acc = (await rows(c, 'SELECT * FROM ai_trader.account WHERE trader = %s', trader))
     if not acc:
         return None
@@ -55,6 +55,8 @@ async def of(c, trader, desk):
     seen = eng['waiting'].get('seen', []) if latest and eng['waiting'].get('of') == latest['decision_id'] else []
     return {
         'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': eng['trouble'], 'hold_until': secs(eng['hold_until']),
+        # the coins it holds or waits for
+        'prices_late': late({t['ticker'] for t in alive} | {w['ticker'] for w in (latest['wake'] if latest else [])}),
         'limits': {k: acc[k] for k in ('start_balance', 'risk_pct', 'max_open', 'day_loss_pct', 'max_leverage', 'calls_per_hour', 'rest_minutes', 'must_be_tested')},
         'calls': {'hour': calls['hour'], 'day': calls['day'], 'last': secs(calls['last']), 'thinking': calls['thinking']}, 'next_check': secs(due[0]),
         'balance': balance, 'value': balance + sum(t['result_usd'] for t in live if t['status'] == 'open'), 'today_usd': sum(t['result_usd'] for t in closed if t['ended_at'] >= today),

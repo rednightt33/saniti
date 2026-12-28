@@ -39,14 +39,14 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
 
   /* ---- the head: whether it works, and the pause ---- */
   function head() {
-    const p = $('#aiPill'), b = $('#aiPause'), n = $('#aiNote'), T = all(), still = T.filter(late), paused = T.length > 0 && T.every(t => t.paused), think = T.filter(t => t.calls.thinking), off = T.filter(t => !t.connected), held = T.filter(t => t.trouble && (t.hold_until ?? 0) > S!.now);
+    const p = $('#aiPill'), b = $('#aiPause'), n = $('#aiNote'), T = all(), still = T.filter(late), dry = T.filter(t => t.prices_late), paused = T.length > 0 && T.every(t => t.paused), think = T.filter(t => t.calls.thinking), off = T.filter(t => !t.connected), held = T.filter(t => t.trouble && (t.hold_until ?? 0) > S!.now);
     if (!S && !refused) { p.className = 'pill'; p.hidden = b.hidden = n.hidden = true; return } p.hidden = false;
-    const [cls, words] = refused || still.length ? ['neg', refused ? 'No answer' : 'Engine stopped'] : paused ? ['warn', 'AI paused, stops still active'] : think.length ? ['info', `${think.map(t => nice(t.trader)).join(', ')} is thinking`] : ['pos', `Live, prices ${hhmm(S!.coins_at || S!.now)} WIB`];
+    const [cls, words] = refused || still.length || dry.length ? ['neg', refused ? 'No answer' : still.length ? 'Engine stopped' : 'Prices stopped'] : paused ? ['warn', 'AI paused, stops still active'] : think.length ? ['info', `${think.map(t => nice(t.trader)).join(', ')} is thinking`] : ['pos', `Live, prices ${hhmm(S!.coins_at || S!.now)} WIB`];
     p.className = `pill ${cls}`; p.innerHTML = `<span class="dot"></span>${words}`;
     b.hidden = !T.length; b.innerHTML = `<svg class="ic ic-sm" aria-hidden="true"><use href="#i-${paused ? 'play' : 'pause'}"/></svg>${paused ? 'Resume AI' : 'Pause AI'}`;
-    const said = refused ? S ? esc(refused) : '' : still.length ? `<b>The engine stopped.</b> Nothing is followed since ${stamp(Math.min(...still.map(t => t.read_at ?? 0)))}; stops and targets are caught up when it is back.` : held.length ? `<b>${held.map(t => nice(t.trader)).join(', ')} cannot be called now.</b> ${esc(held[0].trouble!)}. It is tried again at ${hhmm(held[0].hold_until!)}; open trades keep their stop and target.`
+    const said = refused ? S ? esc(refused) : '' : still.length ? `<b>The engine stopped.</b> Nothing is followed since ${stamp(Math.min(...still.map(t => t.read_at ?? 0)))}; stops and targets are caught up when it is back.` : dry.length ? `<b>No new prices${dry.some(t => !t.prices_late!.tickers.length) ? '' : ` of ${[...new Set(dry.flatMap(t => t.prices_late!.tickers))].map(t => esc(coin(t))).join(', ')}`} since ${stamp(Math.min(...dry.map(t => t.prices_late!.since)))}.</b> Stops and targets are not followed until prices are back; then every candle missed is read.` : held.length ? `<b>${held.map(t => nice(t.trader)).join(', ')} cannot be called now.</b> ${esc(held[0].trouble!)}. It is tried again at ${hhmm(held[0].hold_until!)}; open trades keep their stop and target.`
       : off.length ? `<b>${off.map(t => nice(t.trader)).join(', ')} is not connected yet.</b> Its trades are followed, but nobody calls it.` : '';
-    n.hidden = !said; n.innerHTML = said; n.className = `banner${refused || still.length ? '' : ' soft'}`; $('#cntA').textContent = T.length ? String(T.reduce((a, t) => a + t.open.length, 0)) : '';
+    n.hidden = !said; n.innerHTML = said; n.className = `banner${refused || still.length || dry.length ? '' : ' soft'}`; $('#cntA').textContent = T.length ? String(T.reduce((a, t) => a + t.open.length, 0)) : '';
   }
   /* ---- the curves ---- */
   function chart() {

@@ -50,6 +50,9 @@ One key per trader, two ways in:
 The limits are one row per trader in `ai_trader.account` (the user, 2026-12-28): at most 5 calls an hour, the AI itself chooses when; 1% at risk per trade; leverage allowed, at most 5x of all positions together; a tested strategy not required (`must_be_tested`), but every trade is marked tested or not, and the page
 compares the two. By default also: $10,000 on paper, 3 positions, 5% loss a day, 240 minutes when the AI names no next check.
 
+When a coin it holds or waits for has had no newly closed candle for 15 minutes, whatever the reason (the service away, one coin stuck, a feed that stands still), the state says so (`prices_late`), the page turns red and Telegram is told; so is an engine that stands still. Every candle missed is read when
+prices are back, so a stop touched meanwhile still counts at its price.
+
 A trader without a task and its token is followed and never called. `GET /v1/state` is what the page shows (the tab AI Trader of the Strategy Monitor, through `apps/edge-bff/app/ai_trader.py`), `POST /v1/pause` stops calls and new trades; open ones keep their stop and target.
 
 ## Safety

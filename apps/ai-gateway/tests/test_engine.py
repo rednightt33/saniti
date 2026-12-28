@@ -53,8 +53,8 @@ class Market:
         return {'price': b[-1][4], 'frames': [{'tf': tfs[0], 'fresh': True, 'closed_at': self.now // s * s, 'candle': {'close': done[-1][4]}, 'readings': self.readings.get(ticker, {})}]}
 
     async def map(self):
-        self.ok(A)
-        return [{'ticker': t, 'price': b[-1][4], 'change': {'24h': 1.5}} for t, b in self.bars.items()] + [{'ticker': 'CRYPTO:X', 'error': 'starting'}]
+        self.ok(None)
+        return [{'ticker': t, 'price': b[-1][4], 'change': {'24h': 1.5}, 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300}, {'tf': '1h', 'closed_at': 0}]} for t, b in self.bars.items() if t not in self.gone] + [{'ticker': 'CRYPTO:X', 'error': 'starting'}]
 
     async def close(self):
         pass
@@ -334,6 +334,36 @@ def test_the_service_away_and_back_reads_every_candle_it_missed(stand):
     stand.start()
     stand.step(119, 119, 118, 119)
     assert (stand.trade['ended_by'], stand.trade['exit']) == ('stop', 98)
+
+
+def test_prices_that_stop_coming_are_told_whatever_stopped_them(stand):
+    """found by eye 2026-12-28: with the indicator service away the engine looked on, and said it was well"""
+    def late(tickers):
+        asyncio.run(stand.e.prices(0))
+        return stand.e.late(tickers)
+    stand.step()
+    last = stand.m.now // 300 * 300
+    assert late({A, B}) is None and late(()) is None
+    stand.m.now += 700
+    assert late({A}) is None, 'one candle overdue is no outage'
+    stand.m.now += 300                                     # everything answers, and no new candle came
+    assert late({A}) == {'since': last, 'tickers': [A]} and late(()) == {'since': last, 'tickers': []}
+    for _ in range(5):                                     # one coin alone
+        stand.m.gone = {A}
+        stand.m.now = stand.m.now // 300 * 300
+        stand.m.tick()
+    assert late({A, B})['tickers'] == [A] and late({B}) is None and late(()) is None
+    stand.m.gone, stand.m.down = set(), True               # the service
+    stand.m.now += 1000
+    assert late({B})['tickers'] == [B] and late(()) is not None
+    stand.start()                                          # and an engine that begins while it is away
+    assert late({A}) is None
+    stand.m.now += 1000
+    assert late({A})['tickers'] == [A]
+    stand.m.down = False
+    stand.m.now = stand.m.now // 300 * 300
+    stand.m.tick()
+    assert late({A, B}) is None
 
 
 def test_one_coin_that_cannot_be_read_does_not_hold_up_the_other(stand):

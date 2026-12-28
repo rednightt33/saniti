@@ -26,7 +26,7 @@ logger = logging.getLogger('edge_bff.ai_trader')
 KEY_HEADER = 'x-ai-engine-key'
 KEEP_SECONDS, LOOK_SECONDS = 3, 15          # an answer serves everybody who asks this long; the messages are looked for this often
 TELL_WITHIN = 3 * 3600                      # what happened longer ago is not told any more (the first look of an edge-bff, a long silence)
-SILENT_SECONDS = 900                        # an engine that has not looked at a trader for this long stands still
+SILENT_SECONDS = 900                        # an engine that has not looked at a trader, or has not answered, for this long stands still
 ENDS = {'stop': 'the stop', 'target': 'the target', 'ai': 'closed by the AI', 'gap': 'opened past the stop'}
 
 
@@ -42,8 +42,16 @@ def price(v):
     return f'{v:,.2f}' if v >= 1000 else f'{v:.6g}'
 
 
+def wib(t):
+    return time.strftime('%H:%M', time.gmtime(t + 7 * 3600)) + ' WIB'
+
+
+def stopped(since):
+    return {'ticker': '', 'name': 'AI Trader: the engine stopped', 'text': f'Nothing is followed since {wib(since)}. Stops and targets are caught up when it is back.'}
+
+
 def messages(state, now):
-    """[(id, message)] of what happened lately: a trade that began or ended, and a call Claude did not take. The outbox sends each id once."""
+    """[(id, message)] of what happened lately: a trade that began or ended, prices or an engine that stopped, and a call Claude did not take. The outbox sends each id once."""
     out = []
     for t in state['traders']:
         who = t['trader']
@@ -56,6 +64,13 @@ def messages(state, now):
             if now - x['ended_at'] < TELL_WITHIN:
                 out.append((f'ai:{who}:out:{x["trade_id"]}', {'ticker': coin(x['ticker']), 'name': f'AI Trader {who}: {"profit" if x["result_usd"] > 0 else "loss"} (paper)',
                             'text': f'{price(x["entry"])} to {price(x["exit"])}, {ENDS[x["ended_by"]]}: {money(x["result_usd"])} ({signed(x["result_r"])} R).'}))
+        # what leaves an open trade without its stop is told at once, whatever the reason; each time it begins, once
+        if t['prices_late']:
+            p = t['prices_late']
+            out.append((f'ai:{who}:prices:{p["since"] // 3600}', {'ticker': '', 'name': 'AI Trader: prices stopped', 'text': f'No new candle of {", ".join(coin(x) for x in p["tickers"]) or "any coin"} since {wib(p["since"])}. '
+                        'Stops and targets are not followed until prices are back; then every candle missed is read.'}))
+        elif t['read_at'] and now - t['read_at'] > SILENT_SECONDS:
+            out.append((f'ai:{who}:still:{t["read_at"] // 3600}', stopped(t['read_at'])))
         if t['trouble'] and t['hold_until'] and t['hold_until'] > now:
             out.append((f'ai:{who}:trouble:{t["trouble"]}:{int(now // 86400)}', {'ticker': '', 'name': f'AI Trader {who} cannot be called', 'text': f'{t["trouble"][0].upper()}{t["trouble"][1:]}. Open trades keep their stop and target.'}))
     return out
@@ -66,7 +81,7 @@ class AiTrader:
         """`telegram`: the bot that carries the messages (the signals' own, or the alert bot), None without one"""
         self.settings, self.store, self.owner, self.transport, self.clock = settings, store, owner, transport, clock
         self.telegram = telegram if telegram and telegram.ready else None
-        self.kept, self.at, self.failing, self.stopping = None, 0.0, 0, None
+        self.kept, self.at, self.failing, self.since, self.stopping = None, 0.0, 0, None, None
         self.asking = asyncio.Lock()
 
     @property
@@ -91,10 +106,11 @@ class AiTrader:
                 assert isinstance(value['traders'], list)
             except (httpx.HTTPError, ValueError, KeyError, AssertionError, TypeError) as e:
                 self.failing += 1
+                self.since = self.since or self.clock()
                 if self.failing in (1, 20) or self.failing % 1000 == 0:
                     logger.warning(json.dumps({'event': 'ai_trader_state_failed', 'error': type(e).__name__, 'in_a_row': self.failing}))
                 raise not_ready() from e
-            self.failing = 0
+            self.failing, self.since = 0, None
             # the engine's clock moves with every answer: it is not part of what changed
             same = json.dumps({**value, 'now': 0, 'coins_at': 0, 'traders': [{**t, 'read_at': (t['read_at'] or 0) // 60} for t in value['traders']]}, separators=(',', ':'), sort_keys=True).encode()
             self.kept, self.at = (gzip.compress(r.content, 5), '"' + hashlib.sha256(same).hexdigest()[:32] + '"', value), self.clock()
@@ -107,11 +123,13 @@ class AiTrader:
         return self.ready and self.telegram is not None and not (self.settings.site == LIVE and beta_only(VIEW))
 
     def tell(self, state):
+        """`state`: the engine's, None while it does not answer"""
         owner, now = self.owner(), self.clock()
-        if not owner:
+        said = messages(state, now) if state else [(f'ai:engine:lost:{int(self.since // 3600)}', stopped(self.since))] if self.since and now - self.since > SILENT_SECONDS else []
+        if not owner or not said:
             return
         with self.store.connect() as c:
-            for key, note in messages(state, now):
+            for key, note in said:
                 got = self.telegram.store.enqueue(c, owner, key, {**note, 'open': {'words': 'Open Strategy Monitor', 'path': '/' + TAB}})
                 if got != 'sent':
                     return                                      # nobody is linked: the page says so already (the Strategy Monitor's own bell)
@@ -121,11 +139,12 @@ class AiTrader:
         said = None
         while not self.stopping.is_set():
             try:
-                _, _, state = await self.state()
+                try:
+                    _, _, state = await self.state()
+                except LayoutError:
+                    state = None                                # logged by state()
                 await asyncio.to_thread(self.tell, state)
                 said = None
-            except LayoutError:
-                pass                                            # logged by state()
             except Exception as e:                              # noqa: BLE001 - logged by class; the loop goes on
                 if said != type(e).__name__:
                     said = type(e).__name__
