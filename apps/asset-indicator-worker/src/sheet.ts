@@ -49,6 +49,12 @@ export function just(all: Readings, n = 2): { key: string; k: string; ago: numbe
   return out;
 }
 /** the change of the close over a span, in percent */
+/** the closes of the last day, one an hour and the newest: a small line of how the price went. An hour without its candle is left out */
+export function trend(b: Bars, hours = 24): number[] {
+  const n = b.t.length - 1, out: number[] = []; let i = n;
+  for (let h = 0; n >= 0 && h <= hours; h++) { const t = b.t[n] - h * 3600; while (i > 0 && b.t[i] > t) i--; if (b.t[i] === t) out.push(b.c[i]) }
+  return out.reverse();
+}
 export function change(b: Bars, seconds: number): number | null {
   const n = b.t.length - 1; if (n < 1) return null; const from = b.t[n] - seconds; let i = n; while (i >= 0 && b.t[i] > from) i--;
   return i < 0 || !b.c[i] ? null : sig(100 * (b.c[n] / b.c[i] - 1), 4);

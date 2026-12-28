@@ -54,7 +54,7 @@ class Market:
 
     async def map(self):
         self.ok(None)
-        return [{'ticker': t, 'price': b[-1][4], 'change': {'24h': 1.5}, 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300}, {'tf': '1h', 'closed_at': 0}]} for t, b in self.bars.items() if t not in self.gone] + [{'ticker': 'CRYPTO:X', 'error': 'starting'}]
+        return [{'ticker': t, 'price': b[-1][4], 'change': {'24h': 1.5}, 'trend': [x[4] for x in b[-25:]], 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300}, {'tf': '1h', 'closed_at': 0}]} for t, b in self.bars.items() if t not in self.gone] + [{'ticker': 'CRYPTO:X', 'error': 'starting'}]
 
     async def close(self):
         pass

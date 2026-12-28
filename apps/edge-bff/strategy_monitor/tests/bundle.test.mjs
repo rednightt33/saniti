@@ -11,5 +11,9 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
 describe('the page\'s sheet', () => {
   const css = f => readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
   it('comes after Pattern Scan\'s and the shared parts', () => expect([...css('strategy_monitor.css').matchAll(/@import '([^']+)'/g)].map(m => m[1])).toEqual(['../../../pattern_scan/src/styles/pattern_scan.css', '../../../shared/legend.css', '../../../shared/even-gaps.css', '../../../shared/telegram-link.css', './page.css', './ai.css']));
+  it('the AI Trader tab styles itself alone: its rules reach no other tab (its .cs and .pv once moved the Setups and the chart, 2026-12-28)', () => {
+    const own = ['#tabAi', '.pg', '#tabs ', '.actions[hidden]', '.wk[hidden]'], all = css('ai.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@[^{]+\{/g, ''); let n = 0;
+    for (const [, sel] of all.matchAll(/([^{}]+)\{[^{}]*\}/g)) for (const s of sel.split(/,(?![^(]*\))/)) { n++; expect(own.some(o => s.trim().startsWith(o)), s).toBe(true) } expect(n).toBeGreaterThan(80);
+  });
   it('draws no focus in blue and hides nothing of the mockup\'s strip', () => { for (const [, sel, body] of css('page.css').matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/:focus/.test(sel)) expect(body, sel).not.toMatch(/--blue/); expect(css('page.css')).not.toContain('mockbar') });
 });

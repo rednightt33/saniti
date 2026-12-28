@@ -35,6 +35,7 @@ test('every timeframe ends on its own newest closed candle, and the contract wit
   for (const f of s.frames) { assert.ok(f.fresh && f.contract_fresh, `${f.tf} ${f.contract_at}`); assert.deepEqual(f.failed, []); assert.ok(f.readings.size > (f.tf === '1D' ? 40 : 75), `${f.tf}: ${f.readings.size}`) }
   assert.equal(s.frames[2].candle.close, five.c[(T - START) / STEP - 1]);
 });
+test('the map gives every coin its changes and the line of its day', () => { const [m] = s1.room.map((T + 90) * 1000) as any[], i = (T - START) / STEP - 1; assert.equal(m.trend.length, 25); assert.equal(m.trend.at(-1), five.c[i]); assert.equal(m.trend[0], five.c[i - 288]) });
 test('a sum of a candle is the sum of its twelve 5 minutes', () => {
   const i = (T - START) / STEP, hour = made.slice(i - 12, i).reduce((a, r) => a + r[2]!, 0); assert.ok(Math.abs(fig(s1.room, '1h', 'dv_cvd_futures', 'delta').v / hour - 1) < 1e-5); assert.ok(Math.abs(fig(s1.room, '1h', 'dv_open_interest', 'oi').v / made[i - 1][6]! - 1) < 1e-5);
 });

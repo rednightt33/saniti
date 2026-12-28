@@ -16,7 +16,7 @@ import type { Instrument, Published } from './files.ts';
 import { join } from './live.ts';
 import type { Contract5m, Live } from './live.ts';
 import { sig } from './read.ts';
-import { change, just, loaders, odd, readOne } from './sheet.ts';
+import { change, trend, just, loaders, odd, readOne } from './sheet.ts';
 import type { Loaders, Readings } from './sheet.ts';
 
 export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<string[]> }
@@ -137,7 +137,7 @@ export class Room {
   }
   /** all coins at a glance */
   map(now = Date.now()) {
-    return [...this.coins.values()].map(c => { const s = this.sheet(c.ticker, TIMEFRAMES, now), d = c.frames.get('5m')?.bars; return s && d ? { ...s, change: { '1h': change(d, HOUR), '4h': change(d, 4 * HOUR), '24h': change(d, DAY) } } : { ticker: c.ticker, error: c.error } });
+    return [...this.coins.values()].map(c => { const s = this.sheet(c.ticker, TIMEFRAMES, now), d = c.frames.get('5m')?.bars; return s && d ? { ...s, change: { '1h': change(d, HOUR), '4h': change(d, 4 * HOUR), '24h': change(d, DAY) }, trend: trend(d) } : { ticker: c.ticker, error: c.error } });
   }
   health(now = Date.now()) {
     return { ok: true, last_tick_at: this.lastTickAt ? new Date(this.lastTickAt).toISOString() : null, list: this.gates.list.health(), files: this.gates.files.health(), live: this.gates.live.health(),
