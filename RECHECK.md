@@ -3790,7 +3790,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
 | `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
-| `errors/M1570` | The chart moved as the pointer went over its candles | `8a3f55be` | beta | M1570 | 0 |
+| `errors/M1570` | The chart moved as the pointer went over its candles, on the Strategy Monitor and on Pattern Scan | `8a3f55be`, `969fe163`, `f06a8a41` | beta | M1570 | 0 |
 | `errors/M1569` | "Stochastic" can be read as Stochastic RSI | `8a3f55be` | beta | M1569 | 0 |
 
 ### AI Trader: the indicator sheet of the coins (a private service) (1)
