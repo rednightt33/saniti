@@ -66304,6 +66304,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1553",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1554"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1554",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1554",
+   "title": "The window of all stocks: the end is not reached in one go",
+   "finding": "test_ai_screener_browser.py, CI run of fa2d98b08: after a jump to the end of \"Show all\" (207 stocks) the last stock drawn in view is not the last of the list.",
+   "fix_commits": [
+    "7c9a66113"
+   ],
+   "fix_note": "ERRORS M1554, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: the test three times, its file, the page's suite.",
+   "recheck_action": "Open \"Show all\" of long answers at several window sizes, resize, sort and search, and jump to the end each time.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1554",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
