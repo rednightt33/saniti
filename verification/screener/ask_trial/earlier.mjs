@@ -5,7 +5,7 @@ const H = { tf: '1h' }, st = (v, x = H) => c('I15', 'n1', 'below', v, x), sr = (
 const gold = n => [{ i: ['I01', 'l2', 'crosses_above', null, { set: ['period=50'], second: '200', within: n }] }, { i: ['macross', 's1', 'is', null, { set: ['pair=50 and 200'], within: n }] }].map(x => c(...x.i)), macd = (n, x) => c('I06', 'l1', 'crosses_above', null, { within: n, ...x });
 const BEFORE = [['@EDGE Divergence 1H bullish + stochastic 1H < 40 + break resistance 1H @EDGE Support/Resistance', { c: [dv(5), st(40), sr(5)] }]];
 export const Q = [
-  ['e1', '@EDGE Divergence 1H detected bull previous sessions back + sekarang stochastic 1H < 40 + previosly break resistance sessions back @EDGE Support/Resistance', [{ c: [dv(20), st(40), sr(20)] }, /* no timeframe is named for the break */ { c: [dv(20), st(40), sr(20, {})] }]],
+  ['e1', '@EDGE Divergence 1H detected bull previous sessions back + sekarang stochastic 1H < 40 + previosly break resistance sessions back @EDGE Support/Resistance', [{ c: [dv(20), st(40), sr(20)] }] /* the timeframe named for the others holds for the break too (UD984) */],
   ['e2', 'stochastic 1H di bawah 40, sebelumnya sempat break resistance di 1H @EDGE Support/Resistance', [{ c: [st(40), sr(20)] }]],
   ['e3', 'saham yang pernah golden cross MA50 dan MA200, sekarang harganya di bawah MA50', gold(20).map(g => ({ c: [g, c('I01', 'l1', 'below', null, { set: ['period=50'] })] }))],
   ['e4', 'RSI sempat tembus ke atas 70 beberapa waktu lalu, sekarang di bawah 60', [{ c: [rsi('crosses_above', 70, { within: 20 }), rsi('below', 60)] }]],

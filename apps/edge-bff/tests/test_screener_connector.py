@@ -193,6 +193,37 @@ def test_an_indicator_is_found_with_how_its_figure_is_read(site):
     assert 'I13 | RSI | ...\n  How to read it: 50 is the middle.\nsecret | A lab one' in text and text.endswith('2 more fit: use more words.')
 
 
+def test_several_things_are_looked_up_in_one_call_and_names_of_one_kind(site, engine):
+    line = lambda i: {'id': i, 'part': 'Momentum', 'line': f'{i} | name', 'how': ''}        # noqa: E731
+    engine.answers['/v1/said/find'] = (200, {'found': [line(f'X{k}') for k in range(6)], 'more': 2}, {})
+    text = call(site, 'find_indicators', words=['rsi', ' ', 'net buying'])[1].split('\n')
+    assert [c['path'].split('?')[1] for c in asked(engine, '/v1/said/find')] == ['q=rsi', 'q=net+buying']
+    # each text has its own few, and one that fits both is told once
+    assert text[1:7] == ['"rsi":', 'X0 | name', 'X1 | name', 'X2 | name', 'X3 | name', '4 more fit: use more words.'] and text[7:12] == ['"net buying":', *(f'X{k}: above' for k in range(4))]
+    engine.answers['/v1/said/find'] = (200, {'found': []}, {})
+    assert call(site, 'find_indicators', words=['zz', 'yy'])[1].count('nothing is called that') == 2 and call(site, 'find_indicators', words='zz')[1].startswith('Nothing is called that')
+    for words in (['a'] * (connector.MOST_WORDS + 1), [1], {'a': 1}):
+        assert call(site, 'find_indicators', words=words)[0]
+    engine.answers['/v1/said/lists'] = (200, {'text': '## stocks.sectors\nEnergy | Banks\n## Brokers\nYP Broker YP\nAK Broker AK'}, {})
+    assert call(site, 'list_names', kind='brokers') == (False, '## Brokers\nYP Broker YP\nAK Broker AK') and call(site, 'list_names', kind='sectors')[1] == '## stocks.sectors\nEnergy | Banks' and 'Broker AK' in call(site, 'list_names')[1]
+    assert call(site, 'list_names', kind='stocks') == (True, "kind is 'stocks'. It is one of " + ', '.join(connector.KINDS) + ', or left out for all.') and 'nothing of the kind radar' in call(site, 'list_names', kind='radar')[1]
+    # every kind is one the service heads a part of its text with
+    source = (SOURCE / 'chat.ts').read_text() + (SOURCE / 'said.ts').read_text()
+    assert [k for k, head in connector.KINDS.items() if f'## {head}' not in source] == []
+
+
+def test_a_figure_of_an_earlier_candle_says_so_and_a_figure_by_the_day_names_the_days(site, engine):
+    r = json.loads(json.dumps(SCREEN))
+    r['answer']['rows'][1]['cells']['c1']['ago'] = 3
+    engine.answers['/v1/ask/screen'] = (200, r, {})
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'figures': [{**FIGURE, 'last': 3}, {**FIGURE, 'tf': '1h', 'last': 2}, FIGURE]}, {})
+    engine.answers['/v1/figures'] = (200, {'of': [{'text': 'Net buying (Institutions, 1 day)', 'unit': '%', 'last': 3, 'days': ['2026-12-23', '2026-12-22', '2026-12-21']}, {'text': 'Stochastic on 1h', 'unit': '', 'last': 2, 'days': ['2026-12-23']}, {'text': 'RSI 14', 'unit': ''}],
+                                           'rows': {'AAAA': [[31.25, None, -4], [12, 14], 55], 'BBBB': [[1, 2, 3], [4, 5], 6], 'CCCC': [[None, None, None], [None, None], None]}}, {})
+    text = call(site, 'screen', conditions=[{}])[1]
+    assert 'Net buying (Institutions, 1 day): each day, the newest first: 2026-12-23, 12-22, 12-21.\nStochastic on 1h: the last 2 candles, the newest first (of 2026-12-23).\n\nstock |' in text
+    assert '21.5 (3 candles ago) |' in text and text.split('\n')[-2].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
+
+
 def test_a_refusal_says_where_and_how_to_go_on(site, engine):
     assert call(site, 'when_did_it_pass', conditions=[{'i': 'I13', 'op': 'below'}]) == (True, "stock is missing. The stock's code, for example BBCA")
     assert call(site, 'find_indicators', q='rsi') == (True, "There is no 'q' here. It takes words.") and call(site, 'screen', rows=101)[1] == 'rows is a whole number, 1 to 100.'

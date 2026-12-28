@@ -66331,6 +66331,85 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1554",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1555"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1555",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1555",
+   "title": "A part of a question is dropped without a word: a time, a broker, a distance",
+   "finding": "\"RSI below 30 in the last 5 days\", \"last peak is higher on 1h within 20\", \"net buying of broker YP\" (fnet), \"5% above SMA 50\" on the line filter: the answer is the one without that part, and nothing says so. AI Screener and connector; on the Screener page \"In the last N\" of a chart pattern.",
+   "fix_commits": [
+    "f5fe2b822"
+   ],
+   "fix_note": "ERRORS M1555, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: each field of a form on each filter of the catalog; the engine against the figures of each day; the 14 ready-made screens in the old and the new engine.",
+   "recheck_action": "Write forms and ask questions with a time, a broker, a second length, a pick or a number where a filter may have no use for it; compare the stocks with the figures of each day.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1555",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1556"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1556",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1556",
+   "title": "A timeframe named once is taken for one condition only",
+   "finding": "The user's question \"saham yang previously creating higher high di time frame 1 jam, tapi sekarang stokastiknya di bawah 40\": the stochastic is read on daily candles.",
+   "fix_commits": [
+    "f5fe2b822"
+   ],
+   "fix_note": "ERRORS M1556, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: 5 questions to the model, 4 as meant, one with a note.",
+   "recheck_action": "Ask questions with one timeframe before or after the conditions, with two, and with broker figures beside candles; at most 5 questions a test (the user 2026-12-28).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1556",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-connector-days",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD983",
+   "title": "The connector: figures by the day beside a screen, several searches in one call",
+   "finding": "A figure with last 1 to 21 is told on each of its newest days (candles of 4h, 1h, 15m) beside the stocks of a screen, the days named once and the same for every stock; a named broker's days for one stock at a time only, its total over some days for every stock. find_indicators takes up to 6 texts, list_names one kind.",
+   "fix_commits": [
+    "f5fe2b822"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD983, UD985",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

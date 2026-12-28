@@ -147,6 +147,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   included, whichever page's folder they stand in) passes its typecheck and its tests before the deploy (M1176: the tabs' tests stand in the Screener's folder).
 - [ ] **[KS-25]** A limit that can refuse the owner is not keyed only by what a stranger can name; parallel requests do not
   pass a cap.
+- [ ] **[KS-44]** Whatever reads a form (a request, a model's answer, a tool's input): each field written on each kind of thing changes the request or is refused with the way out; none is left out without a word. A new field or rule of words
+  is tried on the user's own sentences.
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended
   plan), never a code.
 - [ ] **[KS-27]** Both sites and every service that shares a store or a setting start and run with the change; reference

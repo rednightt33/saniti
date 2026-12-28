@@ -1,6 +1,6 @@
 /* The Screener for a caller that is a model itself (src/said.ts, UD979): what is there to ask, a form with only what differs, the refusals with the nearest thing there is. Figures of stocks and the routes: service.test.ts. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { test } from 'node:test';
-import { SCHEMA, dictionary, systemPrompt } from '../src/chat.ts'; import { withPatterns } from '../src/patterns.ts'; import { MAX_FIGURES, Refused, Screener } from '../src/screen.ts'; import { presetAsk } from '../src/about.ts'; import { ANSWERS, FORM_OF, MOST_FOUND, explained, lists, lookUp, readForm } from '../src/said.ts';
+import { SCHEMA, dictionary, systemPrompt } from '../src/chat.ts'; import { withPatterns } from '../src/patterns.ts'; import { MAX_FIGURES, Refused, Screener } from '../src/screen.ts'; import { presetAsk } from '../src/about.ts'; import { ANSWERS, FORM_OF, MOST_FOUND, explained, formOf, lists, lookUp, readForm } from '../src/said.ts';
 
 const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, day = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../src/series.json'), 'utf8')).day;
 const rows = [['AAAA', 'PT Satu Bank Tbk', 'Financials', 'Banks', ['LQ45']], ['BBBB', 'PT Dua Coal Tbk', 'Energy', 'Coal', []]].map(([ticker, name, sector, industry, indices], k) => ({ ticker, name, sector, industry, indices, groups: [], remarks: [], adv20_idr: 2 - k })), frame = { through: '2026-12-23', per_year: 1, window: 1 };
@@ -33,10 +33,10 @@ test('what the AI Screener can do, this caller can: its kinds of answer, its for
   const P = (SCHEMA as any).properties, F = FORM_OF.schema as any; assert.deepEqual(Object.keys(ANSWERS).sort(), [...P.answer.enum].sort());
   // every field of the model's form but those that are words between it and the person
   const words = ['answer', 'stock', 'what', 'language', 'note', 'question', 'choices', 'missing']; assert.deepEqual(Object.keys(F).filter(k => k !== 'figures' && k !== 'preset').sort(), Object.keys(P).filter(k => !words.includes(k)).sort());
-  assert.deepEqual(F.conditions.items.properties, P.conditions.items.properties); assert.deepEqual(F.rank.properties, P.rank.anyOf[1].properties); assert.deepEqual(F.stocks.properties, P.stocks.properties); assert.deepEqual(Object.keys(F.like.properties), Object.keys(P.like.anyOf[1].properties));
+  assert.deepEqual(F.conditions.items.properties, P.conditions.items.properties); assert.deepEqual(Object.keys(F.figures.items.properties), [...Object.keys(F.like.properties.figures.items.properties), 'last']); assert.deepEqual(F.rank.properties, P.rank.anyOf[1].properties); assert.deepEqual(F.stocks.properties, P.stocks.properties); assert.deepEqual(Object.keys(F.like.properties), Object.keys(P.like.anyOf[1].properties));
   // the rules are the prompt's own words; every field that can be written is told in them
-  const prompt = systemPrompt(cat, S); for (const part of FORM_OF.rules.split(/\n\n(?=# )/)) assert.ok(prompt.includes(part), part.slice(0, 40)); for (const k of Object.keys(P.conditions.items.properties)) assert.match(FORM_OF.rules, new RegExp(`\\b${k}\\b`), k);
-  assert.ok(FORM_OF.rules.length < 22_000, `${FORM_OF.rules.length} characters: a caller reads them once in every conversation`);
+  const prompt = systemPrompt(cat, S); const told = formOf(S).rules, own = prompt.split('\n'); for (const line of told.split('\n')) assert.ok(own.includes(line), line.slice(0, 60)); assert.ok(!/\{[A-Z]+\}/.test(prompt)); assert.doesNotMatch(told, /@WIIM/); for (const k of Object.keys(P.conditions.items.properties)) assert.match(told, new RegExp(`\\b${k}\\b`), k);
+  assert.ok(told.length < 19_000, `${told.length} characters: a caller reads them once in every conversation`);
 });
 test('an indicator the table does not hold is not found, and not screened with as if no stock met it', () => {
   const T = table('sec_gain'); assert.ok(!lookUp('', cat, T).parts!.flatMap(p => p.indicators).some(i => i[0] === 'sec_gain')); assert.throws(() => readForm({ conditions: [{ i: 'sec_gain', op: 'above', v: 0 }] }, cat, T), (e: any) => e.field === 'conditions[0].i' && /not in the data now/.test(e.message)); assert.equal(read({ conditions: [{ i: 'sec_gain', op: 'above', v: 0 }] }).ask.conds.length, 1);
@@ -47,4 +47,24 @@ test('what a thing means is the catalog\'s own text', () => {
 test('a ready-made screen by its id or name is the page\'s own screen, and takes more on top of it', () => {
   for (const p of cat.presets) { const own = presetAsk(p, S, cat); for (const name of [p.id, p.n.toUpperCase()]) { const a = read({ preset: name }).ask; assert.deepEqual(a.conds.map(({ id: _, ...c }) => c), own.conds.map(({ id: _, ...c }) => c), p.n); assert.deepEqual(a.uni, own.uni, p.n) } assert.ok(lists(cat, S).text.includes(`${p.id} | ${p.n} | `)) }
   const more = read({ preset: cat.presets[0].id, conditions: [{ i: 'I13', op: 'below', v: 40 }], stocks: { indices: ['LQ45'] } }).ask; assert.equal(more.conds.length, cat.presets[0].c.length + 1); assert.deepEqual(more.uni.idx, ['LQ45']); assert.equal(more.uni.price, 50); no({ preset: 'zzz' }, 'preset', /There are: /);
+});
+/* Nothing that is written is left out without a word (ERRORS M1555; the user 2026-12-28: "apa ada aturan lain? Mirip-mirip case seperti 1 jam, stochastic, dan case 20 hari ke belakang"): each field of a condition is tried
+   on each filter of each indicator. It changes the request, or is refused. A new field, indicator or filter is tried by itself; a field without a value here fails the first line. */
+test('every field of a condition, on every filter there is, is used or refused', () => {
+  const TRY: Record<string, unknown> = { v: 7, v2: 9, within: 9, set: ['zzz=1'], broker: 'YP', second: '5', pick: 'zzz', tf: '1h', change: 5, average_of: 'all', value_of: 'AAAA', past: 'sd' }, fields = Object.keys((SCHEMA as any).properties.conditions.items.properties); assert.deepEqual(fields.filter(k => !['i', 'f', 'op', 'group'].includes(k)).sort(), Object.keys(TRY).sort());
+  const get = (c: object) => { try { return JSON.stringify(readForm({ conditions: [c] }, cat, S).ask) } catch (e) { assert.ok(e instanceof Refused, String(e)); return '' } }, gone: string[] = [], kinds = new Set<string>(); let n = 0;
+  for (const i of cat.indicators) for (const f of i.f) {
+    const own = f.kind === 'number', broker = i.p.some((p: any) => p.o[p.d].b), base = { i: i.id, f: f.k, op: f.kind === 'signal' ? 'is' : 'above', ...(own ? { v: 1 } : {}), ...(f.pick ? { pick: f.pick[0].v } : {}), ...(f.two ? { second: i.p[0].o.at(-1).t, set: [`${i.p[0].k}=${i.p[0].o[0].t}`] } : {}), ...(broker ? { broker: 'YP' } : {}) }, was = get(base); assert.ok(was, `${i.id}.${f.k}`); kinds.add(f.kind);
+    for (const [k, x] of Object.entries(TRY)) { if (k === 'v' && own || k === 'broker' && broker) continue; const c: any = { ...base, [k]: x }; if (own && (k === 'average_of' || k === 'value_of')) c.v = null; if (f.two && k === 'second') c.second = i.p[0].o[1].t; n++; if (get(c) === was) gone.push(`${i.id}.${f.k} ${k}`) } }
+  // a figure that is a number of standard deviations as it stands needs no comparison with its own past
+  assert.deepEqual(gone.filter(x => { const [at, k] = x.split(' '), [i, f] = at.split('.'); return !(k === 'past' && cat.indicators.find((y: any) => y.id === i).f.find((y: any) => y.k === f).u === 'SD') }), []); assert.ok(n > 4000 && kinds.size === 3, String(n));
+});
+test('what is said beside a condition is used or refused as well', () => {
+  const C = { i: 'I13', op: 'below', v: 40 }; no({ conditions: [C, { ...C, v: 50 }], need: 2 }, 'need', /logic "some"/); no({ conditions: [C], stocks: { liquid: true } }, 'stocks.liquid', /There is no "liquid" here\. It takes only, sectors/); no({ like: { stock: 'AAAA', figures: [{ i: 'I13' }], n: 3 } }, 'like.n', /It takes stock/); no({ rank: { i: 'I13', broker: 'YP' } }, 'rank.broker', /not of one broker/);
+  no({ conditions: [{ i: 'fnet', op: 'above', v: 5, broker: 'YP' }] }, 'conditions[0].broker', /write broker null, or take an indicator that reads one: .*FL11/i); no({ conditions: [{ i: 'I01', f: 'l1', op: 'above', v: 5 }] }, 'conditions[0].v', /a filter of its own: n1 "Distance in %"/); no({ conditions: [{ ...C, average_of: 'all' }] }, 'conditions[0].v', /write v null/);
+  // "days" looks through every day there is unless a time is said; a screen takes the usual 5
+  const X = { i: 'I13', op: 'crosses_above', v: 30 }; assert.deepEqual([read({ stock: 'AAAA', conditions: [X] }).ask.conds[0].n, read({ conditions: [X] }).ask.conds[0].n, read({ stock: 'AAAA', conditions: [{ ...X, within: 3 }] }).ask.conds[0].n], [20, 5, 3]);
+});
+test('a figure on each of its last candles is asked with last, and only of what is kept that long', () => {
+  const f = (x: object) => read({ stock: 'AAAA', figures: [{ i: 'I13', ...x }] }).figures![0]; assert.deepEqual([f({ last: 5 }).last, f({ last: 1 }).last, f({}).last, f({ last: 21, tf: '1h' }).last], [5, undefined, undefined, 21]); for (const last of [0, 22, 1.5, '5']) no({ figures: [{ i: 'I13', last }] }, 'figures[0].last', /1 to 21/);
 });

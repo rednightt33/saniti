@@ -26,14 +26,18 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `GET /v1/said/explain?id=&id=` | `{things: [{id, n, facts}]}`: the catalog's own text of 1 to 3 things |
 | `GET /v1/said/find?q=` | indicators by words: without words `{parts: [{part, indicators: [[id, name]]}]}`; with words `{found: [{id, part, line, how}], more?}`, at most 12, a line being the dictionary's: filters, settings, usual range |
 | `POST /v1/said` | a form → `{ask, stock?, figures?}`: the request the pages send, checked; nothing is screened yet |
-| `POST /v1/figures` | `{stocks: [codes, at most 100], of: figures of a form}` → `{of: [{text, unit}], rows: {code: [numbers or null]}}` |
+| `POST /v1/figures` | `{stocks: [codes, at most 100], of: figures of a form}` → `{of: [{text, unit, last?, days?}], rows: {code: [number or null, or a list of them]}}`. A figure with `last` (1 to 21) is told on each of its newest so many candles, the newest first; `days` are the market's, the same for every stock (on a shorter timeframe only the day of the newest candle). At most 1,500 numbers at once. A named broker with `last` for one stock at a time (below) |
 | `GET /v1/ai` | the DuckDB file: `{file, bytes, path, table}` |
 | `GET`, `HEAD /v1/ai/<file>` | the file, whole or a part (`Range`) |
 
 **A form** (UD979; `src/said.ts`) is what the AI Screener's own model writes (`src/chat.ts` `SCHEMA`), with only what differs from the usual: `{logic?, need?, conditions?, stocks?, rank?, like?}`, and besides `stock` (the one asked about), `figures` (columns that filter nothing, at most 12) and `preset` (a ready-made screen the rest comes
-on top of). An indicator without `f` is its first filter. It is refused by the same rules as the model's, in its own names, with the nearest thing there is. No model is asked: the caller is one. Its `ask` goes to `/v1/ask/screen`, `/v1/ask/days` or `/v1/ask/again`, so edge-bff can hold it against a reader's rights in between.
+on top of). An indicator without `f` is its first filter, in `figures`, `rank` and `like` its first number. It is refused by the same rules as the model's, in its own names, with the nearest thing there is. No model is asked: the caller is one. Its `ask` goes to `/v1/ask/screen`, `/v1/ask/days` or `/v1/ask/again`, so edge-bff can hold it against a reader's rights in between.
 The caller is the connector of Claude (`apps/edge-bff/app/screener_connector.py`). It can do what the AI Screener can, and stays so (the user 2026-12-28: "connector ini harus berubah selaras dengan kemampuan AI kita di new screener menjawab"): schema, rules, lists and texts are read from the AI Screener's own at every use. So a change of the
 AI Screener is made in `chat.ts` alone. A new kind of answer also needs its route in `said.ts` `ANSWERS` and its tool in the connector's `TOOLS`; `tests/said.test.ts` and `apps/edge-bff/tests/test_screener_connector.py` are red without them.
+
+Every field of a form is used or refused, never left out without a word (ERRORS M1555): `tests/said.test.ts` tries each on every filter of every indicator, so a new field, indicator or filter is tried by itself.
+**Broker data given out** (the user 2026-12-28: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor"; "Case seperti ini tidak apa" of one broker's days in one stock; "broker X , Y Z, lagi beli saham apa aja within X days harus bisa dijawab"): a named broker's total over some days is told for every stock; the same day by day (`last`) for one stock at a time. There is no
+table of all brokers of a stock. `tests/service.test.ts` keeps both sides.
 
 **An ask.** `{logic: "all" | "any" | "some", need, conds: [...], uni: {...}, shape?}`. With the `shape` of the catalog its settings were chosen from, an ask of another catalog is refused
 (409 `CATALOG_CHANGED`) instead of being read with other settings. A condition:
@@ -45,6 +49,7 @@ AI Screener is made in `chat.ts` alone. A new kind of answer also needs its rout
 | `op` | number: `gt` `lt` `bt` (between) `no` (not in) `xu` `xd` (crosses above, below) `top` `bot` (the first `v` stocks by it, from the highest or the lowest); line: `ab` `be` `xu` `xd`; signal: `in`, or `out`: the stocks that have the signal's figure and did not have it in those candles |
 | `v`, `v2` | the numbers, in the unit the catalog shows (`Rp B` = billions) |
 | `n` | for a crossing or a signal: within (for `out`: not within) the last `n` candles of `tf` (trading days on `daily`), 1 (the last one) to 20 |
+| `w` | of a number, a line or a chart pattern (ERRORS M1555): on any of the newest `w` candles, 1 to 20; a pattern: broken out, or first seen, in them. The cell has the figure of the nearest candle it held on and `ago`. Left out: now. The pages send `n` with every condition, so it does not say this of a number. Refused with a crossing, a signal and `past` (theirs is `n`), a ranking, `avg`, `ref`, and for figures of the newest day alone |
 | `sh` | 0 the value, 5 or 10 its change over that many candles of `tf` |
 | `g` | conditions with the same short name are joined with one another and count as one, the other way than the screen: any of them where `logic` is "all" or "some", all of them where it is "any" (`apps/edge-bff/shared/screen-parts.ts`; UD946). One alone is no group: its `g` is dropped. `need` and `met` count a group once, and the answer has `groups` {g: how many stocks it holds for} |
 | `p` | the settings: the place of each choice, from 0; one left out is the catalog's default. A setting with `len` in the catalog is how far back the indicator looks ("SMA length"); the page puts it with the value (UD926) |
