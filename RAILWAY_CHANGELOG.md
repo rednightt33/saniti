@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — EXEC-AI-TRADER: an alarm of two timeframes or two coins, the contract computed once a candle; `asset-indicator-worker` `9c892b72`, `ai-gateway` `c123f6dc`, `ai-trader-engine` `78744af7`, `edge-bff` `5a6a4500` on `4b6dc0c73`
+
+- **The user's go (2026-12-28):** "ya", to both questions: "Menghitung indikator futures dan spot sekali per candle, bukan tiga kali?" (asked with the saving, about $0.40 a month, and that these figures then reach the AI up to 70 seconds after a close) and "Membolehkan satu alarm menggabungkan dua timeframe atau dua koin?" (asked with a cost of about nothing).
+- **Sync (12:30 UTC):** `origin/main` `b6b935f5e` held whole; nothing WAITING or BUILDING. No open trade, no migration, no variable.
+- **1. `asset-indicator-worker` `9c892b72`** SUCCESS 12:31 UTC (it was `d9515d60`), first, for the one before would have judged the new conditions on the wrong timeframe. **2. `ai-gateway` `c123f6dc`** (it was `86862d57`) and **`ai-trader-engine` `78744af7`** (it was `632ea92a`) SUCCESS 12:32 UTC. **3. `main` `b6b935f5e` to `4b6dc0c73`** (fast-forward):
+  **`edge-bff` `5a6a4500`** SUCCESS (`/version` `4b6dc0c73`). **4. The scheduled task** has one sentence more, that of `task/claude-1.md` (12:36 UTC). Rollback: the ones named, `b2232c7c`.
+- **Read back:** `verification/ai_trader/audit/mixed_job.log`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
 ## 2026-12-28 — EXEC-AI-TRADER: the audit's fixes, and the coin's price beside its chart; `ai-gateway` `86862d57`, `asset-indicator-worker` `d9515d60`, `ai-trader-engine` `632ea92a`, `edge-bff` `1405b741` on `9a90b9672`
 
 - **The user's go (2026-12-28):** "Setiap temuan kamu verifikasi kembali. Kemudian apabila memang indeed a bug, you fix it. Dan sebelum deploy, lakukan konfirmasi kepada saya apabila ada perubahan terkait dengan cost in terms of we running this system." No fix changes what the services cost (measured: 52 ms of processor a coin and close to read the sheets, before and after), so none was asked for; what does is asked of the user and not built.
