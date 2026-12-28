@@ -19,15 +19,15 @@ import { openLink, telegramRow } from './telegram.ts';
 import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './tables.ts';
 import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Telegram, Ticker, Trade } from './types.ts';
 import { grid, LINES, setupView, tradeView } from './view.ts';
-import { bar, fitNames, list, stepCard, summary, waiting } from './steps.ts';
+import { actives, bar, fitNames, list, stepCard, summary, triggers, waiting } from './steps.ts';
 
 export const POLL_MS = 5000;
-const SPLIT = 'edge.pattern_split.sm', NARROW = '(max-width:1010px)', FEW = 6;
+const SPLIT = 'edge.pattern_split.sm', NARROW = '(max-width:1010px)', FEW = 6, SCORE_H = 132;
 const ic = (n: string) => `<svg class="ic ic-sm" aria-hidden="true"><use href="#i-${n}"/></svg>`, clamp = (v: number) => Math.max(0, Math.min(1, v));
 const dirc = (s: Side) => `<span class="dirc ${s === 'long' ? 'up' : 'dn'}"><i aria-hidden="true">${s === 'long' ? '▲' : '▼'}</i><span class="dw">${s === 'long' ? 'Long' : 'Short'}</span></span>`;
 /** the Setups table's columns, the widest set first */
 interface Cols { wait: boolean; left: boolean; edge: number; gap: number; /** the least a name and the steps keep */ name: number; steps: number }
-const COLS: readonly Cols[] = [{ wait: true, left: true, edge: 16, gap: 18, name: 110, steps: 175 }, { wait: false, left: true, edge: 16, gap: 16, name: 80, steps: 170 }, { wait: false, left: false, edge: 10, gap: 10, name: 60, steps: 110 }];
+const COLS: readonly Cols[] = [{ wait: true, left: true, edge: 16, gap: 18, name: 110, steps: 175 }, { wait: false, left: true, edge: 16, gap: 16, name: 80, steps: 170 }, { wait: false, left: false, edge: 10, gap: 10, name: 78, steps: 100 }];
 const rowId = (r: Row) => `${r.ticker}|${r.setup}`;
 type Tab = 'setups' | 'trades' | 'ai'; type Low = 'closed' | 'orders' | 'record'; type Sorted_ = 'setups' | 'open' | 'closed' | 'orders';
 
@@ -44,7 +44,7 @@ export function start(api: Api & AiApi) {
   /** draws a list again and gives the keyboard its row or its head back */
   function holding(el: HTMLElement, draw: () => void) {
     const a = document.activeElement, q = a instanceof HTMLElement && el.contains(a) ? a.closest<HTMLElement>('tr[data-id],th[data-k]') : null, at = !q ? '' : q.dataset.id ? `tr[data-id="${CSS.escape(q.dataset.id)}"]` : `th[data-k="${q.dataset.k}"]`; draw(); if (!at) return;
-    const to = el.querySelector<HTMLElement>(at); if (to) to.focus({ preventScroll: true }); else if (q!.dataset.id) moved = q!.dataset.id;
+    const to = el.querySelector<HTMLElement>(at); if (to) to.focus({ preventScroll: true }); else if (q!.dataset.id) { moved = q!.dataset.id; if (el.id === 'tw') el.querySelector<HTMLElement>('tr.on')?.focus({ preventScroll: true }) }       // a signal that left its list gives the keyboard to the row chosen now
   }
   /** the row the keyboard was on left its list: a trade that ended stands in the other one, once that is read */
   let moved = '';
@@ -66,24 +66,23 @@ export function start(api: Api & AiApi) {
       if (parseFloat(t.style.width) <= W + .5) break;
     }
     $('#tabSetups').classList.toggle('slim', L.length > 0 && !el.querySelector('.cl0'));
-    fitNames(el); steps.drawn(); wireHeads(el, k => ['asset', 'set'].includes(k), () => st.keys.setups, k => { st.keys.setups = k; drawSetups() }); wireRows(el, id => { st.sel = id; shown = true; markRow(el, id); void chosen() });
+    fitNames(el); steps.drawn(); wireHeads(el, k => ['asset', 'set'].includes(k), () => st.keys.setups, k => { st.keys.setups = k; drawSetups() }); wireRows(el, id => { st.sel = id; markRow(el, id); void chosen() });
     $('#tS').textContent = `${L.length} of ${all.length}`; $('#tabSetups .hl').classList.toggle('nosign', !el.querySelector('.sl>:is(svg,.adot)')); const nt = sortNote(keys, k => ({ score: 'Score', left: 'Time left', asset: 'Ticker', set: 'Signal' } as Record<string, string>)[k]); $('#tN').textContent = nt; $('#tN').hidden = !nt;
     rowsShown = L.length; fitSetups();
   }
-  /** `shown`: a row was just chosen, and stays in sight when the list gets another height */
-  let rowsShown = 0, shown = false; const steps = stepCard($('#tw'), id => S?.rows.find(r => rowId(r) === id), () => st.sel);
-  /** whole rows in the room the conditions leave: again whenever they were drawn, since their number sets that room */
+  let rowsShown = 0; const steps = stepCard($('#tw'), id => S?.rows.find(r => rowId(r) === id), () => st.sel);
+  /** whole rows in a room that does not depend on the row chosen, so that a click never moves the rows under the pointer: up to six rows stand whole and the conditions take the rest; of a longer list, or in a low window, the
+      card under it has the height its conditions (up to six) and the score need, less where four rows would not stand. What a setup needs more of it takes from the score, then its conditions scroll */
   function fitSetups() {
-    const el = $('#tw'), tab = $('#tabSetups'), at = el.scrollTop, was = el.clientHeight, narrow = matchMedia(NARROW).matches; el.style.height = el.style.flex = ''; tab.classList.remove('noscore', 'cut'); tab.classList.toggle('few', rowsShown <= FEW); if (!el.querySelector('table')) return; for (const q of el.querySelectorAll<HTMLElement>('tbody tr')) q.style.height = '';
-    // a short list stands whole and the conditions take the rest, unless the window is too low for both: then the list scrolls, never the conditions cut
-    if (tab.classList.contains('few')) { const c = $('.cond', tab), e = c.querySelector('.cdl')?.lastElementChild; if (narrow || !e || !c.offsetParent || e.getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom - .5) return; tab.classList.remove('few') }
-    if (narrow) capList(el, 8); else {
-      // many conditions: the score gives its room first, then the conditions scroll, so that some rows always stand whole
-      const h = el.querySelector('thead')!.offsetHeight, one = el.querySelector<HTMLElement>('tbody tr')!.offsetHeight, rows = () => (el.clientHeight - h) / one;
-      if (rows() < Math.min(4, rowsShown)) tab.classList.add('noscore'); if (rows() < Math.min(3, rowsShown)) { tab.classList.add('cut'); el.scrollTop = 0; capList(el, 3) } else { el.scrollTop = 0; fitList(el) }
+    const el = $('#tw'), tab = $('#tabSetups'), card = $('.tabc', tab), c = $('.cond', tab), at = el.scrollTop, narrow = matchMedia(NARROW).matches; el.style.height = el.style.flex = c.style.height = ''; tab.classList.toggle('few', rowsShown <= FEW); if (!el.querySelector('table')) return;
+    for (const q of el.querySelectorAll<HTMLElement>('tbody tr')) q.style.height = ''; el.scrollTop = 0;
+    if (narrow) { if (rowsShown > FEW) capList(el, 8) } else {
+      const all = S!.rows, li = c.querySelector<HTMLElement>('.cdl li:not(.hd)'), one = (li && parseFloat(getComputedStyle(li).minHeight)) || 36, two = all.some(q => triggers(q).length && actives(q).length), most = Math.max(...all.map(q => q.conditions.length)), need = (n: number) => $('.ph', c).offsetHeight + (n + 1) * one + (two ? one : 0);
+      const own = 5 + [...card.children].reduce((q, e) => q + (e === el ? 0 : (e as HTMLElement).offsetHeight), 0) + el.querySelector('thead')!.offsetHeight, row = tall(), room = tab.clientHeight - 12;
+      if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)) + SCORE_H, room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
     }
     // after a resize the list stands on whole rows again, on the row it stood on
-    el.scrollTop = topRow === null ? at : topRow * tall(); if (!shown) return; shown = false; const on = el.querySelector<HTMLElement>('tr.on'), h = el.querySelector('thead')!.offsetHeight; if (on && (Math.abs(el.clientHeight - was) > 20 || on.offsetTop - h < el.scrollTop - 1 || on.offsetTop + on.offsetHeight > el.scrollTop + el.clientHeight + 1)) { el.scrollTop = Math.round(at / tall()) * tall(); if (on.offsetTop - h < el.scrollTop) el.scrollTop = on.offsetTop - h; else if (on.offsetTop + on.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = on.offsetTop + on.offsetHeight - el.clientHeight }
+    el.scrollTop = topRow === null ? at : topRow * tall();
   }
   /** the first row in sight while everything is laid out again in another size */
   let topRow: number | null = null;
@@ -182,7 +181,7 @@ export function start(api: Api & AiApi) {
       steps.innerHTML = t.facts.met.slice(0, skip || t.entry_t === null || t.facts.active ? undefined : -1).map(m => step(`<b>${esc(m.name.replace(/ \d+[mh]$/, ''))}</b> ${hhmm(m.t)}`)).join('') + (t.facts.active ? step(`<b>Active</b> ${esc(t.facts.active.map(q => q.replace(/ \d+[mh]$/, '')).join(', '))}`) : '') + (skip || t.entry_t === null ? '' : step(`<b>Bought</b> ${hhmm(t.entry_t)}`) + (t.ended_t === null ? step(`until ${stamp(t.until!)}`, true) : step(`<b>${ended(t)}</b> ${stamp(t.ended_t)}`))) }
     else { lv.innerHTML = ''; steps.innerHTML = '' }
   }
-  function blank(text: string) { chart.clear(); shownKey = drawn = ''; let e = $('#cvE'); if (!e) { e = document.createElement('div'); e.id = 'cvE'; e.className = 'empty cve'; $('#cvw').append(e) } e.innerHTML = text; $('#lg').innerHTML = '' }
+  function blank(text: string) { standby(false); chart.clear(); shownKey = drawn = ''; let e = $('#cvE'); if (!e) { e = document.createElement('div'); e.id = 'cvE'; e.className = 'empty cve'; $('#cvw').append(e) } e.innerHTML = text; $('#lg').innerHTML = '' }
   async function chosen(): Promise<void> {
     const n = ++asked, r = st.tab === 'setups' ? S!.rows.find(q => rowId(q) === st.sel) ?? S!.rows[0] ?? null : null, t = st.tab === 'trades' ? allTrades().find(q => String(q.id) === st.trade) ?? null : null, what = r ?? t;
     if (r) { drawConds(r); fitSetups(); drawScore(r); head(r.ticker, r.side, r.name, `Score ${r.score}`) } else if (t) head(t.ticker, t.side, setupName(t.setup), t.status === 'skipped' ? 'Skipped' : t.status === 'closed' ? `Closed: ${ended(t).toLowerCase()}` : t.status === 'open' ? 'Open' : 'Buying'); facts(r, t);
@@ -240,7 +239,7 @@ export function start(api: Api & AiApi) {
     else if (q.id === 'bOpen') { const r = st.tab === 'setups' ? S.rows.find(x => rowId(x) === st.sel) : allTrades().find(x => String(x.id) === st.trade); if (r) api.terminal(r.ticker) } });
   $<HTMLInputElement>('#q').oninput = e => { if (!S) return; st.q = (e.target as HTMLInputElement).value; const had = st.sel; drawSetups(); if (had !== st.sel) void chosen() };
   makeSplit($('#wk'), $('#dummy'), $('#splV'), $('#dummyS'), (_, rests) => { if (rests && S) { if (st.tab === 'setups') resized(() => { drawSetups(); const r = S!.rows.find(q => rowId(q) === st.sel); if (r) drawScore(r) }); else drawTrades() } }, SPLIT);
-  let size = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== size) { size = w; resized(draw) } }).observe(document.documentElement); void document.fonts.ready.then(draw);
+  let size = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== size) { size = w; resized(() => holding($(st.tab === 'trades' ? '#tabTrades' : '#tw'), draw)) } }).observe(document.documentElement); void document.fonts.ready.then(draw);
   document.addEventListener('visibilitychange', () => { if (seen()) void poll() }); controls(); void poll();
   return { redraw: draw };
 }

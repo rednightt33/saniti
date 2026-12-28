@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { higher } from '../src/bars.ts';
 import { compile, read } from '../src/engine.ts';
-import { scoreAt } from '../src/nearness.ts';
+import { near, scoreAt } from '../src/nearness.ts';
 import { isActive, readBook } from '../src/setups.ts';
 import { atrAt, plan } from '../src/trades.ts';
 import { KIND_SPECS, KINDS } from '../src/kinds.ts';
@@ -138,9 +138,9 @@ test('one trigger alone that needs several events is read (A1, B1)', () => {
   const x = series(walk(5, 60 * DAY)); for (const n of [1, 2, 3]) { const c = compile(made({ wait_hours: 6 }, [{ ...DOTS, at_least: n }, EMA]), x), r = read(c); assert.ok(r.signals.length > 0, `at_least ${n}`); row(c, r, 'T') }
 });
 test('the row of a signal has the stop the signal is stored with, also when two chains signal on one candle (C1, A2, B2)', () => {
-  let n = 0, two = 0; for (const [id, seed] of [['merah_c', 97], ['merah_c', 164], ['merah_c', 4], ['merah_a', 7]] as const) { const b = walk(seed, 55 * DAY), c = compile(book.setups.find(s => s.id === id)!, series(b)), r = read(c);
-    for (const q of r.signals) { const cut = compile(c.setup, series(slice(b, 0, q.i + 1))), rr = read(cut), w = row(cut, rr, 'T'), o = signalOut(c, q, 'T'), f = chart(cut, rr, 0, q.i).facts; n++; assert.ok(Math.abs(w.plan!.dist_pct - o.dist_pct) < 1e-4 && w.plan!.too_far === o.too_far, `${id} ${seed} at ${q.i}`); assert.deepEqual(f.marks, o.facts.marks); if (q.group!.first !== r.signals.find(z => z.i > q.i)?.group!.first && w.plan!.dist_pct > 1.8) two++ } }
-  assert.ok(n > 20 && two > 0);
+  let n = 0, far = 0; for (const [id, seed] of [['merah_c', 97], ['merah_c', 164], ['merah_c', 4], ['merah_a', 7]] as const) { const b = walk(seed, 55 * DAY), c = compile(book.setups.find(s => s.id === id)!, series(b)), r = read(c);
+    for (const q of r.signals) { const cut = compile(c.setup, series(slice(b, 0, q.i + 1))), rr = read(cut), w = row(cut, rr, 'T'), o = signalOut(c, q, 'T'), f = chart(cut, rr, 0, q.i).facts; n++; assert.ok(Math.abs(w.plan!.dist_pct - o.dist_pct) < 1e-4 && w.plan!.too_far === o.too_far, `${id} ${seed} at ${q.i}`); assert.deepEqual(f.marks, o.facts.marks); if (o.too_far) far++ } }
+  assert.ok(n > 20 && far > 0);
 });
 test('a dot whose chain gave its signal: said so, near nothing, no standby drawn (C2, A4); the ground starts and ends with the standby (C3)', () => {
   const b = walk(1, 55 * DAY), s = book.setups[0], c = compile(s, series(b)), r = read(c), op = c.slots[0].chains[0][0].cond; let used = 0, part = 0, on = 0;
@@ -168,4 +168,16 @@ test('one trigger alone: each of its events starts the wait anew, and the page n
   for (let i = 10 * DAY; i < b.t.length; i += 13) if (r.stage[i] === 1 && !r.signals.some(q => q.i === i)) { const cut = compile(s, series(slice(b, 0, i + 1))), w = row(cut, read(cut), 'T'); n++; assert.equal(w.left_s, w.conditions[0].at! + 3 * 3600 - (b.t[i] + 300)) }
   assert.ok(n > 20);
 });
-
+test('a chain that gave its signal takes its later events with it, however short the wait (E10)', () => {
+  let n = 0; for (const seed of [1, 5, 77]) { const x = series(walk(seed, 90 * DAY)), s = made({ standby_hours: 12, wait_hours: 1 }, [DOTS, { ...STO, level: 0 }, { ...EMA, length: 20 }]), c = compile(s, x), H = x.of('1h').b, op = c.slots[0].chains[0][0].cond, ev = H.t.map((t, j) => j).filter(j => op.holds!(j));
+    const sig = read(c).signals; sig.forEach((q, k) => { if (!k) return; n++; const a = sig[k - 1].group!.events.at(-1)!, z = q.group!.events[0], run = ev.filter(e => e >= a && e <= z); assert.ok(z < a || run.some((e, i) => i > 0 && H.t[e] - H.t[run[i - 1]] > 2 * 3600), `seed ${seed}: a second signal from one run of dots`) }) }
+  assert.ok(n > 20, `${n}`);
+});
+test('an active condition is in the score and on the chart: its nearness, its pane with a dot, its level (E10)', () => {
+  const b = walk(303, 60 * DAY), s = made({ wait_hours: 6 }, [{ kind: 'candle_a', tf: '1h', side: 'above', active: true }, DOTS, STO, { ...STO, side: 'above', level: 40, active: true }]), c = compile(s, series(b)), r = read(c); let off = 0, held = 0, level = 0;
+  for (let i = 15 * DAY; i < b.t.length; i += 97) { const cut = compile(s, series(slice(b, 0, i + 1))), q = read(cut), w = row(cut, q, 'T'), g = chart(cut, q, 0, i), on = [0, 3].map(k => cut.slots[k].chains[0][0].cond), want = on.map(v => v.met(i) ? 1 : Math.min(.99, near(cut, v, i)));
+    [0, 3].forEach((k, z) => assert.ok(Math.abs(w.conditions[k].near - want[z]) < .0006)); const p = g.panes.find(v => v.active)!; assert.equal(p.on, on[1].met(i)); assert.deepEqual(g.panes.filter(v => !v.active).map(v => v.n), [1, 2]); if (p.on) held++; else if (want[1] > .1) off++;
+    const l = g.levels.find(v => v.active); assert.equal(!!l, !on[0].met(i) && on[0].level!(i) !== null); if (l) { level++; assert.equal(l.word, 'Candle A') }
+    if (!w.signal) { const T = w.conditions.filter(v => !v.active), k = T.filter(v => v.met).length, turn = T.find(v => !v.met); assert.ok(Math.abs(w.score - Math.min(99, (k + (turn?.near ?? 0) + want[0] + want[1]) / 4 * 100)) <= .55, `${w.score}`) } }
+  assert.ok(off > 5 && held > 5 && level > 5, `${off} ${held} ${level}`);
+});

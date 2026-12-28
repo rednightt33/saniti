@@ -25,7 +25,7 @@ export function bar(r: Row): string {
     says it: so a wider table never loses one. Where three letters do not fit every step of a group, triggers show their numbers and boxes their dots, as the list under the table. Read first, written after: one layout for a
     list of any length */
 export function fitNames(el: HTMLElement) {
-  const cx = document.createElement('canvas').getContext('2d')!, SIGN = 13; cx.font = `600 11px ${getComputedStyle(el).fontFamily}`; const wide = (t: string) => cx.measureText(t).width, out: [HTMLElement, string][] = [];
+  const cx = document.createElement('canvas').getContext('2d')!, SIGN = 13; cx.font = `600 11px ${getComputedStyle(el).fontFamily}`; const known = new Map<string, number>(), wide = (t: string) => { let w = known.get(t); if (w === undefined) known.set(t, w = cx.measureText(t).width); return w }, out: [HTMLElement, string][] = [];
   const read = (list: HTMLElement[], sign: string, side: (k: number) => number) => list.map((e, k) => ({ e, sign, names: e.dataset.names!.split('|'), room: e.clientWidth - side(k), met: e.classList.contains('s-ok') }));
   for (const s of el.querySelectorAll<HTMLElement>('.steps1')) {
     const c = [...s.querySelectorAll<HTMLElement>('.chain>.stg')], groups = [read([...s.querySelectorAll<HTMLElement>('.one>.stg')], DOT, () => 6), read(c, CHECK, k => c.length < 2 ? 12 : k ? 14 : 10)], signs = groups.flat().every(x => !x.met || wide(x.names[1]) + SIGN <= x.room);
@@ -50,9 +50,9 @@ export function summary(r: Row, until: number | null): string {
 }
 /** the list: the triggers in their order, then what must be active */
 export function list(r: Row): string {
-  const T = triggers(r), A = actives(r), head = (t: string) => `<li class="hd" aria-hidden="true"><span></span><span>${t}</span><span class="r">Now</span><span class="r">Needs</span><span>How near</span></li>`;
-  const line = (c: CondRow, k: number, on: boolean) => { const w = waits(r, c); return `<li data-c="${c.n}" class="${c.met ? 'done' : c.turn ? 'now' : 'todo'} ${on ? 'ac' : 'sq'}${k ? '' : ' f1'}"><span class="b">${on ? '<i></i>' : c.met ? CHECK : c.n}</span><span class="nm">${esc(c.rule)}</span><span class="nv r">${c.met ? on ? 'Active' : c.at ? `Met ${hhmm(c.at)}` : 'Met' : esc(c.now)}</span><span class="nd r">${esc(c.needs)}</span>${w ? `<span class="wfr">${w}</span>` : `<span class="ds ${heat(c)}" title="${c.met ? on ? 'Active' : 'Met' : howNear(c)}"><i style="width:${Math.max(4, c.near * 100)}%"></i></span>`}</li>` };
-  return (T.length ? head(A.length ? 'Triggers, in this order' : 'Condition') + T.map((c, k) => line(c, k, false)).join('') : '') + (A.length ? (T.length ? '<li class="hd gh" aria-hidden="true"><span></span><span>Active at the signal</span></li>' : head('Active at the signal')) + A.map((c, k) => line(c, k, true)).join('') : '');
+  const T = triggers(r), A = actives(r), head = (t: string) => `<li class="hd"><span></span><span>${t}</span><span class="r" aria-hidden="true">Now</span><span class="r" aria-hidden="true">Needs</span><span aria-hidden="true">How near</span></li>`;
+  const line = (c: CondRow, k: number, on: boolean) => { const w = waits(r, c); return `<li data-c="${c.n}" class="${c.met ? 'done' : c.turn ? 'now' : 'todo'} ${on ? 'ac' : 'sq'}${k ? '' : ' f1'}"><span class="b" aria-hidden="true">${on ? '<i></i>' : c.met ? CHECK : c.n}</span><span class="nm"><span class="sr">${on ? c.met ? 'Active' : 'Not active' : `Trigger ${c.n}, ${c.met ? 'met' : c.turn ? 'next' : 'later'}`}: </span>${esc(c.rule)}</span><span class="nv r"${c.met && c.at ? ` title="Met with ${esc(c.val)}"` : ''}>${c.met ? on ? 'Active' : c.at ? `Met ${hhmm(c.at)}` : 'Met' : esc(c.now)}</span><span class="nd r">${esc(c.needs)}</span>${w ? `<span class="wfr">${w}</span>` : `<span class="ds ${heat(c)}" title="${c.met ? on ? 'Active' : 'Met' : howNear(c)}"><i style="width:${Math.max(4, c.near * 100)}%"></i></span>`}</li>` };
+  return (T.length ? head(A.length ? 'Triggers, in this order' : 'Condition') + T.map((c, k) => line(c, k, false)).join('') : '') + (A.length ? (T.length ? '<li class="hd gh"><span></span><span>Active at the signal</span></li>' : head('Active at the signal')) + A.map((c, k) => line(c, k, true)).join('') : '');
 }
 /** the card's words for a step */
 export function card(r: Row, c: CondRow): string {
@@ -63,13 +63,14 @@ export function card(r: Row, c: CondRow): string {
 /** the card under the pointer, for a mouse or a pen (a finger chooses the row: its list says the same); the step's line in the list is marked with it when the row is the chosen one */
 export function stepCard(host: HTMLElement, rowOf: (id: string) => Row | undefined, chosen: () => string) {
   const tip = Object.assign(document.createElement('div'), { id: 'stip', hidden: true }); tip.setAttribute('role', 'tooltip'); document.body.append(tip); let on: HTMLElement | null = null;
-  const hide = () => { if (!on) return; on = null; tip.hidden = true; document.querySelectorAll('.stg.hov,.cdl li.hov').forEach(e => e.classList.remove('hov')) }, mark = () => { if (on!.closest('tr')?.dataset.id === chosen()) document.querySelector(`.cdl li[data-c="${on!.dataset.step}"]`)?.classList.add('hov') };
+  let at = 0; const hide = () => { if (!on) return; on = null; tip.hidden = true; document.querySelectorAll('.stg.hov,.cdl li.hov').forEach(e => e.classList.remove('hov')) }, mark = () => { if (on!.closest('tr')?.dataset.id === chosen()) document.querySelector(`.cdl li[data-c="${on!.dataset.step}"]`)?.classList.add('hov') };
   host.addEventListener('pointerover', e => {
     const g = e.pointerType === 'touch' ? null : (e.target as HTMLElement).closest<HTMLElement>('.stg'); if (g === on) return; hide(); const id = g?.closest('tr')?.dataset.id, r = id ? rowOf(id) : undefined, c = r?.conditions.find(q => String(q.n) === g!.dataset.step); if (!g || !r || !c) return;
-    on = g; g.classList.add('hov'); mark(); tip.innerHTML = card(r, c); tip.hidden = false;
+    on = g; at = host.scrollTop; g.classList.add('hov'); mark(); tip.innerHTML = card(r, c); tip.hidden = false;
     const a = g.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; tip.style.top = Math.round(a.bottom + 8 + h > innerHeight - 8 ? a.top - h - 8 : a.bottom + 8) + 'px';
   });
-  host.addEventListener('pointerleave', hide); host.addEventListener('scroll', hide); addEventListener('blur', hide); addEventListener('resize', hide);
+  host.addEventListener('pointerleave', hide); host.addEventListener('scroll', () => { if (Math.abs(host.scrollTop - at) > 1) hide() });       // the list laid out again and put back where it was is no scroll
+  addEventListener('keydown', e => { if (e.key === 'Escape') hide() }); addEventListener('blur', hide); addEventListener('resize', hide);
   /** the table or the list was drawn again: the step under the pointer is another element now, or its line is */
   return { drawn() { if (on) { if (on.isConnected) mark(); else hide() } } };
 }
