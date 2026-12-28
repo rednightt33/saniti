@@ -110,7 +110,7 @@ class Said(Exception):
 def headed(name, w):
     """The head of a column with its unit, said once, and its candles where they are not the day's."""
     unit = w.get('unit') or ''
-    return f'{name}{f", {unit}" if unit and not name.endswith(unit) else ""}{"" if w.get("tf", "daily") == "daily" else " " + w["tf"]}'
+    return f'{name}{f", {unit}" if unit and unit not in name else ""}{"" if w.get("tf", "daily") == "daily" else " " + w["tf"]}'
 
 
 def number(v):
@@ -168,8 +168,26 @@ def cell(c, w, names):
         return ', '.join(f'{names.get("cp_" + p["k"], p["k"])} {p["st"]}, breakout {number(p["b"])}, target {number(p["g"])}' for p in c.get('pat') or []) or '-'
     if w['kind'] == 'signal':
         n = c.get('ago')
-        return ('yes' if c['ok'] else 'no') if n is None or w.get('st') or w.get('not') else 'newest candle' if n == 0 else f'{n} candle{"" if n == 1 else "s"} ago'
-    return number(c.get('v')) + (f' (no. {c["at"]})' if c.get('at') else '')
+        return ('yes' if c['ok'] else 'no') if n is None or w.get('st') or w.get('not') else 'newest candle' if n == 0 else ago(n)
+    # a figure that is not the newest one: the condition held some candles ago
+    return number(c.get('v')) + (f' (no. {c["at"]})' if c.get('at') else '') + (f' ({ago(c["ago"])})' if c.get('ago') else '')
+
+
+def ago(n):
+    return f'{n} candle{"" if n == 1 else "s"} ago'
+
+
+def figure(v):
+    """One figure, or the figures of several candles in one cell, the newest first."""
+    return ', '.join('-' if x is None else number(x) for x in v) if isinstance(v, list) else number(v)
+
+
+def each(w):
+    """Which candles a figure is told of, said once above the table."""
+    days = w.get('days') or []
+    if len(days) > 1:
+        return f'{w["text"]}: each day, the newest first: {", ".join([days[0], *(d[5:] for d in days[1:])])}.'
+    return f'{w["text"]}: the last {w["last"]} candles, the newest first' + (f' (of {days[0]})' if days else '') + '.'
 
 
 def screened(s, most, names, more):
@@ -187,7 +205,8 @@ def screened(s, most, names, more):
     shown, lists = rows[:most], {x['id']: x['n'] for p in told['stocks'] for x in p.get('lists') or []}
     if shown:
         head = ['stock', 'company', 'sector', 'price Rp', '1 day', *(['likeness'] if told.get('like') else []), *(headed(w['head'], w) for w in columns), *(headed(w['text'], w) for w in more['of']), *(['in Radar lists'] if lists else [])]
-        line = lambda r: [r['t'], r['name'], r['sector'] or '', number(r['last']), signed(r['chg']), *([number(r['cells']['like']['v'])] if 'like' in r['cells'] else []), *(cell(r['cells'].get(w['id']), w, names) for w in columns), *map(number, more['rows'].get(r['t'], [])), *([', '.join(n for i, n in lists.items() if r['radar'].get(i))] if lists else [])]        # noqa: E731
+        line = lambda r: [r['t'], r['name'], r['sector'] or '', number(r['last']), signed(r['chg']), *([number(r['cells']['like']['v'])] if 'like' in r['cells'] else []), *(cell(r['cells'].get(w['id']), w, names) for w in columns), *map(figure, more['rows'].get(r['t'], [])), *([', '.join(n for i, n in lists.items() if r['radar'].get(i))] if lists else [])]        # noqa: E731
+        out += ([''] if any(w.get('last') for w in more['of']) else []) + [each(w) for w in more['of'] if w.get('last')]
         out += ['', table(head, [line(r) for r in ([a['like']['row']] if told.get('like') else []) + shown])]
         left = a['match'] - len(shown)
         if left > 0:
@@ -221,8 +240,11 @@ def one_stock(a, d):
 
 INSTRUCTIONS = """EDGE's stock screener for the Indonesian exchange (IDX): about 860 stocks, some 180 indicators (prices, broker flow, foreigners, trade flow, chart patterns, sectors), the Radar's lists and ready-made screens. It only reads; nothing here places an order.
 
-Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, list_names for names of sectors, indices, groups and brokers, and screen for the stocks. A question may need several calls: do them.
+Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, and screen for the stocks. A question may need several calls: do them.
 Answer in the person's language. Say which conditions you used and the day of the data: the figures are of the last trading day that is closed, never live. Give only figures that stand in an answer. What is not in the data (P/E, news, a forecast) is said to be not there, not guessed; whether to buy is the person's to decide."""
+MOST_WORDS, EACH = 6, 4        # texts looked up in one call, and how many indicators are told of each
+# the kinds of names, by how the service heads their part of the text
+KINDS = {'radar': 'Radar lists', 'sectors': 'stocks.sectors', 'industries': 'stocks.industries', 'indices': 'stocks.indices', 'groups': 'stocks.groups', 'brokers': 'Brokers', 'missing': 'Not in the data', 'days': 'Days of the data', 'screens': 'Ready-made screens'}
 ONE = 'The same form as a screen; only conditions on daily numbers count here.'
 STOCK = {'stock': {'type': 'string', 'description': "The stock's code, for example BBCA"}}
 SHOWN = {'rows': {'type': 'integer', 'minimum': 1, 'maximum': MOST_ROWS, 'description': f'How many to show; {ROWS} when left out'}}
@@ -230,10 +252,10 @@ SHOWN = {'rows': {'type': 'integer', 'minimum': 1, 'maximum': MOST_ROWS, 'descri
 TOOLS = {
     'how_to_ask': ('Read how to ask', "The rules of the screen's form, as EDGE's own AI Screener reads them: how a condition is written, how stocks are narrowed and ranked, what people's words usually mean. Read it once in a conversation, before the first screen.", {}, (), (), '/v1/said/form'),
     'find_indicators': ('Find indicators', 'Indicators by words ("foreign net buying", "RSI", "flag"): id, what it is, its filters with their kind and usual range, its settings. Without words: every indicator by part, ids and names only.',
-                        {'words': {'type': 'string', 'maxLength': 80, 'description': 'English words of its name or what it measures'}}, (), (), '/v1/said/find'),
-    'list_names': ('List names', 'The names a form can hold: Radar lists with their levels, sectors, industries, indices, groups of owners, brokers, ready-made screens; what is not in the data; the trading days there are.', {}, (), (), '/v1/said/lists'),
+                        {'words': {'type': ['array', 'string'], 'items': {'type': 'string', 'maxLength': 80}, 'maxItems': MOST_WORDS, 'description': f'English words of its name or what it measures; up to {MOST_WORDS} things at once: ["foreign net buying", "stochastic"]'}}, (), (), '/v1/said/find'),
+    'list_names': ('List names', 'The names a form can hold, of one kind or of all: Radar lists with their levels, sectors, industries, indices, groups of owners, brokers, ready-made screens; what is not in the data; the trading days there are.', {'kind': {'type': 'string', 'enum': list(KINDS), 'description': 'Only these; left out: all of them (long)'}}, (), (), '/v1/said/lists'),
     'explain': ('Explain a term', "What an indicator, a Radar list, a ready-made screen or a broker is, in EDGE's own words, for a question such as \"what does net buying % mean?\".", {'ids': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1, 'maxItems': 3, 'description': 'Ids or names, for example I13, S1, YP'}}, (), ('ids',), '/v1/said/explain'),
-    'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing. For the figures of named stocks: stocks.only with figures or a rank, no condition.', SHOWN, None, (), '/v1/ask/screen'),
+    'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing; with "last" a figure is told for each of the last so many days or candles, up to 21, of one broker for one stock at a time. For the figures of named stocks: stocks.only with figures or a rank, no condition.', SHOWN, None, (), '/v1/ask/screen'),
     'when_did_it_pass': ('Find the days', f'On which of the last trading days one stock met conditions, and what its price did since. {ONE}', {**STOCK, **SHOWN}, ('logic', 'need', 'conditions'), ('stock', 'conditions'), '/v1/ask/days'),
     'look_at_stock': ('Look at one stock', 'One stock through every filter there is: the ready-made screens and Radar lists it is in and nearly in, its chart patterns, the signals of its newest day, and the figures at which it stands at the edge of the market.', STOCK, (), ('stock',), '/v1/ask/again'),
 }
@@ -301,13 +323,37 @@ class Connector:
             r = await ask('GET', route)
             return ("These are the rules of EDGE's own AI Screener for its form; you fill the same form in the tool screen. What they put in \"note\" you say to the person. A field left out takes its usual value.\n\n" + r['rules'])
         if name == 'list_names':
-            return (await ask('GET', route))['text']
+            text, kind = (await ask('GET', route))['text'], given.get('kind')
+            if kind is None:
+                return text
+            if kind not in KINDS:
+                raise Said(f'kind is {str(kind)[:40]!r}. It is one of {", ".join(KINDS)}, or left out for all.')
+            return next((f'## {x}' for x in text.removeprefix('## ').split('\n## ') if x.startswith(KINDS[kind])), f'There is nothing of the kind {kind} now.')
         if name == 'find_indicators':
-            r = await ask('GET', f'{route}?{urlencode({"q": str(given.get("words") or "")[:80]})}')
-            if 'parts' in r:
+            words = given.get('words') or ''
+            words = [words] if isinstance(words, str) else words
+            if not isinstance(words, list) or len(words) > MOST_WORDS or not all(isinstance(x, str) for x in words):
+                raise Said(f'words is a text, or a list of up to {MOST_WORDS} texts, for example ["foreign net buying", "stochastic"].')
+            words = [x[:80] for x in words if x.strip()]
+            if not words:
+                r = await ask('GET', route)
                 return '\n'.join(f'{x["part"]}: ' + '; '.join(f'{i} {n}' for i, n in x['indicators'] if held(i)) for x in r['parts'])
-            found = [f'{x["line"]}\n  How to read it: {x["how"]}' if x.get('how') else x['line'] for x in r['found'] if held(x['id'])]
-            return '\n'.join(['id | name | what it is | filters | settings (* is the usual one)', *found, *([f'{r["more"]} more fit: use more words.'] if r.get('more') else [])]) if found else 'Nothing is called that. Use other words, or none to see every indicator by part.'
+            out, told = ['id | name | what it is | filters | settings (* is the usual one)'], set()
+            for w in words:
+                r = await ask('GET', f'{route}?{urlencode({"q": w})}')
+                found = [x for x in r['found'] if held(x['id'])]
+                more = (r.get('more') or 0) + max(0, len(found) - (EACH if len(words) > 1 else len(found)))
+                found = found[:EACH] if len(words) > 1 else found
+                if len(words) > 1:
+                    out.append(f'"{w}":' + ('' if found else ' nothing is called that. Use other words.'))
+                elif not found:
+                    return 'Nothing is called that. Use other words, or none to see every indicator by part.'
+                # one that fits two of the texts is told once
+                out += [f'{x["id"]}: above' if x['id'] in told else x['line'] + (f'\n  How to read it: {x["how"]}' if x.get('how') else '') for x in found]
+                told |= {x['id'] for x in found}
+                if more:
+                    out.append(f'{more} more fit: use more words.')
+            return '\n'.join(out)
         if name == 'explain':
             ids = given['ids'] if isinstance(given['ids'], list) else [given['ids']]
             r = await ask('GET', f'{route}?{urlencode([("id", str(x)[:40]) for x in ids[:10]])}')

@@ -13,6 +13,8 @@ describe('a figure in its column', () => {
   it('by its unit', () => { const f = (unit: string, v: number | null, x: Partial<Words> = {}) => figure(W({ unit, ...x }), { ok: true, v, ago: null }); expect([f('', 44.93), f('', .0123), f('%', 5.25), f('%', -112.4), f('Rp B', 12.34), f('Rp T', 2), f('days', 4), f('×', 2.5), f('Rp', 1250), f('', null)]).toEqual(['44.9', '0.012', '5.25%', '−112%', 'Rp 12.3B', 'Rp 2.00T', '4', '2.50×', '1,250', '—']) });
   it('of a line, a signal and none', () => { expect(figure(W({ kind: 'line' }), { ok: true, v: 3.21, ago: null })).toBe('+3.2%'); const s = W({ kind: 'signal' }); expect([0, 2, null].map(ago => figure(s, { ok: true, v: null, ago }))).toEqual(['Today', '2d ago', 'Yes']); expect(figure({ ...s, tf: '1h' }, { ok: true, v: null, ago: 3 })).toBe('3 candles ago'); expect(figure(W(), { ok: false, v: null, ago: null, na: 1 })).toBe('—');
     expect(figure(W({ unit: 'pts' }), { ok: true, v: .1289, ago: null })).toBe('0.13');
+    // held on an earlier day ("dalam 5 hari terakhir"): the figure is that day's, and says so
+    expect([[0, 'daily'], [2, 'daily'], [7, '1h']].map(([ago, tf]) => figure(W({ unit: '', tf: tf as string }), { ok: true, v: 24.1, ago: ago as number }))).toEqual(['24.1', '24.1 (2d ago)', '24.1 (7 candles ago)']);
     expect([1, -3].map(v => figure(W({ unit: '', whole: 1 }), { ok: true, v, ago: null }))).toEqual(['1', '−3']);
     // a state is on or it is not: no day
     expect([true, false].map(ok => figure({ ...s, st: 1 }, { ok, v: null, ago: ok ? 0 : null }))).toEqual(['Yes', '—']) });

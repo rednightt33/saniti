@@ -26,6 +26,11 @@ describe('the sentence of a condition', () => {
     expect(text('FL57', { op: 'lt', v: -5000 })).toBe('Stocks that foreigners sold more of than they bought today, by more than 5,000 lots.'); expect(say('FL57', { v: 5000 })).toContain('<b>more than 5,000 lots</b>');
     expect(text('sec_rank', { op: 'lt', v: 4 })).toContain('is 1, 2 or 3.'); expect(text('hi52', { v: -5 })).toBe('Stocks priced at most 5% below their highest of the last 52 weeks.'); expect(text('I13', { op: 'lt', v: 30, tf: '1h' })).toBe('Stocks whose RSI of 14 candles (0 to 100, low: it fell fast) is below 30, on 1h candles.');
   });
+  it('says that it held on one of the last days, where a question asked that of a number or a line (ERRORS M1555)', () => {
+    expect(text('I13', { op: 'lt', v: 30, w: 5 })).toBe('Stocks whose RSI of 14 days (0 to 100, low: it fell fast) is below 30, on any of the last 5 days.'); expect(text('I01', { f: 'l1', op: 'ab', w: 3, tf: '1h' })).toMatch(/, on any of the last 3 candles, on 1h candles\.$/);
+    // now, a crossing and a ranking say their own time
+    for (const o of [{ op: 'lt', v: 30, w: 1 }, { op: 'xu', v: 30, w: 5, n: 2 }, { op: 'top', v: 3, w: 5 }]) expect(text('I13', o)).not.toMatch(/on any of the last/);
+  });
   it('says a ranking: how many, by what, and among which stocks (UD972)', () => {
     expect(text('FL11', { op: 'top', v: 10, p: { window: 1 } })).toBe('The 10 stocks whose net buying by foreigners over the last 5 days is highest compared with all trading, among those that pass the rest.'); expect(text('I13', { op: 'bot', v: 1, among: 'all' })).toBe('The one stock whose RSI of 14 days (0 to 100, low: it fell fast) is lowest, among all stocks.');
     expect(text('FL11', { op: 'bot', v: 5, sh: 5, g: 'g1' })).toBe('The 5 stocks whose net buying by foreigners over the last 5 days fell the most against 5 days ago, among all stocks.'); expect(text('vol_ratio', { op: 'top', v: 20 })).toBe('The 20 stocks whose volume today is highest compared with the average of the 20 days before, among those that pass the rest.'); expect(text('FL58', { op: 'top', v: 3, past: 'sd' })).toMatch(/^The 3 stocks whose .+ is furthest above its usual of the last 120 days, among/); expect(say('I13', { op: 'top', v: null })).toContain('<b>… stocks</b>');

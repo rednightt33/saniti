@@ -4,4 +4,10 @@ const hh = (f, pick) => c('I61', f, 'is', null, { pick, tf: '1h', within: 1 }), 
 export const Q = [
   ['g1', 'list saham yang net buy institusi di atas 30% dari seluruh transaksi selama seminggu ke belakang, tapi datanya per hari', [{ c: [c('FL11', 'n1', 'above', 30, { set: ['who=Institutions', 'window=5 days'] })] }]],
   ['g2', 'saham yang previously creating higher high di time frame 1 jam, tapi sekarang stokastiknya di bawah 40', [['s2', 'hh'], ['s6', 'bullish']].map(([f, p]) => ({ c: [hh(f, p), low] }))],
+  // the rules put right after the audit (UD985, ERRORS M1555 and M1556): one timeframe for all, a time said of a number, a day of 1h candles, days named once, a distance from a line, a broker, a pattern's age
+  ['g3', 'saham yang sebelumnya higher high di 1 jam, tapi sekarang stochastic di bawah 40', [['s2', 'hh'], ['s6', 'bullish']].map(([f, p]) => ({ c: [c('I61', f, 'is', null, { pick: p, tf: '1h', within: 20 }), low] }))],
+  ['g4', 'asing net buy 5 hari dan RSI sempat di bawah 30 dalam 5 hari terakhir', [{ c: [c('fnet', 'n1', 'above', 0), c('I13', 'n1', 'below', 30, { within: 5 })] }]],
+  ['g5', 'golden cross di 1 jam hari ini', [{ c: [c('macross', 's1', 'is', null, { tf: '1h', within: 7 })] }, { c: [c('I01', 'l2', 'crosses_above', null, { set: ['period=50'], second: '200', tf: '1h', within: 7 })] }]],
+  ['g6', 'asing beli 10 hari, institusi juga beli, dan harga lebih dari 5% di atas SMA 50', [['fnet', []], ['FL11', []]].map(([i, x]) => ({ c: [c(i, 'n1', 'above', 0, { set: [...x, 'window=10 days'] }), c('FL11', 'n1', 'above', 0, { set: ['who=Institutions', 'window=10 days'] }), c('I01', 'n1', 'above', 5, { set: ['period=50'] })] }))],
+  ['g7', 'net buy broker YP di atas 5 miliar dalam seminggu, dan bullish flag yang breakout dalam 3 hari terakhir', [{ c: [c('FL23', 'n1', 'above', 5, { set: ['who=One broker', 'window=5 days'], broker: 'YP' }), c('cp_bullish_flag', 's1', 'is', null, { pick: 'confirmed', within: 3 })] }]],
 ];

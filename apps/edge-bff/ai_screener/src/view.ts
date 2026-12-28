@@ -17,6 +17,8 @@ export const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '
 const signed = new Set(['%', 'pts', 'Rp B', 'Rp M']), SCALE: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
 export function figure(w: Words, c: Cell | undefined): string {
   if (!c || c.na) return '—'; const step = w.tf === 'daily' ? 'd' : ' candles'; if (w.not && c.ok) return 'No'; if (w.st) return c.ok || w.not ? 'Yes' : '—'; if (w.kind === 'signal') return c.ago === null ? c.ok || w.not ? 'Yes' : '—' : c.ago === 0 ? w.tf === 'daily' ? 'Today' : 'Now' : `${c.ago}${step} ago`; const v = c.v; if (v === null) return '—';
+  // the figure of the day it held, where that is not the newest one: "in the last 5 days" (ERRORS M1555)
+  if (c.ago) return `${figure(w, { ...c, ago: null })} (${c.ago}${step} ago)`;
   if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return a >= 100 ? price(v) : num(v, 2); if (w.whole || /^(days|brokers|lots|shares)$/.test(u)) return int(v);
   return u === '%' ? `${num(v, d)}%` : u === 'pts' ? num(v, d) : u === '×' ? `${num(v, 2)}×` : num(v, a < 1 ? 3 : a >= 1000 ? 0 : a >= 10 ? 1 : 2);
 }

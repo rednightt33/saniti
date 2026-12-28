@@ -242,6 +242,29 @@ def test_the_first_stocks_by_a_figure(site, chromium, store):
     assert wrong == []
 
 
+def test_a_figure_that_held_on_one_of_the_last_days(site, chromium, store):
+    """ERRORS M1555: an answer of the AI Screener brings "in the last 5 days" of a number (`w`); the card says it, its field changes it, a crossing has its own."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'held', 'paid')
+    run = lambda js: frame.locator('#app').evaluate(js)   # noqa: E731
+    run("() => { sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: 45, n: 1, w: 5, p: {}, br: '' }] })); location.reload() }")
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    sent = "() => window.__p.ask().conds.map(c => [c.op, c.n, c.w ?? null])"
+    card = frame.locator('#condList .cd').nth(0)
+    assert run(sent) == [['lt', 1, 5]] and 'on one of the last 5 days' in card.inner_text()
+    # the answer to what the card holds now, and how many stocks pass it
+    n = lambda: run("() => new Promise((ok, no) => { const t = Date.now(), f = () => { const p = window.__p, x = p.R?.pass?.[p.S.cards[0].id]; if (x != null && document.querySelector('#head [data-a=\"now\"]').getAttribute('aria-disabled') === 'true') ok(x); else if (Date.now() - t > 8000) no('no answer'); else setTimeout(f, 50) }; f() })")        # noqa: E731
+    five = n()
+    card.locator('.nm').click()
+    card.locator('select[data-k="w"]').select_option('1')
+    frame.locator('#head [data-a="now"]').click()
+    assert run(sent)[0] == ['lt', 1, 1] and 0 < n() < five and 'one of the last' not in card.inner_text()
+    card.locator('select[data-k="w"]').select_option('4')
+    card.locator('[data-k="op"]').select_option('xu')
+    assert run(sent)[0][2] is None and card.locator('select[data-k="w"]').count() == 0, 'a crossing says its time with n'
+    assert wrong == []
+
+
 def test_conditions_joined_in_part_and_stocks_left_out(site, chromium, store):
     """UD946 (the user 2026-12-27: "Bangun keduanya", "Pakai pilihan A"): the button + Or, the box of a group, Exclude in a list, None for the Radar."""
     page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')
