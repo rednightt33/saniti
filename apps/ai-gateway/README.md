@@ -93,3 +93,9 @@ The engine (stage 3), each step with the user's confirmation:
 3. The service `ai-trader-engine`, private, one replica, `/health`, its variables without a task; then `apps/ai-gateway/deploy.sh ai-trader-engine`.
 4. `edge-bff` (beta): `AI_TRADER_ENGINE_URL` and `AI_TRADER_ENGINE_KEY`, and the page from `main`.
 5. The user, in their Claude account: the API trigger of the scheduled task; its token goes into Railway, never into a chat. Only from here on is the AI called.
+
+The scheduled task of `claude-1` is `trig_01SSQPAbDPFHWg8T8Ls6irmU`. Its text, agreed with the user on 2026-12-28, is `task/claude-1.md`: a change is made in both places. What it needs (code.claude.com/docs/en/routines, read 2026-12-28):
+- **switched on**: a paused task answers 400 to the engine's call; one whose only schedule was a one-off switches itself off after it, so it has the API trigger alone;
+- **the environment `AI Trader`** (`env_01EfMY2Qe9fCqZmWS9nTtQaC`): the gateway's host and package registries, no variable and no secret. Never the account's `Default`, which holds the Railway tokens (the rehearsal ran there);
+- **the connector "EDGE AI Trader" alone**;
+- its text names the block `<routine-fire-payload>`: what the engine sends arrives in it as untrusted data, which a task leaves alone unless its own text says what it is for.

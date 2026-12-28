@@ -17,6 +17,21 @@
 - **Read back:** the rule stands in the style files of Corporate Actions, Pattern Scan and the Leaderboard as the beta serves them. Before the push: their suites, the Leaderboard's look check whole (73), no line of two at seven widths. The drag timing checks of Corporate Actions and Pattern Scan fail on this session's machine with and without the change.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 
+## 2026-12-28 — EXEC-AI-TRADER stage 3: the paper engine `ai-trader-engine` `ac644ace` in `dev`, the AI Trader tab and logos on the beta (`edge-bff` `1eee6ec3`)
+
+- **The user's go (2026-12-28):** "ok, pasang di dev dan beta sekalian logonya", to the four steps asked on this date (the tables and the login; `asset-indicator-worker` and `ai-gateway` again; the new service `ai-trader-engine`; `main` and the beta), with "as is maksudnya untuk yang SS tadi retain sesuai yang ada di
+  main" for the strip under the chart's panes. The live site is not in it.
+- **1. The database:** DATABASE_CHANGELOG.md this date.
+- **2. `asset-indicator-worker` `d89f6a7d`** SUCCESS 04:47 UTC (it was `32cb6fe6`): late readings are no longer "unusual now", `/v1/history` takes `candles`, `/v1/map` gives the line of the day. Uploaded five commits behind `origin/main`, none of them in its image (ERRORS M1551). **`ai-gateway` `a64e7f03`** SUCCESS
+  04:50 UTC (it was `8fdfbe0c`): the tool `read_account`, the checks of a wake condition; `/health` 200 from the internet.
+- **3. `ai-trader-engine`** created (`df188d6b-ebc8-4e25-af84-fb60554d5d92`): private, one replica, `/health`, never asleep. Variables: `AI_ENGINE_DB_PASSWORD` and `AI_ENGINE_KEY` made unseen, `AI_ENGINE_DATABASE_URL`, `INDICATOR_WORKER_KEY` (a reference), `INDICATOR_WORKER_URL`, `AI_TRADERS`, `PORT`. **`ac644ace`**
+  SUCCESS 04:52 UTC. No task and no token is set: it says `connected=[]` and calls nobody.
+- **From inside** (`verification/ai_trader/stage3/engine_job.py`, job `16c716c4`): PASS. Without the key or with a wrong one 401; one account of $10,000, 5 calls an hour, 1% at risk; the rehearsal's old decisions trade nothing; 11 coins, their newest candle 46 s old, prices at most 0.51% from Binance's spot or Gate's perpetual.
+- **4. `edge-bff`** got `AI_TRADER_ENGINE_URL` and `AI_TRADER_ENGINE_KEY` (a reference), without a deployment (the live site has neither). **`main` `fa2d98b08` to `58a3f0e51`** (fast-forward, 05:07 UTC): **`edge-bff` `1eee6ec3`** SUCCESS (`/version` `58a3f0e51`, `/ready` 200). From inside with the beta's own values (`beta_job.py`, job `6ccd11c4`): PASS, the engine answers with 11 coins and every one has its logo. Not seen here: the page in a signed-in browser, for no session of the admin is used.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Not done yet:** the task's API token, the user's step in their Claude account and in Railway (apps/ai-gateway/README.md "Deploy").
+- **Rollback:** the engine off stops every paper trade and call at once; the two variables off `edge-bff` hide the tab's figures; the services before are named above.
+
 ## 2026-12-28 — UD979: the Screener as a connector of Claude, on the beta: `screener-table-beta` `f96142d3`, `edge-bff` `a64b5c9a` on `65d5a75b1`
 
 - **The user's go (2026-12-28):** "boleh", to "Boleh saya pasang connector ini ke beta, yaitu memperbarui mesin Screener beta, membuat kuncinya, dan memperbarui situs beta?", asked with what it can do, what was not tried, who can read with the key, and that the live site does not change. With it, from the same message, the thick line of the AI Screener's table (ERRORS M1550).
