@@ -3530,7 +3530,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1553` | The connector asked a ratio at the wrong scale | `89ab833f9` | beta | M1553 | 0 |
 | `errors/M1554` | The window of all stocks: the end is not reached in one go | `7c9a66113` | beta | M1554 | 0 |
 | `errors/M1559` | A setting named twice in one figure is read as the last one, without a word | `47a8ea6ba` | beta | M1559 | 0 |
-| `errors/M1563` | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | `4f37d7857` | branch | M1563 | 0 |
+| `errors/M1567` | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | `4f37d7857` | branch | M1567 | 0 |
 | `errors/M1555` | A part of a question is dropped without a word: a time, a broker, a distance | `f5fe2b822` | beta | M1555 | 0 |
 | `errors/M1556` | A timeframe named once is taken for one condition only | `f5fe2b822` | beta | M1556 | 0 |
 

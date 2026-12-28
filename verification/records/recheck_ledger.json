@@ -68222,17 +68222,17 @@
   {
    "run": "",
    "errors": [
-    "M1563"
+    "M1567"
    ],
    "status": "waiting",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
    "from": "fix",
-   "key": "errors/M1563",
+   "key": "errors/M1567",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
-   "finding_id": "M1563",
+   "finding_id": "M1567",
    "title": "\"In the last so many days\" of net buying by type of broker is answered by the newest day alone, without a word",
    "finding": "FL56, FL34 and FL57 asked for one of the last days, the days of one stock or the last figures are answered by the newest day alone, and nothing says so; with the settings clients or board (UD988) FL56 is told of past days, round the guard of 2026-11-07.",
    "fix_commits": [
@@ -68242,7 +68242,7 @@
    "runs_on": "branch",
    "author_test": "By its author only: tests/groups.test.ts and tests/service.test.ts ask for past days in every way, with and without the added settings; 722 requests of the old trials read as before.",
    "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"brokers by their type of today\".",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1563",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1567",
    "step8_fate": null,
    "step8_key": null
   },

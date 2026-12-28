@@ -25777,7 +25777,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1563 — "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word (found 2026-12-28 by its author while building UD989 A; fixed in `4f37d7857`, on the branch, not deployed)
+### M1567 — "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word (found 2026-12-28 by its author while building UD989 A; fixed in `4f37d7857`, on the branch, not deployed)
 
 - **Symptom:** FL56 "Net buying by broker type" above Rp 300 B "on one of the last 10 days" gives 2 stocks, those of the newest day; "when did it pass" says "true on 1 of the 1 trading days searched"; the figure of the last 4 days is told as `22.27, -, -, -`. FL34 and FL57 the same. Seen on the beta (`8da056dcc`).
 - **Verified root cause (code and data):** the three are held to their newest day on purpose (`apps/edge-bff/screener/src/core/flow-kinds.json` `current_only`, the user 2026-11-07: "pengaman n/a tanggal lampau FL34"), for the types of brokers are those of today. The table keeps 21 days for every number, so their other 20 days are empty (20 of 1,952 series of a number, read from the table). `apps/screener-table/src/screen.ts` `widthOf` took the 21 for days it has, and let the question through.

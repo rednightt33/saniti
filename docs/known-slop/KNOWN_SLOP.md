@@ -809,7 +809,7 @@ names what to measure.
   /* before */ n: f.st ? 1 : c.within ?? 5                                   // a time said of a state is lost
   /* after  */ if (!uses(f, 'within') && given(c.within)) refuse(...)        // used, or refused with the way out
   ```
-- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice), M1563 (ten days asked, one looked at).
+- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice), M1567 (ten days asked, one looked at).
 
 ## Index
 
@@ -1392,7 +1392,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1560 | One legal shape of a setup that crashed the engine, a row with another chain's stop, words that contradicted their state (check round, 2026-12-28) | KS-21, KS-23, KS-24, KS-15 |
 | M1561 | The Setups table wider than its card, rows that moved under the pointer, two averages in one colour, Long and Short unsaid (check round, 2026-12-28) | KS-04, KS-05, KS-08, KS-09, KS-10, KS-36, KS-42 |
 | M1562 | A setups file that took wrong entries, and wrong changes no test noticed (check round, 2026-12-28) | KS-19, KS-22, KS-29, KS-30 |
-| M1563 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
+| M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry
 
