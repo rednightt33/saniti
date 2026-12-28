@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 269 item
+## Fitur baru menunggu cek pertama: 271 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -288,14 +288,16 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-stage-4` | The AI's own alarms, ten slots, and what five auditors found | `4a9437fd5`, `b895cf4b0` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-five` | Five AI traders: what a call hands over to the next, files, the confirmation of an entry | `653d3f508`, `e78fe1b96` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-page-tree` | The AI Trader tab's lists as a tree, borders that are dragged, a window for an idea, copying, and why a trade was opened or closed in its Telegram message | `2454fcbae`, `d432bb084`, `3257723af` | beta |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 
-## Menunggu uji ulang: 1453 item
+## Menunggu uji ulang: 1454 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -652,7 +654,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | The Alerts: the watcher of the alert worker's health (the beta's edge-bff) | EXEC-ALERT-LINE-GAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 41 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 6 | 0 | 6 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 7 | 0 | 7 | 0 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES | 1 | 0 | 1 | 0 | 0 | 0 |
 
@@ -3857,7 +3859,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1538` | Two red checks on main that no change of the day had caused | `654adac3c` | beta | M1538 | 0 |
 | `errors/M1536` | Some hours of December 2021 were cut short by the archive's monthly files | `80656720f` | beta | M1536 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (6)
+### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (7)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3867,6 +3869,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1569` | "Stochastic" can be read as Stochastic RSI | `8a3f55be` | beta | M1569 | 0 |
 | `errors/M1574` | A message said that paper buys, and nothing told that it did not | `95573e28` | beta | M1574 | 0 |
 | `errors/M1575` | "Buy signal" for the signals of every setup | `95573e28` | beta | M1575 | 0 |
+| `errors/M1586` | Two "Trade" switches turned one after the other: the second stood on again for a moment | `a3e2abea6` | beta | M1586 | 0 |
 
 ### AI Trader: the indicator sheet of the coins (a private service) (1)
 
@@ -3884,7 +3887,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1453 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1454 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3892,9 +3895,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 169 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 269 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 271 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2571** |
+| **Total** | | **2574** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

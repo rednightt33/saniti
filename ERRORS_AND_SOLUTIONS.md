@@ -25834,6 +25834,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1586 — Two "Trade" switches turned one after the other: the second stood on again for a moment (found 2026-12-28 by its author, reading the change again; fixed in `a3e2abea6`, on the beta since 2026-12-28 (`07e9d24e8`))
+
+- **Symptom:** On the Strategy Monitor of the beta (`cfe7c7993`), a second switch turned while the first was still being saved went back to "on" and then off again (15 frames of 60 a second in the check). What is stored was right throughout: only the picture was wrong.
+- **Verified root cause (code, browser):** After a switch the page asks for the state and drew whatever came. The state asked for after the first switch was read before the second was stored, and came after it was turned. The regular reading of the state had a guard against that, the switch's own did not. The server had the same gap: of two saves that
+  come back in the other order, the older was shown until its next exchange (5 seconds at most).
+- **General class:** a page that writes and reads the same thing over separate requests, where an answer may be older than the last write. Where else: the settings window (guarded by its revision); the AI Trader's pause and limit (one answer per control, no list drawn again).
+- **Solution:** a state is taken only when no switch was turned since it was asked for, else it is asked for again; the last of several switches shows them all; the server takes a save into its picture only when its revision is not older. **Tests:** the look check's `switches` (two switches 90 ms apart with a slow answer: fails on the code before), `test_strategy.py`
+  (an older save that comes back later).
+- **Status:** on the beta (the user's "Ok", 2026-12-28); tested by its author only.
+- **Lesson:** a control drawn from the server's answer needs to know whether that answer is older than the last press.
+
 ### M1585 — A question about the stocks of the last answer is asked back, or narrows them without a word (found 2026-12-29 by the user; open, waits for UD1008)
 
 - **Symptom:** after a screen of two candle patterns the user asked "trendnya gimana". The AI Screener asked back with three choices, each a filter ("Saham yang harganya di atas rata-rata 50 hari"). The user: "Ini kalau kayak gini, AI betternya jawab kayak gimana ya?"

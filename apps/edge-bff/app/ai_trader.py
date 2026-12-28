@@ -35,6 +35,7 @@ BARS_SECONDS, MOST_BARS = 20, 40            # a chart's candles serve everybody 
 KEEP_SECONDS, LOOK_SECONDS = 3, 15          # an answer serves everybody who asks this long; the messages are looked for this often
 TELL_WITHIN = 24 * 3600                     # what happened longer ago is not told any more. Counted from its candle, and a stop may be found hours later, when the engine or the prices were away; each is sent once
 SILENT_SECONDS = 900                        # an engine that has not looked at a trader, or has not answered, for this long stands still
+WHY_MOST = 600                              # characters of a reason in a message; the whole of it is on the page
 ENDS = {'stop': 'the stop', 'target': 'the target', 'ai': 'closed by the AI', 'gap': 'opened past the stop'}
 
 
@@ -58,6 +59,23 @@ def stopped(since):
     return {'ticker': '', 'name': 'AI Trader: the engine stopped', 'text': f'Nothing is followed since {wib(since)}. Stops and targets are caught up when it is back.'}
 
 
+def cut(text, most=WHY_MOST):
+    """a reason as a message carries it: whole, or up to the last sentence that fits"""
+    text = ' '.join(text.split())
+    if len(text) <= most:
+        return text
+    head = text[:most - 1]
+    end = max(head.rfind(x) for x in ('. ', '? ', '! ', '; '))
+    return (head[:end + 1] if end > most // 2 else head[:max(head.rfind(' '), most // 2)]) + ' …'
+
+
+def why(x, *wanted):
+    """{'more': [[heading, words]]} of a trade's reasons, {} where it has none (an engine from before it told them)"""
+    said = x.get('why') or {}
+    more = [[head, '\n'.join(said[k]) if isinstance(said[k], list) else cut(said[k])] for head, k in wanted if said.get(k)]
+    return {'more': more} if more else {}
+
+
 def messages(state, now):
     """[(id, message)] of what happened lately: a trade that began or ended, prices or an engine that stopped, and a call Claude did not take. The outbox sends each id once."""
     out = []
@@ -67,11 +85,12 @@ def messages(state, now):
             if x['status'] == 'open' and now - x['entry_at'] < TELL_WITHIN:
                 out.append((f'ai:{who}:in:{x["trade_id"]}', {'ticker': coin(x['ticker']), 'name': f'AI Trader {who}: {"bought" if x["side"] == "long" else "sold short"} (paper)',
                             'text': f'In at {price(x["entry"])}, stop {price(x["stop"])}, target {price(x["target"]) if x["target"] else "none"}. {money(x["risk_usd"])} at risk, {x["leverage"]:.1f}x. '
-                                    f'{x["strategy"]}{"" if x["tested"] else ", not tested"}.'}))
+                                    f'{x["strategy"]}{"" if x["tested"] else ", not tested"}.', **why(x, ('Why', 'opened'), ('Confirmed by', 'confirmed_by'))}))
         for x in t['closed']:
             if now - x['ended_at'] < TELL_WITHIN:
                 out.append((f'ai:{who}:out:{x["trade_id"]}', {'ticker': coin(x['ticker']), 'name': f'AI Trader {who}: {"profit" if x["result_usd"] > 0 else "loss"} (paper)',
-                            'text': f'{x["side"].capitalize()}, {price(x["entry"])} to {price(x["exit"])}, {ENDS[x["ended_by"]]}: {money(x["result_usd"])} ({signed(x["result_r"])} R).'}))
+                            'text': f'{x["side"].capitalize()}, {price(x["entry"])} to {price(x["exit"])}, {ENDS[x["ended_by"]]}: {money(x["result_usd"])} ({signed(x["result_r"])} R).',
+                                    **why(x, ('Why the AI closed it', 'closed') if x['ended_by'] == 'ai' else ('Why it was opened', 'opened'))}))
         # what leaves an open trade without its stop is told at once, whatever the reason; each time it begins, once
         if t['prices_late']:
             p = t['prices_late']

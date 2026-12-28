@@ -231,14 +231,17 @@ export function start(api: Api & AiApi) {
   let timer = 0, asking = false; const seen = () => document.visibilityState === 'visible' && innerWidth > 0;
   async function poll(): Promise<void> {
     clearTimeout(timer); if (asking) return; if (seen()) { asking = true;
-      try { const at = turns, s = await api.state(); if (at !== turns) { asking = false; return poll() } refused = ''; misses = 0; signedOut = false; take(s) } catch (e) { const x = e as Said; refused = x.message || 'No answer'; misses++; signedOut = x.code === 'SIGNED_OUT'; if (S) head_(); else { $('#view').dataset.state = 'refused'; $('#tw').innerHTML = `<div class="empty"><strong>${x.code === 'STRATEGY_NOT_READY' ? 'The engine is starting' : 'The Strategy Monitor could not open'}</strong>${esc(refused)}</div>` } }
+      try { const at = turns, s = await api.state(); if (at !== turns || busy.size) { asking = false; timer = window.setTimeout(poll, POLL_MS); return } refused = ''; misses = 0; signedOut = false; take(s) } catch (e) { const x = e as Said; refused = x.message || 'No answer'; misses++; signedOut = x.code === 'SIGNED_OUT'; if (S) head_(); else { $('#view').dataset.state = 'refused'; $('#tw').innerHTML = `<div class="empty"><strong>${x.code === 'STRATEGY_NOT_READY' ? 'The engine is starting' : 'The Strategy Monitor could not open'}</strong>${esc(refused)}</div>` } }
       asking = false } timer = window.setTimeout(poll, S ? POLL_MS : 2000);
   }
   let back: HTMLElement | null = null;
   /* ---- the switches (UD1005, the user 2026-12-28: "Setuju, bangun & pasang"): of a row, and of every long or short setup. The server's answer is the truth; an answer asked for before a switch was turned is not taken ---- */
   let turns = 0; const busy = new Set<HTMLInputElement>();        // never `disabled`: that takes the keyboard off it
   async function turned(q: HTMLInputElement, ask: () => Promise<Switched>, words: string) {
-    if (busy.has(q)) { q.checked = !q.checked; return } const to = q.checked; busy.add(q); turns++; try { const a = await ask(); turns++; const s = await api.state().catch(() => null); busy.delete(q); if (s) take(s); else { S = { ...S!, ...a }; draw() } toast(words) } catch (x) { busy.delete(q); q.checked = !to; toast((x as Error).message) }
+    if (busy.has(q)) { q.checked = !q.checked; return } const to = q.checked; let a: Switched | null = null, s: State | null, at: number; busy.add(q); turns++;
+    try { a = await ask(); toast(words) } catch (x) { q.checked = !to; toast((x as Error).message) } turns++;
+    do { at = turns; s = await api.state().catch(() => null) } while (s && at !== turns);        // another switch was turned meanwhile: this answer is older than it
+    busy.delete(q); if (busy.size) return; if (s) take(s); else if (a) { S = { ...S!, ...a }; draw() }       // the last of several shows them all
   }
   const still = (is: (t: Trade) => boolean) => S!.running.some(t => t.status === 'entering' && is(t)) ? ' The signal taken already is still bought.' : '';
   $('#tabSetups').addEventListener('change', e => { const q = e.target as HTMLInputElement, r = q.closest('.tsw') && S?.rows.find(x => rowId(x) === (q.closest('tr')?.dataset.id ?? st.sel)); if (!r) return;

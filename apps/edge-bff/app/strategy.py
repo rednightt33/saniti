@@ -779,7 +779,7 @@ class Strategy:
 
     def now_with(self, **changes):
         """A saved change shows at once, before the next exchange reads it back."""
-        if self.kept is not None:
+        if self.kept is not None and changes.get('revision', self.kept['revision']) >= self.kept['revision']:      # two saved at once may come back in the other order
             self.kept = {**self.kept, **changes}
 
 

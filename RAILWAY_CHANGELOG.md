@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2026-12-28 — M1586: two "Trade" switches turned one after the other; `edge-bff` `1e3f5941` on `07e9d24e8`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang perbaikan tampilan sakelar ini ke beta?" (told that the beta starts again for a moment and the live site does not change).
+- **Sync (18:02 to 18:08 UTC):** `origin/main` merged three times while other sessions deployed (the AI Trader's lists, `f183c555`; UD1010, the Long/Short Trap, `309cc909` on `c8da0b53e`, SUCCESS before this push); the page and the server tested again on the merged result. No migration, no variable; `strategy-worker` unchanged (`8bf21d77`).
+- **`main` `d3bae5ba3` to `07e9d24e8`** (fast-forward): **`edge-bff` `1e3f5941`** SUCCESS 18:09 UTC (it was `309cc909`); `/version` `07e9d24e8`, `/ready` 200, both bots ready, no error in its log.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `309cc909`.
+
+## 2026-12-28 — EXEC-AI-TRADER: the AI Trader's lists as a tree, borders that are dragged, copying, and why a trade was opened or closed in Telegram; `ai-trader-engine` `035467d5`, `edge-bff` `2ded87eb` then `f183c555` on `3257723af`
+
+- **The user's go (2026-12-28):** "ok, go mockup go telegram", to a mockup of four rounds (`verification/ai_trader/page/`) and to "alasan trade juga mau dikirim ke Telegram"; the copy button was asked for while it was built. No cost of the servers.
+- **Sync (17:43 to 18:01 UTC):** `origin/main` merged before each step (UD1005 to UD1007 of other sessions, deployed by them). No migration, no variable.
+- **1. `ai-trader-engine` `035467d5`** SUCCESS 17:45 UTC (`apps/ai-gateway/deploy.sh ai-trader-engine`; it was `9bbd2a76`): a trade carries its reasons, a condition of an alarm its name, kind and unit. No open trade; the five AIs read 5 seconds later. **2. `main` to `28c912a97`:** `edge-bff` `2ded87eb` SUCCESS 17:57 UTC (it was `90df2aa9`). **3. `main` to `3257723af`:** `edge-bff` **`f183c555`** SUCCESS 18:02 UTC, the head of an AI kept clear of its facts at every width.
+- **Read back:** `/version` `3257723af`, `/ready` 200, both bots ready; the engine from inside, 30 conditions of the five AIs with their units (`verification/ai_trader/page/read_job.log`). The reasons in Telegram are tested on made-up trades: no AI has traded since.
+- `ai-gateway` keeps `f688df5a`: its code is the same but for the engine's.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `90df2aa9` and `ai-trader-engine` `9bbd2a76` (either order: the page and the messages do without the new fields).
+
 ## 2026-12-29 — UD1007: V4.1 Flash 1214 (the default) and 1017 in the AI Screener, a bar that resizes its question box; `screener-table-beta` `001a0605` and `edge-bff` `90df2aa9` on `9d5b013c5`
 
 - **The user's go (2026-12-29):** "Jadikan 1214 default", to "Boleh saya bangun sesuai mockup, uji dengan maksimal 5 pertanyaan ke AI, lalu pasang ke beta?".
@@ -8,6 +26,15 @@
 - **Five questions to the paid AI before it** (orc-test-runner, 17:42 to 17:45 UTC, the key's reference taken off again): US$ 0.0069.
 - **What the live site sees:** nothing (`/version` `4355db7fa`; its engine is locked to `live`).
 - **Rollback:** redeploy `edge-bff` `e46bad9f` and `screener-table-beta` `c0dd1bda` (either order).
+
+## 2026-12-28 — UD1005: a switch that keeps a signal from opening a trade, per row and for every long or short setup; `edge-bff` `e46bad9f` on `cfe7c7993`
+
+- **The user's go (2026-12-28):** "Setuju, bangun & pasang", to the proposal with mockup v12 (a switch in the last column, the trade left out and the signal still told, one switch for all Long and one for all Short; the beta only).
+- **Sync (17:32 UTC):** `origin/main` `3c20b8d1d` merged (the Screener's check, UD1004, deployed by its session); nothing WAITING or BUILDING. No migration, no variable; `strategy-worker` unchanged (`8bf21d77`).
+- **`main` `3c20b8d1d` to `cfe7c7993`** (fast-forward): **`edge-bff` `e46bad9f`** SUCCESS 17:39 UTC (it was `074ef535`; the build took five minutes); `/version` `cfe7c7993`, `/ready` 200, both bots ready.
+- **Read back:** `verification/strategy_monitor/s3/check_after_ud1005.log`: PASS. The settings stored before the switches read as every row and both directions on, nothing else changed (read only, 17:41 UTC).
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `074ef535`. It does not know `sides` and `off`: a direction paused alone would trade again, so pause both first ("Trades paused" is the old pause).
 
 ## 2026-12-28 — UD1004: what the check of the Screener's connector and the AI Screener found; `screener-table-beta` `c0dd1bda` and `edge-bff` `5bad9695` on `b5ee70acd`
 

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 import httpx
 import pytest
 
-from app import ai_trader as A
+from app import ai_trader as A, telegram_alerts
 from app.main import create_app
 from app.strategy import BASE
 from conftest import FakeOrc
@@ -234,3 +234,25 @@ def test_a_message_is_right_for_any_coin_and_for_a_trade_found_late(engine):
     assert said['ai:claude-1:out:9001']['text'].startswith('Short, 0.000003712 to 0.00000376, the stop: ')
     t.update(trouble='its last 2 calls ended without a decision', silent=2, hold_until=None)
     assert any(k.startswith('ai:claude-1:silent:') and 'Its last 2 calls' in v['text'] for k, v in A.messages(state, now))
+
+
+def test_a_message_says_why(engine):
+    """the user 2026-12-28: "reasoningnya boleh ditaruh di sini": the AI's own words, at the entry, at its own close, and those of the entry where the stop or the target ended it"""
+    state = copy.deepcopy(engine.state)
+    t, now = state['traders'][0], state['now']
+    x = {**t['closed'][0], 'side': 'long', 'entry_at': now - 60, 'ended_at': now - 60, 'why': {'opened': 'Short terjebak di bawah.\nFunding negatif.', 'confirmed_by': ['RSI on 1h 31', 'EMA 20 on 1h 48,600'], 'closed': None}}
+    t['open'], t['closed'] = [{**x, 'trade_id': 1, 'status': 'open'}], [{**x, 'trade_id': 2, 'ended_by': 'stop'}, {**x, 'trade_id': 3, 'ended_by': 'ai', 'why': {**x['why'], 'closed': 'Pembeli spot berhenti.'}}, {**x, 'trade_id': 4, 'why': None}]
+    said = {k.split(':', 2)[2]: m for k, m in A.messages(state, now)}
+    assert said['in:1']['more'] == [['Why', 'Short terjebak di bawah. Funding negatif.'], ['Confirmed by', 'RSI on 1h 31\nEMA 20 on 1h 48,600']]
+    assert said['out:2']['more'] == [['Why it was opened', 'Short terjebak di bawah. Funding negatif.']] and said['out:3']['more'] == [['Why the AI closed it', 'Pembeli spot berhenti.']]
+    assert 'more' not in said['out:4'], 'an engine from before it told them'
+    long = 'Kalimat pertama yang cukup panjang untuk dibaca. ' * 40
+    assert len(A.cut(long)) <= A.WHY_MOST + 2 and A.cut(long).endswith('dibaca. …') and A.cut('x' * 4000)[-3:] == 'x …' and A.cut('pendek') == 'pendek'
+
+
+def test_many_messages_at_once_leave_out_reasons_never_trades(engine):
+    note = lambda i: {'ticker': f'C{i}', 'name': 'AI Trader claude-1: bought (paper)', 'text': f'In at {i}.', 'more': [['Why', 'a' * 600]], 'open': {'words': 'Open Strategy Monitor', 'path': '/strategy_monitor'}}
+    few, many = (telegram_alerts.compose([note(i) for i in range(n)], 'https://edge.test')[0] for n in (3, 12))
+    assert few.count('<b>Why</b>') == 3 and many.count('<b>Why</b>') == 0
+    assert all(f'In at {i}.' in many for i in range(12)) and 'more in EDGE' not in many and max(len(few), len(many)) <= telegram_alerts.TEXT_MAX
+    assert '<b>Why</b>' in telegram_alerts.compose([note(1)], 'https://edge.test')[0]
