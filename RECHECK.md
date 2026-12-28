@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 262 item
+## Fitur baru menunggu cek pertama: 263 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -287,6 +287,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-stage-4` | The AI's own alarms, ten slots, and what five auditors found | `4a9437fd5`, `b895cf4b0` | branch |
 
 ## Menunggu uji ulang: 1375 item
 
@@ -3801,9 +3802,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 262 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 263 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 120 |
-| **Total** | | **2428** |
+| **Total** | | **2429** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

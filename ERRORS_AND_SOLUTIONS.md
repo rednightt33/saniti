@@ -25776,6 +25776,49 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1559 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the branch, not deployed)
+
+- **Symptom:** a long at 100 whose stop the AI moved to 104 while the price stood at 106 was "passed at the open" of 100, in the candle that had opened before the decision; a target set at 108 after a spike to 112 was "reached". An entry whose candle had opened at 100 and fallen to 97 was "taken back" for $0. No trade had been made on the beta yet.
+- **Verified root cause (code, run):** the engine reads a candle when it closes and compared it whole with the levels that stood by then; the trade stayed `entering` until its first candle closed, though its price was fixed at the open.
+- **General class:** a rule of a later moment applied to data of an earlier one. The same here: pause and the day's limit between a decision and its candle, candles read late after an outage, the funding rate that comes after its candle (M1560).
+- **Solution (permanent):** `apps/ai-gateway/app/engine/desk.py`: what is decided holds from the first candle that opens after it. `levels` reads each level and its beginning from the decisions themselves, for every candle also after an outage; a close after the entry's open is a close; `may_open` is asked again at the entry.
+- **Covers:** several moves, an outage between them, both sides. **Not:** the order of the stop and the target inside one candle, which counts as the stop.
+- **Tested:** `verification/ai_trader/audit/sim.py`, a simulator the auditor wrote without the engine's code: 159 trades of four random runs with moved stops, no difference; `tests/test_engine.py`.
+- **Lesson:** each figure of a candle has its moment; a rule that begins inside one begins with the next.
+
+### M1560 — The AI Trader's engine: one figure that cannot be traded froze an account for good, and late or missing data was taken as zero (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
+
+- **Symptom:** (1) an infinite stop, or a risk of 5e-324%, passed the gateway; the database refused the size, the whole look was rolled back every 10 seconds, and a healthy long with its stop at 95 stayed open at 70; the page of every AI answered 500. (2) A candle's funding rate comes 12 seconds or more after its price, the engine looks every 10: most candles were
+  charged nothing. (3) A call without an answer lost its reasons (a stop that was hit, the owner's words), and nobody was told. (4) A coin that left the list could never be closed. (5) A coin read late after a restart lost its missed crossing. None had happened on the beta.
+- **Verified root cause (each run):** `gt=0` admits infinity; one transaction held all decisions and trades of a trader; `null` was read as 0; the reasons were cleared when the call was sent, not when it was answered.
+- **General class:** one bad item stops all that share its transaction, and an absence is read as a value. In EDGE also any loop that carries many rows in one transaction.
+- **Solution (permanent):** the gateway refuses numbers that are infinite or none for every argument of every tool; each decision and each trade has a savepoint of its own; the last known rate stands until the new one comes; the reasons of a silent call are told again, and after two in a row the page and Telegram say so (each further call waits twice as long: 1, 2, 4, 8 hours);
+  a trade whose candles were not read for 20 minutes is told whatever the cause; a coin off the list is closed at its last price when the AI asks.
+- **Tested:** the auditor's own reproductions run again, and `tests/test_engine.py`, one test each.
+- **Lesson:** count what became of a thing (a trade followed, a call answered), not whether it was begun.
+
+### M1561 — What the AI trader reads could be misread: common things called unusual, an alarm's "value" that was not the value, a direction left out, the future in its past data (found 2026-12-28 by two of five auditors; fixed in `4a9437fd5` and `b895cf4b0`, on the branch, not deployed)
+
+- **Symptom:** (1) "EDGE Extract 99.7%" on 4h of nearly every coin: a band that creeps to its highest of 30 days, on up to 60% of all candles; 91 "unusual" entries for three coins, 51 without such lines. (2) "sma above 20" meant 20% above the average, OBV and CVD their change; the tool said "the value itself". (3) "just now: Taker Buy/Sell Futures" for buyers and for sellers; a
+  state that had ended told as if it had begun; "Liquidations 1.4%" for the heaviest forced selling, written below zero. (4) The top traders' share stood on its own candle in the data for a test, though it is known a day later. (5) An argument a tool does not have (a condition's own timeframe, `wake_when`) was dropped without a word.
+- **Verified root cause (code, real data):** every output was ranked alike, the drawn lines beside a figure too; an output's name and state were cut from the short text; the protocol library ignores extra arguments.
+- **General class:** a number without what it measures, from when, and which way. In EDGE also any text or tool answer made for a model.
+- **Solution (permanent):** only an indicator's own figure can stand among the unusual ones, by the registry's order and its word for an output (`catalog.ts` `aside`), nothing listed by hand: from 9.3% to 6.1% of the candles for a given indicator; each entry names its output, its direction and whether it ended; an alarm says "the price's distance from it" and "%"; an output known later is not in the past data;
+  an unknown argument is refused by its name.
+- **Covers:** a new indicator without a change. **Not:** two timeframes or two coins in one alarm (asked of the user).
+- **Tested:** the texts on real candles before and after (`BTC`, `HYPE`, `PUMP`), 63 tests of the service, 715 ways to ask an alarm with the real service and none refused. The raw figures were right: about 10,000 values against Binance's files, 68 technical outputs counted again.
+- **Lesson:** a text for a model is read once by somebody who does not know the code, and asked what it says.
+
+### M1562 — The AI Trader tab stood still or counted wrong: a chart that did not follow its trade, "vs BTC" from the full hour before the start, a total of the newest 200 trades (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)
+
+- **Symptom:** the chart of a position kept "Goes in at the next candle" and the first stop after the trade was in, moved and closed, until a click; an account that had not traded showed "vs BTC +0.58%" (+0.03% from the price written down when it began); with 250 closed trades the total was of 200; "Next call in 1m or sooner" with the day's calls used up;
+  +0.1% beside a position that stood at -$39 after costs; Telegram wrote a price as 3.712e-06, without long or short, and never told of a stop found more than 3 hours late.
+- **Verified root cause (code, run):** what was shown was built once from the answer of that moment; the figures were made from a rounded time, a cut list and the price alone, though the engine gives the exact ones.
+- **General class:** a view that keeps a copy instead of a reference, and a figure counted again from less than the engine knows.
+- **Solution (permanent):** the page keeps the id and builds the chart from every answer; the start, the total, the count and the result are the engine's own; the engine says until when a limit is used up.
+- **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
+- **Lesson:** the page shows what the engine says, and counts nothing it was told.
+
 ### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
 
 - **Symptom:** "previously creating higher high di time frame 1 jam, tapi sekarang stokastiknya di bawah 40" became the higher high on 1h and the stochastic on daily candles. The answer's note said so. The user: "Ini tadi stokastiknya di AI pakai time frame daily instead of 1 jam. Coba diperbaiki ya. Masukan ke to do list".
