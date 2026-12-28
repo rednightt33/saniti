@@ -277,6 +277,27 @@ def test_an_alarm_that_led_to_a_trade_is_known(stand):
     assert (x['rings'], x['trades'], x['last_coins'], x['coin'], x['met']) == (2, 1, [A], A, 1) and x['conditions'] == [{'words': 'Price: above 105', 'met': True, 'now': '107'}] and x['quiet_minutes'] == 5
 
 
+def test_a_year_of_rings_is_read_quickly(stand):
+    """every open page asks for the record of the alarms every few seconds"""
+    import time
+    from app import alarms
+    stand.alarm()
+    stand.sql("INSERT INTO ai_trader.run (trader, called_at, reasons, state) SELECT %s, now() - make_interval(hours => n), '[]', 'answered' FROM generate_series(1, 8000) n", stand.trader)
+    stand.sql("""INSERT INTO ai_trader.decision (trader, created_at, action, ticker, side, strategy_id, price, candle_closed_at, stop, risk_pct, reasons) SELECT %s, now() - make_interval(hours => 2 * n) + interval '1 minute', 'open', 'CRYPTO:BTC', 'long', %s, 10,
+        now(), 9, 1, 'reasons of twenty letters' FROM generate_series(1, 2000) n""", stand.trader, stand.strategy)
+    stand.sql("""INSERT INTO ai_trader.trade (trader, decision_id, ticker, side, strategy_id, tested, status, risk_pct, stop, first_stop, entry_at, entry, quantity, risk_usd, read_to, ended_at, exit, ended_by, result_usd, result_r) SELECT trader, decision_id, ticker, side,
+        strategy_id, false, 'closed', 1, 9, 9, now(), 10, 1, 1, now(), now(), 9, 'stop', -1, -1 FROM ai_trader.decision WHERE trader = %s AND action = 'open'""", stand.trader)
+    stand.sql("INSERT INTO ai_trader.alarm_ring (alarm_id, trader, at, tickers, words, run_id) SELECT (SELECT max(alarm_id) FROM ai_trader.alarm WHERE trader = %s), %s, called_at, '{CRYPTO:BTC}', 'x', run_id FROM ai_trader.run WHERE trader = %s AND reasons = '[]'",
+              stand.trader, stand.trader, stand.trader)
+
+    async def ask(statement, args):
+        return stand.rows(statement, *args)
+    began = time.monotonic()
+    [a] = asyncio.run(alarms.in_force(ask, stand.trader))
+    took = time.monotonic() - began
+    assert a['rings'] == 8000 and a['trades'] == 2000 and took < 1, took
+
+
 def test_a_day_holds_only_so_many_of_its_own_calls(stand):
     """T0 is 10:00 WIB: the day ends 14 hours later"""
     stand.set(calls_per_day=4)                             # the first call is one of them

@@ -100,6 +100,7 @@ def test_a_wrong_question_is_answered_with_what_is_right(gateway, fake):
     fake.down = True
     try:
         refuses(gateway, 'read_market', 'decide nothing on old figures')
+        assert 'You have no account yet' in says(gateway, 'read_account'), 'the account is read without the indicators'
     finally:
         fake.down = False
 
@@ -158,7 +159,7 @@ ALARM = dict(name='Longs give up', timeframe='1h', reason='Forced sellers may be
 
 def test_an_alarm_is_tried_on_the_past_set_changed_and_removed(gateway, database, fake):
     tried = says(gateway, 'save_alarm', **ALARM, try_only=True)
-    assert tried.startswith('Not set.') and '93 days it would have called you 130 times, 1.4 a day (HYPE 90, BTC 45)' in tried and 'true already for HYPE' in tried and rows(database, 'SELECT count(*) FROM ai_trader.alarm') == [(0,)]
+    assert tried.startswith('Not set.') and '93 days it would have called you 130 times, 1.4 a day (HYPE 90, BTC 45)' in tried and 'true already for HYPE' in tried and rows(database, "SELECT count(*) FROM ai_trader.alarm WHERE trader = 'claude-1'") == [(0,)]
     said = says(gateway, 'save_alarm', **ALARM)
     assert '"Longs give up" v1 is set: all of Liquidations, shorts liquidated: above percentile 97; CVD Futures, taker buy minus sell, futures: below -2 standard deviations (every coin, 1h).' in said and '1.4 a day' in said
     assert fake.rehearsed == {'alarm': {'id': 'new', 'tickers': None, 'timeframe': '1h', 'match': 'all', 'conditions': [{**ALARM['conditions'][0]}, {**ALARM['conditions'][1]}]}, 'quiet_seconds': 14400}

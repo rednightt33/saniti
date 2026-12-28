@@ -32035,7 +32035,20 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   (`alarm_test.ts`). Pembanding pertama longgar dan memberi 1,1 sampai 1,2; pembanding ketat (81 kelas gerak dikali volume, alarm harga yang sama jarangnya) menghapus hampir semuanya.
 - **Hasil, candle 1h, Percentile dari 100 candle, jeda 4 jam per koin:** 2 kelompok = 15,2 panggilan sehari; 3 = 8,0; 4 = 3,1 (Percentile 95). Percentile 97,5: 3 kelompok 4,9, 4 kelompok 1,6. Gerak harga 4 jam sesudahnya dibanding candle yang harganya sama ramainya: 0,95 sampai 1,08, jadi alarm menandai pasar yang sedang ramai dan
   hampir tidak menambah ramalan. Mengikuti arah arus: -0,1% sampai +0,01% sekali, di bawah biaya 0,2%. Funding bersama likuidasi atau open interest memberi 1,12 (4 jam), tetapi hanya di 6 dan 5 dari 11 koin, lebih lemah di paruh kedua, dan jam funding belum dikeluarkan dari hitungan: petunjuk, bukan bukti.
-- **Usulan ke user (belum dijawab):** semua tanda Reference line dan setelannya diberikan ke AI; alarm 4 kelompok (sekitar 3 panggilan sehari) sebagai pengingat, bukan sinyal.
+- **Jawaban user (2026-12-28):** alarm buatan kita dibuang. "meramal atau tidak itu adalah tugas AI nanti, bukan tugasmu", "Alarm itu AI yang set. Bukan kita." Pengukuran di atas tetap sebagai catatan; tidak ada alarm yang dipasang untuk AI.
+
+### Tahap 4: AI memasang alarmnya sendiri, 10 slot, panggilan pemilik, dan tampilan baru (go user 2026-12-28: "setuju vs BTC, go semua"); di branch, belum terpasang
+
+- **Keputusan user (2026-12-28):** AI tahu indikatornya ada, nilai relatifnya (rata-rata, STD, percentile), dan definisinya; ia memakainya untuk membangunkan diri. Semua setelan indikator dan jumlah candle pembanding tetap ("setuju"); AI bebas memilih indikator, ambang, gabungan, koin, timeframe, dan jeda. Paling banyak 24 panggilan sehari per AI ("24 masing2.. ini
+  maksimal bukan wajib") dan 5 per jam; panggilan manual dan terjadwal tidak mengurangi keduanya. 10 slot, pause per AI, panggil sekarang, jadwal, batas per hari dari halaman. Tampilan sesuai mockup yang disetujui.
+- **Mesin indikator** (`apps/asset-indicator-worker`): setiap angka di samping kebiasaannya sendiri dengan aturan Reference line milik Terminal (`src/relative.ts`), definisi ke-17 indikator kontrak (`src/means.ts`), dan satu aturan alarm untuk candle yang baru tutup dan untuk data lama (`src/alarm.ts`).
+- **Pintu dan mesin AI** (`apps/ai-gateway`, migrasi `20261228_120`): `save_alarm` dan `remove_alarm`; alarm berbunyi saat baru terpenuhi, jeda per koin, dicatat beserta panggilan dan trade yang dihasilkannya; batas per hari sampai 00:00 WIB; panggilan pemilik (`ai_trader.owner_call`); slot kosong tidak punya akun dan tidak tampil, slot yang baru terisi separuh tidak
+  menghentikan AI lain. Kondisi di keputusan lama (`wake`) tetap ditunggu sampai keputusan berikutnya.
+- **Halaman** (`apps/edge-bff/strategy_monitor/src/ai*.ts`): chart koin dengan Entry, SL, TP dari keputusan atau posisi yang dipilih; BTC seminggu penuh dan setiap AI bercabang dari garisnya di saat ia mulai (`ai-curve.ts`: uang yang sama, dipegang di BTC sampai AI masuk), posisi dan PnL di samping garis, kolom vs BTC, tab Alarms, jendela pengaturan per AI.
+- **Satu beda dari yang disampaikan ke user:** percentile dan STD Long/Short memakai 300 candle seperti bawaan Terminal, bukan 100.
+- **Diuji pembuatnya saja:** 56 tes mesin indikator, 68 tes pintu dan mesin dengan PostgreSQL sungguhan, 46 tes halaman dan seluruh pemeriksaan tampilan; layanan indikator yang asli ditanya klien gateway yang asli untuk 723 cara membandingkan, tidak satu pun ditolak (`verification/ai_trader/alarms`). Alarm sungguhan sama dengan uji data lamanya, candle demi candle (`tests/alarm.test.ts`).
+- **Beban (sandbox):** 100 alarm lima syarat di 11 koin = 0,05% prosesor; memasang satu alarm 0,3 sampai 2 detik prosesor, sekali.
+- **Belum:** dipasang; kunci 9 slot; teks tugas yang baru (`task/claude-1.md`) menunggu persetujuan user.
 
 ### Status tahap 3: terpasang 2026-12-28 di `dev` dan beta (go user: "ok, pasang di dev dan beta sekalian logonya"); belum memanggil AI
 

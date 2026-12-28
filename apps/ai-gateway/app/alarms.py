@@ -13,9 +13,11 @@ SIDES = {'above': 'above', 'below': 'below', 'crosses_above': 'crosses above', '
 # the newest version of each name
 NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
 # a ring led to a trade when the call it was told in did: the decision came after that call and before the next one
-RECORD = '''SELECT r.alarm_id, count(*) AS rings, max(r.at) AS last, (array_agg(array_to_string(r.tickers, ',') ORDER BY r.ring_id DESC))[1] AS last_coins, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id)
-    WHERE d.trader = r.trader AND t.status <> 'not_entered' AND r.run_id = (SELECT max(q.run_id) FROM ai_trader.run q WHERE q.trader = d.trader AND q.state <> 'refused' AND q.called_at <= d.created_at))) AS trades
-    FROM ai_trader.alarm_ring r WHERE r.trader = %s GROUP BY r.alarm_id'''
+RECORD = '''WITH led AS (SELECT (SELECT q.run_id FROM ai_trader.run q WHERE q.trader = t.trader AND q.state <> 'refused' AND q.called_at <= d.created_at ORDER BY q.called_at DESC LIMIT 1) AS run_id
+    FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE t.trader = %s AND t.status <> 'not_entered')
+    SELECT alarm_id, count(*) AS rings, max(at) AS last, (array_agg(array_to_string(tickers, ',') ORDER BY ring_id DESC))[1] AS last_coins, count(*) FILTER (WHERE run_id IN (SELECT run_id FROM led)) AS trades
+    FROM ai_trader.alarm_ring WHERE alarm_id = ANY(%s) GROUP BY alarm_id'''
+RUNG = 'SELECT DISTINCT alarm_id FROM ai_trader.alarm_ring WHERE alarm_id = ANY(%s)'
 
 
 class Condition(BaseModel):
@@ -88,12 +90,20 @@ def for_worker(a):
     return {'id': str(a['alarm_id']), 'tickers': a['coins'], 'timeframe': a['timeframe'], 'match': a['match'], 'conditions': a['conditions']}
 
 
+async def standing(ask, trader):
+    """`ask(statement, args)` -> rows. The alarms that can ring; one that was to ring once is over when it has"""
+    mine = [a for a in await ask(NEWEST, (trader,)) if a['status'] == 'active']
+    once = [a['alarm_id'] for a in mine if a['once']]
+    over = {r['alarm_id'] for r in await ask(RUNG, (once,))} if once else set()
+    return sorted((a for a in mine if a['alarm_id'] not in over), key=lambda a: a['alarm_id'])
+
+
 async def in_force(ask, trader):
-    """`ask(statement, args)` -> rows. The alarms that can ring, each with its record; one that was to ring once is over when it has"""
-    record = {r['alarm_id']: r for r in await ask(RECORD, (trader,))}
+    """the same, each with what became of it"""
+    mine = await standing(ask, trader)
+    record = {r['alarm_id']: r for r in await ask(RECORD, (trader, [a['alarm_id'] for a in mine]))} if mine else {}
     out = []
-    for a in await ask(NEWEST, (trader,)):
+    for a in mine:
         r = record.get(a['alarm_id'], {})
-        if a['status'] == 'active' and not (a['once'] and r):
-            out.append({**a, 'rings': r.get('rings', 0), 'trades': r.get('trades', 0), 'last': r.get('last'), 'last_coins': r['last_coins'].split(',') if r else []})
-    return sorted(out, key=lambda a: a['alarm_id'])
+        out.append({**a, 'rings': r.get('rings', 0), 'trades': r.get('trades', 0), 'last': r.get('last'), 'last_coins': r['last_coins'].split(',') if r else []})
+    return out

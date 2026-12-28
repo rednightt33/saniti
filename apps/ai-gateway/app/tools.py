@@ -226,7 +226,12 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
     @tool('Read your account', READS)
     async def read_account(trader) -> str:
         """Your paper account now: balance, open positions, limits, your alarms and what each brought, what each strategy made and the last trades that ended."""
-        return account_text(await store.account(trader), catalog=await worker.catalog())
+        a = await store.account(trader)
+        try:
+            catalog = await worker.catalog()
+        except Unavailable:                                 # the account is there without the indicators' names
+            catalog = None
+        return account_text(a, catalog=catalog)
 
     # ---- the alarms
     @tool('Set an alarm', WRITES)

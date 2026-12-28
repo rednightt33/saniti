@@ -59,7 +59,7 @@ class Desk:
         async with self.pool.connection() as c:
             async def ask(statement, args):
                 return await (await c.execute(statement, args)).fetchall()
-            return await alarms.in_force(ask, trader)
+            return await alarms.standing(ask, trader)
 
     async def look(self, trader, mine=()):
         """`mine`: its alarms in force, those that `checked` has an answer for ring -> the reasons it was called for, or None. An empty slot (never called, no task) has no account and is let be"""
