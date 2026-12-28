@@ -1402,6 +1402,15 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1570 | The chart moved 20 px as the pointer went over its candles: the Strategy Monitor's at 1040 to 1280 px, Pattern Scan's zoomed out at every width | KS-09 |
 | M1571 | "Above a line in the last N days" counts a day on which the two were equal | KS-44 |
 | M1572 | A line of two pixels above "Show all": a hidden row of the table still drew its line, after M1550 | KS-43 |
+| M1574 | One broker's single day in every stock could be had by taking one stretch from another | KS-24 |
+| M1575 | A line that held some days ago is told with today's distance | KS-21 |
+| M1576 | "How many days in three months" is answered with months | KS-44 |
+| M1577 | The sentence above a table says the opposite of its figures | KS-21, KS-16 |
+| M1578 | "From the last answer" is said of a screen that finds other stocks | KS-21 |
+| M1579 | A test of net buying is set beside other years, and a past day answers of stocks and figures it did not have | KS-18, KS-16, KS-14 |
+| M1580 | The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates | KS-39 |
+| M1581 | A stock that has not traded for months, or whose price holds a split, stands in the answers as today's | KS-21, KS-14 |
+| M1582 | Words of a question read as other days, another ratio or data that is not there | KS-44, KS-21 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1437,3 +1446,4 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-29**: `live-site/wf_b98c2b6c-166/data:D1`, `live-site/wf_b98c2b6c-166/switchon:S1`, `3f/SERVE-5`, `3f/SERVE-6`, `3f/L4`, `3f/L11`, `3f/B2`, `3f/B6`, `3f/B8`, `3f/TR-3`, `3f/TR-4`, `3f/TR-5`, `3f/TR-6`, `3f/TR-7`, `3f/TR-8`, `3f/TR-12`, `3f/BUN2-1`, `3f/BUN2-2`, `3f/BUN2-3`, `3f/BUN2-5`, `3f/CS-2`, `3f/TRC2-2`, `3f/TRC2-3`, `3f/TRC2-6`, `3f/TRC2-7`, `3f/TRC2-10`, `3f/CRIT-2`, `example-mode/wf_33a88511-3e1/tests-ci-4`, `example-mode/wf_33a88511-3e1/tests-ci-5`, `example-mode/wf_33a88511-3e1/records-promotion-2`, `example-mode/wf_ce647f0d-9a8/guest-exposure-5`, `example-mode/wf_ce647f0d-9a8/tests-records-4`, `example-mode/wf_ce647f0d-9a8/tests-records-7`, `phase4/wf_9a01b336-48e/actions-5`, `phase4/wf_9a01b336-48e/deploy-1`, `phase4/wf_9a01b336-48e/page-tests-records-1`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/view-layer-shell-storage-order-test-misses-reexport`, `agents_20261215-beta/B1-02`, `agents_20261215-beta/B3-04`
 - **KS-30**: `live-site/wf_b98c2b6c-166/switchon:S2`, `live-site/wf_b98c2b6c-166/switchon:S5`, `live-site/wf_0799ce99-16e/ops:F1`, `live-site/wf_0799ce99-16e/ops:F5`, `3f/TR-11`, `3f/W3`, `3f/BUN2-6`, `3f/TRC2-8`, `3f/CRIT-3`, `phase4/wf_9a01b336-48e/page-tests-records-5`, `wf_c72ae04c-a73/3f:TRC2-8`, `check/C1207/C1207-A02`, `check/C1207/C1207-B03`, `check/C1207/C1207-C05`, `check/C1207/C1207-F08`, `agents_20261215-beta/B5-08`
 - **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`
+- **KS-44**: `agents_20261228-screener-r1/dialogue-9`

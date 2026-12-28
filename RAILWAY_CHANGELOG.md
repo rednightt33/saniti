@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-28 — UD1004: what the check of the Screener's connector and the AI Screener found; `screener-table-beta` `c0dd1bda` and `edge-bff` `5bad9695` on `b5ee70acd`
+
+- **The user's go (2026-12-28, before going offline):** "setiap verifikasi kamu lakukan pengecekan lagi. Udah verifikasi, apabila ini temuan, kamu perbaiki. Unless ada yang perlu dikonfirmasi, langsung deploy." It holds for the beta and for the fixes of this check round.
+- **Sync (17:14 UTC):** `origin/main` `aeb1f5cc6` merged (the AI traders, the signals' bot); nothing WAITING or BUILDING. No migration, no variable.
+- **`screener-table-beta` `c0dd1bda`** SUCCESS 17:15 UTC (a CLI upload of the Dockerfile's paths from `b5ee70acd`). No figure is calculated again: the formulas are the same; its table, prices and broker sums were in use within a second of the start.
+- **`main` `aeb1f5cc6` to `b5ee70acd`** (fast-forward): **`edge-bff` `5bad9695`** SUCCESS 17:16 UTC; `/version` `b5ee70acd`, `/ready` 200. The engine went first: the page takes the sentence above a table from it.
+- **What it holds:** ERRORS M1574 to M1582.
+- **Read back on the beta (ten calls of the connector):** one broker's single day by taking one stretch from another is refused; the first rises of the day are of stocks that traded; a test of net buying is set beside the same days; IHSG by itself; a sector's gain has figures; 522 stocks on a day of June 2019, not 865.
+- **Not applied yet:** `.railway/railway.ts` names one file more that redeploys `screener-table` (`table-words.ts`); it goes with the next `config apply`, at the latest when `live` moves past this commit.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine is locked to `live`).
+- **Rollback:** redeploy `screener-table-beta` `4e928844` and `edge-bff` `9cb8deb3`.
+
 ## 2026-12-28 — The beta runs `6549299c0`: `edge-bff` `5111c5f5`, then `c8a4b48f` (the same code, for a variable)
 
 - **Read back by the session of EXEC-AI-TRADER (16:55 UTC),** whose records check asked for it: `main` `35b6b81c6` to `6549299c0` was pushed by the session of UD989 (the AI Screener's connector and its look at the past; ERRORS M1571 and M1572), `edge-bff` `5111c5f5` SUCCESS 16:15 UTC; `c8a4b48f` (16:46 UTC) is the redeploy of UD970 below. `/version` says `6549299c0`. What it changes is told by that session.
