@@ -8,6 +8,7 @@
    second click within the library's double-click time is a click too (subscribeDblClick); D-16 a chart is removed with
    the drawing it belongs to (lwDrop). The library's own crosshair is the hover state (no SVG crosshair is added, 2A). */
 import { attachSmoothNav } from '../../shared/smooth-nav';
+import { STEADY } from '../../shared/lw-axis';
 import { CandlestickSeries, CrosshairMode, HistogramSeries, LineSeries, LineStyle, createChart, createSeriesMarkers, type IChartApi, type ISeriesApi, type MouseEventParams, type Time } from 'lightweight-charts';
 import * as M from './model.ts';
 import { bgName, GCOLV, grpLine, grpSet } from './groups.ts';
@@ -106,7 +107,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   let ch: IChartApi;
   try {
     ch = createChart(box, {
-      width: w - G, height: h - XB,
+      ...STEADY, width: w - G, height: h - XB,
       layout: { background: { color: C.surf }, textColor: C.t3, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: small ? 10.5 : 11, attributionLogo: true,
         panes: { separatorColor: C.grid, separatorHoverColor: 'transparent', enableResize: false } },
       grid: { vertLines: { visible: false }, horzLines: { color: hexA(C.grid, 0.9) } },
