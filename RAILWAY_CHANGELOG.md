@@ -4,7 +4,7 @@
 
 - **Done by the user (2026-12-28, 16:46 UTC):** the bot at @BotFather (`edge_strategy_signals_bot`, "EDGE Signals") and its token as a variable of `edge-bff` in the dashboard, with its deploy: `c8a4b48f` SUCCESS, the same code as before (it was `5111c5f5`). Name, scope and state only; the value was not read.
 - **Read back (16:47 UTC):** `telegram_bot_ready` for `edge_strategy_signals_bot` beside the alert bot's; the bot's webhook answers 401 without its secret; `edge-bff-live` has no such variable. `.railway/railway.ts` names it (`preserve()`).
-- **From now on** the signals, closed trades and "engine stopped", and the AI traders' messages, go by this bot, not by the alert bot: nothing reaches the phone until the user links its chat (Trading settings, Link Telegram).
+- **From now on** the signals, closed trades and "engine stopped", and the AI traders' messages, go by this bot, not by the alert bot: nothing reaches the phone until the user links its chat (Trading settings, Link Telegram). Linked by the user the same day, 16:48 UTC (`telegram_linked`, one row in `edge_bff.telegram_links`).
 - **Rollback:** remove the variable; the alert bot carries the messages again.
 
 ## 2026-12-28 — UD997: the futures indicators' colour legend in a low pane, its eye and its type; `edge-bff` `cbd070bc` on `fc9bdaf2f`
