@@ -1,5 +1,9 @@
 # Railway changelog
 
+## 2026-12-28 — The beta runs `6549299c0`: `edge-bff` `5111c5f5`, then `c8a4b48f` (the same code, for a variable)
+
+- **Read back by the session of EXEC-AI-TRADER (16:55 UTC),** whose records check asked for it: `main` `35b6b81c6` to `6549299c0` was pushed by the session of UD989 (the AI Screener's connector and its look at the past; ERRORS M1571 and M1572), `edge-bff` `5111c5f5` SUCCESS 16:15 UTC; `c8a4b48f` (16:46 UTC) is the redeploy of UD970 below. `/version` says `6549299c0`. What it changes is told by that session.
+
 ## 2026-12-28 — EXEC-AI-TRADER: five AI traders, a handoff from call to call; `ai-gateway` `eaeaa10d` then `f688df5a`, `ai-trader-engine` `d2b0fc46` then `d6d5d019` and later, `edge-bff` `8dd5c36d` on `35b6b81c6`
 
 - **The user's go (2026-12-28):** "go, mulai bangun kelima AI sekarang" (DATABASE_CHANGELOG.md of this date); asked with a cost of the servers of at most about $1 a month for four more AIs, and under $0.20 for the files.
