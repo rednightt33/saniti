@@ -1413,6 +1413,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1582 | Words of a question read as other days, another ratio or data that is not there | KS-44, KS-21 |
 | M1583 | One broker's single day in every stock could be had by taking one stretch from another | KS-24 |
 | M1584 | A line that held some days ago is told with today's distance | KS-21 |
+| M1585 | A question about the stocks of the last answer is asked back, or narrows them without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry
 

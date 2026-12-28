@@ -18,7 +18,7 @@ const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: (names
 // the broker sums and the prices are there by their days alone, as in the service: two days and whose clients can be asked; no figure is read here
 const dated = (proto: object, days: unknown[]) => Object.assign(Object.create(proto), { k: { days } }); S.flows = dated(Flows.prototype, (names.flow_days ?? []).map((date: string) => ({ date }))) as any; S.bars = dated(Bars.prototype, names.price_days ?? []) as any;
 const prompt = systemPrompt(cat, S), key = (process.env.OPENROUTER_API_KEY ?? '').trim(), only = (process.env.TRIAL_RUNS ?? '').split(',').filter(Boolean), ids = (process.env.TRIAL_IDS ?? '').split(',').filter(Boolean), say = (x: unknown) => console.log('OUT ' + JSON.stringify(x));
-const runs = MODELS.flatMap(m => m.levels.map(level => ({ m, level, run: `${m.id.split('/')[0]}-${level}` }))).filter(x => only.includes(x.run));
+const runs = MODELS.flatMap(m => m.levels.map(level => ({ m, level, run: [m.id.split('/')[0], /-(\d{4})$/.exec(m.id)?.[1], level].filter(Boolean).join('-') /* deepseek-low, deepseek-1214-low */ }))).filter(x => only.includes(x.run));
 say({ key: key ? key.includes('$') ? 'a reference not resolved' : 'there' : 'missing', prompt: prompt.length, runs: runs.map(x => x.run), questions: Q.length });
 for (const { m, level, run } of runs) {
   const xs = Q.filter(x => !ids.length || ids.includes(x[0] as string)), t0 = Date.now();
