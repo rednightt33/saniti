@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — M1586: two "Trade" switches turned one after the other; `edge-bff` `1e3f5941` on `07e9d24e8`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang perbaikan tampilan sakelar ini ke beta?" (told that the beta starts again for a moment and the live site does not change).
+- **Sync (18:02 to 18:08 UTC):** `origin/main` merged three times while other sessions deployed (the AI Trader's lists, `f183c555`; UD1010, the Long/Short Trap, `309cc909` on `c8da0b53e`, SUCCESS before this push); the page and the server tested again on the merged result. No migration, no variable; `strategy-worker` unchanged (`8bf21d77`).
+- **`main` `d3bae5ba3` to `07e9d24e8`** (fast-forward): **`edge-bff` `1e3f5941`** SUCCESS 18:09 UTC (it was `309cc909`); `/version` `07e9d24e8`, `/ready` 200, both bots ready, no error in its log.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `309cc909`.
+
 ## 2026-12-28 — EXEC-AI-TRADER: the AI Trader's lists as a tree, borders that are dragged, copying, and why a trade was opened or closed in Telegram; `ai-trader-engine` `035467d5`, `edge-bff` `2ded87eb` then `f183c555` on `3257723af`
 
 - **The user's go (2026-12-28):** "ok, go mockup go telegram", to a mockup of four rounds (`verification/ai_trader/page/`) and to "alasan trade juga mau dikirim ke Telegram"; the copy button was asked for while it was built. No cost of the servers.
