@@ -235,7 +235,7 @@ def test_a_file_is_kept_for_ones_next_call(gateway, database):
     to = fetch(text)
     body = bytes(range(256)) * 40
     assert httpx.put(to, content=body, headers={'Authorization': f'Bearer {KEYS["claude-2"]}'}).json() == {'kept': 'trap_test.py', 'bytes': 10240}, 'the address says whose it is, whatever key came with it'
-    assert rows(database, 'SELECT trader, name, about, size FROM ai_trader.file') == [('claude-1', 'trap_test.py', 'Tests long traps & what came after; 100% of coins.', 10240)]
+    assert rows(database, "SELECT trader, name, about, size FROM ai_trader.file WHERE trader LIKE 'claude-%'") == [('claude-1', 'trap_test.py', 'Tests long traps & what came after; 100% of coins.', 10240)]
     mine, other = says(gateway, 'read_journal'), says(gateway, 'read_journal', trader='claude-2')
     assert '- trap_test.py (' in mine and '10 KB): Tests long traps' in mine and 'trap_test' not in other
     link = fetch(mine[mine.index('- trap_test.py'):])

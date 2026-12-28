@@ -9,9 +9,10 @@ An AI trader is a scheduled task of a Claude account: every call is a new sessio
 
 ## What an AI can do
 
-One key per trader, two ways in:
+One key per trader for the tools; what its session's shell fetches or keeps goes over addresses signed for a while (`app/links.py`):
 - **`POST /mcp`**: the tools, as a connector of the Claude account (Model Context Protocol, both its forms: with `initialize` and without).
-- **`GET /data/history.csv?experiment=&ticker=`**: the past data of an experiment, for the code the AI runs in its own session. 11,556 candles with 6 indicators are 1.7 MB and never pass through the AI's reading.
+- **`GET /data/history.csv`**: the past data of an experiment, for the code the AI runs in its own session. 11,556 candles with 6 indicators are 1.7 MB and never pass through the AI's reading.
+- **`PUT` and `GET /data/file`**: what it keeps for its next sessions. An address holds its trader, its purpose and its time inside its signature: the shell needs no key, and one that carries another trader's cannot use it. 30 minutes to send, 6 hours to fetch.
 
 | Tool | |
 |---|---|
@@ -19,15 +20,17 @@ One key per trader, two ways in:
 | `read_sheet` | every indicator of one coin on up to 3 timeframes, about 15,000 characters each |
 | `list_indicators` | the keys and outputs; one of them explained, or a whole family: `Contract` says what each futures and spot figure measures, what high and low mean, and which are counted from the same data |
 | `read_recent` | the last candles with up to 6 indicators |
-| `read_journal` | its strategies, experiments, decisions with what became of each trade, and notes; always short enough to be read, whatever was written into it. With a strategy's name, every version of it whole |
+| `read_journal` | first what the last call handed over, with the figures it named then and now, and the five before it in short; what the owner said in his last ten calls; the files it kept; then its strategies, experiments, decisions with what became of each trade, and notes; always short enough to be read, whatever was written into it. With a strategy's name, every version of it whole |
 | `write_note` | keeps something for the next call |
 | `register_experiment` | an idea and its rules, before any past data is handed out |
 | `finish_experiment` | how it ended, once |
 | `save_strategy` | a strategy, or its next version with the reason |
 | `save_alarm` | an alarm of its own: conditions on any indicator, all or any, one coin or every coin, how long it keeps quiet after a ring. A condition may read a longer timeframe or another coin than the alarm (a 4h trend, BTC as a filter). The answer says how often it would have rung on the candles held; `try_only` says that alone |
 | `remove_alarm` | stops one; what it was and brought stays |
-| `submit_decision` | open, close, adjust or wait, with the reasons and after how long to be called at the latest |
-| `read_account` | its paper account: the balance, open trades, what became of its last decisions, its alarms with how often each rang and led to a trade, the calls used this hour and today |
+| `submit_decision` | open, close or adjust a position, with the reasons. An entry names the technical indicators that confirm it (`confirmed_by`, any family but Contract; their values are read by the gateway); without one it is refused where `account.must_confirm` is set, which is every AI but `claude-1` |
+| `hand_over` | the end of every call, whether it traded or not: what it saw, each open position, what it waits for, what it ruled out, the figures to watch, and after how long to be called at the latest |
+| `keep_file` | an address to send a file to (a script, a table, a picture): at most 5 a call, 2 MB each; the engine drops the oldest above 100 MB (`ai_trader.make_room`) |
+| `read_account` | its paper account: the balance, open trades each with why it was opened and what confirmed it, however long ago, its alarms with how often each rang and led to a trade, the calls used this hour and today |
 
 ## What the service holds to, not the instructions
 
@@ -38,7 +41,7 @@ One key per trader, two ways in:
   positions and the day's loss are the engine's (stage 3).
 - **What exists** (coins, timeframes, indicators, outputs) is asked of `asset-indicator-worker` at run time: a new one is known here without a change. A condition of an alarm is checked against it (`app/alarms.py`).
 - **What a tool does not have is refused by its name**, never dropped (`app/tools.py` `strict`), and so is a number that is infinite or none.
-- **Every use is written down** in `ai_trader.call`: the tool, the refusal, the time, and how many characters were read, which is what costs the subscription's quota.
+- **Every use is written down** in `ai_trader.call`: the tool, the refusal, the time, and how many characters were read.
 
 ## The engine
 
@@ -51,11 +54,11 @@ One key per trader, two ways in:
    trade is carried out on its own, so one that fails holds up no other stop. A coin that left the list can be closed: at the last price known.
 3. **Alarms ring** (`desk.py` `ring`). All alarms of all traders are asked of `asset-indicator-worker` in one question (`/v1/check`); it judges them with the rule that also told the AI how often they would ring. An alarm rings for a coin at the close where it becomes true, not while it stays true, and then keeps quiet there for as long as
    the AI said. What was true when it was set is not new. All coins of an alarm are judged together, once each has its close (150 seconds at most), so one close is one call; closes that passed while the engine or the indicators were away are judged when they are back, the last six of a timeframe. Every ring is written down with the call it was told in, and so is what came of it.
-4. **The AI is called** (its scheduled task's API trigger, `caller.py`) when an alarm rang, a trade ended, its next check is due, or its owner asks: now, or on a schedule (`ai_trader.owner_call`). Never two calls at once: a session counts as working until it has decided and has not used the gateway for 90 seconds, or has said nothing for 30 minutes; reasons that arrive meanwhile are told together in the next one. Its own calls: at most `calls_per_hour`, and `calls_per_day`
-   from midnight to midnight WIB; the owner's count in neither. A limit of the subscription is waited out as long as Claude's answer says. A call that brought no decision is made again after 1 hour, then 2, 4 and 8, and told again what the silent ones were for; from the second in a row on the page and Telegram say so. A call the owner planned that cannot be made within an hour is missed.
+4. **The AI is called** (its scheduled task's API trigger, `caller.py`) when an alarm rang, a trade ended, its next check is due, or its owner asks: now, or on a schedule (`ai_trader.owner_call`). Never two calls at once: a session counts as working until it has handed over or decided and has not used the gateway for 90 seconds, or has said nothing for 30 minutes; reasons that arrive meanwhile are told together in the next one. Its own calls: at most `calls_per_hour`, and `calls_per_day`
+   from midnight to midnight WIB; the owner's count in neither. A limit of the subscription is waited out as long as Claude's answer says. A call that brought neither a handoff nor a decision is made again after 1 hour, then 2, 4 and 8, and told again what the silent ones were for; from the second in a row on the page and Telegram say so. A call the owner planned that cannot be made within an hour is missed.
 
 The limits are one row per trader in `ai_trader.account` (the user, 2026-12-28): at most 5 calls an hour and 24 a day (set on the page, "ini maksimal bukan wajib"), the AI itself chooses when; 1% at risk per trade; leverage allowed, at most 5x of all positions together; a tested strategy not required (`must_be_tested`), but every trade is marked tested or not, and the page
-compares the two. By default also: $10,000 on paper, 3 positions, 5% loss a day, 240 minutes when the AI names no next check.
+compares the two. By default also: $10,000 on paper, 5 positions (long and short, one a coin), 5% loss a day, 120 minutes when the AI names no next check.
 
 When a coin it holds or waits for has had no newly closed candle for 15 minutes, whatever the reason (the service away, one coin stuck, a feed that stands still), the state says so (`prices_late`), the page turns red and Telegram is told; so is an engine that stands still. Every candle missed is read when
 prices are back, so a stop touched meanwhile still counts at its price.
@@ -85,8 +88,6 @@ The engine's: `AI_ENGINE_DATABASE_URL` (login `ai_trader_engine_login`), `AI_ENG
 
 After a deploy: `verification/ai_trader/stage2/outside_check.py` with a key of its own trader (`AI_TRADER_KEY_INSTALL_CHECK`, set for the check and taken away).
 
-Not tested: the history file fetched from a scheduled task's own session (the domain and the key in its environment).
-
 ## Deploy
 
 A new service in `dev`, with a public address. Each step with the user's confirmation:
@@ -109,13 +110,15 @@ The alarms (stage 4), each step with the user's confirmation, in this order, for
 2. `asset-indicator-worker` (`/v1/check`, `/v1/rehearse`, the comparisons), then `ai-gateway`, then `ai-trader-engine`.
 3. The slots: `AI_TRADER_KEY_CLAUDE_2` to `_10` on the gateway (made unseen), `AI_TRADERS` and `empty` for each task and token on the engine.
 4. `edge-bff` (beta) from `main`.
-5. The text of the scheduled task, `task/claude-1.md`: the old one still speaks of conditions in the decision.
+5. The text of the scheduled task.
 
-A new AI trader, once a slot is there: its key from Railway into a connector of its own in the Claude account ("EDGE AI Trader 2", the same address), an environment of its own with that key as the network secret, a scheduled task with its text and that connector alone, then the task's id and token into the engine's two variables. Two tasks
-that share a connector write as one trader.
+The handoffs and the five AIs, in this order: the migration `20261228_130_ai_trader_handoff.sql` (the services of before run on it unchanged), `ai-gateway`, `ai-trader-engine`, `edge-bff` from `main`, then the text of every task (`task/text.py`): the one before still ends a call with a decision.
 
-The scheduled task of `claude-1` is `trig_01SSQPAbDPFHWg8T8Ls6irmU`. Its text, agreed with the user on 2026-12-28, is `task/claude-1.md`: a change is made in both places. What it needs (code.claude.com/docs/en/routines, read 2026-12-28):
+A new AI trader, once a slot is there: its text (`task/`), a scheduled task in the environment `AI Trader 2-5` (the gateway's host and package registries, no key), its key from Railway into a connector of its own in the Claude account ("EDGE AI Trader 2", the same address), that connector alone on the task, then the task's id and its API
+token into the engine's two variables. Two tasks that share a connector write as one trader.
+
+The scheduled task of `claude-1` is `trig_01SSQPAbDPFHWg8T8Ls6irmU`. The texts, agreed with the user on 2026-12-28, are made of `task/common.md`, `task/market_maker.md` (every AI but the first) and `task/focus.json`; `python3 apps/ai-gateway/task/text.py 3` gives one whole. A change is made there and in the task. What it needs (code.claude.com/docs/en/routines, read 2026-12-28):
 - **switched on**: a paused task answers 400 to the engine's call; one whose only schedule was a one-off switches itself off after it, so it has the API trigger alone;
-- **the environment `AI Trader`** (`env_01EfMY2Qe9fCqZmWS9nTtQaC`): the gateway's host and package registries, no variable and no secret. Never the account's `Default`, which holds the Railway tokens (the rehearsal ran there);
+- **the environment `AI Trader`** (`env_01EfMY2Qe9fCqZmWS9nTtQaC`): the gateway's host and package registries, no variable (its network secret, the key of `claude-1`, is not needed any more). Never the account's `Default`, which holds the Railway tokens (the rehearsal ran there);
 - **the connector "EDGE AI Trader" alone**;
 - its text names the block `<routine-fire-payload>`: what the engine sends arrives in it as untrusted data, which a task leaves alone unless its own text says what it is for.
