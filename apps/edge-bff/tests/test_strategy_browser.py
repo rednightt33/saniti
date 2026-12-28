@@ -56,9 +56,16 @@ def test_the_admin_opens_the_tab_and_a_signal_becomes_a_trade_before_their_eyes(
                     f.locator('#ot tbody tr').wait_for()
                     assert 'Merah D' in f.locator('#ot').inner_text() and 'Open' in f.locator('#cS').inner_text()
                     f.locator('#cvw svg text', has_text='Stop loss').wait_for()
+                    # the directions, then a row: the real server keeps both, and the open trade goes on
                     f.locator('#pause').click()
-                    f.locator('#pz').wait_for()
-                    assert db(store, 'SELECT paused FROM edge_bff.strategy_settings')[0]['paused'] is True
+                    f.locator('#pmenu label', has_text='Long').click()
+                    f.locator('#pz', has_text='Long paused').wait_for()
+                    f.locator('#tabs [data-t=setups]').click()
+                    f.locator('tr[data-id$="|merah_a"] .swl').click()
+                    f.locator('#toast', has_text='Merah A: signals only').wait_for()
+                    kept = db(store, 'SELECT settings, paused FROM edge_bff.strategy_settings')[0]
+                    assert (kept['settings']['sides'], kept['settings']['setups']['merah_a']['mode'], kept['paused']) == ({'long': False, 'short': True}, 'signals', False)
+                    assert db(store, 'SELECT status FROM edge_bff.strategy_trades')[0]['status'] == 'open'
                     assert not errors, errors
                 finally:
                     browser.close()

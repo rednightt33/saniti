@@ -8,7 +8,7 @@ export interface CondRow { n: number; name: string; rule: string; met: boolean; 
   /** no trigger: it must hold on the signal's own candle */ active?: true; part?: { done: number; of: number; next: number } }
 export interface Plan { price: number; stop: number; dist_pct: number; target: Nn; emergency: Nn; too_far: boolean; size_usd?: number; risk_usd?: number }
 export interface Row { ticker: string; setup: string; name: string; side: Side; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: Nn; conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null;
-  /** of a row that signals: why paper did not take it, null: it did; missing: not written yet */ skipped_for?: Skip | null }
+  /** of a row that signals: why paper did not take it, null: it did; missing: not written yet */ skipped_for?: Skip | null; /** its switch: a signal opens a trade (UD1005) */ trade?: boolean }
 export interface Forming { t: number; o: number; h: number; l: number; c: number }
 export interface Ticker { ticker: string; symbol: string; name: string; pair: string; venue: string; decimals: number; candle_t: Nn; price: Nn; forming: Forming | null; live: boolean; stopped: boolean; error: string | null }
 export interface Mark { n: number; t: number; pane: Nn; v: number; below?: boolean }
@@ -23,12 +23,15 @@ export interface Settings { setups: Record<string, { mode: 'signals' | 'paper'; 
 /** the chat the engine's messages go to, and the name of the bot that writes in it */
 export interface Telegram extends TelegramState { bot: string | null }
 export interface State { tickers: Ticker[]; reachable: boolean; rows: Row[]; running: Trade[]; setups: Setup[]; totals: { result_usd: number; size_usd: number; risk_usd: number; open: number; closed_today: number; balance: number };
-  settings: Settings; /** whether the messages reach somebody; `off`: this server has no bot */ telegram: 'off' | 'none' | 'blocked' | 'linked'; paused: boolean; revision: number; over: string; fee_pct: number }
+  settings: Settings; /** whether the messages reach somebody; `off`: this server has no bot */ telegram: 'off' | 'none' | 'blocked' | 'linked'; paused: boolean; /** which direction may open new trades; both closed: paused */ sides: Sides; revision: number; over: string; fee_pct: number }
+export type Sides = Record<Side, boolean>;
+/** a switch turned: what the server keeps now */
+export interface Switched { settings: Settings; paused: boolean; sides: Sides; revision: number }
 export interface Past { trades: Trade[]; record: Record<string, Record_> }
 export interface BarsAnswer { ticker: string; decimals: number; t0: number; step: number; n: number; skip: [number, number][]; o: number[]; h: number[]; l: number[]; c: number[] }
 export interface PaneAnswer { n: number; /** of a condition that must be active: the list gives it a dot, no number; `on`: it holds at the last candle */ active?: true; on?: boolean; name: string; /** the indicator, as the table names it (absent from an engine before UD993) */ short?: string; kind: 'dots' | 'line'; tf_s: number; now: string; decimals: number; below: boolean; ref: Nn; t: number[]; v: Nn[]; band: Nn[] | null; hot: (0 | 1)[] | null; met: [number, number][] }
 /** `side` null and no pane: the setup of an old trade, watched no longer */
 export interface ChartAnswer { ticker: string; setup: string; side: Side | null; candle_t: number; from_t: number; panes: PaneAnswer[]; lines: { name: string; tf_s: number; t: number[]; v: Nn[] }[]; levels: { n: number; active?: true; v: number; word: string }[]; facts: Facts }
 export interface Api { state(): Promise<State>; past(): Promise<Past>; bars(ticker: string, trade: number | null): Promise<BarsAnswer>; chart(ticker: string, setup: string, trade: number | null): Promise<ChartAnswer>;
-  save(settings: Settings, revision: number): Promise<{ settings: Settings; revision: number }>; pause(paused: boolean): Promise<{ paused: boolean; revision: number }>; terminal(ticker: string): void;
+  save(settings: Settings, revision: number): Promise<{ settings: Settings; revision: number }>; pause(side: Side, paused: boolean): Promise<Switched>; trade(ticker: string, setup: string, on: boolean): Promise<Switched>; terminal(ticker: string): void;
   telegram(): Promise<Telegram>; telegramLink(): Promise<LinkCode>; telegramTest(): Promise<unknown>; telegramOff(): Promise<Telegram> }
