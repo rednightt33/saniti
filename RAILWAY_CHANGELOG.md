@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-29 — UD1008 part 1: topics in the AI Screener and the connector ("trennya gimana"); `screener-table-beta` `7877f75e` and `edge-bff` `2e5b4c45` on `5ac918889`
+
+- **The user's go (2026-12-29):** "ok", to "Boleh saya pasang kamus topik ini ke beta sekarang?".
+- **Sync (18:57 to 19:01 UTC):** `origin/main` `1c3791176` merged (M1587 of another session, whose `edge-bff` `e99079be` was then in place); nothing WAITING or BUILDING. No migration, no variable, no figure calculated again.
+- **1. `screener-table-beta` `7877f75e`** SUCCESS 18:59 UTC (a CLI upload of the Dockerfile's paths; it was `001a0605`). **2. `main` `1c3791176` to `5ac918889`** (fast-forward): **`edge-bff` `2e5b4c45`** SUCCESS 19:01 UTC (it was `e99079be`); `/version` `5ac918889`, `/ready` 200.
+- **Read back** on the beta's own engine (`verification/screener/new_screener/topics_check.py`, no model asked): the ten topics over 841 stocks of 28 December in 34 to 87 ms each; every reading asked for alone finds the stocks it was shown for; ten readings, the sector's four among them, find the same stocks as the conditions they stand for. A connector that was open before the deploy keeps its old list of fields: it takes topics after it is connected again.
+- **Five questions to the paid AI before it** (orc-test-runner, the key's reference taken off again): US$ 0.0024.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine is locked to `live`).
+- **Rollback:** redeploy `edge-bff` `e99079be`, then `screener-table-beta` `001a0605`.
+
 ## 2026-12-28 — M1586: two "Trade" switches turned one after the other; `edge-bff` `1e3f5941` on `07e9d24e8`
 
 - **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang perbaikan tampilan sakelar ini ke beta?" (told that the beta starts again for a moment and the live site does not change).
