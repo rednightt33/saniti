@@ -298,7 +298,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 
-## Menunggu uji ulang: 1454 item
+## Menunggu uji ulang: 1455 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -655,7 +655,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | The Alerts: the watcher of the alert worker's health (the beta's edge-bff) | EXEC-ALERT-LINE-GAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 41 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 7 | 0 | 7 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 8 | 0 | 7 | 1 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES | 1 | 0 | 1 | 0 | 0 | 0 |
 
@@ -3860,7 +3860,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1538` | Two red checks on main that no change of the day had caused | `654adac3c` | beta | M1538 | 0 |
 | `errors/M1536` | Some hours of December 2021 were cut short by the archive's monthly files | `80656720f` | beta | M1536 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (7)
+### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3871,6 +3871,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1574` | A message said that paper buys, and nothing told that it did not | `95573e28` | beta | M1574 | 0 |
 | `errors/M1575` | "Buy signal" for the signals of every setup | `95573e28` | beta | M1575 | 0 |
 | `errors/M1586` | Two "Trade" switches turned one after the other: the second stood on again for a moment | `a3e2abea6` | beta | M1586 | 0 |
+| `errors/M1587` | The AI Trader's page kept three view choices in the browser that the storage registry did not know | `24e9a1e2f` | branch | M1587 | 0 |
 
 ### AI Trader: the indicator sheet of the coins (a private service) (1)
 
@@ -3888,7 +3889,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1454 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1455 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3898,7 +3899,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 272 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2575** |
+| **Total** | | **2576** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -70889,6 +70889,33 @@
     "c8da0b53e"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M1587",
+   "finding_id": "M1587",
+   "title": "The AI Trader's page kept three view choices in the browser that the storage registry did not know",
+   "errors": [
+    "M1587"
+   ],
+   "finding": "Backend tests fail on main 7b39d1b82: test_every_storage_key_is_classified, storage calls whose key the test cannot read: strategy_monitor/src/ai.ts.",
+   "fix_note": "ERRORS M1587, Solution",
+   "author_test": "By its author only: the storage, shell copy, lab tab and release tests, the page's 67 and the look check's ai.",
+   "recheck_action": "Choose an order, fold a part and change the text size on the AI Trader; load the page again: all three are kept, and gone from no other page.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1587",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "24e9a1e2f"
+   ],
+   "from": "fix"
   }
  ]
 }
