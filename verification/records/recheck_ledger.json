@@ -63103,6 +63103,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1547",
+   "execution": "EXEC-ALERT-LINE-GAP",
+   "area": "The Alerts: the watcher of the alert worker's health (the beta's edge-bff)",
+   "run": "",
+   "finding_id": "M1547",
+   "title": "A false warning that the live prices have stopped",
+   "finding": "alert_health_stale is told on Telegram from 45 minutes after the market opens while prices come, when the only alerts read a bar longer than 45 minutes (28 December 2026, 09:45, 09:54 and 10:37 WIB).",
+   "errors": [
+    "M1547"
+   ],
+   "fix_commits": [
+    "47bfa9ee3"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_alert_health.py; the day's real count of price changes read in the price worker's log.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/edge-bff/app/alert_health.py",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/publisher-tradeflow-long",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the service (table and server)",
@@ -66140,6 +66167,31 @@
    "area": "AI Trader: the gateway (a service with a public address)",
    "fix_commits": [
     "2177d146b"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-engine",
+   "finding_id": "stage 3",
+   "title": "The AI traders' paper engine and the AI Trader tab",
+   "errors": [],
+   "finding": "To check: a trade's size, stop, target, gap, funding and costs against a hand count; never more than the calls an hour allowed, also after a restart and with two engines at once; what happens to open trades while the engine, the database, the indicator service or Claude is away; the pause; that nobody but the beta's admin sees or stops it; that no order can leave EDGE.",
+   "fix_note": "apps/ai-gateway/app/engine, database/migrations/20261228_110_ai_trader_engine.sql, scripts/provision_ai_gateway_login.py, apps/edge-bff/app/ai_trader.py, apps/edge-bff/strategy_monitor/src/ai.ts",
+   "author_test": "By its author only: the engine and the gateway with a real PostgreSQL and a made-up market, the two logins on the real migrations, edge-bff's routes and rights, the page on the engine's own answer at five widths. Never yet with a real call to Claude.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Status tahap 3\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "bfc4071a6"
    ],
    "from": "feature"
   }

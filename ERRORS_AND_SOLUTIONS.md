@@ -25776,14 +25776,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1547 — A false warning that the live prices have stopped, 45 minutes after the market opens (found 2026-12-28 by its author after UD974's deploy; open, asked as UD976)
+### M1548 — The price worker's own warning "no data for 60 seconds" does not see prices that stop while the connection lives (found 2026-12-28 by its author in M1547; open, asked as UD977)
+
+- **Symptom:** none yet. Before the open of 28 December 2026 the worker counted 336 frames a minute and moved `last_frame_ms` each second while not one price changed (`changes` 77,602 from 08:31 to 09:05 WIB).
+- **Verified root cause (code and log):** `apps/idx-redis-worker/idx_redis_worker.py` counts every packet, TradingView's pings (`~h~`, one per socket every 10 s) among them, and `silence_event` reads `last_frame_ms`. It tells a dead connection of all 56 sockets, not prices that stop.
+- **General class:** a sign of life of the connection taken for a sign of the data. The coins' feed keeps `last_write_ms` beside it (`asset:worker:heartbeat`) and is not concerned.
+- **Solution:** none yet in the worker. Since M1547's fix the Alerts' watch tells it after 45 minutes. Proposed (UD977): the worker's watch reads the time of its last price change, with a longer wait than 60 s, for a quiet minute is normal.
+- **Status:** open.
+- **Lesson:** a feed's health is measured by what it delivers.
+
+### M1547 — A false warning that the live prices have stopped, 45 minutes after the market opens (found 2026-12-28 by its author after UD974's deploy; fixed in `47bfa9ee3`, on the beta since 2026-12-28 (`b8104ed35`))
 
 - **Symptom:** `alert_health_stale` on the beta at 02:45, 02:54 and 03:37 UTC (45, 55 and 98 minutes), told on Telegram each time, while idx-redis-worker took some 3,000 frames a minute, 56 of 56 sockets open. The first came before that day's deploys.
 - **Verified root cause (code and log):** the alert-worker reports the newest live bar it read by the bar's opening time (`apps/alert-worker/src/market.ts` 105, `bars[...].b`), and `apps/edge-bff/app/alert_health.py` `stale_ms` counts from it (45 minutes, inside the session). The bars are those of the alerts there are: one alert on the beta, whose bar opened at 09:00 WIB (02:00 UTC, the 98 minutes at 03:37). A daily or hourly bar opened at 09:00 is over 45 minutes old by 09:45 on any day.
 - **General class:** the age of a thing measured from when it began, not from when it was last written. The same check would be wrong for any bar longer than its limit.
-- **Solution:** none yet. Proposed: count from the bar's opening plus its timeframe's length, or from the time of its last write; a test with one daily alert.
-- **Not covered:** whether the live site's watcher tells it too (it runs on the beta only).
-- **Status:** open. Not caused by UD974: neither stopped worker is read by the Alerts.
+- **Solution (permanent, in the beta's watcher alone; the user's "Perbaiki alarm palsu"):** what is asked now is whether prices still come, not how old a bar is: idx-redis-worker's own count of written changes for the whole exchange (`idx:worker:heartbeat` `changes`), read at every reading (`live_prices.LiveHub.written`, `alert_health.Watch.look`). No change for 45 minutes of the continuous hours, on a day the market trades: told. The worker's `last_frame_ms` would not do: TradingView's pings move it (336 frames a minute before the open, no price), M1548.
+- **Covers:** alerts on any timeframe and on stocks that seldom trade (their 5-minute bar is old too); a price worker that is gone (no heartbeat); its restart (the count begins again). The time before the open and the lunch break are no silence. **Not:** a feed dead from the open on (no bar of today, as before: a holiday looks the same); the first 45 minutes after a deploy of the beta.
+- **Not covered:** the live site has no watcher of its own (one reader for both, by design).
+- **Verified:** `test_alert_health.py` (the day itself, 45 minutes of silence, the night, the break, a holiday, a Saturday, a worker gone, one started again, Redis unreadable); the day's real count: 77,602 until 09:05, 78,421 at 09:08, 162,793 at 09:15 WIB, before the first minute that counts.
+- **Status:** on the beta (`b8104ed35`, 2026-12-28), the one site that watches; tested by its author only. Not caused by UD974: neither stopped worker is read by the Alerts.
 - **Lesson:** a freshness check is tried with the longest bar it can meet.
 
 ### M1546 — The Screener: a saved screen with a kind of condition this page does not know cannot be opened, without a word (found 2026-12-28 by its author before UD972's deploy; fixed in `3910c4dbc`, on the beta since 2026-12-28 (`8ccbc7b33`))

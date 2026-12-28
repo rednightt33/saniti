@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — UD976: the Alerts' watcher asks whether prices still come (ERRORS M1547); the beta (`edge-bff` `3bc48d86`) on `b8104ed35`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang perbaikan alarm palsu ini ke beta?", asked with what changes, its limits, and that only the beta starts again.
+- **Sync (04:02 UTC):** `origin/main` `1fc8eade7` held whole; nothing WAITING or BUILDING.
+- **`main` `1fc8eade7` to `b8104ed35`** (fast-forward, 04:02 UTC): **`edge-bff` `3bc48d86`** SUCCESS (`/version` `b8104ed35`, `/ready` 200; Alerts, Terminal, Screener and Overview 200). `telegram-monitor`, `screener-worker` and the live site skipped it; the shared alert-worker is not touched. No variable and no migration. Rollback: `01500377`.
+- **Read back:** at 11:03 WIB, inside the market's hours, no `alert_health_stale` after the start; the two starts before it (09:54 and 10:37 WIB) each told it at their first reading. The count is read (no `alert_health_feed_unreadable`).
+- **Seen on the way:** `telegram_bot_refused` (`getMe`, no code: the connection failed) once at the start, ready at the next try 70 s later; the first such in 35 starts.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
 ## 2026-12-28 — EXEC-AI-TRADER stage 2: the new service `ai-gateway` `8fdfbe0c` in `dev`, with a public address; `asset-indicator-worker` `32cb6fe6`
 
 - **The user's go (2026-12-28):** "ok", to "Boleh saya jalankan langkah 1 sampai 3 di `dev`: membuat tabel jurnal AI beserta akunnya di database, memasang ulang `asset-indicator-worker`, dan memasang `ai-gateway` dengan alamat internet yang dikunci?"; asked with the risk of the public address and what a stolen
