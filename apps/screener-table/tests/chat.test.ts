@@ -2,7 +2,7 @@
    model's own names with the way out, tried once more, and never more than that. */
 import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
-import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, plainly, question, read, systemPrompt, either, lost, slip, tell, unset, type Said } from '../src/chat.ts';
+import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, listsOf, plainly, question, read, systemPrompt, either, lost, slip, tell, timeless, unset, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
@@ -116,7 +116,7 @@ test('an indicator chosen with @ has a name in words, without brackets', () => {
   const by = (id: string) => proper(cat.indicators.find((i: any) => i.id === id)); assert.deepEqual(['I13', 'I01', 'I04', 'I05', 'I07', 'I25', 'I43', 'I06'].map(by), ['Relative Strength Index', 'Simple Moving Average', 'Hull Moving Average', 'Kaufman Adaptive Moving Average', 'Average Directional Index', 'Percentage Price Oscillator', 'Volume Weighted Average Price', 'MACD']); assert.equal(by('hammer'), 'Hammer');
 });
 test('a stock by its code, by the letters its company is called by, or asked about', () => {
-  const xs = [['WIIM', 'Pt Wismilak Inti Makmur Tbk'], ['BBCA', 'Bank Central Asia Tbk'], ['PWON', 'Pakuwon Jati Tbk'], ['WIFI', 'Solusi Sinergi Digital Tbk']], T = { at: (t: string) => xs.findIndex(x => x[0] === t), name: (t: string) => xs.find(x => x[0] === t)![1], guess: (w: string) => xs.filter(x => nearly(x[0], w)) } as any, asks = (x: string, heard: string) => { try { stockOf(x, T, heard); return null } catch (e) { assert.ok(e instanceof WhichStock); return [e.word, e.near.map(y => y[0])] } };
+  const xs = [['WIIM', 'Pt Wismilak Inti Makmur Tbk'], ['BBCA', 'Bank Central Asia Tbk'], ['PWON', 'Pakuwon Jati Tbk'], ['WIFI', 'Solusi Sinergi Digital Tbk']], T = { none: () => null, at: (t: string) => xs.findIndex(x => x[0] === t), name: (t: string) => xs.find(x => x[0] === t)![1], guess: (w: string) => xs.filter(x => nearly(x[0], w)) } as any, asks = (x: string, heard: string) => { try { stockOf(x, T, heard); return null } catch (e) { assert.ok(e instanceof WhichStock); return [e.word, e.near.map(y => y[0])] } };
   assert.equal(stockOf(' wiim ', T), 'WIIM'); assert.equal(stockOf('WIM', T, 'WIM di mana'), 'WIIM'); assert.equal(stockOf('BCA', T, 'bca'), 'BBCA'); assert.equal(stockOf('BBCA', T, 'RSI di atas BCA'), 'BBCA'); assert.equal(stockOf('PWON', T, 'saham Pakuwon'), 'PWON'); assert.equal(stockOf('PWON', T, 'yang mirip PWON, bukan PWN'), 'PWON');
   // a slip of the hand is asked about, whether the model wrote it as it is or put it right
   assert.deepEqual(asks('PWN', 'PWN di mana'), ['PWN', ['PWON']]); assert.deepEqual(asks('PWON', 'PWN di mana'), ['PWN', ['PWON']]); assert.deepEqual(asks('QQQQ', 'QQQQ'), ['QQQQ', []]);
@@ -156,7 +156,9 @@ test('one call when the answer can be read; the refusal goes back once, then it 
   // the stocks it was narrowed to are in force as well
   seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ conditions: [C({})], stocks: { ...none, industries: ['Banks'], value_from: 10, radar: [{ list: 'S7', level: 'Standard', days: '' }] } }) }]); assert.match(seen[0].at(-1)!.content, /above holds: RSI \(Relative Strength Index\); stocks\.industries Banks; stocks\.value_from 10; stocks\.radar S7\]\nq$/);
   // nothing is in force after a list of stocks alone, or an answer that was no screen
-  for (const t of [{ q: 'before', ask: get({ stocks: { ...none, industries: ['Banks'] } }) }, { q: 'x', said: 'Yang mana?' }]) { seen.length = 0; await asked([reply(good)], [t]); assert.equal(seen[0].at(-1)!.content, 'q') }
+  seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ stocks: { ...none, industries: ['Banks'] } }) }]); assert.equal(seen[0].at(-1)!.content, 'q');
+  // what was asked back is answered with a few words: the question before it still holds
+  seen.length = 0; await asked([reply(good)], [{ q: 'saham murah yang asing masuk 3 hari', said: 'Yang mana?' }]); assert.match(seen[0].at(-1)!.content, /^\[The answer above asked back\. .* still holds.*\]\nq$/);
 });
 test('an answer that does not come for a while is asked for once more, and the first to come is taken', async () => {
   const [D, M] = MODELS, got: { level: unknown; stopped: boolean }[] = [], after = (ms: Record<string, number | 'fails'>[]) => { got.length = 0; return { url: 'x', key: 'k', timeoutMs: 400, fetch: ((_: unknown, o: RequestInit) => new Promise((ok, no) => {
@@ -179,4 +181,21 @@ test('the call: what is sent, what comes back, and a failure by its kind', async
     turn.push(fine); await callModel(c, MODELS[1].id, 'off', [], SCHEMA); assert.deepEqual(got[1].body.reasoning, { enabled: false }); turn.push(() => [503, {}], fine); assert.equal((await callModel(c, MODELS[0].id, 'low', [], SCHEMA)).text, '{}'); turn.push(() => [200, { error: { code: 502 } }], fine); assert.equal((await callModel(c, MODELS[0].id, 'low', [], SCHEMA)).text, '{}');
     await fails('MODEL_KEY', () => [401, {}]); await fails('MODEL_BUSY', () => [429, {}], () => [429, {}]); await fails('MODEL_REFUSED', () => [400, {}]); c.timeoutMs = 150; await fails('MODEL_TIMEOUT', () => [0, null]);
   } finally { srv.closeAllConnections(); srv.close() }
+});
+
+/* ---- the check of 2026-12-28 (ERRORS M1574 to M1581) ---- */
+const at = (day: string) => { const X = new Screener({ file: { id: 'dated', meta: { rows, same: {}, waiting: {}, empty: [], day: {}, frames: {}, brokers: [{ code: 'YP', name: 'Broker YP' }], price: day, broker: day, days: Array.from({ length: 40 }, (_, k) => new Date(Date.parse(day) - k * 864e5)).filter(d => ![0, 6].includes(d.getUTCDay())).map(d => d.toISOString().slice(0, 10)) } }, at: new Map(rows.map((r, k) => [r.ticker, k])), keys: () => cat.indicators.map((i: any) => `${i.id}.n1`), width: () => 21, read: () => null } as any, cat); return X };
+test('a week or a month a person names is told as dates, from the calendar; a screen of the newest day alone is no answer to it', () => {
+  const X = at('2026-12-23'), told = listsOf(cat, X).at(-1)!; for (const w of ['"minggu ini" 2026-12-21..2026-12-23', '"minggu lalu" 2026-12-14..2026-12-18', '"bulan ini" 2026-12-01..2026-12-23', '"bulan lalu" 2026-11-01..2026-11-30', '"tahun ini" 2026-01-01..2026-12-23']) assert.ok(told.includes(w), w); assert.ok(listsOf(cat, at('2027-01-04')).at(-1)!.includes('"minggu lalu" 2026-12-28..2027-01-01, "bulan ini" 2027-01-01..2027-01-04, "bulan lalu" 2026-12-01..2026-12-31'));
+  const a = (c: object) => read(said({ conditions: [C(c)] }), cat, X).ask, q = 'kalau minggu lalu saham apa aja yang masuk?', no = timeless(q, a({}), X)!; assert.match(no.message, /"minggu lalu", 2026-12-14 to 2026-12-18, .* write "dates":"2026-12-14\.\.2026-12-18"; any other takes "within":8, which reaches back to 2026-12-14/); assert.equal(timeless(q, a({ within: 8 }), X), null); assert.equal(timeless('RSI di bawah 30', a({}), X), null); assert.match(timeless('which fell last month?', a({}), X)!.message, /2026-11-01 to 2026-11-30.*"within":20/);
+});
+test('"yang paling atas" is a stock of the answer above: its codes go with the question; without any the person is asked, no call is paid for twice', async () => {
+  const seen: Message[][] = [], go = (xs: Reply[], turns: any[]) => question('yang paling atas muncul di filter apa?', turns, cat, S, async m => { seen.push([...m]); return xs.shift()! }, 'P'), blank = said({ answer: 'stock', stock: null }), t = { q: 'x', ask: get({ conditions: [C({})] }) };
+  const a = await go([reply(said({ answer: 'stock', stock: 'AAAA' }))], [{ ...t, top: ['AAAA', 'BBBB'] }]); assert.deepEqual(a.result, { kind: 'stock', stock: 'AAAA', note: '' }); assert.match(seen[0].at(-1)!.content, /\[The answer above lists, from the top: AAAA, BBBB\]\nyang/);
+  const b = await go([reply(blank)], [{ ...t, top: ['AAAA', 'BBBB'] }]); assert.equal(b.calls.length, 1); assert.deepEqual((b.result as any).choices.map((x: any) => x.title), ['yang paling atas muncul di filter apa? (AAAA)', 'yang paling atas muncul di filter apa? (BBBB)']); const c = await go([reply(blank)], []); assert.deepEqual(c.result, { kind: 'cannot', missing: [], note: 'Sebut kode sahamnya, misalnya BBCA.' });
+});
+test('one sector alone is compared with that sector, whose average is then told; a figure that is not in the data is refused; a ranking takes a figure divided by another; a note ends with its full stop', () => {
+  const own = (x: object) => get({ conditions: [C({ average_of: 'own sector' })], stocks: { ...none, ...x } }).conds[0].avg; assert.deepEqual(own({ sectors: ['Energy'] }), { k: 'sec', n: 'Energy' }); assert.deepEqual(own({}), { k: 'own_sec', n: '' }); assert.deepEqual(own({ sectors: ['Energy', 'Financials'] }), { k: 'own_sec', n: '' });
+  const X = Object.assign(Object.create(S), { has: (i: string) => i !== 'pnl_net' }); assert.throws(() => read(said({ conditions: [C({ i: 'pnl_net', f: 'n2', op: 'above', v: 0 })] }), cat, X), /is not in the data now/); const r = get({ rank: { ...C({ i: 'fnet' }), per: { i: 'cap', f: 'n1', set: [], broker: null }, order: 'highest', count: 5 } }).rank!; assert.equal(r.c.with!.how, 'per'); assert.equal(read(said({ conditions: [C({})], note: 'Dibaca harian' }), cat, S).note, 'Dibaca harian.');
+  assert.equal(get({ conditions: [C({})] }).aside, 1); assert.equal(get({ conditions: [C({})], stocks: { ...none, only: ['AAAA'] } }).aside, undefined);
 });
