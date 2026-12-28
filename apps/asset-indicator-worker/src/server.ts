@@ -20,7 +20,7 @@ const HANG_MS = 300_000, MOST_CANDLES = 1000, MOST_KEYS = 12, MOST_BODY = 400_00
 export const log = (level: 'info' | 'warn' | 'error', event: string, fields: Record<string, unknown> = {}) => { process.stdout.write(JSON.stringify({ ts: new Date().toISOString(), level, event, ...fields }) + '\n') };
 class Refusal extends Error { status: number; code: string; constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code } }
 
-const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}), beside: x.now }]))])) })) });
+const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}), beside: x.last.at(-1) }]))])) })) });
 export function answer(room: Room, url: URL): { json?: unknown; text?: string } {
   const q = url.searchParams, text = q.get('as') === 'text', one = (k: string) => { const v = q.get(k); if (!v) throw new Refusal(422, 'INVALID_INPUT', `${k} is missing.`); return v };
   const tf = (v: string) => { if (!TIMEFRAMES.includes(v)) throw new Refusal(422, 'INVALID_INPUT', `${v} is not a timeframe of the sheet: ${TIMEFRAMES.join(', ')}.`); return v };
@@ -48,7 +48,7 @@ export async function asked(room: Room, path: string, body: any): Promise<unknow
   const one = (x: unknown): Alarm => { const a = alarmOf(x); if (typeof a === 'string') throw new Refusal(422, 'INVALID_INPUT', a); return a };
   if (path === '/v1/check') { const list = body?.alarms; if (!Array.isArray(list) || list.length > MOST_ALARMS) throw new Refusal(422, 'INVALID_INPUT', `alarms is a list of at most ${MOST_ALARMS}.`); 
     // one that cannot be read (an indicator left the catalog since it was set) says so and holds up no other
-    return { alarms: list.map(x => { const a = alarmOf(x); return typeof a === 'string' ? { id: String(x?.id ?? '').slice(0, 40), coins: [], error: a } : room.check([a])[0] }) } }
+    return { alarms: list.map(x => { const a = alarmOf(x); return typeof a === 'string' ? { id: String(x?.id ?? '').slice(0, 40), coins: [], error: a } : room.check([{ ...a, after: Number.isFinite(x.after) ? x.after : null }])[0] }) } }
   if (path === '/v1/rehearse') { const q = body?.quiet_seconds; if (!Number.isFinite(q) || q < 0) throw new Refusal(422, 'INVALID_INPUT', 'quiet_seconds is a number from 0.'); return room.rehearse(one(body.alarm), q) }
   throw new Refusal(404, 'NOT_FOUND', 'No such route.');
 }

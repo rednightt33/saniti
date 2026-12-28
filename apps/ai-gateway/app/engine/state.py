@@ -34,9 +34,10 @@ def trade_out(t, names):
 def alarm_out(a, desk, catalog):
     """one alarm with the coin that is nearest to ringing it: the most conditions true"""
     seen = desk.checked.get(str(a['alarm_id']), {})
-    k = max(seen.get('coins', []), key=lambda x: sum(x['each']), default=None)
+    coins = [{'ticker': x['ticker'], **x['closes'][-1]} for x in seen.get('coins', []) if x['closes']]
+    k = max(coins, key=lambda x: sum(x['each']), default=None)
     return {**{q: a[q] for q in ('name', 'version', 'timeframe', 'match', 'quiet_minutes', 'once', 'reason', 'past', 'rings', 'trades', 'last_coins')}, 'coins': a['coins'], 'at': secs(a['created_at']), 'last': secs(a['last']),
-            'error': seen.get('error'), 'coin': k and k['ticker'], 'met': sum(1 for x in seen.get('coins', []) if x['met']),
+            'error': seen.get('error'), 'coin': k and k['ticker'], 'met': sum(1 for x in coins if x['met']),
             'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'now': alarms.number(q, k['now'][i]) if k else None} for i, q in enumerate(a['conditions'])]}
 
 
@@ -50,7 +51,7 @@ async def of(c, trader, desk, late, catalog=None):
     names = {s['strategy_id']: f'{s["name"]} v{s["version"]}' for s in strategies}
     alive = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open') ORDER BY trade_id DESC", trader)
     closed = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status = 'closed' ORDER BY ended_at DESC, trade_id DESC", trader)
-    decisions = await rows(c, '''SELECT d.*, h.done, h.words, r.run_id, r.reasons AS woke, r.session_url FROM ai_trader.decision d LEFT JOIN ai_trader.handled h USING (decision_id)
+    decisions = await rows(c, '''SELECT d.*, h.done, coalesce('Not entered: ' || t.not_entered || '.', h.words) AS words, t.status AS became, r.run_id, r.reasons AS woke, r.session_url FROM ai_trader.decision d LEFT JOIN ai_trader.handled h USING (decision_id) LEFT JOIN ai_trader.trade t USING (decision_id)
         LEFT JOIN LATERAL (SELECT run_id, reasons, session_url FROM ai_trader.run r WHERE r.trader = d.trader AND r.state <> 'refused' AND r.called_at <= d.created_at AND r.called_at > d.created_at - interval '1 hour'
         ORDER BY r.run_id DESC LIMIT 1) r ON true WHERE d.trader = %s ORDER BY d.decision_id DESC LIMIT %s''', trader, DECISIONS)
     latest = decisions[0] if decisions else None
@@ -68,8 +69,8 @@ async def of(c, trader, desk, late, catalog=None):
     seen = eng['waiting'].get('seen', []) if latest and eng['waiting'].get('of') == latest['decision_id'] else []
     return {
         'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': eng['trouble'], 'hold_until': secs(eng['hold_until']),
-        # the coins it holds or waits for
-        'prices_late': late({t['ticker'] for t in alive} | {w['ticker'] for w in (latest['wake'] if latest else [])} | {t for a in mine for t in a['coins'] or []}),
+        # the coins it holds, else those it waits for: a coin that left the list hides no open trade's
+        'prices_late': late({t['ticker'] for t in alive}) if alive else late({t for a in mine for t in a['coins'] or []} | {w['ticker'] for w in (latest['wake'] if latest else [])}, held=False),
         'limits': {k: acc[k] for k in ('start_balance', 'risk_pct', 'max_open', 'day_loss_pct', 'max_leverage', 'calls_per_hour', 'calls_per_day', 'rest_minutes', 'must_be_tested')},
         # day: its own calls today (WIB); owner: those the owner asked for
         'calls': {'hour': hour, 'day': day, 'owner': calls['owner'], 'last': secs(calls['last']), 'thinking': thinking}, 'next_check': secs(due[0]),
@@ -77,11 +78,13 @@ async def of(c, trader, desk, late, catalog=None):
         'owner_calls': [{'id': o['owner_call_id'], 'due': secs(o['due_at']), 'days': o['days'], 'message': o['message']} for o in await rows(c, "SELECT * FROM ai_trader.owner_call WHERE trader = %s AND status = 'active' ORDER BY due_at, owner_call_id", trader)],
         'balance': balance, 'value': balance + sum(t['result_usd'] for t in live if t['status'] == 'open'), 'today_usd': sum(t['result_usd'] for t in closed if t['ended_at'] >= today),
         'record': record(closed), 'record_tested': record([t for t in closed if t['tested']]), 'record_untested': record([t for t in closed if not t['tested']]),
+        # the account's first hour with BTC's price then: the points are of 90 days
+        'began': next(([secs(p['at']), p['btc']] for p in await rows(c, 'SELECT at, btc FROM ai_trader.equity WHERE trader = %s ORDER BY at LIMIT 1', trader)), None),
         'points': [[secs(p['at']), p['value'], p['btc']] for p in await rows(c, "SELECT at, value, btc FROM ai_trader.equity WHERE trader = %s AND at > %s - interval '90 days' ORDER BY at", trader, now)],
         'open': live, 'closed': [trade_out(t, names) for t in closed[:CLOSED]],
         'waiting': [{'words': said(w), 'ticker': w['ticker'], 'timeframe': w['timeframe'], 'op': WORDS[w['op']], 'level': w['level'], 'value': s and s['value'], 'met': bool(s and s['met'])}
                     for w, s in zip(latest['wake'] if latest else [], seen or [None] * 10)],
-        'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke')}, 'at': secs(d['created_at']),
+        'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke')}, 'trade': d['became'], 'at': secs(d['created_at']),
                        # a link of the page: the AI's own session and nothing else
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,
                        'strategy': names.get(d['strategy_id']), 'wake': [said(w) for w in d['wake']], 'coin': d['ticker'] or rang.get(d['run_id']) or next((w['ticker'] for w in d['wake']), None)} for d in decisions],

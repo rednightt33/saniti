@@ -32046,7 +32046,9 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   menghentikan AI lain. Kondisi di keputusan lama (`wake`) tetap ditunggu sampai keputusan berikutnya.
 - **Halaman** (`apps/edge-bff/strategy_monitor/src/ai*.ts`): chart koin dengan Entry, SL, TP dari keputusan atau posisi yang dipilih; BTC seminggu penuh dan setiap AI bercabang dari garisnya di saat ia mulai (`ai-curve.ts`: uang yang sama, dipegang di BTC sampai AI masuk), posisi dan PnL di samping garis, kolom vs BTC, tab Alarms, jendela pengaturan per AI.
 - **Satu beda dari yang disampaikan ke user:** percentile dan STD Long/Short memakai 300 candle seperti bawaan Terminal, bukan 100.
-- **Diuji pembuatnya saja:** 56 tes mesin indikator, 68 tes pintu dan mesin dengan PostgreSQL sungguhan, 46 tes halaman dan seluruh pemeriksaan tampilan; layanan indikator yang asli ditanya klien gateway yang asli untuk 723 cara membandingkan, tidak satu pun ditolak (`verification/ai_trader/alarms`). Alarm sungguhan sama dengan uji data lamanya, candle demi candle (`tests/alarm.test.ts`).
+- **Pembacaan kedua (2026-12-28, oleh pembaca yang tidak menulisnya) menemukan 12 cacat, semuanya diperbaiki dengan tesnya:** antara lain teks alarm yang panjang memenuhi kolom alasan sehingga AI tidak bisa dipanggil dan akhirnya stop tidak diikuti; alarm open interest dan long/short dinilai sebelum nilainya datang (0 bunyi dari 27); halaman meminta candle tanpa jeda saat
+  gagal; satu penutupan candle menjadi dua panggilan; "Entered" tertulis untuk trade yang tidak pernah masuk.
+- **Tes:** 58 tes mesin indikator, 74 tes pintu dan mesin dengan PostgreSQL sungguhan, 47 tes halaman dan seluruh pemeriksaan tampilan; layanan indikator yang asli ditanya klien gateway yang asli untuk 723 cara membandingkan, tidak satu pun ditolak (`verification/ai_trader/alarms`). Alarm sungguhan sama dengan uji data lamanya, candle demi candle (`tests/alarm.test.ts`).
 - **Beban (sandbox):** 100 alarm lima syarat di 11 koin = 0,05% prosesor; memasang satu alarm 0,3 sampai 2 detik prosesor, sekali.
 - **Belum:** dipasang; kunci 9 slot; teks tugas yang baru (`task/claude-1.md`) menunggu persetujuan user.
 

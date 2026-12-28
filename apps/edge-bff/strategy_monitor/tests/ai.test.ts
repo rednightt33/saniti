@@ -8,7 +8,7 @@ import { aiView, shownDecision, shownTrade } from '../src/ai-view.ts';
 import SAID from './look/ai_state.json';
 const S = SAID as unknown as AiState, T = S.traders[0];
 
-const H = 3600, DAY = 86400, btc = (n: number, f: (i: number) => number): Price[] => Array.from({ length: n }, (_, i) => [S.now - (n - 1 - i) * H, f(i)]), ai = (trader: string, hours: number, value: number): AiOne => ({ ...T, trader, value, points: Array.from({ length: hours }, (_, i) => [S.now - (hours - i) * H, i ? value : 10000, null]) });
+const H = 3600, DAY = 86400, btc = (n: number, f: (i: number) => number): Price[] => Array.from({ length: n }, (_, i) => [S.now - (n - 1 - i) * H, f(i)]), ai = (trader: string, hours: number, value: number): AiOne => ({ ...T, trader, value, began: [S.now - hours * H, null], points: Array.from({ length: hours }, (_, i) => [S.now - (hours - i) * H, i ? value : 10000, null]) });
 describe('the curves', () => {
   const P = btc(400, i => 50000 + 100 * i), one = ai('claude-1', 72, 10500), two = ai('claude-2', 30, 10100);
   it('BTC runs through the whole week, and an AI leaves its line where it began', () => {
@@ -20,6 +20,10 @@ describe('the curves', () => {
     expect(versus(two, P, S.now)).toBeCloseTo(100 * (c.y.at(-1)! / b.y.at(-1)! - 1), 6); const own = curves([one, two], two, P, S.now, 7 * DAY)[2]; expect([own.from!.y, own.y.at(-1)]).toEqual([10000, 10100]);
   });
   it('a day of an account older than a day begins at the edge with what it had then', () => { const [b, a] = curves([one], one, P, S.now, DAY); expect([b.t[0], a.t[0], a.from]).toEqual([S.now - DAY, S.now - DAY, null]) });
+  it('an account older than its points and than BTC\'s candles is measured from the day it began', () => {
+    const old: AiOne = { ...one, value: 18000, began: [S.now - 100 * DAY, 50000], points: [[S.now - 72 * H, 15000, 80000]] }, Q = btc(200, i => 80000 + i * 100.5); expect(held(old, Q, S.now)).toBeCloseTo(10000 * Q.at(-1)![1] / 50000, 6); expect(versus(old, Q, S.now)).toBeCloseTo(100 * (18000 / (Q.at(-1)![1] / 5) - 1), 6);
+    const [b, a] = curves([old], old, Q, S.now, DAY); expect(b.y.at(-1)).toBeCloseTo(held(old, Q, S.now)!, 6); expect(a.y.at(-1)).toBe(18000); expect(a.from).toBeNull();
+  });
   it('all of it begins a week before the first AI', () => expect(curves([two, one], two, P, S.now, 0)[0].t[0]).toBe(S.now - 72 * H - 7 * DAY));
   it('without BTC the accounts stand alone', () => { const c = curves([one, two], one, [], S.now, 7 * DAY); expect(c.map(x => x.who?.trader)).toEqual(['claude-1', 'claude-2']); expect(c[1].y.at(-1)).toBe(10100); expect([held(one, [], S.now), versus(one, [], S.now)]).toEqual([null, null]) });
   it('BTC from its candles, with the ones nobody traded in left out, or from the accounts\' own notes', () => {
@@ -33,12 +37,12 @@ describe('the curves', () => {
 describe('the chart of a decision', () => {
   const n = 600, bars = { ticker: 'CRYPTO:X', decimals: 2, t0: S.now - S.now % 300 - n * 300, step: 300, n, skip: [], o: Array(n).fill(10), h: Array(n).fill(11), l: Array(n).fill(9), c: Array(n).fill(10) };
   const x = { ...T.closed[0], trade_id: 1, decision_id: 7, ticker: 'CRYPTO:X', side: 'short' as const, status: 'closed' as const, entry: 10, first_stop: 11, stop: 10.5, target: 8, exit: 8, ended_by: 'target' as const, result_usd: 50, created_at: S.now - 40_000, entry_at: bars.t0 + 450 * 300, ended_at: bars.t0 + 500 * 300 };
-  const d = (o: Partial<AiDecision>): AiDecision => ({ ...T.decisions[0], decision_id: 7, action: 'open', ticker: 'CRYPTO:X', coin: 'CRYPTO:X', side: 'short', price: 10, stop: 11, target: 8, at: S.now - 40_000, done: true, ...o }), who = { ...T, open: [], closed: [x] };
+  const d = (o: Partial<AiDecision>): AiDecision => ({ ...T.decisions[0], decision_id: 7, action: 'open', ticker: 'CRYPTO:X', coin: 'CRYPTO:X', side: 'short', price: 10, stop: 11, target: 8, at: S.now - 40_000, done: true, trade: null, ...o }), who = { ...T, open: [], closed: [x] };
   it('a trade: entry, stop and target from its first candle on, and where it ended', () => {
     const v = aiView(shownDecision(d({}), who, S.now)!, bars, 1)!; expect(v.levels.map(l => [l.lab, l.v, l.from])).toEqual([['Entry', 10, 450], ['SL', 11, 450], ['TP', 8, 450]]); expect(v.marks[0]).toMatchObject({ i: 499, text: 'Take profit' }); expect(v.home[0]).toBe(380); expect(v.zone!.e).toBe(450);
   });
   it('waiting shows the candles alone, and one about no coin shows none', () => { const s = shownDecision(d({ action: 'wait', ticker: null, side: null }), who, S.now)!; expect([s.trade, aiView(s, bars, 3)!.levels]).toEqual([null, []]); expect(shownDecision(d({ action: 'wait', coin: null }), who, S.now)).toBeNull() });
-  it('a decision no trade came of says so, a fresh one that it is not in yet', () => { const o = (y: Partial<AiDecision>) => shownDecision(d({ decision_id: 9, ...y }), who, S.now)!.trade!.opened; expect([o({}), o({ done: false }), o({ at: S.now - 60 }), o({ at: S.now - 60, done: false })]).toEqual(['no', 'no', 'soon', 'no']) });
+  it('a decision no trade came of says so, a fresh one that it is not in yet', () => { const o = (y: Partial<AiDecision>) => shownDecision(d({ decision_id: 9, ...y }), who, S.now)!.trade!.opened; expect([o({}), o({ done: false }), o({ at: S.now - 60 }), o({ at: S.now - 60, done: false }), o({ at: S.now - 60, trade: 'not_entered' }), o({ trade: 'closed' })]).toEqual(['no', 'no', 'soon', 'no', 'no', 'yes']) });
   it('closing shows the trade that was closed', () => expect(shownDecision(d({ decision_id: 8, action: 'close', at: x.ended_at! - 100 }), who, S.now)!.trade!.entry).toBe(10));
   it('a trade that goes in at the next candle stands at the price of its decision, never at its stop', () => {
     const soon = { ...x, status: 'entering' as const, entry: null, entry_at: null, ended_at: null, exit: null, ended_by: null, price: null, created_at: S.now - 60 }, at_ = (s: ReturnType<typeof shownTrade>) => aiView(s, bars, 1)!.levels.map(l => [l.lab, l.v]);

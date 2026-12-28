@@ -17,7 +17,7 @@ candles and set beside the coin's own last 30 days. It is what an AI trader read
 - **Beside its own last candles** (`src/relative.ts`; the user 2026-12-28: "bukan hanya value raw indikator, tapi relativitivtynya juga"): every figure with the average of its last 20, how many standard deviations it stands from the mean of its last 100, and its percentile among them, by the chart's own rule for a Reference line
   (`terminal/src/app/lab/deriv/formulas.ts` `measure`; `tests/relative.test.ts` holds them equal). The windows and the line are the registry's defaults (300 for Funding, Liquidations, Long/Short, Trap and Absorption) and nobody can change them; a figure outside the line its chart draws is named as such.
 - **What the contract's indicators mean** (`src/means.ts`): what each measures, what high and low mean, and what it is counted from; a new one without an entry fails `tests/catalog.test.ts`.
-- **Alarms** (`src/alarm.ts`): conditions on any output, judged at the close of a candle. One rule for the candle that just closed and for every one of the past, so a rehearsal counts what will ring. Where a condition reads the contract and another the price, the contract is waited for.
+- **Alarms** (`src/alarm.ts`): conditions on any output, judged at the close of a candle. One rule for the candle that just closed and for every one of the past, so a rehearsal counts what will ring. Every close is judged in turn, the last six also for a reader that was away. A close is not judged before its contract is whole: open interest and accounts follow the price by up to 70 seconds (`apps/asset-derivative-feed`), and are waited for 120. While the live candles have a hole nothing is judged.
 - **Late and old** (`src/room.ts` `clock`): each frame says when its candle closed and whether it is fresh, the contract apart from the candles; a reading that is behind says by how many candles. A candle whose last 5 minutes of the contract have not
   come is not summed from the others.
 - **What stands out** (`src/sheet.ts`): the readings in the outer 2 % of their window and the flags of the last 2 candles. About one reading in 25 is there by chance, and one family stands there together: the text says so.
@@ -35,7 +35,7 @@ GET but the two of the alarms; every route except `/health` needs `x-indicator-w
 | `/v1/map[?as=text]` | every coin: its changes and what stands out per timeframe |
 | `/v1/sheet?ticker=CRYPTO:BTC[&tf=1h,4h][&as=text]` | the whole sheet |
 | `/v1/series?ticker=&tf=&key=rsi[&candles=100]` | one indicator over the last candles (at most 1,000), computed for the question |
-| `POST /v1/check` `{alarms}` | at most 200 alarms at the newest candle of each of their coins: true or not, which conditions, the numbers they compare (`ai-trader-engine`, every 10 seconds) |
+| `POST /v1/check` `{alarms}` | at most 200 alarms at the newest close of each of their coins that can be judged, and at those since `after`: true or not, which conditions, the numbers they compare; `waits`: a later close is on its way (`ai-trader-engine`, every 10 seconds) |
 | `POST /v1/rehearse` `{alarm, quiet_seconds}` | how often it would have rung in the candles held, by coin and by day (`ai-gateway`); one at a time |
 | `/v1/history?ticker=&tf=&keys=[&candles=]` | every candle held with up to 12 indicators at their close, as columns, for a test of an idea on the past (the `ai-gateway`). Where older candles than those held exist the first 1,500 are left out: a formula that began there does not have the chart's value yet |
 
@@ -50,7 +50,7 @@ sums and indexes that count from the first candle (OBV, PVT, ADL, CVD, NVI, PVI)
 
 ## Tests
 
-`npm test` (56): the catalog against the registries, the readings, the independence of the history and of the price's unit, the joins, and the service end to end on made-up terminal-api, bucket and Redis (a late contract, a corrected candle, Redis
+`npm test` (58): the catalog against the registries, the readings, the independence of the history and of the price's unit, the joins, and the service end to end on made-up terminal-api, bucket and Redis (a late contract, a corrected candle, Redis
 gone or refusing, files gone or damaged, a coin that joins later, the key, wrong questions).
 
 Outside them, 2026-12-28, by the author: 17 values (RSI, EMA, SMA, MACD, ATR, Bollinger, Stochastic, CCI, ADX, MFI, CMF, Williams %R, Historical Volatility, open interest, net taker volume, long accounts) against an own calculation in Python on real candles of three coins,

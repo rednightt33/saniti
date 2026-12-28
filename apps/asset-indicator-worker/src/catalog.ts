@@ -22,7 +22,8 @@ import type { Means } from './means.ts';
 import type { Window } from './relative.ts';
 
 export type Kind = 'figure' | 'line' | 'running' | 'compound' | 'state' | 'flag';
-export interface Out { k: string; label: string; kind: Kind; note: string }
+/** late: known a day after its candle, so nobody can wait for it */
+export interface Out { k: string; label: string; kind: Kind; note: string; late?: true }
 export interface Item { id: string; key: string; name: string; group: string; source: 'price' | 'contract'; unit: string; about: string; guides: number[]; params: Record<string, unknown>; settings: any[]; req: string; mtf: string[]; dailyOnly: boolean; outs: Out[]; /** what its numbers are compared with */ window: Window; /** the reference line its chart draws by default, and the output it is drawn on; null: none */ line: Line | null; means: Means | null }
 export interface Line { k: string; by: 'sd' | 'percentile'; at: number }
 
@@ -67,6 +68,8 @@ const CONTRACT: Record<string, Said> = {
   dv_absorption: { took_l: ['Selling absorbed (USDT)', 'figure'], took_s: ['Buying absorbed (USDT, written below zero)', 'figure'], big: ['A large flow the price did not follow', 'flag'], net: ['Net taker flow, futures (USDT)', 'figure'], ret: null, usual: null },
   dv_bubbles: {},                                            // the large ones of dv_absorption, drawn on the price
 };
+/** outputs of a file that comes a day later (terminal/src/data/derivativeRows.ts FROM_FILE: what the live candles do not give either) */
+const LATE = new Set(['dv_ls_top.top']);
 export const said = (key: string, k: string): [string, Kind] | null | undefined => k in FORMS || k in DRAWING ? null : CONTRACT[key] ? CONTRACT[key][k] : undefined;
 /** the windows and the line of an indicator come from its own settings in the registry (ref, ref_avg, ref_len, ref_sd, ref_pct); one without them is read like the Taker's (20 and 100). What a formula holds inside itself is here */
 const USUAL: Window = { avg: 20, len: 100 }, INSIDE: Record<string, Window> = { dv_trap: { avg: 20, len: 300 }, dv_absorption: { avg: 20, len: 300 } };
@@ -84,7 +87,7 @@ function item(r: any, source: Item['source']): Item {
     if (source === 'price') { const x = priceOut(r, o); if (x) outs.push(x); continue }
     if (NOT_PER_CANDLE.has(r.key)) continue;
     const x = said(r.key, o.k); if (x === null) continue;
-    outs.push({ k: o.k, label: x ? x[0] : o.label, kind: x ? x[1] : 'figure', note: '' });      // an output nobody described yet is read as a figure, never left out
+    outs.push({ k: o.k, label: x ? x[0] : o.label, kind: x ? x[1] : 'figure', note: '', ...(LATE.has(`${r.key}.${o.k}`) ? { late: true as const } : {}) });      // an output nobody described yet is read as a figure, never left out
   }
   const params = defaults(r);
   return { id: r.id, key: r.key, name: r.name, group: source === 'price' ? r.cat : 'Contract', source, unit: r.unit, about: String(r.tip ?? ''), guides: r.guides ?? [], params, settings, req: r.req ?? 'OHLC',

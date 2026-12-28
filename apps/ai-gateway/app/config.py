@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 KEY_PREFIX = 'AI_TRADER_KEY_'
 TRADER = re.compile(r'^[a-z0-9][a-z0-9-]{0,30}$')          # as the domain ai_trader.trader_name
 KEY_LEAST = 43
+EMPTY = 'empty'                                            # the value of a variable whose slot is ready to be filled
 
 
 @dataclass(frozen=True)
@@ -60,7 +61,7 @@ def load(environ=os.environ) -> Settings:
     database_url = database_of(environ, 'AI_GATEWAY_DATABASE_URL')
     traders = []
     for name, value in sorted(environ.items()):
-        if not name.startswith(KEY_PREFIX) or not value:
+        if not name.startswith(KEY_PREFIX) or value.strip().lower() in ('', EMPTY):
             continue
         trader = name[len(KEY_PREFIX):].lower().replace('_', '-')
         if not TRADER.fullmatch(trader):
@@ -96,7 +97,7 @@ class EngineSettings:
         return f'EngineSettings(traders={list(self.traders)}, tasks={list(self.tasks)})'
 
 
-TASK, TOKEN, EMPTY = 'AI_TRADER_TASK_', 'AI_TRADER_FIRE_TOKEN_', 'empty'   # 'empty': a slot that is ready to be filled
+TASK, TOKEN = 'AI_TRADER_TASK_', 'AI_TRADER_FIRE_TOKEN_'
 
 
 def load_engine(environ=os.environ) -> EngineSettings:

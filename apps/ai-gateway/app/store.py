@@ -78,7 +78,8 @@ class Store:
                                            'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT %s', (trader, newest)),
             'counts': await self._one('SELECT count(*) AS all, count(r.experiment_id) AS finished, count(*) FILTER (WHERE r.verdict = \'supported\') AS supported FROM ai_trader.experiment e '
                                       'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s', (trader,)),
-            'decisions': await self._all('SELECT d.*, s.name, s.version, h.words FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.handled h USING (decision_id) '
+            'decisions': await self._all('SELECT d.*, s.name, s.version, coalesce(\'Not entered: \' || t.not_entered, h.words) AS words FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.handled h USING (decision_id) '
+                                         'LEFT JOIN ai_trader.trade t USING (decision_id) '
                                          'WHERE d.trader = %s ORDER BY decision_id DESC LIMIT %s', (trader, newest)),
             'notes': await self._all('SELECT created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s ORDER BY note_id DESC LIMIT %s', (trader, newest)),
         }

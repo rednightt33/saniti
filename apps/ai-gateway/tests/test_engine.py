@@ -26,6 +26,7 @@ class Market:
     """asset-indicator-worker's answers: closed 5-minute candles per coin, and sheets with the readings a test sets"""
     def __init__(self):
         self.now, self.bars, self.readings, self.down, self.gone, self.rate = T0, {}, {}, False, set(), None
+        self.behind = {}                                   # {coin: seconds its newest close comes later}
         for t in (A, B):
             self.bars[t] = [(T0 - 300 * i, 100., 100., 100., 100.) for i in range(3, 0, -1)]
 
@@ -58,19 +59,27 @@ class Market:
         self.ok(None)
         return CATALOG
 
-    def judged(self, a, ticker, closed):
-        """the price against its level, at the last close and at the one before"""
+    def judged(self, a, ticker):
+        """the price against its level at the closes since `after`, as asset-indicator-worker answers (its tests/alarm-live.test.ts)"""
+        tf, now = SECONDS[a['timeframe']], self.now - self.behind.get(ticker, 0)
+
         def at(when):
             p = [x[4] for x in self.bars[ticker] if x[0] + 300 <= when]
-            return [bool(p) and (p[-1] > c['level'] if c['op'] == 'above' else p[-1] < c['level']) for c in a['conditions']], p[-1] if p else None
-        (each, price), (before, _) = at(closed), at(closed - SECONDS[a['timeframe']])
-        met = all if a['match'] == 'all' else any
-        return {'ticker': ticker, 'at': closed, 'met': met(each), 'was': met(before), 'each': each, 'now': [price] * len(each)}
+            each = [bool(p) and (p[-1] > c['level'] if c['op'].endswith('above') else p[-1] < c['level']) for c in a['conditions']]
+            return each, p[-1] if p else None
+
+        def close(when):
+            (each, price), (before, _) = at(when), at(when - tf)
+            crossed = [e and (not c['op'].startswith('crosses') or not b) for e, b, c in zip(each, before, a['conditions'])]
+            met = all if a['match'] == 'all' else any
+            return {'at': when, 'met': met(crossed), 'was': met(before), 'each': crossed, 'now': [price] * len(each)}
+        newest = now // tf * tf
+        return {'ticker': ticker, 'waits': newest < self.now // tf * tf, 'closes': [close(t) for t in range(newest - 5 * tf, newest + 1, tf) if t == newest or a.get('after') is not None and t > a['after']]}
 
     async def check(self, alarms):
         self.ok(None)
         return {a['id']: {'id': a['id'], 'coins': [], 'error': 'nope is not an output of the catalog.'} if a['conditions'][0]['indicator'] == 'nope' else
-                {'id': a['id'], 'coins': [self.judged(a, t, self.now // SECONDS[a['timeframe']] * SECONDS[a['timeframe']]) for t in a['tickers'] or self.bars if t not in self.gone]} for a in alarms}
+                {'id': a['id'], 'coins': [self.judged(a, t) for t in a['tickers'] or self.bars if t not in self.gone]} for a in alarms}
 
     async def map(self):
         self.ok(None)
@@ -194,6 +203,94 @@ def test_an_alarm_rings_when_it_becomes_true_and_stays(stand):
     assert stand.step(107, 107, 104, 104) is None and stand.step(104, 109, 104, 109), 'false and true again: it rings again, with nobody setting it anew'
     rings = stand.rows('SELECT * FROM ai_trader.alarm_ring WHERE trader = %s ORDER BY ring_id', stand.trader)
     assert [r['run_id'] for r in rings] == [r['run_id'] for r in stand.rows("SELECT run_id FROM ai_trader.run WHERE trader = %s AND reasons::text LIKE '%%alarm%%' ORDER BY 1", stand.trader)] and len(rings) == 2
+
+
+def test_no_text_is_too_long_for_a_call_or_a_stop(stand):
+    """a second reading of 2026-12-28: ten rings of an alarm on eleven coins were longer than the column of a call's reasons, so nobody was called again, and at last no stop was followed"""
+    for i in range(9):
+        stand.m.bars[f'CRYPTO:COIN{i}'] = list(stand.m.bars[A])
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    stand.set(calls_per_day=1)                             # used up by the first call: the rings gather
+    for i in range(10):
+        stand.alarm(f'{i} ' + 'x' * 58, coins=None, level=100. + i / 100, more=[100. + i / 100] * 5)
+
+    def every(p):
+        stand.m.now = stand.m.now // 300 * 300
+        for b in stand.m.bars.values():
+            b.append((stand.m.now, p, p, p, p))
+        stand.m.now += 305
+        return stand.look()
+    for _ in range(4):
+        assert every(101.) is None and every(100.) is None
+    assert len(stand.rows('SELECT 1 AS x FROM ai_trader.alarm_ring WHERE trader = %s AND run_id IS NULL', stand.trader)) == 40
+    every(94.)
+    assert stand.trade['ended_by'] == 'gap', 'the stop is followed whatever rings'
+    with stand.page() as page:
+        assert page('/v1/call', {'trader': stand.trader, 'message': 'é' * 1000})[0] == 200
+    [owner, stop, before, *newest] = stand.look()
+    assert owner.endswith('é' * 1000) and 'the stop was passed' in stop and before.startswith('Before that, while you could not be called: "') and 'rang 4 times' in before and 1 <= len(newest) <= 8 and all(x in stand.claude.calls[-1] for x in (owner, stop, before, *newest))
+    assert stand.rows('SELECT 1 AS x FROM ai_trader.alarm_ring WHERE trader = %s AND run_id IS NULL', stand.trader) == []
+
+
+def test_what_fails_beside_the_trades_leaves_them_alone(stand, monkeypatch):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+
+    async def broken(*_):
+        raise psycopg.errors.QueryCanceled('too slow')
+    monkeypatch.setattr(stand.e.desk, 'ring', broken)
+    monkeypatch.setattr(stand.e.desk, 'owner_calls', broken)
+    assert 'the stop was reached' in stand.step(100, 100, 94, 94)[0] and stand.trade['status'] == 'closed'
+
+
+def test_one_close_is_one_call_though_its_coins_come_one_after_another(stand):
+    stand.alarm(coins=None)
+    stand.look()
+    stand.m.behind = {B: 60}
+    stand.m.now = stand.m.now // 300 * 300
+    for t in (A, B):
+        stand.m.bars[t].append((stand.m.now, 100., 106., 100., 106.))
+    stand.m.now += 320
+    assert stand.look() is None, 'one coin of two has its close'
+    stand.m.now += 60
+    [why] = stand.look()
+    assert why.endswith('BTC Price 106; HYPE Price 106')
+    stand.decide('wait', check=10_000)
+    stand.step(106, 106, 100, 100)
+    stand.m.behind = {B: 10_000}                           # stuck, not late: the other does not wait for it
+    assert stand.step(100, 106, 100, 106), 'a coin that stopped holds up no other'
+
+
+def test_a_crossing_while_the_engine_was_away_rings_when_it_is_back(stand):
+    stand.alarm(op='crosses_above')
+    stand.step(100, 101, 100, 101)
+    stand.start()
+    for p in (106, 107, 108):
+        stand.m.now = stand.m.now // 300 * 300
+        stand.m.tick(p, p, p, p)
+    stand.m.now += 5
+    [why] = stand.look()
+    assert why.endswith('UTC: BTC Price 106')
+    stand.decide('wait', check=10_000)
+    stand.start()
+    assert stand.look() is None and len(stand.rows('SELECT 1 AS x FROM ai_trader.alarm_ring WHERE trader = %s', stand.trader)) == 1, 'and once'
+
+
+def test_a_session_that_still_works_after_its_decision_is_left_to_finish(stand):
+    stand.alarm()
+    [why] = stand.step(100, 106, 100, 106)
+    stand.decide('wait', check=10_000)
+    with stand.page() as page:
+        page('/v1/call', {'trader': stand.trader})
+        stand.sql("INSERT INTO ai_trader.call (trader, created_at, name, asked, ok, ms, characters) VALUES (%s, to_timestamp(%s), 'read_sheet', '{}', true, 5, 5)", stand.trader, stand.m.now)
+        stand.m.now += 60
+        assert page('/v1/state')[1]['traders'][0]['calls']['thinking'] is True
+    assert stand.look() is None
+    stand.m.now += 40
+    assert stand.look() == ['Your owner asks for this call']
 
 
 def test_what_is_true_when_an_alarm_is_set_is_not_new(stand):
@@ -349,6 +446,8 @@ def test_calls_the_owner_plans(stand):
     with stand.page() as page:
         once, week = page('/v1/call', {**ask, 'at': soon, 'message': 'sekali'})[1], page('/v1/call', {**ask, 'at': soon + 600, 'days': [1, 3], 'message': 'rutin'})[1]
         tuesday = page('/v1/call', {**ask, 'at': soon, 'days': [2]})[1]
+        ahead = page('/v1/call', {**ask, 'at': soon + 6 * 86400, 'days': [5]})[1]
+        assert ahead['due'] == soon + 11 * 86400 and page('/v1/uncall', {**ask, 'id': ahead['id']})[0] == 200, 'Sunday week, then the Friday after it'
         assert (once['due'], week['due'], tuesday['due']) == (soon, soon + 600, soon + 86400), 'a day it does not come on is passed over'
         assert page('/v1/uncall', {**ask, 'id': tuesday['id']})[0] == 200 and page('/v1/uncall', {**ask, 'id': tuesday['id']})[0] == 404 and page('/v1/uncall', {**ask, 'id': 'x'})[0] == 404
     got = []
@@ -432,6 +531,9 @@ def test_a_price_that_ran_away_is_not_entered(stand):
     stand.taken()
     called = stand.step(97, 97.5, 96, 97)
     assert stand.trade['status'] == 'not_entered' and 'past the stop' in called[0]
+    with stand.page() as page:
+        d = page('/v1/state')[1]['traders'][0]['decisions'][0]
+    assert d['trade'] == 'not_entered' and d['words'].startswith('Not entered: the candle after your decision opened at 97, past the stop')
 
 
 def test_the_limits_are_the_engines(stand):
@@ -444,7 +546,7 @@ def test_the_limits_are_the_engines(stand):
     stand.set(paused=False, must_be_tested=True)
     refused('supported experiment')
     stand.set(must_be_tested=False, max_open=1)
-    refused('Entered')
+    refused('Goes in')
     refused('already')
     refused('1 positions are open', ticker=B)
     stand.set(max_open=3, max_leverage=1)
@@ -672,7 +774,7 @@ def test_the_page_is_told_everything_and_can_pause(stand):
         assert [x['ticker'] for x in s['coins']] == [A, B] and s['coins'][0]['change'] == 1.5
         t = s['traders'][0]
         assert t['open'][0]['strategy'] == 'idea v1' and t['waiting'][0]['words'] == 'HYPE 5m price above 150' and t['waiting'][0]['value'] == 100 and not t['waiting'][0]['met']
-        assert t['next_check'] - t['decisions'][0]['at'] == 5400 and t['decisions'][0]['done'] and 'Entered' in t['decisions'][0]['words'] and t['connected'] and t['limits']['calls_per_hour'] == 5
+        assert t['next_check'] - t['decisions'][0]['at'] == 5400 and t['decisions'][0]['done'] and 'Goes in' in t['decisions'][0]['words'] and t['connected'] and t['limits']['calls_per_hour'] == 5
         assert c.post('/v1/pause', headers=h, json={'trader': 'nobody', 'paused': True}).status_code == 422 and c.post('/v1/pause', headers=h, content=b'x').status_code == 422
         assert c.post('/v1/pause', headers=h, json={'trader': stand.trader, 'paused': True}).json()['paused'] is True
         assert c.get('/v1/state', headers=h).json()['traders'][0]['paused'] is True

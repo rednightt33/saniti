@@ -46,6 +46,8 @@ def one(c: Condition, catalog):
     if output is None:
         raise Refused(f'{c.indicator} has several outputs, name one: {", ".join(outs)}.')
     known(output, outs, f'output of {c.indicator}')
+    if outs[output].get('late'):
+        raise Refused(f'{c.indicator}.{output} comes a day late: there is nothing to wait for.')
     if c.compare != 'value' and outs[output]['kind'] in ('state', 'flag'):
         raise Refused(f'{c.indicator}.{output} is a {outs[output]["kind"]}: it has no average, deviation or percentile. Compare its value' + (' (1 is yes, 0 is no: above 0).' if outs[output]['kind'] == 'flag' else '.'))
     if (c.level is None) != (c.compare == 'average'):
@@ -85,9 +87,9 @@ def where(a):
     return f'{"every coin" if a["coins"] is None else ", ".join(t.split(":")[1] for t in a["coins"])}, {a["timeframe"]}'
 
 
-def for_worker(a):
-    """as asset-indicator-worker reads one"""
-    return {'id': str(a['alarm_id']), 'tickers': a['coins'], 'timeframe': a['timeframe'], 'match': a['match'], 'conditions': a['conditions']}
+def for_worker(a, after=None):
+    """as asset-indicator-worker reads one; `after`: every close since then is asked for, not the newest alone"""
+    return {**({} if after is None else {'after': after}), 'id': str(a['alarm_id']), 'tickers': a['coins'], 'timeframe': a['timeframe'], 'match': a['match'], 'conditions': a['conditions']}
 
 
 async def standing(ask, trader):

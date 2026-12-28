@@ -25,7 +25,7 @@ const candles = (n: number) => `${n} candle${n === 1 ? '' : 's'}`;
 
 /** the number beside its own last candles: '[avg 1.2M, +2.3 sd, p99, ABOVE ITS LINE]' */
 export function beside(x: Item, q: Read): string {
-  const p = q.now; if (!p || p.sd === null) return ''; const line = sideOfLine(x, q);
+  const p = q.last.at(-1); if (!p || p.sd === null) return ''; const line = sideOfLine(x, q);
   return ` [${q.kind === 'figure' && p.avg !== null ? `avg ${num(+p.avg.toPrecision(4))}, ` : ''}${p.sd < 0 ? '-' : '+'}${Math.abs(p.sd).toFixed(1)} sd, p${Math.round(place(p)!)}${line ? `, ${line > 0 ? 'ABOVE' : 'BELOW'} ITS LINE` : ''}]`;
 }
 /** one output in words; null: a flag that is off and has been for a while */

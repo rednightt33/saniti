@@ -7,7 +7,7 @@ async def main():
     w=Worker('http://127.0.0.1:8655','w'*32); cat=await w.catalog(); coins=await w.coins(); print(coins)
     cs=[Condition(indicator='dv_cvd_futures',output='delta',compare='sd',op='above',level=1),Condition(indicator='dv_open_interest',output='oi',compare='average',op='below'),Condition(indicator='rsi',compare='percentile',op='above',level=50),Condition(indicator='price',op='above',level=1),Condition(indicator='supertrend',output='direction',compare='value',op='above',level=0)]
     a={'alarm_id':7,'coins':None,'timeframe':'5m','match':'any','conditions':[alarms.one(c,cat) for c in cs]}
-    got=await w.check([alarms.for_worker(a)]); k=got['7']['coins'][0]; print(k); print([alarms.said(c,cat)+' | '+alarms.number(c,v) for c,v in zip(a['conditions'],k['now'])])
+    got=await w.check([alarms.for_worker(a, 0)]); c0=got['7']['coins'][0]; k=c0['closes'][-1]; print(c0['ticker'], len(c0['closes']), 'closes', k); print([alarms.said(c,cat)+' | '+alarms.number(c,v) for c,v in zip(a['conditions'],k['now'])])
     a['match']='all'; a['conditions']=a['conditions'][:3]; p=await w.rehearse(alarms.for_worker(a),3600); print(p)
     # every output of the catalog can be asked in every way the gateway lets through
     n=bad=0; asked=[]

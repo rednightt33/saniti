@@ -344,6 +344,10 @@
     "average_r": -0.09994611244953258,
     "profit_factor": 0.8016882386157685
    },
+   "began": [
+    1798426800,
+    48500.0
+   ],
    "points": [
     [
      1798426800,
@@ -1275,10 +1279,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your long in CRYPTO:PUMP ended at 0.00309115: the target was reached, $84.79 (+0.87 R)"
      ],
+     "trade": "entering",
      "at": 1798685706,
      "session_url": "https://claude.ai/code/session_49",
      "strategy": "idea v1",
@@ -1301,6 +1306,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 31 Dec 02:00 UTC: PUMP Liquidations, shorts liquidated p94, CVD Futures, taker buy minus sell, futures -1.6 sd"
      ],
+     "trade": null,
      "at": 1798682406,
      "session_url": "https://claude.ai/code/session_48",
      "strategy": null,
@@ -1319,10 +1325,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": "closed",
      "at": 1798680906,
      "session_url": "https://claude.ai/code/session_47",
      "strategy": "idea v1",
@@ -1345,6 +1352,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 23:00 UTC: ETH Liquidations, shorts liquidated p93, CVD Futures, taker buy minus sell, futures -2.7 sd"
      ],
+     "trade": null,
      "at": 1798671606,
      "session_url": "https://claude.ai/code/session_46",
      "strategy": null,
@@ -1367,6 +1375,7 @@
      "woke": [
       "180 minutes have passed since your last decision"
      ],
+     "trade": null,
      "at": 1798670106,
      "session_url": "https://claude.ai/code/session_45",
      "strategy": null,
@@ -1385,10 +1394,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your long in CRYPTO:PUMP ended at 0.002955968: the target was reached, $99.53 (+1.04 R)"
      ],
+     "trade": "closed",
      "at": 1798659006,
      "session_url": "https://claude.ai/code/session_44",
      "strategy": "idea v1",
@@ -1407,10 +1417,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your long in CRYPTO:PUMP ended at 0.002876585: the stop was reached, -$97.09 (-1.00 R)"
      ],
+     "trade": "closed",
      "at": 1798654806,
      "session_url": "https://claude.ai/code/session_43",
      "strategy": "idea v1",
@@ -1429,10 +1440,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "120 minutes have passed since your last decision"
      ],
+     "trade": "closed",
      "at": 1798653906,
      "session_url": "https://claude.ai/code/session_42",
      "strategy": "idea v1",
@@ -1455,6 +1467,7 @@
      "woke": [
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 30 Dec 16:00 UTC: PUMP Price 0.0030378"
      ],
+     "trade": null,
      "at": 1798646406,
      "session_url": "https://claude.ai/code/session_41",
      "strategy": null,
@@ -1473,10 +1486,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk long dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": "closed",
      "at": 1798640406,
      "session_url": "https://claude.ai/code/session_40",
      "strategy": "idea v1",
@@ -1499,6 +1513,7 @@
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": null,
      "at": 1798631106,
      "session_url": "https://claude.ai/code/session_39",
      "strategy": null,
@@ -1521,6 +1536,7 @@
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": null,
      "at": 1798621806,
      "session_url": "https://claude.ai/code/session_38",
      "strategy": null,
@@ -1543,6 +1559,7 @@
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": null,
      "at": 1798612506,
      "session_url": "https://claude.ai/code/session_37",
      "strategy": null,
@@ -1565,6 +1582,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 04:00 UTC: PEPE Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.4 sd"
      ],
+     "trade": null,
      "at": 1798603206,
      "session_url": "https://claude.ai/code/session_36",
      "strategy": null,
@@ -1587,6 +1605,7 @@
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": null,
      "at": 1798601706,
      "session_url": "https://claude.ai/code/session_35",
      "strategy": null,
@@ -1610,6 +1629,7 @@
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 01:00 UTC: BTC Liquidations, shorts liquidated p97, CVD Futures, taker buy minus sell, futures -1.1 sd",
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 30 Dec 01:00 UTC: PUMP Price 0.00302253"
      ],
+     "trade": null,
      "at": 1798592406,
      "session_url": "https://claude.ai/code/session_34",
      "strategy": null,
@@ -1632,6 +1652,7 @@
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003079748: the target was reached, $40.60 (+0.42 R)"
      ],
+     "trade": null,
      "at": 1798586706,
      "session_url": "https://claude.ai/code/session_33",
      "strategy": null,
@@ -1650,10 +1671,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 22:00 UTC: HYPE Liquidations, shorts liquidated p99, CVD Futures, taker buy minus sell, futures -1.2 sd"
      ],
+     "trade": "closed",
      "at": 1798581606,
      "session_url": "https://claude.ai/code/session_32",
      "strategy": "idea v1",
@@ -1676,6 +1698,7 @@
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": null,
      "at": 1798576506,
      "session_url": "https://claude.ai/code/session_31",
      "strategy": null,
@@ -1698,6 +1721,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 18:00 UTC: XMR Liquidations, shorts liquidated p100, CVD Futures, taker buy minus sell, futures -2.0 sd"
      ],
+     "trade": null,
      "at": 1798567206,
      "session_url": "https://claude.ai/code/session_30",
      "strategy": null,
@@ -1716,10 +1740,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your long in CRYPTO:PUMP ended at 0.003226057: the stop was reached, -$96.37 (-1.00 R)"
      ],
+     "trade": "closed",
      "at": 1798566606,
      "session_url": "https://claude.ai/code/session_29",
      "strategy": "idea v1",
@@ -1742,6 +1767,7 @@
      "woke": [
       "180 minutes have passed since your last decision"
      ],
+     "trade": null,
      "at": 1798557606,
      "session_url": "https://claude.ai/code/session_28",
      "strategy": null,
@@ -1760,10 +1786,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your long in CRYPTO:PUMP ended at 0.003265886: the stop was reached, -$97.34 (-1.00 R)"
      ],
+     "trade": "closed",
      "at": 1798546506,
      "session_url": "https://claude.ai/code/session_27",
      "strategy": "idea v1",
@@ -1782,10 +1809,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": "closed",
      "at": 1798536906,
      "session_url": "https://claude.ai/code/session_26",
      "strategy": "idea v1",
@@ -1808,6 +1836,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 07:00 UTC: XMR Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.1 sd"
      ],
+     "trade": null,
      "at": 1798527606,
      "session_url": "https://claude.ai/code/session_25",
      "strategy": null,
@@ -1830,6 +1859,7 @@
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003245848: the stop was reached, -$98.32 (-1.00 R)"
      ],
+     "trade": null,
      "at": 1798519506,
      "session_url": "https://claude.ai/code/session_24",
      "strategy": null,
@@ -1848,10 +1878,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003190669: the stop was reached, -$99.32 (-1.00 R)"
      ],
+     "trade": "closed",
      "at": 1798518006,
      "session_url": "https://claude.ai/code/session_23",
      "strategy": "idea v1",
@@ -1870,10 +1901,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your long in CRYPTO:PUMP ended at 0.003152899: the stop was reached, -$100.32 (-1.00 R)"
      ],
+     "trade": "closed",
      "at": 1798515006,
      "session_url": "https://claude.ai/code/session_22",
      "strategy": "idea v1",
@@ -1892,10 +1924,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 03:00 UTC: BTC Liquidations, shorts liquidated p99, CVD Futures, taker buy minus sell, futures -2.7 sd"
      ],
+     "trade": "closed",
      "at": 1798513206,
      "session_url": "https://claude.ai/code/session_21",
      "strategy": "idea v1",
@@ -1918,6 +1951,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 02:00 UTC: PEPE Liquidations, shorts liquidated p98, CVD Futures, taker buy minus sell, futures -2.1 sd"
      ],
+     "trade": null,
      "at": 1798509606,
      "session_url": "https://claude.ai/code/session_20",
      "strategy": null,
@@ -1940,6 +1974,7 @@
      "woke": [
       "Your short in CRYPTO:PUMP was not entered: the candle after your decision opened at 0.003294181, past the stop"
      ],
+     "trade": null,
      "at": 1798502706,
      "session_url": "https://claude.ai/code/session_19",
      "strategy": null,
@@ -1958,10 +1993,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Not entered: the candle after your decision opened at 0.003294181, past the stop.",
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003249134: the stop was reached, -$101.33 (-1.00 R)"
      ],
+     "trade": "not_entered",
      "at": 1798502106,
      "session_url": "https://claude.ai/code/session_18",
      "strategy": "idea v1",
@@ -1984,6 +2020,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 23:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -1.2 sd"
      ],
+     "trade": null,
      "at": 1798498806,
      "session_url": "https://claude.ai/code/session_17",
      "strategy": null,
@@ -2002,10 +2039,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": "closed",
      "at": 1798497306,
      "session_url": "https://claude.ai/code/session_16",
      "strategy": "idea v1",
@@ -2028,6 +2066,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 20:00 UTC: ETH Liquidations, shorts liquidated p92, CVD Futures, taker buy minus sell, futures -1.6 sd"
      ],
+     "trade": null,
      "at": 1798488006,
      "session_url": "https://claude.ai/code/session_15",
      "strategy": null,
@@ -2050,6 +2089,7 @@
      "woke": [
       "Your long in CRYPTO:PUMP ended at 0.003171877: the target was reached, $119.48 (+1.19 R)"
      ],
+     "trade": null,
      "at": 1798484106,
      "session_url": "https://claude.ai/code/session_14",
      "strategy": null,
@@ -2068,10 +2108,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003084464: the stop was reached, -$101.15 (-1.00 R)"
      ],
+     "trade": "closed",
      "at": 1798481706,
      "session_url": "https://claude.ai/code/session_13",
      "strategy": "idea v1",
@@ -2090,10 +2131,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 28 Dec 18:00 UTC: PUMP Price 0.00304789"
      ],
+     "trade": "closed",
      "at": 1798480806,
      "session_url": "https://claude.ai/code/session_12",
      "strategy": "idea v1",
@@ -2116,6 +2158,7 @@
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": null,
      "at": 1798475406,
      "session_url": "https://claude.ai/code/session_11",
      "strategy": null,
@@ -2138,6 +2181,7 @@
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003224439: the target was reached, $82.15 (+0.82 R)"
      ],
+     "trade": null,
      "at": 1798466106,
      "session_url": "https://claude.ai/code/session_10",
      "strategy": null,
@@ -2160,6 +2204,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 13:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -2.3 sd"
      ],
+     "trade": null,
      "at": 1798462806,
      "session_url": "https://claude.ai/code/session_9",
      "strategy": null,
@@ -2178,10 +2223,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003311133: the target was reached, $127.34 (+1.29 R)"
      ],
+     "trade": "closed",
      "at": 1798459806,
      "session_url": "https://claude.ai/code/session_8",
      "strategy": "idea v1",
@@ -2200,10 +2246,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.00339042: the stop was reached, -$100.05 (-1.00 R)"
      ],
+     "trade": "closed",
      "at": 1798456506,
      "session_url": "https://claude.ai/code/session_7",
      "strategy": "idea v1",
@@ -2222,10 +2269,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "120 minutes have passed since your last decision"
      ],
+     "trade": "closed",
      "at": 1798455906,
      "session_url": "https://claude.ai/code/session_6",
      "strategy": "idea v1",
@@ -2248,6 +2296,7 @@
      "woke": [
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 28 Dec 09:00 UTC: PUMP Price 0.00340434"
      ],
+     "trade": null,
      "at": 1798448406,
      "session_url": "https://claude.ai/code/session_5",
      "strategy": null,
@@ -2266,10 +2315,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "Your short in CRYPTO:PUMP ended at 0.003314746: the stop was reached, -$100.00 (-1.00 R)"
      ],
+     "trade": "closed",
      "at": 1798441206,
      "session_url": "https://claude.ai/code/session_4",
      "strategy": "idea v1",
@@ -2288,10 +2338,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Entered at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
       "150 minutes have passed since your last decision"
      ],
+     "trade": "closed",
      "at": 1798439706,
      "session_url": "https://claude.ai/code/session_3",
      "strategy": "idea v1",
@@ -2314,6 +2365,7 @@
      "woke": [
       "Your last call ended without a decision"
      ],
+     "trade": null,
      "at": 1798430406,
      "session_url": "https://claude.ai/code/session_2",
      "strategy": null,
@@ -2329,7 +2381,7 @@
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
      "experiments": [],
-     "at": 1798450635
+     "at": 1798452203
     }
    ],
    "experiments": [
@@ -2346,7 +2398,7 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798450652
+     "at": 1798452219
     }
    ]
   }

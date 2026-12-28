@@ -74,7 +74,7 @@ def messages(state, now):
         # what leaves an open trade without its stop is told at once, whatever the reason; each time it begins, once
         if t['prices_late']:
             p = t['prices_late']
-            out.append((f'ai:{who}:prices:{p["since"] // 3600}', {'ticker': '', 'name': 'AI Trader: prices stopped', 'text': f'No new candle of {", ".join(coin(x) for x in p["tickers"]) or "any coin"} since {wib(p["since"])}. '
+            out.append((f'ai:{who}:prices:{p["since"] // 3600}{"".join(":" + coin(x) for x in p["tickers"][:8])}', {'ticker': '', 'name': 'AI Trader: prices stopped', 'text': f'No new candle of {", ".join(coin(x) for x in p["tickers"]) or "any coin"} since {wib(p["since"])}. '
                         'Stops and targets are not followed until prices are back; then every candle missed is read.'}))
         elif t['read_at'] and now - t['read_at'] > SILENT_SECONDS:
             out.append((f'ai:{who}:still:{t["read_at"] // 3600}', stopped(t['read_at'])))

@@ -17,6 +17,7 @@ ENV = {'AI_GATEWAY_DATABASE_URL': 'postgresql://u:p@h/d', 'INDICATOR_WORKER_URL'
 
 def test_the_settings_name_what_is_wrong_and_never_its_value():
     s = config.load(ENV)
+    assert config.load({**ENV, 'AI_TRADER_KEY_CLAUDE_2': 'empty', 'AI_TRADER_KEY_CLAUDE_3': ''}).traders == s.traders, 'a slot to be filled later'
     assert s.traders == (('claude-1', 'a' * 43),) and s.max_risk_pct == 1 and 'a' * 43 not in repr(s) and 'u:p' not in repr(s)
     for change, said in (({'AI_GATEWAY_DATABASE_URL': ''}, 'AI_GATEWAY_DATABASE_URL'), ({'INDICATOR_WORKER_URL': 'https://example.com'}, 'private'), ({'INDICATOR_WORKER_URL': 'http://evil.com/x.railway.internal'}, 'private'),
                          ({'INDICATOR_WORKER_KEY': 'secretvalue'}, 'INDICATOR_WORKER_KEY'), ({'AI_TRADER_KEY_CLAUDE_1': 'secretvalue'}, 'AI_TRADER_KEY_CLAUDE_1'), ({'AI_TRADER_KEY_CLAUDE_1': ''}, 'nobody'),
@@ -109,7 +110,7 @@ def test_a_condition_reads_as_a_person_says_it():
 
 def test_what_the_indicator_service_says_of_alarms_as_the_engine_reads_it():
     """its own tests hold this shape (apps/asset-indicator-worker/tests/service.test.ts, the alarms' questions over the wire)"""
-    coin = {'ticker': 'CRYPTO:BTC', 'at': 1, 'met': True, 'was': False, 'each': [True], 'now': [2.3]}
+    coin = {'ticker': 'CRYPTO:BTC', 'waits': False, 'closes': [{'at': 1, 'met': True, 'was': False, 'each': [True], 'now': [2.3]}]}
 
     def answer(r):
         assert r.method == 'POST' and r.headers['x-indicator-worker-key'] == 'w' * 32

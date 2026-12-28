@@ -32,7 +32,7 @@ test('the windows and the line of the contract\'s indicators are the registry\'s
     const p = Object.fromEntries((x.params ?? []).map((s: any) => [s.k, s.def])), it = itemOf(x.key)!; if (p.ref === undefined || p.ref === 'Off') { assert.equal(it.line, null, x.key); continue }
     assert.ok(x.key in MEASURED, `${x.key} draws a reference line: name the output it stands on in catalog.ts MEASURED`); assert.deepEqual(it.window, { avg: p.ref_avg, len: p.ref_len }); if (!it.line) continue;
     const v = got.values.get(x.key)!, kind = it.outs.find(o => o.k === it.line!.k)!.kind, all = pointsOf(comparedOf(kind, v[it.line.k], q.bars.c), 1400, 0, 720, it.window);
-    all.forEach((now, i) => { if (v.st[i] === null || v[it.line!.k][i] === null) return; held++; assert.equal(sideOfLine(it, { k: it.line!.k, kind, r: {} as any, now, before: null }), v.st[i], `${x.key} at ${i}`) });
+    all.forEach((now, i) => { if (v.st[i] === null || v[it.line!.k][i] === null) return; held++; assert.equal(sideOfLine(it, { k: it.line!.k, kind, r: {} as any, last: [now] }), v.st[i], `${x.key} at ${i}`) });
   }
   assert.ok(held > 2500, String(held));
 });

@@ -32,12 +32,14 @@ def write(path, database):
     # two alarms: one on every coin, whose numbers are drawn, and one on the price
     numbers, plain = random.Random(5), m.judged
 
-    def judged(a, t, closed):
-        if len(a['conditions']) == 1 or a['match'] == 'any':
-            return plain(a, t, closed)
-        now = [round(numbers.uniform(0, 100), 1), round(numbers.gauss(0, 1.2), 1)]
-        each = [now[0] > 90, now[1] < -1]
-        return {'ticker': t, 'at': closed, 'met': all(each), 'was': False, 'each': each, 'now': now}
+    def judged(a, t):
+        got = plain(a, t)
+        if a['match'] == 'all':
+            for x in got['closes']:
+                now = [round(numbers.uniform(0, 100), 1), round(numbers.gauss(0, 1.2), 1)]
+                x.update(now=now, each=[now[0] > 90, now[1] < -1], was=False)
+                x['met'] = all(x['each'])
+        return got
     m.judged = judged
     for name, coins, match, quiet, conditions, why, past in (
             ('Short menyerah', None, 'all', 240, [('dv_liquidations', 'short', 'percentile', 'above', 90.0), ('dv_cvd_futures', 'delta', 'sd', 'below', -1.0)], 'Pembeli paksa mungkin sudah habis. Saya mau melihat apakah pembeli spot masih masuk.', (93, 130, 1.4)),

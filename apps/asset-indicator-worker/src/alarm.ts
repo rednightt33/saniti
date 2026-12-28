@@ -1,5 +1,5 @@
 /* An AI trader's alarm (EXEC-AI-TRADER, the user 2026-12-28: "Alarm itu AI yang set. Bukan kita"): conditions on the indicators of a coin at the close of a candle, all or any of them. One rule says
-   whether it is true, for the candle that just closed (/v1/check) and for every candle of the past (/v1/rehearse), so what a rehearsal counts is what will ring. It rings when it becomes true, not while
+   whether it is true, for the candle that just closed (/v1/check) and for every candle of the past (/v1/rehearse), so what a rehearsal counts is what will ring. It is judged on every close in turn, for the last ones also when the engine was away meanwhile. It rings when it becomes true, not while
    it stays true; the engine (apps/ai-gateway) keeps the pause after a ring and calls the AI. */
 import { TF_S } from './bars.ts';
 import type { Bars } from './bars.ts';
@@ -26,6 +26,7 @@ export function alarmOf(x: any): Alarm | string {
     if (!COMPARE.includes(c?.compare) || !OPS.includes(c.op)) return bad('a condition compares value, average, sd or percentile, and is above, below, crosses_above or crosses_below.');
     if (c.compare === 'average' ? c.level !== null : !Number.isFinite(c.level)) return bad('a condition has a level, and none with average.');
     const it = c.indicator === PRICE ? null : itemOf(c.indicator); if (c.indicator !== PRICE && !it?.outs.some(o => o.k === c.output)) return bad(`${c.indicator}.${c.output} is not an output of the catalog (/v1/catalog).`);
+    if (it?.outs.find(o => o.k === c.output)!.late) return bad(`${c.indicator}.${c.output} comes a day late: there is nothing to wait for.`);
     if (c.compare !== 'value' && (!it || ['state', 'flag'].includes(it.outs.find(o => o.k === c.output)!.kind))) return bad(`${c.indicator}.${c.output ?? 'close'} has no average, deviation or percentile here: compare its value.`);
   }
   return x as Alarm;

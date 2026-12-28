@@ -39,7 +39,7 @@ class Worker:
         return r.json()
 
     async def check(self, alarms):
-        """{alarm id: {coins: [{ticker, at, met, was, each, now}], error?}} at the newest candle of each coin"""
+        """{alarm id: {coins: [{ticker, waits, closes: [{at, met, was, each, now}]}], error?}}: the newest close of each coin that can be judged, and those since the alarm's `after`; waits: a later one is on its way"""
         return {a['id']: a for a in (await self._post('/v1/check', {'alarms': alarms}))['alarms']}
 
     async def rehearse(self, alarm, quiet_seconds):

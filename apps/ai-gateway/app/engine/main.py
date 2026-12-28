@@ -88,7 +88,7 @@ class Engine:
     async def alarms(self):
         """{trader: its alarms in force}, all asked about in one question. Without an answer none rings now, and everything else goes on"""
         mine = {t: a for t in self.s.traders if (a := await self.desk.alarms(t))}
-        asked, words = [for_worker(a) for v in mine.values() for a in v], None
+        asked, words = [for_worker(a, a['after']) for v in mine.values() for a in v], None
         try:
             self.desk.checked = await self.worker.check(asked) if asked else {}
             words = '; '.join(f'{n}: {k["error"]}' for n, k in self.desk.checked.items() if k.get('error'))[:300] or None
@@ -126,10 +126,12 @@ class Engine:
                 pass                                        # the ones before stand, with their time
         return self.coins
 
-    def late(self, tickers):
+    def late(self, tickers, held=True):
         """the coins of these whose prices stopped coming, or None. By the candles that came, not by whether anything answered: the service away, one coin stuck and a feed that stands still
-        look the same. Of no coin in particular (no trade, nothing waited for): when none has a price"""
+        look the same. Of no coin in particular (no trade, nothing waited for): when none has a price. `held` false: coins that are only waited for, and one that is not read any more is not missed"""
         now, end = self.clock(), lambda t: self.closed.get(t, self.began)
+        if not held and self.coins:
+            tickers = {t for t in tickers if any(c['ticker'] == t for c in self.coins)}
         if not tickers:
             newest = max(self.closed.values(), default=self.began)
             return {'since': int(newest), 'tickers': []} if now - newest > PRICES_LATE_S else None

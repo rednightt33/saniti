@@ -6,6 +6,7 @@
 --   ai_trader.alarm_ring    every ring: at the close of which candle, for which coins, with which values, and the call it led to
 --   ai_trader.owner_call    a call the owner asks for: now, once at a time, or on days of the week. It counts in no limit of the AI's own calls
 --   ai_trader.run.owner     whether the owner asked for a call
+--   ai_trader.trade.not_entered   why a trade was never entered, for the page and the AI's journal
 --   ai_trader.account.calls_per_day   the most calls in a day (WIB) for the AI's own reasons; the owner sets it on the page
 --
 -- - An alarm is written once like a strategy: the gateway's role adds versions and changes none. What rang is the engine's to write. An AI can neither lift its limits nor see the owner's calls before they come.
@@ -26,6 +27,8 @@ END $preflight$;
 ALTER TABLE ai_trader.account ADD COLUMN calls_per_day integer NOT NULL DEFAULT 24 CONSTRAINT account_calls_per_day CHECK (calls_per_day BETWEEN 1 AND 200);
 COMMENT ON COLUMN ai_trader.account.calls_per_day IS 'The most calls in a day (WIB) for the AI''s own reasons; a call the owner asked for does not count.';
 ALTER TABLE ai_trader.run ADD COLUMN owner boolean NOT NULL DEFAULT false;
+ALTER TABLE ai_trader.trade ADD COLUMN not_entered text CHECK (length(not_entered) BETWEEN 1 AND 300);
+COMMENT ON COLUMN ai_trader.trade.not_entered IS 'Why it was never entered: what the engine made of the decision stands in ai_trader.handled, written before the candle came.';
 COMMENT ON COLUMN ai_trader.run.owner IS 'The owner asked for this call: it counts in no limit.';
 
 CREATE TABLE ai_trader.alarm (
@@ -109,5 +112,5 @@ COMMIT;
 -- Rollback (a new forward migration with this body), only after the ai-gateway and the ai-trader-engine of before are back; the alarms and their record are lost:
 -- BEGIN;
 -- DROP TABLE ai_trader.owner_call, ai_trader.alarm_ring, ai_trader.alarm_state, ai_trader.alarm;
--- ALTER TABLE ai_trader.run DROP COLUMN owner; ALTER TABLE ai_trader.account DROP COLUMN calls_per_day;
+-- ALTER TABLE ai_trader.trade DROP COLUMN not_entered; ALTER TABLE ai_trader.run DROP COLUMN owner; ALTER TABLE ai_trader.account DROP COLUMN calls_per_day;
 -- COMMIT;

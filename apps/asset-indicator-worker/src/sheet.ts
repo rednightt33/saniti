@@ -11,13 +11,14 @@ import type { Cross, Reading } from './read.ts';
 import { comparedOf, place, pointAt } from './relative.ts';
 import type { Point } from './relative.ts';
 
-/** now, before: the number compared at the newest candle of its source and at the one before, beside the ones before them (relative.ts) */
-export interface Read { k: string; kind: Kind; r: Reading; cross?: Cross; now: Point | null; before: Point | null }
+/** last: the number compared at the last candles of its source, the newest at the end, each beside the ones before it (relative.ts); as many as an alarm may have to be judged on after its reader was away, and one more */
+export interface Read { k: string; kind: Kind; r: Reading; cross?: Cross; last: (Point | null)[] }
+export const CLOSES = 6;
 export type Readings = Map<string, Read[]>;
 /** `end`: the newest candle its source has: the contract may be one behind the price */
 export function readOne(x: Item, v: Values, bars: Bars, tf: string, end = bars.t.length - 1): Read[] {
   const n = windowOf(tf), got: Read[] = [];
-  x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; const at = comparedOf(o.kind, v[o.k], bars.c); got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}), now: pointAt(at, end, n, x.window), before: pointAt(at, end - 1, n, x.window) }) });
+  x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; const at = comparedOf(o.kind, v[o.k], bars.c); got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}), last: Array.from({ length: CLOSES + 1 }, (_, k) => pointAt(at, end - CLOSES + k, n, x.window)) }) });
   return got;
 }
 export function readAll(items: readonly Item[], c: Computed, bars: Bars, tf: string): Readings {
@@ -39,12 +40,12 @@ function old(all: Readings): (key: string, r: Reading) => boolean {
 /** the numbers that stand outside the reference line their chart draws by default */
 export interface Beyond { key: string; k: string; up: boolean; sd: number; place: number }
 export function sideOfLine(x: Item, q: Read): 1 | -1 | 0 {
-  const p = q.now, l = x.line; if (!l || l.k !== q.k || !p || p.sd === null) return 0;
+  const p = q.last.at(-1), l = x.line; if (!l || l.k !== q.k || !p || p.sd === null) return 0;
   return l.by === 'sd' ? p.sd > l.at ? 1 : p.sd < -l.at ? -1 : 0 : p.lo! > l.at ? 1 : p.hi! < 100 - l.at ? -1 : 0;
 }
 export function beyond(all: Readings): Beyond[] {
   const out: Beyond[] = [], stale = old(all);
-  for (const [key, list] of all) for (const q of list) { const s = stale(key, q.r) ? 0 : sideOfLine(itemOf(key)!, q); if (s) out.push({ key, k: q.k, up: s > 0, sd: sig(q.now!.sd!, 3), place: Math.round(place(q.now!)!) }) }
+  for (const [key, list] of all) for (const q of list) { const s = stale(key, q.r) ? 0 : sideOfLine(itemOf(key)!, q); if (s) out.push({ key, k: q.k, up: s > 0, sd: sig(q.last.at(-1)!.sd!, 3), place: Math.round(place(q.last.at(-1)!)!) }) }
   return out;
 }
 export interface Odd { key: string; k: string; pct: number }

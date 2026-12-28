@@ -16,7 +16,7 @@ const next = (t: number) => (Math.floor(t / STEP) + 1) * STEP;
 /** null: a decision about no coin in particular */
 export function shownDecision(d: AiDecision, who: AiOne, now: number): Shown | null {
   const all = [...who.open, ...who.closed], id = 'decision' + d.decision_id; if (!d.coin) return null; const plain: Shown = { id, ticker: d.coin, at: d.at, trade: null };
-  if (d.action === 'open') { const x = all.find(q => q.decision_id === d.decision_id); if (x) { const s = shownTrade(x); return { ...s, id, at: d.at, trade: { ...s.trade!, entry: x.entry ?? d.price } } } return { ...plain, trade: { side: d.side!, entry: d.price!, stop: d.stop!, target: d.target, from: next(d.at), out: null, opened: d.done !== false && now - d.at < SOON_S ? 'soon' : 'no' } } }
+  if (d.action === 'open') { const x = all.find(q => q.decision_id === d.decision_id); if (x) { const s = shownTrade(x); return { ...s, id, at: d.at, trade: { ...s.trade!, entry: x.entry ?? d.price } } } return { ...plain, trade: { side: d.side!, entry: d.price!, stop: d.stop!, target: d.target, from: next(d.at), out: null, opened: d.trade === 'open' || d.trade === 'closed' ? 'yes' : d.done !== false && d.trade !== 'not_entered' && now - d.at < SOON_S ? 'soon' : 'no' } } }
   // closing or moving a stop: the trade it was done to
   const x = d.action === 'wait' ? undefined : all.find(q => q.ticker === d.coin && q.created_at <= d.at && (q.ended_at === null || q.ended_at >= d.at)); return x ? { ...shownTrade(x), id, at: d.at } : plain;
 }
