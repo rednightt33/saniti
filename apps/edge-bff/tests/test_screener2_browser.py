@@ -293,9 +293,9 @@ def test_whose_clients_a_broker_or_a_type_of_broker_bought_for(site, chromium, s
     # one broker is kept for the regular market alone; foreigners are clients already
     card.locator('select[data-k="p.who"]').select_option(label='One broker')
     assert run(whose) == [1, None]
-    card.locator('select[data-k="p.board"]').select_option(label='All markets')
+    card.locator('select[data-k="p.board"]').select_option(label='All')
     assert run(whose) == [0, None] and field.count() == 0
-    card.locator('select[data-k="p.board"]').select_option(label='Regular market')
+    card.locator('select[data-k="p.board"]').select_option(label='Regular')
     field.select_option(label='Domestic')
     card.locator('select[data-k="p.who"]').select_option(label='Foreign')
     assert run(whose) == [0, None] and field.count() == 0 and wrong == []
