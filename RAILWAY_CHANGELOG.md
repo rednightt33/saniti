@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — UD988, UD989, M1559: whose clients, several brokers as one, groups of stocks; `screener-table-beta` `468119ad`, `edge-bff` `b8b4b96a` on `8da056dcc`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang paket 1, paket 2, dan perbaikan bug ini ke beta?", asked with the two services of the beta, that the broker sums are made once again, that nothing is calculated more every day, and that the live site gets nothing.
+- **Sync (11:20 UTC):** `origin/main` merged twice, records of the AI Trader and the Strategy Monitor alone (`a3b33a1c1`, `9c381fc59`), no code of the services deployed here; the beta ran `f3da68cde`; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `468119ad`** SUCCESS 11:21 UTC (CLI upload of `34c25ff6f`, whose `apps` are those of `8da056dcc`; it was `e858814c`): ready with the table it had; the broker sums whole again in their new form in 25 s (472 days, 1,044 MB). **2. `main` to `8da056dcc`** (fast-forward): **`edge-bff` `b8b4b96a`** SUCCESS (`/version` `8da056dcc`, `/ready` 200).
+  No variable, no migration, no volume changed. Rollback: `e858814c` (it makes the sums again in its own form), `051fbd1d`.
+- **Read back from outside:** foreigners through institutional brokers over 5 days, regular market: Industrials Rp 282.8 B, as worked out before; AK, BK and RX as one; sectors by kind of investor; a setting named twice, `by` in a screen and "broker" as a group refused with the way out. 79 to 127 ms.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` not touched).
+
 ## 2026-12-28 — EXEC-AI-TRADER stage 4: the AI sets its own alarms, ten slots, the new page; `asset-indicator-worker` `ff977b4a`, `ai-gateway` `7d18894f`, `ai-trader-engine` `41185879`, `edge-bff` `051fbd1d` on `f3da68cde`
 
 - **The user's go (2026-12-28):** "Oke, pasang", to "Setuju dengan tambahan instruksi AI itu?" and "Boleh saya pasang kelima langkah?" (the tables; the three services; the keys of slots 2 to 10; the page on the beta; the AI's instructions). The live site is not in it.

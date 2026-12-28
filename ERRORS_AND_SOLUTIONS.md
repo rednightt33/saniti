@@ -25777,7 +25777,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the branch, not deployed)
+### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the beta since 2026-12-28 (`8da056dcc`))
 
 - **Symptom:** "foreigners through institutional brokers", written as `set: ["who=Foreign","who=Institutions","window=5 days"]` of FL11, answers with the institutions of every client and says "(Institutions, 5 days)"; the foreigners are gone. `["window=5 days","window=20 days"]` answers with 20 days. Seen on the beta (`46b9c491d`).
 - **Verified root cause (code and beta):** `apps/screener-table/src/chat.ts`, `place`: `p[q!.k] = n` wrote over the choice read before it. One reader serves the AI Screener and the connector, in conditions, figures, ranks and "like".
@@ -25787,7 +25787,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** a choice that is not offered at all is still the nearest one with a note, in the AI Screener (its rule).
 - **Kept by:** `tests/said.test.ts` "a setting named twice is refused, on every setting there is" (every indicator, in a condition, a figure and a ranking).
 - **Verified:** 721 of 721 different requests of the old trials are read as before; the user's own question in both ways; 5 questions to the model (UD988). By its author only.
-- **Status:** on the branch, not deployed.
+- **Status:** on the beta since 2026-12-28 (`8da056dcc`).
 - **Lesson:** a test that tries every field must also try each one twice.
 
 ### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
