@@ -599,6 +599,8 @@ def test_the_routes(settings, store, worker):
         assert r['settings']['setups']['merah_d']['mode'] == 'signals' and r['sides'] == {'long': False, 'short': True} and c.get(S.BASE + '/state').json()['revision'] == r['revision'] == 4
         assert [c.post(S.BASE + '/trade', headers=h, json={**off, **x}).status_code for x in ({'on': 1}, {'setup': 'moon'}, {'ticker': 'CRYPTO:BTC'}, {'setup': None}, {'ticker': [1]})] == [422, 404, 404, 422, 422]
         assert c.post(S.BASE + '/trade', headers=h, json={**off, 'on': True}).json()['settings']['setups']['merah_d']['mode'] == 'paper'
+        e.now_with(paused=True, revision=3)
+        assert c.get(S.BASE + '/state').json()['paused'] is False, 'an older save that comes back later is not shown'
         e.once()
         s = c.get(S.BASE + '/state').json()
         assert (s['paused'], s['sides'], s['revision']) == (False, {'long': False, 'short': True}, 5), 'read back from the database, not from memory'
