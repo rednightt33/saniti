@@ -25820,7 +25820,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1567 — "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word (found 2026-12-28 by its author while building UD989 A; fixed in `4f37d7857`, on the branch, not deployed)
+### M1567 — "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word (found 2026-12-28 by its author while building UD989 A; fixed in `4f37d7857`, on the beta since 2026-12-28 (`b6b935f5e`))
 
 - **Symptom:** FL56 "Net buying by broker type" above Rp 300 B "on one of the last 10 days" gives 2 stocks, those of the newest day; "when did it pass" says "true on 1 of the 1 trading days searched"; the figure of the last 4 days is told as `22.27, -, -, -`. FL34 and FL57 the same. Seen on the beta (`8da056dcc`).
 - **Verified root cause (code and data):** the three are held to their newest day on purpose (`apps/edge-bff/screener/src/core/flow-kinds.json` `current_only`, the user 2026-11-07: "pengaman n/a tanggal lampau FL34"), for the types of brokers are those of today. The table keeps 21 days for every number, so their other 20 days are empty (20 of 1,952 series of a number, read from the table). `apps/screener-table/src/screen.ts` `widthOf` took the 21 for days it has, and let the question through.
@@ -25830,7 +25830,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered, asked (UD992):** two days that somebody chose (`dates`, UD987) are answered for FL56, and FL11's Institutions and Retail have their 21 days; both by today's types. The words of a figure between two dates say "brokers by their type of today" now.
 - **Kept by:** `tests/groups.test.ts` "brokers are grouped by the type they have today" (every way to ask, with and without the added settings), `tests/service.test.ts` (on the built table).
 - **Verified:** on real figures; 722 of 722 different requests of the old trials are read as before, none of them asked these days. By its author only.
-- **Status:** on the branch, not deployed.
+- **Status:** on the beta since 2026-12-28 (`b6b935f5e`; `screener-table-beta` `4779069c`, `edge-bff` `b2232c7c`).
 - **Lesson:** an empty figure may be a decision. Look for the decision before filling it: the first repair here read the missing days from the sums and would have undone the user's guard.
 
 ### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the beta since 2026-12-28 (`8da056dcc`))

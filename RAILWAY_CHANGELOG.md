@@ -6,7 +6,7 @@
 - **Sync (12:30 UTC):** `origin/main` `b6b935f5e` held whole; nothing WAITING or BUILDING. No open trade, no migration, no variable.
 - **1. `asset-indicator-worker` `9c892b72`** SUCCESS 12:31 UTC (it was `d9515d60`), first, for the one before would have judged the new conditions on the wrong timeframe. **2. `ai-gateway` `c123f6dc`** (it was `86862d57`) and **`ai-trader-engine` `78744af7`** (it was `632ea92a`) SUCCESS 12:32 UTC. **3. `main` `b6b935f5e` to `4b6dc0c73`** (fast-forward):
   **`edge-bff` `5a6a4500`** SUCCESS (`/version` `4b6dc0c73`). **4. The scheduled task** has one sentence more, that of `task/claude-1.md` (12:36 UTC). Rollback: the ones named, `b2232c7c`.
-- **Read back:** `verification/ai_trader/audit/mixed_job.log`.
+- **Read back:** `verification/ai_trader/audit/mixed_job.log`: over 200 seconds with a close in them the service answered 541 times, 9 ms in the middle and 271 ms at most (it was 800 to 1,800 ms in the first minute after a close); an alarm of 5m, 1h, 4h and BTC judged for 11 coins, and rehearsed over 35 days in 1.8 s (13.5 calls a day); 321 MB.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 
 ## 2026-12-28 — EXEC-AI-TRADER: the audit's fixes, and the coin's price beside its chart; `ai-gateway` `86862d57`, `asset-indicator-worker` `d9515d60`, `ai-trader-engine` `632ea92a`, `edge-bff` `1405b741` on `9a90b9672`
