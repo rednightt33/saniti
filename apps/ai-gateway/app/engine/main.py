@@ -140,6 +140,21 @@ class Engine:
         return {'since': int(min(end(t) for t in still)), 'tickers': still} if still else None
 
 
+def told(v):
+    """the same without the numbers JSON has no word for: one of them, of one trader, must not cost the page of all"""
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    return {k: told(x) for k, x in v.items()} if isinstance(v, dict) else [told(x) for x in v] if isinstance(v, (list, tuple)) else v
+
+
+class State(JSONResponse):
+    def render(self, content):
+        try:
+            return super().render(content)
+        except ValueError:
+            return super().render(told(content))
+
+
 def create_app(settings=None, engine=None, loop=True):
     s = settings or config.load_engine()
     e = engine or Engine(s)
@@ -183,7 +198,7 @@ def create_app(settings=None, engine=None, loop=True):
         async with e.pool.connection() as c:
             coins, catalog = await e.prices(), await e.desk.names()
             traders = [x for x in [await state.of(c, t, e.desk, e.late, catalog) for t in s.traders] if x]
-        return JSONResponse({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
+        return State({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
 
     async def get_bars(request):
         q = request.query_params

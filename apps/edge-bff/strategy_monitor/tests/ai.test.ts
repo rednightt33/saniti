@@ -4,7 +4,7 @@ import { away, drop, isSession, nearStep, nice, px, spark, wib } from '../src/ai
 import { at, btcOf, curves, held, stack, versus, type Price } from '../src/ai-curve.ts';
 import { dateOf, daysOf, moment, often } from '../src/ai-panel.ts';
 import type { AiDecision, AiOne, AiState } from '../src/ai-types.ts';
-import { aiView, shownDecision, shownTrade } from '../src/ai-view.ts';
+import { add, aiView, shownDecision, shownTrade } from '../src/ai-view.ts';
 import SAID from './look/ai_state.json';
 const S = SAID as unknown as AiState, T = S.traders[0];
 
@@ -42,6 +42,7 @@ describe('the chart of a decision', () => {
   it('a trade: entry, stop and target from its first candle on, and where it ended', () => {
     const v = aiView(shownDecision(d({}), who, S.now)!, bars, 1)!; expect(v.levels.map(l => [l.lab, l.v, l.from])).toEqual([['Entry', 10, 450], ['SL', 10.5, 450], ['TP', 8, 450]]); expect(v.marks[0]).toMatchObject({ i: 499, text: 'Take profit' }); expect(v.home[0]).toBe(380); expect(v.zone!.e).toBe(450);
   });
+  it('a newer candle goes to the end, one that is there already does not, and a hole before it stays a hole', () => { const f = (t: number) => ({ t, o: 1, h: 2, l: .5, c: 1.5 }), end = bars.t0 + n * 300; expect(add(bars, f(end - 300))).toBe(bars); const one = add(bars, f(end)); expect([one.n, one.c.at(-1), one.skip]).toEqual([n + 1, 1.5, []]); const two = add(one, f(end + 900)); expect([two.n, two.skip]).toEqual([n + 2, [[n + 1, 2]]]); expect(add(two, f(end + 900))).toBe(two) });
   it('waiting shows the candles alone, and one about no coin shows none', () => { const s = shownDecision(d({ action: 'wait', ticker: null, side: null }), who, S.now)!; expect([s.trade, aiView(s, bars, 3)!.levels]).toEqual([null, []]); expect(shownDecision(d({ action: 'wait', coin: null }), who, S.now)).toBeNull() });
   it('a decision no trade came of says so, a fresh one that it is not in yet', () => { const o = (y: Partial<AiDecision>) => shownDecision(d({ decision_id: 9, ...y }), who, S.now)!.trade!.opened; expect([o({}), o({ done: false }), o({ at: S.now - 60 }), o({ at: S.now - 60, done: false }), o({ at: S.now - 60, trade: 'not_entered' }), o({ trade: 'closed' })]).toEqual(['no', 'no', 'soon', 'no', 'no', 'yes']) });
   it('closing shows the trade that was closed', () => expect(shownDecision(d({ decision_id: 8, action: 'close', at: x.ended_at! - 100 }), who, S.now)!.trade!.entry).toBe(10));

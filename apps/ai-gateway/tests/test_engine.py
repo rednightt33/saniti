@@ -713,6 +713,8 @@ def test_figures_that_cannot_be_traded_fall_alone(stand, what):
     stand.decide('open', check=10_000, **what)
     stand.taken()
     called = stand.step(100, 100, 94, 94, ticker=B)
+    with stand.page() as page:
+        assert page('/v1/state')[0] == 200
     first = stand.rows('SELECT * FROM ai_trader.trade WHERE trader = %s ORDER BY trade_id LIMIT 1', stand.trader)[0]
     assert (first['status'], first['ended_by']) == ('closed', 'stop') and any('the stop was reached' in x for x in called or stand.claude.calls)
 

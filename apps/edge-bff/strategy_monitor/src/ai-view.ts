@@ -2,7 +2,7 @@
    Monitor's own chart (chart.ts) with the entry, the stop and the target, or the candles alone. */
 import type { AiDecision, AiOne, AiTrade } from './ai-types.ts';
 import { INK, STEP, type Level, type View } from './chart.ts';
-import type { BarsAnswer, Nn, Side } from './types.ts';
+import type { BarsAnswer, Forming, Nn, Side } from './types.ts';
 import { grid } from './view.ts';
 
 /** opened: no trade came of it ('no'), or its candle is not there yet ('soon') */
@@ -20,6 +20,10 @@ export function shownDecision(d: AiDecision, who: AiOne, now: number): Shown | n
   if (d.action === 'open') { const x = all.find(q => q.decision_id === d.decision_id); if (x) { const s = shownTrade(x); return { ...s, id, at: d.at, trade: { ...s.trade!, entry: x.entry ?? d.price, ...(x.entry === null ? { then: true as const } : {}) } } } return { ...plain, trade: { side: d.side!, entry: d.price!, then: true, stop: d.stop!, target: d.target, from: next(d.at), out: null, opened: d.trade === 'open' || d.trade === 'closed' ? 'yes' : d.done !== false && d.trade !== 'not_entered' && now - d.at < SOON_S ? 'soon' : 'no' } } }
   // closing or moving a stop: the trade it was done to
   const x = d.action === 'wait' ? undefined : all.find(q => q.ticker === d.coin && q.created_at <= d.at && (q.ended_at === null || q.ended_at >= d.at)); return x ? { ...shownTrade(x), id, at: d.at } : plain;
+}
+/** the candles with one newer than theirs at the end: the one that runs, or that closed a moment ago */
+export function add(a: BarsAnswer, f: Forming): BarsAnswer {
+  const gap = (f.t - a.t0) / a.step - a.n - a.skip.reduce((n, q) => n + q[1], 0); return gap < 0 ? a : { ...a, n: a.n + 1, skip: gap ? [...a.skip, [a.n, gap]] : a.skip, o: [...a.o, f.o], h: [...a.h, f.h], l: [...a.l, f.l], c: [...a.c, f.c] };
 }
 /** a longer candle needs more of them in view: the periods begin wider */
 const WIDER: Record<number, number> = { 1: 1, 3: 2.4, 12: 7 };

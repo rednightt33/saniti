@@ -20,7 +20,8 @@ candles and set beside the coin's own last 30 days. It is what an AI trader read
 - **Alarms** (`src/alarm.ts`): conditions on any output, judged at the close of a candle. One rule for the candle that just closed and for every one of the past, so a rehearsal counts what will ring. Every close is judged in turn, the last six also for a reader that was away. A close is not judged before its contract is whole: open interest and accounts follow the price by up to 70 seconds (`apps/asset-derivative-feed`), and are waited for 120. While the live candles have a hole nothing is judged.
 - **Late and old** (`src/room.ts` `clock`): each frame says when its candle closed and whether it is fresh, the contract apart from the candles; a reading that is behind says by how many candles. A candle whose last 5 minutes of the contract have not
   come is not summed from the others.
-- **What stands out** (`src/sheet.ts`): the readings in the outer 2 % of their window and the flags of the last 2 candles. About one reading in 25 is there by chance, and one family stands there together: the text says so.
+- **What stands out** (`src/sheet.ts`): the figures in the outer 2 % of their window, and of each indicator the most telling flag that began in the last 2 candles, or ended. Only an indicator's own figure stands there (`src/catalog.ts` `aside`, from the registry's order and its word for an output): bands and slow averages drawn beside it were "unusual" on up to 60 % of all
+  candles. Now an indicator is named on 6 % of them (it was 9 %; BTC, ETH and PUMP, 2026-12-28), and one family stands there together: the text says so. An amount written below zero is ranked by its size.
 
 Two indicators are not read per candle: DV12 (Futures & Spot Loaders) counts a period and stands above the sheet for 7 and 30 days, DV17 draws the large ones of DV16. Average Daily Range (I34) stands in the daily frame alone.
 
@@ -37,7 +38,7 @@ GET but the two of the alarms; every route except `/health` needs `x-indicator-w
 | `/v1/series?ticker=&tf=&key=rsi[&candles=100]` | one indicator over the last candles (at most 1,000), computed for the question |
 | `POST /v1/check` `{alarms}` | at most 200 alarms at the newest close of each of their coins that can be judged, and at those since `after`: true or not, which conditions, the numbers they compare; `waits`: a later close is on its way (`ai-trader-engine`, every 10 seconds) |
 | `POST /v1/rehearse` `{alarm, quiet_seconds}` | how often it would have rung in the candles held, by coin and by day (`ai-gateway`); one at a time |
-| `/v1/history?ticker=&tf=&keys=[&candles=]` | every candle held with up to 12 indicators at their close, as columns, for a test of an idea on the past (the `ai-gateway`). Where older candles than those held exist the first 1,500 are left out: a formula that began there does not have the chart's value yet |
+| `/v1/history?ticker=&tf=&keys=[&candles=]` | every candle held with up to 12 indicators at their close, as columns, for a test of an idea on the past (the `ai-gateway`). Where older candles than those held exist the first 1,500 are left out: a formula that began there does not have the chart's value yet. An output known only a day later (the top traders) is not in it |
 
 ## Configuration
 

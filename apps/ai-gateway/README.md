@@ -16,10 +16,10 @@ One key per trader, two ways in:
 | Tool | |
 |---|---|
 | `read_market` | every coin in a few lines, about 12,000 characters |
-| `read_sheet` | every indicator of one coin on up to 3 timeframes, about 13,000 characters each |
+| `read_sheet` | every indicator of one coin on up to 3 timeframes, about 15,000 characters each |
 | `list_indicators` | the keys and outputs; one of them explained, or a whole family: `Contract` says what each futures and spot figure measures, what high and low mean, and which are counted from the same data |
 | `read_recent` | the last candles with up to 6 indicators |
-| `read_journal` | its strategies, experiments, decisions and notes |
+| `read_journal` | its strategies, experiments, decisions with what became of each trade, and notes; always short enough to be read, whatever was written into it. With a strategy's name, every version of it whole |
 | `write_note` | keeps something for the next call |
 | `register_experiment` | an idea and its rules, before any past data is handed out |
 | `finish_experiment` | how it ended, once |
@@ -37,6 +37,7 @@ One key per trader, two ways in:
 - **The price of a decision** is read by the gateway at that moment. An `open` needs fresh candles, a saved strategy in force, a stop and target on the right side, at most `AI_TRADER_MAX_RISK_PCT` at risk and a stop farther away than the cost of the trade (`app/checks.py`). Size, open
   positions and the day's loss are the engine's (stage 3).
 - **What exists** (coins, timeframes, indicators, outputs) is asked of `asset-indicator-worker` at run time: a new one is known here without a change. A condition of an alarm is checked against it (`app/alarms.py`).
+- **What a tool does not have is refused by its name**, never dropped (`app/tools.py` `strict`), and so is a number that is infinite or none.
 - **Every use is written down** in `ai_trader.call`: the tool, the refusal, the time, and how many characters were read, which is what costs the subscription's quota.
 
 ## The engine
@@ -45,11 +46,13 @@ One key per trader, two ways in:
 
 1. **Decisions become paper trades** (`desk.py`, `rules.py`): in at the open of the next 5-minute candle, sized so that the stop costs the asked risk, fees and slippage (0.1% a side) included. Refused, with the reason in words, when the stop is already passed, the positions are full, the leverage
    of all positions together would pass the limit, the day's loss is reached, or the account is paused.
-2. **Open trades are followed** on every closed 5-minute candle: stop, target, funding. A candle that opens past the stop ends the trade at that open, not at the stop. A candle that touches both counts as the stop. The AI is not needed for any of it.
+2. **Open trades are followed** on every closed 5-minute candle: stop, target, funding. A candle that opens past the stop ends the trade at that open, not at the stop. A candle that touches both counts as the stop. The AI is not needed for any of it. A moved stop or target holds from the next candle that opens, never for prices from before the
+   decision; `levels` reads them from the decisions themselves. An entry can be taken back until its candle opens; after that a close is a close. Paused, or past the day's loss, nothing goes in, also not what was decided before. A candle's funding rate comes 12 seconds or more after its price: until then the last one known is charged. Each decision and each
+   trade is carried out on its own, so one that fails holds up no other stop. A coin that left the list can be closed: at the last price known.
 3. **Alarms ring** (`desk.py` `ring`). All alarms of all traders are asked of `asset-indicator-worker` in one question (`/v1/check`); it judges them with the rule that also told the AI how often they would ring. An alarm rings for a coin at the close where it becomes true, not while it stays true, and then keeps quiet there for as long as
    the AI said. What was true when it was set is not new. All coins of an alarm are judged together, once each has its close (150 seconds at most), so one close is one call; closes that passed while the engine or the indicators were away are judged when they are back, the last six of a timeframe. Every ring is written down with the call it was told in, and so is what came of it.
 4. **The AI is called** (its scheduled task's API trigger, `caller.py`) when an alarm rang, a trade ended, its next check is due, or its owner asks: now, or on a schedule (`ai_trader.owner_call`). Never two calls at once: a session counts as working until it has decided and has not used the gateway for 90 seconds, or has said nothing for 30 minutes; reasons that arrive meanwhile are told together in the next one. Its own calls: at most `calls_per_hour`, and `calls_per_day`
-   from midnight to midnight WIB; the owner's count in neither. A limit of the subscription is waited out as long as Claude's answer says. A call the owner planned that cannot be made within an hour is missed.
+   from midnight to midnight WIB; the owner's count in neither. A limit of the subscription is waited out as long as Claude's answer says. A call that brought no decision is made again after 1 hour, then 2, 4 and 8, and told again what the silent ones were for; from the second in a row on the page and Telegram say so. A call the owner planned that cannot be made within an hour is missed.
 
 The limits are one row per trader in `ai_trader.account` (the user, 2026-12-28): at most 5 calls an hour and 24 a day (set on the page, "ini maksimal bukan wajib"), the AI itself chooses when; 1% at risk per trade; leverage allowed, at most 5x of all positions together; a tested strategy not required (`must_be_tested`), but every trade is marked tested or not, and the page
 compares the two. By default also: $10,000 on paper, 3 positions, 5% loss a day, 240 minutes when the AI names no next check.

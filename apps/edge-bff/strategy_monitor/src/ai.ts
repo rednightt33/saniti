@@ -6,13 +6,13 @@ import { niceStep } from '../../shared/chart-zoom.ts';
 import { btcOf, curves, held, stack, versus, type Price } from './ai-curve.ts';
 import { openPanel, type Panel } from './ai-panel.ts';
 import type { AiAlarm, AiApi, AiDecision, AiOne, AiRecord, AiState, AiTrade } from './ai-types.ts';
-import { aiView, shownDecision, shownTrade, type Shown } from './ai-view.ts';
+import { add, aiView, shownDecision, shownTrade, type Shown } from './ai-view.ts';
 import { Said } from './api.ts';
 import { makeChart } from './chart.ts';
 import { day, hhmm, left, sg, stamp, ud, usd, usdSigned } from './model.ts';
 import { aiLogo, logo, sideTag } from './logo.ts';
 import { esc } from './tables.ts';
-import type { BarsAnswer } from './types.ts';
+import type { BarsAnswer, Forming } from './types.ts';
 
 export const AI_POLL_MS = 10_000, BARS_AGAIN_MS = 15_000;
 const LATE_S = 180, SHOWN = 20, HOLD = 'Buy and hold BTC', COL = ['var(--c1)', 'var(--c2)', 'var(--c4)', 'var(--c3)', 'var(--c5)', 'var(--c6)', 'var(--a7)', 'var(--a8)', 'var(--a9)', 'var(--a10)'], DAY = 86400;
@@ -55,6 +55,18 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
   const btc = (): Price[] => btcOf(bars('CRYPTO:BTC', '1h').a, all(), btcNow(), S!.now), pick = (s: Shown | null) => { shown = s; chosen = !!s; if (s) st.card = 'cv' };
   const late = (t: AiOne) => S!.now - (t.read_at ?? 0) > LATE_S;
 
+  /* ---- the price of the coin on the chart, as it moves (the user 2026-12-28: "yang harga harus update real time, bukan statis"): the Terminal's own stream of its 5-minute candles (edge-bff app/live_prices.py), open only
+     while that chart is seen. Without it (refused, away) the price is the engine's, as everywhere on the tab ---- */
+  let es: EventSource | null = null, fed = '', runs: Forming[] = [], again = 0;
+  function follow(ticker: string) {
+    if (ticker !== fed) runs = []; else if (es || Date.now() < again) return;
+    es?.close(); es = null; fed = ticker; if (!ticker) return;
+    const f = es = new EventSource(`/api/v1/live/bars?tf=5m&tickers=${encodeURIComponent(ticker)}&since=${S!.now - 900}`), take = (bars: { b: number; o: number; h: number; l: number; c: number }[]) => {
+      if (f !== es || !bars.length) return; const was = runs.at(-1)?.t; for (const x of bars) runs = [...runs.filter(q => q.t !== x.b), { t: x.b, o: x.o, h: x.h, l: x.l, c: x.c }]; runs = runs.sort((a, b) => a.t - b.t).slice(-4);
+      if (runs.at(-1)!.t !== was) coinChart(); else { cv.tick(runs.at(-1)!); $('#aiLp').textContent = px(runs.at(-1)!.c) } };
+    f.addEventListener('snapshot', e => take(JSON.parse(e.data).bars)); f.addEventListener('bars', e => take(JSON.parse(e.data))); f.onerror = () => { if (f === es && f.readyState === 2) { es = null; again = Date.now() + 60_000 } };
+  }
+
   /* ---- the head: whether it works, and the pause ---- */
   function head() {
     const p = $('#aiPill'), b = $('#aiPause'), n = $('#aiNote'), T = all(), still = T.filter(late), dry = T.filter(t => t.prices_late), paused = T.length > 0 && T.every(t => t.paused), think = T.filter(t => t.calls.thinking), off = T.filter(t => !t.connected), held = T.filter(t => t.trouble && (t.hold_until ?? 0) > S!.now), mute = T.filter(t => t.trouble && t.silent > 1);
@@ -69,7 +81,7 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
   }
   /* ---- the curves ---- */
   function chart() {
-    const cv = st.card === 'cv'; for (const [q, on] of [['#aiEq', !cv], ['#aiAccA', !cv], ['#aiCv', cv], ['#aiCvA', cv], ['#aiOhw', cv], ['#aiCvH', cv]] as const) $(q).hidden = !on; if (cv) coinChart(); else accounts();
+    const cv = st.card === 'cv'; for (const [q, on] of [['#aiEq', !cv], ['#aiAccA', !cv], ['#aiCv', cv], ['#aiCvA', cv], ['#aiOhw', cv], ['#aiCvH', cv]] as const) $(q).hidden = !on; if (cv) coinChart(); else accounts(); follow(cv && shown && seen() ? shown.ticker : '');
   }
   function accounts() {
     const el = $('#aiEq'), W = el.clientWidth - 32, H = Math.max(150, el.clientHeight - 8); if (!S || W < 100 || !all().length) { el.innerHTML = ''; return }
@@ -109,8 +121,8 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
     const h = $('#aiCvH'), host = $('#aiCv'), say = (t: string) => { cv.clear(); host.querySelector('.emp')?.remove(); if (t) host.insertAdjacentHTML('beforeend', `<div class="emp">${t}</div>`) }; if (!S) return;
     renew(); if (!shown) for (const { t, d } of all().flatMap(t => t.decisions.map(d => ({ t, d }))).sort((a, b) => b.d.at - a.d.at)) if (shown = shownDecision(d, t, S.now)) break;
     if (!shown) { h.innerHTML = ''; return say('<strong>No coin chosen</strong>Choose a decision or a position to see its chart.') }
-    const s = shown, t = s.trade; h.innerHTML = `${logo(s.ticker, 18)}<b>${esc(coin(s.ticker))}</b>${t ? sideTag(t.side) : ''}${t && t.opened !== 'yes' ? `<span class="act no0">${t.opened === 'no' ? 'Not opened' : 'Goes in at the next candle'}</span>` : ''}<span class="n">${t?.out ? 'closed ' + stamp(t.out.t) : (t ? 'decided ' : 'looked at ') + stamp(s.at)}</span>`;
-    const k = bars(s.ticker, '5m'); if (!k.a) return say(k.words ? `<strong>No candles</strong>${esc(k.words)}` : 'Loading the candles…'); const view = aiView(s, k.a, st.ctf); if (!view) return say('<strong>Too long ago</strong>The 5-minute candles of that day are not held any more.');
+    const s = shown, t = s.trade, R = fed === s.ticker ? runs : []; h.innerHTML = `${logo(s.ticker, 18)}<b>${esc(coin(s.ticker))}</b><b class="lp" id="aiLp">${px(R.at(-1)?.c ?? S.coins.find(c => c.ticker === s.ticker)?.price ?? null)}</b>${t ? sideTag(t.side) : ''}${t && t.opened !== 'yes' ? `<span class="act no0">${t.opened === 'no' ? 'Not opened' : 'Goes in at the next candle'}</span>` : ''}<span class="n">${t?.out ? 'closed ' + stamp(t.out.t) : (t ? 'decided ' : 'looked at ') + stamp(s.at)}</span>`;
+    const k = bars(s.ticker, '5m'); if (!k.a) return say(k.words ? `<strong>No candles</strong>${esc(k.words)}` : 'Loading the candles…'); const view = aiView(s, R.reduce(add, k.a), st.ctf); if (!view) return say('<strong>Too long ago</strong>The 5-minute candles of that day are not held any more.');
     host.querySelector('.emp')?.remove(); cv.tf(st.ctf); cv.show(view);
   }
   const note = (t = '') => { $('#aiEN').textContent = t };
@@ -169,7 +181,7 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
     if (!S || !all().length) { $('#aiPx').innerHTML = $('#aiLb').innerHTML = $('#aiFt').innerHTML = $('#aiFN').innerHTML = ''; delete $('#aiLb').dataset.h; $('#aiEq').innerHTML = ''; $('#aiFb').innerHTML = refused ? none('The AI Trader could not open', esc(refused)) : S ? none('No AI trader yet', 'The engine runs, but no trader is set up in it.') : none('Loading…', ''); return }
     $('#aiPx').innerHTML = S.coins.map(c => `<div class="pc"><div class="pt">${logo(c.ticker, 18)}<b>${esc(coin(c.ticker))}</b><svg viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><polyline class="${ud(c.change ?? 0)}" points="${spark(c.trend)}"/></svg></div><div class="pv${px(c.price).length > 9 ? ' lo' : ''}">${px(c.price)}</div><div class="ps">${c.change === null ? 'No day yet' : `<b class="${ud(c.change)}">${sg(c.change, 1)}%</b> 24h`}</div></div>`).join(''); note(); board(); side(); chart();
   }
-  const seen = () => st.on && document.visibilityState === 'visible';
+  function seen() { return st.on && document.visibilityState === 'visible' }
   async function poll(): Promise<void> {
     clearTimeout(timer); if (!seen() || asking) return; asking = true; const was = JSON.stringify(S && { ...S, now: 0, coins_at: 0 }), had = refused;
     try { S = await api.ai(); clock = S.now; refused = '' } catch (e) { refused = e instanceof Said || e instanceof Error ? e.message : 'No answer' } finally { asking = false }
@@ -190,6 +202,6 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
   box.addEventListener('keydown', e => { const q = e.target as HTMLElement; if ((e.key === 'Enter' || e.key === ' ') && q.matches('tr[data-w],tr[data-x]')) { e.preventDefault(); q.click() } });
   $<HTMLSelectElement>('#aiWho').onchange = e => { st.who = (e.target as HTMLSelectElement).value; st.dec = 0; pick(null); draw() };
   $('#aiPause').onclick = async () => { const b = $<HTMLButtonElement>('#aiPause'), to = !all().every(t => t.paused); b.disabled = true; try { for (const t of all()) if (t.paused !== to) { await api.aiPause(t.trader, to); t.paused = to } toast(to ? 'The AI is not called and opens nothing. Open trades keep their stop and target.' : 'The AI is called again.') } catch (x) { toast((x as Error).message) } finally { b.disabled = false; draw() } };
-  document.addEventListener('visibilitychange', () => void poll());
-  return { show(on: boolean) { if (on === st.on) return; st.on = on; if (on) { draw(); void poll() } else clearTimeout(timer) }, redraw: draw };
+  document.addEventListener('visibilitychange', () => { if (!seen()) follow(''); void poll() });
+  return { show(on: boolean) { if (on === st.on) return; st.on = on; if (on) { draw(); void poll() } else { clearTimeout(timer); follow('') } }, redraw: draw };
 }
