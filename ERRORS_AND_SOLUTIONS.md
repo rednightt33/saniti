@@ -25776,7 +25776,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1550 — The AI Trader's engine measured its health by its own loop: with the indicator service away it said it was well while no stop was followed (found 2026-12-28 by its author before the first deploy; fixed in `1ed2f9805`)
+### M1552 — The AI Trader's engine measured its health by its own loop: with the indicator service away it said it was well while no stop was followed (found 2026-12-28 by its author before the first deploy; fixed in `1ed2f9805`)
 
 - **Cause (verified):** `desk.py` rightly goes on when a coin cannot be read and reads every candle missed when it is back; but `/health`, the page and the messages asked only when the loop last ran. Seen when the engine was started with the service's address closed: `ok`, `late: []`.
 - **General class:** a watcher that asks whether something runs, not whether data arrives (M1547 and M1548 are the same class in the price path). It hits every service that polls: a trade, an alert or a cache built on it looks alive.
@@ -25785,13 +25785,36 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `test_prices_that_stop_coming_are_told_whatever_stopped_them` (four causes), `test_ai_trader.py`; tested by its author only.
 - **Lesson:** start a new service once with what it reads switched off, and read what it says of itself.
 
-### M1549 — An upload of `asset-indicator-worker` went out from a commit five commits behind `origin/main` (2026-12-28, `d89f6a7d`; no harm: none of the five touched its image)
+### M1551 — An upload of `asset-indicator-worker` went out from a commit five commits behind `origin/main` (2026-12-28, `d89f6a7d`; no harm: none of the five touched its image)
 
 - **Cause (verified):** the command fetched, printed "main ahead: 5" and went on to upload in the same line. AGENTS.md "Deploys" asks for the latest `origin/main` in every upload; the check was printed, not obeyed.
 - **General class:** a guard that only prints. It could hit every hand upload of a service.
 - **Solution (permanent):** `apps/ai-gateway/deploy.sh` and `apps/asset-indicator-worker/deploy.sh` fetch and stop by themselves (exit 3) when `origin/main` is not in HEAD.
 - **Not covered:** the other services' `deploy.sh` still rely on the agent; the same two lines fit them.
 - **Verified:** `git diff` of the five commits against the paths the worker's Dockerfile copies: empty, so the image is what a merge first would have given; the script ran past the guard for the two uploads after it with `main` level.
+
+### M1550 — A line twice as thick as the others under a table: two lines side by side (found by the user 2026-12-28 on the AI Screener; fixed there in `65d5a75b1`, on the beta since 2026-12-28; the same on three pages found by the probe, fixed on the branch)
+
+- **Symptom:** the line between the last stock of an answer and its row of buttons is 2 px, every other line 1 px ("yang 1 itu bordernya lebih tebal dari yang lain").
+- **Verified root cause (code and pixels):** the design system's `td` has a line at its foot; the AI Screener's table has its own at each cell's top. Between two rows the collapsed borders are one line; under the last row its foot line stands on the top line of the bar. The same where a sticky head or a foot has a line of its own and the rows
+  stop whole at it: a row's line stands on the head's or the foot's.
+- **General class (KS-43):** two neighbours each draw the line between them. Any table with a bar, a foot or a sticky head of its own.
+- **Where else (measured by the new probe kind, light, at the top and at the end of every list):** the AI Screener's window of all stocks (under its head, over its foot), Corporate Actions' table over its foot, Pattern Scan's list over its foot on a phone, the Leaderboard's table under its head when scrolled to its end. Clean: Broker P&L, the Screener,
+  and what a visitor sees of Market Overview, Radar, Sector Analysis and Watchlist. Not measured: the Terminal, Alerts, the Strategy Monitor, the admin page.
+- **Solution (permanent):** a cell draws one line only; a head's or a foot's line covers the row's own (a shadow of 1 px of the ground and 1 px of line), so there is one wherever between two pixels the rows stop.
+- **Verified:** the pixels of each place before (2 px) and after (1 px), at one and two device pixels, light and dark, and none at seven widths from 390 to 1,411 px on Corporate Actions, Pattern Scan, the Leaderboard and Broker P&L; the pages' own suites. By its author only.
+- **Status:** the AI Screener on the beta (`65d5a75b1`); Corporate Actions, Pattern Scan and the Leaderboard wait on the branch for the next deploy.
+- **Lesson:** look at a table's last row and at its head after a scroll: a line between two boxes belongs to one of them.
+
+### M1549 — CI red on `main` for a slow minute: a test that calculates 3 to 4 s was cut off at vitest's own 5 s (run 52218574334 of `1fc8eade7`, 2026-12-28; fixed in `65d5a75b1`)
+
+- **Symptom:** "Backtest look-ahead gate", job screener-and-backtest-page: `golden-grammar.test.mjs` "Test timed out in 5000ms" after 5,694 ms. Every later run and every run before it was green.
+- **Verified root cause (the logs of five runs):** no figure differed. The test takes 3.0 to 4.3 s on the CI machines of the other runs and had no limit of its own; that machine was slower. The commit changed records only.
+- **General class:** a test of calculations left on a limit made for small tests. Four more of the old Screener's suite take 2.7 to 5.0 s there.
+- **Solution (permanent):** the suite's limit is 60 s (`apps/edge-bff/screener/vite.config.ts` `testTimeout`), the number its heavy tests already name; what is tested is the same. Not concerned: the Backtest's suite (20 s in all).
+- **Verified:** a test of 5.5 s fails with the old configuration and passes with the new; the golden test passes. By its author only.
+- **Status:** on `main` since 2026-12-28 (`65d5a75b1`).
+- **Lesson:** a red run is read before it is called a defect, and a limit is set for the slowest machine that runs it.
 
 ### M1548 — The price worker's own warning "no data for 60 seconds" does not see prices that stop while the connection lives (found 2026-12-28 by its author in M1547; open, asked as UD977)
 

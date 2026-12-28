@@ -115,6 +115,29 @@ export async function stickyBands(page, o = {}) {
   return rows;
 }
 
+/* KS-43 (ERRORS M1550, the user 2026-12-28): two thin lines side by side read as one thick line, a last row's own line on the line of the bar under it, a sticky head's on the first row's. Read from the pixels: a border
+   of a table with collapsed borders lies half outside its cell and is drawn on whole pixels, so no box tells where it is. A run of 2 or 3 pixel rows in the colour of the page's one-pixel lines, 60 px or longer, that no
+   element draws alone (a border of 2 px, a bar of that height). */
+export async function thickLines(page, o = {}) {
+  const vp = page.viewportSize(), png = (await page.screenshot({ scale:'css' })).toString('base64');
+  return page.evaluate(async ([png, root, vp]) => {
+    const scope = root ? document.querySelector(root) : document.body; if (!scope) return [];
+    const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently:true }); g.drawImage(im, 0, 0);
+    const D = g.getImageData(0, 0, c.width, c.height).data, at = (x, y) => (y * c.width + x) * 4, b = scope.getBoundingClientRect(), X0 = Math.max(0, Math.ceil(b.left)), X1 = Math.min(vp.width, Math.floor(b.right)), Y0 = Math.max(0, Math.ceil(b.top)), Y1 = Math.min(vp.height, Math.floor(b.bottom));
+    // a border in the colour of what lies under it is a gap between tiles, not a line
+    const ground = el => { const xs = new Set(); for (let a = el; a; a = a.parentElement) { const m = getComputedStyle(a).backgroundColor.match(/^rgb\((\d+), (\d+), (\d+)\)$/); if (m) xs.add(m.slice(1).join()) } return xs };
+    const colours = new Set(); for (const el of scope.querySelectorAll('*')) { const s = getComputedStyle(el); for (const k of ['Top', 'Bottom']) if (parseFloat(s[`border${k}Width`]) === 1 && s[`border${k}Style`] === 'solid') { const m = s[`border${k}Color`].match(/^rgb\((\d+), (\d+), (\d+)\)$/); if (m && !ground(el).has(m.slice(1).join())) colours.add(m.slice(1).join()) } }
+    const is = (x, y) => colours.has(`${D[at(x, y)]},${D[at(x, y) + 1]},${D[at(x, y) + 2]}`), runs = new Map();
+    for (let x = X0; x < X1; x += 6) for (let y = Y0; y < Y1; y++) { if (!is(x, y)) continue; let n = 1; while (y + n < Y1 && is(x, y + n)) n++; if (n === 2 || n === 3) { const k = `${y}/${n}`; runs.set(k, [...runs.get(k) ?? [], x]) } y += n }
+    const out = [], name = el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '');
+    for (const [k, xs] of runs) { const [y, n] = k.split('/').map(Number); let from = 0; for (let i = 1; i <= xs.length; i++) { if (i < xs.length && xs[i] - xs[i - 1] === 6) continue; const l = xs[from], r = xs[i - 1]; from = i; if (r - l < 60) continue;
+      const mid = (l + r) / 2, over = document.elementsFromPoint(mid, y - 1), on = document.elementsFromPoint(mid, y + n / 2), under = document.elementsFromPoint(mid, y + n + 1), near = [...new Set([...over.slice(0, 4), ...on.slice(0, 4), ...under.slice(0, 4)])];
+      if (near.some(e => { const s = getComputedStyle(e), h = e.getBoundingClientRect(); return h.height <= n + 1 || ['::before', '::after'].some(k => { const q = getComputedStyle(e, k); return q.content !== 'none' && parseFloat(q.height) >= 2 && parseFloat(q.height) <= 3 }) || /inset/.test(s.boxShadow) && /0px -?[23]px 0px 0px/.test(s.boxShadow) || parseFloat(s.borderTopWidth) >= 2 && Math.abs(h.top - y) < 1.5 || parseFloat(s.borderBottomWidth) >= 2 && Math.abs(h.bottom - y - n) < 1.5 })) continue;
+      out.push({ cls:'KS-43', kind:'two-lines-as-one', level:'fail', at:under[0] ? name(under[0]) : '', text:`${over[0] ? name(over[0]) : ''} over ${under[0] ? name(under[0]) : ''}, y ${y}`, px:n }) } }
+    return out;
+  }, [png, o.root || null, vp]);
+}
+
 /* the focus mark of the focused element: blue (rule 13: one neutral grey ring), or an outline and a ring together */
 export function focusMarkOf() {
   const el = document.activeElement;
@@ -166,6 +189,7 @@ export async function probe(browser, target, o = {}) {
     await page.waitForTimeout(o.wait ?? 400);
     for (const sel of o.click || []) { await page.click(sel); await page.waitForTimeout(o.wait ?? 400) }
     for (const r of await page.evaluate(measure, { root:o.root || null, frame:o.frame || null })) rows.push({ width, ...r });
+    for (const r of await thickLines(page, o)) rows.push({ width, ...r });
     if (o.sticky !== false) for (const r of await stickyBands(page, o)) rows.push({ width, ...r });
     const seen = new Set();
     for (let i = 0; i < (o.tabs ?? 25); i++) {

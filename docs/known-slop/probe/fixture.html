@@ -111,6 +111,8 @@
   .gtb.even :is(th,td):not(:first-child){padding-left:22px;text-align:right} .gtb.even :is(th,td):last-child{text-align:left;padding-left:44px}
 .fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px}.fbar .btn{flex:none}.fend{display:flex;gap:6px;flex:1 0 auto;justify-content:flex-end}.btn.sq{width:28px;padding:0;justify-content:center}
 #ks36b{flex-direction:column}#ks36b .side{width:auto;flex:none}#ks36b .panel{width:640px}
+  #ks08b .right .sc td{border-bottom:0}
+  .lnb{border:1px solid var(--border);border-radius:12px;overflow:hidden}.lnt{width:100%;border-collapse:collapse}.lnt td{border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.right .lnt td{border-bottom:0}.lnf{display:flex;justify-content:flex-end;padding:8px 12px;border-top:1px solid var(--border)}
 </style>
 </head>
 <body>
@@ -274,6 +276,14 @@
   </div>
   <div class="side right"><div class="cap">Equal gaps, heads on their figures' edge</div>
     <div class="panel"><table class="gtb even"><thead><tr><th>Stock</th><th>Off-board</th><th>Regular</th><th>Direction</th></tr></thead><tbody><tr><td>AAAA</td><td>+12.4B</td><td>+197.1B</td><td>Same</td></tr><tr><td>BBBB</td><td>+1.8B</td><td>&minus;8.8B</td><td>Opposite</td></tr><tr><td>CCCC</td><td>&minus;90.5M</td><td>+34.1B</td><td>Opposite</td></tr><tr><td>DDDD</td><td>+691.3M</td><td>+6.2B</td><td>Same</td></tr></tbody></table></div>
+  </div>
+</section>
+<section class="pair" id="ks43">
+  <div class="side wrong"><div class="cap">KS-43 the last row's line on the line of the bar under it</div>
+    <div class="panel"><div class="lnb"><table class="lnt"><thead><tr><th>Stock</th><th>Net 5D</th></tr></thead><tbody><tr><td>AAAA</td><td>+1.2B</td></tr><tr><td>BBBB</td><td>+0.8B</td></tr><tr><td>CCCC</td><td>&minus;0.4B</td></tr></tbody></table><div class="lnf"><button class="btn sm">Save</button></div></div></div>
+  </div>
+  <div class="side right"><div class="cap">One line between them</div>
+    <div class="panel"><div class="lnb"><table class="lnt"><thead><tr><th>Stock</th><th>Net 5D</th></tr></thead><tbody><tr><td>AAAA</td><td>+1.2B</td></tr><tr><td>BBBB</td><td>+0.8B</td></tr><tr><td>CCCC</td><td>&minus;0.4B</td></tr></tbody></table><div class="lnf"><button class="btn sm">Save</button></div></div></div>
   </div>
 </section>
 <script>

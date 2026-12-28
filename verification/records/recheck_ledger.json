@@ -66163,10 +66163,64 @@
     "c90aad2ff"
    ],
    "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"The Screener's connector\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1550"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1550",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1550",
+   "title": "A line twice as thick as the others under a table",
+   "finding": "The user 2026-12-28, on a picture of the AI Screener's answer: \"yang 1 itu bordernya lebih tebal dari yang lain\" (the line between the last stock and the row of buttons).",
+   "fix_commits": [
+    "65d5a75b1"
+   ],
+   "fix_note": "ERRORS M1550, Solution",
+   "runs_on": "beta",
+   "author_test": "By its author only: the pixels before and after at one and two device pixels, light and dark, the list at its top and its end.",
+   "recheck_action": "Look at the last row and the sticky head of every table and window at several widths and scroll positions (probe kind two-lines-as-one); the pages the probe has not measured: the Terminal, Alerts, the Strategy Monitor, the admin page.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1550",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1549"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1549",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1549",
+   "title": "CI red for a slow minute: a test of calculations cut off at 5 s",
+   "finding": "Run 52218574334, job screener-and-backtest-page: golden-grammar.test.mjs \"Test timed out in 5000ms\" after 5,694 ms.",
+   "fix_commits": [
+    "65d5a75b1"
+   ],
+   "fix_note": "ERRORS M1549, Solution",
+   "runs_on": "beta",
+   "author_test": "By its author only: a test of 5.5 s fails with the old configuration and passes with the new.",
+   "recheck_action": "Read the next runs of the job; look for other suites whose tests come near their limit on a slow machine.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1549",
    "step8_fate": null,
    "step8_key": null
   },

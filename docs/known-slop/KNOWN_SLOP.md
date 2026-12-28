@@ -782,6 +782,22 @@ names what to measure.
   bought or sold, takes that meaning's own colour, not the thing's.
 - **Examples.** M1196 (Loaders, found by the user 2026-12-26).
 
+### KS-43 Two lines drawn as one thick line
+
+- **Looks like.** One line of a table is twice as thick as the others: under its last row, where a bar of buttons or a foot begins, or under its head once the list is scrolled ("yang 1 itu bordernya lebih tebal dari yang lain", the user 2026-12-28).
+- **Why.** Two neighbours each draw the line between them: the last row its own foot line and the bar its top line; a sticky head its foot line and the row that stops under it its own. Between two rows of a table with collapsed borders they fall together, so only the ends show it. A rule of the design system (`td{border-bottom}`) under a page's own
+  (`td{border-top}`) does it as well.
+- **Detect (measured).** From the pixels, not from the boxes: a collapsed border lies half outside its cell and is drawn on whole pixels. A run of 2 or 3 pixel rows in the colour of the page's one-pixel lines, 60 px or longer, that no element draws alone. At the top and at the end of every scrolling list, at one device pixel. The probe's kind:
+  `two-lines-as-one` (`slop_probe.mjs` `thickLines`).
+- **Code.**
+  ```css
+  /* before */ td{border-bottom:1px solid var(--border)}   .foot{border-top:1px solid var(--border)}
+  /* after  */ .foot{position:relative;box-shadow:0 -1px 0 var(--surface),0 -2px 0 var(--border)}   /* covers the last row's own line wherever between two pixels it falls;
+                                                                                                    a sticky head: 0 1px 0 surface, 0 2px 0 border */
+  ```
+- **Picture.** ![KS-43: a last row's line on the line of the bar under it; right: one line](screenshots/ks43-two-lines-as-one.png)
+- **Examples.** M1550 (the AI Screener's answers and its window of all stocks; Corporate Actions, Pattern Scan on a phone and the Leaderboard found by the probe the same day).
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -1354,6 +1370,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1537 | Nobody was told when the daily price job did not run (crypto audit, 2026-12-27) | KS-29 |
 | M1539 | A strategy message with no linked Telegram was dropped in silence, and the page did not say so | KS-21, KS-24 |
 | M1544 | The Screener's fields 16 px beside 13 px on a phone: M1505 on the page it had not been searched on (its author, 2026-12-28) | KS-07 |
+| M1550 | A line twice as thick as the others under a table: two lines side by side (found by the user, 2026-12-28) | KS-43 |
 
 ### Checker findings with no ERRORS entry
 

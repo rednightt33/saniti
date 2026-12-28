@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-28 — UD979: the Screener as a connector of Claude, on the beta: `screener-table-beta` `f96142d3`, `edge-bff` `a64b5c9a` on `65d5a75b1`
+
+- **The user's go (2026-12-28):** "boleh", to "Boleh saya pasang connector ini ke beta, yaitu memperbarui mesin Screener beta, membuat kuncinya, dan memperbarui situs beta?", asked with what it can do, what was not tried, who can read with the key, and that the live site does not change. With it, from the same message, the thick line of the AI Screener's table (ERRORS M1550).
+- **Sync (04:44 UTC):** `origin/main` `76749f31d` held whole; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `f96142d3`** SUCCESS 04:45 UTC (CLI upload of `65d5a75b1`; it was `129e176b`): the routes `/v1/said*` and `/v1/figures`. `past_check.py` against it: nothing bad, 74 answers.
+- **2. Variable `SCREENER_CONNECTOR_KEY`** on `edge-bff` (dev; `--skip-deploys`): made by a program, 54 characters, shown nowhere. The user copies it from the service's Variables. To take the connector away: delete the variable and deploy.
+- **3. `main` `76749f31d` to `65d5a75b1`** (fast-forward, 04:46 UTC): **`edge-bff` `a64b5c9a`** SUCCESS (`/version` `65d5a75b1`, `/ready` 200). Rollback: `3bc48d86`.
+- **Read back from outside through the protocol's own client:** seven tools; 17 calls of 86 to 236 ms, the sector and the broker profit-and-loss figures among them (the trial's copy of the table lacked them); no key: 401. No model is asked.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; `/mcp/screener` there is no address: 403 as any other), its engine `screener-table` `b756a2be` not touched.
+
 ## 2026-12-28 — UD976: the Alerts' watcher asks whether prices still come (ERRORS M1547); the beta (`edge-bff` `3bc48d86`) on `b8104ed35`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang perbaikan alarm palsu ini ke beta?", asked with what changes, its limits, and that only the beta starts again.
