@@ -63023,6 +63023,32 @@
    "step8_key": null
   },
   {
+   "key": "feature/engineless-pages",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "engineless-pages",
+   "title": "A page is offered only while its engine has an address; the Backtest and the current Screener off, their two workers stopped",
+   "finding": "To check (UD974): (1) signed in on the beta, every other page opens and works as before, the rail names one Screener, the new one, and no Backtest; (2) an old tab, bookmark or browser address of /backtest and /screener leads away in a readable way, also in the workspace tabs; (3) nothing starts either worker again: a push, a visit, a scheduled run; (4) the live site is as before; (5) with the two addresses back the pages come back; (6) Pattern Scan, Broker P&L, Alerts and the Strategy Monitor start again after a new deployment with the settings they read of the stopped services.",
+   "errors": [],
+   "fix_commits": [
+    "95440a704",
+    "d2b5d7bca"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_engineless_pages.py (the rail in a browser among it), 686 tests of edge-bff, every page of both sites asked from outside.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/edge-bff/app/principal.py",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1544",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -63072,6 +63098,33 @@
    "recheck_action": "",
    "tested_out_by": "none",
    "evidence": "apps/edge-bff/screener2/src/page.ts",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1547",
+   "execution": "EXEC-ALERT-LINE-GAP",
+   "area": "The Alerts: the watcher of the alert worker's health (the beta's edge-bff)",
+   "run": "",
+   "finding_id": "M1547",
+   "title": "A false warning that the live prices have stopped",
+   "finding": "alert_health_stale is told on Telegram from 45 minutes after the market opens while prices come, when the only alerts read a bar longer than 45 minutes (28 December 2026, 09:45, 09:54 and 10:37 WIB).",
+   "errors": [
+    "M1547"
+   ],
+   "fix_commits": [
+    "47bfa9ee3"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_alert_health.py; the day's real count of price changes read in the price worker's log.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/edge-bff/app/alert_health.py",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
@@ -66091,6 +66144,322 @@
     "80656720f"
    ],
    "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-connector",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD979",
+   "title": "The Screener as a connector of Claude: seven read-only tools",
+   "finding": "To check: the door (no key, a wrong one, guessing, more than 120 calls a minute, a large body, the key nowhere in a log or an answer); the answers against the same screen on the Screener and AI Screener pages; every tool in a chat of Claude with questions in Indonesian; what a refusal says; an account that is not the admin (rows, conditions, held-back indicators); the live site has no such address.",
+   "fix_commits": [
+    "c90aad2ff"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"The Screener's connector\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1550"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1550",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1550",
+   "title": "A line twice as thick as the others under a table",
+   "finding": "The user 2026-12-28, on a picture of the AI Screener's answer: \"yang 1 itu bordernya lebih tebal dari yang lain\" (the line between the last stock and the row of buttons).",
+   "fix_commits": [
+    "65d5a75b1",
+    "8ac87469f"
+   ],
+   "fix_note": "ERRORS M1550, Solution",
+   "runs_on": "beta",
+   "author_test": "By its author only: the pixels before and after at one and two device pixels, light and dark, the list at its top and its end.",
+   "recheck_action": "Look at the last row and the sticky head of every table and window at several widths and scroll positions (probe kind two-lines-as-one); the pages the probe has not measured: the Terminal, Alerts, the Strategy Monitor, the admin page.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1550",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1549"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1549",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1549",
+   "title": "CI red for a slow minute: a test of calculations cut off at 5 s",
+   "finding": "Run 52218574334, job screener-and-backtest-page: golden-grammar.test.mjs \"Test timed out in 5000ms\" after 5,694 ms.",
+   "fix_commits": [
+    "65d5a75b1"
+   ],
+   "fix_note": "ERRORS M1549, Solution",
+   "runs_on": "beta",
+   "author_test": "By its author only: a test of 5.5 s fails with the old configuration and passes with the new.",
+   "recheck_action": "Read the next runs of the job; look for other suites whose tests come near their limit on a slow machine.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1549",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/ai-gateway",
+   "finding_id": "stage 2",
+   "title": "The one door of the AI traders: reads the sheets, keeps the journal",
+   "errors": [],
+   "finding": "To check: a stolen or missing key; one trader reaching another's rows; past data without an open experiment; a decision that could not be carried out; the journal unchangeable; a call from Claude's own servers and from a scheduled task; the database or the indicator service away and back; what an answer says of the inside.",
+   "fix_note": "apps/ai-gateway, database/migrations/20261228_100_ai_trader_journal.sql, scripts/provision_ai_gateway_login.py, apps/asset-indicator-worker/src/room.ts history",
+   "author_test": "By its author only: 18 tests with a real PostgreSQL and the protocol's client, the worker's 40, once the whole chain with the real indicator service on Binance's candles; in dev the journal's rights, the history of 11 coins against the database, and every tool from the internet (verification/ai_trader/stage2).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Status tahap 2\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the gateway (a service with a public address)",
+   "fix_commits": [
+    "2177d146b"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-engine",
+   "finding_id": "stage 3",
+   "title": "The AI traders' paper engine and the AI Trader tab",
+   "errors": [
+    "M1552"
+   ],
+   "finding": "To check: a trade's size, stop, target, gap, funding and costs against a hand count; never more than the calls an hour allowed, also after a restart and with two engines at once; what happens to open trades while the engine, the database, the indicator service or Claude is away; the pause; that nobody but the beta's admin sees or stops it; that no order can leave EDGE.",
+   "fix_note": "apps/ai-gateway/app/engine, database/migrations/20261228_110_ai_trader_engine.sql, scripts/provision_ai_gateway_login.py, apps/edge-bff/app/ai_trader.py, apps/edge-bff/strategy_monitor/src/ai.ts",
+   "author_test": "By its author only: the engine and the gateway with a real PostgreSQL and a made-up market, the two logins on the real migrations, edge-bff's routes and rights, the page on the engine's own answer at five widths. In dev: the key, the account, 11 coins and their prices beside another exchange, the beta's own address and key, every logo (verification/ai_trader/stage3). Never yet with a real call to Claude.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Status tahap 3\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "bfc4071a6",
+    "1ed2f9805"
+   ],
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1553"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1553",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1553",
+   "title": "The connector asked a ratio at the wrong scale",
+   "finding": "The first question through the connector, \"gross buy : gross sell signifikan\", was asked as \"Foreign buy ÷ sell above 2\", where 100 means equal.",
+   "fix_commits": [
+    "89ab833f9"
+   ],
+   "fix_note": "ERRORS M1553, Solution",
+   "runs_on": "beta",
+   "author_test": "By its author only: said.test.ts, test_screener_connector.py.",
+   "recheck_action": "Ask figures with a scale of their own (vol_ratio, FL21, FL46, I19, FL62) in everyday words through the connector and the AI Screener; read whether the number fits the scale.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1553",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1554"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1554",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1554",
+   "title": "The window of all stocks: the end is not reached in one go",
+   "finding": "test_ai_screener_browser.py, CI run of fa2d98b08: after a jump to the end of \"Show all\" (207 stocks) the last stock drawn in view is not the last of the list.",
+   "fix_commits": [
+    "7c9a66113"
+   ],
+   "fix_note": "ERRORS M1554, Solution",
+   "runs_on": "beta",
+   "author_test": "By its author only: the test three times, its file, the page's suite.",
+   "recheck_action": "Open \"Show all\" of long answers at several window sizes, resize, sort and search, and jump to the end each time.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1554",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1555"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1555",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1555",
+   "title": "A part of a question is dropped without a word: a time, a broker, a distance",
+   "finding": "\"RSI below 30 in the last 5 days\", \"last peak is higher on 1h within 20\", \"net buying of broker YP\" (fnet), \"5% above SMA 50\" on the line filter: the answer is the one without that part, and nothing says so. AI Screener and connector; on the Screener page \"In the last N\" of a chart pattern.",
+   "fix_commits": [
+    "f5fe2b822"
+   ],
+   "fix_note": "ERRORS M1555, Solution",
+   "runs_on": "beta",
+   "author_test": "By its author only: each field of a form on each filter of the catalog; the engine against the figures of each day; the 14 ready-made screens in the old and the new engine.",
+   "recheck_action": "Write forms and ask questions with a time, a broker, a second length, a pick or a number where a filter may have no use for it; compare the stocks with the figures of each day.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1555",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1556"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1556",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1556",
+   "title": "A timeframe named once is taken for one condition only",
+   "finding": "The user's question \"saham yang previously creating higher high di time frame 1 jam, tapi sekarang stokastiknya di bawah 40\": the stochastic is read on daily candles.",
+   "fix_commits": [
+    "f5fe2b822"
+   ],
+   "fix_note": "ERRORS M1556, Solution",
+   "runs_on": "beta",
+   "author_test": "By its author only: 5 questions to the model, 4 as meant, one with a note.",
+   "recheck_action": "Ask questions with one timeframe before or after the conditions, with two, and with broker figures beside candles; at most 5 questions a test (the user 2026-12-28).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1556",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-connector-days",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD983",
+   "title": "The connector: figures by the day beside a screen, several searches in one call",
+   "finding": "A figure with last 1 to 21 is told on each of its newest days (candles of 4h, 1h, 15m) beside the stocks of a screen, the days named once and the same for every stock; a named broker's days for one stock at a time only, its total over some days for every stock. find_indicators takes up to 6 texts, list_names one kind.",
+   "fix_commits": [
+    "f5fe2b822"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD983, UD985",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-distance",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD986",
+   "title": "A distance from an average, from one stock or from its own average",
+   "finding": "\"by\" beside average_of, value_of or past \"average\": \"10\" in the figure's own unit, \"20%\" of it, \"2x\" so many times it; the AI Screener and the connector write it, the Screener's page shows it on the card and sends it; a share is refused of a figure that can be below nothing.",
+   "fix_commits": [
+    "c330fd29d"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD986",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-between-days",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD987",
+   "title": "Net buying between any two days, and rupiah added up by sector",
+   "finding": "In the connector \"dates\" (two days) stands in place of the window of FL11, fnet, FL23 (one broker) and FL56, in a condition, a ranking or a figure, from 2025-01-02 on; one broker over 5 trading days or more. \"by\" adds up rupiah by sector or industry. The sums are kept on the disk: a round of prices writes nothing, a new or repeated newest broker day one block, a corrected day those after it; when they cannot be made the Screener answers as before.",
+   "fix_commits": [
+    "3c45709ff"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD987; apps/screener-table/README.md",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

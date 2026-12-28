@@ -390,7 +390,7 @@ const labTabs = () => { const list = Edge.auth?.lab_tabs; return Array.isArray(l
 const labTab = tab => labTabs().find(t => t.id === tab) || null;
 // the rail's pages: the ones this file names, then the lab tabs the session holds
 // EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener"): for a reader without the current Screener (everyone on
-// the live site) the new one stands in its place under its name; the beta's admin has both, the new one at the end as before
+// the live site; the beta while the current one's engine is off, UD974) the new one stands in its place under its name; where both are, the new one is at the end
 const pagesNav = () => Edge.tabState("screener") !== "absent" ? nav
     : nav.filter(([, r]) => r !== "screener2").map(e => e[1] === "screener" ? [e[0], "screener2"] : e);
 const railNav = () => [...pagesNav(), ...labTabs().map(t => [t.label, t.id])];

@@ -126,7 +126,8 @@
       registration: d?.multiuser === true && d?.registration !== false, prelaunch: d?.prelaunch === true,
       guests: d?.multiuser === true && d?.guests === true,
       upgradeContact: typeof d?.upgrade_contact === 'string' && d.upgrade_contact ? d.upgrade_contact : null,
-      // live checker S1: the tabs this site never offers (the live site: the Monitor and the admin pages)
+      // live checker S1: the tabs this site does not offer (the live site: the Monitor and the admin pages; UD974: on either site a page
+      // whose engine is off)
       hiddenTabs: Array.isArray(d?.hidden_tabs) ? d.hidden_tabs.filter(t => typeof t === 'string') : [],
       // WORKSPACE-TABS: whether this site shows several pages in tabs (the beta; the live site on the user's request)
       workspaceTabs: d?.workspace_tabs === true,

@@ -25776,6 +25776,119 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
+
+- **Symptom:** "previously creating higher high di time frame 1 jam, tapi sekarang stokastiknya di bawah 40" became the higher high on 1h and the stochastic on daily candles. The answer's note said so. The user: "Ini tadi stokastiknya di AI pakai time frame daily instead of 1 jam. Coba diperbaiki ya. Masukan ke to do list".
+- **Verified root cause (code and history):** the prompt's own rule, written by its author when the AI Screener was made (`2e9a291dd`, 2026-12-27): "A timeframe named for one thing is not that of the others." No decision of the user stands behind it. The trial set `earlier.mjs` e1 took both readings as right, so no test showed it. The connector hands the same rule to Claude.
+- **General class:** a word said once for a whole question (a timeframe, a period, whose trades) taken for its nearest part only. For a period the rule already says that one named once holds for the others.
+- **Solution (permanent):** the rule says it the other way: a timeframe named once holds for every condition; where two are named each has its own; [daily only], and what is said of the day itself, stays daily; the note says which were read on the shorter candles. The days named once for a buyer hold for another one too. "Hari ini" on shorter candles is as
+  many as a day has (2 of 4h, 7 of 1h, 23 of 15m, counted from the table's own frames), not the last candle alone. Higher high, higher low and structure have their place in the rules. The prompt is no longer than before (73,630 characters, 73,632 before).
+- **Tried:** 5 questions to the model (`gaps.mjs` g3 to g7, US$ 0.005): 4 as meant, among them the user's own sentence; the fifth took 5 days for the institutions' 10 and said so, because the indicator it chose has no 10 days. A refusal now names the others that have the choice. Tried again with ten more (g6, g8 to g16; the user: "coba tanyakan lagi saja, saya kasih jatah maksimal 10 pertanyaan"; US$ 0.015): the 9 with one right answer are right, none needed a second try, the institutions' 10 days among them; the tenth, a distance from
+  an average that cannot be asked, says so. They took 10 s in the middle (3.5 to 17), where the five before took 2: the provider was another one, which wrote four times as much (UD973, M1545).
+- **Status:** on the beta since 2026-12-28 (`732772973`).
+- **Lesson:** a rule about what words mean is asked of the user, or tried on the user's own sentences, before it is written.
+
+### M1555 — Parts of a question are dropped without a word: "within the last N candles", a broker, a distance (found by its author 2026-12-28 with the user's question on higher highs, then counted in the audit the user asked for; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
+
+- **Symptom:** "Direction is up on 1h, within 20" gives the same 5 stocks as "is up now"; the answer does not say that the 20 was left out.
+- **Verified root cause (code, history and local service):** `apps/screener-table/src/chat.ts` `read` sets `n` to 1 for every state (`f.kind === 'signal' && f.st ? 1 : ...`), since the AI Screener was made (`2e9a291dd`). Where no time is said the reader takes the last 5 candles, right for an event ("golden cross") and wrong for a state ("the sector is Leading" is asked of now), so every state was put on 1:
+  the one with a time said as well, and nothing was told. The connector uses the same reader. The table is not the cause: it keeps how many candles ago a state was last seen (`calc.ts`), and with `n` 20 the engine gives 7 stocks, two of them 5 and 7 candles ago.
+- **Reach, counted (every field of a form on every filter of the 180 indicators, on the local table; the user: "apa ada aturan lain? ... Coba audit instruksinya"):** `within` is dropped on all 146 numbers, 66 lines, 39 states tried and 34 chart patterns, and used by events and crossings alone: RSI below 30 is 109 stocks today, 195 on one of the last 5 days. A broker on an indicator that has no
+  broker setting: 126 numbers, 61 lines and every signal ("net buying of YP" asked of `fnet` answers with the foreigners', BBCA first; seen on the beta). A number beside a line ("5% above SMA 50" written on the line): 66. A number beside `average_of`, `value_of` or `past` average. `within` 20 of a comparison with the past is made 10. `need` beside logic all. A name that is no field of `stocks` (connector only).
+- **General class:** a part of a form that is read and not used, without a refusal or a line in the answer.
+- **Solution (permanent):** a time that is said is used: numbers (21 candles are kept), lines (their last crossings are), states (when last seen is) and chart patterns (their age is in the scan: broken out, or first seen, in the last so many candles); a field of its own in the request, `w`, because the pages send `n` with every condition. The answer
+  has the figure of the nearest candle it held on and how long ago that was. Every other field a filter has no use for is refused with the way out (the indicators that take a broker, the filter that is a number, another indicator that has the choice asked for). The table's calculation is untouched: no new figure is calculated or kept, and a screen takes 0.83 ms as before.
+- **Found on the way, the same class:** the Screener's page offers "In the last" days for a chart pattern and the table left it out; it is used now. For `within` of the past's comparison above 10 the request is refused instead of made 10.
+- **Kept by:** `tests/said.test.ts` "every field of a condition, on every filter there is, is used or refused" (over 4,000 tries, the fields from the form itself, the filters from the catalog), `tests/service.test.ts` "within: ..." (against the figures of each day), `test_screener2_browser.py`.
+- **Verified:** 564 of 565 different requests of the old trials are read as before (the other had a setting that is gone); the 14 ready-made screens give the same answers in the old and the new engine; 5 questions to the model (UD984). By its author only.
+- **Not covered:** a screen saved on the beta with a time on a number, opened on the live site before it has this code, is read there as now.
+- **Status:** on the beta since 2026-12-28 (`732772973`).
+- **Lesson:** a default is for what was not said; what was said is used, refused or told.
+
+### M1554 — The AI Screener's window of all stocks: the end of the list is not reached in one go (found by CI 2026-12-28, run of `fa2d98b08`; the cause is older, uncovered by M1550's fix; fixed in `7c9a66113`, on the beta since 2026-12-28 (`0db478ab0`))
+
+- **Symptom:** in "Show all" of 207 stocks a jump to the end (the End key, the bar dragged down) stops 2 to 6 stocks before the last; a second one reaches it. `test_ai_screener_browser.py` `test_all_the_rows_of_an_answer_open_in_a_window_of_their_own` red.
+- **Verified root cause (measured in the browser):** only the rows in view are drawn, the rest is an empty row of their height. When the window fits its rows (42 px become 43.2) `list.ts` `rows` left early, because the same rows were in view, and the empty row kept the old height: 7,644 px instead of 7,866. The list then grew while it was scrolled. Before M1550's fix
+  the browser happened to correct the place by itself (scroll anchoring); with other lines in the table it no longer did.
+- **General class:** a windowed list whose room for the rows not drawn is counted once and not again when their height changes. No other list of EDGE is built with this code.
+- **Solution (permanent):** the room is set again whenever the height of a row changes, also when the same rows are drawn.
+- **Verified:** that test three times and its file (8); the page's own 60. By its author only.
+- **Status:** on the beta since 2026-12-28 (`0db478ab0`).
+- **Why it was deployed:** before the deploy of `65d5a75b1` the page's own suite and the look were run, not edge-bff's browser test of that page.
+- **Lesson:** a change of a page's look runs that page's browser test too (`apps/edge-bff/tests/test_<page>_browser.py`).
+
+### M1553 — The connector's first real question was asked at the wrong scale: "2" for twice as much, where 100 means equal (found by its author 2026-12-28; fixed in `89ab833f9`, on the beta since 2026-12-28 (`1d5490bc5`))
+
+- **Symptom:** "gross buy : gross sell signifikan" became "Foreign buy ÷ sell above 2": 26 stocks, one of them at 108. Seen from the figures of the answer (108 to 12,087) and asked again above 150.
+- **Verified root cause:** the line that says what an indicator is gives the unit "%" and the usual range of its first setting (0 to 51, a share). That the two ratios are 100 where buying equals selling stands only in the catalog's text beside the indicator (`how`), which neither the line nor the connector's search showed.
+- **General class:** a figure's scale told only in the text of the page and not in what a model reads. At least 14 more indicators have what is normal for them in that text alone (`vol_ratio` 1, `FL21` 50, `I19` 100).
+- **Solution (permanent):** the connector's search gives that text with every indicator it finds, from the catalog, so a new one has it by itself. The description of this indicator says "100 is equal, 200 twice as much", so the AI Screener's own model reads it as well.
+- **Not covered:** the AI Screener's prompt does not hold the other texts (about 20,000 characters more for every question). Whether it misreads one of them is suspected, not verified; the check: these 15 indicators asked in words ("volume dua kali biasa") in the trial.
+- **Verified:** tests of both sides. By its author only.
+- **Status:** on the beta since 2026-12-28 (`1d5490bc5`): the connector and the beta's AI Screener.
+- **Lesson:** a unit is not a scale: say which number is normal.
+
+### M1552 — The AI Trader's engine measured its health by its own loop: with the indicator service away it said it was well while no stop was followed (found 2026-12-28 by its author before the first deploy; fixed in `1ed2f9805`)
+
+- **Cause (verified):** `desk.py` rightly goes on when a coin cannot be read and reads every candle missed when it is back; but `/health`, the page and the messages asked only when the loop last ran. Seen when the engine was started with the service's address closed: `ok`, `late: []`.
+- **General class:** a watcher that asks whether something runs, not whether data arrives (M1547 and M1548 are the same class in the price path). It hits every service that polls: a trade, an alert or a cache built on it looks alive.
+- **Solution (permanent, in the engine):** `Engine.late` goes by the newest closed candle of each coin held or waited for; 15 minutes without one is told by `/v1/state`, the page and Telegram, whether the service is away, one coin is stuck or the feed stands still. An engine that itself stands still or does not answer is told by edge-bff.
+- **Not covered:** nobody linked to the Telegram bot; edge-bff itself away.
+- **Verified:** `test_prices_that_stop_coming_are_told_whatever_stopped_them` (four causes), `test_ai_trader.py`; tested by its author only.
+- **Lesson:** start a new service once with what it reads switched off, and read what it says of itself.
+
+### M1551 — An upload of `asset-indicator-worker` went out from a commit five commits behind `origin/main` (2026-12-28, `d89f6a7d`; no harm: none of the five touched its image)
+
+- **Cause (verified):** the command fetched, printed "main ahead: 5" and went on to upload in the same line. AGENTS.md "Deploys" asks for the latest `origin/main` in every upload; the check was printed, not obeyed.
+- **General class:** a guard that only prints. It could hit every hand upload of a service.
+- **Solution (permanent):** `apps/ai-gateway/deploy.sh` and `apps/asset-indicator-worker/deploy.sh` fetch and stop by themselves (exit 3) when `origin/main` is not in HEAD.
+- **Not covered:** the other services' `deploy.sh` still rely on the agent; the same two lines fit them.
+- **Verified:** `git diff` of the five commits against the paths the worker's Dockerfile copies: empty, so the image is what a merge first would have given; the script ran past the guard for the two uploads after it with `main` level.
+
+### M1550 — A line twice as thick as the others under a table: two lines side by side (found by the user 2026-12-28 on the AI Screener; fixed there in `65d5a75b1`, on the beta since 2026-12-28; on three more pages in `8ac87469f`, on the beta since 2026-12-28 (`3ae679525`))
+
+- **Symptom:** the line between the last stock of an answer and its row of buttons is 2 px, every other line 1 px ("yang 1 itu bordernya lebih tebal dari yang lain").
+- **Verified root cause (code and pixels):** the design system's `td` has a line at its foot; the AI Screener's table has its own at each cell's top. Between two rows the collapsed borders are one line; under the last row its foot line stands on the top line of the bar. The same where a sticky head or a foot has a line of its own and the rows
+  stop whole at it: a row's line stands on the head's or the foot's.
+- **General class (KS-43):** two neighbours each draw the line between them. Any table with a bar, a foot or a sticky head of its own.
+- **Where else (measured by the new probe kind, light, at the top and at the end of every list):** the AI Screener's window of all stocks (under its head, over its foot), Corporate Actions' table over its foot, Pattern Scan's list over its foot on a phone, the Leaderboard's table under its head when scrolled to its end. Clean: Broker P&L, the Screener,
+  and what a visitor sees of Market Overview, Radar, Sector Analysis and Watchlist. Not measured: the Terminal, Alerts, the Strategy Monitor, the admin page.
+- **Solution (permanent):** a cell draws one line only; a head's or a foot's line covers the row's own (a shadow of 1 px of the ground and 1 px of line), so there is one wherever between two pixels the rows stop.
+- **Verified:** the pixels of each place before (2 px) and after (1 px), at one and two device pixels, light and dark, and none at seven widths from 390 to 1,411 px on Corporate Actions, Pattern Scan, the Leaderboard and Broker P&L; the pages' own suites. By its author only.
+- **Status:** on the beta: the AI Screener (`65d5a75b1`), Corporate Actions, Pattern Scan and the Leaderboard (`3ae679525`). The live site has it until `live` moves.
+- **Lesson:** look at a table's last row and at its head after a scroll: a line between two boxes belongs to one of them.
+
+### M1549 — CI red on `main` for a slow minute: a test that calculates 3 to 4 s was cut off at vitest's own 5 s (run 52218574334 of `1fc8eade7`, 2026-12-28; fixed in `65d5a75b1`)
+
+- **Symptom:** "Backtest look-ahead gate", job screener-and-backtest-page: `golden-grammar.test.mjs` "Test timed out in 5000ms" after 5,694 ms. Every later run and every run before it was green.
+- **Verified root cause (the logs of five runs):** no figure differed. The test takes 3.0 to 4.3 s on the CI machines of the other runs and had no limit of its own; that machine was slower. The commit changed records only.
+- **General class:** a test of calculations left on a limit made for small tests. Four more of the old Screener's suite take 2.7 to 5.0 s there.
+- **Solution (permanent):** the suite's limit is 60 s (`apps/edge-bff/screener/vite.config.ts` `testTimeout`), the number its heavy tests already name; what is tested is the same. Not concerned: the Backtest's suite (20 s in all).
+- **Verified:** a test of 5.5 s fails with the old configuration and passes with the new; the golden test passes. By its author only.
+- **Status:** on `main` since 2026-12-28 (`65d5a75b1`).
+- **Lesson:** a red run is read before it is called a defect, and a limit is set for the slowest machine that runs it.
+
+### M1548 — The price worker's own warning "no data for 60 seconds" does not see prices that stop while the connection lives (found 2026-12-28 by its author in M1547; open, asked as UD977)
+
+- **Symptom:** none yet. Before the open of 28 December 2026 the worker counted 336 frames a minute and moved `last_frame_ms` each second while not one price changed (`changes` 77,602 from 08:31 to 09:05 WIB).
+- **Verified root cause (code and log):** `apps/idx-redis-worker/idx_redis_worker.py` counts every packet, TradingView's pings (`~h~`, one per socket every 10 s) among them, and `silence_event` reads `last_frame_ms`. It tells a dead connection of all 56 sockets, not prices that stop.
+- **General class:** a sign of life of the connection taken for a sign of the data. The coins' feed keeps `last_write_ms` beside it (`asset:worker:heartbeat`) and is not concerned.
+- **Solution:** none yet in the worker. Since M1547's fix the Alerts' watch tells it after 45 minutes. Proposed (UD977): the worker's watch reads the time of its last price change, with a longer wait than 60 s, for a quiet minute is normal.
+- **Status:** open.
+- **Lesson:** a feed's health is measured by what it delivers.
+
+### M1547 — A false warning that the live prices have stopped, 45 minutes after the market opens (found 2026-12-28 by its author after UD974's deploy; fixed in `47bfa9ee3`, on the beta since 2026-12-28 (`b8104ed35`))
+
+- **Symptom:** `alert_health_stale` on the beta at 02:45, 02:54 and 03:37 UTC (45, 55 and 98 minutes), told on Telegram each time, while idx-redis-worker took some 3,000 frames a minute, 56 of 56 sockets open. The first came before that day's deploys.
+- **Verified root cause (code and log):** the alert-worker reports the newest live bar it read by the bar's opening time (`apps/alert-worker/src/market.ts` 105, `bars[...].b`), and `apps/edge-bff/app/alert_health.py` `stale_ms` counts from it (45 minutes, inside the session). The bars are those of the alerts there are: one alert on the beta, whose bar opened at 09:00 WIB (02:00 UTC, the 98 minutes at 03:37). A daily or hourly bar opened at 09:00 is over 45 minutes old by 09:45 on any day.
+- **General class:** the age of a thing measured from when it began, not from when it was last written. The same check would be wrong for any bar longer than its limit.
+- **Solution (permanent, in the beta's watcher alone; the user's "Perbaiki alarm palsu"):** what is asked now is whether prices still come, not how old a bar is: idx-redis-worker's own count of written changes for the whole exchange (`idx:worker:heartbeat` `changes`), read at every reading (`live_prices.LiveHub.written`, `alert_health.Watch.look`). No change for 45 minutes of the continuous hours, on a day the market trades: told. The worker's `last_frame_ms` would not do: TradingView's pings move it (336 frames a minute before the open, no price), M1548.
+- **Covers:** alerts on any timeframe and on stocks that seldom trade (their 5-minute bar is old too); a price worker that is gone (no heartbeat); its restart (the count begins again). The time before the open and the lunch break are no silence. **Not:** a feed dead from the open on (no bar of today, as before: a holiday looks the same); the first 45 minutes after a deploy of the beta.
+- **Not covered:** the live site has no watcher of its own (one reader for both, by design).
+- **Verified:** `test_alert_health.py` (the day itself, 45 minutes of silence, the night, the break, a holiday, a Saturday, a worker gone, one started again, Redis unreadable); the day's real count: 77,602 until 09:05, 78,421 at 09:08, 162,793 at 09:15 WIB, before the first minute that counts.
+- **Status:** on the beta (`b8104ed35`, 2026-12-28), the one site that watches; tested by its author only. Not caused by UD974: neither stopped worker is read by the Alerts.
+- **Lesson:** a freshness check is tried with the longest bar it can meet.
+
 ### M1546 — The Screener: a saved screen with a kind of condition this page does not know cannot be opened, without a word (found 2026-12-28 by its author before UD972's deploy; fixed in `3910c4dbc`, on the beta since 2026-12-28 (`8ccbc7b33`))
 
 - **Symptom:** a screen with "Highest 10" saved on the beta, opened on a page of the live site's version (`4355db7fa`, tried locally): nothing happens (a page error, "Cannot read properties of undefined"); the other saved screens open.

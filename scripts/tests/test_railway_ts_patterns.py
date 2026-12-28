@@ -98,6 +98,14 @@ def _services():
     return out
 
 
+def _stopped(patterns):
+    """A service switched off for good but kept (UD974): the one path it watches is a file nobody makes, `.../STOPPED-<why>`, so no push deploys it."""
+    if len(patterns) != 1 or '/STOPPED-' not in patterns[0]:
+        return False
+    assert not (ROOT / patterns[0].lstrip('/')).exists(), f'{patterns[0]} exists: a push would deploy the stopped service'
+    return True
+
+
 def _copied(root, dockerfile):
     """the build-context paths a Dockerfile copies (COPY and ADD sources; a stage's own files, --from, are not the
     repository's), as repository paths"""
@@ -132,13 +140,15 @@ def test_every_file_an_image_copies_is_watched():
     Derived from each Dockerfile, so a COPY added later is held to it too."""
     found = _services()
     assert {n for n, *_ in found} >= {'screener-worker', 'edge-bff', 'market-ai-orc'}, found
-    missing = {n: [c for c in _copied(r, d) if not _watched(c, w)] for n, r, d, w in found}
+    missing = {n: [c for c in _copied(r, d) if not _watched(c, w)] for n, r, d, w in found if not _stopped(w)}
     missing = {n: m for n, m in missing.items() if m}
     assert not missing, f'copied into the image but not in the service\'s watchPatterns (.railway/railway.ts): {missing}'
 
 
 def test_the_watch_check_sees_a_missing_path():
-    """the check above is not empty: screener-worker's paths less one it copies fail it"""
-    n, r, d, w = next(x for x in _services() if x[0] == 'screener-worker')
-    less = [x for x in w if 'flowRegistry' not in x and 'broker-entries' not in x]
-    assert [c for c in _copied(r, d) if not _watched(c, less)]
+    """the check above is not empty: a service's paths less those that hold one file it copies fail it, for every service that runs"""
+    running = [(r, d, w) for _, r, d, w in _services() if not _stopped(w) and _copied(r, d)]
+    assert running
+    for r, d, w in running:
+        one = _copied(r, d)[0]
+        assert one in [c for c in _copied(r, d) if not _watched(c, [x for x in w if not _watched(one, [x])])]

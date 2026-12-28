@@ -17,6 +17,8 @@ export const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '
 const signed = new Set(['%', 'pts', 'Rp B', 'Rp M']), SCALE: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
 export function figure(w: Words, c: Cell | undefined): string {
   if (!c || c.na) return '—'; const step = w.tf === 'daily' ? 'd' : ' candles'; if (w.not && c.ok) return 'No'; if (w.st) return c.ok || w.not ? 'Yes' : '—'; if (w.kind === 'signal') return c.ago === null ? c.ok || w.not ? 'Yes' : '—' : c.ago === 0 ? w.tf === 'daily' ? 'Today' : 'Now' : `${c.ago}${step} ago`; const v = c.v; if (v === null) return '—';
+  // the figure of the day it held, where that is not the newest one: "in the last 5 days" (ERRORS M1555)
+  if (c.ago) return `${figure(w, { ...c, ago: null })} (${c.ago}${step} ago)`;
   if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return a >= 100 ? price(v) : num(v, 2); if (w.whole || /^(days|brokers|lots|shares)$/.test(u)) return int(v);
   return u === '%' ? `${num(v, d)}%` : u === 'pts' ? num(v, d) : u === '×' ? `${num(v, 2)}×` : num(v, a < 1 ? 3 : a >= 1000 ? 0 : a >= 10 ? 1 : 2);
 }
@@ -205,7 +207,7 @@ export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)
 /** the screen as the Screener's page opens it: a ranking is its last condition, which ranks the stocks that pass the rest (UD972) */
 export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni: Ask['uni']; logic: Ask['logic']; need: number } {
   // a figure of another stock becomes the number that finds the same stocks today
-  const r = s.ask.rank, conds = s.ask.conds.map(c => { const { ref, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
+  const r = s.ask.rank, conds = s.ask.conds.map(c => { const { ref, by, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
   return { name: 'From a question', conds, uni: s.ask.uni, logic: s.ask.logic, need: s.ask.need };
 }
 

@@ -244,9 +244,9 @@ def test_an_unreadable_worker_is_logged_once_and_told_as_down_on_its_third_readi
     assert SECRET not in caplog.text
 
 
-def test_r2_a_stalled_reading_a_stopped_loop_a_stale_feed_and_unreadable_files_are_told():
+def test_r2_a_stalled_reading_a_stopped_loop_and_unreadable_files_are_told():
     # check round r2 L-02, L-04, L-05: a reading running two minutes (a hang), none finished for two minutes while the worker
-    # answers (the loop stopped), the newest live bar of today 45 minutes old in the continuous hours, the files failing 5 min
+    # answers (the loop stopped), the files failing 5 min
     at = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat().replace('+00:00', 'Z')
     w = H.Watch(settings_of())
     out = w.observe(H.reading_of(health(cycle_running_ms=121_000, last_cycle_at=at(T0 - 130))), T0)
@@ -257,19 +257,102 @@ def test_r2_a_stalled_reading_a_stopped_loop_a_stale_feed_and_unreadable_files_a
     assert [e for e, _ in w.observe(H.reading_of(health(cycle_running_ms=None, last_cycle_at=at(T0 - 200))), T0)] == ['stalled']
     # a worker before r2 (no cycle_running_ms) is never read as stopped by its last reading's age
     assert H.Watch(settings_of()).observe(H.reading_of(health(last_cycle_at=at(T0 - 3600))), T0) == []
-    # stale: 10:14 WIB on a Friday is inside 09:15-11:30; a bar of today 46 minutes old; not one of yesterday (a holiday)
-    src = lambda newest: {'ok_at': at(T0), 'failed_at': None, 'failing': False, 'newest_bar_at': newest}
-    w = H.Watch(settings_of())
-    assert [e for e, _ in w.observe(H.reading_of(health(live_source=src(at(T0 - 46 * 60)))), T0)] == ['stale']
-    assert H.Watch(settings_of()).observe(H.reading_of(health(live_source=src(at(T0 - 30 * 60)))), T0) == []
-    assert H.Watch(settings_of()).observe(H.reading_of(health(live_source=src(at(T0 - 86400)))), T0) == []
-    lunch = T0 + 2.5 * 3600                                                  # 12:44 WIB: the break, no warning
-    assert H.Watch(settings_of()).observe(H.reading_of(health(live_source=src(at(lunch - 60 * 60)))), lunch) == []
     # files failing in every reading for five minutes
     w = H.Watch(settings_of())
     files = {'ok_at': None, 'failed_at': at(T0), 'failing': True, 'down_until': None}
     sent = [e for k in range(6) for e, _ in w.observe(H.reading_of(health(files_source=files)), T0 + 60 * k)]
     assert sent == ['files']
+
+
+# ---- the prices: do they still come (r2 L-04, ERRORS M1547) -------------------------------------------------------------
+
+WIB = lambda h, m=0, day=28: datetime(2026, 12, day, h, m, tzinfo=H.JAKARTA).timestamp()   # noqa: E731 (28 December 2026: a Monday)
+
+
+def prices(start, end, count, bar=None, every=60):
+    """The events told between two clocks, the price worker's count at each reading being count(clock) (None: no heartbeat;
+    an exception: Redis cannot be read) and the newest live bar opened at `bar` (09:00 of that day when not given)."""
+    w, told, t = H.Watch(settings_of()), [], start
+    opened = datetime.fromtimestamp(WIB(9) if bar is None else bar, timezone.utc).isoformat()
+    body = health(live_source={'ok_at': None, 'failed_at': None, 'failing': False, 'newest_bar_at': opened})
+
+    async def feed():
+        x = count(t)
+        if isinstance(x, Exception):
+            raise x
+        return x
+
+    async def run():
+        nonlocal t
+        w.feed = feed
+        while t <= end:
+            await w.look(t)
+            told.extend((e, d['minutes'], d['at'][11:16]) for e, d in w.observe(H.reading_of(body), t))
+            t += every
+    asyncio.run(run())
+    return told
+
+
+def test_a_daily_or_hourly_bar_is_not_a_feed_that_stopped():
+    """ERRORS M1547: 28 December 2026, one alert on a bar opened at 09:00: told "the live prices have stopped" at 09:45, 09:54 and 10:37 while
+    7,500 prices a minute changed. The age of a bar says nothing."""
+    assert prices(WIB(8), WIB(15, 50), lambda t: int(t)) == []
+    assert prices(WIB(8), WIB(15, 50), lambda t: int(t), bar=WIB(13, 30)) == []
+
+
+def test_prices_that_stop_are_told_after_45_minutes_and_normal_when_they_come_again():
+    still = lambda t: 5 if t < WIB(9, 40) else 500 if t < WIB(11) else int(t)   # noqa: E731 (none between 09:40 and 11:00)
+    assert prices(WIB(9), WIB(11, 20), still) == [('stale', 45, '10:25'), ('normal', None, '11:00')]
+
+
+def test_only_the_market_hours_count_and_only_a_day_it_trades():
+    never = lambda t: 7   # noqa: E731
+    assert prices(WIB(6), WIB(9, 59), never) == []                          # silent since the night before: counted from the open
+    assert prices(WIB(6), WIB(10), never) == [('stale', 45, '10:00')]
+    assert prices(WIB(11, 20), WIB(14, 44), never) == []                    # the lunch break is no silence
+    assert prices(WIB(11, 20), WIB(14, 45), never) == [('stale', 45, '14:45')]
+    assert prices(WIB(8), WIB(15, 50), never, bar=WIB(9, day=23)) == []     # a holiday: the newest bar is of another day
+    assert prices(WIB(8, day=26), WIB(15, 50, day=26), never, bar=WIB(9, day=26)) == []   # a Saturday
+
+
+def test_a_price_worker_that_is_gone_is_told_and_one_that_starts_again_is_not():
+    assert prices(WIB(9), WIB(11), lambda t: int(t) if t < WIB(9, 30) else None) == [('stale', 45, '10:14')]
+    assert prices(WIB(9), WIB(11), lambda t: 90_000 + int(t) if t < WIB(10) else int(t - WIB(10))) == []   # its count starts from 0
+
+
+def test_redis_that_cannot_be_read_says_nothing_of_the_prices(caplog):
+    with caplog.at_level(logging.WARNING, logger='edge_bff.alert_health'):
+        assert prices(WIB(9), WIB(11, 25), lambda t: 5 if t < WIB(10) else ConnectionError('redis://secret@host')) == []
+    assert [json.loads(r.getMessage())['event'] for r in caplog.records] == ['alert_health_feed_unreadable'] and 'secret' not in caplog.text
+    assert prices(WIB(9), WIB(11, 25), lambda t: ConnectionError() if t < WIB(10) else 5) == [('stale', 45, '10:45')]   # the wait starts when it answers
+
+
+def test_a_site_without_live_prices_is_never_told_of_them():
+    w = H.Watch(settings_of())
+    asyncio.run(w.look(T0))
+    assert w.moved_at is None and w.stale_ms(H.reading_of(health(live_source={'newest_bar_at': datetime.fromtimestamp(T0 - 9000, timezone.utc).isoformat()})), T0) is None
+
+
+def test_the_count_is_the_price_workers_own_and_pings_do_not_move_it():
+    """The heartbeat idx-redis-worker writes: before the open its frames and last_frame_ms go on (TradingView's pings, 336 a minute), its
+    `changes` stands still. Its name is the worker's (Stats)."""
+    from app.live_prices import HEARTBEAT_KEY, LiveHub
+    source = (Path(__file__).resolve().parents[2] / 'idx-redis-worker' / 'idx_redis_worker.py').read_text()
+    assert f'HEARTBEAT_KEY = "{HEARTBEAT_KEY}"' in source and '    changes: int = 0' in source and 'stats.changes += len(changes)' in source
+    beats = [{'frames': '768245', 'changes': '77602', 'last_frame_ms': '1798423206701'}, {'frames': '768582', 'changes': '77602', 'last_frame_ms': '1798423266712'}, {}]
+
+    class Redis:
+        async def hgetall(self, key):
+            assert key == HEARTBEAT_KEY
+            return beats.pop(0)
+    hub = LiveHub('redis://x', client_factory=Redis)
+    assert [asyncio.run(hub.written()) for _ in range(3)] == [77602, 77602, None]
+
+
+def test_the_beta_asks_its_live_prices_hub(settings, store):
+    on = dataclasses.replace(settings, live_redis_url='redis://edge_bff:pw@127.0.0.1:1/0')
+    assert create_app(on, store, FakeOrc()).state.alert_watch.feed.__name__ == 'written'
+    assert create_app(settings, store, FakeOrc()).state.alert_watch.feed is None
 
 
 def test_only_the_beta_with_the_worker_and_telegram_watches():
@@ -329,6 +412,7 @@ def test_telegram_monitor_accepts_every_message_the_watch_sends():
         ]
         for steps in cases:
             w = H.Watch(settings_of(site=site))
+            w.moved_at = T0 - 3000                                             # no price for 50 minutes, 45 of them in the hours
             for k, r in enumerate(steps):
                 sent += w.observe(r, T0 + 60 * k)
     w = H.Watch(settings_of())

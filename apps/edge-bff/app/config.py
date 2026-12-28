@@ -224,6 +224,10 @@ class Settings:
     # STRATEGY_NOT_READY). The beta only, where its lab tab is served
     strategy_worker_url: str = ''
     strategy_worker_key: str = field(default='', repr=False)
+    # EXEC-AI-TRADER stage 3 (app/ai_trader.py): the private ai-trader-engine and its key (both empty = the AI Trader tab says it is not set up: 503
+    # AI_TRADER_NOT_READY). The beta only, where the Strategy Monitor's lab tab is served
+    ai_trader_engine_url: str = ''
+    ai_trader_engine_key: str = field(default='', repr=False)
     pattern_worker_url: str = ''
     pattern_worker_key: str = field(default='', repr=False)
     pattern_scan_loop_enabled: bool = True
@@ -233,6 +237,8 @@ class Settings:
     # Screener is off: 503 SCREENER_DISABLED)
     screener_table_url: str = ''
     screener_table_key: str = field(default='', repr=False)
+    # UD979: the key of the Screener's connector of Claude (app/screener_connector.py); unset: there is no such address
+    screener_connector_key: str = field(default='', repr=False)
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A, the user 2026-12-10): the Redis idx-redis-worker writes, read with the worker's
     # read-only user (redis://<user>:<password>@<host>.railway.internal:<port>/0, app/live_prices.py); empty = no live bar
     live_redis_url: str = field(default='', repr=False)
@@ -381,6 +387,8 @@ class Settings:
                 telegram_strategy_bot_token=os.environ.get('TELEGRAM_STRATEGY_BOT_TOKEN', '').strip(),
                 strategy_worker_url=os.environ.get('STRATEGY_WORKER_URL', '').strip().rstrip('/'),
                 strategy_worker_key=os.environ.get('STRATEGY_WORKER_KEY', ''),
+                ai_trader_engine_url=os.environ.get('AI_TRADER_ENGINE_URL', '').strip().rstrip('/'),
+                ai_trader_engine_key=os.environ.get('AI_TRADER_ENGINE_KEY', ''),
                 pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
                 pattern_worker_key=os.environ.get('PATTERN_WORKER_KEY', ''),
                 pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
@@ -388,6 +396,7 @@ class Settings:
                 pattern_scan_event_key=os.environ.get('PATTERN_SCAN_EVENT_KEY', ''),
                 screener_table_url=os.environ.get('SCREENER_TABLE_URL', '').strip().rstrip('/'),
                 screener_table_key=os.environ.get('SCREENER_TABLE_KEY', ''),
+                screener_connector_key=os.environ.get('SCREENER_CONNECTOR_KEY', '').strip(),
                 live_redis_url=os.environ.get('EDGE_LIVE_REDIS_URL', '').strip(),
                 asset_redis_url=os.environ.get('EDGE_ASSET_REDIS_URL', '').strip(),
                 admin_owners=admin_owners_of(os.environ.get('EDGE_ADMIN_OWNERS'), required('EDGE_OWNER'),
@@ -553,6 +562,13 @@ class Settings:
         if self.strategy_worker_url and self.environment != 'local' and (
                 problem := backend_problem(self.strategy_worker_url, 'strategy-worker', self.site)):
             raise ValueError(f'STRATEGY_WORKER_URL must use the Railway private strategy-worker endpoint: it {problem}')
+        if bool(self.ai_trader_engine_url) != bool(self.ai_trader_engine_key):
+            raise ValueError('AI_TRADER_ENGINE_URL and AI_TRADER_ENGINE_KEY are set together or not at all')
+        if self.ai_trader_engine_key and len(self.ai_trader_engine_key) < 32:
+            raise ValueError('AI_TRADER_ENGINE_KEY must be at least 32 characters')
+        if self.ai_trader_engine_url and self.environment != 'local' and (
+                problem := backend_problem(self.ai_trader_engine_url, 'ai-trader-engine', self.site)):
+            raise ValueError(f'AI_TRADER_ENGINE_URL must use the Railway private ai-trader-engine endpoint: it {problem}')
         if bool(self.pattern_worker_url) != bool(self.pattern_worker_key):
             raise ValueError('PATTERN_WORKER_URL and PATTERN_WORKER_KEY are set together or not at all')
         if self.pattern_worker_key and len(self.pattern_worker_key) < 32:
@@ -579,6 +595,8 @@ class Settings:
             raise ValueError('SCREENER_TABLE_URL and SCREENER_TABLE_KEY are set together or not at all')
         if self.screener_table_key and len(self.screener_table_key) < 32:
             raise ValueError('SCREENER_TABLE_KEY must be at least 32 characters')
+        if self.screener_connector_key and (len(self.screener_connector_key) < 43 or not self.screener_table_url):
+            raise ValueError('SCREENER_CONNECTOR_KEY must be at least 43 random characters and needs SCREENER_TABLE_URL')
         if self.screener_table_url and self.environment != 'local' and (
                 problem := backend_problem(self.screener_table_url, 'screener-table', self.site)):
             raise ValueError(f'SCREENER_TABLE_URL must use the Railway private screener-table endpoint: it {problem}')

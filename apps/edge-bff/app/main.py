@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 import functools
 import hmac
 import json
@@ -36,7 +36,7 @@ from .shell_files import ShellFiles
 from .presets import Presets
 from .accounts import EMAIL_MAX, PENDING_CHECKED
 from .passwords import PasswordWork
-from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, tab_state
+from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, tab_state, hidden_pages
 from .drawings import Drawings
 from .overview import Overview
 from .sector import Sector
@@ -44,6 +44,7 @@ from .corp_actions import CorpActions
 from .broker_pnl import BrokerPnl
 from .leaderboard import Leaderboard
 from .pattern_scan import PatternScan
+from .ai_trader import AiTrader
 from .strategy import Strategy
 from .telegram_alerts import SIGNALS, TelegramAlerts
 from .volatile import Volatile
@@ -349,6 +350,7 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-STRATEGY-ENGINE: the strategy-worker's answers, the paper trades and their messages (the configured owner's Telegram)
     signals = TelegramAlerts(settings, store, purpose=SIGNALS)            # UD970: the signals' own bot; without its token the alert bot carries them
     strategy = Strategy(settings, store, signals if signals.ready else alerts.telegram, lambda: auth.configured_owner())
+    ai_trader = AiTrader(settings, store, signals if signals.ready else alerts.telegram, lambda: auth.configured_owner())     # EXEC-AI-TRADER stage 3: the engine's answers and their messages
     screener2 = Screener2(settings)                     # EXEC-SCREENER-SIMPLE stage 3: the screener-table service
     pattern_table = PatternTable(screener2.service, pattern_scan.results)     # UD929: Pattern Scan's rows, handed to that service
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
@@ -365,6 +367,10 @@ def create_app(settings=None, store=None, orc=None):
     throttle = Throttle(store, settings.session_secret)
     # EXEC-MU-ACCOUNTS Phase 1: the principal of every request (app/principal.py) and the account preferences
     auth = Auth(settings, store)
+    connector = None                                    # UD979: the Screener as a connector of Claude; its library is loaded only where a key is set
+    if settings.screener_connector_key:
+        from . import screener_connector
+        connector = screener_connector.Connector(settings, screener2, auth)
     session_cookie = cookie_name(COOKIE, settings.secure_cookie)      # re-check R2-22
     # Phase 3a: the worker re-checks the owner's principal when it dispatches a queued run (monitor.chat, the model)
     worker.access = auth.owner_principal
@@ -385,6 +391,7 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A): the live last bar, read from Redis with the worker's read-only user; one
     # subscriber per process, started with the loops (app/live_prices.py); None while EDGE_LIVE_REDIS_URL is unset
     live = live_prices.LiveHub(settings.live_redis_url) if settings.live_redis_url else None
+    alert_watch.feed = live.written if live else None     # ERRORS M1547: whether prices still come, by the price worker's own count
     # EXEC-CRYPTO-PAGES T3: the asset door's own Redis, the same way; None while EDGE_ASSET_REDIS_URL is unset
     asset_live = live_prices.AssetHub(settings.asset_redis_url) if settings.asset_redis_url else None
 
@@ -440,6 +447,9 @@ def create_app(settings=None, store=None, orc=None):
         # (none without a pattern-worker, nor where the tab is not served)
         if pattern_scan.start_loop():
             started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
+        # EXEC-AI-TRADER stage 3: the messages of the AI traders' trades (none without the engine or a bot, nor where the tab is not served)
+        if ai_trader.start_loop():
+            started['tasks'].append(asyncio.create_task(ai_trader.run()))
         # EXEC-STRATEGY-ENGINE: the exchange with the strategy-worker (none without it, nor where the tab is not served: one engine, one account)
         if strategy.start_loop():
             started['tasks'].append(asyncio.create_task(strategy.loop.run()))
@@ -534,7 +544,8 @@ def create_app(settings=None, store=None, orc=None):
                     pass
         # the first attempt before the first request, as before; while it fails it is made again in the background
         starter = None if await start_up() else asyncio.create_task(keep_starting())
-        yield
+        async with connector.run() if connector else nullcontext():
+            yield
         stopping.set()
         started['serving'] = False
         worker.stop()
@@ -552,6 +563,7 @@ def create_app(settings=None, store=None, orc=None):
             pattern_scan.loop.stop()
         if strategy.loop:
             strategy.loop.stop()
+        ai_trader.stop()
         for running in [starter, *started['tasks']]:
             if running:
                 running.cancel()
@@ -597,6 +609,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.alert_watch = alert_watch                   # EXEC-ALERT-LINE-GAP step 7 (the same for its tests)
     app.state.alerts = alerts                             # EXEC-ALERT-TELEGRAM (tests give the bot a fake transport)
     app.state.screener2, app.state.pattern_table = screener2, pattern_table
+    app.state.ai_trader = ai_trader
     app.state.strategy = strategy                         # EXEC-STRATEGY-ENGINE (tests drive its exchange)
     app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
@@ -733,6 +746,10 @@ def create_app(settings=None, store=None, orc=None):
         response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/pattern_scan-app/', '/screener2-app/', '/ai_screener-app/', '/alerts-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
         return response
 
+    # UD979: the Screener's connector of Claude, at an address of its own before the site: its key is checked before anything of the request is read
+    if connector:
+        app.add_middleware(screener_connector.Door, inner=connector.app, owner_of=connector.owner_of)
+
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503
     # here and logged by its class and SQLSTATE only, and never reaches Starlette's ServerErrorMiddleware, which
     # re-raises it to the server, whose log line would carry the exception's text (a failing row's personal data)
@@ -835,8 +852,9 @@ def create_app(settings=None, store=None, orc=None):
         return await shell_page(request)
 
     def on_this_site(tab):
-        """Whether this site serves a tab's pages: the live site has none of the beta-only tabs (principal.py)."""
-        return not (settings.site == LIVE and tab in BETA_ONLY_TABS)
+        """Whether this site serves a tab's pages: the live site has none of the beta-only tabs, and neither a page whose engine has no
+        address (principal.hidden_pages)."""
+        return not (settings.site == LIVE and tab in BETA_ONLY_TABS or tab in hidden_pages(settings))
 
     # EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: "membangun dukungan tab lab dulu"): the address of a tab declared in
     # catalog/lab_tabs.json (app/lab_tabs.py; the shell draws it from the session answer's lab_tabs) is the shell's page
@@ -1192,6 +1210,7 @@ def create_app(settings=None, store=None, orc=None):
     ai_screener.routes(app, auth, screener2, store, pattern_scan.candles)     # EXEC-SCREENER-SIMPLE UD929: /api/ai-screener/v1 (ai_screener.view; lab: the beta's admin)
     signals.hook(app)
     strategy.routes(app, auth)               # EXEC-STRATEGY-ENGINE: /api/strategy/v1 (strategy_monitor.view; lab: the beta's admin)
+    ai_trader.routes(app, auth)              # EXEC-AI-TRADER stage 3: /api/strategy/v1/ai (the same right)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)

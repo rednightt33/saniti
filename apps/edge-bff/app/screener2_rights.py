@@ -103,7 +103,7 @@ def plain(by_id, c):
         dated = c['op'] in ('in', 'out', 'xu', 'xd')
         number = f['kind'] == 'number'
         return (c['i'], c['f'], c['op'], float(c['v']) if number else None, float(c['v2']) if number and c['op'] in ('bt', 'no') else None,
-                int(c.get('n') or 1) if dated else 1, tuple(sorted(p.items())), int(c.get('sh') or 0) if number else 0,
+                int(c.get('n') or 1) if dated else 1, int(c.get('w') or 1), tuple(sorted(p.items())), int(c.get('sh') or 0) if number else 0,
                 (c.get('br') or '') if broker else '', c.get('two') if f.get('two') else 0, c.get('pick') if f.get('pick') else '', c.get('tf') or 'daily',
                 c.get('g') or '')    # the group it is joined in: a ready-made screen has none, so a group is a screen of one's own
     except (KeyError, StopIteration, TypeError, IndexError, AttributeError) as e:

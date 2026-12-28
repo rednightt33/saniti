@@ -409,6 +409,12 @@ class LiveHub:
                 log.warning(json.dumps({'event': 'live_worker_read_failed', 'error': type(e).__name__}))
         return self.worker
 
+    async def written(self):
+        """How many changes of a bar the worker has written since it started (its heartbeat's `changes`), None while it writes
+        no heartbeat (it is gone). Raises when Redis cannot be read. For the alerts' watch (app/alert_health.py `look`)."""
+        count = (await self._client().hgetall(self.heartbeat)).get('changes')
+        return None if count is None else int(count)
+
     async def snapshot(self, tf, tickers, since):
         """The bars Redis holds for the tickers from `since` on, newest SNAPSHOT_BARS a ticker, and each ticker's feed
         delay (the newest bar's feed_delay_s). Two round trips, without MULTI (the read-only user has no MULTI)."""

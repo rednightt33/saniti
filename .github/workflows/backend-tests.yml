@@ -248,6 +248,36 @@ jobs:
       - run: pip install "psycopg[binary]==3.2.13" pytest==8.4.2
       - run: python -m pytest -q -p no:cacheprovider test_stockbit_events.py test_changes.py
 
+  # EXEC-AI-TRADER stage 2: the AI traders' door, with a real PostgreSQL (the migration, the login's rights) and the protocol's own client
+  ai-gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AI_TRADER_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      AI_TRADER_TEST_REQUIRE_POSTGRES: "1"
+    defaults:
+      run:
+        working-directory: apps/ai-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q -p no:cacheprovider tests
+
   telegram-monitor:
     runs-on: ubuntu-latest
     timeout-minutes: 10

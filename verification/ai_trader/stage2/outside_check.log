@@ -1,0 +1,33 @@
+OK  /health is open and says only {"ok":true}
+OK  no key: [401, 401, 401]
+OK  a wrong key: [401, 401, 401]
+OK  the key in another header: [401, 401, 401]
+OK  over plain http: 301, no data
+OK  legacy: 10 tools
+OK  legacy read_market: 10,192 characters, 267 ms
+OK  auto: 10 tools
+OK  auto read_market: 10,192 characters, 143 ms
+OK  11 coins, all fresh
+OK  auto read_sheet: 38,337 characters, 148 ms
+OK  CRYPTO:BTC whole and fresh
+OK  auto read_sheet: 38,207 characters, 107 ms
+OK  CRYPTO:HYPE whole and fresh
+OK  auto list_indicators: 5,036 characters, 89 ms
+OK  auto list_indicators: 471 characters, 103 ms
+OK  auto read_recent: 14,822 characters, 241 ms
+OK  auto register_experiment: 430 characters, 130 ms
+OK  history: 10,160 candles, 1,240 KB, 1477 ms, last 2026-12-28T01:35:00Z
+OK  another coin than the registered one is refused
+OK  auto finish_experiment: 34 characters, 91 ms
+OK  auto finish_experiment: 106 characters, 78 ms; refused: tool finish_experiment: Experiment 1 has a result already. A new test is a new experiment.
+OK  a finished experiment gives no data
+OK  auto save_strategy: 26 characters, 114 ms
+OK  auto read_sheet: 13,157 characters, 452 ms
+OK  auto submit_decision: 116 characters, 123 ms; refused: t_decision: The price is 48942.01: the stop of a long is below it, not 49920.840000000004.
+OK  auto submit_decision: 103 characters, 141 ms; refused: ng tool submit_decision: One trade may lose at most 1% of the balance at its stop, not 3%.
+OK  auto submit_decision: 115 characters, 120 ms
+OK  auto write_note: 15 characters, 93 ms
+OK  auto save_strategy: 37 characters, 104 ms
+OK  auto read_journal: 896 characters, 113 ms
+OK  the journal holds what was done
+VERDICT PASS

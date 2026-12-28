@@ -1,0 +1,4 @@
+Starting Container
+JOB_DECLARED db_long_job
+ai_gateway_login provisioned; SELECT and INSERT on exactly the 6 tables of ai_trader
+JOB_EXIT 0

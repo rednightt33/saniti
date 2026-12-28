@@ -1,0 +1,97 @@
+"""The schema ai_trader (database/migrations/20261228_100_ai_trader_journal.sql). Every statement names the trader; rows are added and read, never changed: the login may not."""
+import json
+
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from psycopg_pool import AsyncConnectionPool
+
+READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdict FROM ai_trader.experiment_result LIMIT 0', 'SELECT version FROM ai_trader.strategy LIMIT 0',
+         'SELECT wake FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0',
+         'SELECT tested, close_from FROM ai_trader.trade LIMIT 0', 'SELECT calls_per_hour FROM ai_trader.account LIMIT 0', 'SELECT words FROM ai_trader.handled LIMIT 0')
+# the newest version of each name
+STRATEGIES = 'SELECT DISTINCT ON (name) strategy_id, name, version, status, rules, reason, experiments, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY name, version DESC'
+
+
+class Store:
+    def __init__(self, url):
+        self.pool = AsyncConnectionPool(url, min_size=0, max_size=4, open=False, timeout=10, max_idle=300,
+                                        kwargs={'row_factory': dict_row, 'autocommit': True, 'connect_timeout': 5, 'options': '-c statement_timeout=10000 -c lock_timeout=2000'})
+
+    async def _all(self, statement, args=()):
+        async with self.pool.connection() as c:
+            return await (await c.execute(statement, args)).fetchall()
+
+    async def _one(self, statement, args=()):
+        rows = await self._all(statement, args)
+        return rows[0] if rows else None
+
+    async def ready(self):
+        for statement in READY:
+            await self._all(statement)
+
+    async def add_experiment(self, trader, hypothesis, rules, tickers, timeframe, indicators):
+        return (await self._one('INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, %s, %s, %s, %s, %s) RETURNING experiment_id',
+                                (trader, hypothesis, rules, tickers, timeframe, indicators)))['experiment_id']
+
+    async def experiment(self, trader, experiment_id):
+        return await self._one('SELECT e.experiment_id, e.tickers::text[] AS tickers, e.timeframe, e.indicators, r.verdict FROM ai_trader.experiment e LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s AND e.experiment_id = %s',
+                               (trader, experiment_id))
+
+    async def finish_experiment(self, trader, experiment_id, verdict, trades, win_rate_pct, average_net_pct, note):
+        """-> False: it has a result already"""
+        return await self._one('INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, win_rate_pct, average_net_pct, note) VALUES (%s, %s, %s, %s, %s, %s, %s) '
+                               'ON CONFLICT (experiment_id) DO NOTHING RETURNING experiment_id', (experiment_id, trader, verdict, trades, win_rate_pct, average_net_pct, note)) is not None
+
+    async def strategies(self, trader):
+        return await self._all(STRATEGIES, (trader,))
+
+    async def add_strategy(self, trader, name, status, rules, reason, experiments):
+        """the next version of `name`; two calls at the same moment cannot take one number (UNIQUE), the second fails and is told to try again"""
+        return await self._one('INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, experiments) SELECT %(t)s::text, %(n)s::text, coalesce(max(version), 0) + 1, %(s)s::text, %(r)s::text, %(w)s::text, %(e)s::bigint[] '
+                               'FROM ai_trader.strategy WHERE trader = %(t)s AND name = %(n)s RETURNING strategy_id, version', {'t': trader, 'n': name, 's': status, 'r': rules, 'w': reason, 'e': experiments})
+
+    async def add_decision(self, trader, d):
+        return (await self._one('INSERT INTO ai_trader.decision (trader, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons, wake, next_check_minutes) '
+                                'VALUES (%s, %s, %s, %s, %s, %s, to_timestamp(%s), %s, %s, %s, %s, %s, %s) RETURNING decision_id',
+                                (trader, d['action'], d['ticker'], d['side'], d['strategy_id'], d['price'], d['candle_closed_at'], d['stop'], d['target'], d['risk_pct'], d['reasons'], Jsonb(d['wake']),
+                                 d['next_check_minutes'])))['decision_id']
+
+    async def add_note(self, trader, kind, ticker, text):
+        return (await self._one('INSERT INTO ai_trader.note (trader, kind, ticker, text) VALUES (%s, %s, %s, %s) RETURNING note_id', (trader, kind, ticker, text)))['note_id']
+
+    async def journal(self, trader, newest):
+        return {
+            'strategies': await self.strategies(trader),
+            'experiments': await self._all('SELECT e.experiment_id, e.created_at, e.hypothesis, e.rules, e.tickers::text[] AS tickers, e.timeframe, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note FROM ai_trader.experiment e '
+                                           'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT %s', (trader, newest)),
+            'counts': await self._one('SELECT count(*) AS all, count(r.experiment_id) AS finished, count(*) FILTER (WHERE r.verdict = \'supported\') AS supported FROM ai_trader.experiment e '
+                                      'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s', (trader,)),
+            'decisions': await self._all('SELECT d.*, s.name, s.version, h.words FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.handled h USING (decision_id) '
+                                         'WHERE d.trader = %s ORDER BY decision_id DESC LIMIT %s', (trader, newest)),
+            'notes': await self._all('SELECT created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s ORDER BY note_id DESC LIMIT %s', (trader, newest)),
+        }
+
+    async def account(self, trader):
+        """The paper account as the engine keeps it; account None: the engine has not seen this trader yet"""
+        return {
+            'account': await self._one("SELECT a.*, e.ticked_at, e.ticked_at > now() - interval '5 minutes' AS running FROM ai_trader.account a LEFT JOIN ai_trader.engine e USING (trader) WHERE trader = %s", (trader,)),
+            'open': await self._all("SELECT t.*, s.name, s.version FROM ai_trader.trade t JOIN ai_trader.strategy s USING (strategy_id) WHERE t.trader = %s AND t.status IN ('entering', 'open') ORDER BY trade_id", (trader,)),
+            'closed': await self._all("SELECT t.*, s.name, s.version FROM ai_trader.trade t JOIN ai_trader.strategy s USING (strategy_id) WHERE t.trader = %s AND t.status = 'closed' ORDER BY ended_at DESC, trade_id DESC LIMIT 20", (trader,)),
+            'made': await self._all('''SELECT s.name, t.tested, count(*) AS trades, count(*) FILTER (WHERE result_r > 0) AS won, avg(result_r) AS average_r, sum(result_usd) AS usd FROM ai_trader.trade t JOIN ai_trader.strategy s
+                USING (strategy_id) WHERE t.trader = %s AND t.status = 'closed' GROUP BY s.name, t.tested ORDER BY sum(result_usd) DESC''', (trader,)),
+            'calls': (await self._one("SELECT count(*) AS n FROM ai_trader.run WHERE trader = %s AND state <> 'refused' AND called_at > now() - interval '1 hour'", (trader,)))['n'],
+        }
+
+    async def note_call(self, *what):
+        """Written down beside the answer: where it cannot be, the answer stands and the log says so (what an AI writes has its own table and fails by itself)"""
+        try:
+            await self.add_call(*what)
+        except Exception as e:  # noqa: BLE001
+            print(json.dumps({'event': 'call_not_recorded', 'error': type(e).__name__}), flush=True)
+
+    async def add_call(self, trader, name, asked, ok, refused, ms, characters):
+        text = json.dumps(asked, default=str)
+        if len(text) > 3000:                               # what was asked is kept to see what is read, not to keep it twice: a long text is in its own table
+            asked = {k: v if len(json.dumps(v, default=str)) <= 200 else '(long)' for k, v in asked.items()}
+        await self._all('INSERT INTO ai_trader.call (trader, name, asked, ok, refused, ms, characters) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING call_id',
+                        (trader, name, Jsonb(asked), ok, refused and refused[:500], ms, characters))

@@ -1,0 +1,17 @@
+JOB_DECLARED db_long_job
+Starting Container
+OK  11 coins with five timeframes, no error, no formula failed; memory 308 MB
+OK  CRYPTO:BTC: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 396 ms
+OK  CRYPTO:ETH: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 392 ms
+OK  CRYPTO:HYPE: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 362 ms
+OK  CRYPTO:XMR: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 604 ms
+OK  CRYPTO:GRAM: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 491 ms
+OK  CRYPTO:PEPE: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 465 ms
+OK  CRYPTO:PUMP: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 367 ms
+OK  CRYPTO:LIT: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 434 ms
+OK  CRYPTO:RAY: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 427 ms
+OK  CRYPTO:CVX: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 691 ms
+OK  CRYPTO:DATA: the history of five timeframes is the database's candles and ends at the sheet's reading; slowest 350 ms
+VERDICT PASS
+JOB_DONE
+JOB_EXIT 0

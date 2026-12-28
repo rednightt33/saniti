@@ -36,6 +36,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Item yang masih tahap lab, timeframe intraday Screener lama dan Backtest | tidak | tidak | tidak | tidak |
 | Strategy Monitor (user 2026-12-27: halaman terpisah, dibangun sebagai tab lab beta untuk admin, EXEC-STRATEGY-ENGINE) | tidak | tidak | tidak | tidak (hanya beta) |
 | AI Screener (user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
+| Connector Screener untuk Claude (user 2026-12-28: "untuk saya dulu, for now."; satu kunci, memakai hak AI Screener) | tidak | tidak | tidak | tidak (hanya beta) |
 | Aset di luar saham Indonesia di Terminal (crypto; data set `assets`, tahap lab; user 2026-12-24: beta, admin saja) dan indikator khusus crypto (funding dan sejenisnya; user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
@@ -185,7 +186,8 @@ Baris yang tidak ada di tabel ini sudah sama.
 ### Sudah berlaku di situs live
 
 EXEC-LIVE-PARITY (promosi 2026-12-27, `live` `5827ebeaf`, migrasi `20261227_060` dan `_070`): Paid membuka Screener baru, Leaderboard, Broker P&L,
-Pattern Scan, Alerts, tab di dalam EDGE dan indikator baru; Backtest dan Screener lama hanya di beta. Dicoba di situs live hari itu sebagai pengunjung, akun Free
+Pattern Scan, Alerts, tab di dalam EDGE dan indikator baru; Backtest dan Screener lama hanya di beta (sejak 2026-12-28 di beta pun tidak ada: kedua mesinnya dimatikan, UD974,
+user: "Matikan keduanya"; halaman yang mesinnya tidak punya alamat tidak ditawarkan, `principal.engineless_pages`). Dicoba di situs live hari itu sebagai pengunjung, akun Free
 dan akun Paid (`verification/edge_multiuser/live_parity/pages_check.cjs`).
 
 Baris yang sebelumnya di bagian ini (Overview dan Sector Analysis hanya tampilan depan, Backtest hanya admin,

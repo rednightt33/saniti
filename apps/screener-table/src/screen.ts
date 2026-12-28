@@ -6,7 +6,8 @@ import { placeOf } from './place.ts';
 import type { RadarDay } from './build.ts';
 import { found, isPattern, type Pattern, type Scans } from './patterns.ts';
 import type { Table } from './table.ts';
-import { after, holds, partsOf, ranks, untied } from '../../edge-bff/shared/screen-parts.ts';
+import { LEAST_DAYS, sumsOf, type Flows, type Range } from './flows.ts';
+import { edgeOf, type By, after, holds, partsOf, ranks, untied } from '../../edge-bff/shared/screen-parts.ts';
 
 export const MAX_CONDITIONS = 20, MAX_SCREENS = 100, MAX_RANK = 100, MAX_TOP = 500, MAX_FIGURES = 12;
 /** how many days of a number are kept: today and the 20 before it (calc.ts KEEP) */
@@ -14,7 +15,9 @@ export const DAYS_KEPT = 21;
 /** a group of stocks whose average a figure is compared with: every stock, an index, sector, industry or group by its name, or each stock's own sector or industry */
 export interface Avg { k: 'all' | 'idx' | 'sec' | 'ind' | 'grp' | 'own_sec' | 'own_ind'; n: string }
 const AVG: Record<Avg['k'], [field: string, name: string]> = { all: ['', 'every stock'], idx: ['indices', 'an index'], sec: ['sector', 'a sector'], ind: ['industry', 'an industry'], grp: ['groups', 'a group'], own_sec: ['sector', 'its own sector'], own_ind: ['industry', 'its own industry'] };
-export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; tf: string; avg?: Avg; ref?: Ref; /** the figure against the stock's own past (keys.ts): `v` is then a number of standard deviations or a percentile, `n` how many days back it may have been so */ past?: PastKind; /** of a ranking (`op` top, bot): "all" ranks every stock the filters leave; without it those that pass the rest */ among?: 'all'; /** the group it is joined in (shared/screen-parts.ts) */ g?: string }
+/** a figure as far from `m` as asked, or further */
+const far = (v: number, m: number, c: { op: string; by?: By }): boolean => c.op === 'gt' ? v >= edgeOf(m, c) : v <= edgeOf(m, c);
+export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; tf: string; avg?: Avg; ref?: Ref; /** the figure against the stock's own past (keys.ts): `v` is then a number of standard deviations or a percentile, `n` how many days back it may have been so */ past?: PastKind; /** of a ranking (`op` top, bot): "all" ranks every stock the filters leave; without it those that pass the rest */ among?: 'all'; /** of a net buying figure: between two broker days in place of its last so many (flows.ts); as asked, then the broker days there are in it and how many */ dates?: Range; /** of a number against an average or one stock: how far from it (shared/screen-parts.ts) */ by?: By; /** of a number, a line or a chart pattern: it held on one of the newest `w` candles (a pattern: broke out, or was first seen, in them); without it, now. A crossing and a signal say this with `n`, which the pages send for every condition */ w?: number; /** the group it is joined in (shared/screen-parts.ts) */ g?: string }
 /** the figure of one stock in place of a number: of its newest day, or of `d` of its own days (candles) before */
 export interface Ref { t: string; d: number }
 /** the `n` stocks nearest to one stock, by several figures together: each is taken as its place among all stocks today, so a percent and a rupiah weigh the same */
@@ -59,6 +62,8 @@ export class Screener {
   private radarDays: RadarDay[];
   /** Pattern Scan's newest scans (patterns.ts); the server puts a newer one in place */
   scans: Scans = {};
+  /** the broker sums between any two days (flows.ts); null until they are made. The server puts newer ones in place */
+  flows: Flows | null = null;
   readonly table: Table; private catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }; readonly n: number; private rows: any[]; private broken: Uint8Array; private inds: Map<string, Ind>; private brokers: Set<string>; private same: Record<string, string>; private place: Map<string, number>; private day: Record<string, string>; private frames: Record<string, FrameInfo>;
   constructor(table: Table, catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }) {
     this.table = table; this.catalog = catalog; const M = table.file.meta; this.rows = M.rows; this.n = this.rows.length; this.same = M.same; this.brokers = new Set(M.brokers.map((b: any) => b.code)); this.place = table.at; this.day = M.day ?? {}; this.frames = M.frames ?? {}; const r = M.radar;
@@ -88,8 +93,12 @@ export class Screener {
     if (!Number.isInteger(d) || d < 0 || d >= DAYS_KEPT) no('d', `d is ${show(d)}. Send how many trading days back the figure is read: 0 (its newest) to ${DAYS_KEPT - 1}; older days are not kept.`); return { t, d };
   }
   /** a day back is asked only of figures that are kept that far back (a few are of today alone: the price, the market cap) */
-  private reach(c: Cond, d: number, field: string): void { const i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, w = this.widthOf(c, i, f), most = w - 1 - c.sh; if (w && d > most) throw new Refused(field, `${i.n} is kept for ${most <= 0 ? 'the newest day only: send d 0' : `${most} days back: send d 0 to ${most}`}.`) }
-  private widthOf(c: Cond, i: Ind, f: Filter): number { const k = this.key(c, i, f); return Math.max(this.table.width(c.br ? brokerKey(k, c.br) : k), c.br ? this.table.width(brokerKey(k, NOBODY)) : 0) }
+  reach(c: Cond, d: number, field: string, /** the first of the numbers that are asked: 0 days back, or on 1 candle */ first = 0): void { const i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, w = this.widthOf(c, i, f), most = w - 1 - c.sh; if (w && d > most) throw new Refused(field, `${i.n} is kept for ${most <= 0 ? `the newest day only: send ${first}` : `${most} days back: send ${first} to ${most + first}`}.`) }
+  /** how many of its newest candles a figure is kept on */
+  kept(c: Cond): number { const i = this.inds.get(c.i)!; return Math.max(0, this.widthOf(c, i, i.f.find(x => x.k === c.f)!) - c.sh) }
+  /** the day the newest candle of a shorter timeframe is of */
+  framesTo(tf: string): string[] { return [this.frames[tf]?.through].filter(Boolean) }
+  private widthOf(c: Cond, i: Ind, f: Filter): number { if (c.dates) return 1; const k = this.key(c, i, f); return Math.max(this.table.width(c.br ? brokerKey(k, c.br) : k), c.br ? this.table.width(brokerKey(k, NOBODY)) : 0) }
   private cond(c: any, at: string): Cond {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!c || typeof c !== 'object') no('', 'A condition is an object {id, i, f, op, v, n, p}.');
     if (typeof c.id !== 'string' || !c.id || c.id.length > 40) no('id', 'Give the condition an id of 1 to 40 characters, for example "a".');
@@ -110,16 +119,36 @@ export class Screener {
       if (ranks(c)) { /* the number of a ranking is checked below */ } else if (past === 'avg') v = null; else if (!num(v) || !(v! > 0) || v! > (past === 'sd' ? 10 : 99)) no('v', `v is ${show(c.v)}. Send ${past === 'sd' ? 'how many standard deviations, over 0 to 10: 1 is the usual one' : 'the percentile, 1 to 99: above 90 is the highest tenth of its days, below 10 the lowest'}.`);
       // a period too long for the days there are has no such figure at all, in a table that holds the others
       const k = this.same[seriesKey(I, { f: F.k, p })] ?? seriesKey(I, { f: F.k, p }); if (this.table.file.meta.past_days && !this.table.width(pastKey(k, past)) && !this.moved.has(I.id)) no('past', `${I.n} with these settings has no figure against its last ${P[past]![1]} days for any stock: too few days, or too few brokers, for them. Choose another period or fewer brokers.`) }
+    let dates: Range | undefined; if (c.dates != null) { const y = c.dates, sums = this.sums(I, F, p), iso = (x: unknown) => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().startsWith(x);
+      if (!sums) no('dates', `${I.n}, with these settings, is not counted between two days. These are: ${this.between()}.`); if (c.sh || past || op[0] === 'x' || c.w != null) no('dates', 'Between two days a figure is one number: no change, no crossing, no comparison with its own past and no time back beside dates.');
+      if (typeof y !== 'object' || !iso(y.from) || !iso(y.to) || y.from > y.to) no('dates', `dates is ${show(y)}. Send two days, the earlier first: {"from": "2026-03-01", "to": "2026-05-31"}.`); const W = this.flows; if (!W) throw new Refused(`${at}dates`, 'Broker data between two days is being prepared here. Ask again in a few minutes, or take the figure of its last days.');
+      if (y.from < W.first) no('dates', `The broker data starts on ${W.first}, and ${y.from} is before it. Send from "${W.first}" or later.`); const r = W.range(y.from, y.to) ?? no('dates', `There is no trading day with broker data from ${y.from} to ${y.to}: the newest is ${W.last}.`) as never as Range;
+      if (sums!.one && r.sessions < LEAST_DAYS) no('dates', `${y.from} to ${y.to} is ${r.sessions} trading ${r.sessions === 1 ? 'day' : 'days'}. One broker is told over ${LEAST_DAYS} trading days or more: send from "${W.back(r.to, LEAST_DAYS)}" or earlier. Its days one by one are told for one stock at a time.`); dates = r }
+    let by: By | undefined; if (c.by != null) { const y = c.by; if (!avg && !ref && past !== 'avg') no('by', 'by says how far from an average or from one stock the figure must be, and it is compared with neither. Leave by out: a plain number is v.');
+      if (typeof y !== 'object' || !num(y.v) || !(y.v > 0) || !['', '%', 'x'].includes(y.u)) no('by', `by is ${show(y)}. Send {v, u}: v a number above 0, u "" (in the figure's own unit), "%" (of what it is compared with) or "x" (so many times it).`);
+      // a share of a figure that can be nothing or less says nothing: twice a net selling of 3 is more selling
+      if (y.u && (c.sh || (this.range(I.id, F.k)?.[0] ?? 0) < 0)) no('by', `${I.n}${c.sh ? ', a change,' : ''} can be below nothing, so ${y.v}${y.u} of an average has no meaning. Say how far in its own unit${unitOf(I, F, p) ? ` (${unitOf(I, F, p)})` : ''}: a number without % or x.`); by = { v: y.v, u: y.u } }
     const among = c.among ?? 'rest', first = F.kind === 'number' && ranks({ op }); if (!first && c.among != null) no('among', 'among belongs to a ranking (op "top" or "bot"). Leave it out.');
     if (first) { if (!Number.isInteger(v) || v! < 1 || v! > MAX_TOP) no('v', `v is ${show(c.v)}. "${op}" keeps the first stocks by this figure: send how many, a whole number from 1 to ${MAX_TOP}.`); if (among !== 'rest' && among !== 'all') no('among', `among is ${show(c.among)}. Send "rest" (the stocks that pass the other conditions) or "all" (every stock the filters leave).`); if (among === 'rest' && c.g) no('among', 'A ranking joined with another condition ranks all stocks: send among "all", or leave g out.'); v2 = null }
     if (F.kind === 'number' && !avg && !ref && !past && !first) { if (!num(v)) no('v', `v is ${show(c.v)}. Send the number to compare ${F.l} with${F.u ? ` (${F.u})` : ''}.`); if (op === 'bt' || op === 'no') { if (!num(v2)) no('v2', `v2 is ${show(c.v2)}. "${ops[op]}" takes two numbers: v and v2.`); if ((v2 as number) < (v as number)) no('v2', `v2 (${v2}) is below v (${v}). Send the smaller number as v.`) } }
     const sh = c.sh ?? 0; if (![0, 5, 10].includes(sh)) no('sh', `sh is ${show(sh)}. Send 0 (the value), 5 or 10 (its change over that many days).`); if (sh && (F.kind !== 'number' || !F.ch)) no('sh', `${I.n}, ${F.l} is read as a value only. Send sh 0.`); if (sh && op[0] === 'x') no('sh', 'A change is compared with a number, not crossed. Send sh 0, or op "gt", "lt", "bt" or "no".');
     const dated = op[0] === 'x' || F.kind === 'signal' || !!past && !first, n = c.n ?? 1, most = past ? PAST_WHEN : WITHIN; if (dated && !(Number.isInteger(n) && n >= 1 && n <= most)) no('n', `n is ${show(n)}. Send how many ${tf === DAY ? 'trading days' : `candles of ${tf}`} back to look, a whole number from 1 (${tf === DAY ? 'today' : 'the last one'}) to ${most}.`);
+    const pattern = isPattern(I.id), w = c.w ?? undefined; if (w !== undefined) { if (op === 'top' || op === 'bot' || op === 'out' || avg || ref || past || op[0] === 'x' || F.kind === 'signal' && !pattern) no('w', op[0] === 'x' || past || F.kind === 'signal' && !pattern ? 'How far back it may be is n here. Leave w out.' : `${op === 'out' ? 'That a pattern is not there' : avg ? 'The average of a group' : ref ? 'A comparison with one stock' : 'A ranking'} is known for the newest ${tf === DAY ? 'day' : 'candle'} only. Leave w out.`);
+      if (!(Number.isInteger(w) && w >= 1 && w <= WITHIN)) no('w', `w is ${show(w)}. Send on how many of the last ${tf === DAY ? 'trading days' : `candles of ${tf}`} it may have held, a whole number from 1 (${tf === DAY ? 'today' : 'the last one'}) to ${WITHIN}.`) }
     const br = c.br ?? ''; if (broker && !this.brokers.has(br)) no('br', `br is ${show(br)}. This setting reads one broker: send its code, for example "${this.brokers.values().next().value ?? 'YP'}".`);
     const g = c.g ?? ''; if (g !== '' && !(typeof g === 'string' && /^\w{1,12}$/.test(g))) no('g', `g is ${show(g)}. Conditions of one group carry the same short name, for example "g1"; leave g out for a condition of its own.`);
     const two = F.two ? c.two : 0; if (F.two) { const o = I.p[0].o; if (!(Number.isInteger(two) && two >= 0 && two < o.length) || two === p[I.p[0].k]) no('two', `two is ${show(c.two)}. Send the place of the second ${I.p[0].l.toLowerCase()}, another than the first: ${o.map((x, k) => `${k} = ${x.t}`).join(', ')}.`) }
     const pick = F.pick ? c.pick : ''; if (F.pick && !F.pick.some(x => x.v === pick)) no('pick', `pick is ${show(c.pick)}. Send one of ${list(F.pick.map(x => `"${x.v}"`), 20)}.`);
-    const x: Cond = { id: c.id, i: I.id, f: F.k, op, v, v2, n: dated ? n : 1, p, sh, br: broker ? br : '', two, pick, tf, ...(avg ? { avg } : {}), ...(ref ? { ref } : {}), ...(past ? { past } : {}), ...(first && among === 'all' ? { among: 'all' as const } : {}), ...(g ? { g } : {}) }; if (ref) this.reach(x, ref.d, `${at}ref.d`); return x;
+    const x: Cond = { id: c.id, i: I.id, f: F.k, op, v, v2, n: dated ? n : 1, p, sh, br: broker ? br : '', two, pick, tf, ...(avg ? { avg } : {}), ...(ref ? { ref } : {}), ...(past ? { past } : {}), ...(by ? { by } : {}), ...(dates ? { dates } : {}), ...(first && among === 'all' ? { among: 'all' as const } : {}), ...(w !== undefined && (pattern || w > 1) ? { w } : {}), ...(g ? { g } : {}) }; if (ref) this.reach(x, ref.d, `${at}ref.d`); if (x.w && F.kind === 'number') this.reach(x, x.w - 1, `${at}w`, 1); return x;
+  }
+  /** the rows a figure with its settings is the sum of, when it is one */
+  private sums(i: Ind, f: Filter, p: Record<string, number>) { return sumsOf(i.id, f.k, Object.assign({}, ...i.p.map(q => q.o[p[q.k]].s))) }
+  /** the figures that can be told between two days, with the settings they can be told of */
+  between(): string { return [...this.inds.values()].flatMap(i => { const p0 = Object.fromEntries(i.p.map(q => [q.k, q.d])), who = i.p.find(q => q.k === 'who' || q.k === 'group'), of = (p: Record<string, number>) => i.f.some(f => this.sums(i, f, p)); if (!who) return of(p0) ? [`${i.id} ${i.n}`] : [];
+    const xs = who.o.filter((_, k) => of({ ...p0, [who.k]: k })).map(o => o.t); return xs.length ? [`${i.id} ${i.n} (${xs.join(', ')})`] : [] }).join('; ') }
+  /** a figure between two days for every stock, as the table's own blocks are read; a stock nobody traded in them has no percent */
+  private spans(c: Cond, i: Ind, f: Filter): { n: number; days: number; t: Uint16Array; v: Float32Array } | null {
+    const W = this.flows, s = this.sums(i, f, c.p); if (!W || !s) return null; const net = W.sum(s.rows(c.br), c.dates!), all = s.of ? W.sum([s.of], c.dates!) : null, t: number[] = [], v: number[] = []; W.stocks.forEach((x, k) => { const at = this.place.get(x); if (at === undefined || all && !all[k]) return; t.push(at); v.push(all ? 100 * net[k] / all[k] : net[k]) }); return { n: t.length, days: 1, t: Uint16Array.from(t), v: Float32Array.from(v) };
   }
   private lists = new Map<string, string[]>();
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */
@@ -161,22 +190,27 @@ export class Screener {
       then equals a stored 0.7, and is not a hair above it. */
   column(c: Cond): Column {
     const N = this.n, ok = new Uint8Array(N), v = new Float64Array(N).fill(NaN), ago = new Int8Array(N).fill(-1), i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, unit = unitOf(i, f, c.p), scale = unit === 'Rp T' ? 1e12 : unit === 'Rp B' ? 1e9 : unit === 'Rp M' ? 1e6 : 1;
-    const cross = c.op[0] === 'x', key = this.key(c, i, f), days = f.kind !== 'number' ? 4 : cross ? c.n + 1 : c.sh ? c.sh + 1 : 1;
-    const out = c.op === 'out'; if (isPattern(c.i)) { const pat = found(this.scans[c.tf], c.i, c.pick); if (out) { if (this.scans[c.tf]) for (let k = 0; k < N; k++) { v[k] = 0; ok[k] = +!pat.has(this.rows[k].ticker) } return { ok, v, ago } } for (const t of pat.keys()) { const k = this.place.get(t); if (k !== undefined) { ok[k] = 1; v[k] = 0; ago[k] = 0 } } if (this.scans[c.tf]) for (let k = 0; k < N; k++) v[k] = 0; return { ok, v, ago, pat } }
+    const cross = c.op[0] === 'x', key = this.key(c, i, f), W = c.w ?? 1, days = f.kind !== 'number' ? 4 : cross ? c.n + 1 : (c.sh || 0) + W;
+    const out = c.op === 'out'; if (isPattern(c.i)) { const pat = found(this.scans[c.tf], c.i, c.pick, c.w); if (out) { if (this.scans[c.tf]) for (let k = 0; k < N; k++) { v[k] = 0; ok[k] = +!pat.has(this.rows[k].ticker) } return { ok, v, ago } } for (const t of pat.keys()) { const k = this.place.get(t); if (k !== undefined) { ok[k] = 1; v[k] = 0; ago[k] = 0 } } if (this.scans[c.tf]) for (let k = 0; k < N; k++) v[k] = 0; return { ok, v, ago, pat } }
     if (this.moved.has(c.i)) return { ok, v, ago }; if (c.past) return this.own(c, f, key, scale, { ok, v, ago });
     // one broker: every stock first as if the broker had not traded it, then those it did
-    for (const b of c.br ? [this.table.read(brokerKey(key, NOBODY), days), this.table.read(brokerKey(key, c.br), days)] : [this.table.read(key, days)]) { if (!b) continue; const { n, v: X } = b; for (let k = 0; k < n; k++) { ok[b.t[k]] = 0; v[b.t[k]] = NaN; ago[b.t[k]] = -1 }
+    for (const b of c.dates ? [this.spans(c, i, f)] : c.br ? [this.table.read(brokerKey(key, NOBODY), days), this.table.read(brokerKey(key, c.br), days)] : [this.table.read(key, days)]) { if (!b) continue; const { n, v: X } = b; for (let k = 0; k < n; k++) { ok[b.t[k]] = 0; v[b.t[k]] = NaN; ago[b.t[k]] = -1 }
     if (f.kind === 'number') {
       const a = Math.fround((c.v ?? 0) * scale), z = Math.fround((c.v2 ?? 0) * scale);
       // a percent of a billionth is what arithmetic leaves of a price that stands on its average: it is on it, not above
       if (unit === '%') for (let k = 0; k < X.length; k++) if (Math.abs(X[k]) < 1e-9) X[k] = 0;
       for (let k = 0; k < n; k++) {
         const s = b.t[k], now = X[k]; if (cross) { v[s] = now / scale; for (let d = 0; d < c.n; d++) { const x = X[d * n + k], y = X[(d + 1) * n + k]; if (c.op === 'xu' ? y <= a && x > a : y >= a && x < a) { ok[s] = 1; ago[s] = d; break } } continue }
-        // a change of two stored figures is as exact as the larger of them
-        const old = c.sh ? X[c.sh * n + k] : 0, x = c.sh ? now - old : now, e = c.sh ? 1.2e-7 * Math.max(Math.abs(now), Math.abs(old)) : 0; v[s] = x / scale;
-        ok[s] = +(c.op === 'gt' ? x > a + e : c.op === 'lt' ? x < a - e : c.op === 'bt' ? x >= a - e && x <= z + e : x < a - e || x > z + e);
+        // on one of the newest W candles: the nearest one on which it held is told, with its figure; where it held on none, the newest figure
+        for (let d = 0; d < W && d + (c.sh || 0) < b.days; d++) {
+          // a change of two stored figures is as exact as the larger of them
+          const y = X[d * n + k], old = c.sh ? X[(d + c.sh) * n + k] : 0, x = c.sh ? y - old : y, e = c.sh ? 1.2e-7 * Math.max(Math.abs(y), Math.abs(old)) : 0; if (!d) v[s] = x / scale;
+          if (c.op === 'gt' ? x > a + e : c.op === 'lt' ? x < a - e : c.op === 'bt' ? x >= a - e && x <= z + e : x < a - e || x > z + e) { ok[s] = 1; if (W > 1) { v[s] = x / scale; ago[s] = d } break }
+        }
       }
-    } else if (f.kind === 'line') for (let k = 0; k < n; k++) { const s = b.t[k]; v[s] = X[k]; if (!cross) ok[s] = +((X[n + k] & (c.op === 'ab' ? 1 : 2)) !== 0); else { const d = X[(c.op === 'xu' ? 2 : 3) * n + k]; if (d >= 0 && d < c.n) { ok[s] = 1; ago[s] = d } } }
+    } else if (f.kind === 'line') for (let k = 0; k < n; k++) { const s = b.t[k]; v[s] = X[k]; if (!cross) { ok[s] = +((X[n + k] & (c.op === 'ab' ? 1 : 2)) !== 0);
+      // it stood on that side until the candle before it last crossed to the other
+      if (W > 1) { const d = ok[s] ? 0 : X[(c.op === 'ab' ? 3 : 2) * n + k] + 1; if (ok[s]) ago[s] = 0; else if (d >= 1 && d < W) { ok[s] = 1; ago[s] = d } } } else { const d = X[(c.op === 'xu' ? 2 : 3) * n + k]; if (d >= 0 && d < c.n) { ok[s] = 1; ago[s] = d } } }
     // a signal is seen while its state is on, or on the day it happened, whichever is nearer
     else for (let k = 0; k < n; k++) { const s = b.t[k], x = X[k], y = X[n + k], d = x >= 0 && y >= 0 ? Math.min(x, y) : x >= 0 ? x : y >= 0 ? y : -1; v[s] = 0; const on = d >= 0 && d < c.n; ok[s] = +(on !== out); if (on) ago[s] = d }
     }
@@ -186,7 +220,7 @@ export class Screener {
   private own(c: Cond, f: Filter, key: string, scale: number, to: Column): Column {
     const kind = c.past!, b = this.table.read(pastKey(key, kind), c.n), { ok, v, ago } = to; if (!b) return to; const len = f.past![kind]![1], a = Math.fround(c.v ?? 0), raw = kind === 'avg' ? this.past({ ...c, n: 1, past: undefined }, 0) : null, lim = raw ? new Float64Array(this.n).fill(NaN) : undefined, olds = raw ? Array.from({ length: b.days }, (_, d) => d ? this.past({ ...c, n: 1, past: undefined }, d) : raw) : [];
     for (let k = 0; k < b.n; k++) { const s = b.t[k]; let at = -1;
-      for (let d = 0; d < b.days && at < 0; d++) { const x = b.v[d * b.n + k]; if (Number.isNaN(x)) continue; if (kind === 'pct') { const [lo, hi] = placeOf(x, len); if (c.op === 'gt' ? lo > a : hi < a) at = d } else if (c.op === 'gt' ? x > a : c.op === 'lt' ? x < -a : Math.abs(x) > a) at = d }
+      for (let d = 0; d < b.days && at < 0; d++) { const x = b.v[d * b.n + k]; if (Number.isNaN(x)) continue; if (kind === 'pct') { const [lo, hi] = placeOf(x, len); if (c.op === 'gt' ? lo > a : hi < a) at = d } else if (raw && c.by ? far(olds[d][s], olds[d][s] - x / scale, c) : c.op === 'gt' ? x > a : c.op === 'lt' ? x < -a : Math.abs(x) > a) at = d }
       const d = Math.max(0, at), x = b.v[d * b.n + k]; if (at >= 0) { ok[s] = 1; if (c.n > 1) ago[s] = at } if (Number.isNaN(x)) continue;
       if (raw) { v[s] = olds[d][s]; lim![s] = v[s] - x / scale } else v[s] = kind === 'pct' ? placeOf(x, len).reduce((p, q) => p + q) / 2 : x }
     return lim ? { ...to, lim } : to;
@@ -194,13 +228,13 @@ export class Screener {
   /** every stock's figure of `d` days before its newest, in the catalog's unit */
   past(c: Cond, d: number): Float64Array {
     const i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, key = this.key(c, i, f), unit = unitOf(i, f, c.p), scale = unit === 'Rp T' ? 1e12 : unit === 'Rp B' ? 1e9 : unit === 'Rp M' ? 1e6 : 1, v = new Float64Array(this.n).fill(NaN), need = d + c.sh + 1; if (this.moved.has(c.i)) return v;
-    for (const b of c.br ? [this.table.read(brokerKey(key, NOBODY), need), this.table.read(brokerKey(key, c.br), need)] : [this.table.read(key, need)]) { if (!b) continue; for (let k = 0; k < b.n; k++) v[b.t[k]] = b.days < need ? NaN : (b.v[d * b.n + k] - (c.sh ? b.v[(d + c.sh) * b.n + k] : 0)) / scale } return v;
+    for (const b of c.dates ? [this.spans(c, i, f)] : c.br ? [this.table.read(brokerKey(key, NOBODY), need), this.table.read(brokerKey(key, c.br), need)] : [this.table.read(key, need)]) { if (!b) continue; for (let k = 0; k < b.n; k++) v[b.t[k]] = b.days < need ? NaN : (b.v[d * b.n + k] - (c.sh ? b.v[(d + c.sh) * b.n + k] : 0)) / scale } return v;
   }
   /** a figure against that of one stock: as much or more, as little or less. The stock itself is what the others are compared with, so it is not found; of an earlier day it may be */
   private beside(c: Cond, v: Float64Array, ago: Int8Array): Column {
-    const { t, d } = c.ref!, me = this.place.get(t)!, x = this.past(c, d)[me], ok = new Uint8Array(this.n), up = c.op === 'gt'; let below = 0, has = 0, next = up ? -Infinity : Infinity;
-    if (Number.isFinite(x)) for (let k = 0; k < this.n; k++) { if (!Number.isFinite(v[k])) continue; has++; if (v[k] < x) below++; if (up ? v[k] >= x : v[k] <= x) ok[k] = +(k !== me || d > 0); else next = up ? Math.max(next, v[k]) : Math.min(next, v[k]) }
-    return { ok, v, ago, ref: { t, v: Number.isFinite(x) ? Number(x.toPrecision(7)) : null, day: this.dayOf(me, c, d), above: has ? Math.round(100 * below / has) : null, bound: between(x, next, up ? 'high' : 'low') } };
+    const { t, d } = c.ref!, me = this.place.get(t)!, x = this.past(c, d)[me], e = edgeOf(x, c), ok = new Uint8Array(this.n), up = c.op === 'gt'; let below = 0, has = 0, next = up ? -Infinity : Infinity;
+    if (Number.isFinite(x)) for (let k = 0; k < this.n; k++) { if (!Number.isFinite(v[k])) continue; has++; if (v[k] < x) below++; if (up ? v[k] >= e : v[k] <= e) ok[k] = +(k !== me || d > 0); else next = up ? Math.max(next, v[k]) : Math.min(next, v[k]) }
+    return { ok, v, ago, ref: { t, v: Number.isFinite(x) ? Number(x.toPrecision(7)) : null, day: this.dayOf(me, c, d), above: has ? Math.round(100 * below / has) : null, bound: between(e, next, up ? 'high' : 'low') } };
   }
   /** how many days before its newest a stock's figure of a day is, or of the last day before it; the earliest kept where that is older */
   back(t: string, c: Pick<Cond, 'i' | 'tf'>, day: string): number { const k = this.at(t); for (let d = 0; d < DAYS_KEPT; d++) { const x = this.dayOf(k, c, d); if (x !== null && x <= day) return d } return DAYS_KEPT - 1 }
@@ -214,7 +248,7 @@ export class Screener {
     const N = this.n, ok = new Uint8Array(N), lim = new Float64Array(N).fill(NaN), a = c.avg!, field = AVG[a.k][0], sum = new Map<string, [number, number]>(), of = (k: number): string[] => !field ? [''] : [this.rows[k][field]].flat().filter(Boolean);
     for (let k = 0; k < N; k++) if (Number.isFinite(v[k])) for (const g of of(k)) { const s = sum.get(g) ?? [0, 0]; s[0] += v[k]; s[1]++; sum.set(g, s) }
     const mean = (g: string) => { const s = sum.get(g); return s?.[1] ? s[0] / s[1] : NaN }, own = a.k.startsWith('own'), all = mean(a.n);
-    for (let k = 0; k < N; k++) { const m = lim[k] = own ? mean(of(k)[0] ?? '\0') : all; ok[k] = +(c.op === 'gt' ? v[k] > m : v[k] < m) }
+    for (let k = 0; k < N; k++) { const m = lim[k] = own ? mean(of(k)[0] ?? '\0') : all; ok[k] = +(c.by ? far(v[k], m, c) : c.op === 'gt' ? v[k] > m : v[k] < m) }
     return { ok, v, ago, lim, ...(own ? {} : { avg: { v: Number.isFinite(all) ? Number(all.toPrecision(6)) : null, n: sum.get(a.n)?.[1] ?? 0 } }) };
   }
   private radar(id: string, p: RadarPick, liquid: boolean, back: number): number[] { const x = this.radarDays[back]?.at[id]?.[p.l.toLowerCase()]?.[liquid ? 'liquid' : 'broad']; if (!x) return []; return p.near ? x.near : !p.run ? x.hit : x.hit.filter((_, i) => p.run === 'new' ? x.run[i] === 1 : x.run[i] >= +p.run) }
@@ -251,6 +285,12 @@ export class Screener {
     const day0 = [...new Set(a.conds.map(c => c.tf !== DAY ? c.tf : this.inds.get(c.i)!.g === 'Flow' ? 'broker' : ''))].flatMap(k => x.late?.[k] ? [`${k === 'broker' ? 'Its broker data' : `Its ${k} candles`} end${k === 'broker' ? 's' : ''} ${x.late[k]}`] : []).join('. ');
     return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note: [note, day0].filter(Boolean).join('. '), met: r.met[k], near: !r.hit[k] && r.near !== null && almost(r.met[k], r.near), ...(x.late ? { late: x.late } : {}), cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid, a.uni.radar_day).includes(k)])) };
   }
+  /** Amounts in rupiah of every stock that matches, added up by sector or industry (a ranking cuts nothing here): what was bought more than sold, and what was sold more, apart, for the two may cancel out */
+  totals(a: Ask, of: readonly Cond[], by: 'sector' | 'industry'): { name: string; stocks: number; v: { plus: number; minus: number }[] }[] {
+    const { hit } = this.run(a), cols = of.map(c => this.column(c).v), m = new Map<string, { name: string; stocks: number; v: { plus: number; minus: number }[] }>();
+    for (let k = 0; k < this.n; k++) { if (!hit[k]) continue; const name = this.rows[k][by] || 'Not classed', g = m.get(name) ?? { name, stocks: 0, v: of.map(() => ({ plus: 0, minus: 0 })) }; m.set(name, g); let any = false; cols.forEach((v, j) => { const x = v[k]; if (!x || Number.isNaN(x)) return; any = true; if (x > 0) g.v[j].plus += x; else g.v[j].minus += x }); g.stocks += +any }
+    return [...m.values()].filter(g => g.stocks).sort((x, y) => y.v[0].plus + y.v[0].minus - x.v[0].plus - x.v[0].minus);
+  }
   /** The stocks that match, then those one condition short. */
   screen(a: Ask): Answer {
     const r = this.run(a), hit: Row[] = [], near: Row[] = [], pass = a.conds.map(() => 0), held = Object.entries(r.groups).map(([g, ok]) => ({ g, ok, n: 0 })); let eligible = 0;
@@ -275,9 +315,9 @@ export class Screener {
     const k = this.place.get(this.ref({ t }, '').t)!, x = this.rows[k]; if (!a.conds.length) throw new Refused('conds', 'Which days are looked for: send at least one condition on a number.');
     for (const [j, c] of a.conds.entries()) { const i = this.inds.get(c.i)!, f = i.f.find(f => f.k === c.f)!, no = (m: string): never => { throw new Refused(`conds[${j}].f`, m) }; if (f.kind !== 'number') no(`${i.n}, ${f.l} is kept for today only, so its earlier days are not known. Ask for days with a filter of the kind number.`); if (c.tf !== DAY) no(`The days of a stock are looked for in its daily figures. Send tf "${DAY}".`); if (c.past) no('Against its own past a figure is known for its newest days only: ask for the stocks, not for the days of one.'); if (ranks(c)) no('A ranking is of the newest day only: ask for the stocks, not for the days of one.'); if (c.avg) no('The average of a group is known for today only. Compare with a number or with one stock.'); if (this.widthOf(c, i, f) === 1) no(`${i.n} is kept for the newest day only.`) }
     const refs: Record<string, RefFigure> = {}, at = new Map<string, Record<string, { v: number; ok: boolean }>>(), seen = a.conds.map(c => {
-      const i = this.inds.get(c.i)!, f = i.f.find(f => f.k === c.f)!, w = this.widthOf(c, i, f), vs = Array.from({ length: Math.max(0, w - c.sh) }, (_, d) => this.past(c, d)[k]); let lo = c.v ?? NaN; if (c.ref) { const r = this.beside(c, this.past(c, 0), new Int8Array(this.n)).ref!; refs[c.id] = r; lo = this.past(c, c.ref.d)[this.place.get(c.ref.t)!] }
+      const i = this.inds.get(c.i)!, f = i.f.find(f => f.k === c.f)!, w = this.widthOf(c, i, f), vs = Array.from({ length: Math.max(0, w - c.sh) }, (_, d) => this.past(c, d)[k]); let lo = c.v ?? NaN; if (c.ref) { const r = this.beside(c, this.past(c, 0), new Int8Array(this.n)).ref!; refs[c.id] = r; lo = edgeOf(this.past(c, c.ref.d)[this.place.get(c.ref.t)!], c) }
       const hi = c.v2 ?? NaN, pass = (d: number) => { const y = vs[d], b = vs[d + 1]; if (!Number.isFinite(y) || !Number.isFinite(lo)) return false; const q = Math.fround(y), l = Math.fround(lo), h = Math.fround(hi); return c.op === 'gt' ? c.ref ? y >= lo : q > l : c.op === 'lt' ? c.ref ? y <= lo : q < l : c.op === 'bt' ? q >= l && q <= h : c.op === 'no' ? q < l || q > h : Number.isFinite(b) && (c.op === 'xu' ? Math.fround(b) <= l && q > l : Math.fround(b) >= l && q < l) };
-      vs.forEach((v, d) => { const day = this.dayOf(k, c, d); if (!day || !Number.isFinite(v)) return; const o = at.get(day) ?? {}; o[c.id] = { v: Number(v.toPrecision(7)), ok: pass(d) }; at.set(day, o) }); return c });
+      vs.forEach((v, d) => { const day = this.dayOf(k, c, d); if (!day || !Number.isFinite(v)) return; const o = at.get(day) ?? {}; o[c.id] = { v: Number(v.toPrecision(7)), ok: pass(d) && d < (c.w ?? (c.op[0] === 'x' ? c.n : Infinity)) }; at.set(day, o) }); return c });
     // the price's own change on each day, and from that day's close to the newest one
     const roc = this.inds.get('I17')!, one = { id: '', i: 'I17', f: 'n1', op: 'gt', v: 0, v2: null, n: 1, p: Object.fromEntries(roc.p.map(q => [q.k, q.o.findIndex(o => o.t === '1')])), sh: 0, br: '', two: 0, pick: '', tf: DAY } as Cond, chg = Array.from({ length: DAYS_KEPT }, (_, d) => this.past(one, d)[k]), price = new Map(chg.map((_, d) => [this.dayOf(k, one, d), d]));
     const since = (d: number) => { let m = 1; for (let j = 0; j < d; j++) m *= 1 + chg[j] / 100; return Number.isFinite(m) ? Number(((m - 1) * 100).toPrecision(5)) : null }, parts = partsOf(a.conds), need = a.logic === 'all' ? parts.length : a.logic === 'any' ? 1 : a.need, met = (o: Record<string, { ok: boolean }>) => parts.filter(p => holds(a.logic, p.map(j => o[a.conds[j].id].ok))).length >= need, all = [...at].sort((p, q) => p[0] < q[0] ? 1 : -1).filter(([, o]) => Object.keys(o).length === seen.length);

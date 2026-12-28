@@ -18,7 +18,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 0. First pass with the probe (UI)
 
-- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35] [KS-40]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
+- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35] [KS-40] [KS-43]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
   on every page the work changed: once as it opens, once per new state (`--click` the button that opens a pop, a dialog,
   a window), once with `--dark`, and for a panel at its own width (`--root` the panel). A page shown inside the shell is
   run with `--shell` too: each desktop width again as the page's own (the screen less the 56 px rail), where rows break
@@ -47,6 +47,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-40]** Each new or changed table with its real figures: the gaps between neighbouring columns are equal (within
   1.5 px where the box has the room), every head ends or starts on the edge its figures share, and both still hold after a
   sort by three columns and a scroll to the list's middle (no cell cut: the widths come from every row, not the drawn ones).
+- [ ] **[KS-43]** Every line between a table and what stands on it or under it (a bar, a foot, a sticky head) is as thick as the lines between its rows: looked at under the last row and under the head, with the list at its top and at
+  its end (the probe's `two-lines-as-one`, run in each of those states).
 - [ ] **[KS-02]** No blank space beside a row of controls, under a column of lists, or beside a chart: the side column's
   bottom equals the chart column's within 1 px (`UI_TABLES_LAYOUT.md` T3); a row of choices fills its row or ends where
   the design puts it.
@@ -145,6 +147,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   included, whichever page's folder they stand in) passes its typecheck and its tests before the deploy (M1176: the tabs' tests stand in the Screener's folder).
 - [ ] **[KS-25]** A limit that can refuse the owner is not keyed only by what a stranger can name; parallel requests do not
   pass a cap.
+- [ ] **[KS-44]** Whatever reads a form (a request, a model's answer, a tool's input): each field written on each kind of thing changes the request or is refused with the way out; none is left out without a word. A new field or rule of words
+  is tried on the user's own sentences.
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended
   plan), never a code.
 - [ ] **[KS-27]** Both sites and every service that shares a store or a setting start and run with the change; reference
