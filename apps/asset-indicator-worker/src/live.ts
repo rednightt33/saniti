@@ -10,7 +10,7 @@ import type { Bars } from './bars.ts';
 
 export interface LiveRow { b: number; row: number[]; closed: boolean; p: number | null }
 export interface Contract5m { rows: [number, ...Row][]; paid: { t: number[]; rate: number[] }; /** every 5 minutes before this moment are closed, futures and spot */ through: number }
-export interface Live { bars: Record<string, LiveRow[]>; contract: Contract5m; heardAt: number | null }
+export interface Live { bars: Record<string, LiveRow[]>; contract: Contract5m }
 
 const parsed = (s: unknown): any[] | null => { try { const v = JSON.parse(String(s)); return Array.isArray(v) ? v : null } catch { return null } };
 export function candle(open: string, text: string): LiveRow | null {
@@ -35,8 +35,8 @@ export function contractRows(futures: Record<string, string>, spot: Record<strin
 const hash = (r: Reply) => { if (r instanceof RedisReplyError) throw r; return hashOf(r) };      // a refusal is a failure of the source, not "nothing there"
 
 export async function readLive(redis: Redis, ticker: string, now = Date.now() / 1000): Promise<Live> {
-  const got = await redis.pipeline([...TIMEFRAMES.map(tf => ['HGETALL', `asset:bars:${tf}:${ticker}`]), ['HGETALL', `asset:derivatives:5m:${ticker}`], ['HGETALL', `asset:spot_taker:5m:${ticker}`], ['HGETALL', `asset:funding:${ticker}`], ['HGETALL', 'asset:derivatives:heartbeat']]), h = got.map(hash), n = TIMEFRAMES.length;
-  return { bars: Object.fromEntries(TIMEFRAMES.map((tf, k) => [tf, Object.entries(h[k]).map(([b, x]) => candle(b, x)).filter((x): x is LiveRow => !!x).sort((a, z) => a.b - z.b)])), contract: contractRows(h[n], h[n + 1], h[n + 2], now), heardAt: num(Number(h[n + 3].at)) || null };
+  const got = await redis.pipeline([...TIMEFRAMES.map(tf => ['HGETALL', `asset:bars:${tf}:${ticker}`]), ['HGETALL', `asset:derivatives:5m:${ticker}`], ['HGETALL', `asset:spot_taker:5m:${ticker}`], ['HGETALL', `asset:funding:${ticker}`]]), h = got.map(hash), n = TIMEFRAMES.length;
+  return { bars: Object.fromEntries(TIMEFRAMES.map((tf, k) => [tf, Object.entries(h[k]).map(([b, x]) => candle(b, x)).filter((x): x is LiveRow => !!x).sort((a, z) => a.b - z.b)])), contract: contractRows(h[n], h[n + 1], h[n + 2], now) };
 }
 /** the newest two closed 5 minutes of every coin, in one round trip: whether anything has to be read again */
 export async function glance(redis: Redis, tickers: readonly string[], now = Date.now() / 1000): Promise<string[]> {

@@ -2,7 +2,7 @@
 them. asset-indicator-worker judges them (src/alarm.ts), the engine rings them (engine/desk.py), the gateway takes them down (tools.py)."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .checks import PRICE, Refused, known
 from .reading import plain
@@ -22,12 +22,15 @@ RUNG = 'SELECT DISTINCT alarm_id FROM ai_trader.alarm_ring WHERE alarm_id = ANY(
 
 class Condition(BaseModel):
     """One thing to be true at the close of a candle."""
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
     indicator: str = Field(description='The key of an indicator from list_indicators, or "price" for the close')
     output: str | None = Field(None, description='Which output of the indicator; not needed for price or an indicator with one output')
     compare: Literal['value', 'average', 'sd', 'percentile'] = Field('value', description='What stands beside the level: the value itself; the value against its own average (no level); how many standard deviations it is from its mean; '
-                                                                                       'its percentile, 0 to 100. The windows are fixed, read_sheet shows the same numbers in [ ]')
+                                                                                       'its percentile, 0 to 100. The windows are fixed, read_sheet shows the same numbers in [ ]. '
+                                                                                       'Of a price line (kind line: SMA, Bollinger, VWAP) the value is how far the price stands above (+) or below (-) it in %, never the line\'s own price: the price crossing the line is crosses_above 0. '
+                                                                                       'Of a running sum (kind running or compound: OBV, CVD) it is the change over 20 candles')
     op: Literal['above', 'below', 'crosses_above', 'crosses_below']
-    level: float | None = Field(None, description='Not given with average')
+    level: float | None = Field(None, description='Not given with average; for a price line in %, see compare')
 
 
 def one(c: Condition, catalog):
@@ -52,35 +55,53 @@ def one(c: Condition, catalog):
         raise Refused(f'{c.indicator}.{output} is a {outs[output]["kind"]}: it has no average, deviation or percentile. Compare its value' + (' (1 is yes, 0 is no: above 0).' if outs[output]['kind'] == 'flag' else '.'))
     if (c.level is None) != (c.compare == 'average'):
         raise Refused(f'{c.indicator}.{output}: ' + ('its average is the level, so give none.' if c.compare == 'average' else f'give a level for {c.compare}.'))
+    if outs[output]['kind'] == 'line' and c.compare == 'value' and abs(c.level) > 100:
+        raise Refused(f'{c.indicator}.{output} is a price line: its value is how far the price stands from it in %, so a level of {plain(c.level)} means {plain(c.level)}%. For the price crossing the line give crosses_above 0 or crosses_below 0; '
+                      'for a price of its own use the indicator "price".')
     if c.compare == 'percentile' and not 0 <= c.level <= 100:
         raise Refused('A percentile is from 0 to 100.')
     return {**c.model_dump(), 'output': output}
 
 
+# what is compared where it is not the figure itself (asset-indicator-worker src/relative.ts comparedOf)
+MEASURED = {'line': ("the price's distance from it", '%'), 'compound': ('its change over 20 candles', '%'), 'running': ('its change over 20 candles', '')}
+
+
+def out_of(c, catalog):
+    item = next((x for x in (catalog or {}).get('indicators', []) if x['key'] == c['indicator']), None)
+    return item, item and next((o for o in item['outs'] if o['k'] == c['output']), None)
+
+
 def named(c, catalog):
-    """'Liquidations, longs liquidated': the indicator as the chart names it, with its output where it has several"""
+    """'Liquidations, longs liquidated': the indicator as the chart names it, with its output where it has several, and what is measured of it where that is not the figure itself"""
     if c['indicator'] == PRICE:
         return 'Price'
-    item = next((x for x in (catalog or {}).get('indicators', []) if x['key'] == c['indicator']), None)
-    out = item and next((o for o in item['outs'] if o['k'] == c['output']), None)
+    item, out = out_of(c, catalog)
     if not out:
         return f'{c["indicator"]}.{c["output"]}'
     label = out['label'].split(' (')[0]
-    return item['name'] if len(item['outs']) == 1 or label == item['name'] else f'{item["name"]}, {label[0].lower() + label[1:] if label[1:2].islower() else label}'
+    name = item['name'] if len(item['outs']) == 1 or label == item['name'] else f'{item["name"]}, {label[0].lower() + label[1:] if label[1:2].islower() else label}'
+    return name + (f', {MEASURED[out["kind"]][0]}' if out['kind'] in MEASURED else '')
+
+
+def unit(c, catalog):
+    _, out = out_of(c, catalog) if c['indicator'] != PRICE else (None, None)
+    return MEASURED.get(out['kind'], ('', ''))[1] if out else ''
 
 
 def said(c, catalog=None):
     """A condition in words: 'CVD Futures, taker buy minus sell, futures: below -2 standard deviations'"""
     level = '' if c['level'] is None else plain(c['level'])
-    beside = {'value': level, 'average': 'its average', 'sd': f'{level} standard deviations', 'percentile': f'percentile {level}'}[c['compare']]
+    beside = {'value': level + unit(c, catalog), 'average': 'its average', 'sd': f'{level} standard deviations', 'percentile': f'percentile {level}'}[c['compare']]
     return f'{named(c, catalog)}: {SIDES[c["op"]]} {beside}'
 
 
-def number(c, v):
+def number(c, v, catalog=None):
     """what a condition reads now: '+2.3 sd', 'p97'"""
     if v is None:
         return 'no reading'
-    return {'value': plain(v), 'average': f'{"+" if v > 0 else ""}{plain(v)} from its average', 'sd': f'{v:+.1f} sd', 'percentile': f'p{v:.0f}'}[c['compare']]
+    u = unit(c, catalog)
+    return {'value': f'{"+" if u and v > 0 else ""}{plain(v)}{u}', 'average': f'{"+" if v > 0 else ""}{plain(v)}{u} from its average', 'sd': f'{v:+.1f} sd', 'percentile': f'p{v:.0f}'}[c['compare']]
 
 
 def where(a):

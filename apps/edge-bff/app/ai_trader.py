@@ -17,6 +17,7 @@ import hashlib
 import json
 import logging
 import time
+from decimal import Decimal
 from typing import Literal
 
 import httpx
@@ -32,7 +33,7 @@ KEY_HEADER = 'x-ai-engine-key'
 CHANGES = {'pause': ('paused',), 'limit': ('calls_per_day',), 'call': ('message', 'at', 'days'), 'uncall': ('id',)}
 BARS_SECONDS, MOST_BARS = 20, 40            # a chart's candles serve everybody who asks this long; so many are kept
 KEEP_SECONDS, LOOK_SECONDS = 3, 15          # an answer serves everybody who asks this long; the messages are looked for this often
-TELL_WITHIN = 3 * 3600                      # what happened longer ago is not told any more (the first look of an edge-bff, a long silence)
+TELL_WITHIN = 24 * 3600                     # what happened longer ago is not told any more. Counted from its candle, and a stop may be found hours later, when the engine or the prices were away; each is sent once
 SILENT_SECONDS = 900                        # an engine that has not looked at a trader, or has not answered, for this long stands still
 ENDS = {'stop': 'the stop', 'target': 'the target', 'ai': 'closed by the AI', 'gap': 'opened past the stop'}
 
@@ -46,7 +47,7 @@ def coin(ticker):
 
 
 def price(v):
-    return f'{v:,.2f}' if v >= 1000 else f'{v:.6g}'
+    return f'{v:,.2f}' if v >= 1000 else format(Decimal(f'{v:.6g}'), 'f')
 
 
 def wib(t):
@@ -70,7 +71,7 @@ def messages(state, now):
         for x in t['closed']:
             if now - x['ended_at'] < TELL_WITHIN:
                 out.append((f'ai:{who}:out:{x["trade_id"]}', {'ticker': coin(x['ticker']), 'name': f'AI Trader {who}: {"profit" if x["result_usd"] > 0 else "loss"} (paper)',
-                            'text': f'{price(x["entry"])} to {price(x["exit"])}, {ENDS[x["ended_by"]]}: {money(x["result_usd"])} ({signed(x["result_r"])} R).'}))
+                            'text': f'{x["side"].capitalize()}, {price(x["entry"])} to {price(x["exit"])}, {ENDS[x["ended_by"]]}: {money(x["result_usd"])} ({signed(x["result_r"])} R).'}))
         # what leaves an open trade without its stop is told at once, whatever the reason; each time it begins, once
         if t['prices_late']:
             p = t['prices_late']
@@ -78,7 +79,9 @@ def messages(state, now):
                         'Stops and targets are not followed until prices are back; then every candle missed is read.'}))
         elif t['read_at'] and now - t['read_at'] > SILENT_SECONDS:
             out.append((f'ai:{who}:still:{t["read_at"] // 3600}', stopped(t['read_at'])))
-        if t['trouble'] and t['hold_until'] and t['hold_until'] > now:
+        if t['trouble'] and t.get('silent', 0) > 1:            # its session does not reach EDGE, or stops half way: once a day while it lasts
+            out.append((f'ai:{who}:silent:{int(now // 86400)}', {'ticker': '', 'name': f'AI Trader {who} gives no answer', 'text': f'{t["trouble"][0].upper()}{t["trouble"][1:]}. Open trades keep their stop and target.'}))
+        elif t['trouble'] and t['hold_until'] and t['hold_until'] > now:
             out.append((f'ai:{who}:trouble:{t["trouble"]}:{int(now // 86400)}', {'ticker': '', 'name': f'AI Trader {who} cannot be called', 'text': f'{t["trouble"][0].upper()}{t["trouble"][1:]}. Open trades keep their stop and target.'}))
     return out
 

@@ -119,7 +119,8 @@ class Engine:
         if self.clock() - self.asked_at > every:
             self.asked_at = self.clock()
             try:
-                coins = [c for c in await self.worker.map() if 'price' in c]
+                every_coin = await self.worker.map()
+                self.desk.coins, coins = tuple(c['ticker'] for c in every_coin), [c for c in every_coin if 'price' in c]
                 self.coins = [{'ticker': c['ticker'], 'price': c['price'], 'change': c['change']['24h'], 'trend': c.get('trend', [])} for c in coins]
                 self.closed.update({c['ticker']: f['closed_at'] for c in coins for f in c['frames'] if f['tf'] == '5m'})
             except Unavailable:
@@ -137,6 +138,21 @@ class Engine:
             return {'since': int(newest), 'tickers': []} if now - newest > PRICES_LATE_S else None
         still = sorted(t for t in tickers if now - end(t) > PRICES_LATE_S)
         return {'since': int(min(end(t) for t in still)), 'tickers': still} if still else None
+
+
+def told(v):
+    """the same without the numbers JSON has no word for: one of them, of one trader, must not cost the page of all"""
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    return {k: told(x) for k, x in v.items()} if isinstance(v, dict) else [told(x) for x in v] if isinstance(v, (list, tuple)) else v
+
+
+class State(JSONResponse):
+    def render(self, content):
+        try:
+            return super().render(content)
+        except ValueError:
+            return super().render(told(content))
 
 
 def create_app(settings=None, engine=None, loop=True):
@@ -182,7 +198,7 @@ def create_app(settings=None, engine=None, loop=True):
         async with e.pool.connection() as c:
             coins, catalog = await e.prices(), await e.desk.names()
             traders = [x for x in [await state.of(c, t, e.desk, e.late, catalog) for t in s.traders] if x]
-        return JSONResponse({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
+        return State({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
 
     async def get_bars(request):
         q = request.query_params

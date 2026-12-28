@@ -202,6 +202,7 @@
    "connected": true,
    "read_at": 1798686005,
    "trouble": null,
+   "silent": 0,
    "hold_until": null,
    "prices_late": null,
    "limits": {
@@ -220,7 +221,8 @@
     "day": 8,
     "owner": 0,
     "last": 1798685705,
-    "thinking": false
+    "thinking": false,
+    "free": null
    },
    "next_check": 1798696506,
    "alarms": [
@@ -2381,7 +2383,7 @@
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
      "experiments": [],
-     "at": 1798452203
+     "at": 1798459094
     }
    ],
    "experiments": [
@@ -2398,7 +2400,7 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798452219
+     "at": 1798459115
     }
    ]
   }

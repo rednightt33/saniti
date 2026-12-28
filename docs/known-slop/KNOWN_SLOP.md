@@ -1392,6 +1392,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1560 | One legal shape of a setup that crashed the engine, a row with another chain's stop, words that contradicted their state (check round, 2026-12-28) | KS-21, KS-23, KS-24, KS-15 |
 | M1561 | The Setups table wider than its card, rows that moved under the pointer, two averages in one colour, Long and Short unsaid (check round, 2026-12-28) | KS-04, KS-05, KS-08, KS-09, KS-10, KS-36, KS-42 |
 | M1562 | A setups file that took wrong entries, and wrong changes no test noticed (check round, 2026-12-28) | KS-19, KS-22, KS-29, KS-30 |
+| M1563 | A moved stop or target applied to the prices from before the decision | KS-18 |
+| M1564 | One figure that cannot be traded froze a whole account and every AI's page; a missing funding rate read as 0 | KS-14, KS-22 |
+| M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
+| M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
 | M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry

@@ -23,8 +23,10 @@ import type { Window } from './relative.ts';
 
 export type Kind = 'figure' | 'line' | 'running' | 'compound' | 'state' | 'flag';
 /** late: known a day after its candle, so nobody can wait for it */
-export interface Out { k: string; label: string; kind: Kind; note: string; late?: true }
-export interface Item { id: string; key: string; name: string; group: string; source: 'price' | 'contract'; unit: string; about: string; guides: number[]; params: Record<string, unknown>; settings: any[]; req: string; mtf: string[]; dailyOnly: boolean; outs: Out[]; /** what its numbers are compared with */ window: Window; /** the reference line its chart draws by default, and the output it is drawn on; null: none */ line: Line | null; means: Means | null }
+/** aside: drawn beside the indicator's own figure (a band, an average, a second line of it): it stands in the sheet and can carry an alarm, but its own rank among the unusual ones says nothing new. Bands and slow averages
+    stood there on up to 60 % of all candles (measured 2026-12-28) */
+export interface Out { k: string; label: string; kind: Kind; note: string; late?: true; aside?: true }
+export interface Item { id: string; key: string; name: string; group: string; source: 'price' | 'contract'; unit: string; about: string; guides: number[]; params: Record<string, unknown>; settings: any[]; req: string; mtf: string[]; dailyOnly: boolean; /** settings that follow the timeframe (paramsFor): their default is not what is used everywhere */ follows: string[]; outs: Out[]; /** what its numbers are compared with */ window: Window; /** the reference line its chart draws by default, and the output it is drawn on; null: none */ line: Line | null; means: Means | null }
 export interface Line { k: string; by: 'sd' | 'percentile'; at: number }
 
 const FLAG = /^1 (on|when|while|where) /;
@@ -58,7 +60,7 @@ const CONTRACT: Record<string, Said> = {
   dv_long_short: { ls: ['Accounts that are long (%)', 'figure'] },
   dv_short_interest: { short: ['Accounts that are short (%)', 'figure'] },
   dv_ls_zscore: { z: ['Long/short ratio, distance from its 30-day mean (standard deviations)', 'figure'], ls: ['Long accounts per short account', 'figure'], mean: null },
-  dv_ls_top: { all: ['All accounts, long (%)', 'figure'], top: ['Top traders\' positions, long (%), a day late', 'figure'] },
+  dv_ls_top: { all: null, top: ['Top traders\' positions, long (%), a day late', 'figure'] },
   dv_oi_flow: { xl: ['Longs opened (% of open interest)', 'figure'], xs: ['Shorts opened (% of open interest)', 'figure'], yl: ['Longs closed (% of open interest, written below zero)', 'figure'], ys: ['Shorts closed (% of open interest, written below zero)', 'figure'], open_l: null, open_s: null, close_l: null, close_s: null },
   dv_trap: { trap_l: ['Longs of 3 days now at a loss (USDT, written below zero)', 'figure'], trap_s: ['Shorts of 3 days now at a loss (USDT)', 'figure'], big_l: ['Unusually many longs at a loss', 'flag'], big_s: ['Unusually many shorts at a loss', 'flag'], in_l: ['Average entry of the longs of 3 days', 'line'], in_s: ['Average entry of the shorts of 3 days', 'line'] },
   dv_entry: {},                                              // counted over a period, not per candle: sheet.ts `entries`
@@ -77,8 +79,15 @@ const USUAL: Window = { avg: 20, len: 100 }, INSIDE: Record<string, Window> = { 
 export const MEASURED: Readonly<Record<string, string | null>> = { dv_cvd_futures: 'delta', dv_cvd_spot: 'delta', dv_open_interest: 'oi', dv_funding: 'rate', dv_liquidations: null };
 const windowFor = (key: string, p: any): Window => p.ref === undefined ? INSIDE[key] ?? USUAL : { avg: +p.ref_avg || USUAL.avg, len: +p.ref_len || USUAL.len };
 function lineOf(key: string, p: any): Line | null { const k = MEASURED[key]; return !k ? null : p.ref === 'Standard deviation' ? { k, by: 'sd', at: +p.ref_sd } : p.ref === 'Percentile' ? { k, by: 'percentile', at: +p.ref_pct } : null }
+const PERIOD_DAYS: Record<string, number> = { Session: 1, Week: 7, Month: 30.4, Quarter: 91.3, Year: 365.25, Decade: 3652.5, Century: 36525 };
 const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles']);
 
+/** the output that is the indicator's own figure: the first that is no band, signal or middle line by the registry's own word for it, else the middle line */
+const BESIDE = new Set(['boundary_line', 'signal_line', 'center_line']);
+function ownOf(r: any, outs: readonly Out[]): string | undefined {
+  const measured = outs.filter(o => o.kind !== 'state' && o.kind !== 'flag'), role = (k: string) => r.outs.find((o: any) => o.k === k)?.role;
+  return (measured.find(o => !BESIDE.has(role(o.k))) ?? measured.find(o => role(o.k) === 'center_line') ?? measured[0])?.k;
+}
 const defaults = (r: any): Record<string, unknown> => ({ ...(DEFAULTS[r.key] ?? {}), ...Object.fromEntries((r.params ?? []).filter((q: any) => q.type !== 'fixed' && q.def !== undefined).map((q: any) => [q.k, q.def])) });
 function item(r: any, source: Item['source']): Item {
   const settings = source === 'price' ? readParams(r.key, r.params ?? []) : r.params ?? [], one = settings.find((q: any) => q.k === 'timeframe');
@@ -89,9 +98,10 @@ function item(r: any, source: Item['source']): Item {
     const x = said(r.key, o.k); if (x === null) continue;
     outs.push({ k: o.k, label: x ? x[0] : o.label, kind: x ? x[1] : 'figure', note: '', ...(LATE.has(`${r.key}.${o.k}`) ? { late: true as const } : {}) });      // an output nobody described yet is read as a figure, never left out
   }
-  const params = defaults(r);
+  const params = defaults(r), own = source === 'price' ? ownOf(r, outs) : undefined;
+  if (own) for (const o of outs) if (o.kind !== 'state' && o.kind !== 'flag' && o.k !== own) o.aside = true;
   return { id: r.id, key: r.key, name: r.name, group: source === 'price' ? r.cat : 'Contract', source, unit: r.unit, about: String(r.tip ?? ''), guides: r.guides ?? [], params, settings, req: r.req ?? 'OHLC',
-    mtf: settings.filter((q: any) => q.reads_timeframe).map((q: any) => String(q.def)), dailyOnly: !!one && Array.isArray(one.opts) && one.opts.length === 1 && one.opts[0] === '1D', outs, window: windowFor(r.key, params), line: lineOf(r.key, params), means: MEANS[r.key] ?? null };
+    mtf: settings.filter((q: any) => q.reads_timeframe).map((q: any) => String(q.def)), follows: settings.filter(follows).map((q: any) => q.k), dailyOnly: !!one && Array.isArray(one.opts) && one.opts.length === 1 && one.opts[0] === '1D', outs, window: windowFor(r.key, params), line: lineOf(r.key, params), means: MEANS[r.key] ?? null };
 }
 /** families of the registry that are not in a sheet. Pattern: the chart-pattern scan, taken out by the user (2026-12-28: "pattern scan kita takeout dulu entirely"); it was 40 % of the work */
 export const LEFT_OUT: ReadonlySet<string> = new Set(['Pattern']);
@@ -101,12 +111,13 @@ for (const x of ITEMS) if (!F[x.key]) throw new Error(`The registry names ${x.ke
 
 /* The two defaults that follow the candles, by the Terminal's own rules (app/indicators.ts fitAnchor and tfDefault): an anchored average
    takes the first period that holds at least 10 candles, an annualised figure the candles of a year of this market. */
-const PERIOD_DAYS: Record<string, number> = { Session: 1, Week: 7, Month: 30.4, Quarter: 91.3, Year: 365.25, Decade: 3652.5, Century: 36525 };
+function periods(q: any): boolean { return Array.isArray(q.opts) && q.opts.length > 0 && q.opts.every((o: string) => o in PERIOD_DAYS) }
+function follows(q: any): boolean { return q.k === 'annualization_periods' || periods(q) }
 export function paramsFor(x: Item, tf: string, yearBars: number): Record<string, unknown> {
   const p = { ...x.params }, barsIn = (o: string) => PERIOD_DAYS[o] / (TF_S[tf] / 86400) * (5 / 7);
   for (const q of x.settings) {
     if (q.k === 'annualization_periods') p[q.k] = yearBars;
-    else if (Array.isArray(q.opts) && q.opts.length && q.opts.every((o: string) => o in PERIOD_DAYS) && barsIn(q.def) < 10) p[q.k] = q.opts.find((o: string) => barsIn(o) >= 10) ?? q.def;
+    else if (periods(q) && barsIn(q.def) < 10) p[q.k] = q.opts.find((o: string) => barsIn(o) >= 10) ?? q.def;
   }
   return p;
 }

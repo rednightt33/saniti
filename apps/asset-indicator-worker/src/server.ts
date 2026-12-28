@@ -16,7 +16,7 @@ import { Room } from './room.ts';
 import { mapText, sheetText } from './text.ts';
 
 export const KEY_HEADER = 'x-indicator-worker-key';
-const HANG_MS = 300_000, MOST_CANDLES = 1000, MOST_KEYS = 12, MOST_BODY = 400_000;
+const HANG_MS = 300_000, MOST_KEYS = 12, MOST_BODY = 400_000;
 export const log = (level: 'info' | 'warn' | 'error', event: string, fields: Record<string, unknown> = {}) => { process.stdout.write(JSON.stringify({ ts: new Date().toISOString(), level, event, ...fields }) + '\n') };
 class Refusal extends Error { status: number; code: string; constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code } }
 
@@ -29,11 +29,6 @@ export function answer(room: Room, url: URL): { json?: unknown; text?: string } 
   if (url.pathname === '/v1/sheet') {
     const ticker = one('ticker'), s = room.sheet(ticker, q.get('tf') ? q.get('tf')!.split(',').map(tf) : TIMEFRAMES);
     if (!s) throw new Refusal(404, 'NO_SHEET', `${ticker} has no sheet. Held: ${[...room.coins.keys()].join(', ') || 'none yet'}.`); return text ? { text: sheetText(s) } : { json: plain(s) };
-  }
-  if (url.pathname === '/v1/series') {
-    const key = one('key'), n = Number(q.get('candles') ?? 100); if (!itemOf(key)) throw new Refusal(422, 'INVALID_INPUT', `${key} is not an indicator of the catalog (/v1/catalog).`);
-    if (!Number.isSafeInteger(n) || n < 1 || n > MOST_CANDLES) throw new Refusal(422, 'INVALID_INPUT', `candles is a whole number from 1 to ${MOST_CANDLES}.`);
-    const s = room.series(one('ticker'), tf(one('tf')), key, n); if (!s) throw new Refusal(404, 'NO_SERIES', 'No candles are held for this ticker and timeframe, or the indicator has none there.'); return { json: s };
   }
   if (url.pathname === '/v1/history') {
     const keys = [...new Set((q.get('keys') ?? '').split(',').filter(Boolean))], wrong = keys.filter(k => !itemOf(k)); if (wrong.length) throw new Refusal(422, 'INVALID_INPUT', `Not an indicator of the catalog (/v1/catalog): ${wrong.join(', ')}.`);

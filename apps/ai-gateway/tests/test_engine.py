@@ -27,6 +27,7 @@ class Market:
     def __init__(self):
         self.now, self.bars, self.readings, self.down, self.gone, self.rate = T0, {}, {}, False, set(), None
         self.behind = {}                                   # {coin: seconds its newest close comes later}
+        self.rate_late, self.unlisted = 0, set()           # seconds a candle's funding rate comes after its price; coins that left the list
         for t in (A, B):
             self.bars[t] = [(T0 - 300 * i, 100., 100., 100., 100.) for i in range(3, 0, -1)]
 
@@ -47,7 +48,7 @@ class Market:
     async def history(self, ticker, tf, keys, candles=None):
         self.ok(ticker)
         b = self.bars[ticker][-candles:]
-        return {'t': [x[0] for x in b], **{k: [x[i + 1] for x in b] for i, k in enumerate(('open', 'high', 'low', 'close'))}, 'columns': {'dv_funding.rate': [self.rate] * len(b)}}
+        return {'t': [x[0] for x in b], **{k: [x[i + 1] for x in b] for i, k in enumerate(('open', 'high', 'low', 'close'))}, 'columns': {'dv_funding.rate': [None if x[0] + 300 + self.rate_late > self.now else self.rate for x in b]}}
 
     async def sheet(self, ticker, tfs):
         self.ok(ticker)
@@ -83,7 +84,8 @@ class Market:
 
     async def map(self):
         self.ok(None)
-        return [{'ticker': t, 'price': b[-1][4], 'change': {'24h': 1.5}, 'trend': [x[4] for x in b[-25:]], 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300}, {'tf': '1h', 'closed_at': 0}]} for t, b in self.bars.items() if t not in self.gone] + [{'ticker': 'CRYPTO:X', 'error': 'starting'}]
+        return [{'ticker': t, 'error': 'not read yet'} if t in self.gone else
+                {'ticker': t, 'price': b[-1][4], 'change': {'24h': 1.5}, 'trend': [x[4] for x in b[-25:]], 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300}, {'tf': '1h', 'closed_at': 0}]} for t, b in self.bars.items() if t not in self.unlisted]
 
     async def close(self):
         pass
@@ -124,6 +126,7 @@ class Stand:
         async def run():
             await self.e.pool.open()
             try:
+                await self.e.prices(60)
                 return await self.e.desk.look(self.trader, (await self.e.alarms()).get(self.trader, ()))
             finally:
                 await self.e.pool.close()
@@ -635,6 +638,169 @@ def test_the_ai_closes_and_moves_a_stop_only_towards_the_price(stand):
     assert 'no open position' in stand.words
 
 
+def test_a_moved_stop_or_target_holds_from_the_next_candle_never_for_prices_before_it(stand):
+    """five readers of 2026-12-28, two of them alone: a target set at 108 after a spike to 112 was "reached", a stop set at 104 was "passed" by the open of 100 before it"""
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    # in this candle: down to 97, up to 112, back to 105, and only then the decision
+    stand.decide('adjust', stop=99., target=108., check=10_000)
+    stand.look()
+    assert stand.words == 'Stop 99, target 108, from the open of the next 5-minute candle.' and stand.trade['stop'] == 99
+    assert stand.step(100, 112, 97, 105) is None and stand.trade['status'] == 'open'
+    assert 'the target was reached' in stand.step(105, 108, 104, 107)[0] and stand.trade['exit'] == 108
+
+
+def test_two_moves_and_an_outage_keep_each_level_to_its_own_candles(stand):
+    stand.decide('open', side='short', stop=110., target=90., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    stand.m.down = True
+    stand.decide('adjust', stop=106., check=10_000)
+    stand.step(100, 107, 99, 100)                          # 107 is within the old stop, which still holds in this candle
+    stand.decide('adjust', stop=103., check=10_000)
+    stand.step(100, 105, 99, 100)                          # and 105 within 106
+    stand.m.down = False
+    assert stand.look() is None and stand.trade['status'] == 'open'
+    assert 'the stop was reached' in stand.step(100, 104, 100, 104)[0] and (stand.trade['exit'], stand.trade['stop'], stand.trade['first_stop']) == (103, 103, 110)
+
+
+def test_the_stop_that_ended_a_trade_is_the_one_written_down(stand):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    stand.decide('adjust', stop=99., check=10_000)
+    assert 'the stop was reached' in stand.step(100, 100, 94, 100)[0] and (stand.trade['exit'], stand.trade['stop']) == (95, 95)
+
+
+def test_an_entry_that_has_begun_cannot_be_taken_back_for_nothing(stand):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.look()
+    stand.step()                                           # its candle is open now, and falls
+    stand.decide('close', check=10_000)
+    stand.look()
+    assert stand.words == 'Closed at the open of the next 5-minute candle.'
+    stand.step(100, 100, 97, 97)
+    stand.step(97, 97, 97, 97)
+    assert (stand.trade['entry'], stand.trade['exit'], stand.trade['ended_by']) == (100, 97, 'ai') and stand.trade['result_usd'] < -50
+
+
+def test_what_changed_before_its_candle_stops_an_entry(stand):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.look()
+    stand.set(paused=True)
+    stand.step()
+    stand.step(100, 100, 100, 100)
+    assert stand.trade['status'] == 'not_entered' and stand.trade['not_entered'] == 'trading is paused by the owner'
+    # and a loss of the day that came between
+    stand.set(paused=False, day_loss_pct=.9)
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    stand.decide('open', ticker=B, side='long', stop=95., check=10_000)
+    stand.look()
+    stand.step(100, 100, 94, 94)
+    stand.step()
+    assert stand.trade['ticker'] == B and 'reached the daily limit' in stand.trade['not_entered']
+
+
+def test_a_loss_that_came_after_an_entry_does_not_undo_it(stand):
+    """read candle by candle it goes in; read at once, after an outage, the older trade's later stop came first"""
+    stand.set(day_loss_pct=.9)
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    stand.decide('open', ticker=B, side='long', stop=90., check=10_000)
+    stand.look()
+    stand.m.down = True
+    stand.step()
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 100, 94, 94)
+    stand.m.down = False
+    stand.look()
+    assert [t['status'] for t in stand.rows('SELECT status FROM ai_trader.trade WHERE trader = %s ORDER BY trade_id', stand.trader)] == ['closed', 'open']
+
+
+@pytest.mark.parametrize('what', [{'stop': float('inf'), 'side': 'short'}, {'stop': 95., 'side': 'long', 'risk': 5e-324}, {'stop': 95., 'side': 'long', 'target': float('nan')}])
+def test_figures_that_cannot_be_traded_fall_alone(stand, what):
+    """the gateway refuses them; were one in the journal, it froze the whole account and no stop was followed any more (2026-12-28)"""
+    stand.decide('open', ticker=B, side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100, ticker=B)
+    stand.decide('open', check=10_000, **what)
+    stand.taken()
+    called = stand.step(100, 100, 94, 94, ticker=B)
+    with stand.page() as page:
+        assert page('/v1/state')[0] == 200
+    first = stand.rows('SELECT * FROM ai_trader.trade WHERE trader = %s ORDER BY trade_id LIMIT 1', stand.trader)[0]
+    assert (first['status'], first['ended_by']) == ('closed', 'stop') and any('the stop was reached' in x for x in called or stand.claude.calls)
+
+
+def test_a_trade_that_cannot_be_followed_holds_up_no_other_and_the_owner_is_told(stand, monkeypatch):
+    for t in (A, B):
+        stand.decide('open', ticker=t, side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    whole = type(stand.e.desk).follow
+
+    async def follow(self, c, acc, t, *more):
+        if t['ticker'] == A:
+            raise ValueError('a bug')
+        await whole(self, c, acc, t, *more)
+    monkeypatch.setattr(type(stand.e.desk), 'follow', follow)
+    stand.step(100, 100, 94, 94, ticker=B)
+    assert stand.rows("SELECT ticker::text FROM ai_trader.trade WHERE trader = %s AND status = 'closed'", stand.trader) == [{'ticker': B}]
+    stand.step(n=4)
+    with stand.page() as page:
+        late = page('/v1/state')[1]['traders'][0]['prices_late']
+    assert late['tickers'] == [A]
+
+
+def test_a_funding_rate_that_comes_after_its_candle_is_not_lost(stand):
+    """it comes from 12 seconds after a close, the engine looks every 10: most candles were charged nothing"""
+    stand.m.rate, stand.m.rate_late = 8760., 30
+    stand.decide('open', side='long', stop=90., check=10_000)
+    stand.taken()
+    stand.step(n=13)
+    assert stand.trade['funding_usd'] == pytest.approx(stand.trade['quantity'] * 100 * .01 * 13 / 12)
+
+
+def test_a_coin_that_left_the_list_can_be_closed(stand):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 102, 100, 102)
+    stand.m.gone, stand.m.unlisted = {A}, {A}
+    stand.step(n=2)
+    stand.decide('close', check=10_000)
+    stand.step(n=2)
+    assert stand.trade['status'] == 'open', 'it may come back'
+    said = [stand.step() for _ in range(8)]
+    assert any(x and 'closed at the last price known, 102' in x[0] for x in said) and (stand.trade['ended_by'], stand.trade['exit']) == ('ai', 102)
+
+
+def test_one_that_waits_for_its_candle_is_dropped_though_nothing_can_be_read(stand):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.look()
+    stand.m.gone = {A}
+    stand.step(n=9)
+    assert stand.trade['status'] == 'not_entered'
+
+
+def test_a_coin_that_is_read_late_after_a_restart_still_rings(stand):
+    stand.alarm(coins=None, op='crosses_above')
+    stand.step()
+    stand.m.tick(100, 106, 100, 106, ticker=B)
+    stand.m.tick(106, 106, 100, 100, ticker=B)
+    stand.m.now += 5
+    stand.start()
+    stand.m.gone = {B}                                     # listed, and not read yet
+    assert stand.look() is None
+    stand.m.gone = set()
+    stand.m.now += 20
+    [why] = stand.look()
+    assert why.startswith(RANG) and 'HYPE Price 106' in why
+
+
 def test_a_decision_taken_back_before_its_candle(stand):
     stand.decide('open', side='long', stop=98., check=10_000)
     stand.decide('close', check=10_000)
@@ -689,6 +855,10 @@ def test_no_answer_and_a_call_that_is_not_taken(stand):
     assert [stand.step() for _ in range(11)] == [None] * 11, 'nothing is sent while it may still think, nor right after'
     assert stand.rows('SELECT state FROM ai_trader.run WHERE trader = %s ORDER BY run_id DESC LIMIT 1', stand.trader)[0]['state'] == 'silent'
     assert stand.step() == ['Your last call ended without a decision']
+    assert [stand.step() for _ in range(23)] == [None] * 23 and stand.step() == ['Your last call ended without a decision'], 'twice as long after the second: each costs quota'
+    with stand.page() as page:
+        t = page('/v1/state')[1]['traders'][0]
+    assert t['silent'] == 2 and t['trouble'] == 'its last 2 calls ended without a decision'
     # the subscription's limit: the reasons are kept, and it is asked again when Claude said so
     stand.decide('wait', check=5)
     stand.claude.answer = lambda n: httpx.Response(429, headers={'retry-after': '1200'})
@@ -698,6 +868,39 @@ def test_no_answer_and_a_call_that_is_not_taken(stand):
     assert 'limit' in e['trouble'] and len(stand.claude.calls) == before + 1
     stand.claude.answer = lambda n: httpx.Response(200, json={})
     assert stand.step() is None and stand.step() is not None and stand.rows('SELECT trouble FROM ai_trader.engine WHERE trader = %s', stand.trader)[0]['trouble'] is None
+
+
+def test_what_a_silent_call_was_for_is_told_again(stand):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    with stand.page() as page:
+        page('/v1/call', {'trader': stand.trader, 'message': 'w' * 900 + ' look at HYPE'})
+    [owner, stop] = stand.step(100, 100, 94, 94)
+    assert owner.endswith('look at HYPE')
+    for hours in (1, 2):                                   # and as long as nobody looked at it
+        said = [x for x in (stand.step() for _ in range(12 * hours + 1)) if x]
+        assert said == [['Your last call ended without a decision', f'You were called for: {owner}', f'You were called for: {stop}']]
+    stand.step(n=4)
+    with stand.page() as page:
+        t = page('/v1/state')[1]['traders'][0]
+        page('/v1/pause', {'trader': stand.trader, 'paused': True})
+        paused = page('/v1/state')[1]['traders'][0]
+        page('/v1/pause', {'trader': stand.trader, 'paused': False})
+    assert t['silent'] >= 2 and 'ended without' in t['trouble'] and paused['trouble'] is None, 'nobody calls a paused one: it cannot answer'
+    stand.decide('wait', check=5)
+    stand.step(n=2)
+    assert not any('You were called for' in x for x in stand.claude.calls[-1:])
+
+
+@pytest.mark.parametrize('failure', [httpx.ConnectError, httpx.ConnectTimeout])
+def test_a_call_that_never_left_is_made_again(stand, failure):
+    def away(n):
+        raise failure('away')
+    stand.decide('wait', check=5)
+    stand.claude.answer = away
+    stand.step(n=2)
+    stand.claude.answer = lambda n: httpx.Response(200, json={})
+    assert stand.step(n=2) or len(stand.claude.calls) > 1
 
 
 def test_a_call_whose_fate_is_unknown_is_never_sent_twice(stand):

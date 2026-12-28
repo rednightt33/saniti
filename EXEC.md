@@ -32108,6 +32108,18 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Beban (sandbox):** 100 alarm lima syarat di 11 koin = 0,05% prosesor; memasang satu alarm 0,3 sampai 2 detik prosesor, sekali.
 - **Terpasang 2026-12-28 pukul 10:55-11:04 UTC** (RAILWAY_CHANGELOG.md, DATABASE_CHANGELOG.md): tabel, tiga layanan, kunci sembilan slot, halaman di beta, dan teks tugas (`task/claude-1.md`). Diperiksa dari dalam (`verification/ai_trader/stage4/inside_job.py`): lolos. Sesudahnya audit oleh lima agent (user 2026-12-28).
 
+### Audit lima agent sesudah tahap 4 dipasang (user 2026-12-28: "Setelah kamu pasang, lakukan audit lagi. 5 agent Sonnet. 5,6 high. … Setiap temuan kamu verifikasi kembali. Kemudian apabila memang indeed a bug, you fix it. Dan sebelum deploy, lakukan konfirmasi kepada saya apabila ada perubahan terkait dengan cost")
+
+- **Bidangnya:** angka indikator, uang dan halaman, sudut pandang AI, titik gagal, ramping dan biaya. Semua membaca data sungguhan dari server dan tidak mengubah apa pun. Tiap temuan diulang oleh pembuatnya sebelum diperbaiki.
+- **Benar:** candle, sekitar 10.000 angka futures dan spot terhadap berkas Binance, 68 angka teknikal dihitung ulang, bunyi alarm; aritmetika 394 trade acak.
+- **Salah dan diperbaiki** (ERRORS M1563 sampai M1566): stop dan target yang dipindah berlaku untuk harga sebelum keputusan; satu angka aneh membekukan akun; funding tidak ditagih; panggilan tanpa jawaban kehilangan alasannya; jurnal yang suatu hari tidak bisa dibaca; garis pembatas disebut "tidak biasa"; arti nilai alarm; data masa depan di berkas uji; chart yang diam; hitungan "vs BTC".
+- **Perbaikannya dibaca ulang** oleh salah satu auditor: logika uangnya benar; empat hal kecil lagi diperbaiki (strategi panjang terpotong saat dibaca, pesan pemilik terpotong saat diulang, AI yang dijeda terus dilaporkan tidak menjawab, batas rugi sehari yang menghitung kerugian sesudah entry).
+- **Dirampingkan tanpa mengubah biaya:** satu alamat ganda (`/v1/series`) dihapus, teks satu koin 11% lebih pendek (tiga timeframe selalu muat), paling banyak 20 koin supaya memori tidak habis.
+- **Harga langsung di chart koin** (user 2026-12-28: "tambah harga pump di bagian chartnya kalau memang chartnya pump, yang harga harus update real time, bukan statis / Buat se lean mungkin ya"): dari aliran harga Terminal yang sudah ada, hanya selama chart dilihat (`ai.ts` `follow`); lalu dalam pill hitam bersama perubahan 24 jam ("price di chart dikasih pills or whatever that is agar gampang dilihat", "% change juga").
+- **Biaya terukur** (Railway, 28 Desember 11:10-11:45 UTC): mesin indikator $5,45, `ai-gateway` $0,97, `ai-trader-engine` $0,83 sebulan; perkiraan dengan sepuluh AI sekitar $8 sampai $8,5.
+- **Menunggu keputusan user, karena mengubah biaya atau menambah kemampuan:** indikator kontrak dihitung sekali per candle (sekitar $0,70 sebulan lebih murah) bersama jeda di tengah hitungan (sekitar $0,30 lebih mahal); satu alarm untuk dua timeframe atau dua koin.
+- **Sisa yang diketahui:** syarat lama `wake_when` di keputusan terakhir AI masih dibaca; kodenya dibuang sesudah AI memutuskan lagi.
+
 ### Status tahap 3: terpasang 2026-12-28 di `dev` dan beta (go user: "ok, pasang di dev dan beta sekalian logonya"); belum memanggil AI
 
 - **Keputusan user (2026-12-28):** "Tidak, AI lah yang menentukan tapi maksimal 1 jam = 5 panggilan - resiko 1% per trade, leverage allowed, tidak wajib." dan "Both saja" (mesin dan tab dibangun bersama). Dibaca sebagai: AI menentukan sendiri kapan dipanggil lagi, paling banyak 5 kali per jam; risiko 1% per trade;

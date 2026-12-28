@@ -68449,6 +68449,37 @@
    "evidence": "EXEC.md UD989; apps/screener-table/CONTRACT.md \"Two figures together\", \"Days\", \"What moves a group\", \"What is unusual\"",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/ai-trader-stage-4",
+   "finding_id": "stage 4",
+   "title": "The AI's own alarms, ten slots, and what five auditors found",
+   "errors": [
+    "M1563",
+    "M1564",
+    "M1565",
+    "M1566"
+   ],
+   "finding": "To check: that an alarm rings live exactly where its rehearsal rings, also after a restart; that a moved stop, a taken back entry, a pause and the day's limit hold from the right candle; that one bad decision or trade stops no other; that a call without an answer is told again and not more often than 1, 2, 4 and 8 hours; that the texts the AI reads name what they measure; the page's live price and its chart after a stop is moved.",
+   "fix_note": "apps/ai-gateway/app/engine/desk.py, app/tools.py, app/alarms.py; apps/asset-indicator-worker/src/catalog.ts, sheet.ts, text.ts; apps/edge-bff/strategy_monitor/src/ai.ts; apps/edge-bff/app/ai_trader.py",
+   "author_test": "Found by five auditors who did not write it (user 2026-12-28), each finding run again by the author; an auditor's own simulator beside the engine (verification/ai_trader/audit/sim.py), 63 tests of the indicator service, 93 of the gateway and the engine with a real PostgreSQL, 49 of the page and its look check.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Audit lima agent\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "4a9437fd5",
+    "b895cf4b0"
+   ],
+   "from": "feature"
   }
  ]
 }

@@ -40,3 +40,13 @@ test('the defaults that follow the candles are the Terminal\'s', () => {
   assert.deepEqual(['5m', '15m', '1h', '4h', '1D'].map(tf => at('vwap', tf, 'anchor')), ['Session', 'Session', 'Session', 'Week', 'Month']);
   assert.equal(at('hist_vol', '1h', 'annualization_periods'), 8760); assert.equal(at('hist_vol', '1D', 'annualization_periods'), 365); assert.equal(at('rsi', '1h', 'length'), 14);
 });
+test('each indicator has figures of its own, and what is drawn beside them is told apart', () => {
+  // by the registry's order and its word for an output: nothing is listed by hand (2026-12-28: a band crept to its highest of 30 days and was told as unusual on 60 % of the candles)
+  const own = (key: string) => itemOf(key)!.outs.filter(o => !o.aside && !['state', 'flag'].includes(o.kind)).map(o => o.k);
+  for (const x of ITEMS) { const m = x.outs.filter(o => !['state', 'flag'].includes(o.kind)); if (m.length) assert.ok(own(x.key).length, x.key); if (x.source === 'price') assert.ok(own(x.key).length <= 1, x.key); else assert.deepEqual(own(x.key), m.map(o => o.k)) }
+  assert.deepEqual(['alpha_extract', 'alpha_volatile', 'alpha_block_money', 'alpha_smi_mtf', 'bollinger', 'keltner', 'macd', 'vwap'].map(k => own(k)[0]), ['bdo', 'distance', 'fa', 'smi1', 'basis', 'basis', 'macd', 'vwap']);
+});
+test('the settings that follow the timeframe are named, and no output is known only later without saying so', () => {
+  assert.deepEqual(ITEMS.filter(x => x.follows.length).map(x => [x.key, ...x.follows]).sort(), [['hist_vol', 'annualization_periods'], ['vwap', 'anchor']]);
+  assert.deepEqual(ITEMS.flatMap(x => x.outs.filter(o => o.late).map(o => `${x.key}.${o.k}`)), ['dv_ls_top.top']);
+});
