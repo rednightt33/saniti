@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-28 — UD997: the futures indicators' colour legend in a low pane, its eye and its type; `edge-bff` `cbd070bc` on `fc9bdaf2f`
+
+- **The user's go (2026-12-28):** "Oke", to "Boleh saya pasang ketiga perubahan legend itu ke situs beta setelah ujinya lolos?"
+- **Sync (15:27 UTC):** `origin/main` `329cfbc4f` held whole (Pattern Scan's chart of another session, already running as `edge-bff` `092ce473`); nothing WAITING or BUILDING. No migration, no variable.
+- **`main` `329cfbc4f` to `fc9bdaf2f`** (fast-forward): **`edge-bff` `cbd070bc`** SUCCESS, `/version` `fc9bdaf2f`, `/ready` 200, after `look_check11.mjs` PASS. Rollback: `092ce473`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; DV01 to DV17 are lab items).
+
 ## 2026-12-28 — UD998: Pattern Scan's chart stays where it is under the pointer and the zoom (ERRORS M1570); the beta (`edge-bff` `092ce473`) on `f06a8a411`
 
 - **The user's go (2026-12-28):** "Perbaiki Pattern Scan", to "Boleh saya perbaiki Pattern Scan dan pasang ke beta?" (asked with what moves, that the beta starts again for a moment, and that the live site does not change).
