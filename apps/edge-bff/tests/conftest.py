@@ -17,6 +17,7 @@ LAB_TABS=[t['label'] for t in json.loads((Path(__file__).resolve().parents[1]/'c
 def pytest_configure(config):
     # AGENTS.md "Generated files": .github/workflows/generated-files.yml runs the tests with this mark
     config.addinivalue_line('markers', 'generated_file: a generated file equals what its generator writes now')
+    config.addinivalue_line('markers', 'engine_rule: a page is offered only where its engine has an address (principal.engineless_pages), as on a real site')
     if browser_reruns() and not config.pluginmanager.hasplugin('rerunfailures'):
         raise pytest.UsageError('EDGE_TEST_BROWSER_RERUNS needs pytest-rerunfailures (requirements-dev.txt)')
 
@@ -392,8 +393,8 @@ COPIED_BUILD = re.compile(r'^COPY --from=\S+ /build/(\S+) \./static/(\S+)\s*$', 
 def offer_beta_pages(monkeypatch, *tabs):
     """A site that still offers pages the live site has not (principal.BETA_ONLY_PAGES; the current Screener and the Backtest since EXEC-LIVE-PARITY):
     what those pages do for a paying account is held for the day a site offers them. Before the app is made."""
-    from app import auth_flows, main as edge_main, principal
-    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS'), (auth_flows, 'BETA_ONLY_PAGES')):
+    from app import main as edge_main, principal
+    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS')):
         monkeypatch.setattr(module, name, getattr(module, name) - set(tabs or ('screener', 'backtest')))
 
 
@@ -401,6 +402,16 @@ def image_builds():
     """{static folder name: the page build the image copies there}, from the Dockerfile."""
     root = DOCKERFILE.parent
     return {folder: root / source for source, folder in COPIED_BUILD.findall(DOCKERFILE.read_text())}
+
+
+@pytest.fixture(autouse=True)
+def pages_without_engines(request, monkeypatch):
+    """A test's site has no engine of its own (no address of a backtest-worker or screener-worker), and a page without one is not
+    offered (principal.engineless_pages, UD974). What those pages do is still held here: they are offered as if their engines
+    had an address; a test of the rule itself is marked `engine_rule`."""
+    if not request.node.get_closest_marker('engine_rule'):
+        from app import principal
+        monkeypatch.setattr(principal, 'engineless_pages', lambda settings: frozenset())
 
 
 @pytest.fixture(autouse=True)

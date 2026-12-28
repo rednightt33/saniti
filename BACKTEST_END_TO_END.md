@@ -3,6 +3,9 @@
 How the EDGE backtest works, from the rows in PostgreSQL to what the browser page draws. Written for the next agent or
 person who has to change the backtest or make it faster: read this first, then the code it points to.
 
+- **Off since 2026-12-28 (UD974, the user: "Matikan keduanya"):** backtest-worker is stopped (not deleted: alert-worker, strategy-worker and
+  asset-indicator-worker read its `BACKTEST_FILE_ORIGIN`, edge-bff-live its two numbers) and has no address on any site, so the page is not
+  offered (`principal.engineless_pages`). Its code, tests and stored results stay. To bring it back: `RAILWAY_CHANGELOG.md` of that date.
 - **Verified against:** the code on `main` at `fdd00e7` (2026-10-27, PR #39), plus the documents named in each section.
 - **Pointers** are `path` plus a symbol (function, class, constant). Line numbers are avoided because they move; search
   for the symbol.

@@ -187,7 +187,7 @@ them. The Railway dev column holds the dev values (the limits are initial values
 
 | Variable | Default | Railway dev | Meaning |
 | --- | --- | --- | --- |
-| BACKTEST_WORKER_URL | empty = feature off | `http://backtest-worker.railway.internal:8080` | the worker's private Railway endpoint (`http`, host `backtest-worker.railway.internal`; anything else is refused outside `EDGE_ENVIRONMENT=local`) |
+| BACKTEST_WORKER_URL | empty = feature off, its page not offered (UD974; so on both sites since 2026-12-28) | `http://backtest-worker.railway.internal:8080` | the worker's private Railway endpoint (`http`, host `backtest-worker.railway.internal`; anything else is refused outside `EDGE_ENVIRONMENT=local`) |
 | BACKTEST_WORKER_KEY | empty | `${{backtest-worker.BACKTEST_WORKER_KEY}}` (Railway reference; never a value here) | sent as `x-backtest-worker-key`; at least 32 characters; set together with the URL |
 | BACKTEST_TIMEOUT_SECONDS | required | 900 (the worker's value) | longest job on edge-bff's side; the relayed calls wait this + 30 s for the worker's answer |
 | BACKTEST_MAX_RESULT_BYTES | required | `${{backtest-worker.BACKTEST_MAX_RESULT_BYTES}}` (Railway reference) | the most JSON a result may unpack to; the same value as the worker's, which refuses a larger result before sending it |
@@ -296,7 +296,7 @@ checks both). No market data.
 
 | Variable | Default | Railway dev | Meaning |
 | --- | --- | --- | --- |
-| SCREENER_WORKER_URL | empty = feature off | `http://screener-worker.railway.internal:8080` | the worker's private Railway endpoint (`http`, host `screener-worker.railway.internal`; anything else is refused outside `EDGE_ENVIRONMENT=local`) |
+| SCREENER_WORKER_URL | empty = feature off, its page not offered (UD974; so on both sites since 2026-12-28) | `http://screener-worker.railway.internal:8080` | the worker's private Railway endpoint (`http`, host `screener-worker.railway.internal`; anything else is refused outside `EDGE_ENVIRONMENT=local`) |
 | SCREENER_WORKER_KEY | empty | `${{screener-worker.SCREENER_WORKER_KEY}}` (Railway reference; never a value here) | sent as `x-screener-worker-key` (not to `/health`); at least 32 characters; set together with the URL |
 | SCREENER_TIMEOUT_SECONDS | required with the URL | the worker's `SCREENER_DEADLINE_MS` in seconds (20 initially) | the worker's deadline; the relayed calls wait this + 30 s for its answer (1 to 3600) |
 | BROKER_PNL_WORKER_URL | empty = the Broker P&L queries go to terminal-api | `http://broker-pnl-worker.railway.internal:8080` (EXEC-BROKER-PNL BP-SVC, once the service runs) | the broker-pnl-worker's private endpoint (`http`, host `broker-pnl-worker.railway.internal`; anything else is refused outside `EDGE_ENVIRONMENT=local`): `/api/v1/broker_pnl/aggregate` and `/api/v1/broker_pnl_lab/custom` ask it instead of terminal-api (`app/broker_pnl.py`, `apps/broker-pnl-worker/CONTRACT.md`) |

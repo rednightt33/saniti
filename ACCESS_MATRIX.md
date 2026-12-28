@@ -185,7 +185,8 @@ Baris yang tidak ada di tabel ini sudah sama.
 ### Sudah berlaku di situs live
 
 EXEC-LIVE-PARITY (promosi 2026-12-27, `live` `5827ebeaf`, migrasi `20261227_060` dan `_070`): Paid membuka Screener baru, Leaderboard, Broker P&L,
-Pattern Scan, Alerts, tab di dalam EDGE dan indikator baru; Backtest dan Screener lama hanya di beta. Dicoba di situs live hari itu sebagai pengunjung, akun Free
+Pattern Scan, Alerts, tab di dalam EDGE dan indikator baru; Backtest dan Screener lama hanya di beta (sejak 2026-12-28 di beta pun tidak ada: kedua mesinnya dimatikan, UD974,
+user: "Matikan keduanya"; halaman yang mesinnya tidak punya alamat tidak ditawarkan, `principal.engineless_pages`). Dicoba di situs live hari itu sebagai pengunjung, akun Free
 dan akun Paid (`verification/edge_multiuser/live_parity/pages_check.cjs`).
 
 Baris yang sebelumnya di bagian ini (Overview dan Sector Analysis hanya tampilan depan, Backtest hanya admin,

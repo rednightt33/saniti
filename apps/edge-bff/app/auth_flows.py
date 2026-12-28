@@ -48,7 +48,7 @@ from .accounts import ACCOUNT_SESSIONS, EMAIL, EMAIL_MAX, RESERVED_USERNAMES, US
 from .errors import Refusal
 from .mailer import OutboxStore, enqueue
 from .config import BETA, LIVE
-from .principal import BETA_ONLY_PAGES, VISITOR_HOME, Principal
+from .principal import VISITOR_HOME, Principal, hidden_pages
 
 # WORKSPACE-TABS (PLAN.md; the user 2026-12-10: "bangun dulu di branch", the plan's "Beta dulu; live hanya atas
 # permintaan user"): the sites whose shell shows the workspace tabs to a signed-in person (auth/config workspace_tabs, read
@@ -795,8 +795,9 @@ class AuthFlows:
             with the switch on: `registration` (false in the pre-launch mode: the register page says it opens soon),
             `prelaunch`, `guests` (a visitor opens the Terminal) and `upgrade_contact` (the upgrade box's contact, null
             when not set: the box says the contact comes soon). With the switch off the answer is as before."""
+            hidden = sorted(hidden_pages(settings))
             if not settings.multiuser:
-                return {'multiuser': False, 'workspace_tabs': settings.site in WORKSPACE_TABS_SITES}
+                return {'multiuser': False, 'workspace_tabs': settings.site in WORKSPACE_TABS_SITES, **({'hidden_tabs': hidden} if hidden else {})}
             # live checker S1 (2026-11-20): the tabs this site never offers (principal.BETA_ONLY_TABS on the live site:
             # the Monitor and the admin pages), so the shell shows neither their rail entries nor their buttons.
             # 3f checker SERVE-3 (the lab gap; the user's go 2026-11-22): this answer is public, so it names no lab tab
@@ -805,7 +806,8 @@ class AuthFlows:
             # the live site for every principal (principal.live_view)
             # EXEC-BROKER-PNL: the shell's pages only (principal.BETA_ONLY_PAGES); a beta-only family without a page
             # (broker_pnl_lab) has no entry to hide and is not named here either
-            hidden = sorted(BETA_ONLY_PAGES) if settings.site == LIVE else []
+            # UD974 (the user 2026-12-28): `hidden` names a page whose engine has no address too, with the switch off as well
+            # (the beta), so the shell and the server's own addresses (main.on_this_site) read one rule
             return {'multiuser': True, 'registration': not settings.prelaunch, 'prelaunch': settings.prelaunch,
                     'guests': settings.guests, 'upgrade_contact': settings.upgrade_contact or None, 'hidden_tabs': hidden,
                     # B1 (the user 2026-12-27): the tab a visitor sees at the site's own address, null without visitors
