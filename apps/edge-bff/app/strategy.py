@@ -10,7 +10,8 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; write
   GET  /api/strategy/v1/bars?ticker=&trade=            the chart's 5-minute candles (28 days; an old trade's own days)
   GET  /api/strategy/v1/chart?ticker=&setup=&trade=    one setup's panes, strips, marks and levels over them
   PUT  /api/strategy/v1/settings   {settings, revision}
-  POST /api/strategy/v1/pause      {paused}: no new trade is opened; open ones keep their stop and target
+  POST /api/strategy/v1/pause      {paused, side?}: no new trade is opened, of the long or the short setups or of all; open ones keep their stop and target
+  POST /api/strategy/v1/trade      {ticker, setup, on}: the switch of one row (UD1005): off, its signals are told and stored, and open no trade
   GET, DELETE /api/strategy/v1/telegram, POST .../telegram/link, .../telegram/test    the chat the messages go to, of the signals' own bot
                                    (UD970; TELEGRAM_STRATEGY_BOT_TOKEN, telegram_alerts.SIGNALS), or of the alert bot while that one has no token
 Errors: {"error": {code, field?, message}}: 422 INVALID_INPUT, 404 NOT_FOUND / NO_CANDLES, 409 REVISION_CONFLICT, 503
@@ -24,6 +25,8 @@ The rules kept here (the figures in words: STRATEGY_FORMULAS.md):
 - A signal is one message, sent once paper bought or did not (seconds later, at the open of the next candle; UD1003): its prices, or why not. Where no
   price has come WAIT_SECONDS after the close, the signal is told alone and the other message follows.
 - Size = risk / (the stop's distance x the setup's overshoot), at most max_leverage x the balance. Risk is a share of the starting balance.
+- A row's switch and a setup's mode are one truth: `settings.off` names the rows that are off of a setup that trades (`mode` paper) on others; a setup off on
+  every ticker is `signals`. `settings.sides` says which direction may open trades; both closed is `paused`.
 - The day of the daily limit is a WIB day, as every time the page shows.
 """
 import asyncio
@@ -62,12 +65,13 @@ OLD_TRADE_SECONDS = 20 * 86400           # a trade older than this has its own c
 WIB = timezone(timedelta(hours=7))
 MODES = ('signals', 'paper')             # `live` needs the order service and the user's go (EXEC-STRATEGY-ENGINE J)
 RUNNING = ('entering', 'open')
+SIDES = ('long', 'short')
 # the defaults of UD961 3; a setup's own risk and leverage come from the worker's setups.json (`paper`)
 DEFAULTS = {'balance': 1000, 'max_open': 3, 'day_loss_pct': 5, 'telegram': {'signal': True, 'closed': True, 'stopped': True}}
 LIMITS = {'risk_pct': (0.1, 10, 'a risk from 0.1 to 10%'), 'max_leverage': (1, 20, 'a leverage from 1 to 20'), 'balance': (10, 10_000_000, 'a balance from $10 to $10,000,000'),
           'max_open': (1, 20, '1 to 20 open trades'), 'day_loss_pct': (0.5, 50, 'a daily loss from 0.5 to 50%')}
 SKIP_WORDS = {'already_open': 'Paper did not buy: this signal already has an open trade.', 'max_open': 'Paper did not buy: the most open trades is reached.',
-              'day_loss': 'Paper did not buy: the daily loss limit is reached.', 'paused': 'Paper did not buy: orders are paused.', 'signals_only': 'Signal only: no paper trade.',
+              'day_loss': 'Paper did not buy: the daily loss limit is reached.', 'paused': 'Paper did not buy: new trades are paused.', 'signals_only': 'Signal only: no paper trade.',
               'not_watched': 'Paper did not buy: the setup was changed or taken off before the next candle.'}
 AT_SIGNAL = ('already_open', 'max_open', 'day_loss', 'paused', 'signals_only')      # decided when the signal is stored, and told; `late` and a stop too far there are not
 END_WORDS = {'target': 'take profit', 'stop': 'stop loss', 'time': 'time limit', 'emergency': 'emergency stop'}
@@ -172,8 +176,31 @@ def checked_settings(value, setups):
 def settings_with_defaults(stored, setups):
     """The stored settings, and the defaults for what they do not hold yet (a setup added since)."""
     kept = stored or {}
-    return {**{k: kept.get(k, v) for k, v in DEFAULTS.items() if k != 'telegram'}, 'telegram': {**DEFAULTS['telegram'], **kept.get('telegram', {})},
+    return {**{k: kept.get(k, v) for k, v in DEFAULTS.items() if k != 'telegram'}, 'sides': {k: (kept.get('sides') or {}).get(k, True) for k in SIDES}, 'off': kept.get('off') or [], 'telegram': {**DEFAULTS['telegram'], **kept.get('telegram', {})},
             'setups': {s['id']: (kept.get('setups') or {}).get(s['id']) or {'mode': 'paper', **s['paper']} for s in setups}}
+
+
+def sides_of(settings, paused):
+    """{long, short}: may setups of that direction open new trades."""
+    return {k: not paused and (settings.get('sides') or {}).get(k, True) for k in SIDES}
+
+
+def trades_row(settings, ticker, setup):
+    """Whether a signal of this row opens a trade: its switch."""
+    return (settings['setups'].get(setup) or {}).get('mode') == 'paper' and f'{ticker}|{setup}' not in settings['off']
+
+
+def tidy(settings):
+    """`off` names rows of setups that trade, no other."""
+    return {**settings, 'off': sorted({o for o in settings.get('off') or [] if (settings['setups'].get(o.split('|')[1]) or {}).get('mode') == 'paper'})}
+
+
+def switched(settings, ticker, setup, on, tickers):
+    """The settings with one row's switch turned; `tickers`: those the setup is watched on. The other rows stay as they were."""
+    rows, mine = {f'{t}|{setup}' for t in tickers}, settings['setups'][setup]
+    off = set(settings['off']) if mine['mode'] == 'paper' else set(settings['off']) | rows
+    off = off - {f'{ticker}|{setup}'} if on else off | {f'{ticker}|{setup}'}
+    return tidy({**settings, 'off': list(off), 'setups': {**settings['setups'], setup: {**mine, 'mode': 'signals' if rows <= off else 'paper'}}})
 
 
 def sized(mine, balance, dist_pct, overshoot):
@@ -204,20 +231,40 @@ class StrategyStore:
         return min(now - LOOK_BACK_SECONDS, secs(last) if last else now)
 
     def save(self, settings, revision):
+        """The settings window's: the switches of the rows and the directions stay. (settings, revision)"""
         with self.store.connect() as c:
-            if revision == 0:                                  # nothing saved yet
-                row = c.execute('INSERT INTO edge_bff.strategy_settings(id, settings) VALUES (1, %s) ON CONFLICT (id) DO NOTHING RETURNING revision', (Jsonb(settings),)).fetchone()
+            row = c.execute('SELECT settings, revision FROM edge_bff.strategy_settings WHERE id = 1 FOR UPDATE').fetchone()
+            settings = tidy({**settings, **{k: v for k, v in (row['settings'] if row else {}).items() if k in ('sides', 'off')}})
+            if row is None and revision == 0:                  # nothing saved yet
+                new = c.execute('INSERT INTO edge_bff.strategy_settings(id, settings) VALUES (1, %s) ON CONFLICT (id) DO NOTHING RETURNING revision', (Jsonb(settings),)).fetchone()
+            elif row is not None and row['revision'] == revision:
+                new = c.execute('UPDATE edge_bff.strategy_settings SET settings = %s, revision = revision + 1, updated_at = now() WHERE id = 1 RETURNING revision', (Jsonb(settings),)).fetchone()
             else:
-                row = c.execute('''UPDATE edge_bff.strategy_settings SET settings = %s, revision = revision + 1, updated_at = now() WHERE id = 1 AND revision = %s
-                    RETURNING revision''', (Jsonb(settings), revision)).fetchone()
-        if not row:
+                new = None
+        if not new:
             raise LayoutError(409, {'code': 'REVISION_CONFLICT', 'message': 'The settings changed in another tab or device. Open them again to see the new ones, then save.'})
-        return row['revision']
+        return settings, new['revision']
 
-    def pause(self, paused, defaults):
+    def change(self, edit, defaults):
+        """The stored settings through `edit(settings, paused)`, which answers both, under the row's lock: {settings, paused, revision}."""
         with self.store.connect() as c:
-            return c.execute('''INSERT INTO edge_bff.strategy_settings AS s (id, settings, paused) VALUES (1, %s, %s) ON CONFLICT (id) DO UPDATE
-                SET paused = EXCLUDED.paused, revision = s.revision + 1, updated_at = now() RETURNING revision''', (Jsonb(defaults), paused)).fetchone()['revision']
+            c.execute('INSERT INTO edge_bff.strategy_settings(id, settings) VALUES (1, %s) ON CONFLICT (id) DO NOTHING', (Jsonb(defaults),))
+            row = c.execute('SELECT settings, paused FROM edge_bff.strategy_settings WHERE id = 1 FOR UPDATE').fetchone()
+            settings, paused = edit(row['settings'], row['paused'])
+            return c.execute('UPDATE edge_bff.strategy_settings SET settings = %s, paused = %s, revision = revision + 1, updated_at = now() WHERE id = 1 RETURNING settings, paused, revision',
+                             (Jsonb(settings), paused)).fetchone()
+
+    def pause(self, paused, defaults, side=None):
+        """New trades of one direction, or of both, closed or opened again."""
+        def edit(settings, was):
+            sides = {k: not paused for k in SIDES} if side is None else {**sides_of(settings, was), side: not paused}
+            return {**settings, 'sides': sides}, not any(sides.values())
+        return self.change(edit, defaults)
+
+    def switch(self, ticker, setup, on, setups):
+        """One row's switch. `setups`: the engine's."""
+        tickers = next(s['watched'] for s in setups if s['id'] == setup)
+        return self.change(lambda settings, paused: (switched(settings_with_defaults(settings, setups), ticker, setup, on, tickers), paused), settings_with_defaults(None, setups))
 
     def over(self):
         with self.store.connect() as c:
@@ -263,7 +310,7 @@ class Keeper:
             settings, notes = settings_with_defaults(stored['settings'], got['setups']), []
             started = self.engine(c, got['tickers'], got['setups'], now, settings, notes)
             self.follow(c, got, setups, settings, notes)
-            self.signals(c, got, setups, settings, stored['paused'], started, now, since, notes)
+            self.signals(c, got, setups, settings, sides_of(settings, stored['paused']), started, now, since, notes)
             for n in notes:
                 self.tell(c, n)
             return {'settings': settings, 'paused': stored['paused'], 'revision': stored['revision'], 'telegram': self.channel(c), **self.totals(c, settings, now)}
@@ -387,7 +434,7 @@ class Keeper:
             d = symbols.get(ticker) or {'symbol': ticker.split(':')[1], 'decimals': 2}
             yield signal_message(d, ticker, secs(at), side, sorted(((t, name_of(setups, t['setup']), why) for t, why in group), key=lambda q: order.get(q[0]['setup'], len(order))))
 
-    def signals(self, c, got, setups, settings, paused, started, now, since, notes):
+    def signals(self, c, got, setups, settings, sides, started, now, since, notes):
         known = {(r['ticker'], r['setup'], r['version'], secs(r['signal_at'])): r for r in c.execute(
             'SELECT trade_id, ticker, setup, version, side, signal_at, close, dist_pct, status, gone_at FROM edge_bff.strategy_trades WHERE signal_at >= %s', (when(since),)).fetchall()}
         read, order, told = {t['ticker']: t for t in got['tickers']}, {s: k for k, s in enumerate(setups)}, {}
@@ -402,7 +449,7 @@ class Keeper:
             closed = s['t'] + CANDLE_SECONDS
             if closed < started[s['ticker']][f'{s["setup"]}:{s["version"]}']:       # before this setup, as it is now, was watched here
                 continue
-            why = self.skip(c, s, settings, paused, closed, now)
+            why = self.skip(c, s, settings, sides, closed, now)
             c.execute('''INSERT INTO edge_bff.strategy_trades(ticker, setup, version, side, signal_at, close, extreme, atr, dist_pct, facts, status, skipped_for)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT ON CONSTRAINT strategy_trades_signal DO NOTHING''',
                       (s['ticker'], s['setup'], s['version'], s['side'], when(s['t']), s['close'], s['extreme'], s['atr'], s['dist_pct'], Jsonb(s['facts']), 'skipped' if why else 'entering', why))
@@ -428,15 +475,15 @@ class Keeper:
                 notes.append({**note, 'id': note['id'] + ':wait'})       # the message with its prices has the other id
 
     @staticmethod
-    def skip(c, s, settings, paused, closed, now):
+    def skip(c, s, settings, sides, closed, now):
         """Why paper does not take the signal, or None."""
         if s['too_far']:
             return 'stop_too_far'
         if now - closed > LATE_SECONDS:
             return 'late'
-        if settings['setups'].get(s['setup'], {}).get('mode') != 'paper':
+        if not trades_row(settings, s['ticker'], s['setup']):
             return 'signals_only'
-        if paused:
+        if not sides[s['side']]:
             return 'paused'
         running = c.execute('SELECT ticker, setup FROM edge_bff.strategy_trades WHERE status = ANY(%s)', (list(RUNNING),)).fetchall()
         if any((r['ticker'], r['setup']) == (s['ticker'], s['setup']) for r in running):
@@ -492,7 +539,7 @@ def state_of(got, kept, now, reachable):
             size, risk = sized(mine, settings['balance'], p['dist_pct'], setups[r['setup']]['overshoot'])
             p = {**p, 'size_usd': size, 'risk_usd': risk}
         taken = (r['ticker'], r['setup'], setups[r['setup']]['version'])
-        rows.append({**r, 'plan': p, **({'skipped_for': kept['taken'][taken]} if r.get('signal') and taken in kept['taken'] else {})})
+        rows.append({**r, 'plan': p, 'trade': trades_row(settings, r['ticker'], r['setup']), **({'skipped_for': kept['taken'][taken]} if r.get('signal') and taken in kept['taken'] else {})})
     running = []
     for t in kept['running']:
         o, price = trade_out(t), (tickers.get(t['ticker']) or {}).get('price')
@@ -506,7 +553,7 @@ def state_of(got, kept, now, reachable):
             'setups': [{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')} for s in got['setups'] if s['watched']],
             'totals': {'result_usd': sum(o.get('result_usd') or 0 for o in opened), 'size_usd': sum(o['size_usd'] for o in opened), 'risk_usd': sum(o['risk_usd'] for o in opened), 'open': len(running),
                        'closed_today': kept['closed_today'], 'balance': kept['balance']},
-            'settings': settings, 'telegram': kept['telegram'], 'paused': kept['paused'], 'revision': kept['revision'], 'over': kept['over'], 'fee_pct': 2 * FEE_SIDE_PCT}
+            'settings': settings, 'telegram': kept['telegram'], 'paused': kept['paused'], 'sides': sides_of(settings, kept['paused']), 'revision': kept['revision'], 'over': kept['over'], 'fee_pct': 2 * FEE_SIDE_PCT}
 
 
 class StrategyClient:
@@ -663,20 +710,34 @@ class Strategy:
             if isinstance(value.get('revision'), bool) or not isinstance(value.get('revision'), int):
                 raise invalid('revision', 'revision is the revision the state gave.')
             settings = checked_settings(value.get('settings'), [s for s in self.got['setups'] if s['watched']])
-            revision = await work(self.trades.save, settings, value['revision'])
+            settings, revision = await work(self.trades.save, settings, value['revision'])
             self.now_with(settings=settings_with_defaults(settings, self.got['setups']), revision=revision)
-            return {'settings': settings, 'revision': revision}
+            return {'settings': self.kept['settings'] if self.kept else settings, 'revision': revision}
 
         @app.post(BASE + '/pause')
         async def strategy_pause(request: Request, p: Principal = Depends(writer)):
-            paused = (await body(request)).get('paused')
+            value = await body(request)
+            paused, side = value.get('paused'), value.get('side')
             if not isinstance(paused, bool):
                 raise invalid('paused', 'paused is true or false.')
+            if side is not None and side not in SIDES:
+                raise invalid('side', 'side is long or short, or left out for both.')
             if self.kept is None:
                 raise not_ready()
-            revision = await work(self.trades.pause, paused, self.kept['settings'])
-            self.now_with(paused=paused, revision=revision)
-            return {'paused': paused, 'revision': revision}
+            return self.took(await work(self.trades.pause, paused, self.kept['settings'], side))
+
+        @app.post(BASE + '/trade')
+        async def strategy_trade(request: Request, p: Principal = Depends(writer)):
+            value = await body(request)
+            ticker, setup, on = value.get('ticker'), value.get('setup'), value.get('on')
+            if not isinstance(on, bool):
+                raise invalid('on', 'on is true or false.')
+            if not isinstance(ticker, str) or not isinstance(setup, str):
+                raise invalid('setup', 'ticker and setup name a row.')
+            self.known(ticker, setup)
+            if ticker not in next(s['watched'] for s in self.got['setups'] if s['id'] == setup):
+                raise missing('This ticker or signal is not watched.')
+            return self.took(await work(self.trades.switch, ticker, setup, on, self.got['setups']))
 
         # -- the chat the messages go to: the configured owner's, one for the engine, whoever holds the tab --
 
@@ -709,6 +770,12 @@ class Strategy:
         async def strategy_telegram_unlink(p: Principal = Depends(writer)):
             await work(there().store.unlink, self.keeper.owner())
             return await work(chat)
+
+    def took(self, row):
+        """A switch as it was stored, shown at once, and what the page needs of it."""
+        settings = settings_with_defaults(row['settings'], self.got['setups']) if self.got else row['settings']
+        self.now_with(settings=settings, paused=row['paused'], revision=row['revision'])
+        return {'settings': settings, 'paused': row['paused'], 'sides': sides_of(settings, row['paused']), 'revision': row['revision']}
 
     def now_with(self, **changes):
         """A saved change shows at once, before the next exchange reads it back."""

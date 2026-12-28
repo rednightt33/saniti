@@ -19,7 +19,7 @@ const signed = new Set(['%', 'pts', 'Rp B', 'Rp M']), SCALE: Record<string, numb
 export function figure(w: Words, c: Cell | undefined): string {
   if (!c || c.na) return '—'; const step = w.tf === 'daily' ? 'd' : ' candles'; if (w.not && c.ok) return 'No'; if (w.st) return c.ok || w.not ? 'Yes' : '—'; if (w.kind === 'signal') return c.ago === null ? c.ok || w.not ? 'Yes' : '—' : c.ago === 0 ? w.tf === 'daily' ? 'Today' : 'Now' : `${c.ago}${step} ago`; const v = c.v; if (v === null) return '—';
   // the figure of the day it held, where that is not the newest one: "in the last 5 days" (ERRORS M1555)
-  // how far apart two lines are is known of the newest candle alone: said, where they stood on the side asked some candles ago (ERRORS M1575)
+  // how far apart two lines are is known of the newest candle alone: said, where they stood on the side asked some candles ago (ERRORS M1584)
   if (c.ago) return `${figure(w, { ...c, ago: null })}${w.kind === 'line' ? ' now' : ''} (${c.ago}${step} ago)`;
   if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return a >= 100 ? price(v) : num(v, 2); if (w.whole || /^(days|brokers|lots|shares)$/.test(u)) return int(v);
   return u === '%' ? `${num(v, d)}%` : u === 'pts' ? num(v, d) : u === '×' ? `${num(v, 2)}×` : num(v, a < 1 ? 3 : a >= 1000 ? 0 : a >= 10 ? 1 : 2);

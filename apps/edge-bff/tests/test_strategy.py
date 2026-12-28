@@ -207,13 +207,74 @@ def test_a_signal_is_one_message_with_what_paper_did(engine, worker, store, told
     assert {n for n, _ in said()} == {'Merah A closed, +5.80%'}
 
 
+def test_the_switch_of_a_row_and_of_a_direction(engine, worker, store, told):
+    """UD1005 (the user 2026-12-28: "Setuju, bangun & pasang"): off, a signal is told and stored and opens no trade; what is open goes on; on again, the next one is taken."""
+    PUMP = 'CRYPTO:PUMP'
+    last = lambda: (trades(store)[-1]['setup'], trades(store)[-1]['status'], trades(store)[-1]['skipped_for'])
+    row = lambda setup: next(r['trade'] for r in engine.state()['rows'] if r['setup'] == setup)
+    worker.rows = [{'ticker': HYPE, 'setup': k, 'side': 'long', 'signal': False, 'plan': None} for k in RISK]
+    worker.signal('merah_a')
+    engine.once()
+    worker.step()
+    engine.once()
+    got = engine.trades.switch(HYPE, 'merah_a', False, engine.got['setups'])
+    engine.once()
+    # one ticker: the row's switch is the setup's mode, as the settings window shows it; the open trade stays
+    assert got['settings']['setups']['merah_a'] == {'mode': 'signals', 'risk_pct': 2, 'max_leverage': 3} and got['settings']['off'] == [] and not row('merah_a') and row('merah_c')
+    assert trades(store)[0]['status'] == 'open'
+    worker.ends['merah_a'] = {'t': worker.candle + 300, 'price': 106.0, 'why': 'target'}
+    worker.step()
+    engine.once()
+    worker.ends = {}
+    del told[:]
+    worker.signal('merah_a')
+    engine.once()
+    worker.step()
+    engine.once()
+    assert last() == ('merah_a', 'skipped', 'signals_only') and [p['text'] for _, p in told] == ['Buy signal at 100.00.\nMerah A: stop 99.00, 1.0% away. Signal only: no paper trade.']
+    engine.trades.switch(HYPE, 'merah_a', True, engine.got['setups'])
+    worker.step()
+    engine.once()
+    assert len(trades(store)) == 2 and row('merah_a'), 'the signal that was left out is not bought later'
+    worker.signal('merah_a')
+    engine.once()
+    assert last() == ('merah_a', 'entering', None)
+    # a direction: long closed, short open; the rows keep their own switches
+    a = engine.trades.pause(True, engine.kept['settings'], 'long')
+    worker.signal('merah_c')
+    worker.signal('merah_d')['side'] = 'short'
+    engine.once()
+    assert a['paused'] is False and engine.state()['sides'] == {'long': False, 'short': True} and row('merah_c')
+    assert {t['setup']: t['skipped_for'] for t in trades(store)[-2:]} == {'merah_c': 'paused', 'merah_d': None}
+    # both closed is the pause of before; one opened again leaves the other closed; the settings window keeps both switches
+    a = engine.trades.pause(True, engine.kept['settings'], 'short')
+    assert a['paused'] is True and S.sides_of(a['settings'], True) == {'long': False, 'short': False}
+    a = engine.trades.pause(False, engine.kept['settings'], 'short')
+    assert (a['paused'], S.sides_of(a['settings'], a['paused'])) == (False, {'long': False, 'short': True})
+    kept, rev = engine.trades.save(S.checked_settings(copy.deepcopy(engine.kept['settings']), SETUPS), a['revision'])
+    assert kept['sides'] == {'long': False, 'short': True} and rev == a['revision'] + 1
+    with pytest.raises(S.LayoutError):
+        engine.trades.save(kept, a['revision'])
+    assert S.sides_of({}, True) == {'long': False, 'short': False} and S.sides_of({}, False) == {'long': True, 'short': True}, 'settings stored before the switches'
+    # a setup on two tickers: one row turns alone, and the mode follows only when both are off
+    two = [{**q, 'watched': [HYPE, PUMP]} for q in SETUPS]
+    s = S.settings_with_defaults(None, two)
+    s = S.switched(s, HYPE, 'merah_a', False, [HYPE, PUMP])
+    assert s['off'] == [HYPE + '|merah_a'] and s['setups']['merah_a']['mode'] == 'paper' and not S.trades_row(s, HYPE, 'merah_a') and S.trades_row(s, PUMP, 'merah_a')
+    s = S.switched(s, PUMP, 'merah_a', False, [HYPE, PUMP])
+    assert s['off'] == [] and s['setups']['merah_a']['mode'] == 'signals'
+    s = S.switched(s, PUMP, 'merah_a', True, [HYPE, PUMP])
+    assert s['off'] == [HYPE + '|merah_a'] and S.trades_row(s, PUMP, 'merah_a') and not S.trades_row(s, HYPE, 'merah_a')
+    assert S.tidy({**s, 'setups': {**s['setups'], 'merah_a': {**s['setups']['merah_a'], 'mode': 'signals'}}})['off'] == [], 'set to signals in the window: every row is off, none by name'
+
+
 def test_the_words_of_a_trade():
     e = lambda d: {'price': 74.3, 'stop': 72.64, 'dist_pct': d}
     assert S.too_far_words({'side': 'long'}, e(2.2342), 2, 2) == 'Paper did not buy at 74.30: the stop at 72.64 is 2.2% away, over the 2% limit.'
     assert '2.004% away, over the 2% limit' in S.too_far_words({'side': 'long'}, e(2.0041), 2, 2) and 'did not sell' in S.too_far_words({'side': 'short'}, e(3), 2.5, 2)
     assert S.too_far_words({'side': 'long'}, e(2.2342), None, 2).endswith('is 2.2% away, over the limit.'), 'an engine before UD1003 names no limit'
     assert [S.dollars(v) for v in (697.5, 20, 19.996, 7.4, 1142.86)] == ['$698', '$20', '$20', '$7.40', '$1,143']
-    assert set(S.SKIP_WORDS) == {*S.AT_SIGNAL, 'not_watched'} and S.skip_words('paused', 'short') == 'Paper did not sell: orders are paused.'
+    assert set(S.SKIP_WORDS) == {*S.AT_SIGNAL, 'not_watched'} and S.skip_words('paused', 'short') == 'Paper did not sell: new trades are paused.'
 
 
 def test_the_size_never_passes_the_leverage(engine, worker, store):
@@ -330,7 +391,7 @@ def test_why_paper_does_not_buy(engine, worker, store, told):
     worker.signal('merah_c')
     engine.once()
     assert trades(store)[-1]['skipped_for'] == 'paused'
-    rev = engine.trades.pause(False, engine.kept['settings'])
+    rev = engine.trades.pause(False, engine.kept['settings'])['revision']
     set_ = copy.deepcopy(engine.kept['settings'])
     set_['setups']['merah_d']['mode'] = 'signals'
     engine.trades.save(set_, rev)
@@ -505,7 +566,8 @@ def test_the_routes(settings, store, worker):
         r = c.get(S.BASE + '/state')
         s = r.json()
         assert r.status_code == 200 and round(s['rows'][0]['plan']['size_usd'], 2) == 1142.86 and 'size_usd' not in s['rows'][1]['plan'] and s['revision'] == 0
-        assert s['settings'] == {'balance': 1000, 'max_open': 3, 'day_loss_pct': 5, 'telegram': {'signal': True, 'closed': True, 'stopped': True}, 'setups': {k: {'mode': 'paper', 'risk_pct': v, 'max_leverage': 3} for k, v in RISK.items()}}
+        assert s['settings'] == {'balance': 1000, 'max_open': 3, 'day_loss_pct': 5, 'telegram': {'signal': True, 'closed': True, 'stopped': True}, 'sides': {'long': True, 'short': True}, 'off': [],
+                                 'setups': {k: {'mode': 'paper', 'risk_pct': v, 'max_leverage': 3} for k, v in RISK.items()}} and [q['trade'] for q in s['rows']] == [True] * len(s['rows'])
         assert c.get(S.BASE + '/state', headers={'if-none-match': r.headers['etag']}).status_code == 304
         assert c.get(S.BASE + '/trades').json() == {'trades': [], 'record': {}}
         # the candles: asked of the worker once per candle
@@ -526,9 +588,20 @@ def test_the_routes(settings, store, worker):
         assert c.get(S.BASE + '/state').json()['settings']['balance'] == 2500, 'shown at once, before the next exchange'
         assert c.put(S.BASE + '/settings', headers=h, json={'settings': new, 'revision': 0}).status_code == 409
         assert c.post(S.BASE + '/pause', headers=ORIGIN, json={'paused': True}).status_code == 403 and c.post(S.BASE + '/pause', headers=h, json={'paused': 1}).status_code == 422
-        assert c.post(S.BASE + '/pause', headers=h, json={'paused': True}).json() == {'paused': True, 'revision': 2}
+        r = c.post(S.BASE + '/pause', headers=h, json={'paused': True}).json()
+        assert (r['paused'], r['sides'], r['revision']) == (True, {'long': False, 'short': False}, 2)
+        r = c.post(S.BASE + '/pause', headers=h, json={'paused': False, 'side': 'short'}).json()
+        assert (r['paused'], r['sides'], r['revision']) == (False, {'long': False, 'short': True}, 3) and c.get(S.BASE + '/state').json()['sides'] == r['sides'], 'shown at once'
+        assert c.post(S.BASE + '/pause', headers=h, json={'paused': True, 'side': 'up'}).status_code == 422
+        off = {'ticker': HYPE, 'setup': 'merah_d', 'on': False}
+        assert c.post(S.BASE + '/trade', headers=ORIGIN, json=off).status_code == 403
+        r = c.post(S.BASE + '/trade', headers=h, json=off).json()
+        assert r['settings']['setups']['merah_d']['mode'] == 'signals' and r['sides'] == {'long': False, 'short': True} and c.get(S.BASE + '/state').json()['revision'] == r['revision'] == 4
+        assert [c.post(S.BASE + '/trade', headers=h, json={**off, **x}).status_code for x in ({'on': 1}, {'setup': 'moon'}, {'ticker': 'CRYPTO:BTC'}, {'setup': None}, {'ticker': [1]})] == [422, 404, 404, 422, 422]
+        assert c.post(S.BASE + '/trade', headers=h, json={**off, 'on': True}).json()['settings']['setups']['merah_d']['mode'] == 'paper'
         e.once()
-        assert (c.get(S.BASE + '/state').json()['paused'], c.get(S.BASE + '/state').json()['revision']) == (True, 2)
+        s = c.get(S.BASE + '/state').json()
+        assert (s['paused'], s['sides'], s['revision']) == (False, {'long': False, 'short': True}, 5), 'read back from the database, not from memory'
 
 
 def test_an_old_trade_asks_for_its_own_days(engine, worker, store):
@@ -547,7 +620,7 @@ def test_an_old_trade_asks_for_its_own_days(engine, worker, store):
 
 
 def test_the_tab_is_lab_and_held_by_no_plan(settings, store):
-    routes = (('GET', '/state', None), ('GET', '/trades', None), ('GET', '/bars', None), ('GET', '/chart', None), ('PUT', '/settings', {}), ('POST', '/pause', {}))
+    routes = (('GET', '/state', None), ('GET', '/trades', None), ('GET', '/bars', None), ('GET', '/chart', None), ('PUT', '/settings', {}), ('POST', '/pause', {}), ('POST', '/trade', {}))
     ask = lambda c, h: {path: c.request(m, S.BASE + path, headers=h, json=b).status_code for m, path, b in routes}
     on = dict(strategy_worker_url='http://worker', strategy_worker_key=KEY)
     with TestClient(create_app(dataclasses.replace(live_of(settings), **on), store, FakeOrc())) as c:

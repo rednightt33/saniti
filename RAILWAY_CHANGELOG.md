@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-28 — UD1004: what the check of the Screener's connector and the AI Screener found; `screener-table-beta` `c0dd1bda` and `edge-bff` `5bad9695` on `b5ee70acd`
+
+- **The user's go (2026-12-28, before going offline):** "setiap verifikasi kamu lakukan pengecekan lagi. Udah verifikasi, apabila ini temuan, kamu perbaiki. Unless ada yang perlu dikonfirmasi, langsung deploy." It holds for the beta and for the fixes of this check round.
+- **Sync (17:14 UTC):** `origin/main` `aeb1f5cc6` merged (the AI traders, the signals' bot); nothing WAITING or BUILDING. No migration, no variable.
+- **`screener-table-beta` `c0dd1bda`** SUCCESS 17:15 UTC (a CLI upload of the Dockerfile's paths from `b5ee70acd`). No figure is calculated again: the formulas are the same; its table, prices and broker sums were in use within a second of the start.
+- **`main` `aeb1f5cc6` to `b5ee70acd`** (fast-forward): **`edge-bff` `5bad9695`** SUCCESS 17:16 UTC; `/version` `b5ee70acd`, `/ready` 200. The engine went first: the page takes the sentence above a table from it.
+- **What it holds:** ERRORS M1576 to M1584.
+- **`main` `3e1c891e7` to `705a91c15`** (17:28 UTC, fast-forward; another session's records merged): `edge-bff` again, the same code with two ids in its comments; `/version` `705a91c15`.
+- **Read back on the beta (ten calls of the connector):** one broker's single day by taking one stretch from another is refused; the first rises of the day are of stocks that traded; a test of net buying is set beside the same days; IHSG by itself; a sector's gain has figures; 522 stocks on a day of June 2019, not 865.
+- **Not applied yet:** `.railway/railway.ts` names one file more that redeploys `screener-table` (`table-words.ts`); it goes with the next `config apply`, at the latest when `live` moves past this commit.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine is locked to `live`).
+- **Rollback:** redeploy `screener-table-beta` `4e928844` and `edge-bff` `9cb8deb3`.
+
 ## 2026-12-28 — UD1003: a signal's Telegram message says what paper did; `strategy-worker` `8bf21d77`, `edge-bff` `9cb8deb3` on `aeb1f5cc6`
 
 - **The user's go (2026-12-28):** "Pakai B dan pasang", to "Pakai versi B, lalu saya bangun dan pasang ke beta?" (asked with the mockup, that the beta starts again for a moment, and that the live site does not change). With it the word the user named the same hour: "Signal", not "Buy signal".

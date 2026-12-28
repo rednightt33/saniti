@@ -262,7 +262,7 @@ def test_weeks_counted_days_and_what_a_stock_adds_are_told(site, engine):
     text = call(site, 'screen', conditions=[{}])[1]
     assert f'Position (broker AK, 1 to 23 Dec 2026): each week, the newest first: 21 Dec to 23 Dec, 14 Dec to 18 Dec. {connector.FEW}' in text and '| -, 41.2' in text
     assert connector.cell({'ok': True, 'v': 55.21, 'ago': None, 'held': 17}, {**told('c1', 'RSI'), 'of': 20}, {}) == '17 of 20'
-    # how far apart two lines are is today's figure, whenever they stood on the side asked for (ERRORS M1575)
+    # how far apart two lines are is today's figure, whenever they stood on the side asked for (ERRORS M1584)
     assert connector.cell({'ok': True, 'v': -0.63, 'ago': 3}, {**told('c1', 'SMA'), 'kind': 'line'}, {}) == '-0.63 (now; it held 3 candles ago)'
     # one grouping with the weeks as columns; the first stocks by what they add
     engine.answers['/v1/said/groups'] = groups(by=['sector'], of={'text': 'Foreign net buying, each month', 'unit': 'Rp B'}, cols=[{'text': 'Dec 2026', 'unit': ''}, {'text': 'Nov 2026', 'unit': ''}], rows=[{'name': 'Energy', 'of': 78, 'stocks': 11, 'v': [5, -2]}])
@@ -340,7 +340,7 @@ def test_the_months_of_the_year_are_told_with_how_many_there_were(site, engine):
 
 
 def test_what_makes_an_answer_untrue_is_left_out_and_named(site, engine):
-    """The check of 2026-12-28 (ERRORS M1574 to M1581): a stock without a trade, a price with a split in it, a day that is not there, a shared last place, the type of a broker taken for the kind of an investor."""
+    """The check of 2026-12-28 (ERRORS M1576 to M1584): a stock without a trade, a price with a split in it, a day that is not there, a shared last place, the type of a broker taken for the kind of an investor."""
     r = json.loads(json.dumps(SCREEN))
     r['answer'] |= {'aside': [{'t': 'GAMA', 'why': 'trade', 'day': '2023-06-27'}, {'t': 'PRDA', 'why': 'price', 'day': '2026-12-18'}], 'rank': {'v': 90, 'of': 23, 'tied': 18}}
     r['answer']['rows'][0]['note'] = 'Last traded 2026-12-22'
