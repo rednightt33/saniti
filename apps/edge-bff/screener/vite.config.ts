@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite';
 import { releaseFilter } from '../shared/release-filter.mjs';
 
@@ -53,6 +54,8 @@ export default defineConfig(({ mode }) => ({
   base: '/screener-app/',
   plugins: [releaseFilter({ lab: false }), ...(ENTRY[mode] ? [testEntry(mode)] : []), classicScriptAtEnd()],
   worker: { plugins: () => [releaseFilter({ lab: false })] },
+  // the suite calculates on whole markets: a test takes seconds, and twice that on a busy CI machine. vitest's own 5 s cut a right result off (ERRORS M1549); a test that needs more says so itself
+  test: { testTimeout: 60_000 },
   build: { outDir: ENTRY[mode] ? `dist-${mode}` : 'dist', emptyOutDir: true, assetsDir: 'assets', sourcemap: false, target: 'es2022',
            cssCodeSplit: false, rollupOptions: { output: { format: 'iife', inlineDynamicImports: true } } },
 }));
