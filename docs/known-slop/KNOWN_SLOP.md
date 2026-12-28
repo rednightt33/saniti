@@ -242,7 +242,7 @@ names what to measure.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
 - **Detect (a control row).** Put the row in every state a person can (each filter chosen, cleared, counts of one and three digits) at every laptop width and compare each control's place with the first state: `verification/screener/new_screener/gates.cjs still` (M1241: 1,206 moves, then 0).
-- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer); ledger `check/C1207/C1207-J03`.
+- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer), M1570 (the readings over the candles took a second line on an older candle: the chart 20 px lower); ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -415,7 +415,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -1397,6 +1397,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
 | M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
 | M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
+| M1571 | "Above a line in the last N days" counts a day on which the two were equal | KS-44 |
+| M1568 | A hover raised one series over another and hid its colour: opened shorts read as opened longs (the user, 2026-12-28) | KS-08 |
+| M1569 | "Stochastic" can be read as Stochastic RSI; the figure is EDGE Stochastic's | KS-21 |
+| M1570 | The chart moved 20 px as the pointer went over its candles, on laptops from 1040 to 1280 px | KS-09 |
 
 ### Checker findings with no ERRORS entry
 

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 266 item
+## Fitur baru menunggu cek pertama: 268 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -274,6 +274,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-groups` | Groups of stocks, and a stock's place among others, in the connector | `47a8ea6ba` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-two-figures` | Figures together, days counted and in order, weeks and months, what moves a group, what is unusual, in the connector | `4f37d7857` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-types-past-days` | Figures by type of broker on past days, by the types of today, and the words that say it | `3d0fec78f`, `7644f8fee` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-past` | The past in the connector: price change between two days, weekly and monthly candles, a past day, a test over the whole market, the months of the year | `1bdca826c` | branch |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -287,12 +288,13 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-stage-4` | The AI's own alarms, ten slots, and what five auditors found | `4a9437fd5`, `b895cf4b0` | beta |
 
-## Menunggu uji ulang: 1377 item
+## Menunggu uji ulang: 1381 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -620,7 +622,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 41 | 21 | 20 | 0 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 42 | 21 | 20 | 1 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -649,8 +651,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | The Alerts: the watcher of the alert worker's health (the beta's edge-bff) | EXEC-ALERT-LINE-GAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 41 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 2 | 0 | 2 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 4 | 0 | 4 | 0 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES | 1 | 0 | 0 | 1 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3490,7 +3493,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (41)
+### New Screener: the page (a lab tab) and its way to the figures (42)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3533,6 +3536,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1554` | The window of all stocks: the end is not reached in one go | `7c9a66113` | beta | M1554 | 0 |
 | `errors/M1559` | A setting named twice in one figure is read as the last one, without a word | `47a8ea6ba` | beta | M1559 | 0 |
 | `errors/M1567` | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | `4f37d7857` | beta | M1567 | 0 |
+| `errors/M1571` | "Above a line in the last N days" counts a day on which the two were equal | `1bdca826c` | branch | M1571 | 0 |
 | `errors/M1555` | A part of a question is dropped without a word: a time, a broker, a distance | `f5fe2b822` | beta | M1555 | 0 |
 | `errors/M1556` | A timeframe named once is taken for one condition only | `f5fe2b822` | beta | M1556 | 0 |
 
@@ -3782,12 +3786,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1538` | Two red checks on main that no change of the day had caused | `654adac3c` | beta | M1538 | 0 |
 | `errors/M1536` | Some hours of December 2021 were cut short by the archive's monthly files | `80656720f` | beta | M1536 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (2)
+### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
 | `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
+| `errors/M1570` | The chart moved as the pointer went over its candles | `8a3f55be` | beta | M1570 | 0 |
+| `errors/M1569` | "Stochastic" can be read as Stochastic RSI | `8a3f55be` | beta | M1569 | 0 |
 
 ### AI Trader: the indicator sheet of the coins (a private service) (1)
 
@@ -3795,11 +3801,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1542` | The leaner indicator worker read no coin: a contract's file with no row in the window lost its times | `7594f4f09` | beta | M1542 | 0 |
 
+### Terminal: indikator futures koin (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1568` | A hover changed the colours of bars that stand on each other | `a555eb175` | branch | M1568 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1377 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1381 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3807,9 +3819,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 266 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 268 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 121 |
-| **Total** | | **2487** |
+| **Total** | | **2493** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -27,7 +27,7 @@ candle that met the one before it only with `same_candle`, and before its turn o
 1. Measure it first on real candles of that ticker (`scripts/parity.ts` shows how). Merah A, C, D and E are measured on HYPE alone; an early version of the red-dot idea lost money on ten other coins.
 2. Add the setup, or the ticker under `watch`. A changed rule of a setup raises its `version`: stored signals name theirs.
 3. `npm test`; `python3 scripts/strategy_formulas_doc.py --write` and its explanation. The page needs nothing: its row is one bar of the setup's own steps, whatever their number and kind (`strategy_monitor/src/steps.ts`; look check part `kinds`).
-4. A new kind is one function in `KINDS` with its words (the indicator's name, three letters for a narrow bar, what it waits for), its distance, `holds` when it can be the first trigger, the candles it needs (`history`), and its tests, in both directions.
+4. A new kind is one function in `KINDS` with its words (the indicator's name, three letters for a narrow bar, what it waits for; `reads`, the key of the indicator it computes, gives the page its whole name from the Terminal's list; a name that could be read as another indicator of that list, as "Stochastic" for Stochastic RSI, fails `tests/engine.test.ts`, ERRORS M1569), its distance, `holds` when it can be the first trigger, the candles it needs (`history`), and its tests, in both directions.
 
 A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.
 

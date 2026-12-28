@@ -7,6 +7,7 @@
    grid: the seconds between two readings (its timeframe), so an hourly reading counts once an hour. */
 import { F, ema, rma } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import '../../edge-bff/terminal/src/calc/edgeIndicators.ts';
+import registry from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
 import { higher, HOUR, STEP, TF_S } from './bars.ts';
 import type { Bars, Higher } from './bars.ts';
 import type { StepSpec } from './setups.ts';
@@ -18,6 +19,7 @@ export interface Cond {
   spec: StepSpec; grid: number; title: string; rule: string;
   /** the indicator it reads: its name, three letters, a shorter name between them where the name is long; and what it waits for there */
   ind: readonly [string, string, string?]; ev: string;
+  /** the indicator's key in the Terminal's list, where `ind` is not its whole name: the page's card says that name (`official`) */ reads?: string;
   met: (i: number) => boolean;
   dist: (i: number) => Nn;
   say: (i: number) => Say;
@@ -33,6 +35,9 @@ export interface Cond {
   pane?: (i: number) => Pane; line?: { name: string; v: (i: number) => Nn };
 }
 
+/** an indicator's name as the Terminal lists it */
+const NAMES = new Map((registry as { key: string; name: string }[]).map(q => [q.key, q.name]));
+export const official = (key: string): string => { const n = NAMES.get(key); if (!n) throw new Error(`${key} is not in the Terminal's list of indicators.`); return n };
 const M = '−';
 export const num = (v: number, d: number): string => { const s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); return (v < 0 && Number(s.replace(/,/g, '')) !== 0 ? M : '') + s };
 /** what is left, in percent: 0.1% to 9.9%, then whole percents */
@@ -91,7 +96,7 @@ export const KINDS: Readonly<Record<string, Make>> = {
     const { b, at } = x.of(s.tf), v = x.f('alpha_volatile', s.tf, { ma_length: s.ma, lookback_length: s.lookback, z_multiplier: s.z }), below = s.side === 'below';
     const out = below ? v.outside_down : v.outside_up, band = below ? v.lower_z : v.upper_z, n = s.at_least ?? 1, dots = (k: number) => `${k} ${k === 1 ? 'dot' : 'dots'}`;
     const gap = (j: number): Nn => { const d = v.distance[j], q = band[j]; return j < 0 || d === null || q === null || d === undefined || q === undefined ? null : (below ? d - q : q - d) / b.c[j] * 100 };
-    return { spec: s, grid: TF_S[s.tf], title: `${below ? 'Red' : 'Upper'} dots ${s.tf}`, rule: `At least ${n} ${below ? 'red ' : ''}${n > 1 ? 'dots' : 'dot'} ${below ? 'under' : 'over'} the EDGE Volatile band, ${s.tf}`, ind: ['Volatile', 'VOL'], ev: `${below ? 'Red' : 'Upper'} dots`,
+    return { spec: s, grid: TF_S[s.tf], title: `${below ? 'Red' : 'Upper'} dots ${s.tf}`, rule: `At least ${n} ${below ? 'red ' : ''}${n > 1 ? 'dots' : 'dot'} ${below ? 'under' : 'over'} the EDGE Volatile band, ${s.tf}`, ind: ['Volatile', 'VOL'], reads: 'alpha_volatile', ev: `${below ? 'Red' : 'Upper'} dots`,
       met: i => flag(out, at(i)), dist: i => { const j = at(i); if (flag(out, j)) return 0; const g = gap(j); return g === null ? null : Math.max(0, g) },
       say: i => { const g = gap(at(i)); if (flag(out, at(i))) return { now: dots(1), needs: dots(n), val: dots(1), short: '1' }; return { now: 'none yet', needs: dots(n), val: g === null ? 'no data' : `${away(g)} away`, short: g === null ? '—' : away(g) } },
       metAs: () => ({ val: dots(n), needs: dots(n) }), holds: j => flag(out, j), unit: 'dot',
@@ -103,7 +108,7 @@ export const KINDS: Readonly<Record<string, Make>> = {
     const brk = up ? v.break_high : x.once(`brk_low|${s.tf}`, () => lv.map((q, j) => j > 0 && q !== null && lv[j - 1] !== null && b.c[j] < q && b.c[j - 1] >= (lv[j - 1] as number) ? 1 : 0) as Nn[]);
     const met = (i: number) => flag(brk, at(i)), gap = (i: number): Nn => { const j = at(i); if (j < 0) return null; const g = gapTo(lv[j], b.c[j], up); return g === null || g < 0 ? null : g };
     const word = up ? 'above' : 'below', side = up ? 'over' : 'under';
-    return { spec: s, grid: TF_S[s.tf], title: `${up ? 'Breakout' : 'Breakdown'} ${s.tf}`, rule: `A close ${word} the last swing ${up ? 'high' : 'low'}, ${s.tf}`, ind: ['Price Structure', 'STR', 'Structure'], ev: up ? 'Breakout' : 'Breakdown', met, holds: j => flag(brk, j), dist: i => met(i) ? 0 : gap(i),
+    return { spec: s, grid: TF_S[s.tf], title: `${up ? 'Breakout' : 'Breakdown'} ${s.tf}`, rule: `A close ${word} the last swing ${up ? 'high' : 'low'}, ${s.tf}`, ind: ['Price Structure', 'STR', 'Structure'], reads: 'alpha_price_structure', ev: up ? 'Breakout' : 'Breakdown', met, holds: j => flag(brk, j), dist: i => met(i) ? 0 : gap(i),
       say: i => { const j = at(i), g = gap(i); if (met(i)) { const [p, l] = x.beside(b.c[j], lv[j] as number); return { now: p, needs: `${side} ${l}`, val: `${word} now`, short: side } } return { now: j < 0 ? '—' : x.price(b.c[j]), needs: g === null ? `a new swing ${up ? 'high' : 'low'}` : `${side} ${x.price(lv[j] as number)}`, val: g === null ? `${word} now` : `${away(g)} away`, short: g === null ? side : away(g) } },
       metAs: i => { const p = x.price(lv[at(i)] as number); return { val: p, needs: `${side} ${p}` } },
       level: i => { const j = at(i), g = gap(i); return g === null ? null : { v: lv[j] as number, word: `Break ${word}` } },
@@ -113,7 +118,7 @@ export const KINDS: Readonly<Record<string, Make>> = {
   oscillator_level: (x, s) => {
     const { b, at } = x.of(s.tf), w = x.f('alpha_stochastic', s.tf, { pullback_tuner: s.tuner }).wt1, below = s.side === 'below', side = below ? 'under' : 'over', L = s.level as number;
     const val = (i: number): Nn => { const j = at(i); return j < 0 ? null : w[j] }, past = (v: Nn) => v !== null && (below ? v < L : v > L), met = (i: number) => past(val(i));
-    return { spec: s, grid: TF_S[s.tf], title: `${below ? 'Oversold' : 'Overbought'} ${s.tf}`, rule: `EDGE Stochastic ${side} ${num(L, 0)}, ${s.tf}`, ind: ['Stochastic', 'STO', 'Stoch'], ev: `${side} ${num(L, 0)}`, met, holds: j => past(w[j] ?? null), dist: i => { const v = val(i); return v === null ? null : met(i) ? 0 : Math.abs(v - L) },
+    return { spec: s, grid: TF_S[s.tf], title: `${below ? 'Oversold' : 'Overbought'} ${s.tf}`, rule: `EDGE Stochastic ${side} ${num(L, 0)}, ${s.tf}`, ind: ['EDGE Stochastic', 'STO', 'EDGE Stoch'], reads: 'alpha_stochastic', ev: `${side} ${num(L, 0)}`, met, holds: j => past(w[j] ?? null), dist: i => { const v = val(i); return v === null ? null : met(i) ? 0 : Math.abs(v - L) },
       say: i => { const v = val(i), n = v === null ? '—' : apart(v, L, 0)[0]; return { now: n, needs: `${side} ${num(L, 0)}`, val: `${n} → ${num(L, 0)}`, short: n } }, metAs: i => ({ val: apart(val(i) ?? L, L, 0)[0], needs: `${side} ${num(L, 0)}` }),
       pane: i => ({ kind: 'line', name: `EDGE Stochastic · ${s.tf}`, tf_s: TF_S[s.tf], t: b.t, v: w, ref: L, decimals: 0, now: `${apart(val(i) ?? 0, L, 0)[0]}, needs ${num(L, 0)}`, below }) };
   },
@@ -137,7 +142,7 @@ export const KINDS: Readonly<Record<string, Make>> = {
     const since = x.once(`since|${s.tf}|${e[0]}`, () => { let k = -1; return v.map((q, j) => q === 1 ? (k = j) : k) });
     const old = (i: number): Nn => { const j = at(i), k = j < 0 ? -1 : since[j]; return k < 0 ? null : b.t[j] - b.t[k] }, met = (i: number) => { const a = old(i); return a !== null && (h ? a < h * HOUR : a === 0) };
     const span = h ? `one in ${h} hours` : e[2], cap = e[2][0].toUpperCase() + e[2].slice(1);
-    return { spec: s, grid: TF_S[s.tf], title: `${e[1]} ${s.tf}`, rule: h ? `${cap} in the last ${h} hours, ${s.tf}` : `${cap}, ${s.tf}`, ind: ['Divergence', 'DIV'], ev: e[1], met, holds: j => v[j] === 1, dist: i => met(i) ? 0 : null,
+    return { spec: s, grid: TF_S[s.tf], title: `${e[1]} ${s.tf}`, rule: h ? `${cap} in the last ${h} hours, ${s.tf}` : `${cap}, ${s.tf}`, ind: ['Divergence', 'DIV'], reads: 'alpha_divergence', ev: e[1], met, holds: j => v[j] === 1, dist: i => met(i) ? 0 : null,
       say: i => { const a = old(i); return met(i) && a !== null ? { now: ago(a), needs: span, val: ago(a), short: ago(a) } : { now: 'none', needs: span, val: h ? `none in ${h}h` : 'none yet', short: 'none' } }, metAs: i => ({ val: h && old(i) ? `${ago(old(i) as number).replace(' ago', '')} before` : x.price(b.c[at(i)]), needs: span }) };
   },
   /** a close over or under an EMA of its own timeframe */
@@ -147,9 +152,9 @@ export const KINDS: Readonly<Record<string, Make>> = {
   },
   /** EDGE Price Action: a close beyond Candle A */
   candle_a: (x, s) => {
-    const up = s.side === 'above', v = x.f(up ? 'price_action_buy' : 'price_action_sell', s.tf, { lookback_length: s.lookback ?? 30, break_source: 'Close' });
+    const up = s.side === 'above', key = up ? 'price_action_buy' : 'price_action_sell', v = x.f(key, s.tf, { lookback_length: s.lookback ?? 30, break_source: 'Close' });
     const lv = v.level_a;
-    return overLevel(x, s, 'Price Action', 'PA', 'Candle A', `Candle A ${s.tf}`, `${s.tf} close ${up ? 'over' : 'under'} Candle A`, j => lv[j], up, undefined, { needs: 'a new Candle A', val: 'none yet' });
+    return { ...overLevel(x, s, 'Price Action', 'PA', 'Candle A', `Candle A ${s.tf}`, `${s.tf} close ${up ? 'over' : 'under'} Candle A`, j => lv[j], up, undefined, { needs: 'a new Candle A', val: 'none yet' }), reads: key };
   },
 };
 

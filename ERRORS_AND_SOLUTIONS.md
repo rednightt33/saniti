@@ -22202,6 +22202,7 @@ in its staleness check.
 - **One of them explained and fixed 2026-12-28 (`test_visual.py::test_responsive_history_details_preferences_and_keyboard`, the "Add bookmark" button; red again on `main` `b6b935f5e`, run 52293749302, at 390-844 and 360-800, three tries each):** the history panel gives the focus to its first button one frame after it opens (`static/edge-app.js` "panel-focus",
   right for a person at a keyboard). The test set its focus on the bookmark button without waiting for that frame; where the frame falls between the focus and the Enter, Enter presses "Close history" and the bookmark never changes. Verified here: with that frame held until the test's focus the test fails at the same line with the same words, 2 of 2, and
   passes 2 of 2 with the wait (`panel_has_focus`). Suspected, not seen: that the runner's late frames are what puts it there; confirmed if this test stays green on `main`. The test checks what it did before. The other tests of this entry are not explained by it, and the rerun in CI stays. By its author only.
+- **Again 2026-12-28 (second run of the day):** Backend tests of `main` `b6b935f5e` (run 52293749302, edge-bff 2/2): the same test at 390-844 and 360-800, the same button, three tries each; green for `a55d5d619` an hour before, which holds the same shell, and 5 of 5 here on `9402638c1`.
 - **Again 2026-12-28:** Backend tests of `main` `46b9c491d` (run 52271288161, edge-bff 2/2): the same test at 390-844, the same button, four tries (three on the button, one on the notice of a changed password); 5 of 5 here. The commit touches the connector and screener-table only. The failed job was run again the same day.
 - **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
   (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
@@ -25780,6 +25781,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1568 — A hover changed the colours of bars that stand on each other: Open Interest Flow showed opened shorts as opened longs (found 2026-12-28 by the user on PUMPUSDT: "indikator yang sama, waktu yang sama, tapi liat warnanya bisa beda ... trigger adalah hover ke area chart dari kiri ke kanan"; fixed in `a555eb175`, not deployed; tested by its author only)
+
+- **Symptom:** the red bars ("Short dibuka") turn green when the pointer crosses the pane, and stay so after it. Reproduced: 4,014 red pixels before, 0 from the first long bar the pointer touched. The figures in the pane's line were right; the picture was not.
+- **Verified root cause:** lightweight-charts 5.2 draws the series under the pointer on top of the others (`hoveredSeriesOnTop`, true unless told otherwise). Where bars stand on each other the order is the picture: the longs are drawn to the end of longs and shorts, with the shorts in front; raised, they hide them.
+- **General class:** a library's default that changes what is drawn after the page has drawn it. It met Open Interest Flow, HAKA/HAKI Strength and Liquidations (all three failed the new check on the build of before), and can meet any chart whose series overlap, the stocks' pages included.
+- **Solution (permanent):** no chart of EDGE changes the order of its series by the pointer: `STEADY` in `apps/edge-bff/shared/lw-axis.ts`, taken by the Terminal's every chart (`densePriceAxes`), by the Screener's and the Backtest's (`wholeLabels`) and by Broker P&L's. `tests/test_chart_whole_labels.py` fails on a chart without it; `derivatives_check.mjs`, "the pointer changes no bar",
+  counts every colour while the pointer crosses.
+- **Does not cover:** a line drawn thicker on a legend hover (CHART_INTERACTIONS.md C16), which is meant.
+- **Lesson:** a check of a chart moves the pointer over it and looks again.
+
 ### M1563 — The AI Trader's paper engine: a moved stop or target was applied to prices from before the decision, and an entry could be taken back for nothing (found 2026-12-28 by two of five auditors, each alone; fixed in `4a9437fd5`, on the beta since 2026-12-28 (`9a90b9672`))
 
 - **Symptom:** a long at 100 whose stop the AI moved to 104 while the price stood at 106 was "passed at the open" of 100, in the candle that had opened before the decision; a target set at 108 after a spike to 112 was "reached". An entry whose candle had opened at 100 and fallen to 97 was "taken back" for $0. No trade had been made on the beta yet.
@@ -25822,6 +25833,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the page keeps the id and builds the chart from every answer; the start, the total, the count and the result are the engine's own; the engine says until when a limit is used up.
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
+
+### M1571 — "Above a line in the last N days" counts a day on which the two were equal (found 2026-12-28 by its author, comparing the test over the years with the Screener of each day; fixed in `1bdca826c`, on the branch, not deployed)
+
+- **Symptom:** "Stochastic RSI above its signal, in the last 2 days" on 14 September 2026 finds INPP, SAMF, KSIX and three more, which stood below it that day and on it the day before, never above.
+- **Verified root cause (code and data):** the table kept of a line its side today and how many days ago it last crossed to either side; "it stood above until the day before it crossed below" was read from the crossing (`apps/screener-table/src/screen.ts` `column`). A crossing begins on the line as well ("at or above, then below"), so an equal day was taken for one above.
+- **General class:** a state told from an event. Every line of the catalog (247 on daily prices, 84 of broker data, those of the shorter timeframes) with `within`, in the page, the AI Screener and the connector. Rare: the two sides have to be equal to the last digit, as an oscillator is at 0 or 100, or a price that does not move.
+- **Solution (permanent):** the table keeps how many days ago a line last stood above and below, beside the crossings (`calc.ts` `compute`, two figures more a line and stock); a table from before that is read the old way until it is made again. The DuckDB file has both as `last_above`, `last_below`.
+- **Kept by:** `tests/history.test.ts` "a day of a test over the years is the Screener of that day".
+- **Verified:** 222 random conditions on real figures before the fix, one of them different, this one; 41 after it, none. By its author only.
+- **Status:** on the branch, not deployed.
+- **Lesson:** two ways to work out the same thing, compared at random, find what neither's own tests ask.
 
 ### M1567 — "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word (found 2026-12-28 by its author while building UD989 A; fixed in `4f37d7857`, on the beta since 2026-12-28 (`b6b935f5e`))
 
@@ -26573,3 +26595,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every field of `setups.json`. **Not:** the message of commit `1e77aec3` names UD987 and UD988 for what the records call UD990 and UD991 (a pushed commit is not rewritten); a setup on EMA 100 of 4 hours needs 52 days of candles and waits until more are published.
 - **Status:** on the beta.
 - **Lesson:** a checker who changes the code on purpose finds the tests that prove nothing.
+
+### M1569 — "Stochastic" on the Strategy Monitor can be read as Stochastic RSI (found 2026-12-28 by the user: "Coba baca dokumennya dulu, ini bisa rancu. Stokastiknya ini apa? Stochastic RSI atau atau edge stochastic?"; fixed in `8a3f55be`, on the beta since 2026-12-28 (`8a3f55be8`); tested by the author only)
+
+- **Symptom:** the step, "Waiting for", the card, the legend and the line of readings said "Stochastic"; EDGE has three indicators of that word: EDGE Stochastic (I63, the one computed), Stochastic RSI (I14) and Stochastic Oscillator (I15). The figures were right.
+- **Verified root cause (code):** a kind of condition wrote its indicator's short name by hand (`kinds.ts` `ind`), without "EDGE" to save room, and the page cut "EDGE " from every pane's name; nothing compared the short names with the Terminal's list.
+- **General class:** a name shortened for room until it is another thing's name (KS-21). It can meet every indicator with a namesake (EMA and Volume EMA, the two EDGE Price Structures) and every new kind of condition.
+- **Solution (permanent):** "EDGE Stochastic" ("EDGE Stoch", STO); each kind names the key of the indicator it computes (`reads`), from which the page's card takes the whole name of the Terminal's list; the legend takes the engine's name instead of cutting one. A test computes every kind and refuses a name that begins another
+  indicator's, a `reads` that is not what was computed, and one name for two kinds: "Stochastic" and "Stoch" put back fail it.
+- **Covers:** every kind there is and every one to come. **Not:** three letters (STO), used only where a name does not fit; "Price Structure" beside EDGE Price Structure V2, short on purpose (told to the user), whole on the card; steps stored with signals before the change still say "Stochastic 5m".
+- **Status:** on the beta.
+- **Lesson:** a short name is checked against the whole list it is taken from.
+
+### M1570 — The Strategy Monitor's chart moved 20 px down and up as the pointer went over its candles, on laptops from 1040 to 1280 px wide (found 2026-12-28 by its author while building UD993; fixed in `8a3f55be`, on the beta since 2026-12-28 (`8a3f55be8`); tested by the author only)
+
+- **Symptom (measured, before the change):** at rest the line of readings over the candles is one line ("27 Dec 23:45 O 74.34 … Stochastic 36"); on any older candle "Volatile −2.90" is added, the line takes two, and the chart starts 20 px lower. Seen at 13 of the 18 widths tried, from 1040 to 1280 px; the five checkers did not report it.
+- **Verified root cause (code):** `chart.ts` `line` left out a pane without a value, which an hourly reading has on every running hour, and the line's height followed its text, so what the pointer was on decided where the chart begins.
+- **General class:** a part of the layout whose height follows the value under the pointer (KS-09). The same can happen on every chart that writes its readings in the flow above it.
+- **Solution (permanent):** a pane without a value says "—", and the line keeps the height of its longest reading, measured once per setup, width and set of panes from each pane's lowest and highest value (`reserve`).
+- **Covers:** every setup, trade, price scale and width of this page. **Not:** Pattern Scan's chart, which has the same fault when it is zoomed out until several candles are drawn as one (measured the same day on its made-up market: 20 px at 1024, 1152, 1216 and 1280 px, none at 1344 and 1440): an item of `PLAN.md`, not changed here. The message of commit `8a3f55be` and the comment in `strategy_monitor/src/chart.ts` name this entry M1568, a number another session's entry took on `main` the same hour; the comment is put right with the page's next change.
+- **Status:** on the beta.
+- **Lesson:** a check of "nothing moves" goes over the candles with the pointer, at the widths where a line is about to break.

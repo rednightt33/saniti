@@ -29,7 +29,7 @@ function pane(p: PaneAnswer, g: Grid): Pane {
 }
 /** `f`: where the conditions were met, of the setup now or of the trade */
 function base(id: string, label: string, dec: number, g: Grid, a: ChartAnswer, f: Facts): View {
-  const t0 = g.bars.t[0], ix = (t: number) => (t - t0) / STEP, of = (p: PaneAnswer) => p.name.split(' · ')[0].replace('EDGE ', ''), panes = a.panes.map(p => ({ ...pane(p, g), short: a.panes.some(q => q !== p && of(q) === of(p) && q.tf_s !== p.tf_s) ? `${of(p)} ${p.name.split(' · ')[1]}` : of(p) })), i = g.bars.t.length - 1, marks: Mark[] = [];
+  const t0 = g.bars.t[0], ix = (t: number) => (t - t0) / STEP, of = (p: PaneAnswer) => p.short ?? p.name.split(' · ')[0], panes = a.panes.map(p => ({ ...pane(p, g), short: a.panes.some(q => q !== p && of(q) === of(p) && q.tf_s !== p.tf_s) ? `${of(p)} ${p.name.split(' · ')[1]}` : of(p) })), i = g.bars.t.length - 1, marks: Mark[] = [];
   for (const m of f.marks) { const k = m.pane === null ? -1 : a.panes.findIndex(p => p.n === m.pane); if (m.pane !== null && k < 0) continue; marks.push({ i: ix(m.t) + (k < 0 ? 0 : a.panes[k].tf_s / STEP / 2 - (a.panes[k].tf_s === STEP ? .5 : 0)), n: String(m.n), pane: k, v: m.v, ...(m.below ? { below: true } : {}) }) }
   const lines = a.lines.map((l, n) => { const at = new Map(l.t.map((t, k) => [t, l.v[k]])); let last: Nn = null; const v = g.bars.t.map(t => { const h = t - t % l.tf_s; if (at.has(h)) last = at.get(h)!; return last }); return { k: 'line' + n, c: LINES[n % LINES.length], v: (k: number) => v[k] ?? null } });
   const from = f.from === null ? null : Math.max(0, ix(f.from)), a0 = from === null ? i - 230 : Math.min(Math.max(from - 30, i - 190), i - 130);

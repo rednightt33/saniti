@@ -27,7 +27,7 @@ function check(S: Screener, c: Cond, k: number): void {
 }
 type Series = (i: number) => number;
 export interface Over { from?: string; to?: string; days?: number[]; /** every signal there is, for the tests */ every?: (t: string, day: string) => void }
-/** one test at a time, whoever asks: each is a second or two of one core and some 25 MB (UD993, the user 2026-12-28) */
+/** one test at a time, whoever asks: each is a second or two of one core and some 25 MB (UD999, the user 2026-12-28) */
 export const afterwards = (S: Screener, a: Ask, o: Over = {}): Promise<After> => alone(() => test(S, a, o));
 async function test(S: Screener, a0: Ask, o: Over): Promise<After> {
   const B = S.bars!, D = B.days, held = [...new Set(o.days?.length ? o.days : HELD)].sort((x, y) => x - y), no = (f: string, m: string): never => { throw new Refused(f, m) };
