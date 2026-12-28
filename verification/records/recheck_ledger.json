@@ -68578,7 +68578,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
@@ -68617,14 +68617,14 @@
   {
    "key": "errors/M1570",
    "finding_id": "M1570",
-   "title": "The chart moved as the pointer went over its candles",
+   "title": "The chart moved as the pointer went over its candles, on the Strategy Monitor and on Pattern Scan",
    "errors": [
     "M1570"
    ],
-   "finding": "On laptops from 1040 to 1280 px wide the line of readings over the candles takes a second line on an older candle, and the chart starts 20 px lower than at rest.",
+   "finding": "On laptops from 1040 to 1280 px wide the line of readings over the candles takes a second line on an older candle, and the chart starts 20 px lower than at rest. On Pattern Scan, zoomed out until several bars are drawn as one candle, the chart starts 20 px lower than at rest, at every width from 390 to 1720 px.",
    "fix_note": "ERRORS M1570, Solution",
-   "author_test": "By its author only: 16 places of the pointer at 18 widths from 1040 to 1312, 13 widths moved before and none after; kept by the look check, part frames.",
-   "recheck_action": "Go over the candles with the pointer at many widths, with other setups, a trade, a pane switched off, a price of eight decimals.",
+   "author_test": "By its author only: 16 places of the pointer at 18 widths from 1040 to 1312, 13 widths moved before and none after (look check, part frames); Pattern Scan at 16 widths, all moved before and none after (its look check C1b, an intraday and a daily pattern at 9 widths; it fails without the fix), a dragged border as fast as before (SP2).",
+   "recheck_action": "Go over the candles of both pages with the pointer at many widths, at rest and zoomed out, on a phone turned round, with other setups, a trade, a pane switched off, a price of eight decimals, weekly candles.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1570",
@@ -68637,7 +68637,9 @@
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
-    "8a3f55be"
+    "8a3f55be",
+    "969fe163",
+    "f06a8a41"
    ],
    "from": "fix"
   },
@@ -68667,6 +68669,31 @@
     "8a3f55be"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/futures-rolling",
+   "finding_id": "UD994",
+   "title": "Rolling candles, rolling days and free limits of the futures indicators",
+   "errors": [],
+   "finding": "To check: that a rolling figure is the total of the last candles on every timeframe (USDT, coins, percent), empty where one of them is not known; that the trap over 1, 7, 14 and 30 days agrees with a count from the 5 minutes, on 5m, 1h, 4h, D and W, also just after a page opens and while a new candle comes; that every default draws what it drew before; that the names, notes and settings say what is counted.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/held.ts, formulas.ts, index.ts, registry.json; src/data/derivativeRows.ts (quiet)",
+   "author_test": "By its author: derivatives_rolling.test.ts (12 tests, each figure counted another way), the browser path \"rolling candles and days\", three real files (PEPE, LIT 5 minutes, XMR 1 hour): 3 days equal the published figure on 6,913 candles.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES, \"Setelan rolling\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "c2e57c60c"
+   ],
+   "from": "feature"
   }
  ]
 }

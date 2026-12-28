@@ -45,7 +45,7 @@ export class Contract {
     const key = `${this.version}|${keys.length}|${keys[0]}|${keys[keys.length - 1]}`;
     if (this.memo?.key !== key) {
       const starts = keys.map(startOf), fold = this.tf === 'W' ? 7 : this.tf === 'M' ? 30 : 0;
-      this.memo = { key, out:{ ...this.rows.on(starts, fold > 0), step:fold ? fold * DAY : this.rows.step, lsBefore:fold || !starts.length ? [] : this.rows.ratiosBefore(starts[0]) } };
+      this.memo = { key, out:{ ...this.rows.on(starts, fold > 0), step:fold ? fold * DAY : this.rows.step, lsBefore:fold || !starts.length ? [] : this.rows.ratiosBefore(starts[0]), quiet:this.rows.quiet() } };
     }
     return this.memo.out;
   }

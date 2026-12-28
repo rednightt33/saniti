@@ -24,15 +24,15 @@ describe('the indicators', () => {
   });
   it('read a candle and the ones before it only', () => {
     const cut = 250, short: any = { C:D.c.slice(0, cut), D:Object.fromEntries(Object.entries(D).map(([k, v]: any) => [k, v.slice?.(0, cut) ?? v])) };
-    for (const r of rows) for (const ref of ['Standard deviation', 'Percentile', 'Off']) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) {
-      const p = { ...DEFAULTS[r.key], ref, ref_len:60, ...(show ? { show } : {}) }, whole: any = F[r.key](B, p), part: any = F[r.key](short, p);
+    for (const r of rows) for (const [ref, roll, days] of [['Standard deviation', 1, 3], ['Percentile', 7, 5], ['Off', 24, 1]] as const) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) {
+      const p = { ...DEFAULTS[r.key], ref, ref_len:60, big_len:60, roll, ...(r.key === 'dv_trap' ? { days } : {}), ...(show ? { show } : {}) }, whole: any = F[r.key](B, p), part: any = F[r.key](short, p);
       for (const k of Object.keys(whole)) whole[k].slice(0, cut).forEach((v: number | null, i: number) => v === null ? expect(part[k][i]).toBeNull() : expect(part[k][i]).toBeCloseTo(v, 6 - Math.ceil(Math.log10(Math.abs(v) + 1))));
     }
   }, 30_000);                                                 // 0.8 s alone; over the default 5 s beside three other parts of the suite
   it('every setting offered changes the figure', () => {
     for (const r of rows) for (const q of r.params) {
-      const base = { ...DEFAULTS[r.key], ref_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : {}) }, was = JSON.stringify(F[r.key](B, base));
-      if (q.k !== 'plot' && q.k !== 'legend' && !(q.k === 'show' && /taker/.test(r.key))) for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' ? 80 : q.k === 'days' ? 5 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
+      const base = { ...DEFAULTS[r.key], ref_len:60, big_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : {}) }, was = JSON.stringify(F[r.key](B, base));
+      if (q.k !== 'plot' && q.k !== 'legend' && !(q.k === 'show' && /taker/.test(r.key))) for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' || q.k === 'big_pct' ? 80 : q.k === 'big_len' ? 25 : q.k === 'moved' ? 1e4 : q.k === 'days' ? 5 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
     }
   });
   it('the buyers\' part of the volume, both sides in USDT, and how strong futures and spot are against their own usual', () => {

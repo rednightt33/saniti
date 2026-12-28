@@ -1,5 +1,29 @@
 # Railway changelog
 
+## 2026-12-28 — UD998: Pattern Scan's chart stays where it is under the pointer and the zoom (ERRORS M1570); the beta (`edge-bff` `092ce473`) on `f06a8a411`
+
+- **The user's go (2026-12-28):** "Perbaiki Pattern Scan", to "Boleh saya perbaiki Pattern Scan dan pasang ke beta?" (asked with what moves, that the beta starts again for a moment, and that the live site does not change).
+- **Sync (14:59 UTC):** `origin/main` `9cb63f14f` held whole (another session's futures indicators, on the beta since 14:34 UTC); nothing WAITING or BUILDING. No migration, no variable, no other service.
+- **`main` `9cb63f14f` to `f06a8a411`** (fast-forward): **`edge-bff` `092ce473`** SUCCESS 15:00 UTC (it was `a31395b4`; `/version` `f06a8a411`, `/ready` 200).
+- **What it holds:** one rule for the readings over a chart (`apps/edge-bff/shared/steady-line.ts`), used by Pattern Scan and by the Strategy Monitor.
+- **What the live site sees:** nothing (`/version` `4355db7fa`); Pattern Scan is a released page, so the fix reaches it with the next move of `live`.
+- **Rollback:** redeploy `edge-bff` `a31395b4`.
+
+## 2026-12-28 — UD994: rolling candles, rolling days and free limits for the futures indicators; `edge-bff` `a31395b4` on `c2e57c60c`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang setelan rolling ini ke situs beta?" (asked with what it holds, that only the beta starts again, and that data, cost and the live site do not change).
+- **Sync (14:33 UTC):** `origin/main` `05b715523` held whole; nothing WAITING or BUILDING. No migration, no variable, no new file: the published figures are as they were.
+- **`main` `05b715523` to `c2e57c60c`** (fast-forward): **`edge-bff` `a31395b4`** SUCCESS, `/version` `c2e57c60c`, `/ready` 200. Rollback: `de5391a8`.
+- **Not as the rule says:** the push went out before two runs of generated-file tests had ended (one out of time, one without a module of another session's test); both were run again right after it and passed.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; DV01 to DV17 are lab items). `asset-indicator-worker` was not uploaded: its Dockerfile copies one file more from its next upload on, and its figures are the defaults, which did not change.
+
+## 2026-12-28 — M1568: a chart keeps its colours whatever the pointer is on; `edge-bff` `de5391a8` on `a555eb175`
+
+- **The user's go (2026-12-28):** "Pasang & bangun", to the question whether to put the colour fix on the beta and to build the rolling settings (UD995, UD994). The settings are not in this deploy.
+- **Sync (14:07 UTC):** `origin/main` `8a3f55be8` held whole (the Strategy Monitor's step names of another session, already running as `edge-bff` `b6c9a85a`); nothing WAITING or BUILDING. No migration, no variable.
+- **`main` `8a3f55be8` to `a555eb175`** (fast-forward): **`edge-bff` `de5391a8`** SUCCESS, `/version` `a555eb175`. The four engines both sites use follow `live` and did not deploy. Rollback: `b6c9a85a`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`); it draws its charts with the same library and takes the fix with its next move.
+
 ## 2026-12-28 — UD993: the timeframe of every step of the Strategy Monitor, and EDGE Stochastic by its name; `strategy-worker` `6d6a8c4f`, `edge-bff` `b6c9a85a` on `8a3f55be8`
 
 - **The user's go (2026-12-28):** "Pakai A dan pasang", to "Pakai pilihan A, lalu saya bangun dan pasang ke beta?" (asked with the mockup, that the engine and the beta's page start again for a moment, and that the live site does not change).
