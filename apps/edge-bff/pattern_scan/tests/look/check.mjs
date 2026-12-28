@@ -386,7 +386,7 @@ await step('C1b neither the pointer nor the zoom moves the chart: the readings o
   const moved = [], cut = [], joined = []; await open(1440); await page.emulateMedia({ reducedMotion: 'reduce' });
   const read = () => page.evaluate(() => { const c = document.querySelector('#cvw').getBoundingClientRect(), k = document.querySelector('#cvw').closest('.chartc').getBoundingClientRect(), o = document.querySelector('#ohlc'), r = o.parentElement.getBoundingClientRect(); return { top: Math.round((c.top - k.top) * 10) / 10, h: Math.round(c.height), cut: o.getBoundingClientRect().bottom > r.bottom + .5 || o.scrollWidth > o.clientWidth + 1, text: o.innerText.replace(/\s+/g, ' ') } });
   for (const tf of ['15m', '1D']) {
-    await page.setViewportSize({ width: 1384, height: 900 }); await page.locator('#t tbody tr[data-k]').filter({ hasText: tf }).first().click(); await chartReady();
+    await page.setViewportSize({ width: tf === '1D' ? 390 : 1384, height: 900 });   // chosen on a phone's width too, then wider await page.locator('#t tbody tr[data-k]').filter({ hasText: tf }).first().click(); await chartReady();
     for (const w of [360, 390, 768, 1096, 1224, 1288, 1310, 1384, 1664]) {
       await page.setViewportSize({ width: w, height: 900 }); await page.locator('#cvw').scrollIntoViewIfNeeded(); await page.waitForTimeout(120); await page.keyboard.press('Alt+r'); await page.waitForTimeout(60);
       const seen = new Map(), p = await plot(), y = p.top + (p.T + p.B) / 2, look = async () => { const s = await read(); seen.set(`${s.top}/${s.h}`, s.text); if (s.cut) cut.push([w, tf, s.text]); if (/as one/.test(s.text)) joined.push(w) };

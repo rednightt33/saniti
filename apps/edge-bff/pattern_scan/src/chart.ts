@@ -32,7 +32,7 @@
 import { headRow, watchHeadRow } from './headrow.ts';
 import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
-import { fontsNow, heightWith, widest } from '../../shared/steady-line.ts';
+import { fontsNow, heightAt, laid, widest, type Laid } from '../../shared/steady-line.ts';
 import {
   barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, joined, joinStep, keyLab, limits, lineAt, lowerTfNote, overlaps, ownTarget, parseKey, patOf, pglyph, placeBox,
   clearOf, endOf, farPoint, pauseEnd, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
@@ -309,12 +309,17 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   /** the readings: the date (and how many bars the candle joins), then O H L C; one line, or these two where the longest does not fit one (`two`) */
   const readings = (when: string, n: number, p: string[], c: string) => `<span class="ln"><span><b>${esc(when)}</b></span>${n > 1 ? `<span class="as1" title="At this zoom one drawn candle holds ${n} candles. Zoom in to see each one.">${n}<span class="unit"> candles</span> as one</span>` : ''}</span><span class="ln"><span>O <b>${p[0]}</b></span><span>H <b>${p[1]}</b></span><span>L <b>${p[2]}</b></span><span>C <b class="${c}">${p[3]}</b></span></span>`;
   /** the readings' height is that of the longest there can be, two dates and a count with them, so neither the pointer nor the zoom moves the chart (ERRORS M1570, shared/steady-line.ts) */
-  let steadyFor: St | null = null, steadyKey = '';
+  // measured again where a phone's shorter count begins (pattern_scan.css `.unit`)
+  let steadyFor: St | null = null, steadyFont = '', one: Laid | null = null, two: Laid | null = null, side = 0, steadyRoom = -1;
   function steady(s: St) {
-    const row = E.ohlc.parentElement!, k = `${row.clientWidth}|${fontsNow()}`; if (s === steadyFor && k === steadyKey) return; steadyFor = s; steadyKey = k; let a = Infinity, z = -Infinity;
-    for (let i = 0; i <= s.last; i++) { const h = s.bars.h[i], l = s.bars.l[i]; if (h != null && h > z) z = h; if (l != null && l < a) a = l }
-    const day = widest(s.keys.slice(0, s.last + 1).map(keyLab), E.ohlc), p = [fPrice(a), fPrice(z)].sort((x, y) => y.length - x.length)[0], long = readings(`${day} – ${day}`, joinStep(2 * (s.last + 1), 200), [p, p, p, p], '');
-    E.ohlc.classList.remove('two'); const one = heightWith(E.ohlc, '<span>0</span>'), h = heightWith(E.ohlc, long); E.ohlc.classList.toggle('two', h > one + 4); row.style.height = (h > one + 4 ? heightWith(E.ohlc, long) : h) + 'px';
+    const row = E.ohlc.parentElement!, font = fontsNow() + (row.clientWidth <= 430), fresh = s !== steadyFor || font !== steadyFont;
+    if (fresh) {
+      steadyFor = s; steadyFont = font; let a = Infinity, z = -Infinity; for (let i = 0; i <= s.last; i++) { const h = s.bars.h[i], l = s.bars.l[i]; if (h != null && h > z) z = h; if (l != null && l < a) a = l }
+      const day = widest(s.keys.slice(0, s.last + 1).map(keyLab), E.ohlc), p = [fPrice(a), fPrice(z)].sort((x, y) => y.length - x.length)[0], long = readings(`${day} – ${day}`, joinStep(2 * (s.last + 1), 200), [p, p, p, p], '');
+      E.ohlc.classList.remove('two'); one = laid(E.ohlc, long); E.ohlc.classList.add('two'); two = laid(E.ohlc, long); side = parseFloat(getComputedStyle(row).paddingRight) || 0;
+    }
+    const room = row.clientWidth - side; if (!fresh && room === steadyRoom) return; steadyRoom = room;
+    const fits = one!.w <= room + .5; E.ohlc.classList.toggle('two', !fits); const h = `${fits ? one!.h : heightAt(E.ohlc, two!, room)}px`; if (row.style.height !== h) row.style.height = h;
   }
   function ohlc(i: number | null) {
     const s = S; if (!s) { E.ohlc.innerHTML = ''; return }
