@@ -1,6 +1,7 @@
 .ind-row .flow-nodata-tip.dv-note{color:var(--text-3);margin-left:2px}
 .ind-row .dv-note b{font-weight:600}
 .ind-keys-box{position:absolute;left:var(--ax-l,94px);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:1px 12px;width:fit-content;max-height:34px;overflow:hidden;padding:1px 6px 1px 0;border-radius:4px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text-2);font-size:11px;line-height:16px;pointer-events:none}
+.ind-keys-box.over{background:color-mix(in srgb,var(--surface) 72%,transparent);color:var(--text)}
 .ind-keys-box[hidden]{display:none}
 .ind-keys-box span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .ind-keys-box i{width:10px;height:10px;border-radius:2px;flex:none}
