@@ -1,0 +1,29 @@
+Starting Container
+NODE v22.24.0
+JOB_DECLARED db_long_job
+OUT /health 47 ms
+HEALTH {"ok": true, "last_tick_at": "2026-12-28T17:41:36.165Z", "files": {"ok_at": 1798479511137, "failed_at": 0, "error": "", "down_until": 0}, "live": {"ok_at": 1798479696161, "failed_at": 0, "error": "", "down_until": 0}, "tickers": [{"ticker": "CRYPTO:HYPE", "candles": 16628, "candle_t": 1798479300, "age_s": 100, "live_candles": 212, "gap": false, "error": null, "compute_ms": 1161}], "rss_mb": 107}
+OUT /v1/exchange 43 ms
+OUT /v1/bars 29 ms
+OUT /v1/chart 25 ms
+OUT chart merah_a 2 panes
+OUT /v1/chart 20 ms
+OUT chart merah_c 2 panes
+OUT /v1/chart 19 ms
+OUT chart merah_d 2 panes
+OUT /v1/chart 21 ms
+OUT chart merah_e 2 panes
+OK  candles: 7852 in both, 0 differ, 0 only at the worker, 0 only in the database; database to 2026-12-27T23:55, worker to 2026-12-28T17:35
+OUT 16628 candles from 2026-11-01T00:00 to 2026-12-28T17:35, 212 of them not in the database yet
+OK  the newest candle is the worker's: 2026-12-28T17:35, 100 s after its close; live true, error null
+OK  Merah A: stage 2 of 4, score 65, conditions met 2 (recomputed 2, 65)
+OK  Merah A: 8 signals from the worker, 8 by the engine, 8 by the research's reading, the newest 2026-12-26T03:35
+OK  Merah C: stage 2 of 4, score 65, conditions met 2 (recomputed 2, 65)
+OK  Merah C: 16 signals from the worker, 16 by the engine, 16 by the research's reading, the newest 2026-12-26T03:35
+OK  Merah D: stage 2 of 4, score 60, conditions met 2 (recomputed 2, 60)
+OK  Merah D: 8 signals from the worker, 8 by the engine, 8 by the research's reading, the newest 2026-12-25T19:55
+OK  Merah E: stage 2 of 4, score 65, conditions met 2 (recomputed 2, 65)
+OK  Merah E: 5 signals from the worker, 5 by the engine, 5 by the research's reading, the newest 2026-12-22T14:15
+VERDICT PASS
+JOB_DONE
+JOB_EXIT 0

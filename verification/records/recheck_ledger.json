@@ -70760,6 +70760,31 @@
     "04c8eb05c"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/strategy-trade-switch",
+   "finding_id": "UD1005",
+   "title": "A switch per row, and one for every long or short setup, that keeps a signal from opening a trade",
+   "errors": [],
+   "finding": "To check: off (a row, all long, all short, both), a signal is still counted, stored and told once, no trade is opened, and none later for the signal left out; an open trade keeps its stop, target and time limit; a signal taken seconds before is still bought and the page says so; the row's switch and the setup's \"Signals\" in Trading settings never disagree, also with a setup on several tickers; saving the settings window keeps every switch; two tabs or a slow answer never show a switch the server does not hold; only the admin may turn one; the switch and the menu by keyboard, at every width, on a phone, in both themes.",
+   "fix_note": "apps/edge-bff/app/strategy.py; apps/edge-bff/strategy_monitor/src (app.ts, api.ts, types.ts, model.ts, styles/page.css), index.html",
+   "author_test": "By its author only: test_strategy.py 25 and the browser test on the real server, the page 64, the look check in all its parts (a new one, switches), the slop probe at every laptop width and five others, the build beside the mockup.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Sakelar \"Trade\" per baris\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "d33144352"
+   ],
+   "from": "feature"
   }
  ]
 }

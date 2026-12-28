@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — UD1005: a switch that keeps a signal from opening a trade, per row and for every long or short setup; `edge-bff` `e46bad9f` on `cfe7c7993`
+
+- **The user's go (2026-12-28):** "Setuju, bangun & pasang", to the proposal with mockup v12 (a switch in the last column, the trade left out and the signal still told, one switch for all Long and one for all Short; the beta only).
+- **Sync (17:32 UTC):** `origin/main` `3c20b8d1d` merged (the Screener's check, UD1004, deployed by its session); nothing WAITING or BUILDING. No migration, no variable; `strategy-worker` unchanged (`8bf21d77`).
+- **`main` `3c20b8d1d` to `cfe7c7993`** (fast-forward): **`edge-bff` `e46bad9f`** SUCCESS 17:39 UTC (it was `074ef535`; the build took five minutes); `/version` `cfe7c7993`, `/ready` 200, both bots ready.
+- **Read back:** `verification/strategy_monitor/s3/check_after_ud1005.log`: PASS. The settings stored before the switches read as every row and both directions on, nothing else changed (read only, 17:41 UTC).
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `074ef535`. It does not know `sides` and `off`: a direction paused alone would trade again, so pause both first ("Trades paused" is the old pause).
+
 ## 2026-12-28 — UD1004: what the check of the Screener's connector and the AI Screener found; `screener-table-beta` `c0dd1bda` and `edge-bff` `5bad9695` on `b5ee70acd`
 
 - **The user's go (2026-12-28, before going offline):** "setiap verifikasi kamu lakukan pengecekan lagi. Udah verifikasi, apabila ini temuan, kamu perbaiki. Unless ada yang perlu dikonfirmasi, langsung deploy." It holds for the beta and for the fixes of this check round.
