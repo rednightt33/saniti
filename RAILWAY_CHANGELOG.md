@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — UD994: rolling candles, rolling days and free limits for the futures indicators; `edge-bff` `a31395b4` on `c2e57c60c`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang setelan rolling ini ke situs beta?" (asked with what it holds, that only the beta starts again, and that data, cost and the live site do not change).
+- **Sync (14:33 UTC):** `origin/main` `05b715523` held whole; nothing WAITING or BUILDING. No migration, no variable, no new file: the published figures are as they were.
+- **`main` `05b715523` to `c2e57c60c`** (fast-forward): **`edge-bff` `a31395b4`** SUCCESS, `/version` `c2e57c60c`, `/ready` 200. Rollback: `de5391a8`.
+- **Not as the rule says:** the push went out before two runs of generated-file tests had ended (one out of time, one without a module of another session's test); both were run again right after it and passed.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; DV01 to DV17 are lab items). `asset-indicator-worker` was not uploaded: its Dockerfile copies one file more from its next upload on, and its figures are the defaults, which did not change.
+
 ## 2026-12-28 — M1568: a chart keeps its colours whatever the pointer is on; `edge-bff` `de5391a8` on `a555eb175`
 
 - **The user's go (2026-12-28):** "Pasang & bangun", to the question whether to put the colour fix on the beta and to build the rolling settings (UD995, UD994). The settings are not in this deploy.
