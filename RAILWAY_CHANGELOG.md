@@ -7,6 +7,7 @@
 - **`screener-table-beta` `c0dd1bda`** SUCCESS 17:15 UTC (a CLI upload of the Dockerfile's paths from `b5ee70acd`). No figure is calculated again: the formulas are the same; its table, prices and broker sums were in use within a second of the start.
 - **`main` `aeb1f5cc6` to `b5ee70acd`** (fast-forward): **`edge-bff` `5bad9695`** SUCCESS 17:16 UTC; `/version` `b5ee70acd`, `/ready` 200. The engine went first: the page takes the sentence above a table from it.
 - **What it holds:** ERRORS M1576 to M1584.
+- **`main` `3e1c891e7` to `705a91c15`** (17:28 UTC, fast-forward; another session's records merged): `edge-bff` again, the same code with two ids in its comments; `/version` `705a91c15`.
 - **Read back on the beta (ten calls of the connector):** one broker's single day by taking one stretch from another is refused; the first rises of the day are of stocks that traded; a test of net buying is set beside the same days; IHSG by itself; a sector's gain has figures; 522 stocks on a day of June 2019, not 865.
 - **Not applied yet:** `.railway/railway.ts` names one file more that redeploys `screener-table` (`table-words.ts`); it goes with the next `config apply`, at the latest when `live` moves past this commit.
 - **What the live site sees:** nothing (`/version` `4355db7fa`; its engine is locked to `live`).
