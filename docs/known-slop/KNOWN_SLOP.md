@@ -798,6 +798,19 @@ names what to measure.
 - **Picture.** ![KS-43: a last row's line on the line of the bar under it; right: one line](screenshots/ks43-two-lines-as-one.png)
 - **Examples.** M1550 (the AI Screener's answers and its window of all stocks; Corporate Actions, Pattern Scan on a phone and the Leaderboard found by the probe the same day).
 
+### KS-44 A part of what was asked is dropped, or read narrower, and the answer does not say so
+
+- **Looks like.** "RSI below 30 in the last 5 days" answered for today; "net buying of broker YP" answered with the foreigners'; "higher high on 1h, stochastic below 40" with the stochastic on daily candles ("Ini tadi stokastiknya di AI pakai time frame daily instead of 1 jam", the user 2026-12-28).
+- **Why.** The reader of a form (a page's request, a model's answer, a tool's input) takes the fields it knows a use for and leaves the others without a word; or a rule about what words mean is written by its author from one case.
+- **Detect (measured).** Without knowing the question: write each field on each kind of thing it can stand on, and compare the request with and without it. The same request and no refusal is this class (`apps/screener-table/tests/said.test.ts` "every field of a condition, on every filter there is, is used or refused"). A rule of words is tried on
+  the user's own sentences.
+- **Code.**
+  ```ts
+  /* before */ n: f.st ? 1 : c.within ?? 5                                   // a time said of a state is lost
+  /* after  */ if (!uses(f, 'within') && given(c.within)) refuse(...)        // used, or refused with the way out
+  ```
+- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556.
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -1371,6 +1384,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1539 | A strategy message with no linked Telegram was dropped in silence, and the page did not say so | KS-21, KS-24 |
 | M1544 | The Screener's fields 16 px beside 13 px on a phone: M1505 on the page it had not been searched on (its author, 2026-12-28) | KS-07 |
 | M1550 | A line twice as thick as the others under a table: two lines side by side (found by the user, 2026-12-28) | KS-43 |
+| M1555 | A time, a broker or a distance said in a question is dropped without a word | KS-44 |
+| M1556 | The timeframe named once taken for one condition only (found by the user, 2026-12-28) | KS-44 |
 
 ### Checker findings with no ERRORS entry
 
