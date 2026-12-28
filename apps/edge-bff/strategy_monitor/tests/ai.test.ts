@@ -1,9 +1,11 @@
 /* The AI Trader tab's own arithmetic (src/ai.ts). Every other figure is the engine's. */
 import { describe, expect, it } from 'vitest';
-import { away, drop, isSession, nice, px, spark, wib } from '../src/ai.ts';
+import { drop, isSession, nice, px, spark, wib } from '../src/ai.ts';
+import { ideaText, strategyText } from '../src/ai-copy.ts';
+import { called, plain } from '../src/ai-words.ts';
 import { at, btcOf, curves, held, stack, versus, type Price } from '../src/ai-curve.ts';
 import { dateOf, daysOf, moment, often } from '../src/ai-panel.ts';
-import type { AiDecision, AiOne, AiState } from '../src/ai-types.ts';
+import type { AiDecision, AiMeasure, AiOne, AiState } from '../src/ai-types.ts';
 import { add, aiView, shownDecision, shownTrade } from '../src/ai-view.ts';
 import SAID from './look/ai_state.json';
 const S = SAID as unknown as AiState, T = S.traders[0];
@@ -57,9 +59,25 @@ describe('a planned call', () => {
   it('how often, in words', () => { const due = Date.UTC(2026, 11, 29) / 1000; expect([null, [1, 2, 3, 4, 5, 6, 7], daysOf('weekdays')!, [1, 3]].map(days => often({ days, due }))).toEqual(['Once, 29 Dec', 'Every day', 'Weekdays', 'Mon, Wed']) });
 });
 describe('words and figures', () => {
+  const m = (name: string, o: Partial<AiMeasure>): AiMeasure => ({ name, kind: 'figure', unit: '', below_zero: false, timeframe: null, compare: 'value', op: 'above', level: 0, value: null, ...o }), said = (is: AiMeasure | null, coin: string | null = null) => { const p = plain({ words: 'the words', now: 'p5', coin, is }); return `${p.what} | ${p.now}` };
+  it('a condition as a person reads it, with its unit, and what it reads now', () => expect([
+    m('Price', { kind: 'price', op: 'crosses_below', level: 47676, value: 48651.3 }), m('Price', { kind: 'price', op: 'crosses_above', level: 3.712e-6, value: null }), m('EMA 20', { kind: 'line', unit: '%', op: 'crosses_above', value: -.0514583 }), m('EMA 20', { kind: 'line', unit: '%', level: 2, value: .0751 }),
+    m('Running funding rate', { unit: '% a year', op: 'below', level: 4, value: 5.50676 }), m('Open interest, change over 12 candles', { unit: '%', level: 1, value: 1.76633 }), m('Net taker flow', { unit: 'USDT', op: 'below', level: -5e6, value: -12_345_678 }), m('Long/short ratio, distance from its 30-day mean', { unit: 'standard deviations', op: 'below', level: -.5, value: -.957 }), m('Average entry of the shorts of 3 days', { kind: 'line', unit: '%', op: 'crosses_above', value: -2.55305 }), m('Williams %R 14', { level: -25, value: -68.006 }),
+    m('Open interest', { compare: 'percentile', level: 70, value: 83.4 }), m('Longs liquidated', { compare: 'percentile', op: 'below', level: 3, below_zero: true, value: 37 }), m('Taker buy minus sell', { compare: 'sd', op: 'below', level: -1, value: -.31 }), m('RSI 14', { compare: 'average', op: 'crosses_above', level: null, value: 3.2 }), m('CVD, futures', { kind: 'running', unit: 'coins', level: 100, value: 1234.5 }),
+    m('Unusually many longs at a loss', { kind: 'flag', level: .5, value: 1 }), m('Unusually many longs at a loss', { kind: 'flag', op: 'below', level: .5, value: 0 })].map(q => said(q))).toEqual([
+    'Price crosses below 47,676 | 48,651', 'Price crosses above 0.00000371 | Not read yet', 'Price crosses above EMA 20 | −0.05%', 'Price above +2% from EMA 20 | +0.08%',
+    'Funding below 4% a year | 5.51%', 'Open interest, change over 12 candles above 1% | 1.77%', 'Net taker flow below −5M USDT | −12.35M USDT', 'Long/Short Z-Score below −0.5 SD | −0.957 SD', 'Price crosses above average entry of the shorts of 3 days | −2.55%', 'Williams %R 14 above −25 | −68.01',
+    'Open interest above its percentile 70 | p83', 'Longs liquidated among its largest 3% | p37', 'Taker buy minus sell below −1 SD from its average | −0.3 SD', 'RSI 14 crosses above its average | +3.2 from it', 'CVD, futures over 20 candles above 100 coins | 1,235 coins',
+    'Unusually many longs at a loss | Yes', 'Unusually many longs at a loss: no | No']));
+  it('of another coin and a longer timeframe it says so; what the catalog does not know keeps the engine\'s words', () => expect([said(m('EMA 20', { kind: 'line', timeframe: '4h', op: 'below', value: 1.5 }), 'CRYPTO:BTC'), said(null)]).toEqual(['Price below EMA 20, BTC 4h | +1.5%', 'the words | p5']));
+  it('a strategy is copied with its rules, its reason and the tests it stands on; an idea with what came out', () => {
+    const e = { experiment_id: 5, hypothesis: 'Short terjebak.', tickers: ['CRYPTO:BTC', 'CRYPTO:ETH'], timeframe: '1h', verdict: 'unclear' as const, trades: 81, win_rate_pct: 44.4, average_net_pct: .381, note: 'Paruh 1 rugi.', at: 0 }, s = { name: 'x', version: 2, status: 'active' as const, rules: 'Masuk bila A.\nKeluar bila B.', reason: 'Lebih baik dari v1.', experiments: [5], at: S.now };
+    const a = strategyText('Claude 1', 'Short terjebak', s, [e, { ...e, experiment_id: 6, hypothesis: 'Lain.' }]); expect(a).toContain('Trading strategy: Short terjebak\nBy Claude 1'); expect(a).toContain('RULES\nMasuk bila A.\nKeluar bila B.'); expect(a).toContain('Lebih baik dari v1.'); expect(a).toContain('81 trades, 44% won, +0.38% a trade after costs'); expect(a).not.toContain('Lain.');
+    expect(ideaText('Claude 1', e)).toContain('Tested on: BTC, ETH, 1h candles.\nWhat came out: Paruh 1 rugi.'); expect(ideaText('Claude 1', { ...e, verdict: null, trades: null, note: null })).toContain('the test has not ended yet');
+  });
+  it('an AI\'s names without their underscores, a coin and an indicator in capitals', () => expect(['btc_eth_rebut_ema_1h', 'btc_turun_lewat_sma50_4h', 'long_crush'].map(n => called(n, ['BTC', 'ETH']))).toEqual(['BTC ETH rebut EMA 1h', 'BTC turun lewat SMA 50 4h', 'Long crush']));
   it('the deepest fall from a high', () => { expect(drop([100, 120, 90, 130, 117])).toBeCloseTo(-25, 9); expect(drop([1, 2, 3])).toBe(0) });
   it('a price as its size needs it', () => expect([48512.374, 69.8123, .003243, .00000379, 0, null].map(px)).toEqual(['48,512.37', '69.812', '0.003243', '0.000003790', '0.000', '—']));
-  it('how far a condition is', () => { expect(away(98, 100)).toBeCloseTo(2, 9); expect(away(null, 100)).toBeNull(); expect(away(5, 0)).toBeNull() });
   it('the small line fills its box, and a flat or a missing day breaks nothing', () => { expect(spark([1, 3, 2])).toBe('0.0,24.0 32.0,2.0 64.0,13.0'); expect(spark([5, 5])).toBe('0.0,13.0 64.0,13.0'); expect(spark([5])).toBe('') });
   it('a moment of the engine in the page\'s clock', () => expect([wib('rang at the 1h close of 30 Dec 18:00 UTC: x', Date.UTC(2026, 11, 31) / 1000), wib('31 Dec 23:30 UTC', Date.UTC(2027, 0, 1) / 1000), wib('5 minutes', 0)]).toEqual(['rang at the 1h close of 31 Dec 01:00 WIB: x', '1 Jan 06:30 WIB', '5 minutes']));
   it('names, and only the AI\'s own sessions are linked', () => { expect(nice('claude-1')).toBe('Claude 1'); expect([isSession('https://claude.ai/code/session_1'), isSession('http://claude.ai/x'), isSession('https://claude.ai.evil.com/x'), isSession('javascript:alert(1)'), isSession(null)]).toEqual([true, false, false, false, false]) });
