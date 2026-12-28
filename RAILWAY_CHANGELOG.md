@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — UD971: two tests of `main` say what holds now (ERRORS M1543); the beta (`edge-bff` `3af2bd80`) on `fe729ed35`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang perapian dua tes itu ke beta sekarang?", asked with what moves (tests alone, the beta rebuilds itself, about a minute) and that the live site sees nothing.
+- **Sync (01:25 UTC):** `origin/main` `02d2030c4` held whole; nothing WAITING or BUILDING. Both tests pass on the merged result.
+- **`main` `02d2030c4` to `fe729ed35`** (fast-forward, 01:26 UTC): **`edge-bff` `3af2bd80`** SUCCESS (`/version` `fe729ed35`, `/ready` 200). No page, service, variable or migration changes. Rollback: `127e537f`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **`terminal-publisher` `24c4a9a0`, its first scheduled run** (00:34 to 00:39 UTC): done, no failed family, nothing to write (no new market day); the cleaning took old versions alone, `tradeflow` of 27 December and `tradeflow-long` stand in the bucket.
+
 ## 2026-12-27 — `asset-indicator-worker` `eb219dcb`, leaner and without the chart patterns (the first upload, `0efca979`, read no coin: ERRORS M1542); the branch of stage 1 to `main` (EXEC-AI-TRADER)
 
 - **The user's go (2026-12-28 WIB):** "setuju dengan penghematan, pattern scan kita takeout dulu entirely. fix it / gabung ke main, buat ai gateway di branch", to "Boleh saya pasang versi hemat ini ke `asset-indicator-worker` di `dev`, lalu menggabungkan tahap 1 ke `main` (situs beta akan terpasang ulang,
