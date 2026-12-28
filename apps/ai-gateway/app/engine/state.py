@@ -54,6 +54,8 @@ async def of(c, trader, desk, late, catalog=None):
         LEFT JOIN LATERAL (SELECT run_id, reasons, session_url FROM ai_trader.run r WHERE r.trader = d.trader AND r.state <> 'refused' AND r.called_at <= d.created_at AND r.called_at > d.created_at - interval '1 hour'
         ORDER BY r.run_id DESC LIMIT 1) r ON true WHERE d.trader = %s ORDER BY d.decision_id DESC LIMIT %s''', trader, DECISIONS)
     latest = decisions[0] if decisions else None
+    # the coin a call was about, for a decision that names none: the first an alarm rang for
+    rang = {r['run_id']: r['coin'] for r in await rows(c, 'SELECT DISTINCT ON (run_id) run_id, tickers[1]::text AS coin FROM ai_trader.alarm_ring WHERE trader = %s AND run_id = ANY(%s) ORDER BY run_id, ring_id', trader, [d['run_id'] for d in decisions if d['run_id']])}
     today = midnight(now)
     hour, day, thinking = await desk.used(c, trader)
     calls = (await rows(c, "SELECT count(*) FILTER (WHERE owner AND called_at >= %s) AS owner, max(called_at) AS last FROM ai_trader.run WHERE trader = %s AND state <> 'refused'", today, trader))[0]
@@ -82,6 +84,6 @@ async def of(c, trader, desk, late, catalog=None):
         'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke')}, 'at': secs(d['created_at']),
                        # a link of the page: the AI's own session and nothing else
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,
-                       'strategy': names.get(d['strategy_id']), 'wake': [said(w) for w in d['wake']]} for d in decisions],
+                       'strategy': names.get(d['strategy_id']), 'wake': [said(w) for w in d['wake']], 'coin': d['ticker'] or rang.get(d['run_id']) or next((w['ticker'] for w in d['wake']), None)} for d in decisions],
         'strategies': [{**{k: s[k] for k in ('name', 'version', 'status', 'rules', 'reason', 'experiments')}, 'at': secs(s['created_at'])} for i, s in enumerate(strategies) if s['name'] not in {q['name'] for q in strategies[:i]}],
         'experiments': [{**{k: e[k] for k in ('experiment_id', 'hypothesis', 'tickers', 'timeframe', 'verdict', 'trades', 'win_rate_pct', 'average_net_pct', 'note')}, 'at': secs(e['created_at'])} for e in tests]}

@@ -53,6 +53,7 @@ def write(path, database):
         p, c, d = m.bars[t][-1][4], t.split(':')[1], rnd.choice([1, -1])
         if held and rnd.random() < .25:
             st.decide('close', ticker=rnd.choice(sorted(held)), check=120)
+            st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', 'Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi.')
         elif t not in held and rnd.random() < .7:
             st.decide('open', ticker=t, side='long' if d > 0 else 'short', stop=p * (1 - .012 * d), target=p * (1 + .024 * d), check=180)
             st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', rnd.choice(SAID).format(c=c, d='long' if d > 0 else 'short'))

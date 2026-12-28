@@ -328,7 +328,7 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
     @tool('Submit your decision', WRITES)
     async def submit_decision(trader, action: Annotated[Literal['open', 'close', 'adjust', 'wait'], Field(description='adjust: another stop or target for an open position')],
                               reasons: Annotated[str, Field(min_length=20, max_length=4000, description='The evidence for it, the evidence against it, and what would prove it wrong')],
-                              ticker: Annotated[str | None, Field(description='Needed for all but wait')] = None, side: Literal['long', 'short'] | None = None,
+                              ticker: Annotated[str | None, Field(description='Needed for all but wait; with wait: the coin it is mostly about, if there is one')] = None, side: Literal['long', 'short'] | None = None,
                               strategy: Annotated[str | None, Field(description='The name of a saved strategy; needed to open')] = None, stop: Annotated[float | None, Field(gt=0)] = None, target: Annotated[float | None, Field(gt=0)] = None,
                               risk_pct: Annotated[float | None, Field(gt=0, description=f'Percent of the balance lost if the stop is hit, at most {max_risk_pct:g}')] = None,
                               next_check_minutes: Annotated[int | None, Field(ge=5, le=10080, description='Call me again after this long at the latest, whatever my alarms do')] = None) -> str:

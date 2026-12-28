@@ -1282,7 +1282,8 @@
      "at": 1798685706,
      "session_url": "https://claude.ai/code/session_49",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 47,
@@ -1303,7 +1304,8 @@
      "at": 1798682406,
      "session_url": "https://claude.ai/code/session_48",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 46,
@@ -1324,7 +1326,8 @@
      "at": 1798680906,
      "session_url": "https://claude.ai/code/session_47",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 45,
@@ -1345,7 +1348,8 @@
      "at": 1798671606,
      "session_url": "https://claude.ai/code/session_46",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:ETH"
     },
     {
      "decision_id": 44,
@@ -1356,7 +1360,7 @@
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "reasons of twenty letters",
+     "reasons": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi.",
      "next_check_minutes": 120,
      "done": true,
      "words": "Closed at the open of the next 5-minute candle.",
@@ -1366,7 +1370,8 @@
      "at": 1798670106,
      "session_url": "https://claude.ai/code/session_45",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 43,
@@ -1387,7 +1392,8 @@
      "at": 1798659006,
      "session_url": "https://claude.ai/code/session_44",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 42,
@@ -1408,7 +1414,8 @@
      "at": 1798654806,
      "session_url": "https://claude.ai/code/session_43",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 41,
@@ -1429,7 +1436,8 @@
      "at": 1798653906,
      "session_url": "https://claude.ai/code/session_42",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 40,
@@ -1440,7 +1448,7 @@
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "reasons of twenty letters",
+     "reasons": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi.",
      "next_check_minutes": 120,
      "done": true,
      "words": "Closed at the open of the next 5-minute candle.",
@@ -1450,7 +1458,8 @@
      "at": 1798646406,
      "session_url": "https://claude.ai/code/session_41",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 39,
@@ -1471,7 +1480,8 @@
      "at": 1798640406,
      "session_url": "https://claude.ai/code/session_40",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 38,
@@ -1492,7 +1502,8 @@
      "at": 1798631106,
      "session_url": "https://claude.ai/code/session_39",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 37,
@@ -1513,7 +1524,8 @@
      "at": 1798621806,
      "session_url": "https://claude.ai/code/session_38",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 36,
@@ -1534,7 +1546,8 @@
      "at": 1798612506,
      "session_url": "https://claude.ai/code/session_37",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 35,
@@ -1555,7 +1568,8 @@
      "at": 1798603206,
      "session_url": "https://claude.ai/code/session_36",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PEPE"
     },
     {
      "decision_id": 34,
@@ -1576,7 +1590,8 @@
      "at": 1798601706,
      "session_url": "https://claude.ai/code/session_35",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 33,
@@ -1598,7 +1613,8 @@
      "at": 1798592406,
      "session_url": "https://claude.ai/code/session_34",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:BTC"
     },
     {
      "decision_id": 32,
@@ -1619,7 +1635,8 @@
      "at": 1798586706,
      "session_url": "https://claude.ai/code/session_33",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 31,
@@ -1640,7 +1657,8 @@
      "at": 1798581606,
      "session_url": "https://claude.ai/code/session_32",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 30,
@@ -1651,7 +1669,7 @@
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "reasons of twenty letters",
+     "reasons": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi.",
      "next_check_minutes": 120,
      "done": true,
      "words": "Closed at the open of the next 5-minute candle.",
@@ -1661,7 +1679,8 @@
      "at": 1798576506,
      "session_url": "https://claude.ai/code/session_31",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 29,
@@ -1682,7 +1701,8 @@
      "at": 1798567206,
      "session_url": "https://claude.ai/code/session_30",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:XMR"
     },
     {
      "decision_id": 28,
@@ -1703,7 +1723,8 @@
      "at": 1798566606,
      "session_url": "https://claude.ai/code/session_29",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 27,
@@ -1724,7 +1745,8 @@
      "at": 1798557606,
      "session_url": "https://claude.ai/code/session_28",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 26,
@@ -1745,7 +1767,8 @@
      "at": 1798546506,
      "session_url": "https://claude.ai/code/session_27",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 25,
@@ -1766,7 +1789,8 @@
      "at": 1798536906,
      "session_url": "https://claude.ai/code/session_26",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 24,
@@ -1787,7 +1811,8 @@
      "at": 1798527606,
      "session_url": "https://claude.ai/code/session_25",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:XMR"
     },
     {
      "decision_id": 23,
@@ -1808,7 +1833,8 @@
      "at": 1798519506,
      "session_url": "https://claude.ai/code/session_24",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 22,
@@ -1829,7 +1855,8 @@
      "at": 1798518006,
      "session_url": "https://claude.ai/code/session_23",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 21,
@@ -1850,7 +1877,8 @@
      "at": 1798515006,
      "session_url": "https://claude.ai/code/session_22",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 20,
@@ -1871,7 +1899,8 @@
      "at": 1798513206,
      "session_url": "https://claude.ai/code/session_21",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 19,
@@ -1892,7 +1921,8 @@
      "at": 1798509606,
      "session_url": "https://claude.ai/code/session_20",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PEPE"
     },
     {
      "decision_id": 18,
@@ -1913,7 +1943,8 @@
      "at": 1798502706,
      "session_url": "https://claude.ai/code/session_19",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 17,
@@ -1934,7 +1965,8 @@
      "at": 1798502106,
      "session_url": "https://claude.ai/code/session_18",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 16,
@@ -1955,7 +1987,8 @@
      "at": 1798498806,
      "session_url": "https://claude.ai/code/session_17",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:BTC"
     },
     {
      "decision_id": 15,
@@ -1976,7 +2009,8 @@
      "at": 1798497306,
      "session_url": "https://claude.ai/code/session_16",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 14,
@@ -1997,7 +2031,8 @@
      "at": 1798488006,
      "session_url": "https://claude.ai/code/session_15",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:ETH"
     },
     {
      "decision_id": 13,
@@ -2018,7 +2053,8 @@
      "at": 1798484106,
      "session_url": "https://claude.ai/code/session_14",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 12,
@@ -2039,7 +2075,8 @@
      "at": 1798481706,
      "session_url": "https://claude.ai/code/session_13",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 11,
@@ -2060,7 +2097,8 @@
      "at": 1798480806,
      "session_url": "https://claude.ai/code/session_12",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 10,
@@ -2081,7 +2119,8 @@
      "at": 1798475406,
      "session_url": "https://claude.ai/code/session_11",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 9,
@@ -2102,7 +2141,8 @@
      "at": 1798466106,
      "session_url": "https://claude.ai/code/session_10",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     },
     {
      "decision_id": 8,
@@ -2123,7 +2163,8 @@
      "at": 1798462806,
      "session_url": "https://claude.ai/code/session_9",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:BTC"
     },
     {
      "decision_id": 7,
@@ -2144,7 +2185,8 @@
      "at": 1798459806,
      "session_url": "https://claude.ai/code/session_8",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 6,
@@ -2165,7 +2207,8 @@
      "at": 1798456506,
      "session_url": "https://claude.ai/code/session_7",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 5,
@@ -2186,7 +2229,8 @@
      "at": 1798455906,
      "session_url": "https://claude.ai/code/session_6",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 4,
@@ -2197,7 +2241,7 @@
      "stop": null,
      "target": null,
      "risk_pct": null,
-     "reasons": "reasons of twenty letters",
+     "reasons": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi.",
      "next_check_minutes": 120,
      "done": true,
      "words": "Closed at the open of the next 5-minute candle.",
@@ -2207,7 +2251,8 @@
      "at": 1798448406,
      "session_url": "https://claude.ai/code/session_5",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 3,
@@ -2228,7 +2273,8 @@
      "at": 1798441206,
      "session_url": "https://claude.ai/code/session_4",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 2,
@@ -2249,7 +2295,8 @@
      "at": 1798439706,
      "session_url": "https://claude.ai/code/session_3",
      "strategy": "idea v1",
-     "wake": []
+     "wake": [],
+     "coin": "CRYPTO:PUMP"
     },
     {
      "decision_id": 1,
@@ -2270,7 +2317,8 @@
      "at": 1798430406,
      "session_url": "https://claude.ai/code/session_2",
      "strategy": null,
-     "wake": []
+     "wake": [],
+     "coin": null
     }
    ],
    "strategies": [
@@ -2281,7 +2329,7 @@
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
      "experiments": [],
-     "at": 1798450119
+     "at": 1798450635
     }
    ],
    "experiments": [
@@ -2298,7 +2346,7 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798450138
+     "at": 1798450652
     }
    ]
   }
