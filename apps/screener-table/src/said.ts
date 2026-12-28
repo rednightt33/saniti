@@ -5,7 +5,7 @@ import { MAX_FIGURES, Refused, type Ask, type Cond, type Screener } from './scre
 import { DAY, unitOf } from './keys.ts';
 import { SCHEMA, WhichStock, lineOf, listsOf, read, ruleOf, stockOf, tell, type Said } from './chat.ts';
 import { presetAsk } from './about.ts';
-import { thingsOf, type Thing } from './explain.ts';
+import { meaning, thingsOf, type Thing } from './explain.ts';
 import { titleOf } from './words.ts';
 
 /* What this caller can do is what the AI Screener can do, and stays so (the user 2026-12-28: "connector ini harus berubah selaras dengan kemampuan AI kita di new screener menjawab"): the form is SCHEMA itself, the rules are the
@@ -26,7 +26,7 @@ const usual = (x: any): Record<string, unknown> => Object.fromEntries(Object.ent
 export const MOST_FOUND = 12, MOST_STOCKS = 100;
 const bare = (x: unknown) => String(x ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9%&]+/g, ' ').trim();
 const FEW = 5, /** words of a comparison or of any sentence: they say nothing of an indicator */ IDLE = new Set(['a', 'above', 'an', 'and', 'below', 'by', 'for', 'in', 'is', 'of', 'on', 'or', 'over', 'than', 'the', 'to', 'under', 'with']);
-export interface Found { /** without words: every part of the list with its indicators [id, name] */ parts?: { part: string; indicators: [string, string][] }[]; /** the lines of the dictionary that fit the words best */ found?: { id: string; part: string; line: string }[]; /** how many more fit */ more?: number }
+export interface Found { /** without words: every part of the list with its indicators [id, name] */ parts?: { part: string; indicators: [string, string][] }[]; /** the lines of the dictionary that fit the words best */ found?: { id: string; part: string; line: string; /** how its figure is read: which number is normal, what 100 means */ how: string }[]; /** how many more fit */ more?: number }
 /** Indicators by words: those that hold every word first, a word of the name before one of the description; none holds them all: the ones that hold most. */
 export function lookUp(q: string, cat: any, S: Screener): Found {
   const xs = (cat.indicators as any[]).filter(i => S.has(i.id)), words = bare(q).split(' ').filter(w => w && !IDLE.has(w));
@@ -34,7 +34,7 @@ export function lookUp(q: string, cat: any, S: Screener): Found {
   const dayOnly = (S.meta(false) as any).day_only, scored = xs.map((i, at) => { const name = ` ${bare([i.id, i.n, i.s, i.h, ...(i.y ?? [])].join(' '))} `, all = `${name}${bare([i.sub, i.g, i.desc, ...i.f.map((f: any) => f.l)].join(' '))} `;
     let n = 0, score = 0; for (const w of words) { const s = name.includes(` ${w} `) ? 4 : name.includes(` ${w}`) ? 3 : all.includes(` ${w}`) ? 1 : 0; if (s) n++; score += s } return { i, at, n, score } }).filter(x => x.n).sort((a, b) => b.n - a.n || b.score - a.score || a.at - b.at);
   // those that hold as many of the words as any; where these are few, the next ones too: a word may be the caller's own
-  const best = scored[0]?.n ?? 0, whole = scored.filter(x => x.n === best).length, fit = scored.slice(0, Math.max(whole, FEW)); return { found: fit.slice(0, MOST_FOUND).map(({ i }) => ({ id: i.id, part: i.sub, line: lineOf(i, S, i.id in dayOnly) })), ...(fit.length > MOST_FOUND ? { more: fit.length - MOST_FOUND } : {}) };
+  const best = scored[0]?.n ?? 0, whole = scored.filter(x => x.n === best).length, fit = scored.slice(0, Math.max(whole, FEW)); return { found: fit.slice(0, MOST_FOUND).map(({ i }) => ({ id: i.id, part: i.sub, line: lineOf(i, S, i.id in dayOnly), how: meaning(i.how) })), ...(fit.length > MOST_FOUND ? { more: fit.length - MOST_FOUND } : {}) };
 }
 
 const isObject = (x: unknown): x is Record<string, any> => typeof x === 'object' && x !== null && !Array.isArray(x);

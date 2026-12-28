@@ -66187,7 +66187,8 @@
    "title": "A line twice as thick as the others under a table",
    "finding": "The user 2026-12-28, on a picture of the AI Screener's answer: \"yang 1 itu bordernya lebih tebal dari yang lain\" (the line between the last stock and the row of buttons).",
    "fix_commits": [
-    "65d5a75b1"
+    "65d5a75b1",
+    "8ac87469f"
    ],
    "fix_note": "ERRORS M1550, Solution",
    "runs_on": "beta",
@@ -66241,7 +66242,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the gateway (a service with a public address)",
    "fix_commits": [
@@ -66268,7 +66269,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
@@ -66276,6 +66277,33 @@
     "1ed2f9805"
    ],
    "from": "feature"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1553"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1553",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1553",
+   "title": "The connector asked a ratio at the wrong scale",
+   "finding": "The first question through the connector, \"gross buy : gross sell signifikan\", was asked as \"Foreign buy ÷ sell above 2\", where 100 means equal.",
+   "fix_commits": [
+    "89ab833f9"
+   ],
+   "fix_note": "ERRORS M1553, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: said.test.ts, test_screener_connector.py.",
+   "recheck_action": "Ask figures with a scale of their own (vol_ratio, FL21, FL46, I19, FL62) in everyday words through the connector and the AI Screener; read whether the number fits the scale.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1553",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

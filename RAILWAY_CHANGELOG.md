@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — UD980: one line where two lay side by side, on three more pages; the beta (`edge-bff` `3dd6c8a5`) on `3ae679525`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang ke beta?", asked with the three pages, that only looks change and that the live site gets nothing.
+- **Sync (05:28 UTC):** `origin/main` `d3e5810f1` held whole; the beta ran `58a3f0e51` (`1eee6ec3`, the AI Trader's session, 05:07 UTC); nothing WAITING or BUILDING.
+- **`main` `d3e5810f1` to `3ae679525`** (fast-forward, 05:29 UTC): **`edge-bff` `3dd6c8a5`** SUCCESS (`/version` `3ae679525`, `/ready` 200). `telegram-monitor` and `screener-worker` skipped it. No variable, no migration. Rollback: `1eee6ec3`.
+- **Read back:** the rule stands in the style files of Corporate Actions, Pattern Scan and the Leaderboard as the beta serves them. Before the push: their suites, the Leaderboard's look check whole (73), no line of two at seven widths. The drag timing checks of Corporate Actions and Pattern Scan fail on this session's machine with and without the change.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
 ## 2026-12-28 — EXEC-AI-TRADER stage 3: the paper engine `ai-trader-engine` `ac644ace` in `dev`, the AI Trader tab and logos on the beta (`edge-bff` `1eee6ec3`)
 
 - **The user's go (2026-12-28):** "ok, pasang di dev dan beta sekalian logonya", to the four steps asked on this date (the tables and the login; `asset-indicator-worker` and `ai-gateway` again; the new service `ai-trader-engine`; `main` and the beta), with "as is maksudnya untuk yang SS tadi retain sesuai yang ada di

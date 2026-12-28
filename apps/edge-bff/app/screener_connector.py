@@ -306,7 +306,7 @@ class Connector:
             r = await ask('GET', f'{route}?{urlencode({"q": str(given.get("words") or "")[:80]})}')
             if 'parts' in r:
                 return '\n'.join(f'{x["part"]}: ' + '; '.join(f'{i} {n}' for i, n in x['indicators'] if held(i)) for x in r['parts'])
-            found = [x['line'] for x in r['found'] if held(x['id'])]
+            found = [f'{x["line"]}\n  How to read it: {x["how"]}' if x.get('how') else x['line'] for x in r['found'] if held(x['id'])]
             return '\n'.join(['id | name | what it is | filters | settings (* is the usual one)', *found, *([f'{r["more"]} more fit: use more words.'] if r.get('more') else [])]) if found else 'Nothing is called that. Use other words, or none to see every indicator by part.'
         if name == 'explain':
             ids = given['ids'] if isinstance(given['ids'], list) else [given['ids']]

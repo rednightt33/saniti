@@ -22,7 +22,7 @@ export interface Explained { kind: 'explain'; items: { n: string; text: string }
 export interface Used { ask: Ask; words: Told; how: { n: string; text: string }[]; not: string[] }
 
 /** the text beside an indicator tells of its field as well ("Compares today's figure with your number."): that is of the Screener's form, not of what it means */
-const meaning = (t: string) => t.split(/(?<=[.!?])\s+/).filter(x => !/^Compares\b/.test(x)).join(' ') || t;
+export const meaning = (t: string) => t.split(/(?<=[.!?])\s+/).filter(x => !/^Compares\b/.test(x)).join(' ') || t;
 /** what the ids stand for; a name of the lists is taken as well as its id */
 export function thingsOf(ids: unknown, S: Screener, cat: any): Thing[] {
   const xs = [...new Set((Array.isArray(ids) ? ids : []).map(x => String(x).trim()).filter(Boolean))]; if (!xs.length || xs.length > MOST) throw new Refused('what', `With answer "explain" what holds 1 to ${MOST} ids: of an indicator (I13), a Radar list (S1), a preset by its name, a broker by its code (YP). It holds ${xs.length}.`);
