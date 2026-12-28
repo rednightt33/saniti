@@ -22199,6 +22199,9 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **One of them explained and fixed 2026-12-28 (`test_visual.py::test_responsive_history_details_preferences_and_keyboard`, the "Add bookmark" button; red again on `main` `b6b935f5e`, run 52293749302, at 390-844 and 360-800, three tries each):** the history panel gives the focus to its first button one frame after it opens (`static/edge-app.js` "panel-focus",
+  right for a person at a keyboard). The test set its focus on the bookmark button without waiting for that frame; where the frame falls between the focus and the Enter, Enter presses "Close history" and the bookmark never changes. Verified here: with that frame held until the test's focus the test fails at the same line with the same words, 2 of 2, and
+  passes 2 of 2 with the wait (`panel_has_focus`). Suspected, not seen: that the runner's late frames are what puts it there; confirmed if this test stays green on `main`. The test checks what it did before. The other tests of this entry are not explained by it, and the rerun in CI stays. By its author only.
 - **Again 2026-12-28 (second run of the day):** Backend tests of `main` `b6b935f5e` (run 52293749302, edge-bff 2/2): the same test at 390-844 and 360-800, the same button, three tries each; green for `a55d5d619` an hour before, which holds the same shell, and 5 of 5 here on `9402638c1`.
 - **Again 2026-12-28:** Backend tests of `main` `46b9c491d` (run 52271288161, edge-bff 2/2): the same test at 390-844, the same button, four tries (three on the button, one on the notice of a changed password); 5 of 5 here. The commit touches the connector and screener-table only. The failed job was run again the same day.
 - **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
@@ -25831,6 +25834,27 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1572 — A line of two pixels above "Show all" in the AI Screener's answers, after M1550 (found 2026-12-28 by its author with the slop probe; fixed in `36d3d8a75`, on the branch, not deployed)
+
+- **Symptom:** the line between the last row of an answer and the bar with "Show all" is 2 px, the others 1 px, at 1440 and 390 px. On the beta as well (measured on a build of `origin/main` `fc9bdaf2f`).
+- **Verified root cause (measured, code):** under the last row stands a row nobody sees, which keeps the columns' widths (`visibility:collapse`, `apps/edge-bff/ai_screener/src/view.ts` `lay` `size`). With collapsed borders its cells still draw their top line, right above the bar's own.
+- **General class:** two lines drawn as one (KS-43): a hidden row still draws its borders in a table with `border-collapse: collapse`. M1550 looked at the last row that is seen, in the window; the card's answers were not measured again. The other hidden sizer row (`broker_pnl` `tr.vsz`) stands in a table with separate borders, where it draws nothing.
+- **Solution (permanent):** the hidden row's cells have no border (`ai_screener/src/styles/page.css` `.rt .sz td`), so it holds for every table of the page and its window.
+- **Verified:** the probe on 16 answers at 1440, 1152, 390 and 360 px: no `two-lines-as-one` left. By its author only.
+- **Status:** on the branch, not deployed.
+- **Lesson:** a fix of a look is measured on every state the class has (card, window, end and top of a list), not on the one that was pointed at.
+
+### M1571 — "Above a line in the last N days" counts a day on which the two were equal (found 2026-12-28 by its author, comparing the test over the years with the Screener of each day; fixed in `1bdca826c`, on the branch, not deployed)
+
+- **Symptom:** "Stochastic RSI above its signal, in the last 2 days" on 14 September 2026 finds INPP, SAMF, KSIX and three more, which stood below it that day and on it the day before, never above.
+- **Verified root cause (code and data):** the table kept of a line its side today and how many days ago it last crossed to either side; "it stood above until the day before it crossed below" was read from the crossing (`apps/screener-table/src/screen.ts` `column`). A crossing begins on the line as well ("at or above, then below"), so an equal day was taken for one above.
+- **General class:** a state told from an event. Every line of the catalog (247 on daily prices, 84 of broker data, those of the shorter timeframes) with `within`, in the page, the AI Screener and the connector. Rare: the two sides have to be equal to the last digit, as an oscillator is at 0 or 100, or a price that does not move.
+- **Solution (permanent):** the table keeps how many days ago a line last stood above and below, beside the crossings (`calc.ts` `compute`, two figures more a line and stock); a table from before that is read the old way until it is made again. The DuckDB file has both as `last_above`, `last_below`.
+- **Kept by:** `tests/history.test.ts` "a day of a test over the years is the Screener of that day".
+- **Verified:** 222 random conditions on real figures before the fix, one of them different, this one; 41 after it, none. By its author only.
+- **Status:** on the branch, not deployed.
+- **Lesson:** two ways to work out the same thing, compared at random, find what neither's own tests ask.
+
 ### M1567 — "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word (found 2026-12-28 by its author while building UD989 A; fixed in `4f37d7857`, on the beta since 2026-12-28 (`b6b935f5e`))
 
 - **Symptom:** FL56 "Net buying by broker type" above Rp 300 B "on one of the last 10 days" gives 2 stocks, those of the newest day; "when did it pass" says "true on 1 of the 1 trading days searched"; the figure of the last 4 days is told as `22.27, -, -, -`. FL34 and FL57 the same. Seen on the beta (`8da056dcc`).
@@ -25838,8 +25862,8 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a figure with fewer days than its kind is promised to have. Which ones is read from the table when asked, not listed: a new indicator under the same guard is covered.
 - **Found on the way:** UD988 (`47a8ea6ba`, on the beta since 2026-12-28) went round the guard: with `clients` or `board` FL56 is read from the broker sums, which know every day. Not asked for by the user; closed with this fix.
 - **Solution (permanent):** `daysOf` counts the days a series has; `within`, `times`, `after`, `last`, a second figure and the days of one stock are refused beyond them, with the reason ("for brokers are grouped by the type they have today"). In the page, the AI Screener and the connector, for they share the engine.
-- **Not covered, asked (UD992):** two days that somebody chose (`dates`, UD987) are answered for FL56, and FL11's Institutions and Retail have their 21 days; both by today's types. The words of a figure between two dates say "brokers by their type of today" now.
-- **Kept by:** `tests/groups.test.ts` "brokers are grouped by the type they have today" (every way to ask, with and without the added settings), `tests/service.test.ts` (on the built table).
+- **Not covered, asked (UD992; the user's answer the same day: allowed everywhere, with those words; built in `3d0fec78f`, not on the beta yet, which also ends the silence of FL57's "unusually big day in the last N days", a signal this fix did not reach):** two days that somebody chose (`dates`, UD987) are answered for FL56, and FL11's Institutions and Retail have their 21 days; both by today's types. The words of a figure between two dates say "based on current broker type" now.
+- **Kept by:** `tests/groups.test.ts` "a figure of which the table has the newest day alone" (every way to ask, with and without the added settings), `tests/service.test.ts` (on the built table).
 - **Verified:** on real figures; 722 of 722 different requests of the old trials are read as before, none of them asked these days. By its author only.
 - **Status:** on the beta since 2026-12-28 (`b6b935f5e`; `screener-table-beta` `4779069c`, `edge-bff` `b2232c7c`).
 - **Lesson:** an empty figure may be a decision. Look for the decision before filling it: the first repair here read the missing days from the sums and would have undone the user's guard.

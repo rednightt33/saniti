@@ -106,6 +106,13 @@ def submit(page, question):
     page.get_by_role('button', name='Send', exact=True).click()
 
 
+def panel_has_focus(page, name):
+    """A panel that opens over the page gives the focus to its first button one frame later (edge-app.js "panel-focus"). A focus set before that frame is taken away
+    again, and the key that follows presses that button instead: "Close history" in place of the bookmark, on a runner whose frames come late (ERRORS M510)."""
+    page.get_by_role('dialog', name=name, exact=True).wait_for()
+    page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
+
+
 def saved(page, count=1):
     page.wait_for_function('(count) => document.querySelectorAll("article.result").length === count && !document.querySelector(".composer-status")', arg=count)
 
@@ -349,6 +356,7 @@ def test_responsive_history_details_preferences_and_keyboard(dummy_orc, browser_
     saved(page)
     if width <= 1050:
         page.get_by_role('button', name='Open history', exact=True).click()
+        panel_has_focus(page, 'Conversation history')
     # Enter on the bookmark button must not activate the enclosing conversation.
     old = page.locator('.conversation-list .conversation').filter(has_text='Dummy first answer')
     old.get_by_role('button', name='Remove bookmark', exact=True).focus()

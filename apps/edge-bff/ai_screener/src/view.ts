@@ -4,6 +4,7 @@ import { cls, int, num, pct, price, rp } from '../../shared/fmt.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { markOf, partsOf as joined } from '../../shared/screen-parts.ts';
 import { PBY, STAGES, glyph } from '../../pattern_scan/src/model.ts';
+import { follow } from './tables.ts';
 import type { About, Ask, Cell, Dates, Days, Model, Off, Part, Pattern, RefFigure, Told, Reply, Row, Screen, Words } from './api.ts';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -44,11 +45,12 @@ export const shown = (s: Screen, r: Row): Pattern | undefined => { const w = pat
 export function ordered(s: Screen): Row[] {
   const rows = [...s.answer.rows]; if (s.words.rank) return rows; const p = patOf(s), first = s.words.conds.find(w => w.kind === 'number'), op = first && s.ask.conds.find(c => c.id === first.id)?.op;
   if (s.words.like) return rows; if (p) { const near = (r: Row) => { const x = shown(s, r); return x ? RANK.indexOf(x.st) * 1000 + Math.min(900, Math.abs(x.to ?? 0)) : 9e6 }; return rows.sort((a, b) => near(a) - near(b)) } if (!first) return rows.sort((a, b) => (b.adv ?? 0) - (a.adv ?? 0));
-  const v = (r: Row) => r.cells[first.id]?.v ?? NaN, up = op === 'lt' || op === 'be' ? 1 : -1; return rows.sort((a, b) => (Number.isNaN(v(a)) ? 1 : 0) - (Number.isNaN(v(b)) ? 1 : 0) || (v(a) - v(b)) * up);
+  /* days that are counted come by how many, the figure itself is of one of them */
+  const v = (r: Row) => (first.of ? r.cells[first.id]?.held : r.cells[first.id]?.v) ?? NaN, up = !first.of && (op === 'lt' || op === 'be') ? 1 : -1; return rows.sort((a, b) => (Number.isNaN(v(a)) ? 1 : 0) - (Number.isNaN(v(b)) ? 1 : 0) || (v(a) - v(b)) * up);
 }
 /** a column: its name in a sort, its head, the attributes of its cells, a cell, and what it is sorted by (null: last in either direction) */
-interface Col<T = Row> { k: string; h: string; a: string; d: (r: T) => string; v: (r: T) => number | string | null }
-const col = <T = Row,>(k: string, h: string, a: string, d: Col<T>['d'], v: Col<T>['v']): Col<T> => ({ k, h, a, d, v });
+export interface Col<T = Row> { k: string; h: string; a: string; d: (r: T) => string; v: (r: T) => number | string | null }
+export const col = <T = Row,>(k: string, h: string, a: string, d: Col<T>['d'], v: Col<T>['v']): Col<T> => ({ k, h, a, d, v });
 const hue = (t: string) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7), change = (v: number | null) => `<span class="${cls(v)}">${pct(v)}</span>`, L = 'class="l"';
 const picture = (t: string, logo: string | null) => logo ? `<img src="${esc(logo)}" alt="" loading="lazy" data-logo="${esc(t)}">` : '';
 export const face = (t: string, logo: string | null) => `<i class="fc" data-tk="${esc(t)}" style="background:hsl(${hue(t)} 45% 38%)">${esc(t.slice(0, 2))}${picture(t, logo)}</i>`;
@@ -56,22 +58,27 @@ export const face = (t: string, logo: string | null) => `<i class="fc" data-tk="
 export const logosCame = (root: ParentNode, logo: (t: string) => string | null) => root.querySelectorAll<HTMLElement>('i.fc[data-tk]').forEach(x => { if (!x.querySelector('img')) x.insertAdjacentHTML('beforeend', picture(x.dataset.tk!, logo(x.dataset.tk!))) });
 /** a figure's head in two lines at most, so that the heads of a table are of one height: its name, and under it the days or who (the user 2026-12-27: "kolomnya kurang rapih", a head of three lines beside those of two) */
 const headOf = (t: string) => { const [, name, of] = /^(.+?) \(([^()]+)\)$/.exec(t) ?? [t, t, '']; return `<span class="fg1" title="${esc(t)}">${esc(name)}</span>${of ? `<small>${esc(of)}</small>` : ''}` };
+/** the days counted of net buying above nothing are days bought */
+const bought = (s: Screen, w: { id: string; head: string; text: string }) => { const c = s.ask.conds.find(y => y.id === w.id); return c && c.v === 0 && (c.op === 'gt' || c.op === 'lt') && /net (buying|by)/i.test(w.text) ? w.head.replace(/^Days (above|below) 0/, c.op === 'gt' ? 'Days bought' : 'Days sold') : w.head };
 export function columns(s: Screen, wide: boolean, logo: (t: string) => string | null): Col[] {
   const pats = s.words.conds.filter(w => w.kind === 'pattern'), like = s.words.like, rest = [...(s.words.rank ? [s.words.rank] : []), ...(like ? like.figures.slice(0, wide ? 3 : 0) : []), ...s.words.conds.filter(w => w.kind !== 'pattern')], several = pats.length > 1 || pats.some(w => /^cp_any_/.test(s.ask.conds.find(c => c.id === w.id)!.i));
   const byInd = rest.some(w => w.industry), any = s.ask.uni.radar_min === 0 ? undefined : s.words.stocks.find(p => p.lists), dash = '<span class="mut0">—</span>', of = (r: Row, f: (p: Pattern) => string) => { const p = shown(s, r); return p ? f(p) : dash };
+  /* two periods or days counted: their own columns take the room of those that say how the stock did lately (the mockup of UD1001) */
+  const past = [...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])].some(c => c.dates || c.with || c.times);
   const stock = col('t', 'Stock', L, r => { const p = several && !wide ? shown(s, r) : undefined; return `<span class="rs1">${face(r.t, logo(r.t))}<span><b>${esc(r.t)}</b>${r.note && wide ? `<i class="rk" title="${esc(r.note)}">${markOf(r.note)}</i>` : ''}${wide ? `<small>${esc(r.name)}</small>` : p || r.note ? `<small>${r.note ? `<i class="rk" title="${esc(r.note)}">${markOf(r.note)}</i>${p ? ' · ' : ''}` : ''}${p ? esc(nameOf(p)) : ''}</small>` : ''}</span></span>` }, r => r.t);
   const how = like ? [col('like', 'Alike', '', r => { const v = r.cells.like?.v; return v == null ? '<span class="mut0" title="The stock the others are compared with">100%</span>' : `<b>${int(v)}%</b>` }, r => r.cells.like?.v ?? null)] : [];
   const by = <T,>(f: (p: Pattern) => T) => (r: Row) => { const p = shown(s, r); return p ? f(p) : null }, when = (x: boolean, ...cs: Col[]) => x ? cs : [], last = col('last', 'Last', 'data-o="1"', r => price(r.last), r => r.last), lists = (r: Row) => any!.lists!.filter(l => r.radar?.[l.id]).map(l => l.n);
   const mid: Col[] = pats.length ? [...when(wide, col('pattern', 'Pattern', `${L} title=""` /* the card says it, not the row's own hint */, r => of(r, p => { const all = pats.flatMap(w => r.cells[w.id]?.pat ?? []); return patName(p, s, r) + (all.length > 1 ? `<span class="mre" title="${esc(all.slice(1).map(nameOf).join(', '))}">+${all.length - 1}</span>` : '') }), by(nameOf))), /* a narrow table has no Pattern column: the chart is then beside the stage */ col('stage', 'Stage', wide ? L : `${L} title=""`, r => of(r, p => wide ? stage(p) : stage(p).replace(/ title="[^"]*"/, charted(p, s, r))), by(p => STAGES[p.st as keyof typeof STAGES]?.n ?? p.st)), last,
       ...when(wide, col('d1', '1 day', '', r => change(r.chg), r => r.chg), col('breakout', 'Breakout', '', r => of(r, p => price(p.b)), by(p => p.b))), col('to', 'To breakout', 'data-o="2"', r => of(r, p => p.to === null ? '<span class="mut0">passed</span>' : pct(p.to, 1)), by(p => p.to)), ...when(wide, col('target', 'Target', '', r => of(r, p => price(p.g)), by(p => p.g)))]
-    : [...how, ...when(wide && !any && !like, col('sector', byInd ? 'Industry' : 'Sector', `${L} data-o="3"`, r => byInd ? `<span class="cut" title="${esc(r.industry ?? '')}">${esc(r.industry ?? '—')}</span>` : esc(r.sector ?? '—'), r => (byInd ? r.industry : r.sector) ?? null)), last, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg), ...when(wide && !like, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
+    : [...how, ...when(wide && !any && !like, col('sector', byInd ? 'Industry' : 'Sector', `${L} data-o="3"`, r => byInd ? `<span class="cut" title="${esc(r.industry ?? '')}">${esc(r.industry ?? '—')}</span>` : esc(r.sector ?? '—'), r => (byInd ? r.industry : r.sector) ?? null)), last, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg), ...when(wide && !like && !past, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
       ...when(!!any, col('radar', 'Radar lists', L, r => { const xs = lists(r); return xs.length ? wide ? `${esc(xs[0])}${xs.length > 1 ? `<span class="mre" title="${esc(xs.slice(1).join(', '))}">+${xs.length - 1}</span>` : ''}` : `${xs.length}` : dash }, r => lists(r).length || null))];
   // a figure already in the table under its own head is not shown twice
   const seen = new Set(mid.map(c => c.h)), own = rest.filter(w => !seen.has(w.head) || !['1 day', 'Last'].includes(w.head));
-  return [stock, ...mid, ...own.map(w => col(`c:${w.id}`, like?.figures.includes(w) ? headOf(w.text) : w.head.endsWith(')') ? headOf(w.head) : esc(w.head), like?.figures.includes(w) || w.head.endsWith(')') ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })), ...when(wide && !pats.length && !like && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
+  return [stock, ...mid, ...own.flatMap(w => w.pair ? w.pair.map((h, k) => col(`c:${w.id}${k || ''}`, headOf(`${h.head} (${h.sub || w.text})`), 'class="fg"', r => { const v = r.cells[w.id]?.two?.[k] ?? null, c = { ok: true, v, ago: null }, y = { ...w, text: h.head }; return `<span class="${tone(y, c)}">${esc(figure(y, c))}</span>` }, r => r.cells[w.id]?.two?.[k] ?? null))
+    : w.of ? [col(`c:${w.id}`, headOf(wide ? bought(s, w) : /^Days (bought|sold)/.test(bought(s, w)) ? `${bought(s, w)[5].toUpperCase()}${bought(s, w).slice(6).split(' ')[0]} (of ${w.of} days)` : `Days (of last ${w.of})`), 'class="fg"', r => { const n = r.cells[w.id]?.held; return n == null ? '<span class="mut0">—</span>' : wide ? `${n} of ${w.of}` : `${n}` }, r => r.cells[w.id]?.held ?? null)] : [col(`c:${w.id}`, like?.figures.includes(w) ? headOf(w.text) : w.head.endsWith(')') ? headOf(w.head) : esc(w.head), like?.figures.includes(w) || w.head.endsWith(')') ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })]), ...when(wide && !pats.length && !like && !past && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
 }
 /** the stocks by the heads a person clicked, as the Screener's table does; without any, in the answer's own order */
-const TEXT = ['t', 'pattern', 'stage', 'sector'], isText = (k: string) => TEXT.includes(k);
+const TEXT = ['t', 'pattern', 'stage', 'sector', 'g', 'm', 'r.t', 'r.u'], isText = (k: string) => TEXT.includes(k);
 export const sortBy = (keys: SortKey[], k: string, wide = true) => sortClick(keys, k, isText(k), wide ? 'multiple' : 'single' /* a narrow card has no room for the places of several keys */);
 export function sorted<T>(rows: T[], cols: Col<T>[], keys: SortKey[]): T[] {
   const of = new Map(cols.map(c => [c.k, c.v])), ks = keys.filter(x => of.has(x.k)); if (!ks.length) return rows;
@@ -81,10 +88,10 @@ export function sorted<T>(rows: T[], cols: Col<T>[], keys: SortKey[]): T[] {
     order: the stock the others are compared with; `size` a row nobody sees with the longest cell of every column of all the rows: the widths stay when the order or the
     number of rows shown changes */
 export interface Lay { n: number; head: string; first: string; line: (k: number) => string; size: () => string; note: string; sorted: boolean }
-interface Rows<T> { cols: Col<T>[]; all: T[]; row: (r: T) => string; first?: T; foot?: string; keep?: (r: T) => boolean }
+export interface Rows<T> { cols: Col<T>[]; all: T[]; row: (r: T) => string; first?: T; foot?: string; keep?: (r: T) => boolean }
 /** about how wide a cell is: the longer of its lines (a name stands under its code), and a full stop takes less than half of a digit */
 const about = (t: string) => Math.max(...t.split(/(?=<small)/).map(x => { let n = 0; for (const c of x.replace(/<[^>]*>/g, '')) n += '.,: ilI|'.includes(c) ? .45 : 'MWm%'.includes(c) ? 1.4 : 1; return n }));
-function lay<T>(x: Rows<T>, sort: SortKey[] = []): Lay {
+export function lay<T>(x: Rows<T>, sort: SortKey[] = []): Lay {
   const { cols } = x, keys = sort.filter(k => cols.some(c => c.k === k.k)), rows = sorted(x.keep ? x.all.filter(x.keep) : x.all, cols, keys), line = (r: T, a: string) => `<tr ${a}>${cols.map(c => `<td ${c.a}>${c.d(r)}</td>`).join('')}</tr>`;
   // the mark stands in the room after the head, so a click moves no column (UI_TABLES_LAYOUT.md T9)
   const th = (c: Col<T>) => { const on = keys.find(k => k.k === c.k); return `<th scope="col" ${c.a} aria-sort="${on ? on.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="hs" data-s="${esc(c.k)}"><span>${c.h}</span><i class="ar">${sortMark(keys, c.k).trim()}</i></button></th>` };
@@ -92,15 +99,15 @@ function lay<T>(x: Rows<T>, sort: SortKey[] = []): Lay {
   return { n: rows.length, head: `<tr>${cols.map(th).join('')}</tr>`, first: x.first ? line(x.first, `class="rf" ${x.row(x.first)}`) : '', line: k => line(rows[k], x.row(rows[k])), size: () => `<tr class="sz" aria-hidden="true">${cols.map(c => `<td ${c.a}>${long(c).replace(/ (?:data-logo|title)="[^"]*"/g, '')}</td>`).join('')}</tr>`, note: sortNote(keys, k => cols.find(c => c.k === k)!.h), sorted: keys.length > 0 };
 }
 /** a table of an answer, its first `most` rows: all of them are a press away, in a window of their own */
-function grid<T>(x: Rows<T>, most: number, sort?: SortKey[]): string {
-  const l = lay(x, sort), left = `${l.n > most ? `<button type="button" class="btn sm" data-a="all" aria-haspopup="dialog">Show all ${int(l.n)}</button>` : ''}${l.sorted ? `${l.note ? `<span class="sn0">${l.note}</span>` : ''}<button type="button" class="btn ghost sm" data-a="unsort">Clear sort</button>` : ''}`;
+export function grid<T>(x: Rows<T>, most: number, sort?: SortKey[], /** which of the answer's tables it is, where there are two */ which = ''): string {
+  const l = lay(x, sort), left = `${l.n > most ? `<button type="button" class="btn sm" data-a="all"${which ? ` data-n="${which}"` : ''} aria-haspopup="dialog">Show all ${int(l.n)}</button>` : ''}${l.sorted ? `${l.note ? `<span class="sn0">${l.note}</span>` : ''}<button type="button" class="btn ghost sm" data-a="unsort">Clear sort</button>` : ''}`;
   return `<div class="rt"><div class="rt-w"><table><thead>${l.head}</thead><tbody>${l.first}${Array.from({ length: Math.min(l.n, most) }, (_, k) => l.line(k)).join('')}${l.n > 1 ? l.size() : ''}</tbody></table></div>${left || x.foot ? `<div class="rt-f">${left}<span class="grow"></span>${x.foot ?? ''}</div>` : ''}</div>`;
 }
 /** what a screen asks for, part by part, in the order of its chips */
 /** how many conditions a screen is told to have: those joined with one another are one */
 const condsN = (s: Pick<Screen, 'words' | 'ask'>): number => joined(s.words.conds.map(w => ({ g: s.ask.conds.find(c => c.id === w.id)?.g }))).length;
 export const counted = (s: Pick<Screen, 'words' | 'ask'>): number => s.words.stocks.length + condsN(s) + (s.words.rank ? 1 : 0) + (s.words.like ? 1 : 0);
-export const partsOf = (w: Screen['words']): Off[] => [...w.stocks.map(({ k, v, text }) => ({ k, v, text })), ...w.conds.map(c => ({ k: 'cond', v: c.id, text: c.text })), ...(w.rank ? [{ k: 'rank', v: '', text: w.rank.text }] : []), ...(w.like ? [{ k: 'like', v: '', text: w.like.text }] : [])];
+export const partsOf = (w: Screen['words']): Off[] => [...w.stocks.map(({ k, v, text }) => ({ k, v, text })), ...w.conds.map(c => ({ k: 'cond', v: c.id, text: say(c) })), ...(w.rank ? [{ k: 'rank', v: '', text: say(w.rank) }] : []), ...(w.like ? [{ k: 'like', v: '', text: w.like.text }] : [])];
 const ORD = ['', '', 'kedua', 'ketiga', 'keempat', 'kelima'];
 /** nothing matches: what each part costs, so the next step is one press and no guess. The press takes the part off; it screens nothing */
 function none(s: Screen, id: boolean, last: boolean): string {
@@ -121,8 +128,10 @@ export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean, labe
 export function waiting(left: number, id: boolean): string {
   return `<div class="nw"><button type="button" class="btn primary ready" data-a="now" aria-keyshortcuts="Alt+S"${left ? '' : ' disabled'}>${PLAY}<span>Screen now</span><kbd>Alt+S</kbd></button><span>${left ? id ? `Syarat berubah, belum dihitung ulang. ${left} syarat tersisa.` : `The conditions changed and are not screened yet: ${left} left.` : id ? 'Semua syarat dihapus. Kembalikan salah satu, atau tulis pertanyaan baru.' : 'Every condition is off. Put one back, or ask a new question.'}</span></div>`;
 }
-/** whether the Screener can hold the screen of an answer: not stocks like another, which have no conditions */
-const holds = (s: Screen) => !s.words.like;
+/** whether the Screener can hold the screen of an answer: not stocks like another, which have no conditions, nor what its page has no place for (two days, two figures, days counted, an order) */
+const holds = (s: Screen) => !s.words.like && ![...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])].some(c => c.dates || c.with || c.times || c.after || c.place);
+/** the words of a condition for its chip */
+export const say = (w: Words): string => w.say ?? w.text;
 /** under an answer that is a screen: kept as one of the person's own (save.ts), and opened in the Screener. `kept`: the name it was saved under; in the small panel and on a phone in one word, so that the row stays one line */
 export const acts = (kept: string | undefined, wide: boolean) => `<span class="act">${kept ? `<span class="kp" role="status" title="Saved as ${esc(kept)}">${svg('M3.5 8.5l3 3 6-7')}<span>${wide ? `Saved as <b>${esc(kept)}</b>` : 'Saved'}</span></span>` : `<button type="button" class="btn sm" data-a="save" aria-haspopup="dialog"${wide ? '' : ' aria-label="Save screen"'}>Save${wide ? ' screen' : ''}</button>`}<button type="button" class="btn sm" data-a="open">Open in Screener</button></span>`;
 interface Seen { /** the name this answer was saved under */ kept?: string; wide: boolean; logo: (t: string) => string | null; sort?: SortKey[] }
@@ -151,10 +160,10 @@ export function aboutCard(x: { stock: string; about: About }, o: { logo: (t: str
 /* ---- the words around it ---- */
 export function chips(s: Pick<Screen, 'words' | 'ask'>, off: boolean, hue: (id: string) => number = id => s.words.conds.findIndex(w => w.id === id), /** on a phone or in the small panel: joined conditions in short */ small = false): string {
   const x = (t: string, k: string, v: string) => off ? '' : `<button type="button" data-x="${esc(k)}" data-v="${esc(v)}" aria-label="Remove ${esc(t)}">${X}</button>`, any = condsN(s) > 1 && s.ask.logic !== 'all' ? `<span class="uc lg">${s.ask.logic === 'any' ? 'Any of' : `At least ${s.ask.need} of`}</span>` : '';
-  const one = (w: Words, short?: string) => `<span class="uc"${short ? ` title="${esc(w.text)}"` : ''}><i class="sq" style="background:var(--c${hue(w.id) % 6 + 1})"></i>${esc(short ?? w.text)}${x(w.text, 'cond', w.id)}</span>`;
+  const one = (w: Words, short?: string) => `<span class="uc"${short || w.say ? ` title="${esc(w.text)}"` : ''}><i class="sq" style="background:var(--c${hue(w.id) % 6 + 1})"></i>${esc(short ?? say(w))}${x(say(w), 'cond', w.id)}</span>`;
   return `<div class="un"><span>Understood as</span>${s.words.stocks.map((p: Part) => `<span class="uc"${p.lists ? ` title="${esc(p.lists.map(l => `${l.n}: ${l.text}`).join('\n'))}"` : ''}>${esc(p.text)}${x(p.text, p.k, p.v)}</span>`).join('')}${any}${joined(s.words.conds.map(w => ({ g: s.ask.conds.find(c => c.id === w.id)?.g }))).map(p => { const ws = p.map(k => s.words.conds[k]); if (ws.length < 2) return one(ws[0]); const j = small ? s.words.groups?.find(g => ws.every(w => g.ids.includes(w.id))) : undefined;
     // the word that joins them stands after a chip, so that a chip on the next line starts at the edge
-    return `<span class="uc any${j ? j.same ? ' same' : ' each' : ''}" role="group">${j?.same ? `<b>${esc(j.same)}</b><span class="pl">` : ''}${ws.map((w, k) => `<span class="rw">${one(w, j?.own[j.ids.indexOf(w.id)])}${k < ws.length - 1 ? `<em>${s.ask.logic === 'any' ? 'and' : 'or'}</em>` : ''}</span>`).join('')}${j?.same ? '</span>' : ''}</span>` }).join('')}${s.words.rank ? `<span class="uc"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.rank.text)}${x(s.words.rank.text, 'rank', '')}</span>` : ''}${s.words.like ? `<span class="uc" title="${esc(s.words.like.figures.map(w => w.text).join('\n'))}"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.like.text)}${x(s.words.like.text, 'like', '')}</span>` : ''}</div>`;
+    return `<span class="uc any${j ? j.same ? ' same' : ' each' : ''}" role="group">${j?.same ? `<b>${esc(j.same)}</b><span class="pl">` : ''}${ws.map((w, k) => `<span class="rw">${one(w, j?.own[j.ids.indexOf(w.id)])}${k < ws.length - 1 ? `<em>${s.ask.logic === 'any' ? 'and' : 'or'}</em>` : ''}</span>`).join('')}${j?.same ? '</span>' : ''}</span>` }).join('')}${s.words.rank ? `<span class="uc"><i class="sq" style="background:var(--text-3)"></i>${esc(say(s.words.rank))}${x(say(s.words.rank), 'rank', '')}</span>` : ''}${s.words.like ? `<span class="uc" title="${esc(s.words.like.figures.map(w => w.text).join('\n'))}"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.like.text)}${x(s.words.like.text, 'like', '')}</span>` : ''}</div>`;
 }
 /** how many, in the language of the question; an average it was compared with is told with its number of stocks */
 /** what the stock compared with has itself: its figure, the day, and how it stands among all stocks. A "spike" it does not have is said */
@@ -177,6 +186,8 @@ const listed = (xs: string[], and: string) => xs.length < 2 ? xs.join('') : `${x
 const usedIn = (u: NonNullable<Extract<Reply, { kind: 'explain' }>['used']>, id: boolean, small: boolean) => { const n = counted(u), not = u.not.map(x => `<b>${esc(x)}</b>`);
   return `<p>${not.length ? id ? `${listed(not, 'dan')} tidak dipakai di hasil di atas. ` : `${listed(not, 'and')} ${not.length > 1 ? 'are' : 'is'} not used in the result above. ` : ''}${id ? `Yang dipakai ${n === 1 ? 'hanya satu syarat ini' : `${n} syarat ini, tidak ada yang lain`}.` : n === 1 ? 'It uses this one condition alone.' : `It uses these ${n} conditions and no other.`}</p>${chips(u, true, undefined, small)}${u.how.map(x => `<div class="ex"><b>${esc(x.n)}</b><p>${esc(x.text)}</p></div>`).join('')}` };
 export const explained = (r: Extract<Reply, { kind: 'explain' }>, small = false): string => (r.used ? usedIn(r.used, r.language === 'id', small) : '') + r.items.map(x => `<div class="ex"><b>${esc(x.n)}</b><p>${esc(x.text)}</p></div>`).join('') + (r.plain && r.language === 'id' ? '<p class="dt0">Ini teks katalognya apa adanya, dalam bahasa Inggris.</p>' : '');
+/** two figures in two columns, the rows in the order of what lies between them (`ordered`): said, for that stands in no column. Not once a person has put them in another order */
+export function apart(s: Screen, id: boolean): string { const w = s.words.conds.find(y => y.kind === 'number'), op = s.ask.conds.find(c => c.id === w?.id)?.op; return s.answer.rows.length < 2 || s.words.rank || s.words.like || patOf(s) || !w?.pair || op !== 'gt' && op !== 'lt' ? '' : id ? ` Urutan: selisih ${op === 'gt' ? 'terbesar' : 'paling minus'} di atas.` : ` The ${op === 'gt' ? 'largest' : 'lowest'} difference comes first.` }
 export function sentence(s: Screen, id: boolean, more: boolean, changed: boolean, spike = false): string {
   if (s.words.like && s.answer.like) { const l = s.answer.like, n = s.answer.match, when = l.day ? ` (${day(l.day, id)})` : ''; if (Object.values(l.v).every(v => v === null)) return id ? `${esc(s.words.like.t)} tidak punya angka-angka ini${when}, jadi tidak ada yang bisa dibandingkan.` : `${esc(s.words.like.t)} has none of these figures${when}: there is nothing to compare.`; if (n) return id ? `Ini <b>${int(n)} saham</b> yang paling mirip dengan ${esc(s.words.like.t)}${when}, dari ${int(l.of)} yang dibandingkan.` : `These <b>${int(n)} stocks</b> are the most like ${esc(s.words.like.t)}${when}, of ${int(l.of)} compared.` }
   const n = s.answer.match, avg = s.words.conds.filter(w => w.avg && w.avg.v !== null).map(w => id ? `Rata-rata ${esc(w.head)} dari ${int(w.avg!.n)} saham (${esc(w.avg!.of)}) sekarang ${num(w.avg!.v, 1).replace('.', ',')}. ` : `The average ${esc(w.head)} of ${int(w.avg!.n)} stocks (${esc(w.avg!.of)}) is ${num(w.avg!.v, 1)} now. `).join('') + beside(s.words.conds, s.answer.ref, id, spike);
@@ -213,7 +224,7 @@ export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni
 
 /* ---- what is chosen with @ (names.ts) ---- */
 const KINDS: Record<Exclude<Kind, 'stock'>, string> = { sector: 'Sector', industry: 'Industry', index: 'Index', group: 'Group', radar: 'Radar list', preset: 'Preset', indicator: 'Indicator', candle: 'Candle', pattern: 'Chart pattern', broker: 'Broker' };
-type Logo = (t: string) => string | null;
+export type Logo = (t: string) => string | null;
 /** a row of the list an @ opens; a stock has its logo, and nothing else has an icon (the user 2026-12-27: "selain saham, gak usah pake icon") */
 export const nameRow = ([k, n, more]: Name, logo: Logo) => `${k === 'stock' ? face(n, logo(n)) : '<i class="nf"></i>'}<b>${esc(n)}</b><small>${esc(more)}</small>${k === 'stock' ? '' : `<em>${KINDS[k]}</em>`}`;
 const parts = (q: string, xs: readonly Named[], pill: (x: Named, text: string) => string) => { let out = '', at = 0; for (const x of xs) { if (x.at < at) continue; const end = x.at + 1 + x.n.length; out += esc(q.slice(at, x.at)) + pill(x, q.slice(x.at + 1, end)); at = end } return out + esc(q.slice(at)) };
@@ -226,6 +237,7 @@ export const dressed = (q: string, xs: readonly Named[], logo: Logo): string => 
 export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI di bawah 55 dan asing beli minimal 3 hari berturut-turut', 'Saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'Saham yang trade flow-nya mirip @BBCA'];
 /** what a person is likely to ask next of this answer */
 export function next(r: Reply): string[] {
+  if (r.kind === 'table') return follow({ ...r });
   if (r.kind === 'ask') return []; if (r.kind === 'stock') return [`Saham yang trade flow-nya mirip ${r.stock}`, `Kapan frekuensi ${r.stock} melonjak?`]; if (r.kind === 'days') return [`${r.stock} muncul di filter mana saja?`]; if (r.kind !== 'screen') return FIRST.slice(0, 3); if (!r.answer.match) return []; /* nothing to narrow */ const cs = r.ask.conds, pat = cs.find(c => c.i.startsWith('cp_')), out: string[] = [];
   if (pat) { if (pat.pick !== 'confirmed') out.push('Yang sudah breakout saja'); if (pat.pick !== 'awaiting') out.push('Yang hampir breakout saja'); out.push(pat.tf === 'daily' ? 'Kalau di 4 jam?' : 'Kalau di harian?') } if (!cs.some(c => ['FL26', 'fnet', 'FL11'].includes(c.i))) out.push('Yang asing juga beli 3 hari berturut-turut'); if (!r.ask.uni.ind.length && !r.ask.uni.sec.length) out.push('Yang bank saja'); if (r.ask.uni.adv === null) out.push('Yang likuid saja'); return out.slice(0, 4);
 }

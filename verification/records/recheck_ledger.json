@@ -68238,11 +68238,65 @@
    "fix_commits": [
     "4f37d7857"
    ],
-   "fix_note": "apps/screener-table/src/screen.ts `widthOf`, `daysOf`, `reach`; words.ts, groups.ts (brokers by their type of today)",
+   "fix_note": "apps/screener-table/src/screen.ts `widthOf`, `daysOf`, `reach`; words.ts, groups.ts (based on current broker type)",
    "runs_on": "beta",
    "author_test": "By its author only: tests/groups.test.ts and tests/service.test.ts ask for past days in every way, with and without the added settings; 722 requests of the old trials read as before.",
-   "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"brokers by their type of today\".",
+   "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"based on current broker type\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1567",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1572"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1572",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1572",
+   "title": "A line of two pixels above \"Show all\" in the AI Screener's answers",
+   "finding": "The line between the last row of an answer and the bar with \"Show all\" is twice as thick as the lines between the rows.",
+   "fix_commits": [
+    "36d3d8a75"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/styles/page.css `.rt .sz td`",
+   "runs_on": "branch",
+   "author_test": "By its author only: the slop probe on 16 answers at 1440, 1152, 390 and 360 px, no two-lines-as-one.",
+   "recheck_action": "Look at the foot of every kind of answer (stocks, patterns, days, tables) and of the window of all stocks, light and dark, on a phone too.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1572",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1571"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1571",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1571",
+   "title": "\"Above a line in the last N days\" counts a day on which the two were equal",
+   "finding": "A line asked for on one of the last days (Stochastic RSI above its signal, in the last 2 days) is found for a stock that stood on the line on the earlier day and never above it: the state is told from the last crossing.",
+   "fix_commits": [
+    "1bdca826c"
+   ],
+   "fix_note": "apps/screener-table/src/calc.ts `compute`, screen.ts `column`, duck.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: 41 random conditions on real figures against the Screener of each day, none different; tests/history.test.ts on an invented market.",
+   "recheck_action": "Ask for lines within some days where the two sides are equal on one of them (an oscillator at 0 or 100, a price that stands still), in the page, the AI Screener and the connector.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1571",
    "step8_fate": null,
    "step8_key": null
   },
@@ -68451,6 +68505,84 @@
    "step8_key": null
   },
   {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-types-past-days",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD992",
+   "title": "Figures by type of broker on past days, by the types of today, and the words that say it",
+   "finding": "FL34, FL56 and FL57 are told of the 20 days before the newest in the page, the AI Screener and the connector; every figure of institutions or retail brokers (FL02, FL03, FL04, FL06, FL10, FL11 too) of such days says \"based on current broker type\". To check: the figures of a past day against the brokers' own rows, FL57's big day within N days, that no answer of past days lacks the words and none of today has them.",
+   "fix_commits": [
+    "3d0fec78f",
+    "7644f8fee"
+   ],
+   "fix_note": "apps/screener-table/src/calc.ts `bindAll`, words.ts `byType`, `earlier`; catalog.json",
+   "runs_on": "branch",
+   "author_test": "By its author only: service (34) against the sums of the brokers' rows, 3,600 random conditions against the current Screener's core with the same switch, past (7), said (17).",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD992; apps/screener-table/CONTRACT.md \"Types of brokers are those of today\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/ai-screener-tables",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD989",
+   "title": "Tables in the AI Screener: by sector, through time as a sheet of colours, the months of the year, what is unusual; conditions of two periods and of days counted",
+   "finding": "Questions that want a table in place of a list of stocks (UD989 phase 2, the mockup of UD1001). To check: that questions are read as the right shape, with the days, weeks and months meant, also as a follow-up; every figure of a table against the Screener and the connector; the sentence above each table against its figures (bought or sold, most or least, in both languages); a pressed sector (its stocks, no AI asked); a table opened again from the history; the sheet and its window at every width, dark too; that a plain screen is read as before.",
+   "fix_commits": [
+    "0f94ee53b",
+    "ce61fb0e7",
+    "36d3d8a75"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts, tables.ts, words.ts, ask.ts; apps/edge-bff/ai_screener/src/tables.ts, view.ts, page.ts, list.ts; apps/edge-bff/app/ai_screener_history.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: figures worked out a second time in tests/tables.test.ts; 16 questions on real figures in the built page beside mockup v5; five questions to the model, five right.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD989, UD1001; apps/screener-table/CONTRACT.md \"The AI Screener\"; verification/screener/ask_trial/README.md \"Tables\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-past-connector",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD989",
+   "title": "The past in the connector: price change between two days, weekly and monthly candles, a past day, a test over the whole market, the months of the year",
+   "finding": "dates and every on the price change (I17); tf weekly and monthly; as_of on screens, groups and figures; test_condition (first day a signal, bought at the next open, sold at the close of day N, no costs, IHSG and any day beside it); seasonality. To check: figures of a past day against a chart of that day, outcomes worked out by hand from bars, that nothing of a later day is read, splits and suspended stocks, what is refused and whether the way out works, memory and the time others wait while tests stand in line.",
+   "fix_commits": [
+    "1bdca826c"
+   ],
+   "fix_note": "apps/screener-table/src/prices.ts, history.ts, after.ts, seasons.ts, screen.ts, said.ts, server.ts, job.ts; apps/edge-bff/app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: every price figure of the newest day equal to the table (149,430 on real prices); no figure changed by later days (16 stocks, 9 cuts); 263 random conditions against the Screener of each day; a market of three stocks by hand; 12 calls on real figures through the protocol's own client.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD989, UD999, UD1000; apps/screener-table/CONTRACT.md \"The past\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/ai-trader-stage-4",
    "finding_id": "stage 4",
    "title": "The AI's own alarms, ten slots, and what five auditors found",
@@ -68595,9 +68727,9 @@
   {
    "key": "feature/futures-rolling",
    "finding_id": "UD994",
-   "title": "Rolling candles, rolling days and free limits of the futures indicators",
+   "title": "Rolling candles, rolling days, free limits and the colour legend of the futures indicators",
    "errors": [],
-   "finding": "To check: that a rolling figure is the total of the last candles on every timeframe (USDT, coins, percent), empty where one of them is not known; that the trap over 1, 7, 14 and 30 days agrees with a count from the 5 minutes, on 5m, 1h, 4h, D and W, also just after a page opens and while a new candle comes; that every default draws what it drew before; that the names, notes and settings say what is counted.",
+   "finding": "To check: that a rolling figure is the total of the last candles on every timeframe (USDT, coins, percent), empty where one of them is not known; that the trap over 1, 7, 14 and 30 days agrees with a count from the 5 minutes, on 5m, 1h, 4h, D and W, also just after a page opens and while a new candle comes; that every default draws what it drew before; that the names, notes and settings say what is counted. And of the legend: that it lies on no name and hides no bar height in a low pane, on any width and timeframe; that its eye keeps its state over a reload and a change of coin; that its type is the name's own.",
    "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/held.ts, formulas.ts, index.ts, registry.json; src/data/derivativeRows.ts (quiet)",
    "author_test": "By its author: derivatives_rolling.test.ts (12 tests, each figure counted another way), the browser path \"rolling candles and days\", three real files (PEPE, LIT 5 minutes, XMR 1 hour): 3 days equal the published figure on 6,913 candles.",
    "recheck_action": "",
@@ -68613,7 +68745,8 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "c2e57c60c"
+    "c2e57c60c",
+    "fc9bdaf2f"
    ],
    "from": "feature"
   }
