@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — UD998: Pattern Scan's chart stays where it is under the pointer and the zoom (ERRORS M1570); the beta (`edge-bff` `092ce473`) on `f06a8a411`
+
+- **The user's go (2026-12-28):** "Perbaiki Pattern Scan", to "Boleh saya perbaiki Pattern Scan dan pasang ke beta?" (asked with what moves, that the beta starts again for a moment, and that the live site does not change).
+- **Sync (14:59 UTC):** `origin/main` `9cb63f14f` held whole (another session's futures indicators, on the beta since 14:34 UTC); nothing WAITING or BUILDING. No migration, no variable, no other service.
+- **`main` `9cb63f14f` to `f06a8a411`** (fast-forward): **`edge-bff` `092ce473`** SUCCESS 15:00 UTC (it was `a31395b4`; `/version` `f06a8a411`, `/ready` 200).
+- **What it holds:** one rule for the readings over a chart (`apps/edge-bff/shared/steady-line.ts`), used by Pattern Scan and by the Strategy Monitor.
+- **What the live site sees:** nothing (`/version` `4355db7fa`); Pattern Scan is a released page, so the fix reaches it with the next move of `live`.
+- **Rollback:** redeploy `edge-bff` `a31395b4`.
+
 ## 2026-12-28 — UD994: rolling candles, rolling days and free limits for the futures indicators; `edge-bff` `a31395b4` on `c2e57c60c`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang setelan rolling ini ke situs beta?" (asked with what it holds, that only the beta starts again, and that data, cost and the live site do not change).
