@@ -19,7 +19,8 @@ import { Flows } from './flows.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, readCurrent } from './table.ts';
 import { NoAnswer, Questions } from './ask.ts';
-import { explained, figures, formOf, lists, lookUp, readForm, totals } from './said.ts';
+import { explained, figures, formOf, lists, lookUp, readForm } from './said.ts';
+import { grouped } from './groups.ts';
 
 /** past these the service says of itself that it is not well (GET /health `ok`): the publication not to be read for this long, a newer one not taken after this long, rounds failed in a row */
 export const BLIND_MS = 15 * 60_000, BEHIND_MS = 45 * 60_000, ROUNDS = 3;
@@ -98,7 +99,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/said/explain') { spend(owner, 1); return explained(url.searchParams.getAll('id').slice(0, 10), catalog, S) }
     if (at === 'POST /v1/said') { const b = await body(req); spend(owner, 1); return readForm(b, catalog, S) }
     if (at === 'POST /v1/figures') { const b = await body(req) as any; spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return figures(b, catalog, S) }
-    if (at === 'POST /v1/said/totals') { const b = await body(req) as any; spend(owner, 2 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0)); return totals(b, catalog, S) }
+    if (at === 'POST /v1/said/groups') { const b = await body(req) as any; spend(owner, 2 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0) + (Array.isArray(b?.figures) ? b.figures.length : 0)); return { ...grouped(b, catalog, S), ...questions.asks(S, S.ask(b.ask)) } }
     throw new Answered(404, { code: 'NOT_FOUND', message: `There is no ${at}. CONTRACT.md lists the routes.` });
   }
   /** GET /v1/ai: the DuckDB file's name and size; GET /v1/ai/<name>: the file, or a part of it (Range), as DuckDB reads it over HTTP */

@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 KEY_PREFIX = 'AI_TRADER_KEY_'
 TRADER = re.compile(r'^[a-z0-9][a-z0-9-]{0,30}$')          # as the domain ai_trader.trader_name
 KEY_LEAST = 43
+EMPTY = 'empty'                                            # the value of a variable whose slot is ready to be filled
 
 
 @dataclass(frozen=True)
@@ -60,7 +61,7 @@ def load(environ=os.environ) -> Settings:
     database_url = database_of(environ, 'AI_GATEWAY_DATABASE_URL')
     traders = []
     for name, value in sorted(environ.items()):
-        if not name.startswith(KEY_PREFIX) or not value:
+        if not name.startswith(KEY_PREFIX) or value.strip().lower() in ('', EMPTY):
             continue
         trader = name[len(KEY_PREFIX):].lower().replace('_', '-')
         if not TRADER.fullmatch(trader):
@@ -90,6 +91,7 @@ class EngineSettings:
     key: str
     traders: tuple[str, ...]
     tasks: dict[str, tuple[str, str]]                      # {trader: (its scheduled task, the token that may call it)}
+    unready: tuple[str, ...] = ()                          # variables of a slot that is filled in part: that AI is not called, the others are
 
     def __repr__(self):
         return f'EngineSettings(traders={list(self.traders)}, tasks={list(self.tasks)})'
@@ -99,7 +101,8 @@ TASK, TOKEN = 'AI_TRADER_TASK_', 'AI_TRADER_FIRE_TOKEN_'
 
 
 def load_engine(environ=os.environ) -> EngineSettings:
-    """The ai-trader-engine's (app/engine/main.py). AI_TRADERS: the traders, comma-separated, by the names their gateway keys have"""
+    """The ai-trader-engine's (app/engine/main.py). AI_TRADERS: the slots, comma-separated, by the names their gateway keys have. A slot without a task and its token is empty: nothing is kept or shown for it. One
+    that is filled in part or wrongly stops nobody else: its variable is named when the engine starts"""
     url, worker_key = worker_of(environ)
     key = need(environ, 'AI_ENGINE_KEY')
     if len(key) < 32:
@@ -107,15 +110,16 @@ def load_engine(environ=os.environ) -> EngineSettings:
     traders = tuple(dict.fromkeys(t.strip() for t in need(environ, 'AI_TRADERS').split(',') if t.strip()))
     if not traders or not all(TRADER.fullmatch(t) for t in traders):
         raise ValueError('AI_TRADERS names the traders, comma-separated, for example claude-1')
-    tasks = {}
+    tasks, unready = {}, []
     for t in traders:
         name = t.upper().replace('-', '_')
-        task, token = environ.get(TASK + name, '').strip(), environ.get(TOKEN + name, '').strip()
+        task, token = (environ.get(v + name, '').strip() for v in (TASK, TOKEN))
+        task, token = ('' if v.lower() == EMPTY else v for v in (task, token))
         if not task and not token:
-            continue                                       # followed, never called
-        if not re.fullmatch(r'trig_[A-Za-z0-9]{10,60}', task):
-            raise ValueError(f'{TASK}{name} is the id of a scheduled task, trig_...')
-        if len(token) < 20:
-            raise ValueError(f'{TOKEN}{name} is missing or too short: the token of that task (claude.ai, the task, API)')
-        tasks[t] = (task, token)
-    return EngineSettings(database_of(environ, 'AI_ENGINE_DATABASE_URL'), url, worker_key, key, traders, tasks)
+            continue
+        wrong = [v + name for v, ok in ((TASK, re.fullmatch(r'trig_[A-Za-z0-9]{10,60}', task)), (TOKEN, len(token) >= 20)) if not ok]
+        if wrong:
+            unready += wrong
+        else:
+            tasks[t] = (task, token)
+    return EngineSettings(database_of(environ, 'AI_ENGINE_DATABASE_URL'), url, worker_key, key, traders, tasks, tuple(unready))

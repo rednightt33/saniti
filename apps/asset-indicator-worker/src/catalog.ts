@@ -17,10 +17,15 @@ import { readParams } from '../../edge-bff/terminal/src/data/unreadParams.ts';
 import IND from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
 import DERIV from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
 import { TF_S } from './bars.ts';
+import { MEANS } from './means.ts';
+import type { Means } from './means.ts';
+import type { Window } from './relative.ts';
 
 export type Kind = 'figure' | 'line' | 'running' | 'compound' | 'state' | 'flag';
-export interface Out { k: string; label: string; kind: Kind; note: string }
-export interface Item { id: string; key: string; name: string; group: string; source: 'price' | 'contract'; unit: string; about: string; guides: number[]; params: Record<string, unknown>; settings: any[]; req: string; mtf: string[]; dailyOnly: boolean; outs: Out[] }
+/** late: known a day after its candle, so nobody can wait for it */
+export interface Out { k: string; label: string; kind: Kind; note: string; late?: true }
+export interface Item { id: string; key: string; name: string; group: string; source: 'price' | 'contract'; unit: string; about: string; guides: number[]; params: Record<string, unknown>; settings: any[]; req: string; mtf: string[]; dailyOnly: boolean; outs: Out[]; /** what its numbers are compared with */ window: Window; /** the reference line its chart draws by default, and the output it is drawn on; null: none */ line: Line | null; means: Means | null }
+export interface Line { k: string; by: 'sd' | 'percentile'; at: number }
 
 const FLAG = /^1 (on|when|while|where) /;
 /** units whose level depends on the day the data begins */
@@ -63,7 +68,15 @@ const CONTRACT: Record<string, Said> = {
   dv_absorption: { took_l: ['Selling absorbed (USDT)', 'figure'], took_s: ['Buying absorbed (USDT, written below zero)', 'figure'], big: ['A large flow the price did not follow', 'flag'], net: ['Net taker flow, futures (USDT)', 'figure'], ret: null, usual: null },
   dv_bubbles: {},                                            // the large ones of dv_absorption, drawn on the price
 };
+/** outputs of a file that comes a day later (terminal/src/data/derivativeRows.ts FROM_FILE: what the live candles do not give either) */
+const LATE = new Set(['dv_ls_top.top']);
 export const said = (key: string, k: string): [string, Kind] | null | undefined => k in FORMS || k in DRAWING ? null : CONTRACT[key] ? CONTRACT[key][k] : undefined;
+/** the windows and the line of an indicator come from its own settings in the registry (ref, ref_avg, ref_len, ref_sd, ref_pct); one without them is read like the Taker's (20 and 100). What a formula holds inside itself is here */
+const USUAL: Window = { avg: 20, len: 100 }, INSIDE: Record<string, Window> = { dv_trap: { avg: 20, len: 300 }, dv_absorption: { avg: 20, len: 300 } };
+/** the output the line of the registry stands on; null: the indicator says it itself, with a flag. tests/relative.test.ts holds these to the formula's own `st` */
+export const MEASURED: Readonly<Record<string, string | null>> = { dv_cvd_futures: 'delta', dv_cvd_spot: 'delta', dv_open_interest: 'oi', dv_funding: 'rate', dv_liquidations: null };
+const windowFor = (key: string, p: any): Window => p.ref === undefined ? INSIDE[key] ?? USUAL : { avg: +p.ref_avg || USUAL.avg, len: +p.ref_len || USUAL.len };
+function lineOf(key: string, p: any): Line | null { const k = MEASURED[key]; return !k ? null : p.ref === 'Standard deviation' ? { k, by: 'sd', at: +p.ref_sd } : p.ref === 'Percentile' ? { k, by: 'percentile', at: +p.ref_pct } : null }
 const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles']);
 
 const defaults = (r: any): Record<string, unknown> => ({ ...(DEFAULTS[r.key] ?? {}), ...Object.fromEntries((r.params ?? []).filter((q: any) => q.type !== 'fixed' && q.def !== undefined).map((q: any) => [q.k, q.def])) });
@@ -74,10 +87,11 @@ function item(r: any, source: Item['source']): Item {
     if (source === 'price') { const x = priceOut(r, o); if (x) outs.push(x); continue }
     if (NOT_PER_CANDLE.has(r.key)) continue;
     const x = said(r.key, o.k); if (x === null) continue;
-    outs.push({ k: o.k, label: x ? x[0] : o.label, kind: x ? x[1] : 'figure', note: '' });      // an output nobody described yet is read as a figure, never left out
+    outs.push({ k: o.k, label: x ? x[0] : o.label, kind: x ? x[1] : 'figure', note: '', ...(LATE.has(`${r.key}.${o.k}`) ? { late: true as const } : {}) });      // an output nobody described yet is read as a figure, never left out
   }
-  return { id: r.id, key: r.key, name: r.name, group: source === 'price' ? r.cat : 'Contract', source, unit: r.unit, about: String(r.tip ?? ''), guides: r.guides ?? [], params: defaults(r), settings, req: r.req ?? 'OHLC',
-    mtf: settings.filter((q: any) => q.reads_timeframe).map((q: any) => String(q.def)), dailyOnly: !!one && Array.isArray(one.opts) && one.opts.length === 1 && one.opts[0] === '1D', outs };
+  const params = defaults(r);
+  return { id: r.id, key: r.key, name: r.name, group: source === 'price' ? r.cat : 'Contract', source, unit: r.unit, about: String(r.tip ?? ''), guides: r.guides ?? [], params, settings, req: r.req ?? 'OHLC',
+    mtf: settings.filter((q: any) => q.reads_timeframe).map((q: any) => String(q.def)), dailyOnly: !!one && Array.isArray(one.opts) && one.opts.length === 1 && one.opts[0] === '1D', outs, window: windowFor(r.key, params), line: lineOf(r.key, params), means: MEANS[r.key] ?? null };
 }
 /** families of the registry that are not in a sheet. Pattern: the chart-pattern scan, taken out by the user (2026-12-28: "pattern scan kita takeout dulu entirely"); it was 40 % of the work */
 export const LEFT_OUT: ReadonlySet<string> = new Set(['Pattern']);

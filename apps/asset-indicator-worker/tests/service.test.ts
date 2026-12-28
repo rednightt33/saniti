@@ -3,29 +3,16 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type http from 'node:http';
 import type net from 'node:net';
-import { Redis } from '../../alert-worker/src/redis.ts';
 import { STEP } from '../src/bars.ts';
 import { ITEMS } from '../src/catalog.ts';
 import { loadConfig } from '../src/config.ts';
-import { AssetFiles } from '../src/files.ts';
-import { glance, readLive, withContract } from '../src/live.ts';
-import { Room } from '../src/room.ts';
+import type { Room } from '../src/room.ts';
 import { KEY_HEADER, makeServer } from '../src/server.ts';
 import { sheetText } from '../src/text.ts';
-import { contractOf, fakeRedis, hashes, KEY, START, upstream, walk } from './fakes.ts';
-import type { Market } from './fakes.ts';
+import { KEY, START } from './fakes.ts';
+import { A, B, closers, days, DAY, end, five, made, mkt, stand, T } from './stand.ts';
 
-const DAY = 86400, days = 45, five = walk(11, days * 288), made = contractOf(five, 12), end = START + (days - 2) * DAY;
-const mkt = (ticker: string, over: Partial<Market> = {}): Market => ({ ticker, five, contract: made, published: end, ...over });
-const closers: (() => unknown)[] = []; after(async () => { for (const c of closers) await c() });
-async function stand(markets: Market[], now: number, contractLate = 0) {
-  const state = { stamp: 'g1' } as { stamp: string; down?: boolean; spoil?: boolean }, r = { h: {} as Record<string, Record<string, string>>, mode: 'ok' as 'ok' | 'refuse' | 'gone' }, clock = { now }, logs: any[] = [];
-  const set = (t: number, late = contractLate) => { clock.now = t; r.h = Object.assign({}, ...markets.map(m => hashes(m, t, { contractLate: late }))) }; set(now);
-  const up = await upstream(markets, state), rd = await fakeRedis(r), redis = new Redis(rd.url, 3000), files = new AssetFiles({ url: up.url, proxyKey: KEY, fileOrigin: up.url }); closers.push(() => redis.close(), up.close, rd.close);
-  const room = new Room({ tickers: async () => withContract(redis, await files.tickers()), files: (t, have) => files.read(t, have), live: t => readLive(redis, t, clock.now), glance: ts => glance(redis, ts, clock.now) }, 300_000, (level, event, f) => logs.push({ level, event, ...f }));
-  return { room, up, r, rd, state, set, logs, look: (t = clock.now) => room.tick(t * 1000) };
-}
-const T = end + 14 * 3600, A = 'CRYPTO:AAA', B = 'CRYPTO:BBB';
+after(async () => { for (const c of closers) await c() });
 const s1 = await stand([mkt(A), mkt(B, { contract: null }), mkt('CRYPTO:CLOSED', { calendar: 'XNYS' })], T + 90); await s1.look();
 const fig = (room: Room, tf: string, key: string, k: string) => room.sheet(A)!.frames.find(f => f.tf === tf)!.readings.get(key)?.find(x => x.k === k)?.r as any;
 
@@ -86,8 +73,25 @@ test('the history is every candle held, with the indicators at their close; the 
   const last = (await ask(`ticker=${A}&tf=1h&keys=rsi&candles=2`)).body; assert.deepEqual([last.t, last.columns['rsi.rsi']], [h.t.slice(-2), h.columns['rsi.rsi'].slice(-2)]); assert.equal((await ask(`ticker=${A}&tf=1h&candles=0`)).status, 422);
   assert.equal((await ask(`ticker=${A}&tf=1h&keys=nope`)).status, 422); assert.equal((await ask(`ticker=${A}&tf=1h&keys=${ITEMS.slice(0, 13).map(x => x.key).join()}`)).status, 422); assert.equal((await ask('ticker=CRYPTO:NONE&tf=1h')).status, 404);
 });
+const post = (p: string, body: unknown) => fetch(base + p, { method: 'POST', headers: { [KEY_HEADER]: KEY }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+const cond = (indicator: string, output: string | null, compare: string, op: string, level: number | null = null) => ({ indicator, output, compare, op, level });
+test('where a condition reads the contract and another the price, the contract is waited for', async () => {
+  const s = await stand([mkt(A)], T + 90, 120), both = { id: 'both', tickers: [A], timeframe: '1h', match: 'all', conditions: [cond('rsi', 'rsi', 'value', 'above', 0), cond('dv_open_interest', 'oi', 'value', 'above', 0)] } as any; await s.look();
+  const at = (id: string, k: any[]) => { const x = s.room.check([{ ...both, id, conditions: k }], T + 95)[0].coins[0]; return [x.closes.at(-1)!.at, x.waits] }; assert.deepEqual(at('both', both.conditions), [T - 3600, true]); assert.deepEqual(at('price', [both.conditions[0]]), [T, false]); assert.deepEqual(at('contract', [both.conditions[1]]), [T - 3600, true]);
+  s.set(T + 95, 0); await s.look(); assert.deepEqual(at('both', both.conditions), [T, false]); assert.equal(s.room.check([{ ...both, tickers: ['CRYPTO:NONE'] }])[0].coins.length, 0);
+});
+test('the alarms\' questions over the wire: the key, the answers, and what is wrong', async () => {
+  const a = { id: '7', tickers: null, timeframe: '1h', match: 'all', conditions: [cond('dv_cvd_futures', 'delta', 'sd', 'above', 1)] }; assert.equal((await fetch(base + '/v1/check', { method: 'POST', body: '{}' })).status, 401);
+  const j = await (await post('/v1/check', { alarms: [a] })).json(); assert.equal(j.alarms[0].id, '7'); assert.deepEqual(Object.keys(j.alarms[0].coins[0]), ['ticker', 'waits', 'closes']); assert.deepEqual(Object.keys(j.alarms[0].coins[0].closes[0]), ['at', 'met', 'was', 'each', 'now']);
+  const two = await (await post('/v1/check', { alarms: [{ ...a, timeframe: '2h' }, a] })).json(); assert.match(two.alarms[0].error, /not a timeframe/); assert.deepEqual(two.alarms[1], j.alarms[0], 'one that cannot be read holds up no other');
+  // the contract of this coin is held for 5 days by the hour and for 35 by 5 minutes: too little to judge an alarm on, and enough
+  assert.deepEqual(await (await post('/v1/rehearse', { alarm: a, quiet_seconds: 0 })).json(), { days: 0, calls: 0, per_day: null, coins: [], without: [A], now: [] }); const five5 = { ...a, timeframe: '5m' };
+  const p = await (await post('/v1/rehearse', { alarm: five5, quiet_seconds: 14400 })).json(); assert.ok(p.days >= 34 && p.calls > 30 && p.coins[0].rings === p.calls, JSON.stringify(p)); const all = await (await post('/v1/rehearse', { alarm: five5, quiet_seconds: 0 })).json(); assert.ok(all.calls >= p.calls);
+  for (const [path, body, status] of [['/v1/check', {}, 422], ['/v1/check', 'x', 422], ['/v1/rehearse', { alarm: a }, 422], ['/v1/other', {}, 404], ['/health', {}, 404], ['/v1/check', 'x'.repeat(500_000), 413]] as const) { const r = await post(path, body); assert.equal(r.status, status, path); assert.ok((await r.json()).error.message.length > 10) }
+});
 test('the sheet as JSON and in words', async () => {
   const j = await (await get(`/v1/sheet?ticker=${A}&tf=1h`)).json(); assert.equal(j.frames.length, 1); assert.equal(j.frames[0].readings.rsi.rsi.kind, 'figure'); const t = await (await get(`/v1/sheet?ticker=${A}&as=text`)).text(); assert.match(t, /## 5m[\s\S]*### Momentum\nRelative Strength Index \(14\): RSI: [\d.]+, was [\d.]+/); assert.doesNotMatch(t, /undefined|NaN|null|\[object/); assert.match(await (await get('/v1/map?as=text')).text(), /## AAA: /);
+  assert.match(t, /CVD Futures: .*Taker buy minus sell, futures \(coins\): .* \[avg -?[\d.,KMB]+, [+-][\d.]+ sd, p\d+(, (ABOVE|BELOW) ITS LINE)?\]/); assert.match(t, /In \[ \]: .*The last 300 instead of 100 for Funding Rate, Liquidations/); assert.ok(j.frames[0].readings.rsi.rsi.beside.sd !== null);
 });
 test('a wrong setting is named, never its value', () => {
   const env = { INDICATOR_WORKER_KEY: KEY, TERMINAL_URL: 'http://t:8080', TERMINAL_PROXY_KEY: KEY, INDICATOR_FILE_ORIGIN: 'https://*.example.com', ASSET_REDIS_URL: 'redis://u:p@r:6379' }; assert.equal(loadConfig(env).tickSeconds, 5);

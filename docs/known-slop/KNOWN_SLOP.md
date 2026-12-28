@@ -809,7 +809,7 @@ names what to measure.
   /* before */ n: f.st ? 1 : c.within ?? 5                                   // a time said of a state is lost
   /* after  */ if (!uses(f, 'within') && given(c.within)) refuse(...)        // used, or refused with the way out
   ```
-- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556.
+- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice).
 
 ## Index
 
@@ -1388,6 +1388,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1556 | The timeframe named once taken for one condition only (found by the user, 2026-12-28) | KS-44 |
 | M1557 | A box that names the event and not the indicator, in a table shaped for the first four strategies (found by the user, 2026-12-28) | KS-21, KS-19 |
 | M1558 | The probe took a colour-mixed ground for none and failed a head that was right | KS-29 |
+| M1559 | A setting named twice in one figure is read as the last one, without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry
 

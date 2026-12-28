@@ -1,7 +1,7 @@
 // node build.mjs [out.html] [--plain] [--full-css]: the page of the new Screener as one file on invented data (README.md)
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cardTf, dates, E, esbuild, fontCss, inline, minCss, rd, release } from '../old_refined_mockup/shared.mjs';
-import { pageCatalog } from '../../../apps/screener-table/src/page-catalog.ts'; import { withPast } from '../../../apps/screener-table/src/with-past.ts'; import { purge } from './purge.mjs';
+import { pageCatalog } from '../../../apps/screener-table/src/page-catalog.ts'; import { withPast } from '../../../apps/screener-table/src/with-past.ts'; import { withClients } from '../../../apps/screener-table/src/sums.ts'; import { purge } from './purge.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), old = path.join(here, '../old_refined_mockup');
 const common = { bundle: true, write: false, logLevel: 'warning', plugins: [cardTf, dates, release], loader: { '.json': 'json', '.css': 'empty' } };
 const cat = withPast(JSON.parse(rd(path.join(E, '../screener-table/catalog.json'))));
@@ -11,7 +11,7 @@ fs.writeFileSync(pre, (await esbuild.build({ ...common, stdin: { contents: code,
 const from = await import(pathToFileURL(pre).href), made = await from.sample(await from.boot(), cat); fs.rmSync(tmp, { recursive: true });
 // what is published of the shorter timeframes (state.json of 23 December), and the indicators read by the day only
 Object.assign(made.data, { day: JSON.parse(rd(path.join(E, '../screener-table/src/series.json'))).day, frames: { '4h': { through: made.data.price, per_year: 504, window: 1500 }, '1h': { through: made.data.price, per_year: 1765, window: 1500 }, '15m': { through: made.data.price, per_year: 5647, window: 1500 } } });
-const boot = { data: made.data, published: '24 Dec, 07:42 WIB', catalog: pageCatalog(cat) };
+const boot = { data: made.data, published: '24 Dec, 07:42 WIB', catalog: pageCatalog(withClients(cat)) };
 // what the page's own build gives it: the names its vite.config.ts defines and the sheets its entry imports, so the mockup follows the page (ERRORS M1264)
 const app = path.join(E, 'screener2'), { define } = (await import(pathToFileURL(path.join(app, 'vite.config.ts')).href)).default(), sheets = [...rd(path.join(app, 'src/main.ts')).matchAll(/^import '([^']+\.css)';/gm)].map(m => path.join(app, 'src', m[1])); if (!sheets.length) throw new Error('src/main.ts imports no sheet');
 const js = inline((await esbuild.build({ ...common, define, entryPoints: [path.join(here, 'main.ts')], platform: 'browser', format: 'iife', target: 'es2022', minify: !process.argv.includes('--plain') })).outputFiles[0].text);

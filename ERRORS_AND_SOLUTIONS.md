@@ -22199,6 +22199,7 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-28:** Backend tests of `main` `46b9c491d` (run 52271288161, edge-bff 2/2): the same test at 390-844, the same button, four tries (three on the button, one on the notice of a changed password); 5 of 5 here. The commit touches the connector and screener-table only. The failed job was run again the same day.
 - **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
   (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
 - **Again 2026-12-26:** Backend tests of `main` `15c1da92e` (run 51908457956, edge-bff 1/2): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`, the "Add bookmark" button of the phone's history not
@@ -25776,6 +25777,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the branch, not deployed)
+
+- **Symptom:** "foreigners through institutional brokers", written as `set: ["who=Foreign","who=Institutions","window=5 days"]` of FL11, answers with the institutions of every client and says "(Institutions, 5 days)"; the foreigners are gone. `["window=5 days","window=20 days"]` answers with 20 days. Seen on the beta (`46b9c491d`).
+- **Verified root cause (code and beta):** `apps/screener-table/src/chat.ts`, `place`: `p[q!.k] = n` wrote over the choice read before it. One reader serves the AI Screener and the connector, in conditions, figures, ranks and "like".
+- **General class:** M1555's: a part of a form that is read and not used, without a refusal. Any of the 104 of 180 indicators with a setting of two or more choices. M1555's test tries every field on every filter once, never one setting twice.
+- **Found on the way, the same class:** FL56 (net buying by type of broker, in rupiah) counts every market, Nego included, and its words did not say so: a crossing of Rp 481 B in MAPI put Consumer Cyclicals before Industrials. Its words say "All markets" now, and it can be asked for the regular market alone.
+- **Solution (permanent):** a setting named twice with another choice is refused, both choices named, with the way out: two conditions, or, where one is a kind of client and the other a type of broker or a broker, the one figure that is both (UD988: the setting `clients`). The same choice twice says one thing. The groups of UD989 refuse a figure that names somebody where the rows are the investors.
+- **Not covered:** a choice that is not offered at all is still the nearest one with a note, in the AI Screener (its rule).
+- **Kept by:** `tests/said.test.ts` "a setting named twice is refused, on every setting there is" (every indicator, in a condition, a figure and a ranking).
+- **Verified:** 721 of 721 different requests of the old trials are read as before; the user's own question in both ways; 5 questions to the model (UD988). By its author only.
+- **Status:** on the branch, not deployed.
+- **Lesson:** a test that tries every field must also try each one twice.
+
 ### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
 
 - **Symptom:** "previously creating higher high di time frame 1 jam, tapi sekarang stokastiknya di bawah 40" became the higher high on 1h and the stochastic on daily candles. The answer's note said so. The user: "Ini tadi stokastiknya di AI pakai time frame daily instead of 1 jam. Coba diperbaiki ya. Masukan ke to do list".
@@ -26439,7 +26453,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   own candles read again. A coin loaded later takes the step after `derivatives_5m`; a run whose longer candles differ from their 5 minutes in over 0.5 % is held.
 - **Lesson for new data (Part A):** ask a bounded source how far back it goes at every timeframe a page shows, not only at the one that is stored.
 
-### M1557 — The Strategy Monitor's Setups table named a condition's event, not its indicator, and had one column per condition number, so it fitted neither other strategies nor more of them (found by the user, 2026-12-28; fixed in `1e77aec3`, on the branch, not deployed; tested by its author only)
+### M1557 — The Strategy Monitor's Setups table named a condition's event, not its indicator, and had one column per condition number, so it fitted neither other strategies nor more of them (found by the user, 2026-12-28; fixed in `1e77aec3`, on the beta since 2026-12-28 (`f911c9384`); tested by its author only)
 
 - **Symptom:** the user: "untuk setiap signals (kotak hitam) kurang jelas itu indicator apa"; "ini baru 2 signals, kedepan mungkin ada 20 signals dan 10 conditions berbeda / jadi kalau buat heatmap specifically untuk 4 kolom conditions rada kurang". A box said "Buy A" or
   "Oversold"; the heads said "Condition 1" to "4", which name another indicator in each row. A condition that held before its turn (EDGE Stochastic under its level) had no mark, and the user read it as a fault.
@@ -26451,7 +26465,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: 42 engine tests, the parity on real candles, the look check (part `kinds`), the slop probe.
 - **Lesson:** a table for things that will differ is tried on made-up things that differ (number, order, kind) before it is built.
 
-### M1558 — The slop probe did not see a ground made with `color-mix()` and called a head off its column (found 2026-12-28 by its author on the new Setups table; fixed in `1e77aec3`, on the branch: a check, nothing deployed; tested by its author only)
+### M1558 — The slop probe did not see a ground made with `color-mix()` and called a head off its column (found 2026-12-28 by its author on the new Setups table; fixed in `1e77aec3`, a check, in `main` and on the beta since 2026-12-28 (`f911c9384`); tested by its author only)
 
 - **Symptom:** `KS-40 head-off-its-figures` failed 28 times at the laptop widths for "Steps", a head that stands exactly on its bar's left edge.
 - **Verified root cause (code):** `measure.mjs` `rgba` read `rgb()` and `rgba()` only; the browser computes a `color-mix()` to `color(srgb r g b / a)`, so the tinted steps counted as bare text and their centred words as the column's edge.

@@ -3,15 +3,21 @@ no order leaves EDGE. One process works at a time (an advisory lock), so a deplo
 
    GET  /health              open: how long ago each trader was looked at
    GET  /v1/state            key: everything the page shows (state.py)
+   GET  /v1/bars             key: ?ticker=&tf=5m|1h: a coin's candles, as the page's chart takes them
    POST /v1/pause            key: {"trader", "paused"}: no call and no new trade; open ones keep their stop and target
+   POST /v1/limit            key: {"trader", "calls_per_day"}: the most calls in a day (WIB) for its own reasons
+   POST /v1/call             key: {"trader", "message"?}: call it now; {.., "at", "days"?}: at that moment (UTC seconds), and again on those days of the week (1 Monday to 7 Sunday, WIB) at that time
+   POST /v1/uncall           key: {"trader", "id"}: take such a call back
 
-Settings (app/config.py engine): AI_ENGINE_DATABASE_URL (ai_trader_engine_login), AI_ENGINE_KEY (edge-bff's), INDICATOR_WORKER_URL, INDICATOR_WORKER_KEY, and per trader AI_TRADER_TASK_<NAME> (the id of its
-scheduled task) with AI_TRADER_FIRE_TOKEN_<NAME> (its token): a trader without both is followed and never called."""
+Settings (app/config.py engine): AI_ENGINE_DATABASE_URL (ai_trader_engine_login), AI_ENGINE_KEY (edge-bff's), INDICATOR_WORKER_URL, INDICATOR_WORKER_KEY, AI_TRADERS (the slots) and per slot AI_TRADER_TASK_<NAME> (the id
+of its scheduled task) with AI_TRADER_FIRE_TOKEN_<NAME> (its token). A slot without both is empty; one that lost them later is followed and never called."""
 import asyncio
 import contextlib
 import hmac
 import json
+import math
 import time
+from datetime import datetime, timezone
 
 import psycopg
 from psycopg.rows import dict_row
@@ -21,12 +27,15 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .. import config
+from ..alarms import for_worker
 from ..worker import Unavailable, Worker
 from . import state
 from .caller import Caller
-from .desk import Desk
+from .desk import WIB, Desk, next_due
 
 LOOK_S, LATE_S, LOCK, KEY_HEADER, COINS_S = 10, 180, 'ai_trader.engine', 'x-ai-engine-key', 20
+MOST_PLANNED, MOST_MESSAGE, YEAR_S = 20, 1000, 366 * 86400
+BARS = {'5m': (300, 8064), '1h': (3600, 2160)}             # what the page's charts take: 28 days for a trade, 90 for BTC beside the accounts
 PRICES_LATE_S = 900                                        # a coin without a newly closed 5-minute candle for this long has no price
 
 
@@ -63,9 +72,10 @@ class Engine:
         if not await self.alone():
             return
         await self.prices(60)
+        mine = await self.alarms()
         for trader in self.s.traders:
             try:
-                called = await self.desk.look(trader)
+                called = await self.desk.look(trader, mine.get(trader, ()))
                 self.looked[trader], self.said[trader] = self.clock(), None
                 if called:
                     log('called', trader=trader, reasons=called)
@@ -74,6 +84,28 @@ class Engine:
                 if self.said.get(trader) != words:
                     self.said[trader] = words
                     log('look_failed', trader=trader, error=words, sqlstate=getattr(e, 'sqlstate', None))
+
+    async def alarms(self):
+        """{trader: its alarms in force} of those that can be called, all asked about in one question. Without an answer none rings now, and everything else goes on"""
+        mine = {t: a for t in self.s.traders if self.caller.connected(t) and (a := await self.desk.alarms(t))}
+        asked, words = [for_worker(a, a['after']) for v in mine.values() for a in v], None
+        try:
+            self.desk.checked = await self.worker.check(asked) if asked else {}
+            words = '; '.join(f'{n}: {k["error"]}' for n, k in self.desk.checked.items() if k.get('error'))[:300] or None
+        except Unavailable as e:
+            self.desk.checked, words = {}, str(e)
+        if self.said.get('alarms') != words:
+            self.said['alarms'] = words
+            log('alarms_not_read' if words else 'alarms_read', why=words)
+        return mine
+
+    async def bars(self, ticker, tf):
+        """a coin's candles on the grid of its timeframe, in the form of the Strategy Monitor's chart (edge-bff strategy_monitor/src/types.ts BarsAnswer): skip says how many candles are missing before one"""
+        step, n = BARS[tf]
+        h = await self.worker.history(ticker, tf, [], n)
+        t, last = h['t'], h['close'][-1]
+        return {'ticker': ticker, 'decimals': 2 if last >= 1000 else 3 if last >= 1 else min(10, 3 - math.floor(math.log10(last))), 't0': t[0], 'step': step, 'n': len(t),
+                'skip': [[i, (t[i] - t[i - 1]) // step - 1] for i in range(1, len(t)) if t[i] - t[i - 1] > step], 'o': h['open'], 'h': h['high'], 'l': h['low'], 'c': h['close']}
 
     async def run(self):
         while True:
@@ -94,10 +126,12 @@ class Engine:
                 pass                                        # the ones before stand, with their time
         return self.coins
 
-    def late(self, tickers):
+    def late(self, tickers, held=True):
         """the coins of these whose prices stopped coming, or None. By the candles that came, not by whether anything answered: the service away, one coin stuck and a feed that stands still
-        look the same. Of no coin in particular (no trade, nothing waited for): when none has a price"""
+        look the same. Of no coin in particular (no trade, nothing waited for): when none has a price. `held` false: coins that are only waited for, and one that is not read any more is not missed"""
         now, end = self.clock(), lambda t: self.closed.get(t, self.began)
+        if not held and self.coins:
+            tickers = {t for t in tickers if any(c['ticker'] == t for c in self.coins)}
         if not tickers:
             newest = max(self.closed.values(), default=self.began)
             return {'since': int(newest), 'tickers': []} if now - newest > PRICES_LATE_S else None
@@ -117,33 +151,97 @@ def create_app(settings=None, engine=None, loop=True):
         # a process that waits for the lock of the one before it is well: Railway replaces that one only when this one answers
         return JSONResponse({'ok': True, 'working': e.lock is not None, 'seconds_since_a_look': ages, 'prices_late': e.late(()), 'late': [t for t, a in ages.items() if a > LATE_S]})
 
-    async def get_state(request):
-        if not known(request):
-            return JSONResponse({'error': {'code': 'UNAUTHORIZED'}}, 401)
-        async with e.pool.connection() as c:
-            coins = await e.prices()
-            traders = [x for x in [await state.of(c, t, e.desk, e.late) for t in s.traders] if x]
-        return JSONResponse({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders}, headers={'cache-control': 'no-store'})
+    def bad(message, status=422, code='INVALID_INPUT'):
+        return JSONResponse({'error': {'code': code, 'message': message}}, status)
 
-    async def pause(request):
-        if not known(request):
-            return JSONResponse({'error': {'code': 'UNAUTHORIZED'}}, 401)
-        try:
-            b = await request.json()
-        except ValueError:
-            b = None
-        if not isinstance(b, dict) or b.get('trader') not in s.traders or not isinstance(b.get('paused'), bool):
-            return JSONResponse({'error': {'code': 'INVALID_INPUT', 'message': 'trader is one of the traders and paused is true or false.'}}, 422)
+    def private(handler):
+        async def run(request):
+            return await handler(request) if known(request) else JSONResponse({'error': {'code': 'UNAUTHORIZED'}}, 401)
+        return run
+
+    def of_a_trader(handler):
+        """a change the owner makes to one AI: `handler(connection, trader, body)` in one transaction"""
+        async def run(request):
+            try:
+                b = await request.json()
+            except ValueError:
+                b = None
+            if not isinstance(b, dict) or b.get('trader') not in s.traders:
+                return bad('trader is one of the traders.')
+            async with e.pool.connection() as c, c.transaction():
+                if await e.desk.one(c, 'SELECT 1 AS x FROM ai_trader.account WHERE trader = %s', b['trader']) is None:
+                    return bad('Nobody is in this slot yet.', 404, 'EMPTY_SLOT')
+                answer = await handler(c, b['trader'], b)
+            if isinstance(answer, dict):
+                log(request.url.path.rsplit('/', 1)[1], trader=b['trader'], **{k: v for k, v in answer.items() if k != 'trader'})
+                return JSONResponse({'trader': b['trader'], **answer})
+            return answer
+        return private(run)
+
+    async def get_state(request):
         async with e.pool.connection() as c:
-            await c.execute('UPDATE ai_trader.account SET paused = %s, updated_at = now() WHERE trader = %s', (b['paused'], b['trader']))
-        log('paused' if b['paused'] else 'resumed', trader=b['trader'])
-        return JSONResponse({'trader': b['trader'], 'paused': b['paused']})
+            coins, catalog = await e.prices(), await e.desk.names()
+            traders = [x for x in [await state.of(c, t, e.desk, e.late, catalog) for t in s.traders] if x]
+        return JSONResponse({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
+
+    async def get_bars(request):
+        q = request.query_params
+        if q.get('tf') not in BARS or not q.get('ticker'):
+            return bad(f'ticker is a coin and tf is one of {", ".join(BARS)}.')
+        try:
+            return JSONResponse(await e.bars(q['ticker'], q['tf']), headers={'cache-control': 'no-store'})
+        except Unavailable as x:
+            return bad(str(x), 404, 'NO_CANDLES')
+
+    async def pause(c, trader, b):
+        if not isinstance(b.get('paused'), bool):
+            return bad('paused is true or false.')
+        await c.execute('UPDATE ai_trader.account SET paused = %s, updated_at = now() WHERE trader = %s', (b['paused'], trader))
+        return {'paused': b['paused']}
+
+    async def limit(c, trader, b):
+        n = b.get('calls_per_day')
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 200:
+            return bad('calls_per_day is a whole number from 1 to 200.')
+        await c.execute('UPDATE ai_trader.account SET calls_per_day = %s, updated_at = now() WHERE trader = %s', (n, trader))
+        return {'calls_per_day': n}
+
+    async def call(c, trader, b):
+        now, at, days, message = e.desk.now(), b.get('at'), b.get('days'), b.get('message')
+        if message is not None and (not isinstance(message, str) or len(message.strip()) > MOST_MESSAGE):
+            return bad(f'message is a text of at most {MOST_MESSAGE} characters.')
+        if at is not None and (not isinstance(at, int) or isinstance(at, bool) or not now.timestamp() - 60 <= at <= now.timestamp() + YEAR_S):
+            return bad('Choose a moment from now to a year ahead.')
+        if days is not None and (at is None or not isinstance(days, list) or not days or not all(isinstance(d, int) and not isinstance(d, bool) and 1 <= d <= 7 for d in days)):
+            return bad('days are days of the week, 1 Monday to 7 Sunday, for a call with a time.')
+        if not e.caller.connected(trader):
+            return bad('This AI has no scheduled task to call.', 409, 'NOT_CONNECTED')
+        acc = await e.desk.one(c, 'SELECT * FROM ai_trader.account WHERE trader = %s FOR UPDATE', trader)
+        planned = await (await c.execute("SELECT * FROM ai_trader.owner_call WHERE trader = %s AND status = 'active'", (trader,))).fetchall()
+        if at is None:
+            if acc['paused']:
+                return bad('It is paused. Continue it first.', 409, 'PAUSED')
+            if any(o['days'] is None and o['due_at'] <= now for o in planned):
+                return bad('A call is on its way already.', 409, 'CALLED_ALREADY')
+        elif len(planned) >= MOST_PLANNED:
+            return bad(f'{MOST_PLANNED} calls are planned, the most allowed. Remove one first.', 409, 'TOO_MANY')
+        due = now if at is None else datetime.fromtimestamp(at, timezone.utc)
+        days = sorted(set(days)) if days else None
+        if days and (due.astimezone(WIB).isoweekday() not in days or due <= now):
+            due = next_due(due, days, now)
+        o = await e.desk.one(c, 'INSERT INTO ai_trader.owner_call (trader, due_at, days, message) VALUES (%s, %s, %s, %s) RETURNING owner_call_id', trader, due, days, (message or '').strip() or None)
+        return {'id': o['owner_call_id'], 'due': int(due.timestamp())}
+
+    async def uncall(c, trader, b):
+        n = b.get('id')
+        gone = isinstance(n, int) and not isinstance(n, bool) and await e.desk.one(c, "UPDATE ai_trader.owner_call SET status = 'removed' WHERE trader = %s AND owner_call_id = %s AND status = 'active' RETURNING owner_call_id", trader, n)
+        return {'id': n} if gone else bad('It is not planned any more.', 404, 'NOT_PLANNED')
 
     @contextlib.asynccontextmanager
     async def lifespan(_):
         await e.pool.open()
         task = asyncio.create_task(e.run()) if loop else None
-        log('ai_trader_engine_started', traders=list(s.traders), connected=[t for t in s.traders if e.caller.connected(t)])
+        log('ai_trader_engine_started', slots=list(s.traders), connected=[t for t in s.traders if e.caller.connected(t)], **({'not_ready': list(s.unready)} if s.unready else {}))
         yield
         if task:
             task.cancel()
@@ -153,4 +251,5 @@ def create_app(settings=None, engine=None, loop=True):
         await e.worker.close()
         await e.caller.close()
 
-    return Starlette(routes=[Route('/health', health), Route('/v1/state', get_state), Route('/v1/pause', pause, methods=['POST'])], lifespan=lifespan)
+    return Starlette(routes=[Route('/health', health), Route('/v1/state', private(get_state)), Route('/v1/bars', private(get_bars)),
+                             *(Route(f'/v1/{n}', of_a_trader(h), methods=['POST']) for n, h in (('pause', pause), ('limit', limit), ('call', call), ('uncall', uncall)))], lifespan=lifespan)

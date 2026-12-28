@@ -121,10 +121,10 @@ html.spl-drag,html.spl-drag *{user-select:none!important}html.spl-vd,html.spl-vd
 .lgw .nt{color:var(--text-3)}
 .ohlc{display:flex;flex-wrap:wrap;gap:2px 12px;padding:4px 16px 0;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;min-height:22px}.ohlc b{color:var(--text);font-weight:500}
 .ohlc .up{color:var(--green)}.ohlc .dn{color:var(--red)}
-#cvw{flex:1;min-height:0;position:relative;cursor:crosshair;touch-action:pan-y}
-#cvw>svg{position:absolute;inset:0;display:block;user-select:none}
-#cvw:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
-#cvw{-webkit-touch-callout:none}
+:is(#cvw,.cvw){flex:1;min-height:0;position:relative;cursor:crosshair;touch-action:pan-y}
+:is(#cvw,.cvw)>svg{position:absolute;inset:0;display:block;user-select:none}
+:is(#cvw,.cvw):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+:is(#cvw,.cvw){-webkit-touch-callout:none}
 /* PS-R4 (CP64, the user 2026-12-18: "Pattern Scan saja"): no Reset zoom button; the chart's menu (right-click, a press held,
    the ContextMenu key) drawn as the Terminal's (terminal/src/styles/terminal.css .dr-menu.ctx, .dr-mi; mockup v9 .ctxm),
    fixed on the page */
@@ -151,22 +151,22 @@ html.spl-drag,html.spl-drag *{user-select:none!important}html.spl-vd,html.spl-vd
 .ctfw .seg button{cursor:pointer}
 .ctfw .seg button .own{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:0 5px 1px 0;vertical-align:middle;opacity:.55}
 .cnote{padding:4px 16px 0;font-size:12px;color:var(--text-3)}
-#cvw .ph0{cursor:grab}#cvw .ph0 .ring{opacity:0;transition:opacity .12s}#cvw .ph0:hover .ring,#cvw .ph0.on .ring{opacity:1}
-#cvw.dragp,#cvw.dragp *{cursor:grabbing!important}
-#cvw .chip rect{fill:var(--gray-900)}#cvw .chip text{fill:var(--gray-50);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
-:root.dark #cvw .chip rect,:root[data-theme="dark"] #cvw .chip rect{fill:var(--gray-200)}
-:root.dark #cvw .chip text,:root[data-theme="dark"] #cvw .chip text{fill:var(--gray-900)}
+:is(#cvw,.cvw) .ph0{cursor:grab}:is(#cvw,.cvw) .ph0 .ring{opacity:0;transition:opacity .12s}:is(#cvw,.cvw) .ph0:hover .ring,:is(#cvw,.cvw) .ph0.on .ring{opacity:1}
+:is(#cvw,.cvw).dragp,:is(#cvw,.cvw).dragp *{cursor:grabbing!important}
+:is(#cvw,.cvw) .chip rect{fill:var(--gray-900)}:is(#cvw,.cvw) .chip text{fill:var(--gray-50);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
+:root.dark :is(#cvw,.cvw) .chip rect,:root[data-theme="dark"] :is(#cvw,.cvw) .chip rect{fill:var(--gray-200)}
+:root.dark :is(#cvw,.cvw) .chip text,:root[data-theme="dark"] :is(#cvw,.cvw) .chip text{fill:var(--gray-900)}
 .cmsg{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--text-3);font-size:12.5px}
 .ax{font-size:10.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
 .grid{stroke:var(--chart-grid)}.axl{stroke:var(--chart-base)}
 .lbl{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;fill:var(--text-2);font-weight:600}
-#cvw .ser{transition:opacity .12s}#cvw svg.spot .ser{opacity:.15}#cvw svg.spot .ser.hot{opacity:1}
-#cvw .ser.hot line,#cvw .ser.hot polyline{stroke-width:2.6}
-#cvw .ser.hid{display:none}
-#cvw .bdg text{fill:var(--gray-50);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
-#cvw .bdg.ink rect{fill:var(--gray-900)}
-:root.dark #cvw .bdg.ink rect,:root[data-theme="dark"] #cvw .bdg.ink rect{fill:var(--gray-200)}
-:root.dark #cvw .bdg.ink text,:root[data-theme="dark"] #cvw .bdg.ink text{fill:var(--gray-900)}
+:is(#cvw,.cvw) .ser{transition:opacity .12s}:is(#cvw,.cvw) svg.spot .ser{opacity:.15}:is(#cvw,.cvw) svg.spot .ser.hot{opacity:1}
+:is(#cvw,.cvw) .ser.hot line,:is(#cvw,.cvw) .ser.hot polyline{stroke-width:2.6}
+:is(#cvw,.cvw) .ser.hid{display:none}
+:is(#cvw,.cvw) .bdg text{fill:var(--gray-50);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
+:is(#cvw,.cvw) .bdg.ink rect{fill:var(--gray-900)}
+:root.dark :is(#cvw,.cvw) .bdg.ink rect,:root[data-theme="dark"] :is(#cvw,.cvw) .bdg.ink rect{fill:var(--gray-200)}
+:root.dark :is(#cvw,.cvw) .bdg.ink text,:root[data-theme="dark"] :is(#cvw,.cvw) .bdg.ink text{fill:var(--gray-900)}
 .lv{display:flex;flex-wrap:wrap;gap:4px 18px;padding:10px 16px 10px;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}.lv b{color:var(--text);font-weight:600}
 .lvw .lv,.lvw .mk{display:contents}
 .mk{display:flex;flex-wrap:wrap;gap:4px 18px;padding:0 16px 10px;font-size:12px;color:var(--text-2)}.mk:empty{display:none}.mk b{font-weight:600;color:var(--text)}
@@ -259,7 +259,7 @@ table.pmx tr.sub.last .tg::before{bottom:50%}
 table.pmx tr.sub .tg::after{content:"";position:absolute;left:0;top:50%;width:9px;border-top:1px solid var(--tree-line)}
 table.pmx tr.sub th.l.on{color:var(--text);font-weight:600}
 table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
-@media (prefers-reduced-motion:reduce){table.pmx tr.fr th.l .cv{transition:none}#cvw .ser{transition:none}#cvw .ph0 .ring{transition:none}}
+@media (prefers-reduced-motion:reduce){table.pmx tr.fr th.l .cv{transition:none}:is(#cvw,.cvw) .ser{transition:none}:is(#cvw,.cvw) .ph0 .ring{transition:none}}
 
 /* the table: whole rows (T2), equal gaps (T1), sortable heads (T9) */
 .tw{overflow:auto;position:relative}
@@ -305,7 +305,7 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 @media (max-width:1239px){.wk{grid-template-columns:minmax(0,1fr) 12px minmax(0,1.12fr)}.tw table.nonm .slg{display:none}.tabc .srch input{width:104px}}
 /* one column: the chart, the table, the heatmap; the page scrolls */
 @media (max-width:1010px){.pg{height:auto;min-height:0;display:block}.spl{display:none}.wk{display:flex;flex-direction:column;gap:12px}.lc{display:contents}.wk .pn{height:auto}
-  .chartc{order:1}.wk .tabc{order:2;height:560px}.heatc{order:3}#cvw{flex:none;height:320px}.mxw{flex:none;max-height:420px}}
+  .chartc{order:1}.wk .tabc{order:2;height:560px}.heatc{order:3}:is(#cvw,.cvw){flex:none;height:320px}.mxw{flex:none;max-height:420px}}
 /* a phone: the families' names whole (KS-01): their glyph and their count of shapes give way */
 @media (max-width:400px){   /* the longest name whole at 390 and 360, the counts with it (KS-01): the tree line under the chevron */
   table.pmx tr.fr th.l svg.pgl,table.pmx tr.fr th.l .fc{display:none}table.pmx tr.fr th.l{padding-left:3px;font-size:11px}table.pmx tr.fr th.l .cv{width:9px}

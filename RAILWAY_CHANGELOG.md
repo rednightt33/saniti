@@ -1,5 +1,26 @@
 # Railway changelog
 
+## 2026-12-28 — EXEC-AI-TRADER stage 4: the AI sets its own alarms, ten slots, the new page; `asset-indicator-worker` `ff977b4a`, `ai-gateway` `7d18894f`, `ai-trader-engine` `41185879`, `edge-bff` `051fbd1d` on `f3da68cde`
+
+- **The user's go (2026-12-28):** "Oke, pasang", to "Setuju dengan tambahan instruksi AI itu?" and "Boleh saya pasang kelima langkah?" (the tables; the three services; the keys of slots 2 to 10; the page on the beta; the AI's instructions). The live site is not in it.
+- **Sync (10:54 UTC):** `origin/main` `f911c9384` held whole; the beta ran `397bb6dc` (10:43 UTC); nothing WAITING or BUILDING. The AI had no open trade.
+- **1. The database:** DATABASE_CHANGELOG.md this date.
+- **2. `asset-indicator-worker` `ff977b4a`** SUCCESS 10:57 UTC (it was `d89f6a7d`), **`ai-gateway` `7d18894f`** SUCCESS 10:57 UTC (it was `a64e7f03`; `/health` 200 from the internet), **`ai-trader-engine` `41185879`** SUCCESS 10:58 UTC (it was `a4f3b238`): ten slots, `claude-1` connected.
+- **3. Variables, without a deployment of their own:** `AI_TRADER_KEY_CLAUDE_2` to `_10` on `ai-gateway`, made unseen (64 characters each, all different), set before the two services started; on `ai-trader-engine` `AI_TRADERS` (ten names) and `AI_TRADER_TASK_CLAUDE_2` to `_10`, `AI_TRADER_FIRE_TOKEN_CLAUDE_2` to `_10` with the word `empty`.
+- **4. `main` `f911c9384` to `f3da68cde`** (fast-forward, 11:00 UTC): **`edge-bff` `051fbd1d`** SUCCESS (`/version` `f3da68cde`, `/ready` 200); `telegram-monitor` and `screener-worker` skipped it. Rollback: `397bb6dc`.
+- **5. The scheduled task "AI Trader 1 (uang simulasi)"** has the text of `apps/ai-gateway/task/claude-1.md` (11:04 UTC).
+- **From inside** (`verification/ai_trader/stage4/inside_job.py`): PASS. One trader shown of ten slots; without the key 401 at every change; 8,064 five-minute candles without a hole; alarms judged on 11 coins on every timeframe in 4 to 8 ms. In the first minute after a close the indicator service answered in 0.8 to 1.8 s.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
+## 2026-12-28 — UD987: net buying between any two days, by sector; `screener-table-beta` `e858814c`, `edge-bff` `9746e9a7` on `46b9c491d`
+
+- **The user's go (2026-12-28):** "Boleh", to "Boleh saya pasang rentang bebas ini ke beta?", asked with the two services of the beta, that the table is not calculated again, that the days since 2025 are read once, and that the live site gets nothing.
+- **Sync (09:58 UTC):** `origin/main` `92bdbd577` held whole; the beta ran it; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `e858814c`** SUCCESS 09:59 UTC (CLI upload of `46b9c491d`; it was `d4523189`): ready with the table it had; then the broker sums, once: 472 broker days from 2025-01-02 to 2026-12-23 in 48 s, 1,044 MB on its volume (3.2 of 50 GB used before). **2. `main` `92bdbd577` to `46b9c491d`** (fast-forward): **`edge-bff` `9746e9a7`**
+  SUCCESS (`/version` `46b9c491d`, `/ready` 200). No variable, no migration, no volume changed. Rollback: `d4523189`, `719d5c74` (the older engine leaves `/data/flows` alone).
+- **Read back from outside and through the user's own connector:** what RX bought from March to May 2026 and from October to December 2025 is to the decimal what the Leaderboard's worker answers; with a condition on RSI beside it; by sector; two days of one broker refused. 91 to 189 ms.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` not touched). Its volume is 5 GB, 2.4 used: to be made larger, with the user's go, before this goes there.
+
 ## 2026-12-28 — UD986: a distance from an average, from one stock or from its own average; `screener-table-beta` `d4523189`, `edge-bff` `719d5c74` on `92bdbd577`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang pembanding dengan jarak ini ke beta?", asked with the two services of the beta, that the table is not calculated again and that the live site gets nothing.
