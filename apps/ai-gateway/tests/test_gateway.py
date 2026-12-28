@@ -56,7 +56,7 @@ def test_the_tools_say_what_they_do(gateway, mode):
     tools, words = asyncio.run(run())
     assert 'You remember nothing' in words
     reads = {t.name for t in tools if t.annotations.read_only_hint}
-    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account'} and len(tools) == 11
+    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account'} and len(tools) == 13
     for t in tools:
         assert t.title and t.description and len(t.name) <= 64 and t.annotations.destructive_hint is not True
         assert 'trader' not in t.input_schema['properties'], 'who writes comes from the key'
@@ -77,7 +77,9 @@ def test_nothing_is_answered_without_a_key(gateway, database):
 def test_reading(gateway, fake, mode):
     assert 'All coins' in says(gateway, 'read_market', mode=mode)
     assert '1h,4h' in says(gateway, 'read_sheet', ticker=BTC, timeframes=['1h', '4h', '1h'], mode=mode)
-    all_, one = says(gateway, 'list_indicators', mode=mode), says(gateway, 'list_indicators', indicator='supertrend', mode=mode)
+    all_, one, futures = (says(gateway, 'list_indicators', mode=mode, **k) for k in ({}, {'indicator': 'supertrend'}, {'family': 'Contract'}))
+    assert 'What CVD Futures is.\nHigh: much. Low: little.\nCounted from: futures taker flow.' in futures and 'deviations and percentile of its last 300' in futures and 'draws a line on delta at 2 standard deviations' in futures
+    assert '- futures taker flow: Absorption Bubbles, CVD Futures' in futures and 'one piece of evidence' in futures and 'SUPERTREND' not in futures
     assert 'macd (MACD): macd, signal' in all_ and 'dv_bubbles' not in all_ and 'direction: Direction (state). 1 up trend' in one
     text = says(gateway, 'read_recent', ticker=BTC, timeframe='5m', indicators=['rsi', 'macd'], candles=3, mode=mode).splitlines()
     assert text[1] == 'time UTC,close,rsi.rsi,macd.macd,macd.signal' and len(text) == 5 and text[2].endswith(',100,,,') and text[4].endswith(',102,2,2,2')
@@ -88,6 +90,7 @@ def test_a_wrong_question_is_answered_with_what_is_right(gateway, fake):
     refuses(gateway, 'read_sheet', '5m, 15m, 1h', ticker=BTC, timeframes=['2h'])
     refuses(gateway, 'read_sheet', 'Held: CRYPTO:BTC', ticker='CRYPTO:NO', timeframes=['1h'])
     refuses(gateway, 'read_sheet', 'at most 3', ticker=BTC, timeframes=['5m', '15m', '1h', '4h'])
+    refuses(gateway, 'list_indicators', 'Known: Momentum, Contract', family='Futures')
     refuses(gateway, 'read_recent', 'list_indicators', ticker=BTC, timeframe='1h', indicators=['nope'])
     fake.long = True
     try:
@@ -140,17 +143,45 @@ def test_a_strategy_changes_by_a_new_version_and_a_trade_stands_on_one(gateway, 
         refuses(gateway, 'submit_decision', 'late', **trade)
     finally:
         fake.fresh = True
-    wake = dict(ticker=BTC, timeframe='1h', op='above', level=50)
-    refuses(gateway, 'submit_decision', 'is true already: it is 55', **trade, wake_when=[{**wake, 'indicator': 'rsi'}])
-    refuses(gateway, 'submit_decision', 'no such reading', **trade, wake_when=[{**wake, 'indicator': 'supertrend'}])
     refuses(gateway, 'submit_decision', 'no open position in CRYPTO:HYPE', action='close', ticker='CRYPTO:HYPE', reasons=WHY)
-    text = says(gateway, 'submit_decision', **trade, wake_when=[dict(ticker=BTC, timeframe='1h', indicator='macd', output='signal', op='crosses_below', level=0)], next_check_minutes=240)
-    assert 'nothing is traded on it yet' in text and 'at 100' in text
+    text = says(gateway, 'submit_decision', **trade, next_check_minutes=240)
+    assert 'nothing is traded on it yet' in text and 'at 100' in text and 'by 0 alarms, when a trade ends, and in 240 minutes' in text
     assert 'v2 is saved as retired' in says(gateway, 'save_strategy', **{**s, 'reason': 'It stopped working in the last weeks.'}, retired=True)
     refuses(gateway, 'submit_decision', 'retired', **trade)
-    [(price, wake, version)] = rows(database, "SELECT price, wake, s.version FROM ai_trader.decision d JOIN ai_trader.strategy s USING (strategy_id) WHERE d.action = 'open' AND d.trader = 'claude-1'")
-    assert price == 100 and wake[0]['output'] == 'signal' and version == 1
+    [(price, version)] = rows(database, "SELECT price, s.version FROM ai_trader.decision d JOIN ai_trader.strategy s USING (strategy_id) WHERE d.action = 'open' AND d.trader = 'claude-1'")
+    assert price == 100 and version == 1
     says(gateway, 'submit_decision', action='wait', reasons='Nothing stands out on any coin right now.', next_check_minutes=60)
+
+
+ALARM = dict(name='Longs give up', timeframe='1h', reason='Forced sellers may be done.', conditions=[dict(indicator='dv_liquidations', output='short', compare='percentile', op='above', level=97), dict(indicator='dv_cvd_futures', output='delta', compare='sd', op='below', level=-2)])
+
+
+def test_an_alarm_is_tried_on_the_past_set_changed_and_removed(gateway, database, fake):
+    tried = says(gateway, 'save_alarm', **ALARM, try_only=True)
+    assert tried.startswith('Not set.') and '93 days it would have called you 130 times, 1.4 a day (HYPE 90, BTC 45)' in tried and 'true already for HYPE' in tried and rows(database, 'SELECT count(*) FROM ai_trader.alarm') == [(0,)]
+    said = says(gateway, 'save_alarm', **ALARM)
+    assert '"Longs give up" v1 is set: all of Liquidations, shorts liquidated: above percentile 97; CVD Futures, taker buy minus sell, futures: below -2 standard deviations (every coin, 1h).' in said and '1.4 a day' in said
+    assert fake.rehearsed == {'alarm': {'id': 'new', 'tickers': None, 'timeframe': '1h', 'match': 'all', 'conditions': [{**ALARM['conditions'][0]}, {**ALARM['conditions'][1]}]}, 'quiet_seconds': 14400}
+    assert 'v2 is set: any of' in says(gateway, 'save_alarm', **{**ALARM, 'match': 'any', 'tickers': [BTC, BTC], 'quiet_minutes': 60})
+    mine, other = says(gateway, 'read_account'), says(gateway, 'read_account', trader='claude-2')
+    assert 'You have no account yet' in mine
+    refuses(gateway, 'save_alarm', 'not a coin', **{**ALARM, 'tickers': ['CRYPTO:NO']})
+    refuses(gateway, 'save_alarm', '5m, 15m, 1h', **{**ALARM, 'timeframe': '2h'})
+    refuses(gateway, 'save_alarm', 'has several outputs', **{**ALARM, 'conditions': [dict(indicator='macd', op='above', level=0)]})
+    refuses(gateway, 'remove_alarm', 'Yours: none', trader='claude-2', name='Longs give up', reason='Not mine at all.')
+    for n in range(9):
+        says(gateway, 'save_alarm', **{**ALARM, 'name': f'Number {n}'})
+    refuses(gateway, 'save_alarm', '10 alarms, the most allowed: Longs give up, Number 0', **{**ALARM, 'name': 'One more'})
+    assert 'v2 is set' in says(gateway, 'save_alarm', **{**ALARM, 'name': 'Number 0'}), 'one of them may still change'
+    assert 'removed' in says(gateway, 'remove_alarm', name='Number 1', reason='It rings for nothing.') and 'v1 is set' in says(gateway, 'save_alarm', **{**ALARM, 'name': 'One more'})
+    fake.past = {'days': 0, 'calls': 0, 'per_day': None, 'coins': [], 'without': [BTC], 'now': []}
+    try:
+        assert 'not enough past' in says(gateway, 'save_alarm', **ALARM, try_only=True)
+    finally:
+        from fake_worker import PAST
+        fake.past = PAST
+    assert rows(database, "SELECT version, status, cardinality(tickers), quiet_minutes, past->>'per_day' FROM ai_trader.alarm WHERE name = 'Longs give up' ORDER BY 1") == [(1, 'active', None, 240, '1.4'), (2, 'active', 1, 60, '1.4')]
+    assert other == mine
 
 
 def test_the_journal_is_ones_own_and_holds_what_was_done(gateway):
@@ -164,7 +195,7 @@ def test_the_journal_is_ones_own_and_holds_what_was_done(gateway):
 
 def test_what_is_written_cannot_be_changed(database):
     with psycopg.connect(database['url'], autocommit=True) as c:
-        for table in ('experiment', 'experiment_result', 'strategy', 'decision', 'note', 'call'):
+        for table in ('experiment', 'experiment_result', 'strategy', 'decision', 'note', 'call', 'alarm'):
             assert c.execute(f'SELECT count(*) > 0 FROM ai_trader.{table}').fetchone()[0]
             for statement in (f"UPDATE ai_trader.{table} SET trader = 'x'", f'DELETE FROM ai_trader.{table}', f'TRUNCATE ai_trader.{table}', f'DROP TABLE ai_trader.{table}'):
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):

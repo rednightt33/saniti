@@ -46,7 +46,9 @@ export function answer(room: Room, url: URL): { json?: unknown; text?: string } 
 /** the questions that carry alarms */
 export async function asked(room: Room, path: string, body: any): Promise<unknown> {
   const one = (x: unknown): Alarm => { const a = alarmOf(x); if (typeof a === 'string') throw new Refusal(422, 'INVALID_INPUT', a); return a };
-  if (path === '/v1/check') { const list = body?.alarms; if (!Array.isArray(list) || list.length > MOST_ALARMS) throw new Refusal(422, 'INVALID_INPUT', `alarms is a list of at most ${MOST_ALARMS}.`); return { alarms: room.check(list.map(one)) } }
+  if (path === '/v1/check') { const list = body?.alarms; if (!Array.isArray(list) || list.length > MOST_ALARMS) throw new Refusal(422, 'INVALID_INPUT', `alarms is a list of at most ${MOST_ALARMS}.`); 
+    // one that cannot be read (an indicator left the catalog since it was set) says so and holds up no other
+    return { alarms: list.map(x => { const a = alarmOf(x); return typeof a === 'string' ? { id: String(x?.id ?? '').slice(0, 40), coins: [], error: a } : room.check([a])[0] }) } }
   if (path === '/v1/rehearse') { const q = body?.quiet_seconds; if (!Number.isFinite(q) || q < 0) throw new Refusal(422, 'INVALID_INPUT', 'quiet_seconds is a number from 0.'); return room.rehearse(one(body.alarm), q) }
   throw new Refusal(404, 'NOT_FOUND', 'No such route.');
 }

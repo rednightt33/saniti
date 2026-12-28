@@ -1,8 +1,5 @@
-"""What a decision and a wake condition must be, before they are stored: checked against the indicator service's own catalog and prices, so nothing is listed here by hand. The words of a
-refusal are for the AI: what is wrong and what would be right."""
-from typing import Literal
-
-from pydantic import BaseModel, Field
+"""What a decision must be before it is stored: checked against the indicator service's own prices, so nothing is listed here by hand. The words of a refusal are for the AI: what is wrong and what
+would be right. An alarm is checked in alarms.py."""
 
 FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
 PRICE = 'price'
@@ -12,45 +9,10 @@ class Refused(Exception):
     pass
 
 
-class Wake(BaseModel):
-    """One condition under which you want to be called again, read at the close of each candle of its timeframe."""
-    ticker: str = Field(description='The coin, for example CRYPTO:BTC')
-    timeframe: str = Field(description='The timeframe of the candle, for example 1h')
-    indicator: str = Field(description='The key of an indicator from list_indicators, or "price" for the close')
-    output: str | None = Field(None, description='Which output of the indicator (list_indicators names them); not needed for price or an indicator with one output')
-    of: Literal['value', 'percentile'] = Field('value', description='Compare the value itself, or its percentile in the coin\'s own last 30 days')
-    op: Literal['above', 'below', 'crosses_above', 'crosses_below']
-    level: float
-
-
 def known(name, choices, what):
     if name not in choices:
         raise Refused(f'{name!r} is not a {what}. Known: {", ".join(choices)}.')
     return name
-
-
-def one_wake(w: Wake, coins, catalog):
-    known(w.ticker, coins, 'coin that is read')
-    known(w.timeframe, catalog['timeframes'], 'timeframe')
-    if w.indicator == PRICE:
-        if w.of != 'value':
-            raise Refused('The price has no percentile here: compare its value.')
-        if w.level <= 0:
-            raise Refused('A price level is above 0.')
-        return {**w.model_dump(), 'output': None}
-    item = next((x for x in catalog['indicators'] if x['key'] == w.indicator), None)
-    if item is None:
-        raise Refused(f'{w.indicator!r} is not an indicator. list_indicators names them; "price" is the close.')
-    if not item['outs']:
-        raise Refused(f'{w.indicator} has no value per candle to wait for.')
-    names = [o['k'] for o in item['outs']]
-    output = w.output or (names[0] if len(names) == 1 else None)
-    if output is None:
-        raise Refused(f'{w.indicator} has several outputs, name one: {", ".join(names)}.')
-    known(output, names, f'output of {w.indicator}')
-    if w.of == 'percentile' and not 0 <= w.level <= 100:
-        raise Refused('A percentile is from 0 to 100.')
-    return {**w.model_dump(), 'output': output}
 
 
 def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk_pct):
