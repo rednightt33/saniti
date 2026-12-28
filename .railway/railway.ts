@@ -289,6 +289,8 @@ export default defineRailway(() => {
     env: { DATABASE_URL: preserve(), RAW_RETENTION_DAYS: preserve(), STATE_DIR: preserve(), STOCKBIT_TOKEN: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve(), UPDATER_MODE: preserve(), UPDATER_VERIFY_DATE: preserve(), UPDATER_WORKERS: preserve() },
   });
   // EDGE backtest worker (apps/backtest-worker): CLI upload of the worker build context, internal only
+  // UD974 (the user 2026-12-28: "Matikan keduanya"): stopped, never deleted: alert-worker, strategy-worker and asset-indicator-worker read its
+  // BACKTEST_FILE_ORIGIN, edge-bff-live two numbers
   const backtestWorker = service("backtest-worker", {
     build: { buildEnvironment: "V3", builder: "RAILPACK" },
     replicas: { "sfo": 1 },
@@ -340,12 +342,9 @@ export default defineRailway(() => {
   const screenerWorker = service("screener-worker", {
     source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/" }),
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/screener-worker/Dockerfile",
-      watchPatterns: ["/apps/screener-worker/**", "/apps/edge-bff/screener/src/core/**",
-        "/apps/edge-bff/screener/scripts/build-screener-registry.mjs", "/apps/edge-bff/backtest/src/core/**",
-        "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**", "/apps/edge-bff/chartpatterns/src/**",   // EXEC-CHART-PATTERNS F4: the lab indicator I68's engine (not applied to the service yet: with the deploy's go)
-        "/apps/edge-bff/terminal/src/data/indRegistry.json",
-        "/apps/edge-bff/terminal/src/data/flowRegistry.json", "/apps/edge-bff/shared/broker-entries.ts",   // ERRORS M756 (UD272 A): every file the image copies
-        "/apps/backtest-worker/src/terminal.ts", "/apps/backtest-worker/loader/**", "/apps/backtest-worker/scripts/build-registry.mjs"] },
+      // UD974 (the user 2026-12-28: "Matikan keduanya"): stopped, never deleted (broker-pnl-worker and pattern-worker read its variables), and
+      // no push deploys it: the one watched path is a file that is never made. Its paths until then stand in this file at 95440a704
+      watchPatterns: ["/apps/screener-worker/STOPPED-UD974"] },
     healthcheck: "/ready",
     healthcheckTimeout: 300,
     replicas: { "sfo": 1 },
@@ -424,6 +423,7 @@ export default defineRailway(() => {
     // 2026-11-22 (Phase 4 on the beta): EDGE_ADMIN_ORIGIN (the admin page's link in the support mail), TELEGRAM_NOTIFY_URL
     // (telegram-monitor's private /notify) and TELEGRAM_SUPPORT_SECRET (a reference to telegram-monitor's)
     // 2026-12-24 (EXEC-ALERT-TELEGRAM): TELEGRAM_ALERT_BOT_TOKEN, the token of EDGE's own alert bot, set by the user in the dashboard
+    // UD974: BACKTEST_WORKER_URL and _KEY, SCREENER_WORKER_URL and _KEY are empty since 2026-12-28: the two pages are off
     env: { ALERT_WORKER_KEY: preserve(), ALERT_WORKER_URL: preserve(), BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), BROKER_PNL_WORKER_KEY: preserve(), BROKER_PNL_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_ASSET_REDIS_URL: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LIVE_REDIS_URL: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PATTERN_WORKER_KEY: preserve(), PATTERN_WORKER_URL: preserve(), PORT: preserve(), SCREENER_TABLE_KEY: preserve(), SCREENER_TABLE_URL: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), STRATEGY_WORKER_KEY: preserve(), STRATEGY_WORKER_URL: preserve(), TELEGRAM_ALERT_BOT_TOKEN: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
   });
   // EXEC-MU-ACCOUNTS "Production environment" (user decisions 2026-11-19): the live website. A comment, not a
