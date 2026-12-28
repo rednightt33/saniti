@@ -10,6 +10,14 @@
 - **What the live site sees:** nothing (`/version` `4355db7fa`; its engine is locked to `live`).
 - **Rollback:** redeploy `edge-bff` `e99079be`, then `screener-table-beta` `001a0605`.
 
+## 2026-12-28 — M1587: the AI Trader's stored view choices are in the storage registry; `edge-bff` `e99079be` on `1c3791176`
+
+- **The user's go (2026-12-28):** "ok", to "Boleh saya pasang perbaikan pendaftaran pilihan AI Trader ini ke beta?" (told that the beta starts again for a moment, that the live site does not change, and that the order, the folded parts and the text size chosen on the AI Trader start again).
+- **Sync (18:56 UTC):** `origin/main` `7b39d1b82` already in the commit; nothing WAITING or BUILDING. No migration, no variable.
+- **`main` `7b39d1b82` to `1c3791176`** (fast-forward): **`edge-bff` `e99079be`** SUCCESS 18:58 UTC (it was `1e3f5941`); `/version` `1c3791176`, `/ready` 200, both bots ready, no error in its log; `/edge-session.js` as served holds the three keys and names no lab item.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `1e3f5941`.
+
 ## 2026-12-28 — M1586: two "Trade" switches turned one after the other; `edge-bff` `1e3f5941` on `07e9d24e8`
 
 - **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang perbaikan tampilan sakelar ini ke beta?" (told that the beta starts again for a moment and the live site does not change).
