@@ -68607,12 +68607,11 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "c16cde689",
-    "94e96ba29"
+    "c2e57c60c"
    ],
    "from": "feature"
   }
