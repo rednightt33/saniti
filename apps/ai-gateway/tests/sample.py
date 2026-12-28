@@ -1,0 +1,66 @@
+"""Writes what the engine says after three made-up days, for the page's look check and edge-bff's tests: the real engine on a made-up market, so its shape is the engine's
+(test_engine.py test_the_sample_is_what_the_engine_says). Every price and word is made up.
+     AI_TRADER_TEST_POSTGRES_URL=... python tests/sample.py ../edge-bff/strategy_monitor/tests/look/ai_state.json"""
+import json
+import random
+import sys
+
+SAID = ['Harga {c} naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk {d} dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.',
+        '{c} ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.',
+        'Funding {c} negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk {d}. Lawannya: BTC masih turun.']
+WAIT = ['Belum ada yang cukup kuat. BTC bergerak mendatar dan volume tipis. Saya tunggu harga keluar dari rentang 24 jam.', 'Rasio long/short {c} sudah ekstrem, tetapi harga belum bereaksi. Saya tunggu penjual spot masuk dulu.']
+
+
+def write(path, database):
+    from test_engine import A, B, M, KEY, Stand
+    from starlette.testclient import TestClient
+    st, rnd = Stand(database, 'claude-1'), random.Random(11)
+    m = st.m
+    for i, (t, p) in enumerate({'CRYPTO:BTC': 48500., 'CRYPTO:HYPE': 69.8, 'CRYPTO:PUMP': .003243, 'CRYPTO:ETH': 1712., 'CRYPTO:XMR': 402.7, 'CRYPTO:PEPE': .00000379}.items()):
+        m.bars[t] = [(m.now - 300 * k, p, p, p, p) for k in range(3, 0, -1)]
+    coins = [t for t in m.bars if t not in (A,)]
+
+    def candle():
+        """every coin moves; closed at the next five minutes"""
+        m.now = m.now // 300 * 300
+        for t, b in m.bars.items():
+            p = b[-1][4]
+            c = p * (1 + rnd.gauss(0, .0022 if t == A else .0045))
+            b.append((m.now, p, max(p, c) * (1 + abs(rnd.gauss(0, .001))), min(p, c) * (1 - abs(rnd.gauss(0, .001))), c))
+        m.now += 305
+    st.look()
+    for n in range(3 * 288):
+        candle()
+        if not st.look():
+            continue
+        t = rnd.choice(coins)
+        held = {r['ticker'] for r in st.rows("SELECT ticker FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open')", st.trader)}
+        p, c, d = m.bars[t][-1][4], t.split(':')[1], rnd.choice([1, -1])
+        wake = [dict(ticker=t, timeframe='1h', indicator='price', op='above', level=float(f'{p * 1.02:.4g}')), dict(ticker=t, timeframe='1h', indicator='price', op='below', level=float(f'{p * .98:.4g}'))]
+        if held and rnd.random() < .25:
+            st.decide('close', ticker=rnd.choice(sorted(held)), check=120, wake=wake)
+        elif t not in held and rnd.random() < .7:
+            st.decide('open', ticker=t, side='long' if d > 0 else 'short', stop=p * (1 - .012 * d), target=p * (1 + .024 * d), check=180, wake=wake)
+            st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', rnd.choice(SAID).format(c=c, d='long' if d > 0 else 'short'))
+        else:
+            st.decide('wait', check=150, wake=wake)
+            st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', rnd.choice(WAIT).format(c=c))
+        st.look()
+    st.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'Short yang dipaksa tutup membuat harga naik terlalu jauh, lalu turun lagi.', 'Short di open berikutnya sesudah dua candle likuidasi; keluar sesudah 12 candle.', '{CRYPTO:PUMP,CRYPTO:HYPE}', '1h', '{dv_liquidations}')", st.trader)
+    st.sql("INSERT INTO ai_trader.experiment_result SELECT experiment_id, trader, now(), 'rejected', 41, 43.9, -0.12, 'Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.' FROM ai_trader.experiment WHERE trader = %s", st.trader)
+    with TestClient(M.create_app(st.s, engine=st.e, loop=False)) as c:
+        got = c.get('/v1/state', headers={M.KEY_HEADER: KEY}).json()
+    with open(path, 'w') as f:
+        json.dump(got, f, ensure_ascii=False, indent=1)
+    return got
+
+
+if __name__ == '__main__':
+    import conftest
+    made = conftest.database.__wrapped__() if hasattr(conftest.database, '__wrapped__') else conftest.database._get_wrapped_function()()
+    try:
+        x = write(sys.argv[1], next(made))
+        t = x['traders'][0]
+        print(len(t['closed']), 'closed', len(t['open']), 'open', len(t['decisions']), 'decisions', len(t['points']), 'points', round(t['value'], 2))
+    finally:
+        next(made, None)

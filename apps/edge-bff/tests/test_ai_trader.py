@@ -1,0 +1,148 @@
+"""The AI Trader tab in edge-bff (EXEC-AI-TRADER stage 3, app/ai_trader.py). The engine is a fake that says what the real one said on a made-up market (strategy_monitor/tests/look/ai_state.json; the
+engine's own tests hold that file to its shape)."""
+import copy
+import dataclasses
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+import httpx
+import pytest
+
+from app import ai_trader as A
+from app.main import create_app
+from app.strategy import BASE
+from conftest import FakeOrc
+from test_beta_live_site import db, live_of
+from test_edge import ORIGIN, login
+from test_plan_catalog import subscribe
+from test_principal import make_user, sign_in
+
+KEY = 'k' * 40
+SAID = json.loads((Path(__file__).resolve().parents[1] / 'strategy_monitor/tests/look/ai_state.json').read_text())
+ON = {'ai_trader_engine_url': 'http://engine', 'ai_trader_engine_key': KEY}
+
+
+class Engine:
+    def __init__(self):
+        self.state, self.asked, self.fail = copy.deepcopy(SAID), [], None
+
+    def handler(self, r):
+        assert r.headers[A.KEY_HEADER] == KEY
+        self.asked.append((r.method, r.url.path, json.loads(r.content or b'null')))
+        if self.fail == 'gone':
+            raise httpx.ConnectError('refused')
+        if self.fail:
+            return httpx.Response(200, content=self.fail)
+        if r.url.path == '/v1/pause':
+            b = json.loads(r.content)
+            t = next((t for t in self.state['traders'] if t['trader'] == b['trader']), None)
+            if t is None:
+                return httpx.Response(422, json={'error': {'code': 'INVALID_INPUT'}})
+            t['paused'] = b['paused']
+            return httpx.Response(200, json=b)
+        return httpx.Response(200, json=self.state)
+
+
+@pytest.fixture
+def engine():
+    return Engine()
+
+
+def test_the_tab_reads_and_pauses(settings, store, engine):
+    now = [float(SAID['now'])]
+    with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
+        a = c.app.state.ai_trader
+        a.transport, a.clock = httpx.MockTransport(engine.handler), lambda: now[0]
+        assert c.get(BASE + '/ai').status_code == 401 and engine.asked == []
+        h = login(c)
+        r = c.get(BASE + '/ai')
+        assert r.status_code == 200 and r.json() == engine.state and r.headers['cache-control'] == 'private, no-cache'
+        for _ in range(5):
+            c.get(BASE + '/ai')
+        assert len(engine.asked) == 1, 'an answer serves everybody for a moment'
+        now[0] += 5
+        engine.state['now'] += 5
+        engine.state['coins_at'] += 5
+        assert c.get(BASE + '/ai', headers={'If-None-Match': r.headers['etag']}).status_code == 304, 'the clock alone is no news'
+        now[0] += 5
+        engine.state['traders'][0]['value'] += 1
+        assert c.get(BASE + '/ai', headers={'If-None-Match': r.headers['etag']}).status_code == 200
+        # the pause
+        body = {'trader': 'claude-1', 'paused': True}
+        assert c.post(BASE + '/ai/pause', headers=ORIGIN, json=body).status_code == 403, 'a write needs the CSRF header'
+        assert c.post(BASE + '/ai/pause', headers=h, json=body).json() == body and c.get(BASE + '/ai').json()['traders'][0]['paused'] is True, 'shown at once'
+        for bad in ({}, {'trader': 'claude-1'}, {'trader': 'claude-1', 'paused': 1}, {'trader': 7, 'paused': True}, {'trader': 'x' * 40, 'paused': True}, [], {'trader': 'nobody', 'paused': True}):
+            assert c.post(BASE + '/ai/pause', headers=h, json=bad).status_code == 422, bad
+
+
+def test_an_engine_that_does_not_answer(settings, store, engine):
+    now = [float(SAID['now'])]
+    with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
+        a = c.app.state.ai_trader
+        a.transport, a.clock = httpx.MockTransport(engine.handler), lambda: now[0]
+        h = login(c)
+        for fail in ('gone', b'<html>', b'{}', b'[]', b'{"traders": 5}'):
+            engine.fail, now[0] = fail, now[0] + 10
+            r = c.get(BASE + '/ai')
+            assert r.status_code == 503 and r.json()['error']['code'] == 'AI_TRADER_NOT_READY' and r.headers['retry-after'] == '5', fail
+        engine.fail = 'gone'
+        r = c.post(BASE + '/ai/pause', headers=h, json={'trader': 'claude-1', 'paused': True})
+        assert r.status_code == 503 and 'nothing was changed' in r.json()['error']['message']
+
+
+def test_who_may_see_it(settings, store, engine):
+    with TestClient(create_app(settings, store, FakeOrc())) as c:                # a server without the engine
+        h = login(c)
+        assert c.get(BASE + '/ai').json()['error']['message'].startswith('The AI Trader is not set up') and c.post(BASE + '/ai/pause', headers=h, json={'trader': 'a', 'paused': True}).status_code == 503
+        assert c.app.state.ai_trader.start_loop() is False
+    with TestClient(create_app(dataclasses.replace(live_of(settings), **ON), store, FakeOrc())) as c:
+        make_user(store, 'admai', 'adm-password', role='admin')
+        h = sign_in(c, 'admai', 'adm-password')
+        db(store, 'UPDATE edge_bff.sessions SET mfa_passed_at = now() WHERE revoked_at IS NULL AND user_id IS NOT NULL')
+        assert c.get(BASE + '/ai').status_code == 404 and c.app.state.ai_trader.start_loop() is False, 'the live site neither shows nor tells it'
+    beta = dataclasses.replace(settings, multiuser=True, code_secret='c' * 40, mfa_key='m' * 40, **ON)
+    with TestClient(create_app(beta, store, FakeOrc())) as c:
+        u = make_user(store, 'payai', 'payer-password')
+        subscribe(store, u['user_id'], 'paid')
+        h = sign_in(c, 'payai', 'payer-password')
+        assert c.get(BASE + '/ai').status_code in (403, 404) and c.post(BASE + '/ai/pause', headers=h, json={'trader': 'claude-1', 'paused': True}).status_code in (403, 404)
+
+
+def test_the_messages(engine):
+    s, t = engine.state, engine.state['traders'][0]
+    last = t['closed'][0]
+    now = last['ended_at'] + 60
+    keys = dict(A.messages(s, now))
+    assert f'ai:claude-1:out:{last["trade_id"]}' in keys and all(k.split(':')[2] != 'out' or now - next(x['ended_at'] for x in t['closed'] if x['trade_id'] == int(k.split(':')[3])) < A.TELL_WITHIN for k in keys)
+    m = keys[f'ai:claude-1:out:{last["trade_id"]}']
+    assert m['ticker'] == last['ticker'].split(':')[1] and ('profit' if last['result_usd'] > 0 else 'loss') in m['name'] and 'paper' in m['name'] and ' R).' in m['text']
+    if t['open'] and t['open'][0]['status'] == 'open':
+        m = dict(A.messages(s, t['open'][0]['entry_at'] + 60))[f'ai:claude-1:in:{t["open"][0]["trade_id"]}']
+        assert 'at risk' in m['text'] and 'not tested' in m['text']
+    assert A.messages(s, now + 10 * 86400) == [], 'nothing old is told by an edge-bff that starts'
+    t['trouble'], t['hold_until'] = 'Claude takes no more calls now', now + 600
+    [(k, m)] = [(k, m) for k, m in A.messages(s, now) if ':trouble:' in k]
+    assert 'cannot be called' in m['name'] and 'keep their stop' in m['text'] and k == dict([(k2, 1) for k2, _ in A.messages(s, now + 30) if ':trouble:' in k2]).popitem()[0], 'told once a day'
+
+
+def test_the_loop_tells_through_the_outbox(settings, store, engine):
+    sent = []
+
+    class Bot:
+        ready = True
+
+        class store:
+            enqueue = staticmethod(lambda c, owner, key, note: sent.append((owner, key, note['open']['path'])) or 'sent')
+    a = A.AiTrader(dataclasses.replace(settings, **ON), store, Bot, lambda: 'owner', httpx.MockTransport(engine.handler), lambda: float(engine.state['traders'][0]['closed'][0]['ended_at'] + 60))
+    assert a.start_loop() and A.AiTrader(dataclasses.replace(settings, **ON), store, None).start_loop() is False
+    a.tell(engine.state)
+    assert sent and {(o, p) for o, _, p in sent} == {('owner', '/strategy_monitor')}
+
+
+def test_the_settings(settings):
+    dataclasses.replace(settings, **ON).validate()
+    for bad, said in (({'ai_trader_engine_url': 'http://engine'}, 'together'), ({**ON, 'ai_trader_engine_key': 'short'}, '32'), ({**ON, 'environment': 'beta'}, None)):
+        if said:
+            with pytest.raises(ValueError, match=said):
+                dataclasses.replace(settings, **bad).validate()

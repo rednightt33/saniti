@@ -4,7 +4,7 @@ import random
 import pytest
 
 from app.engine import rules as R
-from app.reading import OPS, said, seconds_of, value_of
+from app.reading import OPS, plain, said, seconds_of, value_of
 
 
 def candle(o, h, l, c):
@@ -76,5 +76,6 @@ def test_a_reading_of_a_sheet_is_the_value_a_condition_compares():
         (9.5, 7200), (71, 7200), (93, 7200), (-4, 7200), (1, 7200), (60, 3600)]
     assert value_of(f, w('gone', 'x')) is None
     assert [seconds_of(t) for t in ('5m', '1h', '4h', '1D')] == [300, 3600, 14400, 86400]
+    assert [plain(v) for v in (.00000379, 48512.371, 105.0, -.25, 0.0, 1e9)] == ['0.00000379', '48512.4', '105', '-0.25', '0', '1000000000']
     assert OPS['crosses_above'](39, 41, 40) and not OPS['crosses_above'](41, 42, 40) and not OPS['crosses_above'](None, 41, 40) and OPS['crosses_below'](40, 39, 40)
     assert said(w('rsi', 'rsi', 'percentile')) == 'BTC 1h rsi above 40% of its 30 days' and said(w('price')) == 'BTC 1h price above 40'

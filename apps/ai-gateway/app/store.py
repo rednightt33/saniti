@@ -34,7 +34,7 @@ class Store:
                                 (trader, hypothesis, rules, tickers, timeframe, indicators)))['experiment_id']
 
     async def experiment(self, trader, experiment_id):
-        return await self._one('SELECT e.*, r.verdict FROM ai_trader.experiment e LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s AND e.experiment_id = %s',
+        return await self._one('SELECT e.experiment_id, e.tickers::text[] AS tickers, e.timeframe, e.indicators, r.verdict FROM ai_trader.experiment e LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s AND e.experiment_id = %s',
                                (trader, experiment_id))
 
     async def finish_experiment(self, trader, experiment_id, verdict, trades, win_rate_pct, average_net_pct, note):
@@ -62,7 +62,7 @@ class Store:
     async def journal(self, trader, newest):
         return {
             'strategies': await self.strategies(trader),
-            'experiments': await self._all('SELECT e.experiment_id, e.created_at, e.hypothesis, e.rules, e.tickers, e.timeframe, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note FROM ai_trader.experiment e '
+            'experiments': await self._all('SELECT e.experiment_id, e.created_at, e.hypothesis, e.rules, e.tickers::text[] AS tickers, e.timeframe, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note FROM ai_trader.experiment e '
                                            'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT %s', (trader, newest)),
             'counts': await self._one('SELECT count(*) AS all, count(r.experiment_id) AS finished, count(*) FILTER (WHERE r.verdict = \'supported\') AS supported FROM ai_trader.experiment e '
                                       'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s', (trader,)),

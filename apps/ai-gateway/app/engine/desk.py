@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from psycopg.types.json import Jsonb
 
-from ..reading import OPS, said, value_of
+from ..reading import OPS, plain, said, value_of
 from ..worker import Unavailable
 from . import rules
 from .caller import NotTaken
@@ -26,7 +26,7 @@ def usd(v):
 
 
 def price(v):
-    return f'{v:.8g}'
+    return plain(v, 7)
 
 
 class Desk:
@@ -228,7 +228,7 @@ class Desk:
             # a candle that closed before the decision is what the AI knew when it asked
             if not (first and got[1] <= latest['created_at'].timestamp()) and OPS[w['op']](was, got[0], w['level']):
                 s['met'] = True
-                why.append(f'{said(w)}: it is {got[0]:.6g}')
+                why.append(f'{said(w)}: it is {plain(got[0])}')
         return waiting
 
     # ---- the calls

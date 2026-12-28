@@ -424,3 +424,36 @@ def test_the_engine_cannot_touch_the_journal_nor_the_gateway_the_books(database,
             for s in statements:
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
                     c.execute(s)
+
+
+def shape(v):
+    """names and kinds of a value; a list by its first entry, and nothing said of an empty one or of a null"""
+    return {k: shape(x) for k, x in v.items()} if isinstance(v, dict) else [shape(v[0])] if isinstance(v, list) and v else None if v is None or v == [] else 'number' if isinstance(v, (int, float)) and not isinstance(v, bool) else type(v).__name__
+
+
+def fits(a, b, at=''):
+    if a is None or b is None:
+        return
+    if isinstance(a, dict):
+        assert isinstance(b, dict) and a.keys() == b.keys(), f'{at}: {sorted(a)} and {sorted(b)}'
+        for k in a:
+            fits(a[k], b[k], f'{at}.{k}')
+    elif isinstance(a, list):
+        fits(a[0], b[0], at + '[]')
+    else:
+        assert a == b, f'{at}: {a} and {b}'
+
+
+def test_the_sample_is_what_the_engine_says(stand):
+    """edge-bff's tests and the page's look check stand on tests/sample.py's answer: it still has the engine's shape"""
+    from pathlib import Path
+    sample = json.loads((Path(__file__).resolve().parents[2] / 'edge-bff/strategy_monitor/tests/look/ai_state.json').read_text())
+    stand.decide('open', side='long', stop=98., target=104., check=5, wake=[dict(ticker=A, timeframe='5m', indicator='price', op='above', level=150)])
+    stand.taken()
+    stand.step()
+    stand.step(104, 105, 104, 105)
+    stand.decide('open', side='long', stop=98., check=90, wake=[dict(ticker=A, timeframe='5m', indicator='price', op='above', level=150)])
+    stand.taken()
+    stand.step()
+    with TestClient(M.create_app(stand.s, engine=stand.e, loop=False)) as c:
+        fits(shape(sample), shape(c.get('/v1/state', headers={M.KEY_HEADER: KEY}).json()))

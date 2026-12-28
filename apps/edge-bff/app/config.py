@@ -224,6 +224,10 @@ class Settings:
     # STRATEGY_NOT_READY). The beta only, where its lab tab is served
     strategy_worker_url: str = ''
     strategy_worker_key: str = field(default='', repr=False)
+    # EXEC-AI-TRADER stage 3 (app/ai_trader.py): the private ai-trader-engine and its key (both empty = the AI Trader tab says it is not set up: 503
+    # AI_TRADER_NOT_READY). The beta only, where the Strategy Monitor's lab tab is served
+    ai_trader_engine_url: str = ''
+    ai_trader_engine_key: str = field(default='', repr=False)
     pattern_worker_url: str = ''
     pattern_worker_key: str = field(default='', repr=False)
     pattern_scan_loop_enabled: bool = True
@@ -381,6 +385,8 @@ class Settings:
                 telegram_strategy_bot_token=os.environ.get('TELEGRAM_STRATEGY_BOT_TOKEN', '').strip(),
                 strategy_worker_url=os.environ.get('STRATEGY_WORKER_URL', '').strip().rstrip('/'),
                 strategy_worker_key=os.environ.get('STRATEGY_WORKER_KEY', ''),
+                ai_trader_engine_url=os.environ.get('AI_TRADER_ENGINE_URL', '').strip().rstrip('/'),
+                ai_trader_engine_key=os.environ.get('AI_TRADER_ENGINE_KEY', ''),
                 pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
                 pattern_worker_key=os.environ.get('PATTERN_WORKER_KEY', ''),
                 pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
@@ -553,6 +559,13 @@ class Settings:
         if self.strategy_worker_url and self.environment != 'local' and (
                 problem := backend_problem(self.strategy_worker_url, 'strategy-worker', self.site)):
             raise ValueError(f'STRATEGY_WORKER_URL must use the Railway private strategy-worker endpoint: it {problem}')
+        if bool(self.ai_trader_engine_url) != bool(self.ai_trader_engine_key):
+            raise ValueError('AI_TRADER_ENGINE_URL and AI_TRADER_ENGINE_KEY are set together or not at all')
+        if self.ai_trader_engine_key and len(self.ai_trader_engine_key) < 32:
+            raise ValueError('AI_TRADER_ENGINE_KEY must be at least 32 characters')
+        if self.ai_trader_engine_url and self.environment != 'local' and (
+                problem := backend_problem(self.ai_trader_engine_url, 'ai-trader-engine', self.site)):
+            raise ValueError(f'AI_TRADER_ENGINE_URL must use the Railway private ai-trader-engine endpoint: it {problem}')
         if bool(self.pattern_worker_url) != bool(self.pattern_worker_key):
             raise ValueError('PATTERN_WORKER_URL and PATTERN_WORKER_KEY are set together or not at all')
         if self.pattern_worker_key and len(self.pattern_worker_key) < 32:

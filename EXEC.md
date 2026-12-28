@@ -31965,7 +31965,7 @@ konfirmasi sendiri.
 2. **Stop darurat 2R di Paper.** *A (usulan):* ikut disimulasikan, karena begitulah nanti di exchange. *B:* tidak, supaya Paper persis sama dengan aturan dokumen.
 3. **Setelan awal Paper.** *Usulan:* saldo $1.000; risk 2% untuk A dan E, 1% untuk C dan D (dokumen 8.7 menilai C dan D "Hindari" di risk 5%); leverage maksimal 3x; paling banyak 3 trade terbuka; berhenti hari itu di rugi 5%. Semuanya bisa diubah di halaman.
 
-## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 terpasang di `dev` 2026-12-27 dan di `main`; tahap 2 terpasang di `dev` 2026-12-28, belum di `main`)
+## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 terpasang di `dev` 2026-12-27 dan di `main`; tahap 2 terpasang di `dev` 2026-12-28, belum di `main`; tahap 3 dibangun di branch, belum dipasang)
 
 ### Kata-kata user (2026-12-28)
 
@@ -32007,6 +32007,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Otak (2026-12-28, 10 panggilan Scheduled Task dengan data contoh):** semua memberi keputusan lengkap tanpa berhenti menunggu izin, 8 sampai 20 detik sesudah data diterima, sekitar $0,20 per panggilan menurut harga daftar (dibayar dari kuota langganan). Instruksi dan data
   tiba sebagai dua pesan terpisah. Tidak satu pun dari lima panggilan "Tim" memakai sub-agent: pendapat lain atas angka yang sama tidak mengubah keputusan, jadi sub-agent perlu data yang baru. Belum diuji: panggilan dari Railway, sub-agent.
 - **Tahap 1:** `apps/asset-indicator-worker/README.md` ("How much history", "Tests", "What it costs").
+
+### Status tahap 3: dibangun 2026-12-28 di branch `claude/ai-trader-engine`, belum dipasang (pemasangan ditanyakan ke user)
+
+- **Keputusan user (2026-12-28):** "Tidak, AI lah yang menentukan tapi maksimal 1 jam = 5 panggilan - resiko 1% per trade, leverage allowed, tidak wajib." dan "Both saja" (mesin dan tab dibangun bersama). Dibaca sebagai: AI menentukan sendiri kapan dipanggil lagi, paling banyak 5 kali per jam; risiko 1% per trade;
+  leverage boleh; strategi tidak wajib diuji dulu, tetapi setiap trade ditandai diuji atau tidak dan hasil keduanya dibandingkan di halaman. Pilihan bawaan yang belum dibahas user: saldo simulasi $10.000, 3 posisi, batas rugi 5% sehari, leverage semua posisi paling besar 5x, 240 menit bila AI tidak menyebut waktu.
+- **Mesin** (`apps/ai-gateway/app/engine`, migrasi `20261228_110`): keputusan menjadi trade simulasi di pembukaan candle 5 menit berikutnya, stop dan target diikuti tanpa AI, AI dipanggil karena kondisi yang dititipkannya, trade yang berakhir, atau waktunya tiba.
+- **Tab AI Trader** di Strategy Monitor (`apps/edge-bff/strategy_monitor/src/ai.ts`, `apps/edge-bff/app/ai_trader.py`): sesuai mockup v1, hanya admin di beta; pesan Telegram saat trade dibuka, berakhir, atau AI tidak bisa dipanggil.
+- **Diuji pembuatnya saja:** mesin dan gateway dengan PostgreSQL sungguhan dan pasar buatan, halaman dengan jawaban mesin itu. Belum pernah memanggil Claude sungguhan: itu menunggu token tugas dari user.
 
 ### Status tahap 2: selesai 2026-12-28 (terpasang di `dev`, go user: "ok"; Claude membaca data asli), kodenya di branch `claude/ai-gateway`
 

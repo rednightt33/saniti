@@ -44,6 +44,7 @@ from .corp_actions import CorpActions
 from .broker_pnl import BrokerPnl
 from .leaderboard import Leaderboard
 from .pattern_scan import PatternScan
+from .ai_trader import AiTrader
 from .strategy import Strategy
 from .telegram_alerts import SIGNALS, TelegramAlerts
 from .volatile import Volatile
@@ -349,6 +350,7 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-STRATEGY-ENGINE: the strategy-worker's answers, the paper trades and their messages (the configured owner's Telegram)
     signals = TelegramAlerts(settings, store, purpose=SIGNALS)            # UD970: the signals' own bot; without its token the alert bot carries them
     strategy = Strategy(settings, store, signals if signals.ready else alerts.telegram, lambda: auth.configured_owner())
+    ai_trader = AiTrader(settings, store, signals if signals.ready else alerts.telegram, lambda: auth.configured_owner())     # EXEC-AI-TRADER stage 3: the engine's answers and their messages
     screener2 = Screener2(settings)                     # EXEC-SCREENER-SIMPLE stage 3: the screener-table service
     pattern_table = PatternTable(screener2.service, pattern_scan.results)     # UD929: Pattern Scan's rows, handed to that service
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
@@ -440,6 +442,9 @@ def create_app(settings=None, store=None, orc=None):
         # (none without a pattern-worker, nor where the tab is not served)
         if pattern_scan.start_loop():
             started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
+        # EXEC-AI-TRADER stage 3: the messages of the AI traders' trades (none without the engine or a bot, nor where the tab is not served)
+        if ai_trader.start_loop():
+            started['tasks'].append(asyncio.create_task(ai_trader.run()))
         # EXEC-STRATEGY-ENGINE: the exchange with the strategy-worker (none without it, nor where the tab is not served: one engine, one account)
         if strategy.start_loop():
             started['tasks'].append(asyncio.create_task(strategy.loop.run()))
@@ -552,6 +557,7 @@ def create_app(settings=None, store=None, orc=None):
             pattern_scan.loop.stop()
         if strategy.loop:
             strategy.loop.stop()
+        ai_trader.stop()
         for running in [starter, *started['tasks']]:
             if running:
                 running.cancel()
@@ -597,6 +603,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.alert_watch = alert_watch                   # EXEC-ALERT-LINE-GAP step 7 (the same for its tests)
     app.state.alerts = alerts                             # EXEC-ALERT-TELEGRAM (tests give the bot a fake transport)
     app.state.screener2, app.state.pattern_table = screener2, pattern_table
+    app.state.ai_trader = ai_trader
     app.state.strategy = strategy                         # EXEC-STRATEGY-ENGINE (tests drive its exchange)
     app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
@@ -1193,6 +1200,7 @@ def create_app(settings=None, store=None, orc=None):
     ai_screener.routes(app, auth, screener2, store, pattern_scan.candles)     # EXEC-SCREENER-SIMPLE UD929: /api/ai-screener/v1 (ai_screener.view; lab: the beta's admin)
     signals.hook(app)
     strategy.routes(app, auth)               # EXEC-STRATEGY-ENGINE: /api/strategy/v1 (strategy_monitor.view; lab: the beta's admin)
+    ai_trader.routes(app, auth)              # EXEC-AI-TRADER stage 3: /api/strategy/v1/ai (the same right)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)

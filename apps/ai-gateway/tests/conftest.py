@@ -67,9 +67,14 @@ def fake():
 
 @pytest.fixture(scope='session')
 def gateway(database, fake):
+    from app import door
     from app.config import Settings
     from app.main import create_app
     from app.worker import Worker
-    url, stop = serve(create_app(Settings(database['url'], 'http://127.0.0.1:1', 'w' * 32, tuple(KEYS.items())), worker=Worker('http://worker', 'w' * 32, transport=fake.transport)))
+    # the whole file asks as one trader within seconds; the pace itself is tested in test_checks.py
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(door, 'CALLS', 100_000)
+        app = create_app(Settings(database['url'], 'http://127.0.0.1:1', 'w' * 32, tuple(KEYS.items())), worker=Worker('http://worker', 'w' * 32, transport=fake.transport))
+    url, stop = serve(app)
     yield url
     stop()

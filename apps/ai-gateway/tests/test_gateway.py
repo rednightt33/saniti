@@ -108,18 +108,20 @@ def data(url, n, ticker=BTC, trader='claude-1'):
 def test_past_data_only_for_an_open_experiment_of_ones_own(gateway, database):
     text = says(gateway, 'register_experiment', **IDEA)
     n = int(text.split()[1])
+    assert f', {BTC}, 1h)' in says(gateway, 'read_journal')
     assert f'{gateway}/data/history.csv?experiment={n}&ticker={BTC}' in text
     r = data(gateway, n)
     assert r.status_code == 200 and r.headers['content-type'].startswith('text/csv')
     assert r.text.splitlines() == ['time,open,high,low,close,volume,rsi.rsi,macd.macd,macd.signal', '2026-12-27T19:35:00Z,1,3,0.5,2,10,,,', '2026-12-27T19:40:00Z,2,4,1,3,0,5.5,5.5,5.5']
-    assert data(gateway, n, 'CRYPTO:HYPE').status_code == 422 and data(gateway, n, trader='claude-2').status_code == 422 and data(gateway, n + 1000).status_code == 422 and data(gateway, "1' or 1=1").status_code == 422
+    # a coin is one of the list, not a piece of its text (found by eye, 2026-12-28: the list came as one string)
+    assert data(gateway, n, 'CRYPTO:BT').status_code == 422 and data(gateway, n, 'CRYPTO:HYPE').status_code == 422 and data(gateway, n, trader='claude-2').status_code == 422 and data(gateway, n + 1000).status_code == 422 and data(gateway, "1' or 1=1").status_code == 422
     refuses(gateway, 'finish_experiment', 'no experiment', trader='claude-2', experiment_id=n, verdict='supported', trades=5, note='It is not mine at all to finish.')
     end = dict(experiment_id=n, verdict='rejected', trades=41, win_rate_pct=43.9, average_net_pct=-.12, note='No better than going in at random hours.')
     says(gateway, 'finish_experiment', **end)
     refuses(gateway, 'finish_experiment', 'has a result already', **{**end, 'verdict': 'supported'})
     assert data(gateway, n).status_code == 422
     asked = rows(database, "SELECT ok, characters > 0 FROM ai_trader.call WHERE name = 'history.csv' ORDER BY call_id")
-    assert asked == [(True, True)] + [(False, False)] * 5
+    assert asked == [(True, True)] + [(False, False)] * 6
 
 
 def test_a_strategy_changes_by_a_new_version_and_a_trade_stands_on_one(gateway, database, fake):
@@ -146,7 +148,7 @@ def test_a_strategy_changes_by_a_new_version_and_a_trade_stands_on_one(gateway, 
     assert 'nothing is traded on it yet' in text and 'at 100' in text
     assert 'v2 is saved as retired' in says(gateway, 'save_strategy', **{**s, 'reason': 'It stopped working in the last weeks.'}, retired=True)
     refuses(gateway, 'submit_decision', 'retired', **trade)
-    [(price, wake, version)] = rows(database, "SELECT price, wake, s.version FROM ai_trader.decision d JOIN ai_trader.strategy s USING (strategy_id) WHERE d.action = 'open'")
+    [(price, wake, version)] = rows(database, "SELECT price, wake, s.version FROM ai_trader.decision d JOIN ai_trader.strategy s USING (strategy_id) WHERE d.action = 'open' AND d.trader = 'claude-1'")
     assert price == 100 and wake[0]['output'] == 'signal' and version == 1
     says(gateway, 'submit_decision', action='wait', reasons='Nothing stands out on any coin right now.', next_check_minutes=60)
 

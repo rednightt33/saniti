@@ -15,7 +15,7 @@ from pydantic import Field
 from .checks import FEE_PCT, Refused, Wake, known, one_wake, trade
 from .door import trader_of_request
 from .engine.rules import open_value, past, sign
-from .reading import OPS, said, value_of
+from .reading import OPS, plain, said, value_of
 from .worker import Unavailable
 
 # an answer longer than this does not fit what a Claude session takes from one tool (25,000 tokens; figures are 2 to 3 characters a token)
@@ -66,7 +66,7 @@ def catalog_text(catalog, key=None):
 
 
 def number(v):
-    return '' if v is None else f'{v:.6g}'
+    return '' if v is None else plain(v)
 
 
 def journal_text(j):
@@ -100,13 +100,13 @@ def account_text(a, now=None):
            + (' TRADING IS PAUSED by the owner: nothing can be opened.' if acc['paused'] else '') + ('' if acc['running'] else f' THE ENGINE STANDS STILL since {when(acc["ticked_at"])}: decisions wait for it.'),
            f'Limits: {acc["risk_pct"]:g}% of the balance at risk per trade, {acc["max_open"]} positions, all together at most {acc["max_leverage"]:g}x the balance, no new trade after losing {acc["day_loss_pct"]:g}% in a day (WIB), '
            f'{acc["calls_per_hour"]} calls an hour ({a["calls"]} used).' + (' Only a strategy with a supported experiment may trade.' if acc['must_be_tested'] else '')]
-    rows = [f'- {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}{"" if t["tested"] else ", untested"}: in at {t["entry"]:.8g} {when(t["entry_at"])}, now {t["price"]:.8g}, stop {t["stop"]:.8g}, target {number(t["target"]) or "none"}, '
+    rows = [f'- {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}{"" if t["tested"] else ", untested"}: in at {plain(t["entry"], 8)} {when(t["entry_at"])}, now {plain(t["price"], 8)}, stop {plain(t["stop"], 8)}, target {number(t["target"]) or "none"}, '
             f'{t["leverage"]:.1f}x, {usd(v)} ({v / t["risk_usd"]:+.2f} R){", closing" if t["close_from"] else ""}' for t, v in running]
     rows += [f'- {t["side"]} {t["ticker"]}: goes in at the next 5-minute candle' for t in a['open'] if t['status'] == 'entering']
     out.append('# Open positions\n' + ('\n'.join(rows) or 'None.'))
     out.append('# What your strategies made\n' + ('\n'.join(f'- {m["name"]}{"" if m["tested"] else " (untested)"}: {m["trades"]} trades, {m["won"]} won, {m["average_r"]:+.2f} R a trade, {usd(m["usd"])}' for m in a['made']) or 'No trade has ended yet.'))
     if a['closed']:
-        out.append('# Last trades that ended\n' + '\n'.join(f'- {when(t["ended_at"])}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, {t["entry"]:.8g} to {t["exit"]:.8g}, {ENDS[t["ended_by"]]}, {usd(t["result_usd"])} ({t["result_r"]:+.2f} R)' for t in a['closed']))
+        out.append('# Last trades that ended\n' + '\n'.join(f'- {when(t["ended_at"])}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, {plain(t["entry"], 8)} to {plain(t["exit"], 8)}, {ENDS[t["ended_by"]]}, {usd(t["result_usd"])} ({t["result_r"]:+.2f} R)' for t in a['closed']))
     return '\n\n'.join(out)
 
 
@@ -171,7 +171,7 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
             if got is None:
                 raise Refused(f'{said(w)}: there is no such reading now, so nobody could tell when it comes true. Choose another one.')
             if not w['op'].startswith('crosses') and OPS[w['op']](None, got[0], w['level']):
-                raise Refused(f'{said(w)} is true already: it is {got[0]:.6g}. Name a level it has not reached.')
+                raise Refused(f'{said(w)} is true already: it is {plain(got[0])}. Name a level it has not reached.')
 
     # ---- reading
     @tool('Read the whole market', READS)
@@ -197,7 +197,7 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
         got = [await worker.series(ticker, tf, k, candles) for k in keys] or [await worker.series(ticker, tf, next(x['key'] for x in (await worker.catalog())['indicators'] if x['outs']), candles)]      # any series carries the close
         columns = [(f'{k}.{o}', v) for k, s in zip(keys, got) for o, v in s['values'].items()]
         rows = [','.join(['time UTC', 'close', *(n for n, _ in columns)])]
-        rows += [','.join([datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%d %H:%M'), f'{got[0]["close"][i]:.10g}', *(number(v[i]) for _, v in columns)]) for i, t in enumerate(got[0]['t'])]
+        rows += [','.join([datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%d %H:%M'), f'{plain(got[0]["close"][i], 10)}', *(number(v[i]) for _, v in columns)]) for i, t in enumerate(got[0]['t'])]
         return f'{ticker} {tf}, the open of each candle and the values at its close\n' + '\n'.join(rows)
 
     @tool('Read your journal', READS)
@@ -300,13 +300,13 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
             if action == 'adjust':
                 new, aim = stop or held['stop'], target or held['target']
                 if sign(held['side']) * (new - held['stop']) < 0:
-                    raise Refused(f'A stop only moves towards the price: it is at {held["stop"]:.8g}, and {new:.8g} would risk more.')
+                    raise Refused(f'A stop only moves towards the price: it is at {plain(held["stop"], 8)}, and {plain(new, 8)} would risk more.')
                 if past(held['side'], price, new, aim):
-                    raise Refused(f'The price is {price:.8g}: that stop or target is passed already. To get out, decide "close".')
+                    raise Refused(f'The price is {plain(price, 8)}: that stop or target is passed already. To get out, decide "close".')
         n = await store.add_decision(trader, {'action': action, 'ticker': ticker, 'side': side, 'strategy_id': chosen and chosen['strategy_id'], 'price': price, 'candle_closed_at': closed, 'stop': stop, 'target': target,
                                               'risk_pct': risk_pct, 'reasons': reasons, 'wake': wake, 'next_check_minutes': next_check_minutes})
         after = '' if action == 'wait' else 'The engine carries it out on paper within seconds; read_account shows it.' if acc and acc['running'] else 'The engine does not run now, so nothing is traded on it yet.'
-        return f'Decision {n} is written down: {action}{" " + side if side else ""}{" " + ticker if ticker else ""}{f" at {price:.10g}" if price else ""}. {after}'
+        return f'Decision {n} is written down: {action}{" " + side if side else ""}{" " + ticker if ticker else ""}{f" at {plain(price, 10)}" if price else ""}. {after}'
 
     return server
 

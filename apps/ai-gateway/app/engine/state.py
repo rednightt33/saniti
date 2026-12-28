@@ -46,7 +46,7 @@ async def of(c, trader, desk):
     latest = decisions[0] if decisions else None
     calls = (await rows(c, """SELECT count(*) FILTER (WHERE called_at > %s - interval '1 hour') AS hour, count(*) FILTER (WHERE called_at > %s - interval '1 day') AS day, max(called_at) AS last,
         coalesce(bool_or(state = 'called'), false) AS thinking FROM ai_trader.run WHERE trader = %s AND state <> 'refused'""", now, now, trader))[0]
-    tests = await rows(c, 'SELECT e.experiment_id, e.hypothesis, e.tickers, e.timeframe, e.created_at, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note FROM ai_trader.experiment e LEFT JOIN ai_trader.experiment_result r '
+    tests = await rows(c, 'SELECT e.experiment_id, e.hypothesis, e.tickers::text[] AS tickers, e.timeframe, e.created_at, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note FROM ai_trader.experiment e LEFT JOIN ai_trader.experiment_result r '
                        'USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT 50', trader)
     due = await desk.next_check(c, acc, latest)
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
@@ -63,7 +63,9 @@ async def of(c, trader, desk):
         'open': live, 'closed': [trade_out(t, names) for t in closed[:CLOSED]],
         'waiting': [{'words': said(w), 'ticker': w['ticker'], 'timeframe': w['timeframe'], 'op': WORDS[w['op']], 'level': w['level'], 'value': s and s['value'], 'met': bool(s and s['met'])}
                     for w, s in zip(latest['wake'] if latest else [], seen or [None] * 10)],
-        'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke', 'session_url')}, 'at': secs(d['created_at']),
+        'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke')}, 'at': secs(d['created_at']),
+                       # a link of the page: the AI's own session and nothing else
+                       'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,
                        'strategy': names.get(d['strategy_id']), 'wake': [said(w) for w in d['wake']]} for d in decisions],
         'strategies': [{**{k: s[k] for k in ('name', 'version', 'status', 'rules', 'reason', 'experiments')}, 'at': secs(s['created_at'])} for i, s in enumerate(strategies) if s['name'] not in {q['name'] for q in strategies[:i]}],
         'experiments': [{**{k: e[k] for k in ('experiment_id', 'hypothesis', 'tickers', 'timeframe', 'verdict', 'trades', 'win_rate_pct', 'average_net_pct', 'note')}, 'at': secs(e['created_at'])} for e in tests]}

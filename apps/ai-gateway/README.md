@@ -1,4 +1,6 @@
-# ai-gateway: the one door of the AI traders (EXEC-AI-TRADER stage 2)
+# ai-gateway and ai-trader-engine: the AI traders' door, and what carries out their decisions (EXEC-AI-TRADER stages 2 and 3)
+
+Two services of one code: the gateway is what an AI reaches, the engine is what follows its trades and calls it ("The engine" below).
 
 **Deployed in `dev`** since 2026-12-28 (RAILWAY_CHANGELOG.md): `https://ai-gateway-dev-6ffdfe82.up.railway.app`. One AI is connected (`claude-1`), by the user's connector; its first call on real data: EXEC.md "Status tahap 2".
 
@@ -23,6 +25,7 @@ One key per trader, two ways in:
 | `finish_experiment` | how it ended, once |
 | `save_strategy` | a strategy, or its next version with the reason |
 | `submit_decision` | open, close, adjust or wait, with the reasons and when to be called again |
+| `read_account` | its paper account: the balance, open trades, what became of its last decisions, the calls left this hour (stage 3) |
 
 ## What the service holds to, not the instructions
 
@@ -34,6 +37,21 @@ One key per trader, two ways in:
 - **What exists** (coins, timeframes, indicators, outputs) is asked of `asset-indicator-worker` at run time: a new one is known here without a change. A wake condition is checked against it, so the engine can read it later.
 - **Every use is written down** in `ai_trader.call`: the tool, the refusal, the time, and how many characters were read, which is what costs the subscription's quota.
 
+## The engine
+
+`app/engine` (**built 2026-12-28, not deployed**; its image is `engine.Dockerfile`). Private: no public address, no order leaves EDGE. Every 10 seconds, per trader:
+
+1. **Decisions become paper trades** (`desk.py`, `rules.py`): in at the open of the next 5-minute candle, sized so that the stop costs the asked risk, fees and slippage (0.1% a side) included. Refused, with the reason in words, when the stop is already passed, the positions are full, the leverage
+   of all positions together would pass the limit, the day's loss is reached, or the account is paused.
+2. **Open trades are followed** on every closed 5-minute candle: stop, target, funding. A candle that opens past the stop ends the trade at that open, not at the stop. A candle that touches both counts as the stop. The AI is not needed for any of it.
+3. **The AI is called** (its scheduled task's API trigger, `caller.py`) when something it asked for is true, when a trade ended, or when its next check is due. Never more than `calls_per_hour`, never two at once; reasons that arrive meanwhile are told together in the next call. A limit of the subscription is
+   waited out as long as Claude's answer says.
+
+The limits are one row per trader in `ai_trader.account` (the user, 2026-12-28): at most 5 calls an hour, the AI itself chooses when; 1% at risk per trade; leverage allowed, at most 5x of all positions together; a tested strategy not required (`must_be_tested`), but every trade is marked tested or not, and the page
+compares the two. By default also: $10,000 on paper, 3 positions, 5% loss a day, 240 minutes when the AI names no next check.
+
+A trader without a task and its token is followed and never called. `GET /v1/state` is what the page shows (the tab AI Trader of the Strategy Monitor, through `apps/edge-bff/app/ai_trader.py`), `POST /v1/pause` stops calls and new trades; open ones keep their stop and target.
+
 ## Safety
 
 - It stands on the public internet, because Claude's servers call it. A key is at least 43 random characters, compared in constant time before the body is read; 20 wrong ones a minute from one address, then 429; 120 calls a minute per trader; 256 KB per request. `/health` is open and says only whether the
@@ -44,7 +62,8 @@ One key per trader, two ways in:
 
 ## Settings
 
-`app/config.py` lists every variable: `AI_GATEWAY_DATABASE_URL`, `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, one `AI_TRADER_KEY_<NAME>` per trader, optional `AI_TRADER_MAX_RISK_PCT` (1).
+`app/config.py` lists every variable. The gateway's: `AI_GATEWAY_DATABASE_URL`, `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, one `AI_TRADER_KEY_<NAME>` per trader, optional `AI_TRADER_MAX_RISK_PCT` (1).
+The engine's: `AI_ENGINE_DATABASE_URL` (login `ai_trader_engine_login`), `AI_ENGINE_KEY` (edge-bff holds the same as `AI_TRADER_ENGINE_KEY`), `AI_TRADERS` (the names, comma-separated), `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, and per trader `AI_TRADER_TASK_<NAME>` with `AI_TRADER_FIRE_TOKEN_<NAME>`.
 
 ## Tests
 
@@ -60,7 +79,14 @@ Not tested: the history file fetched from a scheduled task's own session (the do
 A new service in `dev`, with a public address. Each step with the user's confirmation:
 1. The migration `20261228_100_ai_trader_journal.sql` (`scripts/onboarding/migration_job.py`), then `scripts/provision_ai_gateway_login.py` as a job.
 2. `asset-indicator-worker` again (`/v1/history` is new).
-3. The service with its variables, one trader's key made unseen, a public domain on port 8080, `/health`, one replica, then `apps/ai-gateway/deploy.sh`.
+3. The service with its variables, one trader's key made unseen, a public domain on port 8080, `/health`, one replica, then `apps/ai-gateway/deploy.sh ai-gateway`.
 4. The user, in their Claude account: a custom connector at `https://<domain>/mcp` with the header `Authorization` and the value `Bearer <key>`; for the scheduled task's environment, the domain among the allowed hosts and the same key as its network secret.
 5. One scheduled task reads real data and writes a decision: stage 2 is done then.
 6. `.railway/railway.ts`, PROJECT_CONTEXT.md, RAILWAY_CHANGELOG.md, DATABASE_CHANGELOG.md, `database/migrations/APPLIED.sha256`.
+
+The engine (stage 3), each step with the user's confirmation:
+1. The migration `20261228_110_ai_trader_engine.sql`, then the login (`scripts/provision_ai_gateway_login.py` with `AI_ENGINE_DB_PASSWORD`).
+2. `asset-indicator-worker` and `ai-gateway` again: the engine reads candles in a shorter form, the AI gets `read_account`.
+3. The service `ai-trader-engine`, private, one replica, `/health`, its variables without a task; then `apps/ai-gateway/deploy.sh ai-trader-engine`.
+4. `edge-bff` (beta): `AI_TRADER_ENGINE_URL` and `AI_TRADER_ENGINE_KEY`, and the page from `main`.
+5. The user, in their Claude account: the API trigger of the scheduled task; its token goes into Railway, never into a chat. Only from here on is the AI called.

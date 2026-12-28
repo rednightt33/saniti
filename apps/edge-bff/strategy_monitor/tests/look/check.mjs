@@ -2,18 +2,35 @@
      npm run build, then:  node tests/look/check.mjs [part ...]     (each part on a serve.ts of its own, side by side; exit 1 on a failure) */
 import { spawn } from 'node:child_process';
 import { loadPlaywright } from '../../../../../docs/known-slop/probe/slop_probe.mjs';
-const PARTS = ['gestures', 'lists', 'trades', 'states', 'widths', 'round1', 'round1b', 'round1c', 'telegram', 'glide'], mine = process.argv[2] === '--part' ? process.argv[3] : null;
+const PARTS = ['gestures', 'lists', 'trades', 'states', 'widths', 'round1', 'round1b', 'round1c', 'telegram', 'ai', 'glide'], mine = process.argv[2] === '--part' ? process.argv[3] : null;
 if (!mine) { const want = process.argv.slice(2), run = p => new Promise(done => { const c = spawn(process.execPath, [process.argv[1], '--part', p], { stdio: ['ignore', 'pipe', 'inherit'] }); let o = ''; c.stdout.on('data', d => { o += d }); c.on('close', code => { console.log(o.trimEnd()); done(code) }) });
   // the frames of a glide are measured alone: two browsers beside it would take its processor
   const codes = await Promise.all(PARTS.filter(p => p !== 'glide' && (!want.length || want.includes(p))).map(run)); if (!want.length || want.includes('glide')) codes.push(await run('glide')); console.log(codes.some(Boolean) ? 'FAILED' : 'ALL OK'); process.exit(codes.some(Boolean) ? 1 : 0) }
 const { chromium } = loadPlaywright(), PORT = 8300 + process.pid % 500, U = `http://127.0.0.1:${PORT}`;
 const srv = spawn('node', ['--experimental-strip-types', '--no-warnings', '--import', '../../backtest-worker/loader/register.mjs', 'tests/look/serve.ts', String(PORT)], { cwd: new URL('../..', import.meta.url).pathname, stdio: ['ignore', 'pipe', 'inherit'] });
+process.on('exit', () => srv.kill());   // also when a part throws: a server left alive would keep the run waiting for ever
 await new Promise((ok, no) => { srv.stdout.once('data', ok); srv.once('exit', no) });
 const set = v => fetch(U + '/__set', { method: 'POST', body: JSON.stringify(v) }), calls = async () => (await fetch(U + '/__calls')).json(); let bad = 0;
 const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, v === undefined || c ? '' : JSON.stringify(v)) };
 const b = await chromium.launch(), open = async (w = 1440, h = 860, dark = false) => { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => ok('no page error', false, e.message)); p.on('console', m => { if (m.type() === 'error' && !/50[03]|409|422|40[13]/.test(m.text())) ok('no console error', false, m.text()) }); if (dark) await p.addInitScript(() => localStorage.setItem('edge-auth-monitor-theme', 'dark')); await p.goto(U + '/strategy_monitor-app/'); await p.waitForSelector('#cvw svg'); await p.waitForTimeout(250); return p };
 const settled = p => p.waitForTimeout(650);
 
+/** the AI Trader tab (EXEC-AI-TRADER stage 3): every list, state and width */
+async function ai() {
+  const to = async (v, w = 1440, h = 860) => { await set({ ai: v }); const p = await open(w, h); await p.click('[data-t=ai]'); await p.waitForTimeout(400); return p }, T = (p, s) => p.textContent(s);
+  const p = await to(''); ok('AI the tab opens, the setups leave', await p.isVisible('#tabAi') && !await p.isVisible('#wk') && !await p.isVisible('#pause') && await p.isVisible('#aiPause'));
+  ok('AI the board holds the trader and holding BTC', /Claude 1/.test(await T(p, '#aiLb')) && /Buy and hold BTC/.test(await T(p, '#aiLb')) && await p.locator('#aiEq polyline').count() === 2);
+  const n = await p.locator('#aiFb .dc').count(); ok('AI decisions: twenty, then more', n === 20 && await p.locator('#aiFb [data-more]').count() === 1, n); await p.click('#aiFb [data-more]'); ok('AI … and the rest on asking', await p.locator('#aiFb .dc').count() > 20);
+  await p.click('#aiFb [data-d]'); ok('AI a decision opens: its figures, why it was called, what it waits for', /Entry.*Stop.*Target/.test(await T(p, '#aiFb .dc.on .lvls')) && /Asked to be called when/.test(await T(p, '#aiFb .dc.on')) && await p.locator('#aiEq .xh').count() === 1); ok('AI no figure is written 1e-6, no coin as CRYPTO:', !/\de-\d|CRYPTO:/.test(await T(p, '#aiFb')));
+  await p.click('[data-h="show:all"]'); ok('AI With waiting shows the waits', /WAIT/.test(await T(p, '#aiFb')));
+  for (const [k, w] of [['pos', /Stop, target/], ['wait', /calls used in the last hour/], ['done', /Exit/], ['idea', /Does testing help/]]) { await p.click(`[data-f=${k}]`); ok('AI list ' + k, w.test(await T(p, '#aiFb')) && await p.getAttribute(`[data-f=${k}]`, 'aria-selected') === 'true') }
+  const c = await p.locator('#aiEq svg').boundingBox(); await p.mouse.move(c.x + 300, c.y + 100); ok('AI the pointer reads both lines', /Hold BTC.*Claude 1/.test(await T(p, '#aiEN'))); await p.mouse.move(5, 5); await p.click('[data-h="unit:pct"]'); ok('AI in percent', /%/.test(await T(p, '#aiEq')));
+  await p.click('#aiPause'); await p.waitForTimeout(200); ok('AI the pause says what still works', /AI paused, stops still active/.test(await T(p, '#aiPill')) && /keep their stop/.test(await T(p, '#toast')) && /Resume AI/.test(await T(p, '#aiPause'))); await p.click('#aiPause'); await p.waitForTimeout(150);
+  await p.click('[data-t=setups]'); ok('AI back to the setups', await p.isVisible('#wk') && !await p.isVisible('#tabAi') && await p.isVisible('#pause')); await p.close();
+  for (const [v, sel, w] of [['new', '#aiFb', /No decision yet/], ['none', '#aiFb', /No AI trader yet/], ['stopped', '#aiNote', /engine stopped/], ['held', '#aiNote', /cannot be called now/], ['off', '#aiNote', /not connected yet/]]) { const q = await to(v); ok('AI state ' + v, w.test(await T(q, sel)) && await q.isVisible(sel), await T(q, sel)); await q.close() }
+  for (const [w, h] of [[1440, 860], [1280, 720], [1024, 768], [768, 1024], [390, 844]]) { const q = await to('three', w, h), wide = []; for (const k of ['dec', 'pos', 'wait', 'done', 'idea']) { await q.click(`[data-f=${k}]`); const o = await q.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('#aiFb .tw, #aiLb')].map(e => e.scrollWidth - e.clientWidth))); if (o > 0) wide.push([k, o]) } ok(`AI nothing is cut at ${w}`, !wide.length, wide); await q.close() }
+  await set({ ai: '' });
+}
 async function gestures() {
   const p = await open(), V = () => p.evaluate(() => document.querySelector('#cvw').dataset.view.split(',').map(Number)), c = await p.locator('#cvw').boundingBox(), cx = c.x + 330, cy = c.y + 160, sp = v => v[1] - v[0], near = (a, q, e = .5) => a.every((v, i) => Math.abs(v - q[i]) < e), v0 = await V();
   await p.mouse.move(cx, cy); ok('C1 hover: two lines and two chips', await p.evaluate(() => document.querySelectorAll('#cvw g.axh text').length >= 2));
@@ -120,4 +137,4 @@ async function glide() {
   await p.evaluate(() => { window.__f = []; let l = performance.now(); const g = t => { window.__f.push(t - l); l = t; requestAnimationFrame(g) }; requestAnimationFrame(g) }); await p.mouse.wheel(0, -400); await p.waitForTimeout(900); const f = (await p.evaluate(() => window.__f)).slice(2).sort((a, z) => a - z); ok('a glide at a 4x slower processor: median frame 16.7 ms', f[f.length >> 1] < 20, f[f.length >> 1]);
   const ms = await p.evaluate(() => new Promise(done => { const r = document.querySelectorAll('#tw tbody tr')[1], t = performance.now(); r.click(); requestAnimationFrame(() => requestAnimationFrame(() => done(performance.now() - t))) })); ok('a row chosen is drawn within 100 ms, at a 4x slower processor', ms < 100, ms); await p.close();
 }
-await { gestures, lists, trades, states, widths, round1, round1b, round1c, telegram, glide }[mine](); await b.close(); srv.kill(); process.exit(bad ? 1 : 0);
+await { gestures, lists, trades, states, widths, round1, round1b, round1c, telegram, ai, glide }[mine](); await b.close(); srv.kill(); process.exit(bad ? 1 : 0);
