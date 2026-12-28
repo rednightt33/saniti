@@ -5,13 +5,14 @@ import { CHANGED, codesOf, isTime, sumsOf } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
 import type { Ask, Avg, Cond, RefFigure, Uni } from './screen.ts';
+import { chipsOf } from './topics.ts';
 import { RADAR } from '../../edge-bff/ai_screener/src/without.ts';
 import { sideOf, after, partsOf, ranks } from '../../edge-bff/shared/screen-parts.ts';
 export interface Words { id: string; /** the chip */ text: string; /** the head of its column */ head: string; kind: 'number' | 'line' | 'signal' | 'pattern'; unit: string; tf: string; /** a state that is on or not, no event of a day */ st?: 1; /** asked that it is not so: a stock found has no day of it */ not?: 1; /** a figure without decimals: a place in a list */ whole?: 1; /** a figure of the stock's industry: the table names that beside it, not the sector */ industry?: 1; /** the chip on a page, where it is shorter than `text`: two days as "1–23 Dec" */ say?: string; /** a figure less another: the head and the days of each, for a table that shows both beside each other */ pair?: [Head, Head]; /** on how many candles it is counted (`times`): the column tells on how many of them it held */ of?: number; /** the average it is compared with: of which group, how much and of how many stocks */ avg?: { of: string; v: number | null; n: number } }
 /** the head of a column in two lines: the figure, and over which days or whose it is */
 export interface Head { head: string; sub: string }
 /** a part of the market the screen is narrowed to: where it stands in the request (`uni[k]`, its value `v` in a list) and its chip */
-export interface Part { k: string; v: string; text: string; /** of the Radar's lists told as one part: each list, its name and what is asked of it */ lists?: { id: string; n: string; text: string }[] }
+export interface Part { k: string; v: string; text: string; /** nothing to take off by itself */ fix?: 1; /** what it stands for, line by line */ tip?: string; /** of the Radar's lists told as one part: each list, its name and what is asked of it */ lists?: { id: string; n: string; text: string }[] }
 
 const TF: Record<string, string> = { [DAY]: '1D' }, tfOf = (tf: string) => TF[tf] ?? tf, step = (tf: string, n: number) => `${n} ${tf === DAY ? 'day' : 'candle'}${n === 1 ? '' : 's'}`, plain = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−');
 const date = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
@@ -99,7 +100,7 @@ function apart(ws: Words[], cs: Cond[], inds: Map<string, any>): Words[] {
 /** Conditions joined with one another, in as few words as a phone has room for (the user 2026-12-27: "yang mobile ... jangan lebar begini, kecilin aja"): `same`, what they have in common, said once, and what is each one's own ("YP", "CC");
     without it `own` is each one in short */
 export interface Joined { ids: string[]; same?: string; own: string[] }
-export interface Told { groups?: Joined[]; conds: Words[]; rank: Words | null; stocks: Part[]; /** the stock the others are to be like, and the figures they are compared by */ like?: { text: string; t: string; figures: Words[] } | null }
+export interface Told { groups?: Joined[]; conds: Words[]; rank: Words | null; stocks: Part[]; /** the stock the others are to be like, and the figures they are compared by */ like?: { text: string; t: string; figures: Words[] } | null; /** the topics, each a chip; one that only shows has nothing to take off (`fix`) */ topics?: Part[] }
 const LIST = { sec: 'Sector', ind: 'Industry', idx: 'Index', grp: 'Group' } as const, NOT = { idx: 'Not in ', sec: 'Not ', ind: 'Not ', grp: 'Not in group ' } as const;
 function narrowed(u: Uni, called: Map<string, string>, radar: { id: string; n: string }[]): Part[] {
   const [a, b] = u.cap, t = (x: number) => `Rp ${plain(x)}T`, out: Part[] = u.only.length ? [{ k: 'only', v: '', text: u.only.length > 6 ? `Only ${u.only.length} stocks: ${u.only.slice(0, 5).join(', ')} ...` : `Only ${u.only.join(', ')}` }] : []; out.push(...(Object.keys(LIST) as (keyof typeof LIST)[]).flatMap(k => u[k].map(v => ({ k, v, text: `${LIST[k]}: ${called.get(v) ?? v}` }))));
@@ -124,7 +125,9 @@ function joinedOf(a: Ask, ws: Words[], inds: Map<string, any>): Joined[] {
     return { ids, same: short[0].replace(` ${said}`, left ? ` (${left})` : ''), own: rest.map(r => brief(r[at[0]])) } });
 }
 /** the words of every condition of a request, and of its ranking ("Highest Foreign net buying (5 days), first 10") */
-export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}, ref: Record<string, RefFigure> = {}, likeDay: string | null = null, /** the newest day of the prices */ now = ''): Told {
+export function tellWords(a: Ask, ...of: More): Told { const w = told(a, ...of); return a.topics ? { ...w, topics: chipsOf(a.topics) } : w }
+type More = Parameters<typeof told> extends [any, ...infer X] ? X : never;
+function told(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}, ref: Record<string, RefFigure> = {}, likeDay: string | null = null, /** the newest day of the prices */ now = ''): Told {
   // of a past day every figure is of one before the newest
   if (a.as_of) a = { ...a, conds: a.conds.map(c => ({ ...c, back: 1 as const })), ...(a.rank ? { rank: { ...a.rank, c: { ...a.rank.c, back: 1 as const } } } : {}) };
   const called = new Map(lists.map(l => [l.code, l.name])), many = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => c.tf !== DAY), one1 = (c: Cond) => wordsOf(c, inds.get(c.i), many, called, avg[c.id], ref[c.id], inds), /** a condition that has to come after another one says which */ one = (c: Cond): Words => { const w = short(one1(c), c, inds, now), b = a.conds.find(x => x.id === c.after); if (!b) return w; const then = `, later than "${one1(b).text.replace(/, (in|on one of) the last .*$/, '')}"`; return { ...w, text: w.text + then, ...(w.say ? { say: w.say + then } : {}) } };

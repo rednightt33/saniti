@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import time
 from collections import defaultdict, deque
 from contextvars import ContextVar
@@ -166,7 +167,7 @@ def asked(ask, told):
     parts = [p[0] if len(p) == 1 else f'({inner.join(p)})' for p in parts.values()]
     how = {'all': ' and ', 'any': ' or '}.get(ask['logic'])
     text = how.join(parts) if how else f'at least {ask["need"]} of: ' + '; '.join(parts)
-    return '; '.join(x for x in (text, (told.get('rank') or {}).get('text'), (told.get('like') or {}).get('text'), ', '.join(p['text'] for p in told['stocks'])) if x) or 'every stock'
+    return '; '.join(x for x in (text, (told.get('rank') or {}).get('text'), (told.get('like') or {}).get('text'), ', '.join(p['text'] for p in told.get('topics') or []), ', '.join(p['text'] for p in told['stocks'])) if x) or 'every stock'
 
 
 STAGES = ('awaiting', 'forming', 'confirmed', 'reached')
@@ -175,7 +176,7 @@ STAGES = ('awaiting', 'forming', 'confirmed', 'reached')
 def ordered(s):
     """The order of the AI Screener's table (ai_screener/src/view.ts `ordered`)."""
     rows, told = s['answer']['rows'], s['words']['conds']
-    if s['words'].get('rank') or s['words'].get('like'):
+    if s['words'].get('rank') or s['words'].get('like') or s['answer'].get('topics'):
         return rows
     if any(w['kind'] == 'pattern' for w in told):
         def near(r):
@@ -251,14 +252,16 @@ def screened(s, most, names, more):
         out.append(f'Nearest of {a["like"]["of"]} stocks with these figures; likeness 100 is the same.')
     else:
         out.append(f'{a["match"]} of {a["total"]} stocks match' + (f' ({a["eligible"]} are left by the narrowing)' if a['eligible'] < a['total'] else '') + '.')
+    if topics := a.get('topics'):
+        out += [x for x in (re.sub(r'</?b>', '', topics['says']['en']), topics.get('far'), topics['tell']) if x]
     if not a['match']:
         out += [f'Without "{x["text"]}": {x["n"]} stocks.' for x in a.get('loose') or []] + ([f'"{a["alone"]["text"]}" alone: {a["alone"]["n"]} stocks.'] if a.get('alone') else [])
     shown, lists = rows[:most], {x['id']: x['n'] for p in told['stocks'] for x in p.get('lists') or []}
     if shown:
         note = lambda r: '' if (r.get('note') or '').startswith('Broker lots') and not s['dates'].get('flow') else r.get('note') or ''        # noqa: E731 - of broker data alone
         noted = any(map(note, shown))
-        head = ['stock', 'company', 'sector', 'price Rp' + (' (adjusted for later splits)' if then else ''), '1 day', *(['price since then'] if then else []), *(['likeness'] if told.get('like') else []), *(w['head'] if w.get('of') else headed(w['head'], w) for w in columns), *(headed(w['text'], w) for w in more['of']), *(['in Radar lists'] if lists else []), *(['note'] if noted else [])]
-        line = lambda r: [r['t'], r['name'], r['sector'] or '', number(r['last']), signed(r['chg']), *([signed(r.get('since'))] if then else []), *([number(r['cells']['like']['v'])] if 'like' in r['cells'] else []), *(cell(r['cells'].get(w['id']), w, names) for w in columns), *map(figure, more['rows'].get(r['t'], [])), *([', '.join(n for i, n in lists.items() if r['radar'].get(i))] if lists else []), *([note(r)] if noted else [])]        # noqa: E731
+        head = ['stock', 'company', 'sector', 'price Rp' + (' (adjusted for later splits)' if then else ''), '1 day', *(['price since then'] if then else []), *(['likeness'] if told.get('like') else []), *(f'{c["h"]} {c["s"]}'.strip() for c in (topics or {}).get('cols', [])), *(w['head'] if w.get('of') else headed(w['head'], w) for w in columns), *(headed(w['text'], w) for w in more['of']), *(['in Radar lists'] if lists else []), *(['note'] if noted else [])]
+        line = lambda r: [r['t'], r['name'], r['sector'] or '', number(r['last']), signed(r['chg']), *([signed(r.get('since'))] if then else []), *([number(r['cells']['like']['v'])] if 'like' in r['cells'] else []), *((f'{t} ({u})' if t and u else t or NONE).replace('−', '-') for t, u, *_ in r.get('topics') or []), *(cell(r['cells'].get(w['id']), w, names) for w in columns), *map(figure, more['rows'].get(r['t'], [])), *([', '.join(n for i, n in lists.items() if r['radar'].get(i))] if lists else []), *([note(r)] if noted else [])]        # noqa: E731
         out += ([''] if any(w.get('last') for w in more['of']) else []) + [each(w) for w in more['of'] if w.get('last')]
         text = table(head, [line(r) for r in ([a['like']['row']] if told.get('like') else []) + shown])
         out += ['', text]
@@ -396,7 +399,7 @@ Answer in the person's language. Say which conditions you used and the day of th
 TEST_S = 60                    # seconds: tests wait for one another in the service (one at a time, a second or two each)
 MOST_WORDS, EACH, FEWEST = 6, 4, 30        # texts looked up in one call, and how many indicators are told of each
 # the kinds of names, by how the service heads their part of the text
-KINDS = {'radar': 'Radar lists', 'sectors': 'stocks.sectors', 'industries': 'stocks.industries', 'indices': 'stocks.indices', 'groups': 'stocks.groups', 'brokers': 'Brokers', 'missing': 'Not in the data', 'days': 'Days of the data', 'screens': 'Ready-made screens'}
+KINDS = {'topics': 'Topics', 'radar': 'Radar lists', 'sectors': 'stocks.sectors', 'industries': 'stocks.industries', 'indices': 'stocks.indices', 'groups': 'stocks.groups', 'brokers': 'Brokers', 'missing': 'Not in the data', 'days': 'Days of the data', 'screens': 'Ready-made screens'}
 ONE = 'The same form as a screen; only conditions on daily numbers count here.'
 # what a comparison of groups takes of the service's form: its own fields are the service's `groups`
 GROUPS = ('by', 'figures', 'first', 'order', 'conditions', 'logic', 'need', 'stocks', 'preset', 'as_of')
@@ -409,7 +412,7 @@ TOOLS = {
                         {'words': {'type': ['array', 'string'], 'items': {'type': 'string', 'maxLength': 80}, 'maxItems': MOST_WORDS, 'description': f'English words of its name or what it measures; up to {MOST_WORDS} things at once: ["foreign net buying", "stochastic"]'}}, (), (), '/v1/said/find'),
     'list_names': ('List names', 'The names a form can hold, of one kind or of all: Radar lists with their levels, sectors, industries, indices, groups of owners, brokers, ready-made screens; what is not in the data; the trading days there are.', {'kind': {'type': 'string', 'enum': list(KINDS), 'description': 'Only these; left out: all of them (long)'}}, (), (), '/v1/said/lists'),
     'explain': ('Explain a term', "What an indicator, a Radar list, a ready-made screen or a broker is, in EDGE's own words, for a question such as \"what does net buying % mean?\".", {'ids': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1, 'maxItems': 3, 'description': 'Ids or names, for example I13, S1, YP'}}, (), ('ids',), '/v1/said/explain'),
-    'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing; with "last" a figure is told for each of the last so many days or candles, up to 21, of one broker for one stock at a time. Net buying and the price change take "dates", two days in place of a window, and "every" week or month between them. "minus" and "per" set a figure against another one; "as_of" is the screen of a past day, with what each price did since. For the figures of named stocks: stocks.only with figures or a rank, no condition.', SHOWN, None, (), '/v1/ask/screen'),
+    'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "topics" tell a side of them (trend, momentum, volume, foreign flow, ...) or pick by it, when no figure is named. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing; with "last" a figure is told for each of the last so many days or candles, up to 21, of one broker for one stock at a time. Net buying and the price change take "dates", two days in place of a window, and "every" week or month between them. "minus" and "per" set a figure against another one; "as_of" is the screen of a past day, with what each price did since. For the figures of named stocks: stocks.only with figures or a rank, no condition.', SHOWN, None, (), '/v1/ask/screen'),
     'compare_groups': ('Compare groups', 'Groups of stocks beside one another: how many stocks of each sector, industry, index, owner\'s group or size match conditions, with figures of them added up, on average, as a share of the whole or spread out; the first stocks of each; two groupings as a cross table; and net buying by type of broker and whose clients. The stocks and conditions are written as for a screen; without conditions every stock counts.', SHOWN, GROUPS, ('by',), '/v1/said/groups'),
     'whats_unusual': ('Find what is unusual', 'What is out of the ordinary in the market on the newest day, without a condition: the stocks whose figures stand furthest from their own usual (trades, broker flow, foreigners, concentration), and the signals few stocks gave. "stocks" narrows it, as in a screen.', SHOWN, ('stocks',), (), '/v1/said/unusual'),
     'test_condition': ('Test a condition', 'What prices did after conditions came true, over every stock and every day since 2018 (net buying since the broker data starts; the answer says from which day): how often they rose, average, median, gain, loss and profit factor after some trading days, beside IHSG and the same stocks on any day, by year. For "does this work?", "setelah syarat ini, 5 hari kemudian naik berapa?". Conditions are of daily prices, price indicators and net buying.',
