@@ -79,7 +79,7 @@ export class Room {
       for (const { c, r } of w.read.values()) for (const s of r.signals) if (s.t >= since) signals.push(signalOut(c, s, w.ticker));
     }
     return { at: Math.floor(Date.now() / 1000), tickers, rows, signals, trades: trades.map(t => this.follow(t)),
-      setups: this.book.setups.map(s => ({ id: s.id, name: s.name, version: s.version, side: s.side, conditions: s.conditions.length, overshoot: s.stop.overshoot, backtest: s.backtest, paper: s.paper, watched: this.book.watch.filter(w => w.setups.includes(s.id)).map(w => w.ticker) })) };
+      setups: this.book.setups.map(s => ({ id: s.id, name: s.name, version: s.version, side: s.side, conditions: s.conditions.length, overshoot: s.stop.overshoot, max_pct: s.stop.max_pct, backtest: s.backtest, paper: s.paper, watched: this.book.watch.filter(w => w.setups.includes(s.id)).map(w => w.ticker) })) };
   }
   /** a trade's entry once the candle after its signal has opened, and its end once a closed candle ended it */
   private follow(t: TradeAsk) {
