@@ -269,7 +269,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector` | The Screener as a connector of Claude: seven read-only tools | `c90aad2ff` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector-days` | The connector: figures by the day beside a screen, several searches in one call | `f5fe2b822` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-distance` | A distance from an average, from one stock or from its own average | `c330fd29d` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-between-days` | Net buying between any two days, and rupiah added up by sector | `3c45709ff` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-between-days` | Net buying between any two days, and rupiah added up by sector | `3c45709ff` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |

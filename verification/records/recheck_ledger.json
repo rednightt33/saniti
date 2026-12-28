@@ -66454,7 +66454,7 @@
     "3c45709ff"
    ],
    "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/said.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_screener_connector.py (11), screener-table said (8), service (28) and chat; 32 calls on real figures through the protocol's own client; 563 of 564 requests of the trials the same.",
    "recheck_action": "",
    "evidence": "EXEC.md UD987; apps/screener-table/README.md",
