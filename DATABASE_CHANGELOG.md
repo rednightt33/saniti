@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2026-12-28 — EXEC-AI-TRADER stage 4: the AI traders' own alarms, their owner's calls, a limit a day
+
+- **The user's go (2026-12-28):** "Oke, pasang", to "Setuju dengan tambahan instruksi AI itu?" and "Boleh saya pasang kelima langkah?" (the tables; the three services; the keys of slots 2 to 10; the page on the beta; the AI's instructions). The live site is not in it.
+- **`20261228_120_ai_trader_alarms.sql`** (sha256 `f4a18e78…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 10:53 UTC), then applied (job `0efba252`, 10:55 UTC). Four new tables (alarm, alarm_state, alarm_ring, owner_call); new columns `account.calls_per_day` (24), `run.owner`, `trade.not_entered`, `engine.judged_at`. No row changed.
+- **Read back:** the gateway's role is refused at a ring, at the owner's calls and at a trade; the engine's at an alarm and at `edge_bff.strategy_trades`. 3 decisions, 1 call and 7 hours of value stood as before.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage4/`. Rollback: the block at the end of the file.
+
 ## 2026-12-28 — EXEC-AI-TRADER stage 3: the AI traders' paper accounts in `ai_trader`, and the engine's login
 
 - **The user's go (2026-12-28):** "ok, pasang di dev dan beta sekalian logonya", to the four steps asked on this date (the tables and the login; the two services again; the new service `ai-trader-engine`; `main` and the beta).

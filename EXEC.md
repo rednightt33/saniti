@@ -32090,7 +32090,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   hampir tidak menambah ramalan. Mengikuti arah arus: -0,1% sampai +0,01% sekali, di bawah biaya 0,2%. Funding bersama likuidasi atau open interest memberi 1,12 (4 jam), tetapi hanya di 6 dan 5 dari 11 koin, lebih lemah di paruh kedua, dan jam funding belum dikeluarkan dari hitungan: petunjuk, bukan bukti.
 - **Jawaban user (2026-12-28):** alarm buatan kita dibuang. "meramal atau tidak itu adalah tugas AI nanti, bukan tugasmu", "Alarm itu AI yang set. Bukan kita." Pengukuran di atas tetap sebagai catatan; tidak ada alarm yang dipasang untuk AI.
 
-### Tahap 4: AI memasang alarmnya sendiri, 10 slot, panggilan pemilik, dan tampilan baru (go user 2026-12-28: "setuju vs BTC, go semua"); di branch, belum terpasang
+### Tahap 4: AI memasang alarmnya sendiri, 10 slot, panggilan pemilik, dan tampilan baru (go user 2026-12-28: "setuju vs BTC, go semua"); terpasang 2026-12-28 di `dev` dan beta ("Oke, pasang")
 
 - **Keputusan user (2026-12-28):** AI tahu indikatornya ada, nilai relatifnya (rata-rata, STD, percentile), dan definisinya; ia memakainya untuk membangunkan diri. Semua setelan indikator dan jumlah candle pembanding tetap ("setuju"); AI bebas memilih indikator, ambang, gabungan, koin, timeframe, dan jeda. Paling banyak 24 panggilan sehari per AI ("24 masing2.. ini
   maksimal bukan wajib") dan 5 per jam; panggilan manual dan terjadwal tidak mengurangi keduanya. 10 slot, pause per AI, panggil sekarang, jadwal, batas per hari dari halaman. Tampilan sesuai mockup yang disetujui.
@@ -32103,7 +32103,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   gagal; satu penutupan candle menjadi dua panggilan; "Entered" tertulis untuk trade yang tidak pernah masuk.
 - **Tes:** 57 tes mesin indikator, 75 tes pintu dan mesin dengan PostgreSQL sungguhan, 47 tes halaman dan seluruh pemeriksaan tampilan; layanan indikator yang asli ditanya klien gateway yang asli untuk 719 cara membandingkan, tidak satu pun ditolak (`verification/ai_trader/alarms`). Alarm sungguhan sama dengan uji data lamanya, candle demi candle (`tests/alarm.test.ts`).
 - **Beban (sandbox):** 100 alarm lima syarat di 11 koin = 0,05% prosesor; memasang satu alarm 0,3 sampai 2 detik prosesor, sekali.
-- **Belum:** dipasang; kunci 9 slot; teks tugas yang baru (`task/claude-1.md`) menunggu persetujuan user.
+- **Terpasang 2026-12-28 pukul 10:55-11:04 UTC** (RAILWAY_CHANGELOG.md, DATABASE_CHANGELOG.md): tabel, tiga layanan, kunci sembilan slot, halaman di beta, dan teks tugas (`task/claude-1.md`). Diperiksa dari dalam (`verification/ai_trader/stage4/inside_job.py`): lolos. Sesudahnya audit oleh lima agent (user 2026-12-28).
 
 ### Status tahap 3: terpasang 2026-12-28 di `dev` dan beta (go user: "ok, pasang di dev dan beta sekalian logonya"); belum memanggil AI
 

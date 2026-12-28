@@ -66055,7 +66055,7 @@
     "1e77aec3"
    ],
    "fix_note": "apps/strategy-worker/src (engine.ts, kinds.ts, setups.ts, nearness.ts, view.ts); apps/edge-bff/strategy_monitor/src (steps.ts, app.ts, chart.ts, view.ts); shared/table-fit.ts fill; docs/known-slop/probe/measure.mjs",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 42 engine tests (one against a separate reading of the rule), the parity on real KuCoin candles, the look check in 13 parts, 33 page tests, test_strategy.py and test_strategy_browser.py, the slop probe at every laptop width.",
    "status": "to_check",
    "open_row": "",

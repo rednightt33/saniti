@@ -35,11 +35,14 @@ ok('one trader shown of ten slots', status == 200 and [t['trader'] for t in s['t
    'next_check': s['traders'][0]['next_check'], 'waiting': s['traders'][0]['waiting'], 'alarms': s['traders'][0]['alarms'], 'began': s['traders'][0]['began'], 'balance': s['traders'][0]['balance']})
 ok('no key, no change', all(ask(ENGINE + p, body={'trader': 'claude-1', 'paused': True, 'calls_per_day': 1})[0] == 401 for p in ('/v1/pause', '/v1/limit', '/v1/call', '/v1/uncall')), '401 to all four')
 ok('an unknown trader is refused', ask(ENGINE + '/v1/limit', E, {'trader': 'claude-99', 'calls_per_day': 5})[0] in (400, 404, 409, 422), ask(ENGINE + '/v1/limit', E, {'trader': 'claude-99', 'calls_per_day': 5})[:2])
-sizes = {}
-for tf in ('5m', '15m', '1h', '4h', '1D'):
+sizes, now = {}, time.time()
+for tf, step in (('5m', 300), ('1h', 3600)):
     status, b, ms = ask(f'{ENGINE}/v1/bars?ticker=CRYPTO:BTC&tf={tf}', E)
-    sizes[tf] = [status, len(b.get('bars', b.get('rows', []))) if isinstance(b, dict) else b, ms]
-ok('candles for the page', all(v[0] == 200 for v in sizes.values()), sizes)
+    good = status == 200 and 'o' in b
+    missing = sum(k for _, k in b['skip']) if good else 0
+    sizes[tf] = {'status': status, 'candles': len(b['o']) if good else 0, 'ms': ms, 'newest_close_s_ago': round(now - (b['t0'] + (b['n'] + missing) * step)) if good else None, 'missing': missing, 'same_length': good and len({b['n'], *(len(b[k]) for k in 'ohlc')}) == 1,
+                 'inside': good and all(l <= min(o, c) <= max(o, c) <= h for o, h, l, c in zip(b['o'], b['h'], b['l'], b['c']))}
+ok('candles for the page', all(v['status'] == 200 and v['candles'] > 300 and v['newest_close_s_ago'] < 600 + (3600 if tf == '1h' else 0) and v['same_length'] and v['inside'] for tf, v in sizes.items()), sizes)
 status, c, ms = ask(WORKER + '/v1/catalog', W)
 ok('the catalog', status == 200, {'ms': ms, 'keys': list(c)[:6] if isinstance(c, dict) else str(c)[:200]})
 price = {'indicator': 'price', 'output': None, 'compare': 'value', 'op': 'above', 'level': 1}
