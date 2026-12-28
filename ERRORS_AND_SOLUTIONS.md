@@ -25776,6 +25776,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1553 — The connector's first real question was asked at the wrong scale: "2" for twice as much, where 100 means equal (found by its author 2026-12-28; fix waits for the user's go, UD981)
+
+- **Symptom:** "gross buy : gross sell signifikan" became "Foreign buy ÷ sell above 2": 26 stocks, one of them at 108. Seen from the figures of the answer (108 to 12,087) and asked again above 150.
+- **Verified root cause:** the line that says what an indicator is gives the unit "%" and the usual range of its first setting (0 to 51, a share). That the two ratios are 100 where buying equals selling stands only in the catalog's text beside the indicator (`how`), which neither the line nor the connector's search showed.
+- **General class:** a figure's scale told only in the text of the page and not in what a model reads. At least 14 more indicators have what is normal for them in that text alone (`vol_ratio` 1, `FL21` 50, `I19` 100).
+- **Solution (permanent, both on the branch):** the connector's search gives that text with every indicator it finds, from the catalog, so a new one has it by itself. The description of this indicator says "100 is equal, 200 twice as much", so the AI Screener's own model reads it as well.
+- **Not covered:** the AI Screener's prompt does not hold the other texts (about 20,000 characters more for every question). Whether it misreads one of them is suspected, not verified; the check: these 15 indicators asked in words ("volume dua kali biasa") in the trial.
+- **Verified:** tests of both sides. By its author only.
+- **Status:** not deployed.
+- **Lesson:** a unit is not a scale: say which number is normal.
+
 ### M1552 — The AI Trader's engine measured its health by its own loop: with the indicator service away it said it was well while no stop was followed (found 2026-12-28 by its author before the first deploy; fixed in `1ed2f9805`)
 
 - **Cause (verified):** `desk.py` rightly goes on when a coin cannot be read and reads every candle missed when it is back; but `/health`, the page and the messages asked only when the loop last ran. Seen when the engine was started with the service's address closed: `ok`, `late: []`.
@@ -25793,7 +25804,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the other services' `deploy.sh` still rely on the agent; the same two lines fit them.
 - **Verified:** `git diff` of the five commits against the paths the worker's Dockerfile copies: empty, so the image is what a merge first would have given; the script ran past the guard for the two uploads after it with `main` level.
 
-### M1550 — A line twice as thick as the others under a table: two lines side by side (found by the user 2026-12-28 on the AI Screener; fixed there in `65d5a75b1`, on the beta since 2026-12-28; the same on three more pages: UD980)
+### M1550 — A line twice as thick as the others under a table: two lines side by side (found by the user 2026-12-28 on the AI Screener; fixed there in `65d5a75b1`, on the beta since 2026-12-28; on three more pages in `8ac87469f`, on the beta since 2026-12-28 (`3ae679525`))
 
 - **Symptom:** the line between the last stock of an answer and its row of buttons is 2 px, every other line 1 px ("yang 1 itu bordernya lebih tebal dari yang lain").
 - **Verified root cause (code and pixels):** the design system's `td` has a line at its foot; the AI Screener's table has its own at each cell's top. Between two rows the collapsed borders are one line; under the last row its foot line stands on the top line of the bar. The same where a sticky head or a foot has a line of its own and the rows
@@ -25803,7 +25814,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   and what a visitor sees of Market Overview, Radar, Sector Analysis and Watchlist. Not measured: the Terminal, Alerts, the Strategy Monitor, the admin page.
 - **Solution (permanent):** a cell draws one line only; a head's or a foot's line covers the row's own (a shadow of 1 px of the ground and 1 px of line), so there is one wherever between two pixels the rows stop.
 - **Verified:** the pixels of each place before (2 px) and after (1 px), at one and two device pixels, light and dark, and none at seven widths from 390 to 1,411 px on Corporate Actions, Pattern Scan, the Leaderboard and Broker P&L; the pages' own suites. By its author only.
-- **Status:** the AI Screener on the beta (`65d5a75b1`); Corporate Actions, Pattern Scan and the Leaderboard wait on the branch for the next deploy.
+- **Status:** on the beta: the AI Screener (`65d5a75b1`), Corporate Actions, Pattern Scan and the Leaderboard (`3ae679525`). The live site has it until `live` moves.
 - **Lesson:** look at a table's last row and at its head after a scroll: a line between two boxes belongs to one of them.
 
 ### M1549 — CI red on `main` for a slow minute: a test that calculates 3 to 4 s was cut off at vitest's own 5 s (run 52218574334 of `1fc8eade7`, 2026-12-28; fixed in `65d5a75b1`)

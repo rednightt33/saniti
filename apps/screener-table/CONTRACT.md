@@ -24,7 +24,7 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `GET /v1/said/form` | for a caller that is a model itself ("A form"): `{schema, rules, answers}`, the fields of a form, the rules to write it by, and each kind of answer of the AI Screener with the route that gives it |
 | `GET /v1/said/lists` | `{text}`: every name a form can hold that is no indicator's, the ready-made screens, what is not in the data, its days |
 | `GET /v1/said/explain?id=&id=` | `{things: [{id, n, facts}]}`: the catalog's own text of 1 to 3 things |
-| `GET /v1/said/find?q=` | indicators by words: without words `{parts: [{part, indicators: [[id, name]]}]}`; with words `{found: [{id, part, line}], more?}`, at most 12, a line being the dictionary's: filters, settings, usual range |
+| `GET /v1/said/find?q=` | indicators by words: without words `{parts: [{part, indicators: [[id, name]]}]}`; with words `{found: [{id, part, line, how}], more?}`, at most 12, a line being the dictionary's: filters, settings, usual range |
 | `POST /v1/said` | a form → `{ask, stock?, figures?}`: the request the pages send, checked; nothing is screened yet |
 | `POST /v1/figures` | `{stocks: [codes, at most 100], of: figures of a form}` → `{of: [{text, unit}], rows: {code: [numbers or null]}}` |
 | `GET /v1/ai` | the DuckDB file: `{file, bytes, path, table}` |

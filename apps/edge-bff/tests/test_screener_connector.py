@@ -56,7 +56,7 @@ SCREEN = {'ask': ASK, 'words': {'conds': [told('c1', 'RSI 14 below 40'), told('c
 def engine(service):          # noqa: F811
     service.answers.update({'/v1/catalog': (200, CATALOG, {}), '/v1/said/form': (200, FORM, {}), '/v1/said': (200, {'ask': ASK}, {}), '/v1/ask/screen': (200, SCREEN, {}), '/v1/said/lists': (200, {'text': '## stocks.sectors\nEnergy'}, {}),
                             '/v1/figures': (200, {'of': [{'text': 'Price change (21 days)', 'unit': '%'}], 'rows': {'AAAA': [4.2], 'BBBB': [-1.25], 'CCCC': [None]}}, {}),
-                            '/v1/said/find': (200, {'found': [{'id': 'I13', 'part': 'Momentum', 'line': 'I13 | RSI | ...'}, {'id': 'secret', 'part': 'Momentum', 'line': 'secret | A lab one | ...'}], 'more': 2}, {})})
+                            '/v1/said/find': (200, {'found': [{'id': 'I13', 'part': 'Momentum', 'line': 'I13 | RSI | ...', 'how': '50 is the middle.'}, {'id': 'secret', 'part': 'Momentum', 'line': 'secret | A lab one | ...'}], 'more': 2}, {})})
     return service
 
 
@@ -186,6 +186,11 @@ def test_the_days_of_a_stock_and_one_stock_through_every_filter(site, engine):
     text = call(site, 'look_at_stock', stock='AAAA')[1]
     assert asked(engine, '/v1/ask/again')[0]['body'] == {'turns': [{'kind': 'stock', 'stock': 'AAAA'}]}
     assert text.index('- Golden Cross (3 of 862 stocks): Because.') < text.index('- Radar: Heavy foreign buying (12 of 862 stocks): Why.') and '- Squeeze: lacks RSI below 30' in text and 'Chart patterns' not in text and '- CCI: 156, above 96.6% of the stocks' in text
+
+
+def test_an_indicator_is_found_with_how_its_figure_is_read(site):
+    text = call(site, 'find_indicators', words='rsi')[1]
+    assert 'I13 | RSI | ...\n  How to read it: 50 is the middle.\nsecret | A lab one' in text and text.endswith('2 more fit: use more words.')
 
 
 def test_a_refusal_says_where_and_how_to_go_on(site, engine):

@@ -15,6 +15,9 @@ test('every indicator is in one of the parts, and is found by its own name and b
 test('a line found is the line the AI Screener\'s own model reads', () => {
   const D = dictionary(cat, S).split('\n'); for (const id of ['I13', 'FL11', 'pnl_held', 'sec_map']) assert.ok(D.includes(lookUp(id, cat, S).found!.find(x => x.id === id)!.line), id);
 });
+test('an indicator found says how its figure is read: buys divided by sells is 100 where they are equal (ERRORS M1553)', () => {
+  const x = lookUp('buy sell ratio', cat, S).found!.find(x => x.id === 'FL46')!; assert.match(x.how, /100 is equal/); assert.match(x.line, /100 is equal/); for (const y of lookUp('price', cat, S).found!) assert.ok(y.how && !/^Compares/.test(y.how), y.id);
+});
 test('what is left out is the usual, and the answer is the request the pages send', () => {
   const { ask } = read({ conditions: [{ i: 'I13', op: 'below', v: 30 }] }), c = ask.conds[0]; assert.deepEqual([ask.logic, c.i, c.f, c.op, c.v, c.tf, c.sh], ['all', 'I13', 'n1', 'lt', 30, 'daily', 0]);
   const first = read({ conditions: [{ i: 'adv20_idr', op: 'highest', v: 50 }, { i: 'I13', op: 'below', v: 40, tf: '1h' }], stocks: { industries: ['banks'] }, rank: { i: 'I13', order: 'lowest', count: 5 } }).ask; assert.deepEqual([first.conds.map(x => [x.op, x.tf]), first.uni.ind, first.rank!.dir, first.rank!.n], [[['top', 'daily'], ['lt', '1h']], ['Banks'], 'low', 5]);
