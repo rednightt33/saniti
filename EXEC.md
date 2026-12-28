@@ -32022,6 +32022,16 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   tiba sebagai dua pesan terpisah. Tidak satu pun dari lima panggilan "Tim" memakai sub-agent: pendapat lain atas angka yang sama tidak mengubah keputusan, jadi sub-agent perlu data yang baru. Belum diuji: panggilan dari Railway, sub-agent.
 - **Tahap 1:** `apps/asset-indicator-worker/README.md` ("How much history", "Tests", "What it costs").
 
+### Tahap 4, diukur sebelum dibangun: alarm dari indikator futures (user 2026-12-28: "bukan diminta dipanggil kaalu ada anomali di indikator futures kita", "ok, ukur dulu di data lama")
+
+- **Celah yang ditemukan bersama user:** AI hanya dipanggil oleh kondisi yang ia titipkan, trade yang berakhir, atau waktunya; tidak ada yang mengawasi semua koin. AI melihat 15 indikator kontrak dengan setelan bawaannya dan tidak bisa mengubahnya; tanda "melewati Reference line" hanya ada untuk Liquidations, Trap, Taker
+  Futures, Taker Spot dan Absorption, **tidak** untuk CVD Futures, CVD Spot, Open Interest dan Funding.
+- **Cara ukur:** `verification/ai_trader/stage4/alarm.ts`, 11 koin, berkas terbit seluruhnya (1h sejak Januari 2025, 4h BTC dan ETH sejak 2020), rumus Terminal sendiri, tanda digabung per sumber data (Absorption memakai arus futures yang sama dengan CVD Futures: 89% bersamaan). Alat ukurnya diuji pada data acak dan pengaruh yang ditanam
+  (`alarm_test.ts`). Pembanding pertama longgar dan memberi 1,1 sampai 1,2; pembanding ketat (81 kelas gerak dikali volume, alarm harga yang sama jarangnya) menghapus hampir semuanya.
+- **Hasil, candle 1h, Percentile dari 100 candle, jeda 4 jam per koin:** 2 kelompok = 15,2 panggilan sehari; 3 = 8,0; 4 = 3,1 (Percentile 95). Percentile 97,5: 3 kelompok 4,9, 4 kelompok 1,6. Gerak harga 4 jam sesudahnya dibanding candle yang harganya sama ramainya: 0,95 sampai 1,08, jadi alarm menandai pasar yang sedang ramai dan
+  hampir tidak menambah ramalan. Mengikuti arah arus: -0,1% sampai +0,01% sekali, di bawah biaya 0,2%. Funding bersama likuidasi atau open interest memberi 1,12 (4 jam), tetapi hanya di 6 dan 5 dari 11 koin, lebih lemah di paruh kedua, dan jam funding belum dikeluarkan dari hitungan: petunjuk, bukan bukti.
+- **Usulan ke user (belum dijawab):** semua tanda Reference line dan setelannya diberikan ke AI; alarm 4 kelompok (sekitar 3 panggilan sehari) sebagai pengingat, bukan sinyal.
+
 ### Status tahap 3: terpasang 2026-12-28 di `dev` dan beta (go user: "ok, pasang di dev dan beta sekalian logonya"); belum memanggil AI
 
 - **Keputusan user (2026-12-28):** "Tidak, AI lah yang menentukan tapi maksimal 1 jam = 5 panggilan - resiko 1% per trade, leverage allowed, tidak wajib." dan "Both saja" (mesin dan tab dibangun bersama). Dibaca sebagai: AI menentukan sendiri kapan dipanggil lagi, paling banyak 5 kali per jam; risiko 1% per trade;
