@@ -163,3 +163,8 @@ The one on high asks which trade flow is meant, without the word that no band is
 Five questions, no more (the user: "maksimal nanya 5 pertanyaan"), their right readings written before any answer was read: three tables (by sector with the stocks behind it, the days institutions bought banks above 10%, the months of two stocks), a screen of two periods with days counted, and a plain screen.
 DeepSeek High: 5 of 5, none refused, 1.7 to 9.1 s (one provider, Wafer). US$ 0.0042 for all: 0.0014 for the first, which fills the provider's memory, 0.0005 to 0.0009 for each after it.
 What every question carries: 82,470 characters of dictionary and rules here with the lists of names, some 26,900 tokens, of them 26,816 read from the provider's memory from the second question on. The rules and the form are 7.6% longer than before phase 2 (+5,854 characters).
+
+## V4.1 Flash 1214 and 1017, 29 December 2026 (UD1007)
+
+Five questions, no measure of how well they read: is the form taken, and at what cost. Runs are named `deepseek-1214-low`, `deepseek-1017-high`; `deepseek-low` stays V4.1 Flash. 1214 Low, three questions: 4.0 s, 3.6 s and 19.9 s (one refused and put right), US$ 0.0022 for the first (nothing in the
+provider's cache), then 0.0004 and 0.0016. 1017 High, two questions: 4.8 and 4.1 s, US$ 0.0022 and 0.0006. Right: 3 of 5. "Bullish engulfing dan piercing line" became both on one candle, which nearly no stock has; "trendnya gimana" after it narrowed the list to stocks above their 50-day average (ERRORS M1585).
