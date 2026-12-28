@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-28 — UD1002: the Screener's connector reads the past and the AI Screener answers with tables (UD989 phases 1 and 2); `screener-table-beta` `4e928844` and `edge-bff` `5111c5f5` on `6549299c0`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang semua yang berstatus "belum dipasang" ini ke beta sekarang, termasuk halaman AI Screener yang unduhannya naik dari 47 ke 56 KB?" (asked with the cost, the engine's one recalculation and its memory, and that the live site does not change).
+- **Sync (16:13 UTC):** `origin/main` `3ce872b11` held whole; nothing WAITING or BUILDING. No migration, no variable.
+- **`screener-table-beta` `4e928844`** SUCCESS 16:15 UTC (a CLI upload of the Dockerfile's paths from `6549299c0`; two uploads before it were refused with 429, nothing was made of them). Its table is calculated again once; the old one answers meanwhile, and what needs the prices since 2018 says that they are being prepared.
+- **`main` `3ce872b11` to `6549299c0`** (fast-forward): **`edge-bff` `5111c5f5`** SUCCESS 16:16 UTC; `/version` `6549299c0`, `/ready` 200.
+- **What it holds:** UD992 (figures by type of broker of past days), UD989 B and C in the connector (two days of a price, weekly and monthly candles, a past day, a test over the market, the months), A and B in the AI Screener (tables, conditions of two periods), ERRORS M1571 and M1572.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `screener-table` is locked to `live`).
+- **Rollback:** redeploy `screener-table-beta` `4779069c` and `edge-bff` `8dd5c36d`.
+
 ## 2026-12-28 — UD997: the futures indicators' colour legend in a low pane, its eye and its type; `edge-bff` `cbd070bc` on `fc9bdaf2f`
 
 - **The user's go (2026-12-28):** "Oke", to "Boleh saya pasang ketiga perubahan legend itu ke situs beta setelah ujinya lolos?"
