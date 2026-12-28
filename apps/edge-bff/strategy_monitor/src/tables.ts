@@ -19,7 +19,7 @@ export const markRow = (el: HTMLElement, id: string) => el.querySelectorAll<HTML
 export function table<T extends { id: string | number }>(el: HTMLElement, all: Col<T>[], list: readonly T[], on: string, sort: { get: () => SortKey[]; set: (k: SortKey[]) => void }, pick: ((id: string) => void) | null): string {
   const W = el.clientWidth, cols = all.filter(c => !c.hide || W >= c.hide), keys = sort.get().filter(k => cols.some(c => c.k === k.k)), L = sorted(list, keys, (r, k) => cols.find(c => c.k === k)!.v(r));
   el.innerHTML = `<table><thead><tr>${cols.map(c => `<th class="${c.side}${keys.some(k => k.k === c.k) ? ' on' : ''}" data-k="${c.k}" tabindex="0"><span class="thb">${c.h}</span><span class="ar arr">${sortMark(keys, c.k)}</span></th>`).join('')}</tr></thead><tbody>${L.map(r => `<tr data-id="${r.id}" ${pick ? `tabindex="0" aria-selected="${String(r.id) === on}"` : ''} class="${String(r.id) === on ? 'on' : ''}">${cols.map(c => `<td class="${c.side}">${c.cell(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  evenTable(el.querySelector('table')!, W, { sides: cols.map(c => c.side), lead: 16, tail: 22, headMin: 14, solid: 'svg,.slg,.trk,.pill,.sd' });
+  evenTable(el.querySelector('table')!, W, { sides: cols.map(c => c.side), lead: 16, tail: 22, headMin: 14, solid: 'svg,.slg,.trk,.pill,.sd,.dirc' });
   wireHeads(el, k => !!cols.find(c => c.k === k)?.text, sort.get, sort.set); if (pick) wireRows(el, pick);
   return sortNote(keys, k => cols.find(c => c.k === k)!.h);
 }

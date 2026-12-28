@@ -23,7 +23,7 @@ import { grid, LINE, setupView, tradeView } from './view.ts';
 export const POLL_MS = 5000;
 const SPLIT = 'edge.pattern_split.sm', NARROW = '(max-width:1010px)', FEW = 6;
 const ic = (n: string) => `<svg class="ic ic-sm" aria-hidden="true"><use href="#i-${n}"/></svg>`, clamp = (v: number) => Math.max(0, Math.min(1, v));
-const dirc = (s: Side) => `<span class="dirc ${s === 'long' ? 'up' : 'dn'}">${s === 'long' ? '▲' : '▼'} <span class="dw">${s === 'long' ? 'Long' : 'Short'}</span></span>`;
+const dirc = (s: Side) => `<span class="dirc ${s === 'long' ? 'up' : 'dn'}"><i aria-hidden="true">${s === 'long' ? '▲' : '▼'}</i><span class="dw">${s === 'long' ? 'Long' : 'Short'}</span></span>`;
 const heat = (c: CondRow) => c.met ? 'h5' : 'h' + (c.near < .3 ? 0 : c.near < .55 ? 1 : c.near < .75 ? 2 : c.near < .9 ? 3 : 4), rowId = (r: Row) => `${r.ticker}|${r.setup}`;
 type Tab = 'setups' | 'trades' | 'ai'; type Low = 'closed' | 'orders' | 'record'; type Sorted_ = 'setups' | 'open' | 'closed' | 'orders';
 
