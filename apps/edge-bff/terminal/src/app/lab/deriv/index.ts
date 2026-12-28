@@ -2,7 +2,7 @@
    shows, how a figure is written, the words beside it, and where the figures come from (data/derivatives.ts). The formulas are
    formulas.ts. This module is the alias '@edge-lab-deriv' of the lab build only (vite.config.ts). */
 import './deriv.css';
-import { FORMS, PUBLISHED_DAYS, rolling, trapDays } from './formulas';
+import { FORMS, PUBLISHED_DAYS, RATIO_TOP, rolling, trapDays } from './formulas';
 import { heldOn, type HeldRow } from './held';
 import ROWS from './registry.json';
 import { contractOf, DAY, rowSeconds, startOf, type Contract } from '../../../data/derivatives';
@@ -27,7 +27,7 @@ const LINES: Record<string, Record<string, string[]>> = {
   dv_cvd_futures:{ Cumulative:['cvd'], 'Per candle':['delta'] }, dv_cvd_spot:{ Cumulative:['cvd'], 'Per candle':['delta'] },
   dv_open_interest:{ Level:['oi'], 'Change %':['change'] }, dv_funding:{ 'Running rate':['rate'], 'Paid rate':['paid'] },
   dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] }, dv_ls_zscore:{ '':['z'] }, dv_ls_top:{ '':['all', 'top'] }, dv_oi_flow:{ '':['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'] },
-  dv_trap:{ '':['trap_l', 'trap_s'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_taker_futures:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] }, dv_taker_spot:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] },
+  dv_trap:{ USDT:['trap_l', 'trap_s'], 'Long %':['share'], 'Long ÷ short':['ratio'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_taker_futures:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] }, dv_taker_spot:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] },
   dv_strength:{ '':['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot'] }, dv_absorption:{ '':['took_l', 'took_s'] }, dv_bubbles:{ '':['held', 'net'] },
 };
 interface Range { minValue: number; maxValue: number }
@@ -47,6 +47,10 @@ const linesOf = (key: string, p: any) => LINES[key][p?.show ?? ''] ?? Object.val
 const pct1 = (v: number) => `${sign(v)}${Math.abs(v).toFixed(1)}%`, share = (v: number) => `${v.toFixed(1)}%`, times = (v: number) => `${Math.abs(v).toFixed(1)}×`;
 /** the stretch the Z-Score's usual is measured over, as it is: 20 candles at least, so 20 weeks or months where the days asked for are fewer */
 const usualOf = (days: number, tf: string) => { const c = tf === 'W' ? 7 : tf === 'M' ? 30 : rowSeconds(tf) / 86400, n = Math.max(20, Math.round(Math.max(1, +days || 30) / c)); return tf === 'W' ? `${n} weeks` : tf === 'M' ? `${n} months` : c === 1 || n > 20 ? `${Math.round(n * c)} days` : `${n} candles` };
+/** the trap's view: its sides in USDT, the longs' part, or how many times one side is the other */
+const trapView = (p: any): 'share' | 'ratio' | null => p.show === 'Long %' ? 'share' : p.show === 'Long ÷ short' ? 'ratio' : null;
+/** how many times one side is the other, from the logarithm drawn; where the bars stop: more than that */
+const fold = (v: number) => { const n = 10 ** Math.abs(v); return n > RATIO_TOP * .999 ? `>${RATIO_TOP}×` : `${n.toFixed(1)}×` };
 const daysOf = (p: any) => `${trapDays(p)} ${trapDays(p) === 1 ? 'day' : 'days'}`;
 const words = (coin: string, tf: string): Record<string, any> => {
   const unit = (p: any) => p.unit === 'USDT' ? 'USDT' : coin, titled = (name: string, by: Record<string, string>) => (p: any) => `${name} (${[by[p.show], p.unit && unit(p), 'Binance'].filter(Boolean).join(', ')})`;
@@ -72,7 +76,8 @@ const words = (coin: string, tf: string): Record<string, any> => {
     dv_long_short:{ format:(v: number) => v.toFixed(3), words:(p: any, v: number) => p.show === 'Ratio' ? v.toFixed(3) : `${v.toFixed(1)}%`, axisFmt:(p: any, v: number) => v.toFixed(p.show === 'Ratio' ? 2 : 1), minMove:.001,
       guidesFor:(p: any, at: number[]) => p.show === 'Ratio' ? at : at.map(v => v === 1 ? 50 : v),        // as many long as short
       title:(p: any) => p.show === 'Ratio' ? 'Long/Short (ratio of accounts, Binance)' : `Accounts ${p.show === 'Long %' ? 'long' : 'short'} (% of all accounts, Binance)` },
-    dv_trap:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:(p: any) => `Long/Short Trap (opened in ${daysOf(p)}, USDT, Binance)` },
+    dv_trap:{ format:(v: number) => amount(Math.abs(v)), minMove:.01, words:(p: any, v: number) => trapView(p) === 'share' ? share(50 + v) : trapView(p) ? fold(v) : amount(Math.abs(v)),
+      axisFmt:(p: any, v: number) => trapView(p) === 'share' ? `${+(50 + v).toFixed(1)}%` : trapView(p) ? `${+(10 ** Math.abs(v)).toFixed(1)}×` : axis(Math.abs(v)), title:(p: any) => `Long/Short Trap (${trapView(p) ? `${trapView(p) === 'share' ? 'long, % of both' : 'long ÷ short'}, opened in ${daysOf(p)}` : `opened in ${daysOf(p)}, USDT`}, Binance)` },
     dv_taker_futures:taker('Futures'), dv_taker_spot:taker('Spot'),
     dv_strength:{ noteOnly:true, format:times, axisFmt:(_p: any, v: number) => `${+Math.abs(v).toFixed(1)}×`, minMove:.1, title:(p: any) => `HAKA/HAKI Strength (${['futures + spot', total(p), 'Binance'].filter(Boolean).join(', ')})` },
     dv_absorption:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:(p: any) => `Absorption (${inUsdt(p)}, futures, Binance)` },
@@ -103,7 +108,9 @@ const SAYS: Record<string, (raw: any, i: number, p: any) => string> = {
   dv_ls_zscore:(raw, i, p) => `${Math.abs(raw.z[i]) > p.sd ? mark(raw.z[i] > 0, raw.z[i] > 0 ? 'More longs than usual' : 'Fewer longs than usual') : '<b>About as usual</b>'} · ratio ${raw.ls[i].toFixed(2)}, usually ${raw.mean[i].toFixed(2)}`,
   dv_ls_top:(raw, i) => raw.top[i] !== null ? '' : raw.top.slice(i).every((x: number | null) => x === null) ? 'Top traders follow a day later' : 'No top traders on this candle',
   dv_oi_flow:() => '',
-  dv_trap:(raw, i, p) => { const l = -raw.trap_l[i], h = raw.trap_s[i], long = l > h, at = (long ? raw.in_l : raw.in_s)[i], big = (long ? raw.big_l : raw.big_s)[i] === 1; if (!Math.max(l, h) || at === null) return 'Nobody';
+  dv_trap:(raw, i, p) => { if (trapView(p)) { const more = raw.share[i] >= 0, odd = raw.tone[i] % 2 === 1 ? ', unusual' : '';
+      return `${ink(more, `More ${more ? 'longs' : 'shorts'} at a loss${odd}`)} · ${trapView(p) === 'share' ? fold(raw.ratio[i]) : `${share(50 + raw.share[i])} long`} · long ${amount(-raw.trap_l[i])}, short ${amount(raw.trap_s[i])}` }
+    const l = -raw.trap_l[i], h = raw.trap_s[i], long = l > h, at = (long ? raw.in_l : raw.in_s)[i], big = (long ? raw.big_l : raw.big_s)[i] === 1; if (!Math.max(l, h) || at === null) return 'Nobody';
     const gone = 100 * (raw.px[i] / at - 1) * (long ? 1 : -1); const side = long ? 'longs' : 'shorts';
     /* the figure is of those at a loss alone, the price of all the recent ones (audit-5, F2) */
     return `${ink(long, `${long ? 'Longs' : 'Shorts'} at a loss${big ? ', unusually many' : ''}`)} · all ${side} of ${daysOf(p)} averaged ${at >= 1000 ? whole.format(Math.round(at)) : +at.toPrecision(5)}, now ${pct1(gone)}` },
@@ -125,7 +132,7 @@ const window = (p: any, n: number) => Math.max(5, Math.floor(+p.big_len || n)), 
 const NEEDS: Record<string, (p: any) => number> = { dv_cvd_futures:p => p.show === 'Per candle' ? rolling(p) : 0, dv_cvd_spot:p => p.show === 'Per candle' ? rolling(p) : 0, dv_liquidations:rolling, dv_oi_flow:rolling, dv_taker_futures:rolling, dv_taker_spot:rolling,
   dv_strength:p => window(p, 100) + rolling(p), dv_absorption:absorbing, dv_bubbles:absorbing, dv_ls_zscore:() => 20, dv_open_interest:p => p.show === 'Change %' ? +p.change_len + 1 : 0 };
 /** a candle with its data and yet no figure: another one of the rolling ones is not known, or the price went against the flow over all the candles it is compared with */
-export const lacking = (key: string, i: number, raw: any, p: any): string => key === 'dv_absorption' && (raw?.net?.[i] ?? null) !== null && (raw.ret[i] ?? null) !== null ? 'Price did not follow the flow in the candles before: no usual move to compare with'
+export const lacking = (key: string, i: number, raw: any, p: any): string => key === 'dv_trap' && raw?.trap_l?.[i] === 0 && raw.trap_s[i] === 0 ? 'Nobody' : key === 'dv_absorption' && (raw?.net?.[i] ?? null) !== null && (raw.ret[i] ?? null) !== null ? 'Price did not follow the flow in the candles before: no usual move to compare with'
   : NEEDS[key] && p.roll > 1 && p.show !== 'Cumulative' ? `Part of the last ${rolling(p)} candles is not known` : '';
 /** the words after the value on candle i: what it says, or why there is none */
 export function said(key: string, i: number, raw: any, p: any, last: number, state: string, late: boolean, why = ''): string {
@@ -149,7 +156,7 @@ const KEYS: Record<string, (p: any) => Key[]> = {
   dv_ls_zscore:p => p.plot === 'Line' ? LINE(['z_l', 'Jarak dari kebiasaan']) : [['z', 1, 'Akun long jauh lebih banyak dari biasa'], ['z', 0, 'Sedikit lebih banyak'], ['z', 3, 'Akun long jauh lebih sedikit dari biasa'], ['z', 2, 'Sedikit lebih sedikit']],
   dv_ls_top:p => LINE([p.plot === 'Line' ? 'all' : 'all_b', 'Semua akun (jumlah akun)'], ['top', 'Top trader (besar posisi)']),
   dv_oi_flow:p => { const [a, b, c, d] = p.plot === 'Line' ? ['xl', 'xs', 'yl', 'ys'] : ['open_l', 'open_s', 'close_l', 'close_s']; return LINE([a, 'Long dibuka'], [b, 'Short dibuka'], [c, 'Long ditutup'], [d, 'Short ditutup']) },
-  dv_trap:p => p.plot === 'Line' ? LINE(['trap_l_l', 'Long terjebak'], ['trap_s_l', 'Short terjebak']) : [['trap_l', 1, 'Long terjebak, luar biasa'], ['trap_l', 0, 'Long terjebak, wajar'], ['trap_s', 1, 'Short terjebak, luar biasa'], ['trap_s', 0, 'Short terjebak, wajar']],
+  dv_trap:p => trapView(p) ? p.plot === 'Line' ? LINE([`${trapView(p)}_l`, trapView(p) === 'share' ? 'Porsi long yang terjebak' : 'Long dibagi short']) : FOUR(trapView(p)!, 'Lebih banyak long terjebak', 'Lebih banyak short terjebak') : p.plot === 'Line' ? LINE(['trap_l_l', 'Long terjebak'], ['trap_s_l', 'Short terjebak']) : [['trap_l', 1, 'Long terjebak, luar biasa'], ['trap_l', 0, 'Long terjebak, wajar'], ['trap_s', 1, 'Short terjebak, luar biasa'], ['trap_s', 0, 'Short terjebak, wajar']],
   dv_taker_futures:p => takerKeys(p), dv_taker_spot:p => takerKeys(p),
   dv_strength:p => p.plot === 'Line' ? LINE(['fut', 'Futures'], ['spot', 'Spot']) : LINE(['up_f', 'Futures HAKA'], ['up_s', 'Spot HAKA'], ['dn_f', 'Futures HAKI'], ['dn_s', 'Spot HAKI']),
   dv_absorption:p => p.plot === 'Line' ? LINE(['took_l_l', 'Jual ditahan pembeli'], ['took_s_l', 'Beli ditahan penjual']) : [['took_l', 1, 'Jual besar ditahan pembeli'], ['took_l', 0, 'Jual, sebagian ditahan'], ['took_s', 1, 'Beli besar ditahan penjual'], ['took_s', 0, 'Beli, sebagian ditahan']],
@@ -201,7 +208,7 @@ derivHooks.def = (r, base, api: DerivApi) => {
     note:(i: number, raw: any, p: any, shift = 0) => { if (!api.live) return 'Needs live data'; const c = contractOf(api.symbol, api.tf), k = i - shift, D = c.state === 'ready' ? c.on(api.keys) : null;
       /* a candle with a price and no buyers and sellers: a part of it came from another source; and the open interest of a 5-minute candle that has just closed */
       const wait = !D || r.key !== 'dv_trap' ? 0 : trapDays(p) - Math.floor((ends[k] - (other(p) ? far() : c).begins()) / DAY);
-      return said(r.key, k, raw, p, last, other(p) && waits() ? 'loading' : c.state, c.late, !D || D.c[k] === null || D.c[k] === undefined ? '' : D.f[k] === null ? 'A part of this candle is not known yet: Binance’s file of the day comes the next day' : wait > 0 ? `Needs ${daysOf(p)} of futures data (${trapDays(p) - wait} so far)` : k + 1 < (NEEDS[r.key]?.(p) ?? 0) ? `Needs ${NEEDS[r.key](p)} candles of history (${k + 1} so far)` : D.step === 300 && k === last - 1 && D.oi[k] === null && !c.late ? 'Being read' : k < last ? lacking(r.key, k, raw, p) : '') },
+      return said(r.key, k, raw, p, last, other(p) && waits() ? 'loading' : c.state, c.late, !D || D.c[k] === null || D.c[k] === undefined ? '' : D.f[k] === null ? 'A part of this candle is not known yet: Binance’s file of the day comes the next day' : wait > 0 ? `Needs ${daysOf(p)} of futures data (${trapDays(p) - wait} so far)` : k + 1 < (NEEDS[r.key]?.(p) ?? 0) ? `Needs ${NEEDS[r.key](p)} candles of history (${k + 1} so far)` : D.step === 300 && k === last - 1 && D.oi[k] === null && !c.late ? 'Being read' : k < last || r.key === 'dv_trap' ? lacking(r.key, k, raw, p) : '') },
     /* the band never flattens the figure: the pane follows the figure, with a little room to see the band's edge; a level's bars start at
        the lowest in view (117,000 and 116,000 coins from zero are the same bar), the others stand on zero */
     scaleOf:(pt: any, whole: Range, seen?: () => Range | null) => { if (pt.o.mute) return r.key === 'dv_ls_zscore' ? whole : null;      // its two lines are what it is read against

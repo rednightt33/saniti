@@ -2227,6 +2227,96 @@
 ]
 },
 {
+"k": "share",
+"label": "Long %",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"More longs",
+"More longs, unusual",
+"More shorts",
+"More shorts, unusual"
+]
+},
+{
+"k": "ratio",
+"label": "Long ÷ short",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"More longs",
+"More longs, unusual",
+"More shorts",
+"More shorts, unusual"
+]
+},
+{
+"k": "share_l",
+"label": "Long %",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "ratio_l",
+"label": "Long ÷ short",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "tone",
+"label": "tone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
 "k": "big_l",
 "label": "big_l",
 "r": "state",
@@ -2278,6 +2368,20 @@
 }
 ],
 "params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "USDT",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"USDT",
+"Long %",
+"Long ÷ short"
+],
+"hint": "Each side in USDT, the longs' part of both, or one side divided by the other",
+"control": "segment"
+},
 {
 "k": "plot",
 "label": "Plot",
@@ -2341,7 +2445,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Berapa besar posisi yang baru dibuka dan sekarang rugi.",
-"info": "Long/Short Trap menghitung posisi yang dibuka dalam beberapa hari terakhir (Rolling days, bawaan 3) di futures Binance, belum ditutup, dan sekarang rugi, dalam USDT pada harga masuknya. Long terjebak ke bawah (hijau): masuk di atas harga sekarang. Short terjebak ke atas (merah): masuk di bawah harga sekarang. Siapa yang masuk dibaca seperti Open Interest Flow, dan setiap penutupan mengurangi semua posisi sisi itu dengan bagian yang sama. Warna pekat: luar biasa banyak, di atas persentil yang dipilih. Ini perkiraan dan menggambarkan keadaan, bukan sinyal arah harga.",
+"info": "Long/Short Trap menghitung posisi yang dibuka dalam beberapa hari terakhir (Rolling days, bawaan 3) di futures Binance, belum ditutup, dan sekarang rugi, dalam USDT pada harga masuknya. Long terjebak ke bawah (hijau): masuk di atas harga sekarang. Short terjebak ke atas (merah): masuk di bawah harga sekarang. Siapa yang masuk dibaca seperti Open Interest Flow, dan setiap penutupan mengurangi semua posisi sisi itu dengan bagian yang sama. Warna pekat: luar biasa banyak, di atas persentil yang dipilih. Pilihan Long % dan Long ÷ short membandingkan kedua sisi: ke atas (hijau) lebih banyak long yang terjebak, ke bawah (merah) lebih banyak short. Long % adalah porsi long dari keduanya, 50% berarti seimbang. Long ÷ short menunjukkan berapa kali lipat, 1× berarti seimbang, dan batangnya berhenti di 10×. Ini perkiraan dan menggambarkan keadaan, bukan sinyal arah harga.",
 "display": "",
 "position": "Separate indicator pane"
 },

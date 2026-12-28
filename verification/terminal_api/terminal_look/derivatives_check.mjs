@@ -219,6 +219,23 @@ const paths = {
       check(`${tf}: the same days counted from the hours, near the 5 minutes' own`, l.dv_trap.includes('opened in 5 days') && got !== null && Math.abs(got / want - 1) < .15, [got, want, l.dv_trap]) }
     check('no error on the page (rolling)', !errors.length, errors); await context.close();
   },
+  async 'the trap, longs against shorts'() {
+    /* UD1007 (the user 2026-12-28: "long dibagi short", "A dan B jadikan 1, bisa di opsikan"): one indicator, its view chosen in the settings or added again beside itself */
+    const last = madeUp('CRYPTO:BTC').at(-1), [l, h] = [last[18], last[19]], pc = 100 * l / (l + h), n = Math.max(l, h) / Math.min(l, h), times = n > 9.99 ? '>10×' : `${n.toFixed(1)}×`, side = l >= h ? 'More longs at a loss' : 'More shorts at a loss';
+    const { page, errors, context } = await open({ list:['USDT', 'Long %', 'Long ÷ short'].map(show => ({ def:'dv_trap', params:{ show } })), dpr:OUT ? 2 : 1 }); await page.waitForTimeout(400);
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('.ind-row[data-def="dv_trap"]')].map(r => r.innerText.replace(/\s+/g, ' ').trim())), [usd, a, b] = await rows();
+    check('three of it on one chart, each in its own view', /USDT, Binance/.test(usd) && /long, % of both/.test(a) && /long ÷ short/.test(b), [usd, a, b]);
+    check('the longs\' part, with how many times beside it', a.includes(`${pc.toFixed(1)}%`) && a.includes(side) && a.includes(times) && a.includes(`long ${figures(l)}, short ${figures(h)}`), [pc, times, a]);
+    check('how many times, with the part beside it', b.includes(times) && b.includes(side) && b.includes(`${pc.toFixed(1)}% long`), [times, pc, b]); await shoot(page, 'trap_views');
+    /* the bars of both views stand on the same side of their middle line, and change colour with it */
+    const sides = await page.evaluate(() => [...document.querySelectorAll('.ind-row[data-def="dv_trap"]')].slice(1).map(r => { const t = r.getBoundingClientRect().top + 6, x = [...document.querySelectorAll('#chart canvas')].find(c => { const q = c.getBoundingClientRect(); return q.width > 400 && t >= q.top && t < q.bottom }), g = x.getContext('2d'), out = [];
+      for (let i = Math.round(x.width * .3); i < x.width * .97; i += 9) { const d = g.getImageData(i, Math.round(x.height * .25), 1, Math.round(x.height * .6)).data; let green = 0, red = 0; for (let k = 0; k < d.length; k += 4) { const [p, q, s] = [d[k], d[k + 1], d[k + 2]]; if (q - p > 30) green++; else if (p - q > 30) red++ } out.push(green > red ? 1 : red > green ? -1 : 0) } return out }));
+    check('both views say the same side on every candle', sides[0].length > 40 && sides[0].filter((v, i) => v !== sides[1][i]).length <= 2 && sides[0].some(Boolean), sides.map(v => v.join('')));
+    await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_trap"] [data-act="cfg"]').click()); await page.waitForTimeout(400); await page.locator('.idlg-row', { hasText:'Show' }).first().getByText('Long %', { exact:true }).click(); await page.waitForTimeout(400); await shoot(page, 'trap_settings');
+    check('chosen in the settings, drawn at once', /long, % of both/.test((await rows())[0]), await rows()); const fits = await page.evaluate(() => { const d = document.querySelector('.idlg').getBoundingClientRect(); return [...document.querySelectorAll('.idlg-row *')].every(e => e.getBoundingClientRect().right <= d.right) }); check('the three choices fit the window', fits);
+    await page.keyboard.press('Escape'); for (const tf of ['1h', 'D', 'W']) { await setTf(page, tf); const x = await rows(); check(`${tf}: both views have their figure`, x.length === 3 && x.slice(1).every(t => /More (longs|shorts) at a loss/.test(t)), x) }
+    check('no error on the page (views)', !errors.length, errors); await context.close();
+  },
   async 'settings and widths'() {
     const FEW = IND.slice(0, 4).map(def => ({ def, params:{} })), { page, context } = await open({ dpr:2, list:FEW }); await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_open_interest"] [data-act="cfg"]').click()); await page.waitForTimeout(500); await shoot(page, 'settings');
     await page.getByText('Style', { exact:true }).first().click(); await page.waitForTimeout(300); await shoot(page, 'style');
