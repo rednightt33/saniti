@@ -63010,7 +63010,7 @@
     "dd41b795d"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: screen.test.ts, chat.test.ts, past.test.ts, say.test.ts, save.test.ts, test_screener2_browser.py, gates.cjs top and fields, ask_trial/top.mjs.",
    "status": "to_check",
    "open_row": "",
@@ -63037,7 +63037,7 @@
     "dd41b795d"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: gates.cjs fields; the browser at 390 px, with the iPhone's block too.",
    "status": "waiting",
    "open_row": "",
@@ -63064,7 +63064,7 @@
     "3910c4dbc"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_screener2_browser.py (an operator the page does not have).",
    "status": "waiting",
    "open_row": "",
@@ -63329,7 +63329,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
@@ -66084,7 +66084,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [

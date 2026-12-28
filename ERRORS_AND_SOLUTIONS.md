@@ -25776,13 +25776,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1546 — The Screener: a saved screen with a kind of condition this page does not know cannot be opened, without a word (found 2026-12-28 by its author before UD972's deploy; fixed in `3910c4dbc`, on the branch, not deployed)
+### M1546 — The Screener: a saved screen with a kind of condition this page does not know cannot be opened, without a word (found 2026-12-28 by its author before UD972's deploy; fixed in `3910c4dbc`, on the beta since 2026-12-28 (`8ccbc7b33`))
 
 - **Symptom:** a screen with "Highest 10" saved on the beta, opened on a page of the live site's version (`4355db7fa`, tried locally): nothing happens (a page error, "Cannot read properties of undefined"); the other saved screens open.
 - **Verified root cause:** an account's saved screens are one list for the beta and the live site, which run different versions; `load` in `screener2/src/page.ts` left out an indicator it did not have and said so, but took any operator.
 - **General class:** what is kept for an account is read by an older page than the one that wrote it. The same: the AI Screener's history, the Terminal's layouts. Not a case: what a page keeps for itself in the browser of one address.
 - **Solution (permanent, for every page from this version on):** an operator the page does not have is left out and told by the same rule as an indicator. **Not covered:** the live site as it runs now, until `live` moves to this version; a new field beside a known operator (UD948's comparison with the past on the live site) is read without it.
-- **Status:** on the branch; tested by its author only: `test_screener2_browser.py`. Only the admin uses both sites.
+- **Status:** on the beta (`8ccbc7b33`, 2026-12-28), not on the live site; tested by its author only: `test_screener2_browser.py`. Only the admin uses both sites.
 - **Lesson:** before a deploy of a new kind of saved thing, open it with the version the live site runs.
 
 ### M1545 — The AI Screener's answers take twice as long, and cost twice as much, on some days: the provider is drawn once for each text of the dictionary and kept (found 2026-12-28 by its author in UD972's trial; open, asked as UD973)
@@ -25795,7 +25795,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** open; the answers are as right there (500 of 509).
 - **Lesson:** a trial tells the provider beside the time, and two versions are compared at the same one.
 
-### M1544 — The Screener: on a phone the letters of "Add an indicator", "Find a stock", "Look up a stock" and of every number were larger than the words beside them (found 2026-12-28 by its author on the pictures of UD972; fixed in `dd41b795d`, on the branch, not deployed)
+### M1544 — The Screener: on a phone the letters of "Add an indicator", "Find a stock", "Look up a stock" and of every number were larger than the words beside them (found 2026-12-28 by its author on the pictures of UD972; fixed in `dd41b795d`, on the beta since 2026-12-28 (`8ccbc7b33`))
 
 - **Symptom:** 16 px in the fields beside 13 px of the page, on every window of 760 px and less; "Add an indicator" of the builder is no field at all but a button drawn as one, and was so too.
 - **Verified root cause:** M1505's, on another page: `screener2/src/styles/page.css` gave every `.inp` 16 px by the width of the window, for the iPhone's zoom. M1505 fixed the AI Screener and wrote the other pages down (UD944: Market Overview and Sector Analysis), without this one: its rule is by width and was not found by a search for `pointer:coarse`.
@@ -25803,7 +25803,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the page's own size everywhere; on an iPhone (`@supports(-webkit-touch-callout:none)`) a field to type in keeps 16 px and is drawn smaller, from a box as much larger, so letters and box are seen as on any other phone. The rule names kinds of places (a search field, a number, a named field), not single fields.
 - **Not covered:** a real iPhone (the block was tried in Chromium with its condition taken as met); the small windows of Market Overview and Sector Analysis (UD944, asked).
 - **Verified:** `gates.cjs fields` (12 fields: none over 14 px as seen; with the iPhone's block every one 16 px, and letters and box the same as without), the browser at 390 px on the page as built.
-- **Status:** on the branch; tested by its author only.
+- **Status:** on the beta (`8ccbc7b33`, 2026-12-28), not on the live site; tested by its author only.
 - **Lesson:** a defect of a kind of thing is searched by what it does (a field whose letters differ from the text beside it, measured on every page), not by the words of the rule that caused it once.
 
 ### M1543 — Two tests of `main` red after page changes that ran other tests: the image's list of files, the mailbox's sentence (found 2026-12-27 by reading CI at the end of UD969's work; fixed in `e52075ae7`, on the beta since 2026-12-28 (`fe729ed35`))
