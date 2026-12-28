@@ -3,6 +3,7 @@ import { entries } from '../../edge-bff/terminal/src/app/lab/deriv/entries.ts';
 import type { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { DAY, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
+import { itemOf } from './catalog.ts';
 import type { Item, Kind } from './catalog.ts';
 import type { Computed, Values } from './compute.ts';
 import { crossed, read, sig } from './read.ts';
@@ -24,20 +25,27 @@ export function readAll(items: readonly Item[], c: Computed, bars: Bars, tf: str
 /** a reading in the outer 2 % of its window on either side; the farthest output of each indicator, the most unusual first. About one reading in 25 stands
     here by chance alone, and indicators of one family stand here together */
 export const EDGE = 2;
+/** a reading older than the others of its source is not "now": the top traders' ratio comes a day late, and stood among the unusual ones of this hour (found by the first call of an AI trader, 2026-12-28). The whole
+    contract may be one candle behind for a minute after a close: that is every reading's lateness, not one's. It still stands in the sheet, with its age */
+function old(all: Readings): (key: string, r: Reading) => boolean {
+  const least: Record<string, number> = {}, of = (key: string) => itemOf(key)?.source ?? 'price', late = (r: Reading) => (r as { late?: number }).late ?? 0;
+  for (const [key, list] of all) for (const { r } of list) least[of(key)] = Math.min(least[of(key)] ?? Infinity, late(r));
+  return (key, r) => late(r) > least[of(key)];
+}
 export interface Odd { key: string; k: string; pct: number }
 export function odd(all: Readings): Odd[] {
-  const out: Odd[] = [];
+  const out: Odd[] = [], stale = old(all);
   for (const [key, list] of all) {
     let best: Odd | null = null;
-    for (const { k, r } of list) { const pct = 'pct' in r ? r.pct : null; if (pct === null || pct > EDGE && pct < 100 - EDGE) continue; if (!best || Math.abs(pct - 50) > Math.abs(best.pct - 50)) best = { key, k, pct } }
+    for (const { k, r } of list) { const pct = 'pct' in r && !stale(key, r) ? r.pct : null; if (pct === null || pct > EDGE && pct < 100 - EDGE) continue; if (!best || Math.abs(pct - 50) > Math.abs(best.pct - 50)) best = { key, k, pct } }
     if (best) out.push(best);
   }
   return out.sort((a, b) => Math.abs(b.pct - 50) - Math.abs(a.pct - 50));
 }
 /** the flags that came on within the last `n` candles */
 export function just(all: Readings, n = 2): { key: string; k: string; ago: number }[] {
-  const out: { key: string; k: string; ago: number }[] = [];
-  for (const [key, list] of all) for (const { k, r } of list) if ('on' in r && r.ago !== null && (r.on ? r.ago <= n : r.ago < n)) out.push({ key, k, ago: r.on ? r.ago - 1 : r.ago });
+  const out: { key: string; k: string; ago: number }[] = [], stale = old(all);
+  for (const [key, list] of all) for (const { k, r } of list) if ('on' in r && r.ago !== null && !stale(key, r) && (r.on ? r.ago <= n : r.ago < n)) out.push({ key, k, ago: r.on ? r.ago - 1 : r.ago });
   return out;
 }
 /** the change of the close over a span, in percent */

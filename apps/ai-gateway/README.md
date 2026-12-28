@@ -1,6 +1,6 @@
 # ai-gateway: the one door of the AI traders (EXEC-AI-TRADER stage 2)
 
-**Deployed in `dev`** since 2026-12-28 (RAILWAY_CHANGELOG.md): `https://ai-gateway-dev-6ffdfe82.up.railway.app`. No AI is connected yet: step 4 of "Deploy" is the user's.
+**Deployed in `dev`** since 2026-12-28 (RAILWAY_CHANGELOG.md): `https://ai-gateway-dev-6ffdfe82.up.railway.app`. One AI is connected (`claude-1`), by the user's connector; its first call on real data: EXEC.md "Status tahap 2".
 
 An AI trader is a scheduled task of a Claude account: every call is a new session that remembers nothing and reaches nothing of EDGE. This service is what it reaches. It reads the market through
 `asset-indicator-worker` and keeps the trader's memory in the database. It places no order, moves no money and calls no model.
@@ -53,7 +53,7 @@ One key per trader, two ways in:
 
 After a deploy: `verification/ai_trader/stage2/outside_check.py` with a key of its own trader (`AI_TRADER_KEY_INSTALL_CHECK`, set for the check and taken away).
 
-Not tested: a call from Claude's own servers, a scheduled task with this connector, the key added by the session's environment.
+Not tested: the history file fetched from a scheduled task's own session (the domain and the key in its environment).
 
 ## Deploy
 
