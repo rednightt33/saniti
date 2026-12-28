@@ -25833,7 +25833,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered, asked (UD992; the user's answer the same day: allowed everywhere, with those words; built in `3d0fec78f`, not on the beta yet, which also ends the silence of FL57's "unusually big day in the last N days", a signal this fix did not reach):** two days that somebody chose (`dates`, UD987) are answered for FL56, and FL11's Institutions and Retail have their 21 days; both by today's types. The words of a figure between two dates say "based on current broker type" now.
 - **Kept by:** `tests/groups.test.ts` "a figure of which the table has the newest day alone" (every way to ask, with and without the added settings), `tests/service.test.ts` (on the built table).
 - **Verified:** on real figures; 722 of 722 different requests of the old trials are read as before, none of them asked these days. By its author only.
-- **Status:** on the beta since 2026-12-28 (`b6b935f5e`).
+- **Status:** on the beta since 2026-12-28 (`b6b935f5e`; `screener-table-beta` `4779069c`, `edge-bff` `b2232c7c`).
 - **Lesson:** an empty figure may be a decision. Look for the decision before filling it: the first repair here read the missing days from the sums and would have undone the user's guard.
 
 ### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the beta since 2026-12-28 (`8da056dcc`))

@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — EXEC-AI-TRADER: an alarm of two timeframes or two coins, the contract computed once a candle; `asset-indicator-worker` `9c892b72`, `ai-gateway` `c123f6dc`, `ai-trader-engine` `78744af7`, `edge-bff` `5a6a4500` on `4b6dc0c73`
+
+- **The user's go (2026-12-28):** "ya", to both questions: "Menghitung indikator futures dan spot sekali per candle, bukan tiga kali?" (asked with the saving, about $0.40 a month, and that these figures then reach the AI up to 70 seconds after a close) and "Membolehkan satu alarm menggabungkan dua timeframe atau dua koin?" (asked with a cost of about nothing).
+- **Sync (12:30 UTC):** `origin/main` `b6b935f5e` held whole; nothing WAITING or BUILDING. No open trade, no migration, no variable.
+- **1. `asset-indicator-worker` `9c892b72`** SUCCESS 12:31 UTC (it was `d9515d60`), first, for the one before would have judged the new conditions on the wrong timeframe. **2. `ai-gateway` `c123f6dc`** (it was `86862d57`) and **`ai-trader-engine` `78744af7`** (it was `632ea92a`) SUCCESS 12:32 UTC. **3. `main` `b6b935f5e` to `4b6dc0c73`** (fast-forward):
+  **`edge-bff` `5a6a4500`** SUCCESS (`/version` `4b6dc0c73`). **4. The scheduled task** has one sentence more, that of `task/claude-1.md` (12:36 UTC). Rollback: the ones named, `b2232c7c`.
+- **Read back:** `verification/ai_trader/audit/mixed_job.log`: over 200 seconds with a close in them the service answered 541 times, 9 ms in the middle and 271 ms at most (it was 800 to 1,800 ms in the first minute after a close); an alarm of 5m, 1h, 4h and BTC judged for 11 coins, and rehearsed over 35 days in 1.8 s (13.5 calls a day); 321 MB.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
 ## 2026-12-28 — UD989 A and M1567: figures together, days counted and in order, weeks and months, what moves a group, what is unusual; `screener-table-beta` `4779069c`, `edge-bff` `b2232c7c` on `b6b935f5e`
 
 - **The user's go (2026-12-28):** "A, ok", to "Boleh saya pasang kelompok A dan perbaikan M1567 ke beta?" ("A" read as the answer to UD992 in the same message). The live site was not part of it.
