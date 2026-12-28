@@ -68674,12 +68674,13 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
     "2454fcbae",
-    "d432bb084"
+    "d432bb084",
+    "3257723af"
    ],
    "from": "feature"
   },

@@ -294,7 +294,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-stage-4` | The AI's own alarms, ten slots, and what five auditors found | `4a9437fd5`, `b895cf4b0` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-five` | Five AI traders: what a call hands over to the next, files, the confirmation of an entry | `653d3f508`, `e78fe1b96` | beta |
-| AI Trader: the paper engine and its page | `feature/ai-trader-page-tree` | The AI Trader tab's lists as a tree, borders that are dragged, a window for an idea, copying, and why a trade was opened or closed in its Telegram message | `2454fcbae`, `d432bb084` | branch |
+| AI Trader: the paper engine and its page | `feature/ai-trader-page-tree` | The AI Trader tab's lists as a tree, borders that are dragged, a window for an idea, copying, and why a trade was opened or closed in its Telegram message | `2454fcbae`, `d432bb084`, `3257723af` | beta |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 
 ## Menunggu uji ulang: 1453 item
