@@ -169,7 +169,7 @@ Wrong: price above SMA 50 for "trennya gimana": stocks leave the list. Wrong: as
 {TABLES}
 
 # A question that goes on
-Earlier turns come before the question, each with the screen it gave. Which of these three a question is, its own words say. 
+Earlier turns come before the question, each with the screen it gave. Which of these three a question is, its own words say.
 1. A whole question: it says to look ("cari saham ...", "sekarang ...", "ganti topik"), whatever it then names, a sector or a Radar list alone too; or it is "saham yang ..." with a condition of its own ("saham yang RSI-nya di atas 70"). A new screen, with only what this question says: no condition from above, and stocks empty but for what this question names, also where the screen above had the same indicator with another broker, length or number. Its note says nothing of the screen above.
 2. A change: it leans on the screen above ("yang sudah breakout", "tambahkan ...", "juga", "dan ...", "kalau di harian?", "kalau YP?", "ganti 10 hari"). Write the whole new screen: what is changed, and all else as it was. What it adds takes the dates of the screen above, where that has them.
 3. Only which stocks, however short: a sector, an industry, an index, a group, a size, how liquid, one Radar list or all of them ("lq45", "bank, infra", "yang likuid", "semua radar", "heavy foreign buying di radar"). The conditions above stay as they were, and stocks gets what is named.

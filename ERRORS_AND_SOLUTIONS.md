@@ -25845,13 +25845,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta (the user's "Ok", 2026-12-28); tested by its author only.
 - **Lesson:** a control drawn from the server's answer needs to know whether that answer is older than the last press.
 
-### M1585 — A question about the stocks of the last answer is asked back, or narrows them without a word (found 2026-12-29 by the user; open, waits for UD1008)
+### M1585 — A question about the stocks of the last answer is asked back, or narrows them without a word (found 2026-12-29 by the user; fixed on the branch in `2a5519f0e`)
 
 - **Symptom:** after a screen of two candle patterns the user asked "trendnya gimana". The AI Screener asked back with three choices, each a filter ("Saham yang harganya di atas rata-rata 50 hari"). The user: "Ini kalau kayak gini, AI betternya jawab kayak gimana ya?"
 - **Verified root cause (code, two models):** `chat.ts` `SCHEMA` has no answer that tells how the stocks above stand: "screen" narrows, "table" puts figures together or through time, "stock" is of one stock. So a model asks back (V4.1 Flash, the user's picture) or adds the condition "above the 50-day average" and stocks leave the list (V4.1 Flash 1214, asked the same on 2026-12-29). The engine can do it: the connector's `figures` adds columns and filters nothing; the AI's form does not have it.
 - **General class:** a follow-up about a property of the stocks shown ("volumenya gimana?", "asingnya gimana?", "sudah mahal belum?"), in the AI Screener. A state ("Direction is up") cannot be a column in the connector either (`figures` takes numbers alone).
-- **Solution:** not built: a design decision (UD1008, the topics). No rule was added to the prompt: without such an answer it would only move the model from one wrong way to the other.
-- **Status:** open, owner EXEC-SCREENER-SIMPLE UD1008; done when the user has chosen.
+- **Solution (permanent):** the form has the answer now. `topics` names a side of the stocks and shows it, or picks by it when readings are named; `same` says that the stocks are those of the answer above, and the program takes that answer's own request, so the model can neither drop a stock nor write the conditions again. What a topic is read from stands in one file (`apps/screener-table/topics.json`), for the AI Screener and the connector alike.
+- **Covers:** ten sides (trend, momentum, volume, foreign flow, big brokers, volatility, price position, sector, breakout, reversal), after a list, a ranking, a table through time, one stock, or in a question of its own. **Does not cover:** a side without a topic ("sudah mahal belum?": there is no P/E in the data), and tables by sector or a stock's days, which refuse a topic and ask for the condition itself.
+- **Verified:** each reading of each topic by hand on 200 invented stocks (`tests/topics.test.ts`); on the figures of 23 December the 18 stocks of the user's own question keep their place (3 up, 4 mostly up, 3 mixed, 5 mostly down, 3 down); the same question asked of the model once: read right. By its author only.
+- **Status:** on the branch; the beta with UD1008's deploy.
 - **Lesson:** when two models fail in two ways on one question, the form lacks the answer.
 
 ### M1584 — A line that held some days ago is told with today's distance (found 2026-12-28 by the check round of UD1004, checkers' figures-5; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
