@@ -66223,6 +66223,56 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1549",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/ai-gateway",
+   "finding_id": "stage 2",
+   "title": "The one door of the AI traders: reads the sheets, keeps the journal",
+   "errors": [],
+   "finding": "To check: a stolen or missing key; one trader reaching another's rows; past data without an open experiment; a decision that could not be carried out; the journal unchangeable; a call from Claude's own servers and from a scheduled task; the database or the indicator service away and back; what an answer says of the inside.",
+   "fix_note": "apps/ai-gateway, database/migrations/20261228_100_ai_trader_journal.sql, scripts/provision_ai_gateway_login.py, apps/asset-indicator-worker/src/room.ts history",
+   "author_test": "By its author only: 18 tests with a real PostgreSQL and the protocol's client, the worker's 40, once the whole chain with the real indicator service on Binance's candles; in dev the journal's rights, the history of 11 coins against the database, and every tool from the internet (verification/ai_trader/stage2).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Status tahap 2\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the gateway (a service with a public address)",
+   "fix_commits": [
+    "2177d146b"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-engine",
+   "finding_id": "stage 3",
+   "title": "The AI traders' paper engine and the AI Trader tab",
+   "errors": [],
+   "finding": "To check: a trade's size, stop, target, gap, funding and costs against a hand count; never more than the calls an hour allowed, also after a restart and with two engines at once; what happens to open trades while the engine, the database, the indicator service or Claude is away; the pause; that nobody but the beta's admin sees or stops it; that no order can leave EDGE.",
+   "fix_note": "apps/ai-gateway/app/engine, database/migrations/20261228_110_ai_trader_engine.sql, scripts/provision_ai_gateway_login.py, apps/edge-bff/app/ai_trader.py, apps/edge-bff/strategy_monitor/src/ai.ts",
+   "author_test": "By its author only: the engine and the gateway with a real PostgreSQL and a made-up market, the two logins on the real migrations, edge-bff's routes and rights, the page on the engine's own answer at five widths. Never yet with a real call to Claude.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Status tahap 3\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "bfc4071a6"
+   ],
+   "from": "feature"
   }
  ]
 }

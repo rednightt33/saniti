@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crossed, read, sig } from '../src/read.ts';
+import { just, odd, trend } from '../src/sheet.ts';
 
 const up = Array.from({ length: 100 }, (_, i) => i + 1), n = 100;
 test('a figure: now, before, its rank and its run', () => {
@@ -30,3 +31,14 @@ test('a guide crossed, and one only touched from one side', () => {
   assert.deepEqual(crossed([20, 40, 75, 65, 60], [30, 70], 5), { level: 70, up: false, ago: 1 }); assert.equal(crossed([0, 5, 0, 8], [0], 4), null);
 });
 test('a coin at 0.0000041 keeps its price', () => { assert.equal(sig(.00000412345678), .00000412346); assert.equal((read('line', up.map(i => i * 1e-8), up.map(i => i * 1.01e-8), n) as any).away, 1) });
+test('a reading later than the others of its source is not among the unusual or the new ones; a contract that is late as a whole still is', () => {
+  const fig = (pct: number, late?: number) => ({ k: 'x', kind: 'figure', r: { v: 1, prev: 1, pct, run: 1, ...(late ? { late } : {}) } }) as any, flag = (late?: number) => ({ k: 'f', kind: 'flag', r: { on: true, ago: 1, ...(late ? { late } : {}) } }) as any;
+  const names = (all: Map<string, any>) => [odd(all).map(o => o.key).sort(), just(all).map(o => o.key).sort()];
+  assert.deepEqual(names(new Map([['rsi', [fig(99)]], ['dv_open_interest', [fig(99), flag()]], ['dv_ls_top', [fig(1, 20), flag(20)]]])), [['dv_open_interest', 'rsi'], ['dv_open_interest']]);
+  assert.deepEqual(names(new Map([['rsi', [fig(50)]], ['dv_open_interest', [fig(99, 1), flag(1)]], ['dv_ls_top', [fig(1, 21)]]])), [['dv_open_interest'], ['dv_open_interest']]);
+});
+test('the line of a day: one close an hour and the newest, an hour without its candle left out', () => {
+  const bars = (t: number[]) => ({ t, c: t.map(x => x / 300) }) as any, all = Array.from({ length: 600 }, (_, i) => i * 300), n = 599;
+  assert.deepEqual(trend(bars(all)), Array.from({ length: 25 }, (_, h) => n - (24 - h) * 12)); assert.deepEqual(trend(bars(all.filter(t => t !== (n - 36) * 300))).length, 24);
+  assert.deepEqual(trend(bars(all.slice(0, 13))), [0, 12]); assert.deepEqual(trend(bars([])), []);
+});

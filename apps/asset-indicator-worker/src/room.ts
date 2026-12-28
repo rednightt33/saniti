@@ -16,7 +16,7 @@ import type { Instrument, Published } from './files.ts';
 import { join } from './live.ts';
 import type { Contract5m, Live } from './live.ts';
 import { sig } from './read.ts';
-import { change, just, loaders, odd, readOne } from './sheet.ts';
+import { change, trend, just, loaders, odd, readOne } from './sheet.ts';
 import type { Loaders, Readings } from './sheet.ts';
 
 export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<string[]> }
@@ -25,6 +25,7 @@ type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<str
 /** candles before the window, so that a formula's own start is long past: with 1,500 every value of BTC, HYPE and PEPE was that of the whole history (README "How much history") */
 export const WARM = 3000;
 export const keepOf = (tf: string) => windowOf(tf) + WARM;
+export const SETTLE = 1500;
 /** a candle is fresh until the next one is this many seconds overdue */
 const LATE_S = 180;
 
@@ -89,7 +90,7 @@ export class Room {
       let contract = was?.contract ?? null, contractAt = was?.contractAt ?? null;
       if (p.contract) {
         // a candle whose last 5 minutes are not closed yet is not summed from the ones before: it is not known, and read a moment later
-        const end = Math.max(live.contract.through, c.rows.get(tf)!.end), whole = bars.t.filter(t => t + TF_S[tf] <= end), mark = contractMark(p.stamp, bars, whole, TF_S[tf], live.contract);
+        const whole = wholeOf(c, tf, bars, live.contract), mark = contractMark(p.stamp, bars, whole, TF_S[tf], live.contract);
         if (contract?.mark !== mark) {
           const f = this.contractOn(c, tf, bars, whole, live.contract); contract = side(mark, CONTRACT, { ...q, contract: f.figures }); contractAt = f.at;
           if (tf === '1h') c.loaders = f.at ? [7, 30].map(d => loaders(f.rows, f.at!, d)).filter((x): x is Loaders => !!x) : [];
@@ -105,13 +106,25 @@ export class Room {
     return { rows, figures, at: known < 0 ? null : whole[known] + s };
   }
 
-  /** the values of one indicator over the last `n` candles, computed for the question */
+  /** the values of `items` on every candle held, computed for the question */
+  private values(c: Coin, f: Frame, items: readonly Item[]) {
+    const tf = f.tf, contract = items.some(x => x.source === 'contract') && c.rows.get(tf) ? this.contractOn(c, tf, f.bars, wholeOf(c, tf, f.bars, c.live!), c.live!).figures : null;
+    return compute({ tf, bars: f.bars, contract, frames: Object.fromEntries([...c.frames].map(([k, v]) => [k, v.bars])), yearBars: c.published!.yearBars[tf] ?? yearBarsOf(TF_S[tf]) }, items);
+  }
+  /** the values of one indicator over the last `n` candles */
   series(ticker: string, tf: string, key: string, n: number) {
     const c = this.coins.get(ticker), f = c?.frames.get(tf), x = itemOf(key); if (!c || !f || !x || !c.published) return null;
-    const contract = x.source === 'contract' && c.rows.get(tf) ? { ...(rowsOf(c, tf, c.live!).on(f.bars.t, false) as any), step: TF_S[tf], lsBefore: c.rows.get(tf)!.before } as Figures : null;
-    const got = compute({ tf, bars: f.bars, contract, frames: Object.fromEntries([...c.frames].map(([k, v]) => [k, v.bars])), yearBars: c.published.yearBars[tf] ?? yearBarsOf(TF_S[tf]) }, [x]), v = got.values.get(key); if (!v) return null;
+    const v = this.values(c, f, [x]).values.get(key); if (!v) return null;
     const a = Math.max(0, f.bars.t.length - n), round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
     return { ticker, tf, key, t: f.bars.t.slice(a), close: f.bars.c.slice(a), values: Object.fromEntries(x.outs.filter(o => v[o.k]).map(o => [o.k, v[o.k].slice(a).map(round)])) };
+  }
+  /** every candle held (or the `newest` alone) with the values of `keys` at its close, as columns, for a test of an idea on the past. Where older candles than those held exist, the first SETTLE are left out: a formula that
+      began there does not have the value yet that the chart shows (README "How much history") */
+  history(ticker: string, tf: string, keys: readonly string[], newest = Infinity) {
+    const c = this.coins.get(ticker), f = c?.frames.get(tf), items = keys.map(itemOf).filter((x): x is Item => !!x); if (!c || !f || !c.published) return null;
+    const got = this.values(c, f, items), b = f.bars, a = Math.max(b.t.length >= keepOf(tf) ? SETTLE : 0, b.t.length - newest), round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
+    return { ticker, tf, seconds: TF_S[tf], t: b.t.slice(a), open: b.o.slice(a), high: b.h.slice(a), low: b.l.slice(a), close: b.c.slice(a), volume: b.v.slice(a).map(v => sig(v)), failed: got.failed.map(x => x.key),
+      columns: Object.fromEntries(items.flatMap(x => x.outs.filter(o => got.values.get(x.key)?.[o.k]).map(o => [`${x.key}.${o.k}`, got.values.get(x.key)![o.k].slice(a).map(round)]))) };
   }
   /** the state of one frame's sources: when its candle closed and how old that is */
   clock(f: Frame, now: number) { const s = TF_S[f.tf], closed = f.bars.t.at(-1)! + s, age = Math.round(now / 1000 - closed); return { closed_at: closed, age_s: age, fresh: !f.gap && age < s + LATE_S, contract_at: f.contractAt, contract_fresh: f.contractAt !== null && now / 1000 - f.contractAt < s + LATE_S } }
@@ -124,7 +137,7 @@ export class Room {
   }
   /** all coins at a glance */
   map(now = Date.now()) {
-    return [...this.coins.values()].map(c => { const s = this.sheet(c.ticker, TIMEFRAMES, now), d = c.frames.get('5m')?.bars; return s && d ? { ...s, change: { '1h': change(d, HOUR), '4h': change(d, 4 * HOUR), '24h': change(d, DAY) } } : { ticker: c.ticker, error: c.error } });
+    return [...this.coins.values()].map(c => { const s = this.sheet(c.ticker, TIMEFRAMES, now), d = c.frames.get('5m')?.bars; return s && d ? { ...s, change: { '1h': change(d, HOUR), '4h': change(d, 4 * HOUR), '24h': change(d, DAY) }, trend: trend(d) } : { ticker: c.ticker, error: c.error } });
   }
   health(now = Date.now()) {
     return { ok: true, last_tick_at: this.lastTickAt ? new Date(this.lastTickAt).toISOString() : null, list: this.gates.list.health(), files: this.gates.files.health(), live: this.gates.live.health(),
@@ -137,6 +150,8 @@ function side(mark: string, items: readonly Item[], q: Input): Side {
 }
 /** what a reading of the candles depends on: the publication and every live candle */
 function markOf(stamp: string, b: Bars, live: number): string { const n = b.t.length; let s = `${stamp}|${n}|${b.t[n - 1]}`; for (let i = n - live; i < n; i++) s += `|${b.o[i]},${b.h[i]},${b.l[i]},${b.c[i]},${b.v[i]}`; return s }
+/** the candles whose last 5 minutes of the contract are there */
+const wholeOf = (c: Coin, tf: string, bars: Bars, live: Contract5m) => { const end = Math.max(live.through, c.rows.get(tf)!.end); return bars.t.filter(t => t + TF_S[tf] <= end) };
 /** what a contract's readings depend on: the publication, the whole candles, every live row in them, the settled rates, and whether a later row has come (a spot that did not trade is
     told from one not heard yet by it). The rows are laid out only when this has changed */
 const contractMark = (stamp: string, b: Bars, whole: number[], s: number, live: Contract5m) => { const n = whole.length, end = n ? whole[n - 1] + s : 0; return `${stamp}|${b.t.length}|${b.t.at(-1)}|${n}|${hashOfRows(live.rows, 0, end)}|${hashOfRows([live.paid.t, live.paid.rate], -Infinity, Infinity)}|${(live.rows.at(-1)?.[0] ?? 0) >= end}` };

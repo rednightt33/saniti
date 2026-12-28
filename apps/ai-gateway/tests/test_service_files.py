@@ -1,0 +1,64 @@
+"""What puts the two services up: the login script on the real migrations, and the two images."""
+import os
+import re
+import secrets
+import subprocess
+import sys
+from pathlib import Path
+
+import psycopg
+import pytest
+
+HERE = Path(__file__).resolve().parents[1]
+SCRIPT = HERE.parents[1] / 'scripts/provision_ai_gateway_login.py'
+WHO = {'AI_GATEWAY_DB_PASSWORD': ('ai_gateway_login', 'INSERT INTO ai_trader.note'), 'AI_ENGINE_DB_PASSWORD': ('ai_trader_engine_login', 'UPDATE ai_trader.trade')}
+
+
+def provision(database, **env):
+    r = subprocess.run([sys.executable, str(SCRIPT)], env={'PATH': os.environ['PATH'], 'DATABASE_URL': database['owner'], **env}, capture_output=True, text=True, timeout=60)
+    return r.returncode, r.stdout + r.stderr
+
+
+@pytest.fixture
+def none_left(database):
+    yield
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        for login, _ in WHO.values():
+            c.execute(f'DROP ROLE IF EXISTS {login}')
+
+
+def test_each_login_reaches_what_the_migrations_gave_it(database, none_left):
+    said = {}                                              # the gateway does not read ai_trader.equity: 11 of the 12
+    for name in WHO:
+        password = secrets.token_urlsafe(40)
+        for _ in range(2):                                 # made, then rotated
+            code, said[name] = provision(database, **{name: password})
+            assert code == 0 and password not in said[name], said[name]
+    assert re.search(r'ai_gateway_login provisioned; on the 11 tables .* INSERT on 6, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
+    assert re.search(r'ai_trader_engine_login provisioned; on the 12 tables .* INSERT on 6, UPDATE on 4', said['AI_ENGINE_DB_PASSWORD']), said
+
+
+def test_a_right_nobody_gave_in_a_migration_stops_it(database, none_left):
+    password = secrets.token_urlsafe(40)
+    for wrong, back in (('GRANT UPDATE ON ai_trader.decision TO PUBLIC', 'REVOKE UPDATE ON ai_trader.decision FROM PUBLIC'),
+                        ('CREATE TABLE public.elsewhere (a int); GRANT SELECT ON public.elsewhere TO ai_trader_engine', 'DROP TABLE public.elsewhere'),
+                        ('GRANT DELETE ON ai_trader.trade TO ai_trader_engine', 'REVOKE DELETE ON ai_trader.trade FROM ai_trader_engine')):
+        with psycopg.connect(database['owner'], autocommit=True) as c:
+            c.execute(wrong)
+            try:
+                code, said = provision(database, AI_ENGINE_DB_PASSWORD=password)
+                assert code != 0 and 'rolled back' in said and password not in said, (wrong, said)
+                assert not c.execute("SELECT 1 FROM pg_roles WHERE rolname = 'ai_trader_engine_login'").fetchone(), 'nothing is left of a refusal'
+            finally:
+                c.execute(back)
+
+
+def test_whose_login_must_be_plain(database):
+    for env in ({}, {n: 'x' * 40 for n in WHO}, {'AI_ENGINE_DB_PASSWORD': 'short'}):
+        code, said = provision(database, **env)
+        assert code != 0 and 'required' in said, env
+
+
+def test_the_two_images_differ_by_their_door_alone():
+    a, b = ([l for l in (HERE / f).read_text().splitlines() if not l.startswith('#')] for f in ('Dockerfile', 'engine.Dockerfile'))
+    assert a[:-1] == b[:-1] and a[-1].replace('app.main', 'app.engine.main') == b[-1] and a != b

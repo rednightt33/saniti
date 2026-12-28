@@ -31977,7 +31977,7 @@ konfirmasi sendiri.
 2. **Stop darurat 2R di Paper.** *A (usulan):* ikut disimulasikan, karena begitulah nanti di exchange. *B:* tidak, supaya Paper persis sama dengan aturan dokumen.
 3. **Setelan awal Paper.** *Usulan:* saldo $1.000; risk 2% untuk A dan E, 1% untuk C dan D (dokumen 8.7 menilai C dan D "Hindari" di risk 5%); leverage maksimal 3x; paling banyak 3 trade terbuka; berhenti hari itu di rugi 5%. Semuanya bisa diubah di halaman.
 
-## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 terpasang di `dev` 2026-12-27 dan di `main`; tahap 2 dibangun di branch)
+## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 terpasang di `dev` 2026-12-27 dan di `main`; tahap 2 dan 3 terpasang di `dev` dan beta 2026-12-28; AI belum dipanggil sampai token tugasnya ada)
 
 ### Kata-kata user (2026-12-28)
 
@@ -32019,6 +32019,32 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Otak (2026-12-28, 10 panggilan Scheduled Task dengan data contoh):** semua memberi keputusan lengkap tanpa berhenti menunggu izin, 8 sampai 20 detik sesudah data diterima, sekitar $0,20 per panggilan menurut harga daftar (dibayar dari kuota langganan). Instruksi dan data
   tiba sebagai dua pesan terpisah. Tidak satu pun dari lima panggilan "Tim" memakai sub-agent: pendapat lain atas angka yang sama tidak mengubah keputusan, jadi sub-agent perlu data yang baru. Belum diuji: panggilan dari Railway, sub-agent.
 - **Tahap 1:** `apps/asset-indicator-worker/README.md` ("How much history", "Tests", "What it costs").
+
+### Status tahap 3: terpasang 2026-12-28 di `dev` dan beta (go user: "ok, pasang di dev dan beta sekalian logonya"); belum memanggil AI
+
+- **Keputusan user (2026-12-28):** "Tidak, AI lah yang menentukan tapi maksimal 1 jam = 5 panggilan - resiko 1% per trade, leverage allowed, tidak wajib." dan "Both saja" (mesin dan tab dibangun bersama). Dibaca sebagai: AI menentukan sendiri kapan dipanggil lagi, paling banyak 5 kali per jam; risiko 1% per trade;
+  leverage boleh; strategi tidak wajib diuji dulu, tetapi setiap trade ditandai diuji atau tidak dan hasil keduanya dibandingkan di halaman. Pilihan bawaan yang belum dibahas user: saldo simulasi $10.000, 3 posisi, batas rugi 5% sehari, leverage semua posisi paling besar 5x, 240 menit bila AI tidak menyebut waktu.
+- **Mesin** (`apps/ai-gateway/app/engine`, migrasi `20261228_110`): keputusan menjadi trade simulasi di pembukaan candle 5 menit berikutnya, stop dan target diikuti tanpa AI, AI dipanggil karena kondisi yang dititipkannya, trade yang berakhir, atau waktunya tiba.
+- **Tab AI Trader** di Strategy Monitor (`apps/edge-bff/strategy_monitor/src/ai.ts`, `apps/edge-bff/app/ai_trader.py`): sesuai mockup v1, hanya admin di beta; pesan Telegram saat trade dibuka, berakhir, atau AI tidak bisa dipanggil.
+- **Tampilan ketiga tab (user 2026-12-28, disetujui: "ok, pasang di dev dan beta sekalian logonya"; pita di bawah panel grafik tetap seperti di `main`: "as is maksudnya untuk yang SS tadi retain sesuai yang ada di main"):** logo di setiap ticker (gambar Terminal), LONG dan SHORT pekat bertulisan putih di tab AI Trader, kolom Direction dan judul grafik di Setups dan Trades "▲ Long" dalam pill pekat ("direction pakai keterangan spt SS gapapa", lalu "tambahin pill kali di tulisan Short buat rapih"), kartu KPI seperti Overview, bagian kosong bar berwarna muda dari barnya ("kenapa ga kuning muda?"), semua tulisan Inter; "tab setups dan trades juga boleh di edit, hanya visualnya saja".
+- **Diuji pembuatnya saja:** mesin dan gateway dengan PostgreSQL sungguhan dan pasar buatan, halaman dengan jawaban mesin itu. Belum pernah memanggil Claude sungguhan: itu menunggu token tugas dari user.
+- **Diperiksa sesudah dipasang:** dari dalam jaringan (`verification/ai_trader/stage3/engine_job.py`): kunci, akun $10.000, 11 koin segar, harganya paling jauh 0,5% dari bursa lain (RAILWAY_CHANGELOG.md 2026-12-28).
+- **Belum:** token tugas di Railway (`AI_TRADER_TASK_CLAUDE_1`, `AI_TRADER_FIRE_TOKEN_CLAUDE_1`, langkah user), lalu tahap 4: kuota sebenarnya diukur. Usulan ke user, belum dijawab: bar pucat yang sama di Leaderboard, Pattern Scan dan Screener.
+
+### Status tahap 2: selesai 2026-12-28 (terpasang di `dev`, go user: "ok"; Claude membaca data asli), kodenya di `main` sejak 2026-12-28
+
+- `apps/ai-gateway`: 10 alat lewat MCP dan satu berkas data lama; `ai_trader.*` enam tabel (migrasi `20261228_100`); `asset-indicator-worker` mendapat `/v1/history`.
+- **Dijaga sistem, bukan instruksi:** data lama hanya untuk percobaan yang sudah didaftarkan dan masih terbuka; penulisnya dibaca dari kunci; jurnal tidak bisa diubah atau dihapus; harga keputusan dibaca gateway sendiri; membuka posisi butuh candle segar, strategi tersimpan, stop di sisi yang benar dan risiko paling besar 1%.
+- **Pengujian ide** dijalankan kode AI di sesinya sendiri (user: "AI bisa menarik data lewat belakang"): file CSV diunduh dengan kunci yang ditambahkan jaringan lingkungan tugas itu, jadi tidak lewat bacaan AI dan tidak memakan kuota.
+- **Diuji pembuatnya saja:** 18 tes dengan PostgreSQL sungguhan, dan sekali seluruh rantai dengan layanan indikator yang asli atas candle Binance.
+- **Diperiksa sesudah dipasang:** dari internet, semua alat dengan data asli, dan kunci yang salah selalu ditolak (RAILWAY_CHANGELOG.md 2026-12-28).
+- **Selesai 2026-12-28 03:37 UTC: Claude membaca data asli.** User menyambungkan konektor "EDGE AI Trader" (kunci di header) dan menambahkannya ke tugas terjadwal `trig_01SSQPAbDPFHWg8T8Ls6irmU`. Latihan pertama (user: "ini test saja ya? bisa trade atau tidak / kalau bisa baru kita design real tradernya"): 66 detik, 14
+  panggilan alat, tidak satu pun ditolak atau menunggu izin; keputusan lengkap (short PUMP di 0,003243, stop 0,003347, target 0,003061, risiko 0,5%), dan AI-nya sendiri berkata tidak akan masuk kalau ini sungguhan. Likuidasi, posisi terbuka, pembeli spot, harga dan rasio untung-rugi yang dikutip cocok dengan Binance dan
+  EDGE. Strateginya langsung dinonaktifkan.
+- **Biaya sekali panggil:** sekitar $1,00 menurut harga daftar (dibayar kuota langganan), lima kali percobaan dengan data contoh; 101 ribu karakter dibaca, 68 ribu di antaranya dari `read_sheet`. Ini yang menentukan berapa kali sehari AI dipanggil (tahap 3 dan 4).
+- **Ditemukan AI-nya, diperbaiki dan terpasang 2026-12-28:** bacaan yang terlambat (rasio trader besar, sehari) ikut tertulis "Unusual now". Catatan lain: beli/jual futures 27 Desember 00:00-08:00 UTC memang kosong sampai berkas Binance hari itu datang.
+- **Tugas terjadwal tanpa jadwal tidak bisa disimpan ulang di web** (tombol Simpan mati); dengan satu jadwal ia tersimpan. Konektor hanya bisa ditambahkan user di web.
+- **Belum:** mengunduh data lama dari sesi tugas (perlu alamat gateway dan kuncinya di lingkungan tugas itu).
 
 ### Status tahap 1: terpasang di `dev` (go user 2026-12-28: "Ok") dan di `main`, diuji pembuatnya saja
 

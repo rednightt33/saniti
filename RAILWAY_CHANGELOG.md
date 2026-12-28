@@ -19,6 +19,19 @@
 - **Seen on the way:** `telegram_bot_refused` (`getMe`, no code: the connection failed) once at the start, ready at the next try 70 s later; the first such in 35 starts.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 
+## 2026-12-28 — EXEC-AI-TRADER stage 2: the new service `ai-gateway` `8fdfbe0c` in `dev`, with a public address; `asset-indicator-worker` `32cb6fe6`
+
+- **The user's go (2026-12-28):** "ok", to "Boleh saya jalankan langkah 1 sampai 3 di `dev`: membuat tabel jurnal AI beserta akunnya di database, memasang ulang `asset-indicator-worker`, dan memasang `ai-gateway` dengan alamat internet yang dikunci?"; asked with the risk of the public address and what a stolen
+  key gives.
+- **Before it:** nothing WAITING; the beta's `edge-bff` was building another session's push, which this does not touch. Uploaded from the branch `claude/ai-gateway` at `14a3e7723`, which held the latest `main`.
+- **1. The journal** and its login (DATABASE_CHANGELOG.md this date).
+- **2. `asset-indicator-worker` `32cb6fe6`** SUCCESS 01:29 UTC (it was `eb219dcb`): the route `/v1/history`. From inside (`verification/ai_trader/stage2/history_job.py`): PASS, 11 coins at five timeframes, every candle the database's, the last reading the sheet's; 308 MB; no warning since.
+- **3. `ai-gateway`** created in `dev` (`47d01299-336a-480f-b046-69a0fbcabf84`): one replica, `/health`, never asleep, `https://ai-gateway-dev-6ffdfe82.up.railway.app`. Variables: `AI_GATEWAY_DB_PASSWORD` and `AI_TRADER_KEY_CLAUDE_1` (its own secrets, made in the command, never printed), `AI_GATEWAY_DATABASE_URL`,
+  `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY` (a reference), `AI_TRADER_MAX_RISK_PCT`, `PORT`. `48833437` 01:31 UTC without an address first, then the address, then a temporary key `AI_TRADER_KEY_INSTALL_CHECK` for the check (`6e8e9d7f`), taken away again: **`8fdfbe0c`** 01:44 UTC runs.
+- **From the internet** (`outside_check.py`): PASS. No key, a wrong one and the key in another header: 401 everywhere; both forms of the protocol; 11 coins fresh; 10,160 candles of history in 1.5 s; the refusals of a trade that cannot be carried out; the temporary key is refused since. About 110 to 130 MB.
+- **What the live site and the beta see:** nothing. No AI is connected yet: that is the user's step in their Claude account (apps/ai-gateway/README.md "Deploy" 4).
+- **Rollback:** the address off (`ai-gateway`, Networking) shuts the door at once; the service off; the journal may stay.
+
 ## 2026-12-28 — UD974: `screener-worker` and `backtest-worker` stopped; the beta (`edge-bff` `01500377`) on `d2b5d7bca` without the Backtest and the current Screener
 
 - **The user's go (2026-12-28):** "Matikan keduanya", to "Boleh saya sembunyikan halaman Backtest dan Screener lama di beta, lalu hentikan `screener-worker` dan `backtest-worker`?", asked with what each reaches on the beta and the live site, that neither is deleted, and that the live site gets no deploy.

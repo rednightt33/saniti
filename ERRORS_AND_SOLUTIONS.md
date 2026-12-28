@@ -25776,6 +25776,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1552 — The AI Trader's engine measured its health by its own loop: with the indicator service away it said it was well while no stop was followed (found 2026-12-28 by its author before the first deploy; fixed in `1ed2f9805`)
+
+- **Cause (verified):** `desk.py` rightly goes on when a coin cannot be read and reads every candle missed when it is back; but `/health`, the page and the messages asked only when the loop last ran. Seen when the engine was started with the service's address closed: `ok`, `late: []`.
+- **General class:** a watcher that asks whether something runs, not whether data arrives (M1547 and M1548 are the same class in the price path). It hits every service that polls: a trade, an alert or a cache built on it looks alive.
+- **Solution (permanent, in the engine):** `Engine.late` goes by the newest closed candle of each coin held or waited for; 15 minutes without one is told by `/v1/state`, the page and Telegram, whether the service is away, one coin is stuck or the feed stands still. An engine that itself stands still or does not answer is told by edge-bff.
+- **Not covered:** nobody linked to the Telegram bot; edge-bff itself away.
+- **Verified:** `test_prices_that_stop_coming_are_told_whatever_stopped_them` (four causes), `test_ai_trader.py`; tested by its author only.
+- **Lesson:** start a new service once with what it reads switched off, and read what it says of itself.
+
+### M1551 — An upload of `asset-indicator-worker` went out from a commit five commits behind `origin/main` (2026-12-28, `d89f6a7d`; no harm: none of the five touched its image)
+
+- **Cause (verified):** the command fetched, printed "main ahead: 5" and went on to upload in the same line. AGENTS.md "Deploys" asks for the latest `origin/main` in every upload; the check was printed, not obeyed.
+- **General class:** a guard that only prints. It could hit every hand upload of a service.
+- **Solution (permanent):** `apps/ai-gateway/deploy.sh` and `apps/asset-indicator-worker/deploy.sh` fetch and stop by themselves (exit 3) when `origin/main` is not in HEAD.
+- **Not covered:** the other services' `deploy.sh` still rely on the agent; the same two lines fit them.
+- **Verified:** `git diff` of the five commits against the paths the worker's Dockerfile copies: empty, so the image is what a merge first would have given; the script ran past the guard for the two uploads after it with `main` level.
+
 ### M1550 — A line twice as thick as the others under a table: two lines side by side (found by the user 2026-12-28 on the AI Screener; fixed there in `65d5a75b1`, on the beta since 2026-12-28; the same on three pages found by the probe, fixed on the branch)
 
 - **Symptom:** the line between the last stock of an answer and its row of buttons is 2 px, every other line 1 px ("yang 1 itu bordernya lebih tebal dari yang lain").

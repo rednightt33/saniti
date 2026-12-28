@@ -3,6 +3,7 @@
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
 import type { LinkCode } from '../../shared/telegram-link.ts';
+import type { AiApi, AiState } from './ai-types.ts';
 import type { Api, BarsAnswer, ChartAnswer, Past, Settings, State, Telegram } from './types.ts';
 
 edge.ahead = pageAhead();
@@ -17,7 +18,9 @@ async function said<T>(r: Response): Promise<T> {
 async function get<T>(path: string): Promise<T> { let r: Response; try { r = await pageRead(BASE + path, { credentials: 'same-origin', headers: J }) } catch { throw new Said(OFFLINE, 'OFFLINE') } return said<T>(r) }
 async function send<T>(method: string, path: string, body: unknown = {}): Promise<T> { let r: Response; try { r = await edge.send(BASE + path, { method, headers: { ...J, 'content-type': 'application/json' }, body: JSON.stringify(body) }) } catch { throw new Said(OFFLINE, 'OFFLINE') } return said<T>(r) }
 const q = (o: Record<string, string | number | null>) => '?' + Object.entries(o).filter(([, v]) => v !== null).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
-export const api: Api = {
+export const api: Api & AiApi = {
+  ai: () => get<AiState>('/ai'),
+  aiPause: (trader, paused) => send('POST', '/ai/pause', { trader, paused }),
   state: () => get<State>('/state'),
   past: () => get<Past>('/trades'),
   bars: (ticker, trade) => get<BarsAnswer>('/bars' + q(trade === null ? { ticker } : { trade })),
