@@ -3802,7 +3802,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1568` | A hover changed the colours of bars that stand on each other | `8d8fcaa51` | branch | M1568 | 0 |
+| `errors/M1568` | A hover changed the colours of bars that stand on each other | `a555eb175` | branch | M1568 | 0 |
 
 ## Hitungan per status
 

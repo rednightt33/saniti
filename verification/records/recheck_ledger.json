@@ -68504,7 +68504,7 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "8d8fcaa51"
+    "a555eb175"
    ],
    "from": "fix"
   },
