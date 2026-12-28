@@ -68,11 +68,12 @@ export class Rows {
   private live = new Map<number, Row>();
   private published = new Map<number, Row>();                // the files' own rows, under the live ones
   private every = { futures: false, spot: false };           // the files say it: traded in every 5 minutes, so one that is missing is a hole
+  private told = false;                                      // a file said it at all
   private from = Infinity;                                   // the first live candle: a longer candle that began before it is the file's
   readonly step: number;
   constructor(step: number) { this.step = step }
   addFile(doc: any): void {
-    if (doc.every) this.every = doc.every;
+    if (doc.every) { this.every = doc.every; this.told = true }
     const cols = COLUMNS.map(n => (doc[n] ?? []) as Col);
     (doc.t as number[]).forEach((t, i) => { const row = cols.map(c => c[i] ?? null); this.rows.set(t, row); this.published.set(t, row) });
     this.settled(doc.paid);
@@ -140,6 +141,8 @@ export class Rows {
     });
     return out;
   }
+  /** markets that do not trade in every short candle: one that is missing had no trade. Of an hour or longer a missing one is a hole for every market */
+  quiet() { const q = this.told && this.step < 3600; return { futures: q && !this.every.futures, spot: q && !this.every.spot } }
   /** the account ratio of the rows before `start`, oldest first: what an average needs before the chart's first candle */
   ratiosBefore(start: number): Col { const k = COLUMNS.indexOf('ls'); return [...this.rows.keys()].filter(t => t < start).sort((a, b) => a - b).map(t => this.rows.get(t)![k]) }
   /** the rows that open in [from, to), oldest first, by the names of their columns */
@@ -152,4 +155,4 @@ export class Rows {
 }
 
 /** the columns on the chart's candles, the length of a candle in seconds, and the account ratio before the first one */
-export type Figures = Record<Name | 'paid' | 'gap', Col> & { step: number; lsBefore: Col };
+export type Figures = Record<Name | 'paid' | 'gap', Col> & { step: number; lsBefore: Col; quiet: { futures: boolean; spot: boolean } };
