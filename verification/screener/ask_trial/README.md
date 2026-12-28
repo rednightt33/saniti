@@ -144,6 +144,8 @@ hari (default)" answered with the three top buyers of one day). The settings of 
 
 17 questions, the first 14 with their answers written first: "dari 50 saham paling ramai, mana yang RSI-nya di bawah 40?", "masuk 20 besar net buy asing dan juga 20 besar kenaikan sebulan", and rankings at the end, which stay `rank`. First round, low level, 10 of 13 (one read by eye): "dari 20 saham dengan market cap terbesar, 5 yang RSI-nya paling rendah" came as two lists a stock must be in both of, which finds two stocks; the two others were the right answers' own faults (50 days left out of one; "paling ramai" without saying in what may be asked back). The rule tells a chain from two lists now, with an example of each, and t15 to t17 ask it in other words: 16 of 16.
 
+**Every set at once with it** (527 questions): 500 of 509 right, 18 read by eye; 2.9 s in the middle and $0.67 per 1,000, for this run was at InferenceNet and the one before at CoreWeave. At the same provider the time is the same (1.7 s against 1.5 s, 57 questions): ERRORS M1545. Compare two versions only at one provider (`by` in the job's lines).
+
 ### What is left out is said, and questions about the result (`unsaid.mjs`, 27 December 2026, ERRORS M1510)
 
 Twenty questions: a part that is not in the data ("di luar std band", "ex dividen minggu depan"), and questions for what the result above used ("standard deviation yang dipakai apa?", "kenapa cuma 5 hari?"). `noted`: a screen whose note says what was left out; `above`: the program tells the screen above; `meaning`: what a thing means.

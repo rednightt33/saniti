@@ -63050,6 +63050,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1546",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "M1546",
+   "title": "The Screener: a saved screen from a newer page could not be opened, without a word",
+   "finding": "A saved screen with a kind of condition the page does not know (op \"top\" on the version before UD972) does not open: a page error and nothing else.",
+   "errors": [
+    "M1546"
+   ],
+   "fix_commits": [
+    "FIXSHA"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_screener2_browser.py (an operator the page does not have).",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/edge-bff/screener2/src/page.ts",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/publisher-tradeflow-long",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the service (table and server)",

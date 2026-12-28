@@ -25776,6 +25776,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1546 — The Screener: a saved screen with a kind of condition this page does not know cannot be opened, without a word (found 2026-12-28 by its author before UD972's deploy; fixed in FIXSHA, on the branch, not deployed)
+
+- **Symptom:** a screen with "Highest 10" saved on the beta, opened on a page of the live site's version (`4355db7fa`, tried locally): nothing happens (a page error, "Cannot read properties of undefined"); the other saved screens open.
+- **Verified root cause:** an account's saved screens are one list for the beta and the live site, which run different versions; `load` in `screener2/src/page.ts` left out an indicator it did not have and said so, but took any operator.
+- **General class:** what is kept for an account is read by an older page than the one that wrote it. The same: the AI Screener's history, the Terminal's layouts. Not a case: what a page keeps for itself in the browser of one address.
+- **Solution (permanent, for every page from this version on):** an operator the page does not have is left out and told by the same rule as an indicator. **Not covered:** the live site as it runs now, until `live` moves to this version; a new field beside a known operator (UD948's comparison with the past on the live site) is read without it.
+- **Status:** on the branch; tested by its author only: `test_screener2_browser.py`. Only the admin uses both sites.
+- **Lesson:** before a deploy of a new kind of saved thing, open it with the version the live site runs.
+
+### M1545 — The AI Screener's answers take twice as long, and cost twice as much, on some days: the provider is drawn once for each text of the dictionary and kept (found 2026-12-28 by its author in UD972's trial; open, asked as UD973)
+
+- **Symptom:** the full trial of the new rules took 2.9 s in the middle (9 of 10 within 8.6 s), $0.67 per 1,000 questions; the day before 1.5 s, 2.6 s, $0.35.
+- **Verified root cause:** `apps/screener-table/src/model.ts` sends a session id made from the dictionary's text, so that every question finds the dictionary in one provider's cache; OpenRouter picks a provider at the first question of an id and stays with it. A new text (new rules; the names and ranges of a new table) is a new id and a new draw. The same 57 questions on `low`: the old rules at CoreWeave 1.5 s, the new rules at CoreWeave 1.7 s (372 words of the model, $0.42), the new rules at InferenceNet 3.3 s (569 words, $0.65). With twelve ids at once 28 of 36 were at CoreWeave, 4 at Cohere (4.4 s, 1,219 words). The provider makes the difference, not the rules: the same model writes two to three times as many words of thought there.
+- **Not verified:** which provider a site is at today: the service keeps no line of it.
+- **General class:** a choice made by chance once and kept for every later request: speed and cost follow the draw. The same: every conversation of `market-ai-orc`, which sends its conversation's id (there a slow provider is tried last, `AI_PROVIDER_MIN_THROUGHPUT`).
+- **Solution:** none yet; a provider setting needs the user's approval. Proposed (UD973): the service measures its own answers and draws again when the one it is at writes far more words than the last ones did; no provider's name in the code. A preference by speed alone does not do, tried (`preferred_min_throughput` 200, 57 questions): it drew one that writes 429 words a second and three times as many, and InferenceNet still; 1.8 s and 4.3 s.
+- **Status:** open; the answers are as right there (500 of 509).
+- **Lesson:** a trial tells the provider beside the time, and two versions are compared at the same one.
+
 ### M1544 — The Screener: on a phone the letters of "Add an indicator", "Find a stock", "Look up a stock" and of every number were larger than the words beside them (found 2026-12-28 by its author on the pictures of UD972; fixed in `dd41b795d`, on the branch, not deployed)
 
 - **Symptom:** 16 px in the fields beside 13 px of the page, on every window of 760 px and less; "Add an indicator" of the builder is no field at all but a button drawn as one, and was so too.

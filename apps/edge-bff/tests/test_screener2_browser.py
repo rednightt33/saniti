@@ -200,6 +200,10 @@ def test_a_screen_saved_from_an_answer_of_the_ai_opens_as_that_screen(site, chro
         frame.locator('#condList .cd').first.wait_for()
         assert frame.locator('#app').evaluate("() => { const S = window.__p.S; return [S.name, S.src && S.src.id, S.dirty] }") == want
         assert frame.locator('tr[data-tk]').count() > 0
+    # one saved on a newer page: the condition this page does not have is left out and told (ERRORS M1546)
+    frame.locator('#app').evaluate("() => { const c = (id, op) => ({ id, i: 'I13', f: 'n1', op, v: 100, n: 1, p: {}, br: '' }); window.__p.load('Newer', null, { cards: [c('c1', 'lt'), c('c2', 'later')] }); window.__p.go(); return window.__p.now() }")
+    frame.locator('.toast', has_text='Newer opened without RSI').wait_for()
+    assert frame.locator('#condList .cd').count() == 1
     assert wrong == []
 
 
