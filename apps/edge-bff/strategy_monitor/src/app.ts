@@ -89,7 +89,9 @@ export function start(api: Api & AiApi) {
     const d = v.map((q, k) => k ? `H${X(q.t).toFixed(1)}V${Y(q.v).toFixed(1)}` : `M${X(q.t).toFixed(1)} ${Y(q.v).toFixed(1)}`).join('');
     /* each piece in the colour of its own value (UD987, the user 2026-12-28: "spt conditional formatting kalau di excel"): the ground under it, and the line, whose
        colour changes where it passes a limit (a hair under it, so a line that lies on the limit is whole in the colour above it) */
-    const now = v[v.length - 1].v, fill = SCORE_BANDS.map((_, k) => v.slice(0, -1).map((q, i) => bandOf(q.v) === k ? `M${X(q.t).toFixed(1)} ${B}V${Y(q.v).toFixed(1)}H${X(v[i + 1].t).toFixed(1)}V${B}Z` : '').join('')).map((q, k) => q && `<path d="${q}" fill="var(${SCORE_BANDS[k].c})" opacity=".16"/>`).join('');
+    const now = v[v.length - 1].v, runs: { k: number; d: string }[] = [];   // pieces of one colour are one shape, and two shapes meet on a whole pixel: no seam between them
+    v.slice(0, -1).forEach((q, i) => { const k = bandOf(q.v), x1 = Math.round(X(v[i + 1].t)), on = runs[runs.length - 1], step = `V${Y(q.v).toFixed(1)}H${x1}`; if (on?.k === k) on.d += step; else runs.push({ k, d: `M${Math.round(X(q.t))} ${B}${step}` }) });
+    const fill = runs.map(q => `<path class="sgr" d="${q.d}V${B}Z" fill="var(${SCORE_BANDS[q.k].c})" opacity=".17"/>`).join('');
     const at = (q: number) => ((Y(q) + 1.2 - T) / (B - T)).toFixed(4), stops = [...SCORE_BANDS].reverse().map((q, i, l) => { const c = `stop-color="var(${q.c})"`; return `<stop offset="${i ? at(l[i - 1].from) : 0}" ${c}/><stop offset="${i < l.length - 1 ? at(q.from) : 1}" ${c}/>` }).join('');
     $('#scN').innerHTML = `<b style="color:var(${SCORE_BANDS[bandOf(now)].c})">${now}</b> now`;
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Score over the last 24 hours, now ${r.score}"><defs><linearGradient id="scg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${B}">${stops}</linearGradient></defs>${g}${fill}<path class="sln" d="${d}" fill="none" stroke="url(#scg)" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(z)}" cy="${Y(now)}" r="4" fill="var(${SCORE_BANDS[bandOf(now)].c})" stroke="var(--surface)" stroke-width="1.5"/></svg>`;
@@ -151,9 +153,9 @@ export function start(api: Api & AiApi) {
       { key: 'levels', label: 'Levels', color: 'var(--text-3)', on: true, dash: true }, { key: 'met', label: 'Met', color: 'var(--strip)', on: true }, ];
     items.forEach(k => { k.on = !chart.hidden().has(k.key) }); $('#lg').innerHTML = legendHtml(items, 'Chart series'); wireLegend($('#lg'), (k, on) => chart.toggle(k, on)); standby(V.from !== null);
   }
-  /** the standby's pill (UD987: "opsi pill mau di show standbynya atau tidak"): beside the timeframes, always in its place */
-  function standby(has: boolean) { const b = $<HTMLButtonElement>('#bStand'); b.disabled = !has; b.setAttribute('aria-pressed', String(has && !chart.hidden().has('standby'))); b.title = has ? 'The time the setup waits for its other conditions' : 'Not on standby' }
-  $('#bStand').onclick = () => { chart.toggle('standby', chart.hidden().has('standby')); standby(true) };
+  /** the standby's switch, the Terminal's own (UD987, the user 2026-12-28, with its picture): beside the timeframes, always in its place */
+  function standby(has: boolean) { const b = $<HTMLInputElement>('#bStand'); b.disabled = !has; b.checked = has && !chart.hidden().has('standby'); $('#lStand').title = has ? 'The time the setup waits for its other conditions' : 'Not on standby' }
+  $('#bStand').onchange = e => chart.toggle('standby', (e.target as HTMLInputElement).checked);
   function facts(r: Row | null, t: Trade | null) {
     const lv = $('#lv'), steps = $('#steps'), s = S!.settings;
     if (r) { const p = r.plan, q = r.side === 'long' ? 1 : -1; steps.innerHTML = '';
