@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — EXEC-AI-TRADER: the audit's fixes, and the coin's price beside its chart; `ai-gateway` `86862d57`, `asset-indicator-worker` `d9515d60`, `ai-trader-engine` `632ea92a`, `edge-bff` `1405b741` on `9a90b9672`
+
+- **The user's go (2026-12-28):** "Setiap temuan kamu verifikasi kembali. Kemudian apabila memang indeed a bug, you fix it. Dan sebelum deploy, lakukan konfirmasi kepada saya apabila ada perubahan terkait dengan cost in terms of we running this system." No fix changes what the services cost (measured: 52 ms of processor a coin and close to read the sheets, before and after), so none was asked for; what does is asked of the user and not built.
+  And "tambah harga pump di bagian chartnya …, yang harga harus update real time", "price di chart dikasih pills", "% change juga".
+- **Sync (12:01 UTC):** `origin/main` `a55d5d619` held whole; nothing WAITING or BUILDING. No open trade, no migration, no variable.
+- **1. `ai-gateway` `86862d57`** SUCCESS 12:02 UTC (it was `7d18894f`; it works with both versions of the service it asks). **2. `asset-indicator-worker` `d9515d60`** (it was `ff977b4a`) and **`ai-trader-engine` `632ea92a`** (it was `41185879`) SUCCESS 12:03 UTC. **3. `main` `a55d5d619` to `9a90b9672`** (fast-forward): **`edge-bff` `1405b741`** SUCCESS (`/version` `9a90b9672`, `/ready` 200). Rollback: the ones named, `f49da77d`.
+- **What it holds:** ERRORS M1563 to M1566. **Read back:** `verification/ai_trader/audit/inside_job.log`; the market as the AI reads it, through the user's own connector.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
 ## 2026-12-28 — UD990 and UD991: signals of any number and kind of condition, the Setups table of steps, and the fixes of its check; `strategy-worker` `a4b1106c` then `ca5f62d5`, `edge-bff` `397bb6dc` on `f911c9384` then `f49da77d` on `7b18d5411`
 
 - **The user's go (2026-12-28):** "pasang, kemudian assign 5 Sonnet 5,6 high subagents tipe high untuk cek integritas, robustness, accuracy, visual. Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan. Dan unless ada yang perlu konfirmasi saya, feel free untuk langsung
