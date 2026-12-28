@@ -73,7 +73,7 @@ table.su td{height:52px}table.su td.ht{position:relative;padding-bottom:6px;bord
 @media (max-width:760px){.lth{flex-wrap:wrap;gap:0}.lth .tabs{flex:1 1 100%;border-bottom:1px solid var(--border)}.lth{padding-left:16px}.lth #ltabs{padding:0}.lth .lnk{margin:8px 0}}
 
 /* v4: a strip at the foot of each indicator (the user's option 1) */
-:root{--strip:#2aa893}:root.dark{--strip:#2fb39d}.mtr{fill:color-mix(in srgb,var(--up) 16%,var(--surface))}.met{fill:var(--strip)}
+:root{--strip:#2aa893}:root.dark{--strip:#2fb39d}.mtr{fill:var(--surface-2)}.met{fill:var(--strip)}
 @container (max-width:700px){.ctfw .plab{display:none}}
 
 /* the check round of 2026-12-27: every series can be switched on a narrow card too, a price of eight decimals, a low window, a refusal in sight on a phone */
