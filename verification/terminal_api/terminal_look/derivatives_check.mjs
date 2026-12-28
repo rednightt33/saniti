@@ -185,6 +185,24 @@ const paths = {
       check(`${def}: every colour keeps its bars while the pointer crosses`, Object.keys(before.n).length >= 2 && off < .02, [before.n, off]); check(`no error on the page (pointer, ${def})`, !errors.length, errors); await context.close();
     }
   },
+  async 'rolling candles and days'() {
+    /* UD994 (the user 2026-12-28: "identify indikator yang sifatnya futures, tapi tidak ada rolling"; "kenapa 3 days"): any number, and the figure is that of the 5 minutes it was made from */
+    const rows = madeUp('CRYPTO:BTC'), R = 12, sum = (k, n = R) => rows.slice(-n).reduce((a, r) => a + r[k], 0), last = rows.at(-1), usd = k => rows.slice(-R).reduce((a, r) => a + r[k] * r[1], 0);
+    const trap = (days, till = rows) => { const lots = [[], []], from = till.at(-1)[0] - days * DAY; till.forEach((r, i) => { if (r[0] <= from) return; const was = till[i - 1]?.[6]; [0, 1].forEach(k => { if (r[16 + k]) lots[k].forEach(l => { l[1] *= 1 - r[16 + k] / was }); if (r[14 + k]) lots[k].push([r[1], r[14 + k]]) }) });
+      const c = till.at(-1)[1], at = lots.map((v, k) => v.filter(([p]) => k ? p < c : p > c).reduce((a, [p, n]) => a + p * n, 0)); return at };
+    const list = [{ def:'dv_cvd_futures', params:{ unit:'USDT', roll:R } }, { def:'dv_oi_flow', params:{ unit:'USDT', roll:R } }, { def:'dv_taker_futures', params:{ roll:R } }, { def:'dv_absorption', params:{ roll:R } }, { def:'dv_trap', params:{ days:5 } }];
+    const { page, errors, context } = await open({ list, dpr:OUT ? 2 : 1 }); await page.waitForTimeout(500); let l = await legends(page);
+    check('the newest candle is the total of its last 12', l.dv_cvd_futures.includes('total of 12 candles') && l.dv_cvd_futures.includes(figures(sum(3))) && l.dv_oi_flow.includes(figures(usd(14))) && l.dv_oi_flow.includes(figures(usd(17))) && l.dv_taker_futures.includes(`${(50 + 50 * sum(3) / sum(12)).toFixed(1)}%`), [sum(3), usd(14), 50 + 50 * sum(3) / sum(12), l]);
+    const five = trap(5); check('the trap of 5 days, counted from its 5 minutes', l.dv_trap.includes('opened in 5 days') && five.every(v => l.dv_trap.includes(figures(v))), [five, l.dv_trap]);
+    check('no pane without its figure', !Object.values(l).some(t => /No data|Loading|could not|Needs/i.test(t)), l); await shoot(page, 'rolling_5m');
+    /* the days changed in the settings: another count at once, more than the data holds says so */
+    const set = async (label, v) => { await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_trap"] [data-act="cfg"]').click()); await page.waitForTimeout(300); const box = page.locator('.idlg-row', { hasText:label }).locator('input').first(); await box.fill(String(v)); await box.press('Tab'); await page.locator('.idlg button', { hasText:/^Ok$/ }).click(); await page.mouse.move(5, 5); await page.waitForTimeout(400) };        // off the chart: the legend then reads the newest candle
+    await set('Rolling days', 2); l = await legends(page); check('2 days, typed in the settings', l.dv_trap.includes('opened in 2 days') && trap(2).every(v => l.dv_trap.includes(figures(v))), [trap(2), l.dv_trap]);
+    await set('Rolling days', 4000); l = await legends(page); check('more days than there are says how many there are', /Needs 4000 days of futures data \(\d+ so far\)/.test(l.dv_trap), l.dv_trap); await set('Rolling days', 5);
+    for (const tf of ['1h', '4h', 'D', 'W']) { await setTf(page, tf); await page.waitForTimeout(400); l = await legends(page); const m = /([\d.,]+[KMB]?) .*?([\d.,]+[KMB]?)/.exec(l.dv_trap.replace(/^.*Binance\)\D*/, '')), num = t => parseFloat(t.replace(/,/g, '')) * ({ K:1e3, M:1e6, B:1e9 }[t.at(-1)] ?? 1), got = m && num(m[1]) + num(m[2]), want = five[0] + five[1];
+      check(`${tf}: the same days counted from the hours, near the 5 minutes' own`, l.dv_trap.includes('opened in 5 days') && got !== null && Math.abs(got / want - 1) < .15, [got, want, l.dv_trap]) }
+    check('no error on the page (rolling)', !errors.length, errors); await context.close();
+  },
   async 'settings and widths'() {
     const FEW = IND.slice(0, 4).map(def => ({ def, params:{} })), { page, context } = await open({ dpr:2, list:FEW }); await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_open_interest"] [data-act="cfg"]').click()); await page.waitForTimeout(500); await shoot(page, 'settings');
     await page.getByText('Style', { exact:true }).first().click(); await page.waitForTimeout(300); await shoot(page, 'style');
