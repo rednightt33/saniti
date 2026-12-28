@@ -68777,6 +68777,60 @@
     "fc9bdaf2f"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M1574",
+   "finding_id": "M1574",
+   "title": "A message said that paper buys, and nothing told that it did not",
+   "errors": [
+    "M1574"
+   ],
+   "finding": "\"Paper enters at the next candle.\" was the last word of a signal until its trade closed; a trade refused at that candle for its stop, or whose setup was taken off, was left out without a message.",
+   "fix_note": "ERRORS M1574, Solution",
+   "author_test": "By its author only: test_strategy.py (each way a signal ends, one message each; the real engine over made-up candles: one message a signal, one an end).",
+   "recheck_action": "Follow signals of every outcome to the outbox: several setups on one candle with mixed outcomes, an engine or an EDGE that stops between the signal and its entry, two EDGE at once, the bot blocked, short setups, prices of eight decimals.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1574",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "95573e28"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1575",
+   "finding_id": "M1575",
+   "title": "\"Buy signal\" for the signals of every setup",
+   "errors": [
+    "M1575"
+   ],
+   "finding": "The user: \"Ada tulisan by signal, padahal harusnya signal saja.\" The filter, a setting and three empty states of the Strategy Monitor.",
+   "fix_note": "ERRORS M1575, Solution",
+   "author_test": "By its author only: the words searched in the page, its look check.",
+   "recheck_action": "Read the page with a short setup in it: every word that says buy.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1575",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "95573e28"
+   ],
+   "from": "fix"
   }
  ]
 }

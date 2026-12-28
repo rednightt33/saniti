@@ -26635,3 +26635,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every setup, trade, price scale and width of the Strategy Monitor. Pattern Scan's chart too, since UD998 (the user 2026-12-28: "Perbaiki Pattern Scan"), both by one rule (`apps/edge-bff/shared/steady-line.ts`): the longest reading there can be is measured, the widest day's name in it; where it does not fit one line, Pattern Scan writes the date over the prices at every candle, and the note beside them gives way whole. The Market Overview's prices do not follow the pointer, and Broker P&L's stand inside its chart: neither has the fault (read in the code). The message of commit `8a3f55be` and the comment in `strategy_monitor/src/chart.ts` name this entry M1568, a number another session's entry took on `main` the same hour; the comment is right since `f06a8a41`.
 - **Status:** on the beta.
 - **Lesson:** a check of "nothing moves" goes over the candles with the pointer, at the widths where a line is about to break.
+
+### M1574 — A signal's message said that paper buys, and nothing told that it did not (found 2026-12-28 by its author while drawing the messages for the user; fixed in `95573e28`, on the beta since 2026-12-28 (`aeb1f5cc6`); tested by the author only)
+
+- **Symptom:** "Paper enters at the next candle." was the last word of a signal until its trade closed. Where the stop lay over the limit at the price of that candle, or the setup was taken off before it, the trade was left out and no message said so; the price paid was told only with the end.
+- **Verified root cause (code):** `Keeper.signals` wrote the message when the signal was stored, before its outcome was known; `Keeper.follow`, where the trade is opened or refused, wrote none.
+- **General class:** a message that promises what is decided later, by a part that tells nobody (KS-21). The same can happen to orders at an exchange: sent, then refused.
+- **Solution (permanent):** the message is written where the trade leaves "entering", which happens once, with its prices or the reason (`outcomes`, `signal_message`); a signal whose price has not come within a minute is told first, and the other follows. A test with the real engine counts one message for every signal and one for every end.
+- **Covers:** every way a signal ends. **Not:** signals whose stop was too far at their own close, or first read ten minutes late: stored without a message, as before (the page shows them).
+- **Status:** on the beta.
+- **Lesson:** a message about something to come needs its second half: list each way it can end, and what says so.
+
+### M1575 — "Buy signal" for the signals of every setup, those that sell short too (found 2026-12-28 by the user: "Ada tulisan by signal, padahal harusnya signal saja"; fixed in `95573e28`, on the beta since 2026-12-28 (`aeb1f5cc6`); tested by the author only)
+
+- **Symptom:** the Setups filter, the switch of the Telegram messages and three empty states said "Buy signal", beside a filter for Long and Short.
+- **Verified root cause (code):** the words were written when every setup was long; the filter itself takes every signal (`show:buy`).
+- **General class:** words written for the first case (KS-21).
+- **Solution (permanent):** "Signal"; the row's own pill still says Buy or Sell, and so does the message.
+- **Covers:** every such word of the page (searched). **Not:** nothing known.
+- **Status:** on the beta.
+- **Lesson:** a label is read again with the second case, here a short setup.

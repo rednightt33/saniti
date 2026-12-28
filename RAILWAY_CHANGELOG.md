@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — UD1003: a signal's Telegram message says what paper did; `strategy-worker` `8bf21d77`, `edge-bff` `9cb8deb3` on `aeb1f5cc6`
+
+- **The user's go (2026-12-28):** "Pakai B dan pasang", to "Pakai versi B, lalu saya bangun dan pasang ke beta?" (asked with the mockup, that the beta starts again for a moment, and that the live site does not change). With it the word the user named the same hour: "Signal", not "Buy signal".
+- **Sync (17:02 UTC):** `origin/main` `f57ce0328` merged (records and the gateway's code of another session, deployed by it); nothing WAITING or BUILDING. No migration, no variable.
+- **1. `strategy-worker` `8bf21d77`** SUCCESS 17:03 UTC (`deploy.sh`; it was `6d6a8c4f`). **2. `main` to `aeb1f5cc6`** (fast-forward): **`edge-bff` `9cb8deb3`** SUCCESS 17:04 UTC (it was `c8a4b48f`; `/version` `aeb1f5cc6`, `/ready` 200). Both bots ready; Telegram did not answer the alert bot's first call, its retry 70 seconds later did.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `c8a4b48f` and `strategy-worker` `6d6a8c4f` (either order).
+
 ## 2026-12-28 — The beta runs `6549299c0`: `edge-bff` `5111c5f5`, then `c8a4b48f` (the same code, for a variable)
 
 - **Read back by the session of EXEC-AI-TRADER (16:55 UTC),** whose records check asked for it: `main` `35b6b81c6` to `6549299c0` was pushed by the session of UD989 (the AI Screener's connector and its look at the past; ERRORS M1571 and M1572), `edge-bff` `5111c5f5` SUCCESS 16:15 UTC; `c8a4b48f` (16:46 UTC) is the redeploy of UD970 below. `/version` says `6549299c0`. What it changes is told by that session.
