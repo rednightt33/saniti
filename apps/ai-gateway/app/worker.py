@@ -12,8 +12,8 @@ class Unavailable(Exception):
 
 
 class Worker:
-    def __init__(self, url, key, transport=None, clock=time.monotonic):
-        self.http = httpx.AsyncClient(base_url=url, headers={KEY_HEADER: key}, timeout=httpx.Timeout(60, connect=5), transport=transport, trust_env=False)
+    def __init__(self, url, key, transport=None, clock=time.monotonic, seconds=60):
+        self.http = httpx.AsyncClient(base_url=url, headers={KEY_HEADER: key}, timeout=httpx.Timeout(seconds, connect=5), transport=transport, trust_env=False)
         self.clock, self.held, self.held_at = clock, None, 0
 
     async def _get(self, path, **q):
@@ -47,8 +47,12 @@ class Worker:
     async def series(self, ticker, timeframe, key, candles):
         return (await self._get('/v1/series', ticker=ticker, tf=timeframe, key=key, candles=candles)).json()
 
-    async def history(self, ticker, timeframe, keys):
-        return (await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys))).json()
+    async def history(self, ticker, timeframe, keys, candles=None):
+        """`candles`: the newest alone"""
+        return (await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles)).json()
+
+    async def map(self):
+        return (await self._get('/v1/map')).json()['coins']
 
     async def close(self):
         await self.http.aclose()

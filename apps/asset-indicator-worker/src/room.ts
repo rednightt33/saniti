@@ -118,11 +118,11 @@ export class Room {
     const a = Math.max(0, f.bars.t.length - n), round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
     return { ticker, tf, key, t: f.bars.t.slice(a), close: f.bars.c.slice(a), values: Object.fromEntries(x.outs.filter(o => v[o.k]).map(o => [o.k, v[o.k].slice(a).map(round)])) };
   }
-  /** every candle held with the values of `keys` at its close, as columns, for a test of an idea on the past. Where older candles than those held exist, the first SETTLE are left out: a formula that
+  /** every candle held (or the `newest` alone) with the values of `keys` at its close, as columns, for a test of an idea on the past. Where older candles than those held exist, the first SETTLE are left out: a formula that
       began there does not have the value yet that the chart shows (README "How much history") */
-  history(ticker: string, tf: string, keys: readonly string[]) {
+  history(ticker: string, tf: string, keys: readonly string[], newest = Infinity) {
     const c = this.coins.get(ticker), f = c?.frames.get(tf), items = keys.map(itemOf).filter((x): x is Item => !!x); if (!c || !f || !c.published) return null;
-    const got = this.values(c, f, items), b = f.bars, a = b.t.length >= keepOf(tf) ? SETTLE : 0, round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
+    const got = this.values(c, f, items), b = f.bars, a = Math.max(b.t.length >= keepOf(tf) ? SETTLE : 0, b.t.length - newest), round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
     return { ticker, tf, seconds: TF_S[tf], t: b.t.slice(a), open: b.o.slice(a), high: b.h.slice(a), low: b.l.slice(a), close: b.c.slice(a), volume: b.v.slice(a).map(v => sig(v)), failed: got.failed.map(x => x.key),
       columns: Object.fromEntries(items.flatMap(x => x.outs.filter(o => got.values.get(x.key)?.[o.k]).map(o => [`${x.key}.${o.k}`, got.values.get(x.key)![o.k].slice(a).map(round)]))) };
   }

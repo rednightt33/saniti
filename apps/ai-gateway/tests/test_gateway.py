@@ -56,7 +56,7 @@ def test_the_tools_say_what_they_do(gateway, mode):
     tools, words = asyncio.run(run())
     assert 'You remember nothing' in words
     reads = {t.name for t in tools if t.annotations.read_only_hint}
-    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal'} and len(tools) == 10
+    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account'} and len(tools) == 11
     for t in tools:
         assert t.title and t.description and len(t.name) <= 64 and t.annotations.destructive_hint is not True
         assert 'trader' not in t.input_schema['properties'], 'who writes comes from the key'
@@ -138,8 +138,12 @@ def test_a_strategy_changes_by_a_new_version_and_a_trade_stands_on_one(gateway, 
         refuses(gateway, 'submit_decision', 'late', **trade)
     finally:
         fake.fresh = True
+    wake = dict(ticker=BTC, timeframe='1h', op='above', level=50)
+    refuses(gateway, 'submit_decision', 'is true already: it is 55', **trade, wake_when=[{**wake, 'indicator': 'rsi'}])
+    refuses(gateway, 'submit_decision', 'no such reading', **trade, wake_when=[{**wake, 'indicator': 'supertrend'}])
+    refuses(gateway, 'submit_decision', 'no open position in CRYPTO:HYPE', action='close', ticker='CRYPTO:HYPE', reasons=WHY)
     text = says(gateway, 'submit_decision', **trade, wake_when=[dict(ticker=BTC, timeframe='1h', indicator='macd', output='signal', op='crosses_below', level=0)], next_check_minutes=240)
-    assert 'Nothing is traded' in text and 'at 100' in text
+    assert 'nothing is traded on it yet' in text and 'at 100' in text
     assert 'v2 is saved as retired' in says(gateway, 'save_strategy', **{**s, 'reason': 'It stopped working in the last weeks.'}, retired=True)
     refuses(gateway, 'submit_decision', 'retired', **trade)
     [(price, wake, version)] = rows(database, "SELECT price, wake, s.version FROM ai_trader.decision d JOIN ai_trader.strategy s USING (strategy_id) WHERE d.action = 'open'")

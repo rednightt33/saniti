@@ -82,6 +82,7 @@ test('the history is every candle held, with the indicators at their close; the 
   assert.equal(n, b.t.length); assert.deepEqual([h.t[n - 1], h.close[n - 1], h.high[5]], [b.t[n - 1], b.c[n - 1], b.h[5]]); assert.deepEqual(Object.keys(h.columns), ['rsi.rsi', 'dv_long_short.ls']);
   assert.equal(h.columns['rsi.rsi'][n - 1], s1.room.series(A, '1h', 'rsi', 1)!.values.rsi[0]); for (const c of Object.values<any[]>(h.columns)) assert.equal(c.length, n);
   const five5 = (await ask(`ticker=${A}&tf=5m`)).body, held = s1.room.coins.get(A)!.frames.get('5m')!.bars.t; assert.equal(five5.t[0], held[1500]); assert.equal(five5.t.at(-1), held.at(-1));
+  const last = (await ask(`ticker=${A}&tf=1h&keys=rsi&candles=2`)).body; assert.deepEqual([last.t, last.columns['rsi.rsi']], [h.t.slice(-2), h.columns['rsi.rsi'].slice(-2)]); assert.equal((await ask(`ticker=${A}&tf=1h&candles=0`)).status, 422);
   assert.equal((await ask(`ticker=${A}&tf=1h&keys=nope`)).status, 422); assert.equal((await ask(`ticker=${A}&tf=1h&keys=${ITEMS.slice(0, 13).map(x => x.key).join()}`)).status, 422); assert.equal((await ask('ticker=CRYPTO:NONE&tf=1h')).status, 404);
 });
 test('the sheet as JSON and in words', async () => {

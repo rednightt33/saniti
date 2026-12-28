@@ -6,7 +6,8 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
 READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdict FROM ai_trader.experiment_result LIMIT 0', 'SELECT version FROM ai_trader.strategy LIMIT 0',
-         'SELECT wake FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0')
+         'SELECT wake FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0',
+         'SELECT tested, close_from FROM ai_trader.trade LIMIT 0', 'SELECT calls_per_hour FROM ai_trader.account LIMIT 0', 'SELECT words FROM ai_trader.handled LIMIT 0')
 # the newest version of each name
 STRATEGIES = 'SELECT DISTINCT ON (name) strategy_id, name, version, status, rules, reason, experiments, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY name, version DESC'
 
@@ -65,8 +66,20 @@ class Store:
                                            'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT %s', (trader, newest)),
             'counts': await self._one('SELECT count(*) AS all, count(r.experiment_id) AS finished, count(*) FILTER (WHERE r.verdict = \'supported\') AS supported FROM ai_trader.experiment e '
                                       'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s', (trader,)),
-            'decisions': await self._all('SELECT d.*, s.name, s.version FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE d.trader = %s ORDER BY decision_id DESC LIMIT %s', (trader, newest)),
+            'decisions': await self._all('SELECT d.*, s.name, s.version, h.words FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.handled h USING (decision_id) '
+                                         'WHERE d.trader = %s ORDER BY decision_id DESC LIMIT %s', (trader, newest)),
             'notes': await self._all('SELECT created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s ORDER BY note_id DESC LIMIT %s', (trader, newest)),
+        }
+
+    async def account(self, trader):
+        """The paper account as the engine keeps it; account None: the engine has not seen this trader yet"""
+        return {
+            'account': await self._one("SELECT a.*, e.ticked_at, e.ticked_at > now() - interval '5 minutes' AS running FROM ai_trader.account a LEFT JOIN ai_trader.engine e USING (trader) WHERE trader = %s", (trader,)),
+            'open': await self._all("SELECT t.*, s.name, s.version FROM ai_trader.trade t JOIN ai_trader.strategy s USING (strategy_id) WHERE t.trader = %s AND t.status IN ('entering', 'open') ORDER BY trade_id", (trader,)),
+            'closed': await self._all("SELECT t.*, s.name, s.version FROM ai_trader.trade t JOIN ai_trader.strategy s USING (strategy_id) WHERE t.trader = %s AND t.status = 'closed' ORDER BY ended_at DESC, trade_id DESC LIMIT 20", (trader,)),
+            'made': await self._all('''SELECT s.name, t.tested, count(*) AS trades, count(*) FILTER (WHERE result_r > 0) AS won, avg(result_r) AS average_r, sum(result_usd) AS usd FROM ai_trader.trade t JOIN ai_trader.strategy s
+                USING (strategy_id) WHERE t.trader = %s AND t.status = 'closed' GROUP BY s.name, t.tested ORDER BY sum(result_usd) DESC''', (trader,)),
+            'calls': (await self._one("SELECT count(*) AS n FROM ai_trader.run WHERE trader = %s AND state <> 'refused' AND called_at > now() - interval '1 hour'", (trader,)))['n'],
         }
 
     async def note_call(self, *what):

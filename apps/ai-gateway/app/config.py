@@ -29,23 +29,35 @@ class Settings:
         return f'Settings(traders={[t for t, _ in self.traders]}, max_risk_pct={self.max_risk_pct})'
 
 
-def load(environ=os.environ) -> Settings:
-    def need(name):
-        value = environ.get(name, '').strip()
-        if not value:
-            raise ValueError(f'{name} is required')
-        return value
+def need(environ, name):
+    value = environ.get(name, '').strip()
+    if not value:
+        raise ValueError(f'{name} is required')
+    return value
 
-    url = need('INDICATOR_WORKER_URL').rstrip('/')
+
+def worker_of(environ):
+    """(origin, key) of asset-indicator-worker"""
+    url = need(environ, 'INDICATOR_WORKER_URL').rstrip('/')
     parts = urlsplit(url)
     if parts.scheme != 'http' or not (parts.hostname == '127.0.0.1' or (parts.hostname or '').endswith('.railway.internal')) or parts.username or parts.path:
         raise ValueError('INDICATOR_WORKER_URL must be a private origin, http://<service>.railway.internal:<port>: its key is sent there')
-    worker_key = need('INDICATOR_WORKER_KEY')
-    if len(worker_key) < 32:
+    key = need(environ, 'INDICATOR_WORKER_KEY')
+    if len(key) < 32:
         raise ValueError('INDICATOR_WORKER_KEY must be at least 32 characters')
-    database_url = need('AI_GATEWAY_DATABASE_URL')
-    if not database_url.startswith(('postgresql://', 'postgres://')):
-        raise ValueError('AI_GATEWAY_DATABASE_URL must start with postgresql://')
+    return url, key
+
+
+def database_of(environ, name):
+    url = need(environ, name)
+    if not url.startswith(('postgresql://', 'postgres://')):
+        raise ValueError(f'{name} must start with postgresql://')
+    return url
+
+
+def load(environ=os.environ) -> Settings:
+    url, worker_key = worker_of(environ)
+    database_url = database_of(environ, 'AI_GATEWAY_DATABASE_URL')
     traders = []
     for name, value in sorted(environ.items()):
         if not name.startswith(KEY_PREFIX) or not value:
@@ -68,3 +80,42 @@ def load(environ=os.environ) -> Settings:
     if not 0 < risk <= 5:
         raise ValueError('AI_TRADER_MAX_RISK_PCT must be above 0 and at most 5 (percent of the balance)')
     return Settings(database_url, url, worker_key, tuple(traders), risk)
+
+
+@dataclass(frozen=True)
+class EngineSettings:
+    database_url: str
+    worker_url: str
+    worker_key: str
+    key: str
+    traders: tuple[str, ...]
+    tasks: dict[str, tuple[str, str]]                      # {trader: (its scheduled task, the token that may call it)}
+
+    def __repr__(self):
+        return f'EngineSettings(traders={list(self.traders)}, tasks={list(self.tasks)})'
+
+
+TASK, TOKEN = 'AI_TRADER_TASK_', 'AI_TRADER_FIRE_TOKEN_'
+
+
+def load_engine(environ=os.environ) -> EngineSettings:
+    """The ai-trader-engine's (app/engine/main.py). AI_TRADERS: the traders, comma-separated, by the names their gateway keys have"""
+    url, worker_key = worker_of(environ)
+    key = need(environ, 'AI_ENGINE_KEY')
+    if len(key) < 32:
+        raise ValueError('AI_ENGINE_KEY must be at least 32 characters')
+    traders = tuple(dict.fromkeys(t.strip() for t in need(environ, 'AI_TRADERS').split(',') if t.strip()))
+    if not traders or not all(TRADER.fullmatch(t) for t in traders):
+        raise ValueError('AI_TRADERS names the traders, comma-separated, for example claude-1')
+    tasks = {}
+    for t in traders:
+        name = t.upper().replace('-', '_')
+        task, token = environ.get(TASK + name, '').strip(), environ.get(TOKEN + name, '').strip()
+        if not task and not token:
+            continue                                       # followed, never called
+        if not re.fullmatch(r'trig_[A-Za-z0-9]{10,60}', task):
+            raise ValueError(f'{TASK}{name} is the id of a scheduled task, trig_...')
+        if len(token) < 20:
+            raise ValueError(f'{TOKEN}{name} is missing or too short: the token of that task (claude.ai, the task, API)')
+        tasks[t] = (task, token)
+    return EngineSettings(database_of(environ, 'AI_ENGINE_DATABASE_URL'), url, worker_key, key, traders, tasks)

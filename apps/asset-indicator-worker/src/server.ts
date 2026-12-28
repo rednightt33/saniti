@@ -36,7 +36,8 @@ export function answer(room: Room, url: URL): { json?: unknown; text?: string } 
   if (url.pathname === '/v1/history') {
     const keys = [...new Set((q.get('keys') ?? '').split(',').filter(Boolean))], wrong = keys.filter(k => !itemOf(k)); if (wrong.length) throw new Refusal(422, 'INVALID_INPUT', `Not an indicator of the catalog (/v1/catalog): ${wrong.join(', ')}.`);
     if (keys.length > MOST_KEYS) throw new Refusal(422, 'INVALID_INPUT', `At most ${MOST_KEYS} indicators at once.`);
-    const h = room.history(one('ticker'), tf(one('tf')), keys); if (!h) throw new Refusal(404, 'NO_HISTORY', 'No candles are held for this ticker and timeframe.'); return { json: h };
+    const n = q.get('candles') === null ? Infinity : Number(q.get('candles')); if (n !== Infinity && !(Number.isSafeInteger(n) && n > 0)) throw new Refusal(422, 'INVALID_INPUT', 'candles is a whole number above 0.');
+    const h = room.history(one('ticker'), tf(one('tf')), keys, n); if (!h) throw new Refusal(404, 'NO_HISTORY', 'No candles are held for this ticker and timeframe.'); return { json: h };
   }
   throw new Refusal(404, 'NOT_FOUND', 'No such route.');
 }

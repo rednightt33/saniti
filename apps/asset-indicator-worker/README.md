@@ -31,7 +31,7 @@ GET; every route except `/health` needs `x-indicator-worker-key`. `as=text` answ
 | `/v1/map[?as=text]` | every coin: its changes and what stands out per timeframe |
 | `/v1/sheet?ticker=CRYPTO:BTC[&tf=1h,4h][&as=text]` | the whole sheet |
 | `/v1/series?ticker=&tf=&key=rsi[&candles=100]` | one indicator over the last candles (at most 1,000), computed for the question |
-| `/v1/history?ticker=&tf=&keys=` | every candle held with up to 12 indicators at their close, as columns, for a test of an idea on the past (the `ai-gateway`). Where older candles than those held exist the first 1,500 are left out: a formula that began there does not have the chart's value yet |
+| `/v1/history?ticker=&tf=&keys=[&candles=]` | every candle held with up to 12 indicators at their close, as columns, for a test of an idea on the past (the `ai-gateway`). Where older candles than those held exist the first 1,500 are left out: a formula that began there does not have the chart's value yet |
 
 ## Configuration
 

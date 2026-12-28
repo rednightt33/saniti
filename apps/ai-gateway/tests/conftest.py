@@ -12,7 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-MIGRATION = Path(__file__).resolve().parents[3] / 'database' / 'migrations' / '20261228_100_ai_trader_journal.sql'
+MIGRATIONS = [Path(__file__).resolve().parents[3] / 'database' / 'migrations' / f'20261228_{m}.sql' for m in ('100_ai_trader_journal', '110_ai_trader_engine')]
 KEYS = {'claude-1': secrets.token_urlsafe(40), 'claude-2': secrets.token_urlsafe(40)}
 
 
@@ -26,20 +26,22 @@ def database():
     import psycopg
     from psycopg.conninfo import conninfo_to_dict
     from urllib.parse import quote
-    name, login, password = f'ai_trader_{secrets.token_hex(4)}', f'gw_{secrets.token_hex(4)}', secrets.token_hex(16)
+    name, login, engine, password = f'ai_trader_{secrets.token_hex(4)}', f'gw_{secrets.token_hex(4)}', f'en_{secrets.token_hex(4)}', secrets.token_hex(16)
     with psycopg.connect(admin, autocommit=True) as c:
-        c.execute('DROP ROLE IF EXISTS ai_trader_runtime') if c.execute("SELECT 1 FROM pg_roles WHERE rolname = 'ai_trader_runtime'").fetchone() else None
         c.execute(f'CREATE DATABASE {name}')
     p = conninfo_to_dict(admin)
     owner = f'postgresql://{quote(p.get("user", "postgres"))}:{quote(p.get("password", "x"))}@{p.get("host", "127.0.0.1")}:{p.get("port", 5432)}/{name}'
     with psycopg.connect(owner, autocommit=True) as c:
-        c.execute(MIGRATION.read_text())
+        for m in MIGRATIONS:
+            c.execute(m.read_text())
         c.execute(f"CREATE ROLE {login} LOGIN PASSWORD '{password}' IN ROLE ai_trader_runtime")
-    yield {'owner': owner, 'url': f'postgresql://{login}:{password}@{p.get("host", "127.0.0.1")}:{p.get("port", 5432)}/{name}'}
+        c.execute(f"CREATE ROLE {engine} LOGIN PASSWORD '{password}' IN ROLE ai_trader_engine")
+    at = f'{p.get("host", "127.0.0.1")}:{p.get("port", 5432)}/{name}'
+    yield {'owner': owner, 'url': f'postgresql://{login}:{password}@{at}', 'engine': f'postgresql://{engine}:{password}@{at}'}
     with psycopg.connect(admin, autocommit=True) as c:
         c.execute(f'DROP DATABASE {name} WITH (FORCE)')
-        c.execute(f'DROP ROLE {login}')
-        c.execute('DROP ROLE ai_trader_runtime')
+        for role in (login, engine, 'ai_trader_runtime', 'ai_trader_engine'):
+            c.execute(f'DROP ROLE {role}')
 
 
 def serve(app):

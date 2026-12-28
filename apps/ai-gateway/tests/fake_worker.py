@@ -32,7 +32,8 @@ class FakeWorker:
         if path == '/v1/sheet':
             if q.get('as') == 'text':
                 return httpx.Response(200, text='x' * 60_000 if self.long else f'# BTC\n## {q["tf"]}')
-            return httpx.Response(200, json={'price': self.price, 'frames': [{'tf': q['tf'], 'fresh': self.fresh, 'closed_at': T}]})
+            readings = {'rsi': {'rsi': {'kind': 'figure', 'v': 55, 'prev': 54, 'pct': 60, 'run': 1}}, 'macd': {'macd': {'kind': 'figure', 'v': 2, 'pct': 50, 'run': 1}, 'signal': {'kind': 'figure', 'v': 1, 'pct': 50, 'run': 1}}}
+            return httpx.Response(200, json={'price': self.price, 'frames': [{'tf': q['tf'], 'fresh': self.fresh, 'closed_at': T, 'candle': {'close': self.price}, 'readings': readings}]})
         if path == '/v1/series':
             n = int(q['candles'])
             return httpx.Response(200, json={'t': [T - 300 * (n - i) for i in range(n)], 'close': [100 + i for i in range(n)], 'values': {o['k']: [None, *range(1, n)] for o in OUTS[q['key']]}})
