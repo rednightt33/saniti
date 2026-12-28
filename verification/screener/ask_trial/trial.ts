@@ -6,6 +6,8 @@ import { SCHEMA, question, read, systemPrompt } from '../../../apps/screener-tab
 import { FORM, WRITES, explain } from '../../../apps/screener-table/src/explain.ts';
 import { MODELS, ModelError, callSoon, type Reply } from '../../../apps/screener-table/src/model.ts';
 import { withPatterns } from '../../../apps/screener-table/src/patterns.ts';
+import { Bars } from '../../../apps/screener-table/src/prices.ts';
+import { Flows } from '../../../apps/screener-table/src/flows.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
 import { saidOf } from './questions.mjs';
 
@@ -13,7 +15,8 @@ import { saidOf } from './questions.mjs';
 const { Q } = await import(`./${process.env.TRIAL_SET || 'questions'}.mjs`) as { Q: any[] };
 const here = import.meta.dirname, names = JSON.parse(fs.readFileSync(path.join(here, 'names.json'), 'utf8')), cat = withPatterns(JSON.parse(fs.readFileSync(path.join(here, '../../../apps/screener-table/catalog.json'), 'utf8'))) as any;
 const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: (names.stocks ?? []).map(([ticker, name, sector, industry]: string[]) => ({ ticker, name, sector, industry, remarks: [] })), same: {}, waiting: {}, empty: [], ...names.meta } }, at: new Map((names.stocks ?? []).map((x: [string, string], k: number) => [x[0], k])), read: () => null, width: () => 21 } as any, cat), { has: () => true, names: (f: string) => names.lists[f], range: (i: string, f: string) => names.ranges?.[`${i}.${f}`] ?? null });
-S.flows = {} as any; // the broker sums are there, as in the service: whose clients can be asked; no figure is read here
+// the broker sums and the prices are there by their days alone, as in the service: two days and whose clients can be asked; no figure is read here
+const dated = (proto: object, days: unknown[]) => Object.assign(Object.create(proto), { k: { days } }); S.flows = dated(Flows.prototype, (names.flow_days ?? []).map((date: string) => ({ date }))) as any; S.bars = dated(Bars.prototype, names.price_days ?? []) as any;
 const prompt = systemPrompt(cat, S), key = (process.env.OPENROUTER_API_KEY ?? '').trim(), only = (process.env.TRIAL_RUNS ?? '').split(',').filter(Boolean), ids = (process.env.TRIAL_IDS ?? '').split(',').filter(Boolean), say = (x: unknown) => console.log('OUT ' + JSON.stringify(x));
 const runs = MODELS.flatMap(m => m.levels.map(level => ({ m, level, run: `${m.id.split('/')[0]}-${level}` }))).filter(x => only.includes(x.run));
 say({ key: key ? key.includes('$') ? 'a reference not resolved' : 'there' : 'missing', prompt: prompt.length, runs: runs.map(x => x.run), questions: Q.length });

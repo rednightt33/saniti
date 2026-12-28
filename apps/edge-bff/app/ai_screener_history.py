@@ -18,7 +18,7 @@ from .screener2 import failure
 logger = logging.getLogger('edge_bff')
 ID = re.compile(r'ais_[0-9a-f]{32}\Z')
 DAYS, HOURS, MOST, TURNS, SHOWN = 90, 1, 500, 40, 6      # kept days, hours to put a removed one back, conversations an owner, questions of one, questions shown again
-KINDS = ('screen', 'days', 'stock')                      # a question back, what something means, one that has no data or was not understood found nothing to come back to
+KINDS = ('screen', 'table', 'days', 'stock')             # a question back, what something means, one that has no data or was not understood found nothing to come back to
 OLD, GONE = f"asked_at < now() - interval '{DAYS} days'", f"removed_at < now() - interval '{HOURS} hours'"
 
 
@@ -31,6 +31,9 @@ def turn_of(question, answer):
         turn['note'] = answer['note'][:300]              # a part of the question that is not in the data stays said (ERRORS M1510)
     if answer['kind'] != 'stock':
         turn['ask'] = answer.get('ask')
+    if answer['kind'] == 'table':
+        turn.update(table=answer.get('table'), top=named(answer.get('data') or {}))
+        return turn
     if answer['kind'] != 'screen':
         turn.update(stock=answer.get('stock'), top=[answer.get('stock')])
         return turn
@@ -38,6 +41,14 @@ def turn_of(question, answer):
     rows = [r for r in found.get('rows') or [] if r.get('t') != like.get('t')]
     turn.update(n=found.get('match'), top=[r['t'] for r in sorted(rows, key=lambda r: -(r.get('adv') or 0))[:3]])
     return turn
+
+
+def named(data):
+    """Up to three stocks a table names first (ai_screener/src/tables.ts named): those of its first row, or of its first rows."""
+    rows = data.get('rows') or []
+    if data.get('shape') == 'groups':
+        return [x[0] for x in (rows[0].get('first') or [] if rows else [])][:3]
+    return (data.get('names') or [r['t'] for r in rows or data.get('stocks') or []])[:3]
 
 
 def said(response):
