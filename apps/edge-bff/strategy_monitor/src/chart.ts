@@ -2,6 +2,7 @@
    shared/chart-zoom.ts's (wheel, drag, throw, axis stretch, Ctrl box, glide: C1-C5, C15); the reset is Pattern Scan's (right-click, Alt+R, 0).
    Taken from the agreed mockup (verification/strategy_monitor/mockup/v4/chart.ts); the candles lie on a grid of 5 minutes, so an index is a time. */
 import { atRest, axHover, dateZoom, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
+import { fontsNow, heightWith, widest } from '../../shared/steady-line.ts';
 import { day, hhmm, stamp } from './model.ts';
 import type { Nn } from './types.ts';
 export const STEP = 300, WIB = 7 * 3600;
@@ -82,11 +83,12 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   function line(i: number) { const b = V!.bars, k = Math.max(0, Math.min(V!.now, i)), id = Math.floor(b.t[k] / (STEP * tf)); let s = k, e = k; while (s > 0 && Math.floor(b.t[s - 1] / (STEP * tf)) === id) s--; while (e < V!.now && Math.floor(b.t[e + 1] / (STEP * tf)) === id) e++; const h = Math.max(...b.h.slice(s, e + 1)), l = Math.min(...b.l.slice(s, e + 1)), u = b.c[e] - b.o[s], p = (v: number) => price(v, V!.dec);
     ohlc.innerHTML = readings(stamp(b.t[s]), [b.o[s], h, l, b.c[e]].map(p), u >= 0 ? 'up' : 'dn', panes().map(q => { const v = q.at(k); return v === null ? '—' : q.fmt(v) })) }
   const readings = (at: string, p: string[], c: string, v: string[]) => `<span><b>${at}</b></span><span>O <b>${p[0]}</b></span><span>H <b>${p[1]}</b></span><span>L <b>${p[2]}</b></span><span>C <b class="${c}">${p[3]}</b></span>` + panes().map((q, i) => `<span>${esc(q.short)} <b>${v[i]}</b></span>`).join('');
-  /** the readings keep the height of their longest line, so the pointer over the candles never moves the chart (ERRORS M1568): of a pane the longer of its lowest and its highest value */
+  /** the readings keep the height of their longest line, so the pointer over the candles never moves the chart (ERRORS M1570, shared/steady-line.ts): of a pane the longer of its lowest and its highest value */
   let kept = ''; function reserve() {
-    const b = V!.bars, k = [V!.id, b.t[0], ohlc.clientWidth, ...panes().map(q => q.k)].join('|'); if (k === kept) return; kept = k; let top = 0; for (const h of b.h) if (h > top) top = h;
-    const wide = panes().map(q => { let a = Infinity, z = -Infinity; for (let i = 0; i <= V!.now; i++) { const v = q.at(i); if (v !== null) { if (v < a) a = v; if (v > z) z = v } } return a > z ? '—' : [q.fmt(a), q.fmt(z)].sort((x, y) => y.length - x.length)[0] }), was = ohlc.innerHTML;
-    ohlc.style.minHeight = ''; ohlc.innerHTML = readings(stamp(b.t[0]), Array(4).fill(price(top, V!.dec)), '', wide); const h = ohlc.offsetHeight; ohlc.innerHTML = was; ohlc.style.minHeight = h + 'px';
+    const b = V!.bars, k = [V!.id, b.t[0], b.t.length, ohlc.parentElement!.clientWidth, fontsNow(), ...panes().map(q => q.k)].join('|'); if (k === kept) return; kept = k; let top = 0; for (const h of b.h) if (h > top) top = h;
+    const wide = panes().map(q => { let a = Infinity, z = -Infinity; for (let i = 0; i <= V!.now; i++) { const v = q.at(i); if (v !== null) { if (v < a) a = v; if (v > z) z = v } } return a > z ? '—' : [q.fmt(a), q.fmt(z)].sort((x, y) => y.length - x.length)[0] });
+    // a label of every half day: every day's name is among them
+    ohlc.style.minHeight = heightWith(ohlc, readings(widest(b.t.filter((_, i) => i % 144 === 0).map(stamp), ohlc), Array(4).fill(price(top, V!.dec)), '', wide)) + 'px';
   }
   function hover() {
     if (!V || !ax) return; if (!hov) { ax.hide(); line(held ?? V.now); return } if (viewMoving(host)) return; if (stale) { layer(); return }
