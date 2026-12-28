@@ -43,7 +43,7 @@ export function waiting(r: Row): string {
 /** the line beside the setup's name over its list; `until`: when the wait for the active conditions ends */
 export function summary(r: Row, until: number | null): string {
   const T = triggers(r), A = actives(r), n = (q: CondRow[]) => q.filter(c => c.met).length; if (r.signal) return 'all conditions met';
-  if (!A.length) return r.stage ? `${r.stage} of ${T.length} met, waiting for ${T[r.stage]?.name ?? ''}` : 'not on standby yet'; if (!T.length) return `${n(A)} of ${A.length} active`;
+  if (!A.length) return r.stage ? `${r.stage} of ${T.length} met, waiting for ${T[r.stage] ? ind(T[r.stage]) : ''}` : 'not on standby yet'; if (!T.length) return `${n(A)} of ${A.length} active`;
   return `${n(T)} of ${T.length} ${T.length === 1 ? 'trigger' : 'triggers'} met, ${n(A)} of ${A.length} active${n(T) === T.length && until !== null ? `, waits until ${hhmm(until)}` : ''}`;
 }
 /** the list: the triggers in their order, then what must be active */
