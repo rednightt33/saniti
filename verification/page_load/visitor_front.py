@@ -37,8 +37,11 @@ READER = os.environ.get('READER', 'visitor')      # visitor, or free: a signed-i
 FREE = {'plan': 'free', 'role': 'user', 'status': 'active', 'mfa_ok': True}
 from app import principal as P, examples as X
 from app.principal import Auth
+# the Free plan's own rights (support, multi-chart, intraday), which a visitor has not: verification/records/plan_rights.json. The answers of /api/ stay a visitor's, so intraday bars are refused all the same
+RIGHTS = json.load(open(W + '/verification/records/plan_rights.json')) if READER == 'free' else None
 ACCESS = {}                                        # the live site's own answer of auth/guest
 def row():
+    if RIGHTS: return {'plan_key': 'free', 'versions': {}, 'grants': {k: {'kind': RIGHTS['capabilities'][k]['kind'], 'value': v} for k, v in RIGHTS['rights']['free'].items()}}
     caps, limits = ACCESS['capabilities'], ACCESS['limits']
     return {'plan_key': 'guest', 'versions': {}, 'grants': {**{k: {'kind': 'flag', 'value': True} for k in caps},
             **{k: {'kind': 'list' if isinstance(v, list) else 'limit', 'value': v} for k, v in limits.items()}}}
@@ -55,7 +58,8 @@ def as_free(path, a):
     if path == '/api/v1/auth/session':
         d = plain(kept[('GET', '/api/v1/auth/guest', b'')])
         d.update(authenticated=True, visitor=False, login='free', username='free', csrf_token='t' * 43, owner_key='u_free', preferences={}, lab_tabs=[])
-        d['access'] = {**d['access'], **FREE, 'owner_key': 'u_free'}
+        mine = [(k, RIGHTS['capabilities'][k]['kind'], v) for k, v in RIGHTS['rights']['free'].items()]
+        d['access'] = {**d['access'], **FREE, 'owner_key': 'u_free', 'capabilities': sorted({*d['access']['capabilities'], *(k for k, kind, v in mine if kind == 'flag' and v)} - {'screener.example', 'monitor.example'}), 'limits': {k: v for k, kind, v in mine if kind in ('limit', 'list')}}
         return 200, {'content-type': 'application/json'}, json.dumps(d).encode()
     if a[0] == 401: return 403, {'content-type': 'application/json'}, b'{"error":{"code":"CAPABILITY_REQUIRED","message":"not in the plan","details":{}}}'
     return a
