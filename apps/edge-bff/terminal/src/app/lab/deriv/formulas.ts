@@ -67,7 +67,7 @@ const times = (a: number | null, b: number | null) => a === null || b === null ?
 /** each figure is drawn as bars or as a line, whatever it is (the user 2026-12-27: "Untuk semua indikator dibikin 2 opsi deh, bisa di-display as line atau sebagai bar
     chart"): the second form is an output of its own, so each keeps its colours -> the figure it draws */
 export const FORMS: Record<string, string> = { cvd_b:'cvd', delta_l:'delta', oi_l:'oi', change_l:'change', rate_l:'rate', paid_l:'paid', short_l:'short', long_l:'long', ls_b:'ls', short_b:'short', z_l:'z', all_b:'all',
-  trap_l_l:'trap_l', trap_s_l:'trap_s', share_l:'share', buy_l:'buy', sell_l:'sell', took_l_l:'took_l', took_s_l:'took_s' };
+  trap_l_l:'trap_l', trap_s_l:'trap_s', ratio_l:'ratio', share_l:'share', buy_l:'buy', sell_l:'sell', took_l_l:'took_l', took_s_l:'took_s' };
 const bothForms = (o: Record<string, Col>) => { for (const [k, of] of Object.entries(FORMS)) if (of in o) o[k] = o[of]; return o };
 
 /* "Rolling candles (1 = per candle)" (the user 2026-12-28: "identify indikator yang sifatnya futures, tapi tidak ada rolling"), as the stocks' "Rolling days (1 = daily)": the total of the
@@ -158,9 +158,13 @@ export const PUBLISHED_DAYS = 3, trapDays = (p: Params) => Math.max(1, Math.floo
 /** from the chart's own candles, where no finer rows are given */
 const heldHere = (D: ContractBars, days: number, n: number) => { const step = D.step ?? HOURS, at = (v: Col | undefined, i: number) => v?.[i] ?? null, t = Array.from({ length:n }, (_, i) => i * step), ends = t.map(x => x + step);
   return heldOn(t.map((x, i) => ({ t:x, end:ends[i], c:D.c[i], oi:D.oi[i], xl:at(D.xl, i), xs:at(D.xs, i), yl:at(D.yl, i), ys:at(D.ys, i) })), days, t, ends) };
-add('dv_trap', { plot:'Histogram', days:PUBLISHED_DAYS, ...LARGE }, ['trap_l', 'trap_s', 'big_l', 'big_s', 'in_l', 'in_s', 'px'], (D, p, n) => {
+/* longs against shorts (the user 2026-12-28: "long dibagi short", "A dan B jadikan 1, bisa di opsikan"): the longs' part of both around 50 %, and how many times one side is the other,
+   on a logarithmic axis around 1× so that 4× more longs stands as high as 4× more shorts lies low. One side is often nearly nothing: the bars stop at RATIO_TOP */
+export const RATIO_TOP = 10;
+add('dv_trap', { show:'USDT', plot:'Histogram', days:PUBLISHED_DAYS, ...LARGE }, ['trap_l', 'trap_s', 'big_l', 'big_s', 'in_l', 'in_s', 'px', 'share', 'ratio', 'tone'], (D, p, n) => {
   const days = trapDays(p), H: Partial<Record<keyof Held, Col>> = days === PUBLISHED_DAYS ? D : (D.held ? D.held(days) : heldHere(D, days, n)) ?? {}, l = of(H.tl, n), s = of(H.ts, n), big = (v: Col) => large(v, p.big_len, p.big_pct);
-  return { trap_l:under(l), trap_s:s, big_l:big(l), big_s:big(s), in_l:of(H.el, n), in_s:of(H.es, n), px:D.c };
+  const share = each(n, i => l[i] === null || s[i] === null || l[i]! + s[i]! <= 0 ? null : 100 * l[i]! / (l[i]! + s[i]!) - 50), top = Math.log10(RATIO_TOP);
+  return { share, ratio:share.map((x, i) => x === null ? null : Math.max(-top, Math.min(top, Math.log10(l[i]! / s[i]!)))), tone:barTone(share, measure(share, byPct(p)).st, false), trap_l:under(l), trap_s:s, big_l:big(l), big_s:big(s), in_l:of(H.el, n), in_s:of(H.es, n), px:D.c };
 });
 /* over the chart's own candles, each candle's average of what came in since the first one; the chart itself counts a chosen period from the contract's rows (entryDef.ts) */
 add('dv_entry', {}, ['in_l', 'in_s', 'in_b'], (D, _p, n) => {

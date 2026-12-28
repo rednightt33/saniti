@@ -85,6 +85,28 @@ describe('the trap over any number of days', () => {
   });
 });
 
+describe('the trap, longs against shorts (the user 2026-12-28: "long dibagi short", "A dan B jadikan 1, bisa di opsikan")', () => {
+  const l = [30e6, 10e6, 5e6, 7e6, 0, 0, null, 99e6, 1e6], s = [10e6, 30e6, 5e6, 0, 7e6, 0, 5, 1e6, 99e6], d = { ...D, c:l.map(() => 100), tl:l, ts:s, el:l, es:s }, o = run('dv_trap', {}, d);
+  it('is the longs\' part of both, and how many times one side is the other, as far up as down', () => {
+    expect(o.share.map((x: any) => x === null ? null : 50 + x)).toEqual([75, 25, 50, 100, 0, null, null, 99, 1]);
+    expect(o.ratio.map((x: any) => x === null ? null : +(10 ** Math.abs(x) * Math.sign(x)).toFixed(6))).toEqual([3, -3, 0, 10, -10, null, null, 10, -10]); expect(o.ratio[0]).toBeCloseTo(-o.ratio[1], 12);        // it stops at 10, also where one side is nothing
+  });
+  it('is unusual at both ends of its own last candles, the same in both views', () => {
+    const share = Array.from({ length:N }, (_, i) => i === 480 ? .99 : i === 490 ? .01 : .5 + .3 * Math.sin(i / 7)), x = run('dv_trap', { big_len:100, big_pct:95 }, { ...D, tl:share.map(v => v * 1e6), ts:share.map(v => (1 - v) * 1e6) });
+    expect([x.tone[480], x.tone[490]]).toEqual([1, 3]); for (const i of [200, 311, 402]) expect(x.tone[i] < 2).toBe(share[i] >= .5);
+  });
+  it('names the side, the other view\'s figure and both amounts; nobody, where nobody is at a loss', () => {
+    const api = { symbol:'CRYPTO:BTC', tf:'1h', live:false, keys:['2026-12-27 00:00'], run:() => ({}), again:() => true, hold:() => {}, view:() => [0, 0], hl:() => undefined, price:String } as any, def = derivHooks.def!((REG as any[]).find(r => r.key === 'dv_trap'), { inputs:[] }, api) as any;
+    const pc = { show:'Long %', plot:'Histogram' }, x = { show:'Long ÷ short', plot:'Histogram' }, say = (i: number, p: any) => said('dv_trap', i, o, p, 99, 'ready', false, lacking('dv_trap', i, o, p));
+    expect([say(0, pc), say(1, pc), say(3, x)]).toEqual(['<b class="up">More longs at a loss</b> · 3.0× · long 30.00M, short 10.00M', '<b class="down">More shorts at a loss</b> · 3.0× · long 10.00M, short 30.00M', '<b class="up">More longs at a loss</b> · 100.0% long · long 7.00M, short 0']);
+    expect([say(5, pc), say(5, x), say(6, pc)]).toEqual(['Nobody', 'Nobody', 'No data on this candle']); expect(say(0, {})).toBe(say(0, { show:'USDT' }));                                       // an indicator saved before the choice was there
+    expect([def.words(pc, 25), def.words(x, Math.log10(4.5)), def.words(x, -Math.log10(4.5)), def.words(x, 1), def.words({}, -5e6)]).toEqual(['75.0%', '4.5×', '4.5×', '>10×', '5.00M']);
+    expect([def.axisFmt(pc, 40), def.axisFmt(pc, -40), def.axisFmt(x, 0), def.axisFmt(x, -.5), def.axisFmt(x, 1)]).toEqual(['90%', '10%', '1×', '3.2×', '10×']);
+    expect([def.title(pc), def.title({ ...x, days:7 }), def.title({})]).toEqual(['Long/Short Trap (long, % of both, opened in 3 days, Binance)', 'Long/Short Trap (long ÷ short, opened in 7 days, Binance)', 'Long/Short Trap (opened in 3 days, USDT, Binance)']);
+    const outs = (p: any) => def.outsOf(p).filter((q: any) => q.r !== 'state').map((q: any) => q.k); expect([outs({ plot:'Histogram' }), outs(pc), outs(x), outs({ ...pc, plot:'Line' }), outs({ ...x, plot:'Line' })]).toEqual([['trap_l', 'trap_s'], ['share'], ['ratio'], ['share_l'], ['ratio_l']]);
+  });
+});
+
 describe('what the pane says of them', () => {
   const api = { symbol:'CRYPTO:BTC', tf:'1h', live:false, keys:['2026-12-27 00:00'], run:() => ({}), again:() => true, hold:() => {}, view:() => [0, 0], hl:() => undefined, price:String } as any;
   const def = (key: string, inputs: any[] = []) => derivHooks.def!((REG as any[]).find(r => r.key === key), { inputs }, api), title = (key: string, p: any) => def(key).title(p);
