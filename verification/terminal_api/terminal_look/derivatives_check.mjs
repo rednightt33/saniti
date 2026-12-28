@@ -220,7 +220,7 @@ const paths = {
     check('no error on the page (rolling)', !errors.length, errors); await context.close();
   },
   async 'the trap, longs against shorts'() {
-    /* UD1007 (the user 2026-12-28: "long dibagi short", "A dan B jadikan 1, bisa di opsikan"): one indicator, its view chosen in the settings or added again beside itself */
+    /* UD1010 (the user 2026-12-28: "long dibagi short", "A dan B jadikan 1, bisa di opsikan"): one indicator, its view chosen in the settings or added again beside itself */
     const last = madeUp('CRYPTO:BTC').at(-1), [l, h] = [last[18], last[19]], pc = 100 * l / (l + h), n = Math.max(l, h) / Math.min(l, h), times = n > 9.99 ? '>10×' : `${n.toFixed(1)}×`, side = l >= h ? 'More longs at a loss' : 'More shorts at a loss';
     const { page, errors, context } = await open({ list:['USDT', 'Long %', 'Long ÷ short'].map(show => ({ def:'dv_trap', params:{ show } })), dpr:OUT ? 2 : 1 }); await page.waitForTimeout(400);
     const rows = () => page.evaluate(() => [...document.querySelectorAll('.ind-row[data-def="dv_trap"]')].map(r => r.innerText.replace(/\s+/g, ' ').trim())), [usd, a, b] = await rows();

@@ -70763,7 +70763,7 @@
   },
   {
    "key": "feature/trap-longs-against-shorts",
-   "finding_id": "UD1007",
+   "finding_id": "UD1010",
    "title": "Long/Short Trap: the longs against the shorts",
    "errors": [],
    "finding": "To check: that the longs' part and the number of times agree with the two amounts on every candle and timeframe; that a side with nothing reads 100 % and >10×, and nobody at a loss says so; that both views stand on the same side of their middle and are unusual on the same candles; that an indicator saved before the choice draws what it drew.",
@@ -70772,7 +70772,7 @@
    "recheck_action": "",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "EXEC.md, UD1007",
+   "evidence": "EXEC.md, UD1010",
    "run": "",
    "open_row": "",
    "recheck": [],
