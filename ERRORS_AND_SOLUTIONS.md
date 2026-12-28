@@ -25785,14 +25785,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** open.
 - **Lesson:** a rule about what words mean is asked of the user, or tried on the user's own sentences, before it is written.
 
-### M1555 — "Within the last 20 candles" asked of a state is dropped without a word (found by its author 2026-12-28 with the user's question on higher highs; open, UD983)
+### M1555 — Parts of a question are dropped without a word: "within the last N candles", a broker, a distance (found by its author 2026-12-28 with the user's question on higher highs, then counted in the audit the user asked for; open, UD985)
 
 - **Symptom:** "Direction is up on 1h, within 20" gives the same 5 stocks as "is up now"; the answer does not say that the 20 was left out.
 - **Verified root cause (code, history and local service):** `apps/screener-table/src/chat.ts` `read` sets `n` to 1 for every state (`f.kind === 'signal' && f.st ? 1 : ...`), since the AI Screener was made (`2e9a291dd`). Where no time is said the reader takes the last 5 candles, right for an event ("golden cross") and wrong for a state ("the sector is Leading" is asked of now), so every state was put on 1:
   the one with a time said as well, and nothing was told. The connector uses the same reader. The table is not the cause: it keeps how many candles ago a state was last seen (`calc.ts`), and with `n` 20 the engine gives 7 stocks, two of them 5 and 7 candles ago.
-- **Reach:** 41 states of 12 indicators, in the AI Screener and in the connector.
+- **Reach, counted (every field of a form on every filter of the 180 indicators, on the local table; the user: "apa ada aturan lain? ... Coba audit instruksinya"):** `within` is dropped on all 146 numbers, 66 lines, 39 states tried and 34 chart patterns, and used by events and crossings alone: RSI below 30 is 109 stocks today, 195 on one of the last 5 days. A broker on an indicator that has no
+  broker setting: 126 numbers, 61 lines and every signal ("net buying of YP" asked of `fnet` answers with the foreigners', BBCA first; seen on the beta). A number beside a line ("5% above SMA 50" written on the line): 66. A number beside `average_of`, `value_of` or `past` average. `within` 20 of a comparison with the past is made 10. `need` beside logic all. A name that is no field of `stocks` (connector only).
 - **General class:** a part of a form that is read and not used, without a refusal or a line in the answer.
-- **Solution (proposed, UD983):** 1 only where no time is said; a time that is said is used. No new figure is calculated or kept. A test asks of every field of the form that it changes the request or is refused.
+- **Solution (proposed, UD985):** a time that is said is used where the table holds it: numbers (21 candles are kept), lines (their last crossings are), states (when last seen is); of a pattern it is refused, with the reason. Every other field that a filter has no use for is refused with the way out (the indicator that takes a broker, the filter that is a number). No new figure is calculated or kept; the 5-day question took 4 ms. The audit becomes a test: every field of the form, on every filter, is used or refused.
 - **Status:** open.
 - **Lesson:** a default is for what was not said; what was said is used, refused or told.
 
