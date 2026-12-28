@@ -1,5 +1,14 @@
 # Database changelog
 
+## 2026-12-28 — EXEC-AI-TRADER stage 3: the AI traders' paper accounts in `ai_trader`, and the engine's login
+
+- **The user's go (2026-12-28):** "ok, pasang di dev dan beta sekalian logonya", to the four steps asked on this date (the tables and the login; the two services again; the new service `ai-trader-engine`; `main` and the beta).
+- **`20261228_110_ai_trader_engine.sql`** (sha256 `a845b50d…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, job `91a5aa8c`), then applied (job `f87fee45`, 04:46 UTC). Six new tables (account, run, trade, handled, engine, equity) and the role `ai_trader_engine`, which reads the schema
+  and writes those six alone; the gateway's role may read five of them. No existing table, row or grant changed.
+- **`ai_trader_engine_login`** made by `scripts/provision_ai_gateway_login.py` (job `445b2a82`): SELECT on 12 tables, INSERT on 6, UPDATE on 4, nothing outside the schema and nothing to delete; its password is a Railway variable of `ai-trader-engine`, never printed.
+- **Read back:** the engine's role is refused at `edge_bff.strategy_trades` and at changing a decision, the gateway's at changing a trade.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage3/`. Rollback: the block at the end of the file.
+
 ## 2026-12-28 — EXEC-AI-TRADER stage 2: the AI traders' journal, schema `ai_trader`, and its login
 
 - **The user's go (2026-12-28):** "ok", to "Boleh saya jalankan langkah 1 sampai 3 di `dev`: membuat tabel jurnal AI beserta akunnya di database, memasang ulang `asset-indicator-worker`, dan memasang `ai-gateway` dengan alamat internet yang dikunci?".

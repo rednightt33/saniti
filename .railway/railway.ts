@@ -335,7 +335,7 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: "ALWAYS", sleepApplication: false },
     env: { ASSET_REDIS_URL: preserve(), INDICATOR_FILE_ORIGIN: preserve(), INDICATOR_WORKER_KEY: preserve(), PORT: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
-  // The one door of the AI traders (apps/ai-gateway, EXEC-AI-TRADER stage 2, 2026-12-28): CLI upload (apps/ai-gateway/deploy.sh, its own directory as the context), one replica, never
+  // The one door of the AI traders (apps/ai-gateway, EXEC-AI-TRADER stage 2, 2026-12-28): CLI upload (apps/ai-gateway/deploy.sh ai-gateway, its own directory as the context), one replica, never
   // asleep, and on the public internet (ai-gateway-dev-6ffdfe82.up.railway.app, port 8080) because Claude's servers call it: a key per trader (AI_TRADER_KEY_<NAME>). It reads
   // asset-indicator-worker and writes the schema ai_trader (migration 20261228_100) with its own login.
   const aiGateway = service("ai-gateway", {
@@ -345,6 +345,17 @@ export default defineRailway(() => {
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS", sleepApplication: false },
     env: { AI_GATEWAY_DATABASE_URL: preserve(), AI_GATEWAY_DB_PASSWORD: preserve(), AI_TRADER_KEY_CLAUDE_1: preserve(), AI_TRADER_MAX_RISK_PCT: preserve(), INDICATOR_WORKER_KEY: preserve(), INDICATOR_WORKER_URL: preserve(), PORT: preserve() },
+  });
+  // The AI traders' paper engine (the same directory, engine.Dockerfile; EXEC-AI-TRADER stage 3, 2026-12-28): CLI upload (apps/ai-gateway/deploy.sh ai-trader-engine), private, one replica, never asleep. It follows
+  // the paper trades and calls the AI's scheduled task (AI_TRADER_TASK_<NAME> with AI_TRADER_FIRE_TOKEN_<NAME>: not set yet, so nobody is called). Own login, ai_trader_engine_login (migration 20261228_110). edge-bff
+  // (the beta alone) reads it with AI_TRADER_ENGINE_KEY, a reference to its AI_ENGINE_KEY.
+  const aiTraderEngine = service("ai-trader-engine", {
+    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
+    healthcheck: "/health",
+    healthcheckTimeout: 120,
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "ALWAYS", sleepApplication: false },
+    env: { AI_ENGINE_DATABASE_URL: preserve(), AI_ENGINE_DB_PASSWORD: preserve(), AI_ENGINE_KEY: preserve(), AI_TRADERS: preserve(), INDICATOR_WORKER_KEY: preserve(), INDICATOR_WORKER_URL: preserve(), PORT: preserve() },
   });
   // EDGE Screener worker (apps/screener-worker, EXEC-SCREENER P3 a): built from GitHub main with the repository root as context
   // EXEC-BACKTEST-REVAMP K10 a (user 2026-11-15): a push to main is to deploy only once its GitHub checks pass (the
@@ -436,7 +447,7 @@ export default defineRailway(() => {
     // 2026-12-24 (EXEC-ALERT-TELEGRAM): TELEGRAM_ALERT_BOT_TOKEN, the token of EDGE's own alert bot, set by the user in the dashboard
     // UD974: BACKTEST_WORKER_URL and SCREENER_WORKER_URL are empty since 2026-12-28 and their two keys (references to the workers' own) taken off: the
     // two pages are not offered
-    env: { ALERT_WORKER_KEY: preserve(), ALERT_WORKER_URL: preserve(), BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_URL: preserve(), BROKER_PNL_WORKER_KEY: preserve(), BROKER_PNL_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_ASSET_REDIS_URL: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LIVE_REDIS_URL: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PATTERN_WORKER_KEY: preserve(), PATTERN_WORKER_URL: preserve(), PORT: preserve(), SCREENER_CONNECTOR_KEY: preserve(), SCREENER_TABLE_KEY: preserve(), SCREENER_TABLE_URL: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_URL: preserve(), STRATEGY_WORKER_KEY: preserve(), STRATEGY_WORKER_URL: preserve(), TELEGRAM_ALERT_BOT_TOKEN: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
+    env: { AI_TRADER_ENGINE_KEY: preserve(), AI_TRADER_ENGINE_URL: preserve(), ALERT_WORKER_KEY: preserve(), ALERT_WORKER_URL: preserve(), BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_URL: preserve(), BROKER_PNL_WORKER_KEY: preserve(), BROKER_PNL_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_ASSET_REDIS_URL: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LIVE_REDIS_URL: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PATTERN_WORKER_KEY: preserve(), PATTERN_WORKER_URL: preserve(), PORT: preserve(), SCREENER_CONNECTOR_KEY: preserve(), SCREENER_TABLE_KEY: preserve(), SCREENER_TABLE_URL: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_URL: preserve(), STRATEGY_WORKER_KEY: preserve(), STRATEGY_WORKER_URL: preserve(), TELEGRAM_ALERT_BOT_TOKEN: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
   });
   // EXEC-MU-ACCOUNTS "Production environment" (user decisions 2026-11-19): the live website. A comment, not a
   // declaration, until its source is connected with the go for the live site; the service exists on Railway with its
@@ -565,6 +576,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [aiGateway, assetIndicatorWorker, strategyWorker, PostgresAssets, assetPriceLoader, assetDerivativeFeed, assetPriceCron, assetPublisher, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, screenerTable, screenerTableVolume, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [aiGateway, aiTraderEngine, assetIndicatorWorker, strategyWorker, PostgresAssets, assetPriceLoader, assetDerivativeFeed, assetPriceCron, assetPublisher, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, screenerTable, screenerTableVolume, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });

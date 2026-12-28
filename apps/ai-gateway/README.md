@@ -39,7 +39,7 @@ One key per trader, two ways in:
 
 ## The engine
 
-`app/engine` (**built 2026-12-28, not deployed**; its image is `engine.Dockerfile`). Private: no public address, no order leaves EDGE. Every 10 seconds, per trader:
+`app/engine` (**in `dev` since 2026-12-28**, no AI connected yet; its image is `engine.Dockerfile`). Private: no public address, no order leaves EDGE. Every 10 seconds, per trader:
 
 1. **Decisions become paper trades** (`desk.py`, `rules.py`): in at the open of the next 5-minute candle, sized so that the stop costs the asked risk, fees and slippage (0.1% a side) included. Refused, with the reason in words, when the stop is already passed, the positions are full, the leverage
    of all positions together would pass the limit, the day's loss is reached, or the account is paused.
