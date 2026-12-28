@@ -38,6 +38,10 @@ it in the same commit (user 2026-12-18: "how the machine works, harus well docum
 baru, workflow dan lain-lain untuk build that new pattern harus bisa dilakukan dengan cara yang sama";
 `scripts/tests/test_chart_patterns_doc.py` fails when an engine type has no row there).
 
+Before adding or changing a trading strategy or a ticker of the Strategy Monitor (`apps/strategy-worker/setups.json`, its engine in `apps/strategy-worker/src`, the paper account in `apps/edge-bff/app/strategy.py`, the page
+`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
+setup's version, and no order goes to an exchange without the user's go for it.
+
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
 publisher files and terminal-api routes it reads), read `BACKTEST_END_TO_END.md` (the flow from PostgreSQL to the page)
 and `apps/edge-bff/backtest/CONTRACT.md` (its rules).
@@ -292,6 +296,9 @@ A question that only makes sense to someone who has read the earlier turns or EX
      every panel, decision 8). No formula
      lives in the database, so there is no daily check on dev (as for the Watchlist). The contract the page reads is
      `verification/leaderboard/CONTRACT.md`.
+   - Strategy Monitor formulas (EXEC-STRATEGY-ENGINE, the same rule): `STRATEGY_FORMULAS.md` explains every figure of the page in plain Indonesian. A change of the engine (`apps/strategy-worker/src` `bars.ts`, `engine.ts`, `kinds.ts`, `nearness.ts`,
+     `trades.ts`), of `apps/strategy-worker/setups.json` or of `apps/edge-bff/app/strategy.py` updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
+     `scripts/tests/test_strategy_formulas_doc.py` (every push) compares the document with the code.
    - Access rights (user decision 2026-12-15, EXEC-SYNC-15DES: "kalau bisa ini terus kita simpan dan perlu diupdate agar
      kita tahu hak akses setiap paket ada apa saja"): `ACCESS_MATRIX.md` says what each kind of user (not signed in, Free,
      Paid, admin) may open on the live site: the rights the user decided (written by hand), the rights now (generated)
@@ -411,7 +418,7 @@ memori." Every deploy waits for the user's confirmation, asked with context (wha
 reaches, what the live site sees) and given for that deploy; an earlier go or an approved plan is not a confirmation.
 A deploy is any action that starts a deployment of a Railway service:
 - a push, merge or fast-forward of `main` (the beta's `edge-bff` and every GitHub-connected service whose watch paths
-  it touches deploy from it: the shared workers (until an engine is locked, section "The live site"), terminal-api, the publisher and market-ai-orc reach the live site
+  it touches deploy from it: the publisher, a price feed and market-ai-orc reach the live site
   too);
 - moving `live` (the rules of "The live site" below hold as well);
 - a CLI upload (`railway up`, `deploy.sh`, the backtest-worker's upload), `railway redeploy`, a Run Now that deploys,
@@ -471,7 +478,7 @@ admin only, every feature first) and the live site (`edge-bff-live`, app.edgefin
 - `edge-bff-live` deploys only from branch `live` (Wait for CI off since 2026-11-23, section "Deploys"). Never `railway up` to it: a CLI upload skips both
   `live` and CI, and the next push to `live` silently replaces it (live checker after the switch-on, F6).
 - The engines both sites use (screener-table, broker-pnl-worker, pattern-worker, alert-worker) are one of each, locked to branch `live` (the user 2026-12-27: "Satu mesin dikunci"), so
-  a deploy of the beta is not felt on the live site. The live site calls them since 2026-12-27 (`5827ebeaf`), so never `railway up` to one of them, whether or not `python3 scripts/engine_lock.py` already says the lock holds; the beta's new Screener reads `screener-table-beta`: a change is tried on a copy
+  a deploy of the beta is not felt on the live site (all four since 2026-12-27; `python3 scripts/engine_lock.py`). Never `railway up` to one of them; the beta's new Screener reads `screener-table-beta`: a change is tried on a copy
   `<engine>-beta` the beta alone uses (`LIVE_PROMOTION.md` section 1b). An engine that writes to the shared database keeps a copy's rows apart from the live site's.
 - `live` moves only to a commit the beta already runs (its latest SUCCESS deployment), with the
   user's go; record it in RAILWAY_CHANGELOG.md. Rollback: EXEC.md option A.

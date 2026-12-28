@@ -188,6 +188,187 @@ def test_paid_has_every_ready_made_screen_its_own_conditions_and_its_number_of_s
     assert wrong == []
 
 
+def test_a_screen_saved_from_an_answer_of_the_ai_opens_as_that_screen(site, chromium, store):
+    """UD969: the AI Screener names the screen it saved; the page opens it under its name, unchanged, and one deleted since opens by its conditions."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'ana', 'paid')
+    cond = "{ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: 100, n: 1, p: {}, br: '' }"
+    for mine, want in (('s1', ['Oversold', 's1', False]), ('gone', ['From a question', None, True])):
+        frame.locator('#app').evaluate("(e, mine) => { localStorage.setItem('scrn.saved', JSON.stringify([{ id: 's1', name: 'Oversold', when: '27 Dec', d: { logic: 'all', need: 1, cards: [%s], uni: { adv: 1, price: 50 } } }]));"
+                                       " sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), mine, name: 'From a question', logic: 'all', need: 1, conds: [%s], uni: {} })); location.reload() }" % (cond, cond), mine)
+        page.wait_for_timeout(300)
+        frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+        frame.locator('#condList .cd').first.wait_for()
+        assert frame.locator('#app').evaluate("() => { const S = window.__p.S; return [S.name, S.src && S.src.id, S.dirty] }") == want
+        assert frame.locator('tr[data-tk]').count() > 0
+    # one saved on a newer page: the condition this page does not have is left out and told (ERRORS M1546)
+    frame.locator('#app').evaluate("() => { const c = (id, op) => ({ id, i: 'I13', f: 'n1', op, v: 100, n: 1, p: {}, br: '' }); window.__p.load('Newer', null, { cards: [c('c1', 'lt'), c('c2', 'later')] }); window.__p.go(); return window.__p.now() }")
+    frame.locator('.toast', has_text='Newer opened without RSI').wait_for()
+    assert frame.locator('#condList .cd').count() == 1
+    assert wrong == []
+
+
+def test_the_first_stocks_by_a_figure(site, chromium, store):
+    """UD972 (the user 2026-12-28: "A"): Highest with a number of stocks is an operator; the table holds that many, in that order; the ranking is saved as one, not as the day's number; an answer of the AI brings its own."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'top', 'paid')
+    run = lambda js: frame.locator('#app').evaluate(js)   # noqa: E731
+    run("() => { const p = window.__p, c = (i, x) => p.make(p.cat.indicators.find(y => y.id === i), x); p.load('Mine', null, { cards: [c('I13', { v: 100 }), c('I17', { op: 'gt', v: -99 })] }); p.S.per = 100; p.go(); return p.now() }")
+
+    def rows(n):
+        """the answer to what the screen holds now is drawn, with n rows (any number: None)"""
+        run("() => new Promise((ok, no) => { const t = Date.now(), f = () => { const p = window.__p, c = p.S.cards[1], k = document.querySelectorAll('tr[data-tk]').length;"
+            " if (c && p.R.rows.some(r => r.cells[c.id]) && k > 0 && (%s)) ok(); else if (Date.now() - t > 8000) no('waited for %s rows, there are ' + k); else setTimeout(f, 50) }; f() })" % ('true' if n is None else f'k === {n}', n))
+        return frame.locator('tr[data-tk]').evaluate_all('xs => xs.map(x => x.dataset.tk)')
+
+    rows(None)
+    by = run("() => { const p = window.__p, id = p.S.cards[1].id; return p.R.rows.filter(r => r.met === 2 && r.cells[id].v != null).map(r => [r.t, r.cells[id].v]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]) }")
+    card = frame.locator('#condList .cd').nth(1)
+    card.locator('.nm').click()
+    card.locator('[data-k="op"]').select_option('top')
+    assert card.locator('input[data-k="v"]').input_value() == '10' and card.locator('.vrow').inner_text().strip() == 'stocks'
+    card.locator('input[data-k="v"]').fill('3')
+    frame.locator('#head [data-a="now"]').click()
+    assert rows(3) == by[:3]
+    assert card.locator('.ps').inner_text().strip() == f'3 of {len(by)} pass' and frame.locator('.rs-h .big').inner_text().startswith('3 match')
+    # among all stocks is a condition as any other, and goes with the screen it is saved in
+    card.locator('[data-k="among"]').select_option('all')
+    assert run("() => window.__p.ask().conds.map(c => [c.op, c.v, c.among ?? null])") == [['lt', 100, None], ['top', 3, 'all']]
+    card.locator('[data-k="op"]').select_option('gt')
+    assert run("() => { const c = window.__p.S.cards[1]; return [c.op, 'among' in c] }") == ['gt', False]
+    run("() => { sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: 100, n: 1, p: {}, br: '' }, { id: 'c2', i: 'I17', f: 'n1', op: 'top', v: 2, n: 1, p: {}, br: '' }] })); location.reload() }")
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    assert rows(2) == by[:2]
+    shot(page, 'paid_top')
+    assert wrong == []
+
+
+def test_a_figure_that_held_on_one_of_the_last_days(site, chromium, store):
+    """ERRORS M1555: an answer of the AI Screener brings "in the last 5 days" of a number (`w`); the card says it, its field changes it, a crossing has its own."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'held', 'paid')
+    run = lambda js: frame.locator('#app').evaluate(js)   # noqa: E731
+    run("() => { sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: 45, n: 1, w: 5, p: {}, br: '' }] })); location.reload() }")
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    sent = "() => window.__p.ask().conds.map(c => [c.op, c.n, c.w ?? null])"
+    card = frame.locator('#condList .cd').nth(0)
+    assert run(sent) == [['lt', 1, 5]] and 'on one of the last 5 days' in card.inner_text()
+    # the answer to what the card holds now, and how many stocks pass it
+    n = lambda: run("() => new Promise((ok, no) => { const t = Date.now(), f = () => { const p = window.__p, x = p.R?.pass?.[p.S.cards[0].id]; if (x != null && document.querySelector('#head [data-a=\"now\"]').getAttribute('aria-disabled') === 'true') ok(x); else if (Date.now() - t > 8000) no('no answer'); else setTimeout(f, 50) }; f() })")        # noqa: E731
+    five = n()
+    card.locator('.nm').click()
+    card.locator('select[data-k="w"]').select_option('1')
+    frame.locator('#head [data-a="now"]').click()
+    assert run(sent)[0] == ['lt', 1, 1] and 0 < n() < five and 'one of the last' not in card.inner_text()
+    card.locator('select[data-k="w"]').select_option('4')
+    card.locator('[data-k="op"]').select_option('xu')
+    assert run(sent)[0][2] is None and card.locator('select[data-k="w"]').count() == 0, 'a crossing says its time with n'
+    # how far from an average (UD986): said on the card, sent, and gone with the average
+    run("() => { sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: null, n: 1, avg: { k: 'all', n: '' }, by: { v: 4, u: '' }, p: {}, br: '' }] })); location.reload() }")
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    far = n()
+    assert 'at least 4 below the average of every stock' in card.inner_text().lower() and run("() => window.__p.ask().conds[0].by") == {'v': 4, 'u': ''} and far > 0
+    card.locator('.nm').click()
+    card.locator('[data-a^="noavg"]').click()
+    assert run("() => { const c = window.__p.ask().conds[0]; return [c.by ?? null, c.avg ?? null] }") == [None, None]
+    assert wrong == []
+
+
+def test_whose_clients_a_broker_or_a_type_of_broker_bought_for(site, chromium, store):
+    """UD988: "asing lewat broker institusi" opened from an answer: the card says it, its field changes it, and it goes where it has no meaning (of the foreigners, beside the past)."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'whose', 'paid')
+    run = lambda js: frame.locator('#app').evaluate(js)   # noqa: E731
+    run("() => { sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', i: 'FL11', f: 'n1', op: 'gt', v: 2, n: 1, p: { who: 4 }, br: '' }, { id: 'c2', i: 'fnet', f: 'n1', op: 'gt', v: 0, n: 1, p: {}, br: '' }] })); location.reload() }")
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    card, whose = frame.locator('#condList .cd').nth(0), "() => window.__p.ask().conds.map(c => c.p.clients ?? null)"
+    assert run(whose) == [0, None] and 'clients' not in card.inner_text().lower()
+    card.locator('.nm').click()
+    field = card.locator('select[data-k="p.clients"]')
+    assert field.locator('option').all_inner_texts() == ['All', 'Foreign', 'Domestic']
+    field.select_option(label='Foreign')
+    assert run(whose) == [1, None] and 'Institutions · Foreign clients · ' in ' '.join(card.inner_text().split())
+    card.locator('select[data-k="p.who"]').select_option(label='Retail')
+    assert run(whose) == [1, None]
+    # one broker is kept for the regular market alone; foreigners are clients already
+    card.locator('select[data-k="p.who"]').select_option(label='One broker')
+    assert run(whose) == [1, None]
+    card.locator('select[data-k="p.board"]').select_option(label='All')
+    assert run(whose) == [0, None] and field.count() == 0
+    card.locator('select[data-k="p.board"]').select_option(label='Regular')
+    field.select_option(label='Domestic')
+    card.locator('select[data-k="p.who"]').select_option(label='Foreign')
+    assert run(whose) == [0, None] and field.count() == 0 and wrong == []
+
+
+def test_conditions_joined_in_part_and_stocks_left_out(site, chromium, store):
+    """UD946 (the user 2026-12-27: "Bangun keduanya", "Pakai pilihan A"): the button + Or, the box of a group, Exclude in a list, None for the Radar."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')
+    own = "() => { const p = window.__p, c = (i, x) => p.make(p.cat.indicators.find(y => y.id === i), x); p.load('Mine', null, { cards: [c('I13', { v: 100 }), c('I17', { op: 'gt', v: -99 })] }); p.go(); p.now() }"
+    frame.locator('#app').evaluate(own)
+    said = lambda: frame.locator('#app').evaluate("() => { const a = window.__p.ask(); return [a.logic, a.conds.map(c => c.i + (c.g ? '^' + c.g : '')), a.uni.not, a.uni.radar_min] }")   # noqa: E731
+    frame.locator('.gr').wait_for(state='detached')
+    assert frame.locator('#condList > .cd > .or1').all_inner_texts() == ['Or', 'Or']
+    # + Or opens the window at the indicator it stands beside; the same condition again is not taken, another value is
+    frame.locator('#condList > .cd').nth(1).locator('.or1').click()
+    frame.locator('.qwin-h strong', has_text='enough in place of').wait_for()
+    row = frame.locator('.qrow[data-ai="I17"]')
+    row.locator('.qact').click()
+    assert 'there already' in frame.locator('#toast').inner_text()
+    row.locator('input[data-k="v"]').fill('5')
+    row.locator('.qact').click()
+    page.keyboard.press('Escape')
+    assert said() == ['all', ['I13', 'I17^g1', 'I17^g1'], {}, None]
+    assert frame.locator('.gr-h b').inner_text() == 'Any of these' and frame.locator('.gr .cd').count() == 2 and frame.locator('.jn').inner_text() == 'or'
+    frame.locator('#head [data-a="now"]').click()
+    frame.locator('.gr-f span b').wait_for()
+    assert frame.locator('.met b').first.inner_text().endswith('/2') and frame.locator('.met').first.locator('.sq2 .sq').count() == 2
+    assert frame.locator('.why2 .anyh').count() == 1 and frame.locator('.why2 .in').count() == 2
+    # the words turn with Match
+    frame.locator('[data-a="logic:any"]').click()
+    assert frame.locator('.gr-h b').inner_text() == 'All of these' and frame.locator('.jn').inner_text() == 'and'
+    frame.locator('[data-a="logic:all"]').click()
+    # one taken away leaves no group, and comes back into it
+    frame.locator('.gr [data-a^="del:"]').first.click()
+    assert said()[1] == ['I13', 'I17'] and frame.locator('.gr').count() == 0
+    frame.locator('#toast [data-a="undo"]').click()
+    assert said()[1] == ['I13', 'I17^g1', 'I17^g1']
+    # a sector left out, moved to the other side, and None for the Radar
+    frame.locator('[data-a="menu:sec"]').click()
+    frame.locator('[data-a="lmode:sec:out"]').click()
+    name = frame.locator('.mo-tl b').first.inner_text()
+    frame.locator('.mo-tl').first.click()
+    frame.locator('.mo-tl.no').wait_for()
+    assert said()[2] == {'sec': [name]} and frame.locator('.f-sec .fbt').inner_text() == f'Not {name}'
+    frame.locator('[data-a="lmode:sec:in"]').click()
+    frame.locator('.mo-tl').first.click()
+    assert said()[2] == {} and frame.locator('.mo-tl.on').count() == 1
+    frame.locator('[data-a="lclear:sec"]').click()
+    page.keyboard.press('Escape')
+    frame.locator('[data-a="menu:radar"]').click()
+    frame.locator('[data-a="rmin:none"]').click()
+    frame.locator('.radl button').nth(1).click()
+    assert said()[3] == 0 and frame.locator('.f-radar .fbt').inner_text() == 'Not Radar'
+    shot(page, 'paid_joined')
+    assert wrong == []
+
+
+def test_the_filter_bar_is_one_line_on_every_laptop(site, chromium, store):
+    """UD956 (the user 2026-12-27: "kotak merah pindahkan ke sebelah tulisan 865 stocks. Ensure alignment", then "jangan sampai tumpang tindih atas
+    bawah begini ya"): the filters, the count, Reset and Save screen on one line, the two at the cards' right edge, and the page's head on its own."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')
+    for wide in (1920, 1728, 1536, 1440, 1366, 1280):
+        page.set_viewport_size({'width': wide, 'height': 800})
+        page.wait_for_timeout(120)
+        m = frame.locator('#bar').evaluate("""bar => { const xs = [...bar.querySelectorAll('.frow button, .frow .bx-n')].filter(e => e.offsetWidth), mid = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 },
+          right = e => e.getBoundingClientRect().right; return { lines: new Set(xs.map(e => Math.round(mid(e) / 6))).size, out: right(bar.querySelector('[data-a="save"]')) - right(bar.querySelector('.frow')),
+          edge: right(document.querySelector('#head [data-a="add"]')) - right(bar), words: ['reset', 'save'].map(a => bar.querySelector(`[data-a="${a}"]`).innerText.trim()).join(), count: bar.querySelector('#cnt').innerText, head: document.querySelectorAll('#head [data-a="reset"], #head [data-a="save"]').length } }""")
+        assert m['lines'] == 1 and abs(m['out']) < 1 and abs(m['edge']) < 1 and m['head'] == 0, (wide, m)
+        assert wide < 1366 or m['words'] == 'Reset,Save screen', (wide, m)      # the user, with a picture of the bar's end: "jadi kaya screenshot terlampir"
+        assert wide < 1440 or ' of ' in m['count'], (wide, m)
+    assert not wrong, wrong
+
+
 def test_a_plan_that_may_not_change_opens_every_ready_made_screen_and_nothing_else(site, chromium, store):
     put(store, 'screener2.change_filters', None)
     put(store, 'screener2.rows', 5)

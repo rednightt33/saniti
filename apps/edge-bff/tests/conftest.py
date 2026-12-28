@@ -17,6 +17,7 @@ LAB_TABS=[t['label'] for t in json.loads((Path(__file__).resolve().parents[1]/'c
 def pytest_configure(config):
     # AGENTS.md "Generated files": .github/workflows/generated-files.yml runs the tests with this mark
     config.addinivalue_line('markers', 'generated_file: a generated file equals what its generator writes now')
+    config.addinivalue_line('markers', 'engine_rule: a page is offered only where its engine has an address (principal.engineless_pages), as on a real site')
     if browser_reruns() and not config.pluginmanager.hasplugin('rerunfailures'):
         raise pytest.UsageError('EDGE_TEST_BROWSER_RERUNS needs pytest-rerunfailures (requirements-dev.txt)')
 
@@ -241,6 +242,11 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_070_edge_bff_paid_opens_every_page.sql').read_text())
             # EXEC-SCREENER-SIMPLE UD938: the AI Screener's search history
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_080_edge_bff_ai_screener_history.sql').read_text())
+            # EXEC-LIVE-PARITY UD954: the paid plan's data limits, 1500 files an hour and 2000 MB a day (ERRORS M1508)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_090_edge_bff_paid_data_limits.sql').read_text())
+            # EXEC-STRATEGY-ENGINE S1: the Strategy Monitor's tables and its tab's capability, held by no plan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_100_edge_bff_strategy.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_120_edge_bff_strategy_watch.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
@@ -278,7 +284,7 @@ def plan_rows_kept(request):
 def store(database):
     # EXEC-SCREENER (migration 20261028_001): with the saved screener items and the watchlist; EXEC-MU-ACCOUNTS: and the
     # sign-in throttle, so one test's wrong passwords never limit another's sign-in
-    with psycopg.connect(database) as c:c.execute('TRUNCATE edge_bff.sessions,edge_bff.jobs,edge_bff.conversation_ui,edge_bff.screener_items,edge_bff.ai_screener_history,edge_bff.watchlist_items,edge_bff.watchlist_lists,edge_bff.terminal_layouts,edge_bff.indicator_presets,edge_bff.terminal_drawings,edge_bff.auth_throttle,edge_bff.users,edge_bff.user_preferences,edge_bff.email_outbox,edge_bff.email_suppression,edge_bff.email_hook_events,edge_bff.admin_audit,edge_bff.payment_events,edge_bff.payment_orders CASCADE')  # admin_audit by name: 20261119_040 dropped its foreign keys to users, so the cascade no longer reaches it
+    with psycopg.connect(database) as c:c.execute('TRUNCATE edge_bff.sessions,edge_bff.jobs,edge_bff.conversation_ui,edge_bff.screener_items,edge_bff.ai_screener_history,edge_bff.strategy_engine,edge_bff.strategy_trades,edge_bff.strategy_settings,edge_bff.watchlist_items,edge_bff.watchlist_lists,edge_bff.terminal_layouts,edge_bff.indicator_presets,edge_bff.terminal_drawings,edge_bff.auth_throttle,edge_bff.users,edge_bff.user_preferences,edge_bff.email_outbox,edge_bff.email_suppression,edge_bff.email_hook_events,edge_bff.admin_audit,edge_bff.payment_events,edge_bff.payment_orders CASCADE')  # admin_audit by name: 20261119_040 dropped its foreign keys to users, so the cascade no longer reaches it
     s = RoleStore(database, APP_ROLE) if APP_ROLE else Store(database)
     # ERRORS M539: the store's pool is closed after each test; left to the garbage collector, idle connections piled up
     # (68 idle after 116 tests, a peak of 98 of 100) until a later test failed 'too many clients already'
@@ -387,8 +393,8 @@ COPIED_BUILD = re.compile(r'^COPY --from=\S+ /build/(\S+) \./static/(\S+)\s*$', 
 def offer_beta_pages(monkeypatch, *tabs):
     """A site that still offers pages the live site has not (principal.BETA_ONLY_PAGES; the current Screener and the Backtest since EXEC-LIVE-PARITY):
     what those pages do for a paying account is held for the day a site offers them. Before the app is made."""
-    from app import auth_flows, main as edge_main, principal
-    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS'), (auth_flows, 'BETA_ONLY_PAGES')):
+    from app import main as edge_main, principal
+    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS')):
         monkeypatch.setattr(module, name, getattr(module, name) - set(tabs or ('screener', 'backtest')))
 
 
@@ -396,6 +402,16 @@ def image_builds():
     """{static folder name: the page build the image copies there}, from the Dockerfile."""
     root = DOCKERFILE.parent
     return {folder: root / source for source, folder in COPIED_BUILD.findall(DOCKERFILE.read_text())}
+
+
+@pytest.fixture(autouse=True)
+def pages_without_engines(request, monkeypatch):
+    """A test's site has no engine of its own (no address of a backtest-worker or screener-worker), and a page without one is not
+    offered (principal.engineless_pages, UD974). What those pages do is still held here: they are offered as if their engines
+    had an address; a test of the rule itself is marked `engine_rule`."""
+    if not request.node.get_closest_marker('engine_rule'):
+        from app import principal
+        monkeypatch.setattr(principal, 'engineless_pages', lambda settings: frozenset())
 
 
 @pytest.fixture(autouse=True)

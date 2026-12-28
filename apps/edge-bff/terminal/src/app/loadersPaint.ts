@@ -20,17 +20,18 @@ export interface Lv { shape: Shape; s: number; e: number; ents: LvEnt[]; zones: 
 /** a card under the pointer. `mark`: the broker's colour; `up`: green, or red. A bar's: whose it is (`head`, `note`), its lots first
     (`big`), at which price; a day's and a zone's: their brokers. `line`: a thin rule above the row */
 export interface LvRow { k: string; v: string; mark?: string; up?: boolean; line?: boolean }
-export interface LvTip { head: string; mark?: string; note?: string; big?: { v: string; up: boolean; at: string }; rows: LvRow[] }
+export interface LvTip { head: string; mark?: string; note?: string; big?: { v: string; up: boolean; at: string; /** 'lot' when not said */ unit?: string }; rows: LvRow[] }
 /** the card's elements, in the order they are read; every word is set as text */
 export function lvCard(t: LvTip): HTMLElement[] {
   const el = (tag: string, cls = '', text = '') => { const d = document.createElement(tag); if (cls) d.className = cls; if (text) d.textContent = text; return d }, mark = (c?: string) => { const m = el('em'); if (c) m.style.background = c; return c ? [m] : [] };
   const head = el('div', 'lt-h'); head.append(...mark(t.mark), el('b', '', t.head), ...(t.note ? [el('small', '', t.note)] : []));
-  const big = t.big ? [el('div', `lt-v ${t.big.up ? 'up' : 'down'}`, t.big.v), el('div', 'lt-at', t.big.at)] : []; big[0]?.append(el('small', '', 'lot'));
+  const big = t.big ? [el('div', `lt-v ${t.big.up ? 'up' : 'down'}`, t.big.v), el('div', 'lt-at', t.big.at)] : []; big[0]?.append(el('small', '', t.big!.unit ?? 'lot'));
   return [head, ...big, ...t.rows.map(r => { const d = el('div', `${r.mark ? 'lt-b' : ''}${r.line ? ' lt-line' : ''}`); d.append(...mark(r.mark), el('span', '', r.k), el('i', r.up === undefined ? '' : r.up ? 'up' : 'down', r.v)); return d })];
 }
-interface Hit { x: number; y: number; w: number; h: number; code: string | null; tip: () => LvTip }
+export interface Hit { x: number; y: number; w: number; h: number; code: string | null; tip: () => LvTip }
 
-const FOOT = .13, STEP_PX = 11, TAG_H = 16;                 // the days' share of the pane; a price step's least height; a tag's
+export const FOOT = .13;
+const STEP_PX = 11, TAG_H = 16;                 // the days' share of the pane; a price step's least height; a tag's
 const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
 
 export class LoadersPaint {
@@ -55,11 +56,11 @@ export class LoadersPaint {
   codeAt(x: number, y: number): string | null { return this.at(x, y)?.code ?? null }
   private at(x: number, y: number) { if (!this.lv) return null; for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h } return null }
 
-  private y(price: number): number | null {
+  protected y(price: number): number | null {
     const ret = this.ctx.displayMode === 'return', host = ret || this.ctx.chartStyle === 'line' ? this.ctx.mainLine : this.ctx.candle;
     return (host as any).priceToCoordinate(ret ? (price / this.ctx.closes[0] - 1) * 100 : price);
   }
-  private frame(v: Lv, W: number) {
+  protected frame(v: Lv, W: number) {
     /* the period's first and last day the chart has candles of: a 15-minute chart begins later than its broker data */
     let s = v.s, e = v.e; while (s <= e && !v.candles(s)) s++; while (e >= s && !v.candles(e)) e--; if (s > e) return null;
     const ts = this.chart.timeScale(), half = ts.options().barSpacing / 2, a = ts.logicalToCoordinate(v.candles(s)![0]), b = ts.logicalToCoordinate(v.candles(e)![1]);
@@ -67,9 +68,9 @@ export class LoadersPaint {
     return { ts, half, x0:Math.max(0, a), x1:Math.min(W, b) };
   }
   /** a broker of this Loaders is highlighted (one of Broker Inventory's alone changes nothing here) */
-  private picked(v: Lv) { const H = this.ctx.invHL; return !!H?.size && v.ents.some(e => e.side !== 'g' && H.has(e.id)) }
+  protected picked(v: Lv) { const H = this.ctx.invHL; return !!H?.size && v.ents.some(e => e.side !== 'g' && H.has(e.id)) }
   /** what is drawn: the shown groups first, then the shown brokers that are in none of them (a broker is drawn once) */
-  private shown(v: Lv) {
+  protected shown(v: Lv) {
     const H = this.ctx.invHL, all = v.ents.filter(e => e.on); if (H?.size) { const one = v.ents.filter(e => e.side !== 'g' && H.has(e.id)); if (one.length) return one }
     const inGroup = new Set(all.filter(e => e.side === 'g').flatMap(e => e.codes));
     return [...all.filter(e => e.side === 'g'), ...all.filter(e => e.side !== 'g' && !inGroup.has(e.id))];
@@ -94,7 +95,7 @@ export class LoadersPaint {
     for (const e of picked ? this.shown(v) : v.ents.filter(e => e.side === 'x' && e.on)) { const y = e.cost === null ? null : this.y(e.cost); if (y !== null) this.dash(c, e.c, x0, x1, y) }
   }
   private dash(c: CanvasRenderingContext2D, col: string, x0: number, x1: number, y: number) { c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash([5, 3]); c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); c.setLineDash([]) }
-  private profile(c: CanvasRenderingContext2D, v: Lv, x0: number, x1: number) {
+  protected profile(c: CanvasRenderingContext2D, v: Lv, x0: number, x1: number) {
     const ents = this.shown(v).filter(e => e.days.length), pr = ents.flatMap(e => e.days.map(d => d.price)); if (!pr.length) return;
     /* the price step from the scale on screen: a bar is never lower than STEP_PX */
     const mid = (Math.max(...pr) + Math.min(...pr)) / 2, d = Math.max(mid * .01, 1), a = this.y(mid), b = this.y(mid + d); if (a === null || b === null || a === b) return;
@@ -111,11 +112,15 @@ export class LoadersPaint {
         /* its colour in full, a thin line of the chart between two brokers */
         const cut = w > 3 ? 1 : 0; c.fillStyle = e.c; c.fillRect(i ? x + cut : x, top, w - cut, h);
         if (v.names && h >= 9) { const m = measureLabel(c, labelFont(10), e.name); if (m.w + 6 < w) { c.fillStyle = badgeInk(e.c); c.fillText(e.name, x + (w - m.w) / 2, top + h / 2 + (m.asc - m.desc) / 2) } }
-        const bx = x; this.hits.push({ x:bx, y:top, w:Math.max(3, w), h, code:e.side === 'g' ? null : e.id, tip:() => { const n = q.t.length, a = Math.min(...q.t), b = Math.max(...q.t), unit = v.unit.toLowerCase();
-          return { head:e.name, mark:e.c, note:i ? 'net sold' : 'net bought', big:{ v:(i ? '−' : '+') + this.fmt.lots(q.lots), up:!i, at:`at ${this.fmt.price(k * step)} – ${this.fmt.price((k + 1) * step)}` },
-            rows:[{ k:`${n} ${n === 1 ? unit.replace(/s$/, '') : unit}`, v:v.day(a) + (n > 1 ? ` – ${v.day(b)}` : '') }, { k:v.costWord, v:e.cost === null ? '—' : this.fmt.price(e.cost) }] } } });
+        const bx = x; this.hits.push({ x:bx, y:top, w:Math.max(3, w), h, code:e.side === 'g' ? null : e.id, tip:() => this.barTip(v, e, q, `at ${this.fmt.price(k * step)} – ${this.fmt.price((k + 1) * step)}`, !!i) });
         if (!i) x += w }
     }));
+  }
+  /** the card of one bar of the profile: whose it is, what it holds, at which price, from which days */
+  protected barTip(v: Lv, e: LvEnt, q: { lots: number; t: number[] }, at: string, sold: boolean): LvTip {
+    const n = q.t.length, a = Math.min(...q.t), b = Math.max(...q.t), unit = v.unit.toLowerCase();
+    return { head:e.name, mark:e.c, note:sold ? 'net sold' : 'net bought', big:{ v:(sold ? '−' : '+') + this.fmt.lots(q.lots), up:!sold, at },
+      rows:[{ k:`${n} ${n === 1 ? unit.replace(/s$/, '') : unit}`, v:v.day(a) + (n > 1 ? ` – ${v.day(b)}` : '') }, { k:v.costWord, v:e.cost === null ? '—' : this.fmt.price(e.cost) }] };
   }
   /** the days' figures, read once for what is shown and picked: a drag of the chart only draws them */
   private dayParts(v: Lv) {
@@ -127,7 +132,7 @@ export class LoadersPaint {
   }
   /** each day at the chart's foot: green and up what was net bought, red and down what was net sold, the candles' own two
       colours (UD660); the darker part is the day's largest of what is drawn, a group counting as one, the lighter the rest */
-  private days(c: CanvasRenderingContext2D, v: Lv, f: { ts: any; half: number; x0: number; x1: number }, H: number) {
+  protected days(c: CanvasRenderingContext2D, v: Lv, f: { ts: any; half: number; x0: number; x1: number }, H: number) {
     const { parts, cap } = this.dayParts(v); if (!parts.length) return;
     const up = H * FOOT * .6, dn = H * FOOT * .37, mid = Math.round(H - dn - 3) + .5, sc = Math.min(up, dn * 1.4) / cap;
     for (const p of parts) {
@@ -154,7 +159,7 @@ export class LoadersPaint {
   }
 
   /** the names and averages at the period's edges, each clear of the others */
-  private over(c: CanvasRenderingContext2D, W: number, H: number) {
+  protected over(c: CanvasRenderingContext2D, W: number, H: number) {
     const v = this.lv, f = v && this.frame(v, W); if (!v || !f) return;
     const pct = (d: number | null) => d === null ? '' : ` · ${this.fmt.pct(d)}`, tag = (e: LvEnt, t: string) => ({ y:e.cost === null ? null : this.y(e.cost), rank:Math.abs(e.net), t, c:e.c, mark:true });
     const left: any[] = [], right: any[] = [], ents = this.shown(v), pick = this.picked(v);
@@ -166,12 +171,15 @@ export class LoadersPaint {
         if (v.names) left.push(...ents.filter(e => e.side !== 'g').map(e => tag(e, `${e.name} ${e.cost === null ? '—' : this.fmt.price(e.cost)}`))) }
     }
     c.save();
-    /* the picked period's two edges, over the chart's grid (a month's line stood on the first of them) */
-    const span = this.inst.endPrim?.span as [number, number] | null, col = this.inst.def.spanColor; if (span && col) { c.strokeStyle = rgba(col, .75); c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath();
-      for (const i of span) { const x = f.ts.logicalToCoordinate(i); if (x !== null && x >= 0 && x <= W) { c.moveTo(Math.round(x) + .5, 0); c.lineTo(Math.round(x) + .5, H) } } c.stroke(); c.setLineDash([]) }
+    this.edges(c, f.ts, W, H);
     this.tags(c, left, f.x0, -1, W, H); this.tags(c, right, f.x1, 1, W, H); c.restore();
   }
-  private tags(c: CanvasRenderingContext2D, all: any[], edge: number, dir: 1 | -1, W: number, H: number) {
+  /** the picked period's two edges, over the chart's grid (a month's line stood on the first of them) */
+  protected edges(c: CanvasRenderingContext2D, ts: any, W: number, H: number) {
+    const span = this.inst.endPrim?.span as [number, number] | null, col = this.inst.def.spanColor; if (span && col) { c.strokeStyle = rgba(col, .75); c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath();
+      for (const i of span) { const x = ts.logicalToCoordinate(i); if (x !== null && x >= 0 && x <= W) { c.moveTo(Math.round(x) + .5, 0); c.lineTo(Math.round(x) + .5, H) } } c.stroke(); c.setLineDash([]) }
+  }
+  protected tags(c: CanvasRenderingContext2D, all: any[], edge: number, dir: 1 | -1, W: number, H: number) {
     const list = all.filter(t => t.y !== null); if (!list.length) return; const font = labelFont(11); c.font = font; c.textBaseline = 'alphabetic';
     const m = list.map(t => measureLabel(c, font, t.t)), wide = Math.max(...m.map(q => q.w)) + 12, room = (dir > 0 ? W - edge : edge) > wide + 18, gap = list.every(t => t.mark && !t.across) ? 6 : 14, at = stackLabels(list, H, TAG_H + 2);
     list.forEach((t, k) => { const y = at[k]; if (y === null) return; const w = m[k].w + 10, x = room ? (dir > 0 ? edge + gap : edge - gap - w) : dir > 0 ? edge - w - 4 : edge + 4;

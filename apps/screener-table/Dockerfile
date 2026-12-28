@@ -28,8 +28,11 @@ COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
 COPY apps/edge-bff/screener2/src/keys.ts apps/edge-bff/screener2/src/line.ts ./apps/edge-bff/screener2/src/
 COPY apps/edge-bff/ai_screener/src/names.ts apps/edge-bff/ai_screener/src/without.ts ./apps/edge-bff/ai_screener/src/
 COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts
+COPY apps/edge-bff/broker_pnl/src/model.ts apps/edge-bff/broker_pnl/src/types.ts ./apps/edge-bff/broker_pnl/src/
+COPY apps/edge-bff/leaderboard/src/model.ts apps/edge-bff/leaderboard/src/types.ts apps/edge-bff/leaderboard/src/fmt.ts ./apps/edge-bff/leaderboard/src/
+COPY apps/edge-bff/sector/src/model.ts apps/edge-bff/sector/src/types.ts ./apps/edge-bff/sector/src/
 COPY apps/edge-bff/pattern_scan/src/model.ts apps/edge-bff/pattern_scan/src/types.ts ./apps/edge-bff/pattern_scan/src/
-COPY apps/edge-bff/shared/candle-pack.ts apps/edge-bff/shared/company-name.ts apps/edge-bff/shared/fmt.ts apps/edge-bff/shared/lower-tf.ts apps/edge-bff/shared/table-sort.ts ./apps/edge-bff/shared/
+COPY apps/edge-bff/shared/broker-picker.ts apps/edge-bff/shared/candle-pack.ts apps/edge-bff/shared/chart-zoom.ts apps/edge-bff/shared/company-name.ts apps/edge-bff/shared/fmt.ts apps/edge-bff/shared/lower-tf.ts apps/edge-bff/shared/screen-parts.ts apps/edge-bff/shared/table-sort.ts ./apps/edge-bff/shared/
 
 WORKDIR /app/apps/screener-table
 # root, unlike the other workers: the table is on a Railway volume, which is mounted as root's

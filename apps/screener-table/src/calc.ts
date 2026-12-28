@@ -9,7 +9,8 @@
      once for all of them (flowscreener.ts anchoredAt makes it per indicator).
 
    What is kept of a series (Float32): a number its newest KEEP days; a line how far the first side is from the second now (positive
-   above), the side it is on (1 above, 2 below, 3 both, 0 neither), then how many days ago it last crossed above and below; a signal how many days ago its state and its event were last seen.
+   above), the side it is on (1 above, 2 below, 3 both, 0 neither), then how many days ago it last crossed above and below; a signal how many days ago its state and its event were last seen;
+   a figure against its own past (past.ts) its newest PAST_WHEN days.
    NEVER: not within WITHIN days. NaN: no value (too little history, no data). */
 import '@edge-lab';
 import { resolveSeries, tickerCalc, type ResolvedSeries, type TickerBars, type TickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
@@ -21,14 +22,15 @@ import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { Frames } from '../../edge-bff/backtest/src/core/frames.ts';
 import { computeFlow } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { BY_ID } from '../../edge-bff/backtest/src/core/registry.ts';
-import { BROKER, WITHIN, atTf, fits, type FrameInfo } from './keys.ts';
+import { BROKER, CLASS, PAST_WHEN, WITHIN, atTf, fits, type FrameInfo, type PastKind } from './keys.ts';
+import { pastInto } from './past.ts';
 
 export const KEEP = 21;            // days kept of a number: today and the 20 before it, all that 20 days of crossings and a change over 10 need
 export const NEVER = -1;
-export type Group = 'tech' | 'mtf' | 'flow' | 'trade' | `tech-${string}`;   // what a series reads: daily prices, several timeframes at once, broker data, trade data, the prices of one shorter timeframe
+export type Group = 'tech' | 'mtf' | 'flow' | 'trade' | 'past' | `tech-${string}`;   // what a series reads: daily prices, several timeframes at once, broker data, trade data, broker data of more days (past.ts), the prices of one shorter timeframe
 
-export interface SeriesDef { key: string; group: Group; broker?: 1; kind: 'num' | 'line' | 'sig'; ref?: any; lhs?: any; rhs?: any; pct?: 1; now?: any; ev?: any }
-export const widthOf = (s: Pick<SeriesDef, 'kind'>): number => s.kind === 'num' ? KEEP : s.kind === 'line' ? 4 : 2;
+export interface SeriesDef { key: string; group: Group; broker?: 1; kind: 'num' | 'line' | 'sig' | 'past'; ref?: any; /** of kind past: against what, and over how many days */ past?: [PastKind, number]; lhs?: any; rhs?: any; pct?: 1; now?: any; ev?: any }
+export const widthOf = (s: Pick<SeriesDef, 'kind'>): number => s.kind === 'num' ? KEEP : s.kind === 'past' ? PAST_WHEN : s.kind === 'line' ? 4 : 2;
 /** the two sides of a line for one direction: above and below may read another bar of the second side (a Donchian band
     holds the day's own high, so "above" reads the band of the day before; condition.ts compareLag), so both can be true */
 type Side = { v: number } | { r: ResolvedSeries }; type Pair = [Side, Side];
@@ -42,17 +44,21 @@ export function onFrame(defs: readonly SeriesDef[], day: Record<string, string>,
     const walk = (o: any): void => { if (!o || typeof o !== 'object') return; if (o.kind === 'indicator') { if (BY_ID[o.indicator]?.params.some((p: any) => p.key === 'annualization_periods')) o.params = { ...o.params, annualization_periods: Math.round(f.per_year) }; ok &&= fits(o.params ?? {}, f) } Object.values(o).forEach(walk) };
     walk([d.ref, d.lhs, d.rhs, d.now, d.ev]); return ok ? [{ ...d, key: atTf(d.key, tf), group: `tech-${tf}` as Group }] : [] });
 }
+/** the brokers of a class in the place of its name: the class is each publication's own (IDX_Broker_Profile), so a broker that changes it is counted in the new one */
+export const membersOf = (def: SeriesDef, classes: Record<string, string>): SeriesDef => { const name = def.ref?.params?.brokers?.[0]; if (typeof name !== 'string' || !name.startsWith(CLASS)) return def; const own = Object.keys(classes).filter(b => classes[b] === name.slice(CLASS.length)).sort(); if (!own.length) throw new Error(`No broker of the class ${name.slice(CLASS.length)} is named in this publication.`); return { ...def, ref: { ...def.ref, params: { ...def.ref.params, brokers: own } } } };
 /** The series bound to a publication, and those it cannot give with the reason (a data set it does not carry). */
 export function bindAll(defs: readonly SeriesDef[], ctx: BindContext): { bound: Bound[]; refused: Record<string, string> } {
-  const own = { ...ctx, flowReach: KEEP, flow: ctx.flow && { ...ctx.flow, brokers: undefined } } as BindContext, bound: Bound[] = [], refused: Record<string, string> = {};
+  const own = { ...ctx, flowReach: KEEP, flow: ctx.flow && { ...ctx.flow, brokers: undefined } } as BindContext, bound: Bound[] = [], refused: Record<string, string> = {}, classes = (ctx as { brokerClasses?: Record<string, string> }).brokerClasses ?? {};
   const pair = (def: SeriesDef, op: 'gt' | 'lt'): Pair => { const rs = [...bindTest('side', { kind: 'state', lhs: def.lhs, op, rhs: def.rhs } as any, 'series', own).series]; return [def.lhs, def.rhs].map((s): Side => 'value' in s ? { v: s.value } : { r: rs.shift()! }) as Pair };
-  for (const def of defs) try {
+  for (const def0 of defs) try {
+    const def = membersOf(def0, classes);
     const b: Bound = { def, width: widthOf(def) };
-    if (def.kind === 'num') b.num = resolveSeries(def.ref, 'series', own as any);
+    // against its own past an indicator of broker classes needs its earlier days too: by today's classes, as the Terminal draws its band (elsewhere the core keeps such a figure to its last day)
+    if (def.kind === 'past') b.num = resolveSeries(def.ref, 'series', { ...own, flow: own.flow && { ...own.flow, allDates: true } } as any); else if (def.kind === 'num') b.num = resolveSeries(def.ref, 'series', own as any);
     else if (def.kind === 'line') { b.above = pair(def, 'gt'); b.below = pair(def, 'lt') }
     else { if (def.now) b.now = bindTest('now', def.now, 'series', own); if (def.ev) b.ev = bindTest('event', def.ev, 'series', own) }
     bound.push(b);
-  } catch (e) { refused[def.key] = String((e as Error).message).slice(0, 300) }
+  } catch (e) { refused[def0.key] = String((e as Error).message).slice(0, 300) }
   return { bound, refused };
 }
 
@@ -87,6 +93,7 @@ const lagged = (p: Pair): boolean => 'r' in p[1] && /"fn":"lag"/.test(String(p[1
 /** One series of a stock into `out` at `o`, read at bar `at` (none: every place stays NaN). */
 export function compute(b: Bound, t: TickerCalc, full: (r: ResolvedSeries) => ArrayLike<any>, at: number, out: Float32Array, o: number): void {
   out.fill(NaN, o, o + b.width); if (at < 0) return;
+  if (b.num && b.def.past) { pastInto(full(b.num), b.def.past, at, out, o); return }
   if (b.num) { const s = full(b.num); for (let d = 0; d < KEEP && at - d >= 0; d++) { const x = s[at - d]; if (typeof x === 'number' && Number.isFinite(x)) out[o + d] = x } return }
   if (b.above && b.below) {
     const view = ([p, q]: Pair): [Operand, Operand] => even(...([p, q].map(s => 'v' in s ? s.v : viewOfSeries(full(s.r))) as [Operand, Operand])), val = (x: Operand) => valueAt(x, at), U = view(b.above), D = view(b.below);
@@ -118,9 +125,13 @@ export const brokersOf = (R: BrokerRowsLike): string[] => { const u = new Uint8A
 export function barOf(dates: readonly string[], E: string, days?: Iterable<string>): number {
   const at = evaluationBar(dates, E); if (!days) return at; const has = days instanceof Set ? days : new Set(days); for (let i = at; i >= 0; i--) if (has.has(dates[i])) return i; return -1;
 }
-/** Every plain series of a group (`bound`, none of them for one broker) on a stock. */
-export function stockBlock(bound: readonly Bound[], s: StockInput, at: number, share = true): Float32Array {
-  const { t, full } = reader(s, s.rows, share), out = new Float32Array(bound.reduce((a, b) => a + b.width, 0)); let o = 0; for (const b of bound) { compute(b, t, full, at, out, o); o += b.width } return out;
+/** the series both groups read in the same way: not those kept to their last day in one of them */
+export const lendable = (past: readonly Bound[]): Set<string> => new Set(past.filter(b => !(b.num as any)?.flowEntry?.current_only).map(b => b.num!.key));
+/** Series worked out once for two groups: the figures compared with their own past are made over more days (past.ts), and the figures of today are the newest of them */
+export interface Lent { keys: ReadonlySet<string>; full: (r: ResolvedSeries) => ArrayLike<number | null | undefined> }
+/** Every plain series of a group (`bound`, none of them for one broker) on a stock. `lent`: series that are taken from another reader of the same bars */
+export function stockBlock(bound: readonly Bound[], s: StockInput, at: number, share = true, lent?: Lent): Float32Array {
+  const own = reader(s, s.rows, share), { t } = own, full = lent ? (r: ResolvedSeries) => (lent.keys.has(r.key) ? lent : own).full(r) : own.full, out = new Float32Array(bound.reduce((a, b) => a + b.width, 0)); let o = 0; for (const b of bound) { compute(b, t, full, at, out, o); o += b.width } return out;
 }
 /** The series of one broker on a stock. `whole: true` runs them on every row (the tests compare). */
 export function brokerBlock(bound: readonly Bound[], s: StockInput, R: BrokerRowsLike, code: string, at: number, whole = false): Float32Array {

@@ -18,15 +18,17 @@ from .screener2 import failure
 logger = logging.getLogger('edge_bff')
 ID = re.compile(r'ais_[0-9a-f]{32}\Z')
 DAYS, HOURS, MOST, TURNS, SHOWN = 90, 1, 500, 40, 6      # kept days, hours to put a removed one back, conversations an owner, questions of one, questions shown again
-KINDS = ('screen', 'days', 'stock')                      # a question back, one that has no data or was not understood found nothing to come back to
+KINDS = ('screen', 'days', 'stock')                      # a question back, what something means, one that has no data or was not understood found nothing to come back to
 OLD, GONE = f"asked_at < now() - interval '{DAYS} days'", f"removed_at < now() - interval '{HOURS} hours'"
 
 
 def turn_of(question, answer):
-    """What is kept of one answer of the service, or None: the request it checked itself, never the stocks with their figures."""
+    """What is kept of one answer of the service, or None: the request it checked itself and the sentence for what it took for granted or left out, never the stocks with their figures."""
     if not isinstance(answer, dict) or answer.get('kind') not in KINDS or not isinstance(question, str) or not question.strip():
         return None
     turn = {'q': ' '.join(question.split())[:600], 'kind': answer['kind'], 'language': 'en' if answer.get('language') == 'en' else 'id'}
+    if isinstance(answer.get('note'), str) and answer['note']:
+        turn['note'] = answer['note'][:300]              # a part of the question that is not in the data stays said (ERRORS M1510)
     if answer['kind'] != 'stock':
         turn['ask'] = answer.get('ask')
     if answer['kind'] != 'screen':

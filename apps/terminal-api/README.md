@@ -23,7 +23,7 @@ A service account reads published files only, counted per clock hour against the
 `service_grants_per_hour` 20,000, `service_files_per_hour` 100,000, `service_megabytes_per_hour` 100,000; a service's own
 value: `terminal.quota_override`). Cross-sectional files (`POST /xsection`) go only to the services `app/main.py`
 `XSECTION_SERVICES` names (screener-worker, broker-pnl-worker, screener-table), a page family's files (`GET`/`POST /<family>`) only to
-those `PAGE_FILE_SERVICES` names for it (`broker_pnl`: broker-pnl-worker, EXEC-BROKER-PNL UD132), and a page's queries
+those `PAGE_FILE_SERVICES` names for it (`broker_pnl`, `leaderboard`: broker-pnl-worker and screener-table; `radar`, `sector`: screener-table; EXEC-BROKER-PNL UD132, UD943), and a page's queries
 (`/broker_pnl/aggregate`, `/broker_pnl/custom`) to no service: anything else is 403 `gateway_only` naming the key to use
 and where a service is admitted. An account that is missing or inactive is 401 `service_account_inactive` naming the
 migration of its row (`app/config.py` `SERVICE_ACCOUNT_MIGRATIONS`).

@@ -1,0 +1,31 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [],
+ "probes": [
+  [
+   "engine",
+   null,
+   "SELECT ticker, started_at::text, candle_at::text, stopped_told_at::text, extract(epoch FROM now() - candle_at)::int AS open_age_s FROM edge_bff.strategy_engine"
+  ],
+  [
+   "trades",
+   null,
+   "SELECT status, skipped_for, count(*) FROM edge_bff.strategy_trades GROUP BY 1, 2"
+  ],
+  [
+   "settings",
+   null,
+   "SELECT count(*) FROM edge_bff.strategy_settings"
+  ],
+  [
+   "telegram_linked",
+   null,
+   "SELECT l.bot, l.status, u.role, count(*) FROM edge_bff.telegram_links l JOIN edge_bff.users u USING (owner_key) GROUP BY 1, 2, 3"
+  ],
+  [
+   "strategy_messages",
+   null,
+   "SELECT status, count(*) FROM edge_bff.telegram_outbox WHERE idempotency_key LIKE 'strategy:%' GROUP BY 1"
+  ]
+ ]
+}

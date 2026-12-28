@@ -25,8 +25,8 @@ async function warm<T>(ask: () => Promise<T>): Promise<T> {
   for (let waited = 0; ;) try { return await ask() } catch (e) { const ms = e instanceof Said ? warmDelay(e.code, e.after, waited) : null; if (ms === null) throw e; preparing(); waited += ms; await new Promise(r => setTimeout(r, ms)) }
 }
 const read = <T>(path: string) => warm(() => get<T>(BASE + path)), post = <T>(path: string, body: unknown) => warm(() => send<T>('POST', BASE + path, body));
-/** what the server reads of a screen: a page's own marks (a condition switched on, "today only") stay here */
-export const wire = (a: Ask) => ({ ...(a.shape ? { shape: a.shape } : {}), logic: a.logic, need: a.logic === 'some' ? a.need : 1, uni: a.uni, conds: a.conds.map(c => ({ id: c.id, i: c.i, f: c.f, op: c.op, v: c.v, v2: c.v2, n: c.n, p: c.p, sh: c.sh, br: c.br, two: c.two, pick: c.pick, tf: c.tf, ...(c.avg ? { avg: c.avg } : {}) })) });
+/** what the server reads of a screen: a page's own marks (a condition switched on, "today only") stay here. Everything else goes with it, so that a choice added to a condition is never left out in silence */
+export const wire = (a: Ask) => ({ ...(a.shape ? { shape: a.shape } : {}), logic: a.logic, need: a.logic === 'some' ? a.need : 1, uni: a.uni, conds: a.conds.map(({ on: _on, td: _td, ...c }) => c) });
 /** "24 Dec, 07:42 WIB" of an ISO time */
 export const wib = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(d) + ' WIB' };
 const named = <T extends Row | null>(r: T): T => (r ? { ...r, name: companyName(r.name ?? null) } : r);
@@ -57,6 +57,6 @@ export const around: Edge = {
 export const may = (): May => {
   if (!edge.access()) return FULL;
   const n = (k: string, most: number) => { const v = edge.limit(k); return typeof v === 'number' ? Math.min(v, most) : most };
-  return { presets: edge.can('screener2.run_presets'), filters: edge.can('screener2.change_filters'), rows: typeof edge.limit('screener2.rows') === 'number', conditions: n('screener2.conditions', FULL.conditions), saved: n('screener2.saved_screens', FULL.saved), backtest: edge.can('backtest.view') };
+  return { presets: edge.can('screener2.run_presets'), filters: edge.can('screener2.change_filters'), rows: typeof edge.limit('screener2.rows') === 'number', conditions: n('screener2.conditions', FULL.conditions), saved: n('screener2.saved_screens', FULL.saved) };
 };
 export const known = (): Promise<unknown> => edge.session().catch(() => null);

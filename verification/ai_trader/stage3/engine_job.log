@@ -1,0 +1,10 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "health", "ok": true, "said": {"ok": true, "working": true, "seconds_since_a_look": {"claude-1": 6}, "prices_late": null, "late": []}}
+OUT {"q": "no key", "ok": true, "said": "401 to all three"}
+OUT {"q": "the account", "ok": true, "said": {"ms": 121, "limits": {"start_balance": 10000.0, "risk_pct": 1.0, "max_open": 3, "day_loss_pct": 5.0, "max_leverage": 5.0, "calls_per_hour": 5, "rest_minutes": 240, "must_be_tested": false}, "calls": {"hour": 0, "day": 0, "last": null, "thinking": false}, "connected": false, "paused": false}}
+OUT {"q": "nothing old is traded", "ok": true, "said": {"decisions": 1, "strategies": 1, "experiments": 0}}
+OUT {"q": "the coins", "ok": true, "said": {"newest_close_s_ago": 46, "trend": {"BTC": 25, "ETH": 25, "HYPE": 25, "XMR": 25, "GRAM": 25, "PEPE": 25, "PUMP": 25, "LIT": 25, "RAY": 24, "CVX": 21, "DATA": 20}}}
+OUT {"q": "prices beside another source, percent", "ok": true, "said": {"BTC": ["binance", -0.01, 48360.17], "ETH": ["binance", -0.01, 1557.59], "HYPE": ["binance", -0.01, 68.81], "XMR": ["gate", -0.13, 383.73], "GRAM": ["binance", -0.14, 0.706], "PEPE": ["binance", -0.26, 3.77e-06], "PUMP": ["binance", 0.0, 0.003217], "LIT": ["gate", 0.04, 2.5511], "RAY": ["binance", 0.0, 1.293], "CVX": ["binance", 0.0, 0.85], "DATA": ["gate", 0.51, 0.05528]}}
+VERDICT PASS
+JOB_EXIT 0

@@ -184,7 +184,7 @@ def test_a_visitor_sees_the_radar_example_as_a_view_of_its_day(site, chromium):
     page.goto(site.origin + '/radar')
     frame = open_example(page)
     note = page.locator('.example-bar').inner_text()
-    assert 'Example' in note and 'Radar with the data of Fri 6 Nov 2026' in note and 'Sign in to use Radar itself' in note
+    assert 'Radar with the data of Fri 6 Nov 2026' in note and 'Sign in to use Radar' in note and 'example' not in note.lower(), note
     # the page's data came from the example's files only
     urls = asked(requests)
     assert [u for u in urls if '/api/v1/radar/' in u] == []
@@ -211,7 +211,7 @@ def test_a_visitor_sees_the_radar_example_as_a_view_of_its_day(site, chromium):
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
     text = box.inner_text()
-    assert 'Sign in to open Radar' in text and 'This is an example of Radar' in text, text
+    assert 'Sign in to open Radar' in text and 'This needs an EDGE account' in text and 'example' not in text.lower(), text
     assert box.get_by_role('button', name='Sign in').count() == 1
     assert frame.locator('body').evaluate('() => location.hash') == hash_before
     box.locator('.dialog-head button[aria-label="Close"]').click()
@@ -246,11 +246,11 @@ def test_a_free_account_gets_the_paywall_and_a_paid_one_the_live_radar(site, chr
     signed_in_workspace(page)
     frame = open_example(page)
     note = page.locator('.example-bar').inner_text()
-    assert 'Your plan does not include Radar itself yet' in note and CONTACT in note, note
+    assert 'Your plan does not include Radar yet' in note and CONTACT in note, note
     frame.locator('button').first.click()
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
-    assert 'Radar is not in your plan' in box.inner_text() and 'This is an example of Radar' in box.inner_text()
+    assert 'Radar is not in your plan' in box.inner_text() and 'an example' not in box.inner_text().lower()
     site.subscribe('freda_example', 'paid')
     page.reload()
     signed_in_workspace(page) if page.url.endswith('/terminal') else None
@@ -442,7 +442,7 @@ def test_a_visitor_sees_the_watchlist_example_and_a_click_asks_to_sign_in(site, 
     frame.locator('button').first.click()
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
-    assert 'Sign in to open Watchlist' in box.inner_text() and 'This is an example of Watchlist' in box.inner_text()
+    assert 'Sign in to open Watchlist' in box.inner_text() and 'This needs an EDGE account' in box.inner_text()
     box.locator('.dialog-head button[aria-label="Close"]').click()
     page.wait_for_timeout(450)
     no_title_after_hover(page, frame)
@@ -502,7 +502,7 @@ def test_a_visitor_sees_the_backtests_stored_run_and_a_click_asks_to_sign_in(bet
     frame.locator('.js-run').first.click()
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
-    assert 'Sign in to open Backtest' in box.inner_text() and 'This is an example of Backtest' in box.inner_text()
+    assert 'Sign in to open Backtest' in box.inner_text() and 'This needs an EDGE account' in box.inner_text()
     assert frame.locator('#main.vres').count() == 1 and frame.locator('#toast').text_content() == ''
     assert sum('/file/backtest-request' in u for u in requests) == 1
     box.locator('.dialog-head button[aria-label="Close"]').click()
@@ -570,4 +570,4 @@ def test_a_visitor_sees_the_screeners_stored_screen_and_its_results_and_the_brow
     frame.locator('button:visible:not([disabled]):not([aria-disabled="true"])').first.click()
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
-    assert 'Sign in to open Screener' in box.inner_text() and 'This is an example of Screener' in box.inner_text()
+    assert 'Sign in to open Screener' in box.inner_text() and 'This needs an EDGE account' in box.inner_text()

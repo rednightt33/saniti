@@ -1,6 +1,6 @@
 /* The table against the current Screener's own engine and against the formulas run the plain way, on an invented market. */
 import assert from 'node:assert/strict';
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
 import { after, before, test } from 'node:test';
 import '@edge-lab';
 import { buildSnapshot, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
@@ -8,22 +8,25 @@ import type { FrameDesc } from '../../screener-worker/src/intraday.ts';
 import { brokerRowsOf } from '../../screener-worker/src/broker.ts';
 import { materialize } from '../../screener-worker/src/snapshot.ts';
 import { setLogSink } from '../../screener-worker/src/log.ts';
-import { bindFrames, buildTable, contextOf, readCatalog, readSeries } from '../src/build.ts';
+import { BASE_DAYS, bindFrames, buildTable, contextOf, newest, readCatalog, readSeries } from '../src/build.ts';
 import { bindAll, barOf, brokerBlock, reader, stockBlock, type StockInput } from '../src/calc.ts';
 import { loadConfig } from '../src/config.ts';
 import { Publication, type Docs } from '../src/publication.ts';
 import { fits, unitOf as unitIn } from '../src/keys.ts';
+import { pageInds } from '../src/pages.ts';
 import { Screener } from '../src/screen.ts';
 import { Table } from '../src/table.ts';
 import { anyCondition, oldScreener, random, slackOf } from './old.ts';
 import { BROKERS, market } from './market.ts';
+import { shown, sidesOf } from './pnl.ts';
+import { M as Pages } from './sector.ts';
 import { envFor, startTerminal } from './terminal.ts';
 
 const lines: any[] = []; setLogSink(l => lines.push(JSON.parse(l)));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-table-')), M = market(), catalog = readCatalog(), list = readSeries(); let term: Awaited<ReturnType<typeof startTerminal>>, desc: SnapshotDesc, frames: FrameDesc[], S: Screener;
 before(async () => {
   term = await startTerminal(M.files); const pub = new Publication(loadConfig(envFor(term.url, dir)), list.series), docs = await pub.read(await pub.state(), null) as Docs;
-  ({ desc } = await buildSnapshot({ price: docs.price, actions: docs.actions, mcap: docs.mcap, tradeflow: docs.tradeflow, ref: docs.ref, state: docs.state, fileShas: docs.files, engine: { screener_engine: 'x', registry: 'x', screener_registry: 'x' }, tailLength: 160, capBudgetMs: 1e9, withinMax: 130, presets: [], barsOnly: true, broker: { days: docs.broker, carry: null, missing: 0 } })); frames = await docs.frames(new Set(desc.tickers), desc.data.evaluation_date);
+  ({ desc } = await buildSnapshot({ price: docs.price, actions: docs.actions, mcap: docs.mcap, tradeflow: docs.tradeflow, ref: docs.ref, state: docs.state, fileShas: docs.files, engine: { screener_engine: 'x', registry: 'x', screener_registry: 'x' }, tailLength: 160, capBudgetMs: 1e9, withinMax: 130, presets: [], barsOnly: true, broker: { days: docs.broker, carry: null, missing: 0 } })); desc = newest(desc, BASE_DAYS); frames = await docs.frames(new Set(desc.tickers), desc.data.evaluation_date);
   const b = await buildTable(docs, { dir, threads: 2 }); S = new Screener(new Table(b.file), catalog);
 });
 after(async () => { S?.table.close(); await term?.close(); fs.rmSync(dir, { recursive: true, force: true }) });
@@ -31,7 +34,7 @@ after(async () => { S?.table.close(); await term?.close(); fs.rmSync(dir, { recu
 test('every indicator, filter and setting of the catalog has its series, and every one gives a figure on this market or is known to need more', () => {
   const T = S.table.file, keys = new Set(Object.keys(T.index).map(k => k.split('@')[0])); assert.deepEqual(T.meta.waiting, {}); assert.deepEqual(T.meta.unreadable, []); assert.equal(T.meta.broker_days, 121);
   const named = new Set([...list.series.map(s => s.key), ...Object.keys(list.same)]); let n = 0;
-  for (const i of catalog.indicators) if (!['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap', 'return_rank'].includes(i.id)) for (const f of i.f) { n++; assert.ok([...named].some(k => k === `${i.id}.${f.k}` || k.startsWith(`${i.id}.${f.k}:`) || k.startsWith(`${i.id}.${f.k}=`)), `${i.id} ${f.k}`) }
+  for (const i of catalog.indicators) if (!(i as any).from && !['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap', 'return_rank'].includes(i.id)) for (const f of i.f) { n++; assert.ok([...named].some(k => k === `${i.id}.${f.k}` || k.startsWith(`${i.id}.${f.k}:`) || k.startsWith(`${i.id}.${f.k}=`)), `${i.id} ${f.k}`) }
   assert.ok(n > 150); const none = list.series.filter(s => !keys.has(s.key)).map(s => s.key); assert.ok(none.length < 20, `${none.length} series without any figure: ${none.slice(0, 40)}`);
 });
 test('one broker with the others summed, and the shared cuts, give what the formulas give on every row', () => {
@@ -51,13 +54,36 @@ function hair(c: any, ticker: string): boolean {
 }
 test('600 conditions drawn from the whole catalog pass the same stocks as the current Screener', () => {
   const old = oldScreener(desc, frames, list, catalog), rnd = random(Number(process.env.SEED ?? 20261225)), codes = BROKERS.map(b => b[0]), figures = (c: any) => catalog.indicators.find(i => i.id === c.i)!.f.find(f => f.k === c.f)!.kind === 'number' && c.op[0] !== 'x', unitOf = (c: any) => { const i = catalog.indicators.find(x => x.id === c.i)!, u = unitIn(i, i.f.find(f => f.k === c.f)!, c.p); return u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1 }, figure = (c: any) => [...S.column(c).v].filter(Number.isFinite); let hits = 0, deep = 0, short = 0; const wrong: string[] = [];
-  for (let k = 0; k < Number(process.env.DRAWS ?? 600); k++) { const c = anyCondition(rnd, catalog, codes, figure, undefined, S.table.file.meta), col = S.column(c), got = M.stocks.filter((_, i) => col.ok[i]); hits += got.length; short += +(c.tf !== 'daily'); let want: ReturnType<typeof old>;
+  for (let k = 0; k < Number(process.env.DRAWS ?? 600); k++) { const c = anyCondition(rnd, catalog, codes, figure, id => !(catalog.indicators.find(i => i.id === id) as any).from, S.table.file.meta), col = S.column(c), got = M.stocks.filter((_, i) => col.ok[i]); hits += got.length; short += +(c.tf !== 'daily'); let want: ReturnType<typeof old>;
     // the current Screener refuses a window its operator makes longer than the data it holds; the table has the figure of each day that has one
     try { want = old(c) } catch (e) { if ((e as any).code !== 'LIMIT_EXCEEDED') throw e; deep++; continue }
     // a figure on the limit itself, equal to six digits: which side it falls is the last digit of the arithmetic
     const slack = slackOf(x => S.column(x), c, col.v), edge = (t: string) => { const q = S.table.at.get(t)!; return c.v !== null && [c.v, c.v2 ?? c.v].some(a => Math.abs(col.v[q] - a) <= slack(q)) }, other = M.stocks.filter(t => got.includes(t) !== want.has(t) && !edge(t) && !hair(c, t));
     if (other.length) wrong.push(`${JSON.stringify(c)}: ${got} against ${[...want.keys()]}`); else for (const t of got) if (want.get(t) && want.get(t)!.ago !== null && col.ago[S.table.at.get(t)!] !== want.get(t)!.ago && !hair(c, t)) wrong.push(`${JSON.stringify(c)} ${t}: ${col.ago[S.table.at.get(t)!]} days ago against ${want.get(t)!.ago}`); else { const w = want.get(t)?.v, q = S.table.at.get(t)!, x = col.v[q]; if (w !== undefined && w !== null && figures(c) && Math.abs(x - w / unitOf(c)) > slack(q)) wrong.push(`${JSON.stringify(c)} ${t}: ${x} against ${w}`) } }
   assert.deepEqual(wrong, []); assert.ok(hits > 500 && deep < 30 && short > 150, `${hits} hits, ${deep} refused by the current Screener, ${short} on a shorter timeframe`);
+});
+test('the Broker P&L page\'s figures are in the table by its files, of their one day; files of another day than the broker data, or not to be read, leave them waiting and nothing else', async () => {
+  const mine = pageInds(catalog, 'broker_pnl'), ask = (c: any, X = S) => X.ask({ conds: [{ id: 'a', f: 'n1', op: 'gt', v: 0, ...c }] }), one = { i: 'pnl_held', p: { who: 3 }, br: 'YP' }, sides = sidesOf(JSON.parse(zlib.gunzipSync(M.files.shown!.broker_pnl.files['broker_pnl-sides-3m']).toString())), v = S.column(ask(one).conds[0]).v;
+  M.stocks.forEach((t, k) => { const x = shown(sides.get(t) ?? [], { t, last: 200 + 50 * k, tv: 1, corr: NaN }, { broker: 'YP' }); assert.ok(x.hInv ? Math.abs(v[k] - Math.fround(x.gDist * 100)) < 1e-4 : Number.isNaN(v[k]), `${t}: ${v[k]} against ${x.gDist * 100}`) });
+  // of the four things a broker can do most in a stock one is on, where it traded there
+  const styles = ['dipadd', 'dipsell', 'rallyadd', 'rallysell'].map(pick => S.column(S.ask({ conds: [{ id: 'a', i: 'pnl_style', f: 's1', op: 'in', n: 1, pick, br: 'YP' }] }).conds[0]).ok); M.stocks.forEach((t, k) => assert.equal(styles.reduce((a, x) => a + x[k], 0), +(sides.get(t) ?? []).some(x => x.key.startsWith('YP') && x.buyL + x.sellL > 0), t));
+  const says = (c: any, re: RegExp) => assert.throws(() => ask({ ...one, ...c }), (x: any) => re.test(x.message)); says({ tf: '1h' }, /day's candles only/); says({ sh: 5 }, /read as a value only/); says({ op: 'xu' }, /greater than/); says({ ref: { t: 'T000', d: 2 } }, /kept for the newest day only/); says({ br: '' }, /reads one broker/);
+  assert.throws(() => S.days('T000', ask(one)), /kept for the newest day only/); assert.equal(S.dayOf(0, { i: 'pnl_held', tf: 'daily' }, 0), M.days.at(-1)); assert.ok(S.has('pnl_held') && S.has('I13'));
+  const early = await startTerminal({ ...M.files, shown: { broker_pnl: { ...M.files.shown!.broker_pnl, day: M.days.at(-2)! }, sector: M.files.shown!.sector, leaderboard: M.files.shown!.leaderboard } }), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-pnl-')); try { const pub = new Publication(loadConfig(envFor(early.url, tmp)), list.series), names = Object.keys((await pub.read(await pub.state(), null))!.files); assert.ok(names.includes('radar-meta') && names.includes('sector-series') && !names.some(n => n.startsWith('broker_pnl'))) } finally { await early.close(); fs.rmSync(tmp, { recursive: true, force: true }) }
+  { const files = { ...M.files, shown: undefined }, what = 'not there', at = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-pnl-')), from = await startTerminal(files); for (const f of fs.readdirSync(path.join(dir, 'stocks'))) fs.cpSync(path.join(dir, 'stocks', f), path.join(at, 'stocks', f), { recursive: true });
+    try { const pub = new Publication(loadConfig(envFor(from.url, at)), list.series), docs = await pub.read(await pub.state(), null) as Docs, b = await buildTable(docs, { dir: at, threads: 2 }), X = new Screener(new Table(b.file), catalog);
+      try { assert.ok(!Object.keys(docs.files).some(n => /^(broker_pnl|sector|leaderboard)/.test(n)), what); for (const i of pageInds(catalog)) assert.ok(!X.has(i.id), `${what}: ${i.id}`); assert.ok(X.has('I13') && X.has('FL11')); assert.ok(X.column(ask(one, X).conds[0]).v.every(Number.isNaN)); assert.ok((X.meta(false).waiting as string[]).includes('pnl_sides.n1:0:1')) } finally { X.table.close() }
+    } finally { await from.close(); fs.rmSync(at, { recursive: true, force: true }) }
+  }
+});
+test('a sector\'s figure is that of each of its stocks, with its last days: it changes, crosses and is found on a day, as a price is; the day is the market\'s', () => {
+  const D = Pages.makeData(...(['sector-meta', 'sector-series', Object.keys(M.files.shown!.sector.files).find(n => n.includes('-day-'))!].map(n => JSON.parse(zlib.gunzipSync(M.files.shown!.sector.files[n]).toString())) as [any, any, any])), one = (c: any) => S.column(S.ask({ conds: [{ id: 'a', f: 'n1', op: 'gt', v: 0, ...c }] }).conds[0]), of = new Map(D.rows.map(r => [r.t, r])), vs = (n: string, i: number) => Pages.ret(D.sec(n), i, 5)! - Pages.ret(D.IH, i, 5)!, week = { group: 0, period: 0 }, near = (a: number, b: number) => Math.abs(a - b) < 1e-4;
+  M.stocks.forEach((t, k) => { const n = of.get(t)!.sec, x = one({ i: 'sec_gain', p: week }).v[k], ch = one({ i: 'sec_gain', p: week, sh: 5 }).v[k]; if (!D.names.includes(n)) return assert.ok(Number.isNaN(x) && Number.isNaN(ch), t); assert.ok(near(x, vs(n, D.E)) && near(ch, vs(n, D.E) - vs(n, D.E - 5)), t);
+    const xu = one({ i: 'sec_gain', p: week, op: 'xu', n: 20 }), d = Array.from({ length: 20 }, (_, d) => d).find(d => vs(n, D.E - d) > 0 && vs(n, D.E - d - 1) <= 0); assert.equal(xu.ago[k], d ?? -1, t) });
+  const got = S.days('T000', S.ask({ conds: [{ id: 'a', i: 'sec_gain', f: 'n1', op: 'gt', v: 0, p: week }] })), want = Array.from({ length: 21 }, (_, d) => d).filter(d => vs(of.get('T000')!.sec, D.E - d) > 0).map(d => D.dates[D.E - d]); assert.deepEqual(got.days.map(x => x.day), want); assert.equal(S.dayOf(0, { i: 'sec_gain', tf: 'daily' }, 3), D.dates[D.E - 3]);
+  // of the four quadrants a sector stands in one
+  M.stocks.forEach((t, k) => assert.equal(Pages.QUADS.filter(pick => S.column(S.ask({ conds: [{ id: 'a', i: 'sec_map', f: 's1', op: 'in', n: 1, pick }] }).conds[0]).ok[k]).length, +D.names.includes(of.get(t)!.sec), t));
+  assert.throws(() => S.ask({ conds: [{ id: 'a', i: 'vs_sector', f: 'n1', op: 'gt', v: 0, sh: 5 }] }), /read as a value only/); assert.equal((S.table.file.meta as any).kinds.market.length, pageInds(catalog, 'sector').length);
 });
 test('a condition reads the timeframe it names: the figures of its own candles, and only where they exist', () => {
   const M = S.table.file.meta, ema = (tf?: string, over: any = {}) => S.ask({ conds: [{ id: 'a', i: 'I02', f: 'n1', op: 'gt', v: 0, p: { period: 6 }, ...(tf ? { tf } : {}), ...over }] }).conds[0], v = (tf?: string) => S.column(ema(tf)).v; assert.deepEqual(Object.keys(M.frames), ['4h', '1h', '15m']); assert.equal(ema().tf, 'daily');

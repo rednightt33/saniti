@@ -400,6 +400,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   (`tests/test_tab_states_browser.py`, a guard). The numbers of 2026-12-14 above were taken on other data and are not
   comparable. To be measured on the beta after its deploy.
 
+- **Strategy Monitor (EXEC-STRATEGY-ENGINE S2, a lab tab, 2026-12-27; measured in this sandbox only, not deployed):** its state is prepared by the strategy-worker and held in edge-bff's memory (rule 1); an open page asks it every 5 s, only while it is seen, and draws
+  nothing when it did not change (`strategy_monitor/tests/look/check.mjs` lists). A row chosen 7-9 ms, a trade chosen 10, a tab 19-23 ms, the Setups table drawn again for a filter or a sort 28 to 34 ms with 36 signals, each step fitted to its room (130 to 153 ms at a 4x slower processor; to the next frame, on a busy machine, a checker measured 51 to 58 and 173 to 246; UD991, 2026-12-28; budget 100 at full speed); one ticker's state 2.8 kB, its 28 days of candles 76 kB and a setup's panes 22 kB, gzip, read again once per closed candle. `/state` is its hinted first read.
+
 - **Pattern Scan (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; measured in this sandbox only):** built to rules 1, 3 and
   4: the patterns are the screener-worker's (a POST, its key polled every 0.7 s while it answers 202, the progress in the
   Screen button), the page filters and sorts the rows it holds, a selection changes two rows' marks (the rows stay the same
@@ -431,6 +434,41 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   median, nine in ten 17.7 → 11.4 ms, on 15m candles 24.2 → 10.4 ms median, nine in ten 29.8 → 12 ms (over the budget
   before, with 1,499 and 3,067 candles in view, now 2,448 and 5,599: every candle of the view was drawn, now several share one stroke where a candle has less
   than a pixel, `src/model.ts` `joinStep`; guard `check.mjs` G2); a row chosen at full speed, its bars held, 36.6 → 36.4 ms.
+
+- **The live site against the beta, every page, as Paid and as Free (the user 2026-12-27: "coba lakukan benchmark performance setiap modul, setiap page in terms of loading data dan lain sebagainya. Saya mau performance-nya sama seperti beta atau main. Khususnya untuk baik free ataupun paid user.").**
+  Beta (`3507338e1`, then `bc140bce9`; the admin) and live (`5827ebeaf`; two check accounts) in turns on one machine, 250 ms added to every request and 20 Mbit/s, three rounds, the median, seconds until nothing is asked or drawn any more. "Again": the browser has opened the page before.
+  A page opened from the new tab page (`first_open.cjs`; the Free pairs have their own beta column):
+
+  | Page | Beta, again | Paid, again | Beta, again (with Free) | Free, again | Beta, first | Paid, first | Free, first |
+  |---|---|---|---|---|---|---|---|
+  | Overview | 0.68 | 0.44 | 0.68 | 0.80 | 0.68 | 0.43 | 0.69 |
+  | Sector Analysis | 0.91 | 0.90 | 0.91 | 0.94 | 1.08 | 1.08 | 1.07 |
+  | Watchlist | 1.16 | 1.12 | 1.15 | 0.85 | 2.13 | 1.81 | 0.89 |
+  | Terminal | 2.13 | 1.74 | 2.31 | 1.06 | 5.59 | 3.97 | 2.11 |
+  | Screener | 1.31 | 1.31 | 1.34 | 0.91 | 3.89 | 3.26 | 0.97 |
+  | Radar | 1.30 | 1.25 | 1.27 | 0.96 | 7.95 | 6.03 | 0.95 |
+  | Corporate Actions | 1.46 | 1.50 | 1.44 | locked | 10.08 | 8.91 | locked |
+  | Broker P&L | 2.05 | 1.94 | 2.05 | locked | 5.04 | 4.09 | locked |
+  | Leaderboard | 0.93 | 0.93 | 0.93 | locked | 1.36 | 1.35 | locked |
+  | Alerts | 0.88 | 0.85 | 0.89 | locked | 1.46 | 1.16 | locked |
+  | Pattern Scan | 2.13 | 2.18 | 2.16 | locked | 4.61 | 3.90 | locked |
+
+  Paid is level with the beta or ahead of it on every page (the furthest behind 0.05 s). Free is level or ahead (Overview 0.12 s behind: the example is one wait more in a row). The Terminal's two are not one layout: the beta's admin has more on the chart. The long first openings (Corporate Actions, Radar) are
+  the logos, on both sites. A page opened from its address (`address.cjs`; the live site asks once more who is signed in after the page stands, which is not waited for):
+
+  | Page | Opening | Beta | Paid | Free | Visitor |
+  |---|---|---|---|---|---|
+  | Overview | again | 1.30 | 1.24 | 1.28 | 1.28 |
+  | Overview | first | 2.17 | 2.00 | 1.74 | 1.68 |
+  | Screener | again | 1.94 | 1.70 | 1.22 | 1.20 |
+  | Screener | first | 4.80 | 4.49 | 1.60 | 1.56 |
+  | Terminal | again | 7.02 | - | 1.23 | 1.48 |
+  | Terminal | first | 6.32 | - | 2.83 | 2.63 |
+
+  What a page does after it is open (`actions.cjs`, 34 presses on nine pages, both sites with the layout of an account that set nothing): level. Furthest behind on live: Behaviour "Add on dip" of Broker P&L 3.39 against 3.03 s (its spread 2.8 to 4.0 on both), Leaderboard "Nego + Cash" 0.85 against 0.77 s. Ahead: the Terminal's
+  timeframes 0.29 to 0.43 against 0.55 to 1.32 s, another stock 1.67 against 2.45 s. The servers behind them, asked over the private network (`two_sites_servers.py`): `/bundle` of 80 stocks 25 ms on live, 36 on the beta (the median; the most 56 and 198), a screen of one condition 12 and 10 ms.
+  What was not level: a Paid account was refused at 300 files an hour; 1,500 since 15:40 UTC that day (ERRORS M1508, UD954). Both sites wait 0.5 to 3 s now and then while another job reads the shared database (ERRORS M1172).
+  With the user's own layout on both (`LAYOUT=beta`, four rounds, 15:41 to 15:47 UTC, none refused though the account had met the 300 within the same hour), beta then live: a stock opened first 5.44, 4.28 s; another stock 3.74, 2.08; 1H 2.06, 1.97; 15M 2.45, 1.93; daily 0.75, 0.56; the stock before 0.81, 0.62.
 
 ## 6. Updating this document
 
@@ -672,7 +710,7 @@ Tes membandingkan tabel ini dengan kodenya. Kalau angkanya diubah di kode, ubah 
 | `LIVE_WAIT_MS` | `1500` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | grafik menunggu harga live paling lama |
 | `HIDDEN_PAUSE_MS` | `60_000` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | aliran tab di belakang ditutup sesudah ini |
 | `POLL_MS` | `10_000` | `apps/edge-bff/terminal/src/data/derivatives.ts` | jarak menanyakan angka futures live, hanya selama halaman dilihat dan indikatornya ada |
-| `KEPT` | `4` | `apps/edge-bff/terminal/src/data/derivatives.ts` | koin dan timeframe yang angka futuresnya disimpan |
+| `KEPT` | `6` | `apps/edge-bff/terminal/src/data/derivatives.ts` | koin dan timeframe yang angka futuresnya disimpan (4 sampai 27 Desember 2026; Futures & Spot Loaders bisa membaca empat timeframe satu koin sekaligus, jadi pilihan sebelumnya ikut terbuang) |
 | `HOLD_MS` | `600` | `apps/edge-bff/terminal/src/app/firstView.ts` | bukaan pertama menunggu bagian terakhir paling lama |
 | `HOLD_MS` | `20_000` | `apps/edge-bff/shared/opening-ask.ts` | jawaban yang dikirim lebih awal ditahan paling lama |
 | `MAX_TABS` | `8` | `apps/edge-bff/shared/workspace-tabs.ts` | tab EDGE terbanyak |

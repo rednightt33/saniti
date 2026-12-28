@@ -1,0 +1,4 @@
+JOB_DECLARED db_long_job
+ai_trader_engine_login provisioned; on the 12 tables of ai_trader: SELECT on 12, INSERT on 6, UPDATE on 4
+JOB_EXIT 0
+Starting Container

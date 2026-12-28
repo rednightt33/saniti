@@ -268,7 +268,8 @@ button.inf{border:0;background:none;padding:0;margin:0;width:16px;height:16px;mi
 .tbl.lbt.dn2 td,.tbl.lbt.dn2 td .sym{font-size:11px}
 .tbl.lbt.dn3 th,.tbl.lbt.dn3 td{padding-right:6px}.tbl.lbt.dn3 th.wr:not(:first-child){padding-left:2px}.tbl.lbt.dn3 th:first-child,.tbl.lbt.dn3 td:first-child{padding-left:max(4px,var(--pl,0px))}
 .tbl.lbt.dn3 th .ar{font-size:7px;text-indent:0}.tbl.lbt.dn3 th .ar span,.tbl.lbt.dn4 .cur{display:none}
-.tbl.lbt th{position:sticky;top:0;z-index:1;background:var(--surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+/* the head's line covers the line of the row that stops under it, wherever between two pixels that falls: two side by side read as one thick line (KS-43) */
+.tbl.lbt th{position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:0;box-shadow:0 1px 0 var(--surface),0 2px 0 var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .tbl.lbt th.on{color:var(--text)}
 .tbl.lbt th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tbl.lbt td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}

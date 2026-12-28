@@ -285,6 +285,11 @@
    "kind": "flag",
    "unit": null
   },
+  "strategy_monitor.view": {
+   "display_name": "Strategy Monitor",
+   "kind": "flag",
+   "unit": null
+  },
   "support.send": {
    "display_name": "Contact support",
    "kind": "flag",
@@ -601,7 +606,7 @@
    },
    "terminal.drawings": true,
    "terminal.drawings_max": 5000,
-   "terminal.files_per_hour": 300,
+   "terminal.files_per_hour": 1500,
    "terminal.flow_indicator": {
     "stages": [
      "released"
@@ -616,7 +621,7 @@
    "terminal.layouts_max": 50,
    "terminal.line_alerts_max": 5,
    "terminal.live_streams": 6,
-   "terminal.megabytes_per_day": 500,
+   "terminal.megabytes_per_day": 2000,
    "terminal.multichart": true,
    "terminal.presets": true,
    "terminal.presets_max": 100,

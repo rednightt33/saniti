@@ -1,9 +1,9 @@
-/* What is kept of a saved screen, and that nothing of it is lost (src/saved.ts). */
+/* What is kept of a saved screen, and that nothing of it is lost (shared/saved-screens.ts). */
 import PAGE from '../src/page.ts?raw';
 import { describe, expect, it } from 'vitest';
 import type { Cond } from '../src/api.ts';
 import PUBLIC from '../src/public.json' with { type: 'json' };
-import { slim, whole } from '../src/saved.ts';
+import { slim, whole } from '../../shared/saved-screens.ts';
 import { lockOf, FULL } from '../src/rights.ts';
 
 const cond = (x: Partial<Cond> = {}): Cond => ({ id: 'c1', i: 'FL24', f: 'n1', op: 'gt', v: 6, v2: null, n: 5, p: { top: 1, investor: 0, window: 2, board: 0 }, sh: 0, br: 'YP', two: 0, pick: '', tf: 'daily', on: true, ...x }) as Cond;

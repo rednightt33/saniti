@@ -250,7 +250,7 @@ export function initFlow(ctx: Ctx) {
   const LIVE = ctx.M.mode === 'live';                      // the fixture keeps the reference's whole-series figures (1:1 check)
   if(LIVE) fitFlowHead($('flowHead'));                      // RF21: one line, or the designed two (the fixture keeps the reference's wrap)
   /* EXEC-REFINE-17DEC RF21 (UI_TABLES_LAYOUT.md L5: no text over another at a laptop width): the legend ends before the
-     chart's notes at its top right (the history window, the intraday note, the live badge: one stack, context.ts chartNote),
+     chart's notes at its top right (the intraday note, the live badge: one stack, context.ts chartNote),
      so its line wraps between its parts (R19) instead of running under them ("No broker data yet ..." and the candle's change
      were drawn over "1H history from ..." at 1184-1366 px). The stack's width is kept in --tfn-w on the chart's box */
   if(LIVE) { const wrap = $('chart').parentElement as HTMLElement;

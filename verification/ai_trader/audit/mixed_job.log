@@ -1,0 +1,9 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "judged", "said": {"ms": 46, "error": null, "coins": 11, "first": [{"ticker": "CRYPTO:BTC", "waits": false, "closes": [{"at": 1798461300, "met": false, "was": false, "each": [false, true, true, true], "now": [0.478, 1, 48152.4, 31.9481]}]}, {"ticker": "CRYPTO:ETH", "waits": false, "closes": [{"at": 1798461300, "met": false, "was": false, "each": [false, false, true, true], "now": [0.376, -1, 48152.4, 26.5893]}]}]}}
+OUT {"q": "rehearsed", "said": {"ms": 1848, "days": 35, "calls": 474, "per_day": 13.5, "coins": [{"ticker": "CRYPTO:XMR", "rings": 66}, {"ticker": "CRYPTO:PEPE", "rings": 63}, {"ticker": "CRYPTO:BTC", "rings": 60}, {"ticker": "CRYPTO:RAY", "rings": 56}, {"ticker": "CRYPTO:HYPE", "rings": 51}, {"ticker": "CRYPTO:LIT", "rings": 51}, {"ticker": "CRYPTO:GRAM", "rings": 50}, {"ticker": "CRYPTO:PUMP", "rings": 36}, {"ticker": "CRYPTO:ETH", "rings": 35}, {"ticker": "CRYPTO:DATA", "rings": 31}, {"ticker": "CRYPTO:CVX", "rings": 30}], "without": [], "now": []}}
+OUT {"q": "answers while it works", "said": {"asked": 541, "median_ms": 9, "p99_ms": 236, "longest_ms": 271, "over_150": [["12:40:05", 271], ["12:40:07", 254], ["12:40:30", 263], ["12:40:40", 240], ["12:40:41", 238], ["12:40:41", 197], ["12:40:42", 236]]}}
+OUT {"q": "seconds after a close until it is there, the last coin of the list", "said": {"closed_at 12:35": 141.4, "contract_at 12:35": 141.4, "closed_at 12:40": 30.9}}
+OUT {"q": "health", "said": {"rss_mb": 321, "left_out": [], "coins": 11, "errors": []}}
+VERDICT READ
+JOB_EXIT 0

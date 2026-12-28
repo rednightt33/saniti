@@ -73,11 +73,16 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
 
 - EDGE services (IDs read with `railway status --json`, 2026-10-29): edge-bff `c3656044-2817-44a7-9b55-54910bab416f`;
   terminal-api `ba235c68-d3f5-400c-9bb3-a774b9c47a32`; terminal-publisher `523a3135-16dc-458d-b8c7-f4f666736880`;
-  backtest-worker `9156a5c3-c8a4-49b8-9172-ea6eb95157d2`; screener-worker `bad6feef-aba6-4520-b0ad-8be4ed093f1c` (private
-  `screener-worker.railway.internal:8080`, GitHub `main` with the repository root as build context); screener-table `c973a9ea-e170-4d0f-9b9b-80bd55f8eab4`
+  backtest-worker `9156a5c3-c8a4-49b8-9172-ea6eb95157d2` and screener-worker `bad6feef-aba6-4520-b0ad-8be4ed093f1c` (both stopped since 2026-12-28,
+  never to be deleted: other services read their variables, UD974; private
+  `screener-worker.railway.internal:8080`); screener-table `c973a9ea-e170-4d0f-9b9b-80bd55f8eab4`
   (the new Screener's, private `screener-table.railway.internal:8080`, CLI upload, volume `/data`, EXEC-SCREENER-SIMPLE 2026-12-26); orc-test-runner
   `09358b92-09d4-4da2-b547-bf8f621e226c`; alert-worker `bdc23616-da8f-43ae-97db-1ec52416987b` (private
-  `alert-worker.railway.internal:8080`, CLI upload, EXEC-TERMINAL-ALERTS M1 2026-12-17); edge-bff-live `3baa0d66-41ce-4986-9b56-93b4d13a4e10` (the live website, custom
+  `alert-worker.railway.internal:8080`, CLI upload, EXEC-TERMINAL-ALERTS M1 2026-12-17); strategy-worker `33442a6f-d6a7-40da-8e9e-e7f21c69d03f` (the Strategy
+  Monitor's engine, the beta alone; private `strategy-worker.railway.internal:8080`, CLI upload with `apps/strategy-worker/deploy.sh`, EXEC-STRATEGY-ENGINE S3 2026-12-27); asset-indicator-worker `977f35d9-898c-40f6-af83-b228518bc0ce` (every EDGE indicator of the coins
+  with a contract, for the AI trader; private `asset-indicator-worker.railway.internal:8080`, CLI upload with `apps/asset-indicator-worker/deploy.sh`, EXEC-AI-TRADER stage 1 2026-12-27); ai-gateway `47d01299-336a-480f-b046-69a0fbcabf84` (the one door of the AI traders, on the
+  public internet behind a key per trader: `ai-gateway-dev-6ffdfe82.up.railway.app`; CLI upload with `apps/ai-gateway/deploy.sh ai-gateway`, EXEC-AI-TRADER stage 2 2026-12-28); ai-trader-engine `df188d6b-ebc8-4e25-af84-fb60554d5d92` (the AI traders' paper engine, the beta
+  alone; private `ai-trader-engine.railway.internal:8080`; CLI upload with `apps/ai-gateway/deploy.sh ai-trader-engine`, EXEC-AI-TRADER stage 3 2026-12-28); edge-bff-live `3baa0d66-41ce-4986-9b56-93b4d13a4e10` (the live website, custom
   domain `app.edgefinance.id`, GitHub branch `live` with Wait for CI, root `/apps/edge-bff`; EXEC.md option A; the beta
   is edge-bff on edge-bff-dev.up.railway.app).
 

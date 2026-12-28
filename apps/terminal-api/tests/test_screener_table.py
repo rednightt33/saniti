@@ -1,6 +1,7 @@
 """EXEC-SCREENER-SIMPLE stage 3 (the user 2026-12-26: "Mulai sambungkan data"): the screener-table service reads with its own service account
-(migration 20261226_011): the publication's state, every cross-sectional file (prices, broker days, intraday, trade flow) and the Radar family's
-files; no other page family, no page query, no person's route."""
+(migration 20261226_011): the publication's state, every cross-sectional file (prices, broker days, intraday, trade flow) and the files of the
+pages whose figures are its indicators: the Radar, and since UD943 (2026-12-27) Broker P&L, the Leaderboard and Sector Analysis; no other page
+family, no page query, no person's route."""
 import datetime as dt
 import json
 import pathlib
@@ -46,7 +47,10 @@ def test_the_service_reads_the_state_the_market_files_and_the_radar_on_its_own_a
 def test_it_reads_no_other_family_and_no_persons_route():
     client, store = service_client()
     before = len(store.access)
-    for family in ('overview', 'watchlist', 'broker_pnl', 'leaderboard', 'sector', 'corp_actions'):
+    for path, body in (('aggregate', {'period': '3m', 'investor': 'all', 'show': 'all', 'brokers': ['YP-D'], 'behaviour': 'all'}), ('custom', {'from': '2026-01-05', 'to': '2026-01-30'})):
+        r = client.post(f'{API}/broker_pnl/{path}', headers=SERVICE, json=body)
+        assert r.status_code == 403 and r.json()['error'] == 'gateway_only', r.text
+    for family in ('overview', 'watchlist', 'corp_actions'):
         r = client.get(f'{API}/{family}', headers=SERVICE)
         assert r.status_code == 403 and r.json()['error'] == 'gateway_only' and 'Fix:' in r.json()['message'], (family, r.text)
     r = client.get(f'{API}/history/broker', headers=SERVICE, params={'ticker': 'BBCA', 'from': '2019-01-01', 'to': '2019-02-01'})

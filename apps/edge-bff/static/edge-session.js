@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=3164a9cc20c24232313166960741bfcae6e01539dc0ebbb78f7433d4c13b4327 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=08a5c5b1b4703c48830861f07b63861e535c680181878ee77316a11d4eb9c6c5 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -168,7 +168,7 @@ var EdgeSession = (() => {
     // the Corporate Actions (corp_actions/src)
     { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" },
     // Pattern Scan (pattern_scan/src)
-    { key: "edge.pattern_split", match: "exact", area: "local", kind: "browser", where: "Pattern Scan", what: "the sizes of the panels" },
+    { key: "edge.pattern_split", match: "prefix", area: "local", kind: "browser", where: "Pattern Scan", what: "the sizes of the panels" },
     { key: "edge.pattern_poles", match: "exact", area: "local", kind: "user", sync: true, cap: "pattern_scan.view", where: "Pattern Scan", what: "the pole starts set on chart patterns, for the targets they give" },
     // the new Screener (screener2/src)
     { key: "scrn.saved", match: "exact", area: "local", kind: "user", sync: true, cap: "screener2.view", merge: true, where: "New Screener", what: "the screens a person saved: their conditions and filters, under a name" },

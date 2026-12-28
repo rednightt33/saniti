@@ -34,7 +34,9 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Contact support | tidak | ya | ya | ya |
 | Indikator I61-I68 dan FL53-FL62 (user 2026-12-27: "termasuk indikator baru"), di Terminal, Alerts dan Screener | tidak | tidak | ya | ya |
 | Item yang masih tahap lab, timeframe intraday Screener lama dan Backtest | tidak | tidak | tidak | tidak |
+| Strategy Monitor (user 2026-12-27: halaman terpisah, dibangun sebagai tab lab beta untuk admin, EXEC-STRATEGY-ENGINE) | tidak | tidak | tidak | tidak (hanya beta) |
 | AI Screener (user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
+| Connector Screener untuk Claude (user 2026-12-28: "untuk saya dulu, for now."; satu kunci, memakai hak AI Screener) | tidak | tidak | tidak | tidak (hanya beta) |
 | Aset di luar saham Indonesia di Terminal (crypto; data set `assets`, tahap lab; user 2026-12-24: beta, admin saja) dan indikator khusus crypto (funding dan sejenisnya; user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
@@ -90,6 +92,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | Pattern Scan (`pattern_scan`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | Screener (`screener2`) | contoh | contoh | penuh | penuh |
 | AI Screener (`ai_screener`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
+| Strategy Monitor (`strategy_monitor`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
 | Alerts (`alerts`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | admin (`admin`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Monitor (`monitor`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
@@ -142,7 +145,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `terminal.dataset` | Terminal data sets | price, live_hourly | price, live_hourly, intraday | semua | - |
 | `terminal.drawings` | Chart drawings | - | - | ya | - |
 | `terminal.drawings_max` | Places with drawings (places) | - | - | 5000 | - |
-| `terminal.files_per_hour` | Data files per hour (files) | - | 300 | 300 | - |
+| `terminal.files_per_hour` | Data files per hour (files) | - | 300 | 1500 | - |
 | `terminal.flow_indicator` | Terminal Flow indicators | - | - | tahap released | - |
 | `terminal.history_days` | Terminal history (days) | 730 | 730 | - | - |
 | `terminal.indicator` | Terminal indicators | tidak ada | tidak ada | tahap released | - |
@@ -150,7 +153,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `terminal.layouts_max` | Saved layouts (layouts) | - | - | 50 | - |
 | `terminal.line_alerts_max` | Line alerts held (alerts) | - | - | 5 | - |
 | `terminal.live_streams` | Live price streams (streams) | - | 6 | 6 | - |
-| `terminal.megabytes_per_day` | Data per day (megabytes) | - | 500 | 500 | - |
+| `terminal.megabytes_per_day` | Data per day (megabytes) | - | 500 | 2000 | - |
 | `terminal.multichart` | Multi-chart | - | ya | ya | - |
 | `terminal.presets` | Indicator presets | - | - | ya | - |
 | `terminal.presets_max` | Saved indicator presets (presets) | - | - | 100 | - |
@@ -164,7 +167,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `watchlist.per_list` | Tickers per watchlist (tickers) | - | - | 50 | - |
 | `watchlist.view` | Watchlist | - | - | ya | - |
 
-Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `ai_screener.view`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl_lab.custom`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.rows`, `screener2.teaser`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
+Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `ai_screener.view`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl_lab.custom`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.rows`, `screener2.teaser`, `sector.teaser`, `strategy_monitor.view`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
 
 <!-- access-matrix:end -->
 
@@ -183,7 +186,8 @@ Baris yang tidak ada di tabel ini sudah sama.
 ### Sudah berlaku di situs live
 
 EXEC-LIVE-PARITY (promosi 2026-12-27, `live` `5827ebeaf`, migrasi `20261227_060` dan `_070`): Paid membuka Screener baru, Leaderboard, Broker P&L,
-Pattern Scan, Alerts, tab di dalam EDGE dan indikator baru; Backtest dan Screener lama hanya di beta. Dicoba di situs live hari itu sebagai pengunjung, akun Free
+Pattern Scan, Alerts, tab di dalam EDGE dan indikator baru; Backtest dan Screener lama hanya di beta (sejak 2026-12-28 di beta pun tidak ada: kedua mesinnya dimatikan, UD974,
+user: "Matikan keduanya"; halaman yang mesinnya tidak punya alamat tidak ditawarkan, `principal.engineless_pages`). Dicoba di situs live hari itu sebagai pengunjung, akun Free
 dan akun Paid (`verification/edge_multiuser/live_parity/pages_check.cjs`).
 
 Baris yang sebelumnya di bagian ini (Overview dan Sector Analysis hanya tampilan depan, Backtest hanya admin,

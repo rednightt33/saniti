@@ -1,0 +1,18 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261227_090_edge_bff_paid_data_limits.sql"
+ ],
+ "probes": [
+  [
+   "limits",
+   null,
+   "SELECT plan_key, capability_key, value::text, version FROM edge_bff.plan_capabilities WHERE capability_key IN ('terminal.files_per_hour','terminal.megabytes_per_day','terminal.tickers_per_hour','terminal.tickers_per_day') ORDER BY 1, 2"
+  ],
+  [
+   "own_limits",
+   null,
+   "SELECT capability_key, count(*) FROM edge_bff.user_capability_overrides WHERE capability_key LIKE 'terminal.%' GROUP BY 1 ORDER BY 1"
+  ]
+ ]
+}

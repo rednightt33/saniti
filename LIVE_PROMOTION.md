@@ -60,8 +60,8 @@ terminal-api was uploaded five times between two moves of `live` (ERRORS M779, M
   `backend_hosts`), for every backend the same way. The workers' split later needs no code change.
 - **The check:** `python3 scripts/live_branch_services.py` reads how each service deploys from `.railway/railway.ts` and
   what each `live` service reaches from its variables on Railway (names only), and exits 1 with the fix when the rule
-  breaks. Services still shared by the user's decision are its `SHARED` list, each with the user's words: the screener
-  and backtest workers ("pekerja menyusul"), telegram-monitor and the beta's settings read by reference. A new shared
+  breaks. Services still shared by the user's decision are its `SHARED` list, each with the user's words: telegram-monitor and
+  the beta's settings read by reference. A new shared
   service enters that list only with the user's decision.
   The engines are no part of that list: they are locked to `live` (section 1b), which also ends CP61 A (the pattern-worker shared as the screener-worker is).
 - A service of the live site's own is named `<service>-live`. The user connects its source in the dashboard (ERRORS
@@ -80,16 +80,16 @@ together with the live site. The Backtest's and the current Screener's workers a
 from the Dockerfile, the addresses and keys, the source, and whether what runs came from the branch and not from an upload. A backend added to `apps/edge-bff/app/config.py` is an engine by
 itself: it is refused there until it is locked, or gets its reason in the script's `OWN`. **Until it says "every engine is locked" the engines are deployed as their READMEs say.**
 
-**The first lock** happens in the promotion that brings EXEC-LIVE-PARITY, not before: on 2026-12-27 `live` (`6c739f7f`) holds no code of `screener-table`, `pattern-worker` and
-`alert-worker`, so an engine connected to it would not build. In this order, each deploy with the user's go:
+**The first lock was made on 2026-12-27** (15:55 to 16:10 UTC, RAILWAY_CHANGELOG; both scripts say 0). A new engine is locked in the same order, each deploy with the user's go:
 
 1. The beta runs the target commit, and the engines and `terminal-api` were uploaded from it and checked on the beta. What is locked later is what runs already.
 2. Variables, without a deployment (`railway variables --set ... --skip-deploys`): on `terminal-api-live` the service keys, on `edge-bff-live` the engines' addresses and keys, as
    `engine_lock.py --commit <target>` lists them; `--fill sites` prints them and `--fill sites --apply` sets them (references and addresses only, read back).
 3. `live` moves (section 4). `terminal-api-live` and `edge-bff-live` deploy; the engines still run the upload of the same commit.
 4. Engine by engine, `pattern-worker` first (it sleeps, so it is the least felt), `alert-worker` last (its waiting firings are in memory: choose a time outside market hours): its
-   settings and its two variables (`--fill <engine> --apply`), then the user connects the source (ERRORS M514: the dashboard, Settings → Source; branch `live` before the first deployment, the dashboard takes `main` by
-   itself). Read the deployment (branch `live`, SUCCESS), its `/health`, and the page of the engine on both sites, before the next.
+   settings and its two variables (`--fill <engine> --apply`), then its source is connected to branch `live`: by the agent through the user's Railway connection (`connect-service-source`, with the user's go for it), or by the user in the dashboard (Settings → Source; it takes `main` by
+   itself, so the branch first; the session's project token may not, ERRORS M514). Without `staged` the tool connects the service in every environment that holds it: look at those first (broker-pnl-worker has an empty one in `production`, so it was staged for `dev`
+   and accepted alone). Railway skips the build when no watched file differs from what runs, and the new variables then wait: deploy the commit of `live` once (`serviceInstanceDeployV2`). Read the deployment (branch `live`, SUCCESS), its `/health`, and the page of the engine on both sites, before the next.
 5. `BACKTEST_WORKER_*` and `SCREENER_WORKER_*` come off `edge-bff-live`, and their `SHARED` entries out of `scripts/live_branch_services.py`; `railway config pull --force` records it all.
 6. `engine_lock.py` and `live_branch_services.py` both say 0. The proof: the next deploy of the beta leaves the engines' deployment ids as they were.
 
@@ -152,6 +152,7 @@ stage. The beta (switch off) shows everything to the admin. A catalog item may a
 | A catalog item: an indicator, Flow indicator, candle pattern, Screener metric or preset, a Broker P&L Accumulation criterion | `items` | lab | its key `<family>:<id>` is refused (`releases.KIND_OF_FAMILY`) |
 | A catalog item at `preview` (not a tab: a tab is lab or released) | `items` | — | held by the admin (`*`, or an account given its id); no plan holds it by stage, so paid, free and guests never see it; listed to its holders only, left out of the menus for the others |
 | A tab that never goes live | `principal.BETA_ONLY_TABS` (`admin`, `monitor`) | — | its keys are refused and its routes answer 404 before any session |
+| A page without its engine, on either site (the Backtest and the current Screener since 2026-12-28, UD974) | the engine's address (`BACKTEST_WORKER_URL`, `SCREENER_WORKER_URL`; `principal.engineless_pages`) | empty: not offered | in `hidden_tabs`, its addresses 404; back with the address |
 
 **3f (EXEC option A item 4, CONTRACT.md 8 "Lab code") built what keeps a lab item out of the public page builds and the
 tab catalogs.** What held back the first lab item after its checker (2026-11-21) is closed on both sites by the deploys

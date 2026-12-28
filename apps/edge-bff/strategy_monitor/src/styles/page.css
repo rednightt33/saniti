@@ -1,0 +1,144 @@
+/* The Strategy Monitor's own rules, after Pattern Scan's (strategy_monitor.css imports them first): the agreed mockup v4's (EXEC-STRATEGY-ENGINE S2), in its order. */
+.pg{height:100vh;height:100dvh;min-height:680px;padding-top:8px}
+.head{flex-wrap:nowrap;gap:28px;margin-bottom:12px;border-bottom:1px solid var(--border)}.head .tabs{border:0;align-self:flex-end;gap:20px}.head .tabs button{height:44px;font-size:14px}.head h1{white-space:nowrap}.head .actions{margin-left:auto;flex-wrap:nowrap;padding-bottom:4px}.head .pill{white-space:nowrap}
+.banner{flex:none;margin-bottom:12px;padding:10px 16px;border-radius:var(--r-lg);background:var(--red-bg);color:var(--red-tag);font-size:13px}
+.wk{grid-template-columns:minmax(0,1.22fr) 12px minmax(0,1fr)}.lc2,.tabv{min-width:0;min-height:0;height:100%}.tabv{display:flex;flex-direction:column;gap:12px}.tabv .pn{height:auto}
+#tabSetups .tabc{flex:1 1 0}#tabSetups.few .tabc{flex:0 0 auto}#tabSetups .cond{flex:none}#tabSetups.few .cond{flex:1 1 auto}#tabSetups .tw{flex:1 1 auto;min-height:0;scrollbar-width:thin}
+#tabTrades .low{flex:1 1 0}#tabTrades .tw{scrollbar-width:thin}#tabTrades .low .tw{flex:1 1 0;min-height:0}#ltabs{padding:0 16px;flex:none}
+.tfl.fw-k{gap:10px}
+/* setups × conditions: heat tiles (T10), 2 px of the card between two */
+table.su{width:100%!important;table-layout:fixed}table.su td{height:46px;padding:0 8px}table.su th{padding:0 8px;height:36px;overflow:visible}table.su th .ar{position:absolute}
+table.su th.c{text-align:center;padding:0 4px}
+.h0{--h:color-mix(in srgb,var(--down) 58%,var(--surface))}.h1{--h:color-mix(in srgb,var(--down) 36%,var(--surface))}.h2{--h:color-mix(in srgb,var(--down) 18%,var(--surface))}.h3{--h:color-mix(in srgb,var(--amber-500,#f5a623) 24%,var(--surface))}.h4{--h:color-mix(in srgb,var(--up) 18%,var(--surface))}.h5{--h:color-mix(in srgb,var(--up) 46%,var(--surface))}
+.ft.hl{display:flex;align-items:center;gap:3px;color:var(--text-3)}.hl i{width:20px;height:10px;border-radius:2px;background:var(--h)}.hl span:first-child{margin-right:4px}.hl span{margin-left:4px}.hl .ex{margin-left:auto}
+/* the chosen setup's conditions */
+#tabSetups .cond{display:flex;flex-direction:column}.scw{display:none;flex:1 1 0;min-height:0;flex-direction:column;border-top:1px solid var(--border);padding:10px 16px 8px}.few .scw{display:flex}.scw h4{margin:0 0 4px;font-size:12px;font-weight:500;color:var(--text-2)}#sc{flex:1;min-height:0}#sc svg{display:block}
+.cond .ph{padding-bottom:4px}.cdl{list-style:none;margin:0;padding:0 16px 10px;display:grid}.cdl li{display:grid;grid-template-columns:20px minmax(0,1.45fr) minmax(0,1fr) 120px;gap:12px;align-items:center;min-height:40px;font-size:12.5px;border-top:1px solid var(--border)}.cdl li:first-child{border-top:0}
+.cdl .b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;border:1.5px solid var(--border-2);box-sizing:border-box;color:var(--text-3)}.cdl .b svg{width:12px;height:12px;stroke-width:2.4}.cdl .done .b{background:var(--green-600,var(--green));border-color:transparent;color:#fff}.cdl .now .b{background:var(--text);border-color:var(--text);color:var(--surface)}
+.cdl .nm b{font-weight:500}.cdl .now .nm b{font-weight:600}.cdl .todo{color:var(--text-3)}.cdl .nd{text-align:right;font-variant-numeric:tabular-nums}.cdl .now .nd{font-weight:600}.cdl .ds{height:8px;border-radius:4px;overflow:hidden}.cdl .ds i{display:block;height:100%;border-radius:4px;background:var(--h)}.cdl .todo .ds i{opacity:.45}
+/* the chart */
+.chartc .lgw .xlg{gap:4px 2px}.nb text{fill:var(--surface);font-size:10.5px;font-weight:700}.mkt,.ptt{font-size:11px;font-weight:600;fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.cdl .nm b{text-wrap:balance}.ptt .pv{font-weight:400;fill:var(--text-2)}.stb{fill:#facc15;opacity:.16}:root.dark .stb{opacity:.09}.ste{stroke:#c79a00;stroke-width:1.2;stroke-dasharray:3 3}.stt{font-size:11px;font-weight:500;fill:var(--amber-tag);paint-order:stroke;stroke:var(--surface);stroke-width:3px}.axd{font-weight:600;fill:var(--text-2)}.ax{stroke:none}
+.chartc .steps{flex-wrap:wrap;white-space:normal;gap:3px 0}.chartc .steps:empty{display:none}#cS{font-variant-numeric:tabular-nums}
+/* trades */
+.kp{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.kc{padding:10px 14px;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl)}.kc span,.kc small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--text-3);line-height:16px}.kc b{display:block;font-size:17px;font-weight:600;line-height:24px;font-variant-numeric:tabular-nums}
+#ot td{height:54px;line-height:1.35}#ot td small,.rec td small{display:block;font-size:11px;color:var(--text-3);max-width:none}#ot td small.up{color:var(--green)}#ot td small.dn{color:var(--red)}#ot td{overflow:visible}.rec td{height:46px!important;line-height:1.35}
+.tw table.evg th,.tw table.evg td{padding-left:var(--pl);padding-right:var(--pr)}.tw th.r,.tw td.r{text-align:right}.tw table.evg th.l,.tw td.l{text-align:left}#lt td{height:var(--rh,36px)}#lt th{height:34px}#lt tr:not([tabindex]){cursor:default}
+.trk{position:relative;display:block;width:150px;height:8px;border-radius:4px;overflow:visible;margin:2px 0 3px}.trk i{position:absolute;top:0;height:8px;display:block}.trk .z1{left:0;background:color-mix(in srgb,var(--down) 40%,var(--surface));border-radius:4px 0 0 4px}.trk .z2{right:0;background:color-mix(in srgb,var(--up) 32%,var(--surface));border-radius:0 4px 4px 0}.trk .z2.nt{background:linear-gradient(90deg,color-mix(in srgb,var(--up) 32%,var(--surface)),color-mix(in srgb,var(--up) 12%,var(--surface)))}.trk .e{width:2px;margin-left:-1px;top:-2px;height:12px;background:var(--text)}.trk .p{width:12px;height:12px;margin-left:-6px;top:-2px;border-radius:50%;border:2px solid var(--surface);box-sizing:border-box;background:var(--text)}.trk .p.up{background:var(--green)}.trk .p.dn{background:var(--red)}
+.trl{display:flex;justify-content:space-between;width:150px;font-size:11px;color:var(--text-3);line-height:14px}
+/* settings */
+.dialog.setg{width:min(680px,calc(100vw - 32px))}.setg .wh{align-items:center;padding:14px 16px 14px 24px}.setg .bd{padding:16px 24px;display:grid;gap:10px;overflow:auto}.setg .fo{padding:12px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end}.conn{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);font-size:13px}.conn b{font-weight:600}.conn p{margin:2px 0 0;font-size:12px;color:var(--text-3)}
+.sr{display:grid;grid-template-columns:minmax(80px,1fr) 190px 68px 88px 96px;gap:12px;align-items:center;font-size:13px}.sr.h{font-size:12px;color:var(--text-3)}.sr b{font-weight:600}.sr .r{text-align:right;font-variant-numeric:tabular-nums}.sr .inp{text-align:right}.lims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:6px}.lims label{display:grid;gap:4px;font-size:12px;color:var(--text-3)}.tgl{display:flex;flex-wrap:wrap;gap:10px 20px;font-size:13px;padding-top:4px}.tgl label{display:flex;align-items:center;gap:8px}
+@media (max-width:1240px){.wk{grid-template-columns:minmax(0,1.3fr) 12px minmax(0,1fr)}}
+.lc2{container-type:inline-size}
+@container (max-width:740px){.su .pb i{display:none}.cdl li{grid-template-columns:20px minmax(0,1.5fr) minmax(0,1fr) 72px}.kc{padding:10px 8px}.kc span,.kc small{font-size:11px}.kc b{font-size:15px}}
+@media (max-width:1010px){.wk{display:flex;flex-direction:column;gap:12px}.lc2,.tabv{height:auto}.lc2{width:100%}.tabv .pn{height:auto!important;flex:none!important}.wk .tabc{height:auto}#cvw{height:420px}.pg{height:auto}.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.chartc,.wk .tabc{order:0}.few .scw{height:150px;flex:none}}
+@media (max-width:760px){.head{flex-wrap:wrap;gap:4px 16px}.head .tabs{order:3;flex-basis:100%}.head .actions{margin-left:0;flex-wrap:wrap}.tfl.fw-k{flex-wrap:wrap}.hl .ex{display:none}
+ table.su .ct .slg{display:none}.cdl li{grid-template-columns:20px minmax(0,1fr);gap:2px 12px;padding:8px 0}.cdl .nd{grid-column:2;text-align:left}.cdl .ds{grid-column:2}
+ .sr{grid-template-columns:1fr 64px 84px}.sr.h span:nth-child(2),.sr.h span:nth-child(5){display:none}.sr .seg{grid-column:1/-1;grid-row:2;justify-self:start}.sr .out{grid-column:1/-1;text-align:left}.lims{grid-template-columns:1fr}.setg .bd{padding:16px}.trk,.trl{width:104px}}
+/* ---- v3: the polish (the user 2026-12-27: "polish lagi designnya") ----
+   one type scale: 11 (a label inside a tile or a chart), 12 (notes, heads), 13 (what is read), 15 to 20 (the figure that matters) */
+.tw table,.tw table.evg,.cdl li{font-size:13px}.tw th,table.su th{font-size:12px}.ph,.fw-k .seg button{font-size:13px}.ph{font-size:14px}.ph>span.n{font-size:12px}.kc span,.kc small{font-size:12px}#ot td small,.rec td small,.trl{font-size:12px}.chartc .steps,.lvw,.ohlc,.lgw{font-size:12px}.fw-k .seg button,.ctfw .seg button{font-size:12px}
+.srch input{font-size:13px}.pill{font-size:12px}
+/* the row's one figure */
+.su .pv{font-size:15px;font-weight:600;min-width:2.4ch}.su .pb i{width:40px;height:5px}
+/* tiles: colour where a condition counts now, grey where it waits; the line at the foot says how near, without colour */
+
+.h0{--h:color-mix(in srgb,var(--down) 46%,var(--surface))}.h1{--h:color-mix(in srgb,var(--down) 32%,var(--surface))}.hl i.h5{--h:color-mix(in srgb,var(--up) 26%,var(--surface))}.ds.h5{--h:var(--up)}.ds.h0,.ds.h1{--h:var(--down)}.ds.h2{--h:color-mix(in srgb,var(--down) 60%,var(--surface))}.ds.h3{--h:var(--amber-500,#f5a623)}.ds.h4{--h:color-mix(in srgb,var(--up) 65%,var(--surface))}
+.hl i{width:22px;height:8px}
+/* a buy signal is the one solid green on the page */
+.pill.go,.cnt.go,.tabs button[aria-selected="true"] .cnt.go{background:var(--green-600,var(--green));color:#fff;border-color:transparent}.pill.go{height:22px;padding:0 10px;font-weight:600}.su tr.buy .pv{color:var(--green)}.su tr.buy .pb i{--h:var(--green)}.soon{color:var(--amber-tag);font-weight:600}
+.tw th .ar{margin-left:3px!important}
+/* the conditions of the chosen setup, one after the other */
+.cdl{padding-bottom:12px}.cdl li{grid-template-columns:20px minmax(0,1fr) 84px 108px 96px;gap:14px;border-top:0;min-height:36px;position:relative}.cdl .r{text-align:right;font-variant-numeric:tabular-nums}.cdl .hd{min-height:24px;font-size:12px;color:var(--text-3)}.cdl li+li:not(.hd):not(:nth-child(2)).sq::before{content:"";position:absolute;left:9.5px;top:calc(-50% + 10px);height:calc(100% - 20px);border-left:1.5px solid var(--border-2)}.cdl li.done+li.sq::before,.cdl li.done.sq::before{border-color:var(--green-600,var(--green))!important}
+.cdl .nm{overflow:hidden;text-overflow:ellipsis}.cdl .now{font-weight:600}.cdl .now .ds{font-weight:400}.cdl .done .nd{color:var(--text-3)}.cdl .done .nv{color:var(--green)}.cdl .ds{height:6px}.cond .ph{padding-bottom:0}
+/* no line where a card or its foot already draws one */
+.tw tbody tr:last-child td,.tw table.evg tbody tr:last-child td{border-bottom-color:transparent}.ft{font-size:12px}
+.lth{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:16px;border-bottom:1px solid var(--border);flex:none}.lth .tabs{border-bottom:0;min-width:0}
+/* trades: the running result leads */
+.kp{grid-template-columns:1.25fr repeat(4,minmax(0,1fr))}.kc{padding:12px 16px}.kc:first-child b{font-size:20px}.kc b{font-size:16px;line-height:26px}
+.trk,.trl{width:176px}.trk{height:6px;margin:3px 0 5px}.trk i{height:6px}.trk .e{height:12px;top:-3px}.trk .p{top:-3px}
+.chartc .steps .s+.s::before{margin:0 6px}
+/* header */
+#pmode{margin:0 -12px 0 -16px;align-self:center}.head h1{align-self:center}.btn .ic{color:var(--text-2)}
+.inp[aria-invalid]{border-color:var(--red)!important}.ferr{margin:0;color:var(--red-tag);font-size:12px}.setg .fo{gap:8px}
+@container (max-width:740px){.cdl li{grid-template-columns:20px minmax(0,1fr) 78px 100px 64px;gap:10px}.kc{padding:10px 10px}.kc span,.kc small{font-size:11px}.kc:first-child b{font-size:17px}.kc b{font-size:15px}.trk,.trl{width:156px}#ot td small,.trl{font-size:11px}}
+@media (max-width:1010px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.kc:first-child{grid-column:1/-1}}
+@media (max-width:760px){.cdl li{grid-template-columns:20px minmax(0,1fr) auto;gap:2px 10px;padding:7px 0}.cdl .hd{display:none}.cdl .nd{grid-column:3;grid-row:2;font-weight:400;color:var(--text-3)}.cdl .nd::before{content:"needs "}.cdl .done .nd{display:none}.cdl .ds{grid-column:2;grid-row:2;align-self:center}.cdl .nm{white-space:normal}.cdl li.sq::before{display:none}.trk,.trl{width:128px}#pmode{margin:0}.su .pv{font-size:13px}.head .actions .btn{flex:none}}
+.ph .dirc{align-self:center}.nosc .scw{display:none!important}.nosc .cdl{flex:1;grid-template-rows:24px;grid-auto-rows:minmax(36px,56px);align-content:start}.lth .lnk{flex:none;white-space:nowrap}.lth .tabs{flex:1}
+@media (max-width:1010px){#tabTrades .low .tw,#tabSetups .tw{flex:none}}
+@media (max-width:760px){.lth{flex-wrap:wrap;gap:0}.lth .tabs{flex:1 1 100%;border-bottom:1px solid var(--border)}.lth{padding-left:16px}.lth #ltabs{padding:0}.lth .lnk{margin:8px 0}}
+/* v4: a strip at the foot of each indicator (the user's option 1) */
+:root{--strip:#2aa893}:root.dark{--strip:#2fb39d}.mtr{fill:var(--surface-2)}.met{fill:var(--strip)}
+@container (max-width:700px){.ctfw .plab{display:none}}
+/* the check round of 2026-12-27: every series can be switched on a narrow card too, a price of eight decimals, a low window, a refusal in sight on a phone */
+@container (max-width:575px){.chartc .lgw .xlg>*:nth-child(n+3){display:inline-flex}}
+@container (max-width:740px){}
+@media (min-width:1011px) and (max-height:760px){.pg{min-height:600px}table.su td{height:44px}.cdl{padding-bottom:6px}.cdl li{min-height:29px}.cdl .hd{min-height:20px}.nosc .cdl{grid-template-rows:20px;grid-auto-rows:minmax(29px,56px)}}
+.nosc .cdl{min-height:0}   /* its rows share what the card has, from their least height on */
+/* the figures' columns as wide as the longest of them (app.ts drawConds): a price of nine decimals too */
+@media (min-width:761px){.cdl li{grid-template-columns:20px minmax(0,1fr) max(84px,var(--nv,0px)) max(108px,var(--nd,0px)) 96px}}
+@media (min-width:761px){@container (max-width:740px){.cdl li{grid-template-columns:20px minmax(0,1fr) max(78px,var(--nv,0px)) max(100px,var(--nd,0px)) 64px}}}
+.dialog.setg:focus{outline:none}.setg>.ferr{padding:0 24px 12px}
+@media (max-width:760px){.setg>.ferr{padding:0 16px 12px}.sr .out::before{content:"At a 1% stop: ";color:var(--text-3)}}
+/* the chat the messages go to (telegram.ts), after the Alerts page's row; the link window lies over the settings */
+.tgr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);font-size:13px}.tgr .who{flex:1 1 200px;min-width:0}.tgr strong{display:block;font-weight:600;overflow-wrap:anywhere}.tgr .who span{font-size:12px;color:var(--text-3);text-wrap:pretty}.tgr .who span.neg{color:var(--red-tag)}.tgr .acts{display:flex;flex-wrap:wrap;gap:8px}#tg .ferr{margin-top:8px}
+.over{position:relative;z-index:60}.dialog.lk{width:min(440px,calc(100vw - 32px))}.dialog.lk:focus{outline:none}.lk .wh{align-items:center;padding:14px 16px 14px 24px}.lk .bd{padding:16px 24px}.lk .fo{padding:12px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+#tgn{cursor:pointer;border:0;font-family:inherit}#tgn:hover{filter:brightness(.97)}
+@media (max-width:760px){.lk .bd{padding:16px}.tgr .acts{flex:1 1 100%}}
+/* a coin's logo (src/logo.ts): round and on white, as the Terminal's; its letter keeps the same place */
+img.slg{object-fit:cover;background:#fff;box-shadow:0 0 0 1px var(--border)}td>.slg,#dT .slg{margin-right:6px;vertical-align:-4px}
+/* the empty part of a bar is the bar's own colour, light: seen on white, on a chosen row and in the dark (the user 2026-12-28: "kenapa ga kuning muda? identify lagi yang seperti itu") */
+.pb i{--h:var(--text)}.pb i b{background:var(--h)}.ds:is(.h0,.h1,.h2,.h3,.h4,.h5),.pb i{background:color-mix(in srgb,var(--h) 26%,transparent)}.pb i{background:color-mix(in srgb,var(--h) 18%,transparent)}
+/* long and short (src/logo.ts sideTag): white on the full colour, light and dark alike (4.5 to 1 or more), in the pair of colours the person chose: the AI Trader tab. Setups and Trades say it with the arrow and the word in a pill of the same colours (.dirc; the user 2026-12-28: "direction pakai keterangan spt SS gapapa", then "tambahin pill") */
+:root{--long-fill:#087f5b;--short-fill:#d62839}:root[data-market="tv"]{--long-fill:#12857a;--short-fill:#d6403f}:root[data-market="cb"]{--long-fill:#0a63a0;--short-fill:#a85d00}
+.sd{display:inline-block;font-size:11px;font-weight:700;line-height:18px;padding:0 7px;border-radius:var(--r-sm,6px);color:#fff;letter-spacing:.02em;white-space:nowrap;vertical-align:1px}.sd.long{background:var(--long-fill)}.sd.short{background:var(--short-fill)}.pill.go{background:var(--long-fill)}.pill.go.sl{background:var(--short-fill)}
+/* three tabs and the buttons on one line: the buttons keep their pictures and lose their words before a tab is cut */
+@media (min-width:761px) and (max-width:960px){.head{flex-wrap:wrap;row-gap:4px}.head .tabs{order:3;flex-basis:100%}}
+@media (min-width:961px) and (max-width:1200px){#actSt .btn{font-size:0;gap:0;padding:0 10px}#actSt .btn .ic{width:16px;height:16px}.head{gap:20px}}
+.dirc{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;color:#fff;white-space:nowrap;vertical-align:middle}.dirc.up{background:var(--long-fill);color:#fff}.dirc.dn{background:var(--short-fill);color:#fff}.dirc i{font-style:normal;font-size:9px}
+@container (max-width:740px){table.su .dirc{width:20px;height:20px;padding:0;justify-content:center}}
+/* ---- UD990 (the user 2026-12-28, mockup v5) ---- */
+/* a box names its indicator: three lines from 761 px up (a phone shows the short value, and the list under it the rest) */
+.cdl .nm{text-wrap:balance}
+.wfr{font-size:12px;font-weight:400;color:var(--text-3);white-space:nowrap}
+@container (max-width:900px){.fig{display:none}}
+/* the score in the colour of its value */
+:root{--sc0:var(--text);--sc1:var(--down);--sc2:#c97a0a;--sc3:var(--up);--sc0t:var(--text);--sc1t:var(--red-tag);--sc2t:var(--amber-tag);--sc3t:var(--green-tag)}:root.dark{--sc2:#f0a63a}
+.scw h4{display:flex;align-items:baseline;gap:4px 16px}.scl{display:flex;gap:12px;margin-left:auto;font-weight:400;color:var(--text-3);white-space:nowrap}.scl span{display:inline-flex;align-items:center;gap:5px}.scl i{width:9px;height:9px;border-radius:2px}.scn{color:var(--text-3);white-space:nowrap}.scn b{font-size:15px;font-variant-numeric:tabular-nums}
+@container (max-width:560px){.scl{display:none}.scn{margin-left:auto}}
+/* the standby's switch: the Terminal's `.toggle` in its small size (terminal.css, "T02 mini toggle"), with the colour of the ground as its key */
+.stp input{font:inherit}.stp{display:inline-flex;align-items:center;gap:7px;height:28px;margin-right:12px;font-size:12px;color:var(--text-2);white-space:nowrap;cursor:pointer;user-select:none}.stp .ky{width:9px;height:9px;border-radius:2px;background:#facc15}.stp:has(:disabled){color:var(--text-3);cursor:default}.stp:has(:disabled) .ky{background:var(--border-2)}
+.toggle{--w:26px;--h:15px;--pad:2px;position:relative;width:var(--w);height:var(--h);display:inline-flex;flex:none}.toggle input{position:absolute;inset:0;margin:0;opacity:0;cursor:inherit}.toggle .track{width:100%;height:100%;box-sizing:border-box;border:1px solid #d7d7d7;border-radius:999px;background:#f7f7f7;transition:background .14s,border-color .14s}
+.toggle .thumb{position:absolute;top:var(--pad);left:var(--pad);width:calc(var(--h) - var(--pad)*2);height:calc(var(--h) - var(--pad)*2);box-sizing:border-box;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 3px rgba(0,0,0,.16);transition:left .14s;pointer-events:none}.toggle input:checked+.track{background:var(--text);border-color:var(--text)}.toggle input:checked~.thumb{left:calc(100% - var(--h) + var(--pad))}
+.toggle:has(input:focus-visible) .track{outline:2px solid var(--focus-ring);outline-offset:1px}:root.dark .toggle .track{background:var(--surface-2);border-color:var(--border-2)}:root.dark .toggle input:checked+.track{background:var(--text);border-color:var(--text)}:root.dark .toggle input:checked~.thumb{background:#1f1f1f}@media (prefers-reduced-motion:reduce){.toggle *{transition:none}}
+/* the Setups table, one bar of steps per row (UD991, the user 2026-12-28: "A ok..", mockup v9; src/steps.ts): a trigger is an arrow into the next one, an active condition a box of its own. --p is how near a step is, --h its colour */
+table.su td{height:44px}
+table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{display:inline-block;max-width:calc(100% - 27px);overflow:hidden;text-overflow:ellipsis;vertical-align:middle}table.su .cs .dirc{width:20px;height:20px;padding:0;justify-content:center;margin-right:7px}table.su .cs .dw,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}table.su .cs .dirc{position:relative}
+.cw b{display:block;font-weight:600;font-size:13px;line-height:16px}.cw small{display:block;font-size:12px;line-height:15px;color:var(--text-3);white-space:nowrap}
+.steps1{--a:8px;display:flex;gap:6px;width:100%}.steps1 .one{flex:1 1 0;min-width:0;display:flex}.chain{display:flex;min-width:0}.one .stg{border-radius:7px}
+.stg{flex:1 1 0;min-width:0;height:28px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;font-weight:600;white-space:nowrap;background:var(--surface-2);color:var(--text-3)}.stg .sl{position:relative;z-index:1;display:inline-flex;align-items:center;gap:2px}.stg .ic{width:11px;height:11px;stroke-width:2.4;flex:none}
+.stg.s-ok{background:color-mix(in srgb,var(--up) 30%,var(--surface));color:var(--text)}.stg.s-live{color:var(--text);background:linear-gradient(90deg,var(--h) var(--p),color-mix(in srgb,var(--h) 38%,var(--surface)) 0)}.stg.s-wait{font-weight:500}
+.chain>.stg{margin-left:-5px;clip-path:polygon(0 0,calc(100% - var(--a)) 0,100% 50%,calc(100% - var(--a)) 100%,0 100%,var(--a) 50%)}.chain>.stg:not(:first-child){padding-left:4px;box-sizing:border-box}.chain>.stg:first-child{margin-left:0;border-radius:7px 0 0 7px;clip-path:polygon(0 0,calc(100% - var(--a)) 0,100% 50%,calc(100% - var(--a)) 100%,0 100%)}.chain>.stg:last-child{border-radius:0 7px 7px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,var(--a) 50%)}.chain>.stg:only-child{border-radius:7px;clip-path:none}
+.chain>.stg.s-now{background:var(--text);color:var(--text)}.chain>.stg.s-now::before{content:"";position:absolute;inset:1.5px 2.4px;clip-path:polygon(0 0,calc(100% - var(--a) + .6px) 0,100% 50%,calc(100% - var(--a) + .6px) 100%,0 100%,calc(var(--a) - .6px) 50%);background:linear-gradient(90deg,var(--h) var(--p),color-mix(in srgb,var(--h) 38%,var(--surface)) 0)}
+.chain>.stg.s-now:first-child::before{left:1.5px;border-radius:6px 0 0 6px;clip-path:polygon(0 0,calc(100% - var(--a) + .6px) 0,100% 50%,calc(100% - var(--a) + .6px) 100%,0 100%)}.chain>.stg.s-now:last-child::before{right:1.5px;border-radius:0 6px 6px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,calc(var(--a) - .6px) 50%)}.chain>.stg.s-now:only-child::before{inset:1.5px;border-radius:6px;clip-path:none}
+.adot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--green-600,var(--green));margin-right:3px}
+.hl .ex{display:inline-flex;align-items:center;gap:4px}.hl .ex .adot{width:7px;height:7px;border-radius:50%;margin:0}.hl .ex>span{margin-left:10px}
+/* a step under the pointer: the others of its bar step back, its card says the rest, its line in the list is marked */
+.steps1:has(.hov) .stg:not(.hov){opacity:.55}.cdl li.hov{background:var(--hover);box-shadow:-16px 0 0 var(--hover),16px 0 0 var(--hover)}
+#stip{position:fixed;z-index:70;width:264px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:13px;color:var(--text);pointer-events:none}#stip[hidden]{display:none}#stip .t1{display:flex;align-items:baseline;gap:6px}#stip .t1 b{font-size:13px;font-weight:600}#stip .t1 span{color:var(--text-3);font-size:12px}#stip .t1 .tn{margin-left:auto}#stip p{margin:4px 0 8px;color:var(--text-2);line-height:17px;text-wrap:pretty}
+#stip dl{display:grid;grid-template-columns:62px minmax(0,1fr);gap:5px 10px;margin:0}#stip dt{color:var(--text-3)}#stip dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}#stip dd.nr1{display:flex;align-items:center;gap:8px}#stip .nr1>i{flex:1;height:6px;border-radius:3px;overflow:hidden;background:var(--surface-2)}#stip .nr1 i i{display:block;height:100%;border-radius:3px;background:var(--h)}#stip .t2{margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-weight:500}#stip .t2.ok{color:var(--green-tag)}#stip .t2.wt{color:var(--text-3)}
+/* the list: the triggers joined by their line, then what must be active */
+.cdl li.f1::before{display:none}.cdl .ac .b,.cdl .ac.done .b,.cdl .ac.now .b{border:0;background:none}.cdl .ac .b i{width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--text-3)}.cdl .ac.done .b i{border:0;background:var(--green-600,var(--green))}.cdl .ac.now,.cdl .ac.now :is(.nm b,.nd){font-weight:400}.cdl .gh{margin-top:2px;border-top:1px solid var(--border);padding-top:4px}
+#tabSetups .scw{display:flex}#tabSetups .cdl{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.pdt{fill:var(--surface);stroke:var(--text-3);stroke-width:1.5}.pdt.on{fill:var(--green-600,var(--green));stroke:none}
+@container (max-width:740px){table.su .ct .slg{display:none}}
+@media (max-width:760px){.ft.hl{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.hl i{flex:none}.hl .ex{margin-left:0;flex-basis:100%}}
+@media (max-width:1010px){#tabSetups .scw{height:150px;flex:none}}
+@media (max-width:760px){.cdl:has(.gh) .hd{display:block;min-height:0;padding:8px 0 0 30px}.cdl .hd>:not(:nth-child(2)){display:none}}
+.stg .adot,.hl .ex .adot{background:var(--green-tag)}
+.hl .sg{display:inline-flex;align-items:center;gap:4px}.hl .ex{gap:14px}.hl .ex>span{margin:0}.hl.nosign .sg{display:none}
+.lgt{display:inline-flex;flex:none}
+/* a phone: a long name takes two lines, and the note "Waits for 2" stands where the bar would */
+.slim table.su .cs{white-space:normal}.slim table.su .cs>span:last-child{white-space:normal;line-height:15px;display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media (max-width:760px){.cdl .wfr{grid-column:2;grid-row:2}}
+#tabSetups .pn>:is(.ph,.tfl,.ft){flex:none}

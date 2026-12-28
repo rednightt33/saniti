@@ -212,12 +212,22 @@ class Settings:
     # EXEC-ALERT-TELEGRAM (app/telegram_alerts.py): the token of this site's own alert bot, the channel's one secret (its id,
     # name, webhook and the webhook's secret are derived); empty = no Telegram choice on the pages
     telegram_alert_bot_token: str = field(default='', repr=False)
+    # EXEC-STRATEGY-ENGINE UD970 (the user 2026-12-27: "Ok, buat bot khusus sinyal ini"): the strategy signals' own bot; empty = they go by the alert bot
+    telegram_strategy_bot_token: str = field(default='', repr=False)
     # EXEC-CHART-PATTERNS CP55 B, CP56, CP57 (the user 2026-12-17; verification/pattern_scan/CONTRACT.md): the private
     # pattern-worker and its shared key (both empty = Pattern Scan is off: 503 PATTERN_SCAN_DISABLED); the scheduled scans
     # at 11:00 and 15:00 WIB (PS-R13, app/pattern_scan.py SCHEDULE_WIB; EDGE_PATTERN_SCAN_LOOP_ENABLED, default on; they run
     # only where the tab is served) and the port of a finished scan:
     # PATTERN_SCAN_EVENT_URL, the consumer its event is sent to, signed with PATTERN_SCAN_EVENT_KEY (both empty = the event
     # is stored only, no sending)
+    # EXEC-STRATEGY-ENGINE (app/strategy.py): the private strategy-worker and its shared key (both empty = the Strategy Monitor is off: 503
+    # STRATEGY_NOT_READY). The beta only, where its lab tab is served
+    strategy_worker_url: str = ''
+    strategy_worker_key: str = field(default='', repr=False)
+    # EXEC-AI-TRADER stage 3 (app/ai_trader.py): the private ai-trader-engine and its key (both empty = the AI Trader tab says it is not set up: 503
+    # AI_TRADER_NOT_READY). The beta only, where the Strategy Monitor's lab tab is served
+    ai_trader_engine_url: str = ''
+    ai_trader_engine_key: str = field(default='', repr=False)
     pattern_worker_url: str = ''
     pattern_worker_key: str = field(default='', repr=False)
     pattern_scan_loop_enabled: bool = True
@@ -227,6 +237,8 @@ class Settings:
     # Screener is off: 503 SCREENER_DISABLED)
     screener_table_url: str = ''
     screener_table_key: str = field(default='', repr=False)
+    # UD979: the key of the Screener's connector of Claude (app/screener_connector.py); unset: there is no such address
+    screener_connector_key: str = field(default='', repr=False)
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A, the user 2026-12-10): the Redis idx-redis-worker writes, read with the worker's
     # read-only user (redis://<user>:<password>@<host>.railway.internal:<port>/0, app/live_prices.py); empty = no live bar
     live_redis_url: str = field(default='', repr=False)
@@ -372,6 +384,11 @@ class Settings:
                 alert_worker_key=os.environ.get('ALERT_WORKER_KEY', ''),
                 alert_exchange_seconds=float(os.environ.get('ALERT_EXCHANGE_SECONDS', '10')),
                 telegram_alert_bot_token=os.environ.get('TELEGRAM_ALERT_BOT_TOKEN', '').strip(),
+                telegram_strategy_bot_token=os.environ.get('TELEGRAM_STRATEGY_BOT_TOKEN', '').strip(),
+                strategy_worker_url=os.environ.get('STRATEGY_WORKER_URL', '').strip().rstrip('/'),
+                strategy_worker_key=os.environ.get('STRATEGY_WORKER_KEY', ''),
+                ai_trader_engine_url=os.environ.get('AI_TRADER_ENGINE_URL', '').strip().rstrip('/'),
+                ai_trader_engine_key=os.environ.get('AI_TRADER_ENGINE_KEY', ''),
                 pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
                 pattern_worker_key=os.environ.get('PATTERN_WORKER_KEY', ''),
                 pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
@@ -379,6 +396,7 @@ class Settings:
                 pattern_scan_event_key=os.environ.get('PATTERN_SCAN_EVENT_KEY', ''),
                 screener_table_url=os.environ.get('SCREENER_TABLE_URL', '').strip().rstrip('/'),
                 screener_table_key=os.environ.get('SCREENER_TABLE_KEY', ''),
+                screener_connector_key=os.environ.get('SCREENER_CONNECTOR_KEY', '').strip(),
                 live_redis_url=os.environ.get('EDGE_LIVE_REDIS_URL', '').strip(),
                 asset_redis_url=os.environ.get('EDGE_ASSET_REDIS_URL', '').strip(),
                 admin_owners=admin_owners_of(os.environ.get('EDGE_ADMIN_OWNERS'), required('EDGE_OWNER'),
@@ -531,9 +549,26 @@ class Settings:
             raise ValueError(f'ALERT_WORKER_URL must use the Railway private alert-worker endpoint: it {problem}')
         if not 1 <= self.alert_exchange_seconds <= 300:
             raise ValueError('ALERT_EXCHANGE_SECONDS is from 1 to 300')
-        if self.telegram_alert_bot_token and not re.fullmatch(r'[0-9]{1,20}:[A-Za-z0-9_-]{30,100}', self.telegram_alert_bot_token):
-            raise ValueError('TELEGRAM_ALERT_BOT_TOKEN is the token @BotFather gives the alert bot: digits, a colon, then letters '
-                             'and digits (nothing before or after it)')
+        for name, token in (('TELEGRAM_ALERT_BOT_TOKEN', self.telegram_alert_bot_token), ('TELEGRAM_STRATEGY_BOT_TOKEN', self.telegram_strategy_bot_token)):
+            if token and not re.fullmatch(r'[0-9]{1,20}:[A-Za-z0-9_-]{30,100}', token):
+                raise ValueError(f'{name} is the token @BotFather gives the bot: digits, a colon, then letters and digits (nothing before or after it)')
+        if self.telegram_strategy_bot_token and self.telegram_strategy_bot_token.split(':')[0] == self.telegram_alert_bot_token.split(':')[0]:
+            raise ValueError('TELEGRAM_STRATEGY_BOT_TOKEN is the alert bot\'s own token: a bot has one webhook, so the signals need a bot of their own '
+                             '(leave it empty to send them by the alert bot)')
+        if bool(self.strategy_worker_url) != bool(self.strategy_worker_key):
+            raise ValueError('STRATEGY_WORKER_URL and STRATEGY_WORKER_KEY are set together or not at all')
+        if self.strategy_worker_key and len(self.strategy_worker_key) < 32:
+            raise ValueError('STRATEGY_WORKER_KEY must be at least 32 characters')
+        if self.strategy_worker_url and self.environment != 'local' and (
+                problem := backend_problem(self.strategy_worker_url, 'strategy-worker', self.site)):
+            raise ValueError(f'STRATEGY_WORKER_URL must use the Railway private strategy-worker endpoint: it {problem}')
+        if bool(self.ai_trader_engine_url) != bool(self.ai_trader_engine_key):
+            raise ValueError('AI_TRADER_ENGINE_URL and AI_TRADER_ENGINE_KEY are set together or not at all')
+        if self.ai_trader_engine_key and len(self.ai_trader_engine_key) < 32:
+            raise ValueError('AI_TRADER_ENGINE_KEY must be at least 32 characters')
+        if self.ai_trader_engine_url and self.environment != 'local' and (
+                problem := backend_problem(self.ai_trader_engine_url, 'ai-trader-engine', self.site)):
+            raise ValueError(f'AI_TRADER_ENGINE_URL must use the Railway private ai-trader-engine endpoint: it {problem}')
         if bool(self.pattern_worker_url) != bool(self.pattern_worker_key):
             raise ValueError('PATTERN_WORKER_URL and PATTERN_WORKER_KEY are set together or not at all')
         if self.pattern_worker_key and len(self.pattern_worker_key) < 32:
@@ -560,6 +595,8 @@ class Settings:
             raise ValueError('SCREENER_TABLE_URL and SCREENER_TABLE_KEY are set together or not at all')
         if self.screener_table_key and len(self.screener_table_key) < 32:
             raise ValueError('SCREENER_TABLE_KEY must be at least 32 characters')
+        if self.screener_connector_key and (len(self.screener_connector_key) < 43 or not self.screener_table_url):
+            raise ValueError('SCREENER_CONNECTOR_KEY must be at least 43 random characters and needs SCREENER_TABLE_URL')
         if self.screener_table_url and self.environment != 'local' and (
                 problem := backend_problem(self.screener_table_url, 'screener-table', self.site)):
             raise ValueError(f'SCREENER_TABLE_URL must use the Railway private screener-table endpoint: it {problem}')

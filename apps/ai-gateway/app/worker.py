@@ -1,0 +1,78 @@
+"""asset-indicator-worker, asked over the private network. What exists (coins, timeframes, indicators and their outputs) is read from it at run time, so a new coin or indicator is known here
+without a change."""
+import time
+
+import httpx
+
+KEY_HEADER, CATALOG_S = 'x-indicator-worker-key', 600
+
+
+class Unavailable(Exception):
+    """The worker does not answer, or has nothing to give: the words are for the AI."""
+
+
+class Worker:
+    def __init__(self, url, key, transport=None, clock=time.monotonic, seconds=60):
+        self.http = httpx.AsyncClient(base_url=url, headers={KEY_HEADER: key}, timeout=httpx.Timeout(seconds, connect=5), transport=transport, trust_env=False)
+        self.clock, self.held, self.held_at = clock, None, 0
+
+    async def _get(self, path, **q):
+        try:
+            r = await self.http.get(path, params={k: v for k, v in q.items() if v is not None})
+        except httpx.HTTPError as e:
+            raise Unavailable('The indicator service does not answer. Nothing can be read now: decide nothing on old figures.') from e
+        if r.status_code in (404, 422):
+            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
+        if r.status_code != 200:
+            raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
+        return r
+
+    async def _post(self, path, body, seconds=None):
+        try:
+            r = await self.http.post(path, json=body, **({} if seconds is None else {'timeout': httpx.Timeout(seconds, connect=5)}))
+        except httpx.HTTPError as e:
+            raise Unavailable('The indicator service does not answer. Try again in a minute.') from e
+        if r.status_code in (404, 422):
+            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
+        if r.status_code != 200:
+            raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
+        return r.json()
+
+    async def check(self, alarms):
+        """{alarm id: {coins: [{ticker, waits, closes: [{at, met, was, each, now}]}], error?}}: the newest close of each coin that can be judged, and those since the alarm's `after`; waits: a later one is on its way"""
+        return {a['id']: a for a in (await self._post('/v1/check', {'alarms': alarms}))['alarms']}
+
+    async def rehearse(self, alarm, quiet_seconds):
+        """how often it would have rung in the candles held; it reads weeks of every coin, one after another"""
+        return await self._post('/v1/rehearse', {'alarm': alarm, 'quiet_seconds': quiet_seconds}, 90)
+
+    async def catalog(self):
+        if self.held is None or self.clock() - self.held_at > CATALOG_S:
+            self.held, self.held_at = (await self._get('/v1/catalog')).json(), self.clock()
+        return self.held
+
+    async def coins(self):
+        return [c['ticker'] for c in (await self._get('/health')).json()['coins']]
+
+    async def past(self, tickers, timeframe):
+        """{coin: how many candles of its past a history gives}"""
+        return {c['ticker']: f['past'] for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
+
+    async def map_text(self):
+        return (await self._get('/v1/map', **{'as': 'text'})).text
+
+    async def sheet_text(self, ticker, timeframes):
+        return (await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes), **{'as': 'text'})).text
+
+    async def sheet(self, ticker, timeframes):
+        return (await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes))).json()
+
+    async def history(self, ticker, timeframe, keys, candles=None):
+        """`candles`: the newest alone"""
+        return (await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles)).json()
+
+    async def map(self):
+        return (await self._get('/v1/map')).json()['coins']
+
+    async def close(self):
+        await self.http.aclose()

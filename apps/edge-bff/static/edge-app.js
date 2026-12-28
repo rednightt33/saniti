@@ -390,7 +390,7 @@ const labTabs = () => { const list = Edge.auth?.lab_tabs; return Array.isArray(l
 const labTab = tab => labTabs().find(t => t.id === tab) || null;
 // the rail's pages: the ones this file names, then the lab tabs the session holds
 // EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener"): for a reader without the current Screener (everyone on
-// the live site) the new one stands in its place under its name; the beta's admin has both, the new one at the end as before
+// the live site; the beta while the current one's engine is off, UD974) the new one stands in its place under its name; where both are, the new one is at the end
 const pagesNav = () => Edge.tabState("screener") !== "absent" ? nav
     : nav.filter(([, r]) => r !== "screener2").map(e => e[1] === "screener" ? [e[0], "screener2"] : e);
 const railNav = () => [...pagesNav(), ...labTabs().map(t => [t.label, t.id])];
@@ -1083,46 +1083,36 @@ function DialogShell({ title, description, close, children, className = "", retu
                 element(IconButton, { icon: "close", title: "Close", onClick: close })),
             children));
 }
-// track guest (decision 1 of 2026-11-19; words EdgeLabels.locked; the look the design system's dialog, the shell's
-// DialogShell): a visitor without an account is asked to sign in (or to create an account while registration is open,
-// GET /api/v1/auth/config), an account is told the item is not in its plan, upgrading is coming soon (D7 "segera hadir")
-// and the contact of EDGE_UPGRADE_CONTACT, shown as text, or that it comes soon
-function LockedDialog({ item, guest, go, close }) {
-    const v = currentView, L = EdgeLabels.locked, A = EdgeLabels.access;
-    const config = initialValue(v, "config", () => null);
-    onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
-    // 3e, the example mode: a click on an example page names the page by its name in the rail, not the Terminal
-    const example = item.kind === "example", X = EdgeLabels.example;
-    const name = (example && tabOfPath(`/${item.id}`) && tabName(item.id)) || (item.kind === "feature" && L.features[item.id]) || item.name || item.id;
-    // Phase 4: the rail's mailbox asks a visitor to sign in (kind "support")
-    const support = item.kind === "support";
-    const title = support && guest ? L.supportGuestTitle : (guest ? L.guestTitle : L.upgradeTitle).replace("{name}", name);
-    const open = config?.registration === true;
-    // the dialog's first focus is its main button (DialogShell focuses [data-dialog-initial-focus])
+// What a person sees in place of something they cannot open: one box, its words (EdgeLabels.locked) and its parts written here alone, whether it
+// stands in a window (LockedDialog) or in a page (LockedTabPage). The user 2026-12-27: "bisa nggak dibuat jadi konsisten? Sign in window-nya ...".
+// track guest (decision 1 of 2026-11-19): a visitor is asked to sign in (or to create an account while registration is open, GET
+// /api/v1/auth/config); an account is told the item is not in its plan, upgrading is coming soon (D7 "segera hadir") and the contact of
+// EDGE_UPGRADE_CONTACT, or that it comes soon; one whose plan ended is told to renew (the 3e checker 3E-CW-1). `way`: the main button of an
+// account's box, [text, what it does]: close the window, or the page that is open to it. First focus: the main button (DialogShell).
+function lockBox({ title, name, guest, config, go, close, way }) {
+    const L = EdgeLabels.locked, open = config?.registration === true, contact = config?.upgradeContact || null, ended = endedPlan(guest);
     const primary = (text, onClick) => element("button", { type: "button", className: "btn primary", "data-dialog-initial-focus": true, onClick },
         " ", element("span", { className: "btn-label" }, text));
-    const guestLead = support ? (open ? L.supportGuestLead : L.supportGuestLeadClosed)
-        : example ? (open ? X.dialogGuestLead : X.dialogGuestLeadClosed).replace(/\{name\}/g, name) : open ? L.guestLead : L.guestLeadClosed;
-    if (guest) return element(DialogShell, { title, description: guestLead, close, className: "locked-dialog" },
-        element("div", { className: "locked-actions" },
-            open && element(Button, { onClick: () => { close(); go("/register"); } }, L.register),
-            primary(L.signIn, () => { close(); go("/login"); })));
-    const contact = config?.upgradeContact || null;
-    // the 3e checker 3E-CW-1, every lock surface (the example-mode checker, ERRORS M527): an ended plan renews
-    const ended = endedPlan(false);
-    if (ended) return element(DialogShell, { title: L.tabEndedTitle.replace("{name}", name),
-            description: (example ? X.dialogEndedLead : L.tabEndedLead).replace(/\{name\}/g, name).replace("{plan}", ended), close, className: "locked-dialog" },
-        element("div", { className: "locked-body" },
-            element("p", { className: "locked-contact" }, contact ? [L.contactRenew, " ", element("strong", null, contact)] : L.contactSoon)),
-        element("div", { className: "locked-actions" },
-            primary(L.close, close)));
-    return element(DialogShell, { title, description: example ? X.dialogUpgradeLead.replace(/\{name\}/g, name) : L.upgradeLead, close, className: "locked-dialog" },
-        element("div", { className: "locked-body" },
-            element("span", { className: "pill locked-soon" }, A.comingSoon),
-            contact ? element("p", { className: "locked-contact" }, L.contact, " ", element("strong", null, contact))
-                : element("p", { className: "locked-contact" }, L.contactSoon)),
-        element("div", { className: "locked-actions" },
-            primary(L.close, close)));
+    const to = path => () => { close?.(); go(path); };
+    if (guest) return { title: title || L.guestTitle.replace("{name}", name), lead: open ? L.guestLead : L.guestLeadClosed,
+        parts: [element("div", { className: "locked-actions" }, open && element(Button, { onClick: to("/register") }, L.register), primary(L.signIn, to("/login")))] };
+    const call = text => element("p", { className: "locked-contact" }, contact ? [text, " ", element("strong", null, contact)] : L.contactSoon);
+    return { title: ended ? L.tabEndedTitle : L.upgradeTitle.replace("{name}", name), lead: ended ? L.tabEndedLead.replace("{name}", name).replace("{plan}", ended) : L.upgradeLead,
+        parts: [element("div", { className: "locked-body" }, !ended && element("span", { className: "pill locked-soon" }, EdgeLabels.access.comingSoon), call(ended ? L.contactRenew : L.contact)),
+            element("div", { className: "locked-actions" }, way && primary(...way))] };
+}
+const lockConfig = v => {
+    const config = initialValue(v, "config", () => null);
+    onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
+    return config;
+};
+function LockedDialog({ item, guest, go, close }) {
+    const L = EdgeLabels.locked, config = lockConfig(currentView);
+    // 3e, the example mode: a click on an example page names the page by its name in the rail, not the Terminal
+    const name = (item.kind === "example" && tabOfPath(`/${item.id}`) && tabName(item.id)) || (item.kind === "feature" && L.features[item.id]) || item.name || item.id;
+    // Phase 4: the rail's mailbox asks a visitor to sign in (kind "support")
+    const box = lockBox({ title: item.kind === "support" && guest ? L.supportGuestTitle : "", name, guest, config, go, close, way: [L.close, close] });
+    return element(DialogShell, { title: box.title, description: box.lead, close, className: "locked-dialog lock-box" }, ...box.parts);
 }
 // EXEC-MU-ACCOUNTS 3e, the example mode as the user set it on 2026-11-21 (EXEC.md option A; ERRORS M527): a tab the
 // principal cannot open shows its example when the server serves one to this principal (GET
@@ -1160,8 +1150,7 @@ function ExampleTabPage({ go, route, guest = false }) {
     const v = currentView, X = EdgeLabels.example, L = EdgeLabels.locked, name = tabName(route);
     const who = guest ? "guest:" : `user:${Edge.auth?.login || ""}`;
     const found = initialValue(v, "found", () => ({}));
-    const config = initialValue(v, "config", () => null);
-    onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
+    const config = lockConfig(v);
     freshAccess(v, guest, route);
     onLifecycle(v, "example", () => { let live = true;
         exampleIndex(route, who).then(d => { if (live) updateValue(v, "found", was => ({...was, [`${who}\t${route}`]: d || false})); });
@@ -1176,7 +1165,6 @@ function ExampleTabPage({ go, route, guest = false }) {
     return element(Shell, { route, go, chart: true, guest },
         element("main", { className: "terminal-page example-page", "data-example-tab": route },
             element("div", { className: "example-bar", role: "note" },
-                element("span", { className: "pill example-pill" }, X.badge),
                 element("span", { className: "example-text" }, (date ? X.banner : X.bannerNoDate).replace("{name}", name).replace("{date}", date), " ",
                     guest ? (open ? X.guest : X.guestClosed).replace("{name}", name)
                           : ended ? [X.ended.replace(/\{name\}/g, name).replace("{plan}", ended), " ", contact ? [L.contactRenew, " ", element("strong", null, contact)] : L.contactSoon]
@@ -1187,37 +1175,18 @@ function ExampleTabPage({ go, route, guest = false }) {
             element(PageFrame, { key: `/${route}-app/?example=1`, src: `/${route}-app/?example=1`, title: X.frameTitle.replace("{name}", name) })));
 }
 // 3e (CONTRACT 8b, "the rail and the frames"; decision 1 of 2026-11-19): a tab the principal cannot open keeps its place
-// in the rail and opens this page instead of its app (whose data routes would refuse): a visitor is asked to sign in (or
-// to create an account while registration is open), an account is told the tab is not in its plan, upgrading is coming
-// soon (D7) and the contact (EDGE_UPGRADE_CONTACT) or that it comes soon. The words are EdgeLabels.locked; the look is the
-// design system's empty state. The example mode (decision D4) is to take its place for a tab whose example the plan holds
+// in the rail and opens this page instead of its app (whose data routes would refuse): the same box as the window's (lockBox),
+// in the middle of the page. The example mode (decision D4) is to take its place for a tab whose example the plan holds
 function LockedTabPage({ go, route, guest = false }) {
-    const v = currentView, L = EdgeLabels.locked, A = EdgeLabels.access, name = tabName(route);
-    const config = initialValue(v, "config", () => null);
-    onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
+    const v = currentView, L = EdgeLabels.locked, config = lockConfig(v);
     freshAccess(v, guest, route);                       // this page asks the server nothing else (freshAccess above)
-    const open = config?.registration === true, contact = config?.upgradeContact || null;
-    const ended = endedPlan(guest);
-    const terminal = route !== "terminal" && element(Button, { onClick: () => go("/terminal") }, L.openTerminal);
-    const body = guest
-        ? [element("h1", { className: "locked-tab-title", id: "locked-tab-title" }, L.guestTitle.replace("{name}", name)),
-           element("p", { className: "locked-tab-lead" }, (open ? L.tabGuestLead : L.tabGuestLeadClosed).replace("{name}", name)),
-           element("div", { className: "locked-actions" }, terminal,
-               open && element(Button, { onClick: () => go("/register") }, L.register),
-               element(Button, { kind: "primary", onClick: () => go("/login") }, L.signIn))]
-        : ended
-        ? [element("h1", { className: "locked-tab-title", id: "locked-tab-title" }, L.tabEndedTitle.replace("{name}", name)),
-           element("p", { className: "locked-tab-lead" }, L.tabEndedLead.replace("{name}", name).replace("{plan}", ended)),
-           element("p", { className: "locked-contact" }, contact ? [L.contactRenew, " ", element("strong", null, contact)] : L.contactSoon),
-           element("div", { className: "locked-actions" }, terminal)]
-        : [element("h1", { className: "locked-tab-title", id: "locked-tab-title" }, L.upgradeTitle.replace("{name}", name)),
-           element("p", { className: "locked-tab-lead" }, L.tabUpgradeLead.replace("{name}", name)),
-           element("span", { className: "pill locked-soon" }, A.comingSoon),
-           element("p", { className: "locked-contact" }, contact ? [L.contact, " ", element("strong", null, contact)] : L.contactSoon),
-           element("div", { className: "locked-actions" }, terminal)];
+    const box = lockBox({ name: tabName(route), guest, config, go, way: route !== "terminal" && [L.openTerminal, () => go("/terminal")] });
     return element(Shell, { route, go, guest },
         element("main", { className: "locked-tab", "data-locked-tab": route },
-            element("section", { className: "locked-tab-card", "aria-labelledby": "locked-tab-title" }, ...body)));
+            element("section", { className: "locked-tab-card lock-box", "aria-labelledby": "locked-tab-title" },
+                element("div", { className: "dialog-head" }, element("div", null,
+                    element("h1", { className: "locked-tab-title", id: "locked-tab-title" }, element("strong", null, box.title)), element("small", null, box.lead))),
+                ...box.parts)));
 }
 function SettingsDialog({close,returnFocusRef}) {
  return element(DialogShell,{title:"Appearance",description:"Preferences for this browser",close,returnFocusRef},element(Button,{onClick:themeState.toggle},"Switch theme"));

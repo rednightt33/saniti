@@ -266,6 +266,7 @@
     {"id": "pattern_scan", "stage": "released"},
     {"id": "screener2", "stage": "released"},
     {"id": "ai_screener", "stage": "lab"},
+    {"id": "strategy_monitor", "stage": "lab"},
     {"id": "alerts", "stage": "released"}
   ]
 }

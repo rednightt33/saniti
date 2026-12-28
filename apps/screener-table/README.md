@@ -9,13 +9,13 @@ publication and kept in a plain file; a question reads the lines it needs from t
 
 1. Every minute the server asks terminal-api for the newest publication (`GET /state`). A new one starts `job.ts`, a process
    of its own; the old table goes on answering.
-2. The job reads the published files (prices, corporate actions, market caps, the newest 121 broker days, trade flow, the
+2. The job reads the published files (prices, corporate actions, market caps, the newest 160 broker days, trade flow, the
    4h, 1h and 15m candles, names, lists, the Radar's boards of its 20 newest result days), each checked by size and sha256.
 3. Threads calculate stock by stock, sharing one copy of the prices and broker rows. A stock's figures are written to a
    file named by everything they were computed from. The next round uses a file again when nothing it read has changed: new
    prices leave the broker figures alone, one corrected stock is computed alone, a job that was stopped goes on.
 4. The files of the stocks are turned into one table, series after series, checked, and put in place by a rename.
-5. After that the same figures are written as a DuckDB file for the AI. If that fails, the Screener is not touched.
+5. After that the broker sums between any two days are brought to the days there are (`src/flows.ts`, below), and the same figures as the table's are written as a DuckDB file for the AI. If either fails, the Screener is not touched.
 6. The job ends, and its memory with it. The pages the system kept of the files it wrote are dropped (Railway bills them).
 
 Anything that fails in 1 to 4 leaves the old table answering and is tried again after 1, 2, 4 ... 16 minutes.
@@ -29,6 +29,13 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/calc-thread.ts`, `src/build.ts`, `src/job.ts` | the threads, the table's making, one round |
 | `src/publication.ts` | the published files, read with the clients of the screener-worker and the broker-pnl-worker |
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
+| `src/past.ts`, `src/past.json`, `src/with-past.ts`, `src/place.ts` | a figure against the stock's own past |
+| `src/say.json` | the words of the sentence that says what a condition finds, one phrase a filter |
+| `src/pages.ts`, `src/page.ts`, `src/page-pnl.ts`, `src/page-sector.ts`, `src/page-leaderboard.ts` | figures another EDGE page shows (Broker P&L, Sector Analysis, the Leaderboard), taken from the files that page reads by that page's own functions |
+| `src/flows.ts` | net buying between any two days: the rupiah of every broker-side and group added up since the first published broker day, one block a day |
+| `src/sums.ts` | which of those rows a figure of the catalog is with its settings, and the settings only they have (whose clients; the market of FL56), put into the catalog when it is read |
+| `src/groups.ts` | stocks put together: how many of each sector, index, owner's group or size match, and figures of them; net buying by type of broker and client |
+| `src/unusual.ts` | what is out of the ordinary on the newest day, over the whole market, without a condition |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
 | `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |
@@ -40,6 +47,31 @@ every price series is calculated once more on the candles of each (`calc.ts` `on
 from the current Screener's own rule (`series.json` `day`): broker data, a stock's own row, a rank among all stocks, and the one that names its timeframes itself. One more timeframe is one more word in the catalog, as long as
 the publisher writes its file.
 
+**A figure against the stock's own past** (UD948, the user 2026-12-27: "diluar (atas /bawah) standard deviation, percentile, average / ambil default dari termianl saja setiap indicatornya"). The Terminal's Reference line as a
+condition: which indicators have it and with which numbers comes from the Terminal's own registry (`src/past.ts`; `src/past.json` is generated with `series.json`), the lines from its own functions. Kept of each figure for its newest 10 days: how many
+standard deviations it stands from its average of 120 days, its place among its 40 days, how far it is over its average of 20. These series (`<key>!sd`, `!pct`, `!avg`) read 160 broker days, and the trade flow of as many (`tradeflow-long`,
+apps/terminal-publisher/trade_flow.py); every other figure reads the newest 121 as before (`build.ts` `BASE_DAYS`), and those two groups both need are worked out once (`calc.ts` `Lent`). "One broker" has none: too many to keep so long.
+A figure of broker classes (FL34, and Institutions, Retail, Mixed, Niche as Who) takes today's classes for the days before as well, as the Terminal does; elsewhere the core keeps such a figure to its last day.
+The indicators left out, each with its reason: `catalog.json` `past.out`. What a condition finds, in a plain sentence, is written from `src/say.json` by `apps/edge-bff/screener2/src/say.ts` (UD949): a new filter needs its phrase there, and `say.test.ts` fails without it.
+
+**Figures of another page** (UD943, the user 2026-12-27: "sepertinya kita mesti buat jalur lagi yang mirip-mirip dengan currently how the screener works"). An indicator of `catalog.json` with `from` is no test of the
+current Screener: its figure is one that page shows already, in a file the publisher writes every day, worked out by the page's own functions, so no formula is written twice.
+
+| `from` | Files | The page's functions | Days kept |
+|---|---|---|---|
+| `broker_pnl` (`src/page-pnl.ts`) | `broker_pnl-stocks-<period>` (the brokers together, foreign, domestic), `broker_pnl-sides-<period>` (one broker) | `storedRows`, `sideRows` of `apps/edge-bff/broker_pnl/src/model.ts` | the newest alone |
+| `sector` (`src/page-sector.ts`) | `sector-meta`, `sector-series`, the newest `sector-day-<date>` | `ret`, `retAt`, `rankOf`, `rate`, `rotation`, `quad`, `breadthLine`, `aud1d` of `apps/edge-bff/sector/src/model.ts` | 21, as a price has; a stock's gain against its own sector: the newest alone |
+| `leaderboard` (`src/page-leaderboard.ts`) | `leaderboard-day`, `leaderboard-nonreg-recent` | `nrPerStock`, `nrPrem`, `nrPx`, `nrFNet`, `nrStockSeries`, `ownAvgRatio` of `apps/edge-bff/leaderboard/src/model.ts` | the Nego and Cash deals: 21; net buying against its past year: the newest alone |
+
+- a figure of one day has nothing to cross, no change and no "when"; the refusals say so. The filter's `ch` and `x` in the catalog say which ones have days;
+- the files are asked for by their names in the page's index (terminal-api `PAGE_FILE_SERVICES` opens the page's files to this service); one of an earlier day than the broker data (`broker_pnl`, `leaderboard`) or the prices (`sector`) is left out, and so is one
+  that lacks a part, by name;
+- without its files an indicator has no figure: the page says that it waits, and the AI's dictionary puts it under what is not in the data (`Screener.has`);
+- the form of these figures (`src/pages.ts` `FORMULAS`, the catalog's entries) is in `ROWS`: a change makes the table again from the kept figures, in under a minute;
+- they are of no release kind yet: only the owner sees them, on the beta (`app/screener2_rights.py`; `tests/test_screener2_rights.py`).
+Of Broker P&L's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"); and of net buying over months the 1 month, which the 20 days of net buying are. Of the Leaderboard only what the Screener had not: the top brokers' score, institutions against retail, the concentration, the days in a row and the share of Nego were there. One more page: a file like the three, an entry of `PAGES`, its entries in the catalog, and a comparison with the page's own
+functions as `tests/pages.test.ts` makes it (`PNL_DIR=<folder of published files>` runs that on real ones).
+
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 
 **The places of the choices.** A saved screen names a choice by its place, so a list grows at its end only: `tests/places.json` holds the places and `tests/service.test.ts` fails when one moves.
@@ -47,13 +79,26 @@ A choice of a broker indicator says whose trades it counts; `scripts/series.ts` 
 
 **When a round fails** (ERRORS M1257). The table in use stays. A failed round is tried again after 1, 2, 4, 8, then every 16 minutes; from the third time on without the files that may be missing, which are asked for
 again every ten minutes. A file cut short, a stock's or the table's, is made again. With under 1.6 GB free the stocks' files are cleared first (they are only what a round can reuse; the next one takes 9 minutes).
+**Net buying between two days** (UD987, the user 2026-12-28: "bangun cara disk"; "update data daily ... dan update data intraday nantinya"). `flows/sums-<n>.bin` holds, for each broker day since 2025-01-02, what every broker's foreign and domestic clients, each class of brokers (its foreign and its domestic clients apart), foreigners and domestic investors had bought minus sold in every
+stock up to that day; two days apart give any stretch, read from the disk (0.2 ms a figure), nothing in memory. An update compares the fingerprints of the published day files with those the sums were made from:
+
+| What came | Read | Written |
+|---|---|---|
+| prices alone, once a day or every hour | nothing | nothing |
+| a new broker day | one day file | one block of 2.4 MB |
+| the newest day again, as broker data during the day would come | that file | one block in a free place: the file does not grow |
+| an older day corrected | the files from that day on | their blocks |
+| a broker of another class, a new form, no room for one more stock | every file | everything, into a new file |
+
+A window with one kind of clients, or of several brokers as one, is read from here too (UD988): the last so many broker days, on any of the newest 21. What a reader has open is never written over, and the index that names the blocks is put in place last. The first time reads every day file: 160 days took 4 s here once they were on the disk. The size is about 2.4 MB a day, 1.1 GB for the days since 2025 (the volume of the live site's engine, 5 GB, has to be looked at before it goes there).
+
 A publication with under 90% of the stocks in use is refused. `/health` says when it is not well; the beta's edge-bff tells Telegram (`apps/edge-bff/app/table_health.py`).
 
 ## Settings
 
 Required: `SCREENER_TABLE_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (this service's own key at terminal-api),
 `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR` (the volume). With a value of their own: `PORT` 8080,
-`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_JOB_MINUTES` 60.
+`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_FLOWS` true (the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
 For the AI Screener: `OPENROUTER_API_KEY` (a reference to market-ai-orc's; without it only its questions are off), `SCREENER_TABLE_ASK_USD` 2 (what the questions of a day may cost), `OPENROUTER_BASE_URL`.
 
 ## For the AI
@@ -91,10 +136,10 @@ On Railway (2026-12-26, 862 stocks, 121 real broker days, 4 threads): everything
 
 ## Deploy
 
-**This service answers the live site (since 2026-12-27, `live` `5827ebeaf`); the beta reads its own copy, `screener-table-beta` (LIVE_PROMOTION.md section 1b). A change for the beta is uploaded as below to
+**This service answers the live site and is locked to branch `live` (since 2026-12-27); the beta reads its own copy, `screener-table-beta` (LIVE_PROMOTION.md section 1b). A change for the beta is uploaded as below to
 `screener-table-beta`, never to `screener-table`: an upload there is on the live site at once and the beta does not get it. `screener-table` takes the change from branch `live`, when `live` moves.**
 
-A service of its own, not GitHub-connected: with the user's go, from a commit that holds the newest `origin/main`, upload the paths the Dockerfile copies (nothing else of the repository):
+The copy is not GitHub-connected: with the user's go, from a commit that holds the newest `origin/main`, upload the paths the Dockerfile copies (nothing else of the repository):
 
 ```bash
 git archive HEAD apps/screener-table/Dockerfile $(grep '^COPY' apps/screener-table/Dockerfile | awk '{for (i = 2; i < NF; i++) print $i}' | sort -u) | tar -x -C <an empty folder>
@@ -110,7 +155,10 @@ The table on the volume goes on answering after a restart. A change of the formu
 `npm test` (an invented market of 6 stocks in the publisher's files, 121 broker days; about 80 seconds; CI: `backend-tests.yml`):
 - `table.test.ts`: 600 conditions drawn from the whole catalog pass the same stocks, with the same days ago and figures, as the current Screener's own planner
   and formulas (`SEED` and `DRAWS` choose others: 6,000 were run); the two shortcuts equal the formulas on every row; every filter of the catalog has its series.
+- `screen.test.ts`: conditions joined in part, what is left out and a signal that did not appear, against the same worked out by hand from each condition alone (200 invented stocks, half a second).
 - `chat.test.ts`: what the model writes becomes the request the page sends, refusals by the names it wrote, one retry, the call and its failures (no model, no table, one second).
+- `groups.test.ts`: stocks put together, a figure's place among stocks, two figures together, days counted and in order, and what is unusual, against the same worked out by hand.
+- `flows.test.ts`: the broker sums against the days added up one by one, and what each kind of update reads and writes.
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
   file that cannot be fetched, the refusals, fifty people at once.
 

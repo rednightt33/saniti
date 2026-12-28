@@ -34,8 +34,8 @@ export const store = {
     comes later (a stock whose broker data the principal holds) and open otherwise (broker data locked, a bond, the
     fixture). One rule for main.ts drawRights and the panels (stats.ts, broker.ts). */
 /** ERRORS M829 (seen on the live site 2026-12-17 after the hourly candle's release: "Last 730 days of history" and
-    "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the history window,
-    the intraday note, the live badge) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
+    "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the intraday note,
+    the live badge; the history window's line is gone since the user's word of 2026-12-27) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
     whichever appear together. A new note of the chart is made here, never placed on its own. */
 export function chartNote(container: HTMLElement, cls = ''): HTMLElement {
   const host = container.parentElement || document.body;
@@ -161,7 +161,7 @@ export interface IndSurface {
   /** whether the chart shows an indicator over broker data, which arrive after the candles (main.ts later) */
   waitsForBroker?: () => boolean;
   /** EXEC-REFINE-23DEC D19: a period picked with Alt+B (Broker Inventory's lines on the chart take it, one undo step) */
-  periodPicked?: (from: string, to: string) => void;
+  periodPicked?: (from: string, to: string, candles?: [string, string]) => void;
   /** EXEC-IND-PRESETS: add an indicator from a preset (one undo step); the chart's indicators of an id, as presets read them;
       the presets module's "save this one" (set by presets.ts) */
   addPreset?: (defId: string, config: any, presetId?: string) => unknown;
@@ -284,7 +284,8 @@ export interface Ctx {
   redrawFlow?: () => void;
   brokerPanelFailed?: () => void;
   /* EXEC-TERMINAL-PANELS: drag a period on the main chart (rangeSelect.ts) */
-  selectRangeOnChart: (done: (from: string, to: string) => void, cancelled?: () => void) => void;
+  /** the days picked, and the first and the last candle themselves (their keys: an intraday period begins at an hour) */
+  selectRangeOnChart: (done: (from: string, to: string, candles: [string, string]) => void, cancelled?: () => void) => void;
   crosshairAt: (i: number | null) => void;           // flow.ts: both charts' crosshair on session i
   /* flow.ts: the session under the crosshair, whichever chart or panel leads it (null: none). A crosshair put on a chart
      from code fires no crosshair event (lightweight-charts 5.2.1), so a panel that follows the crosshair listens here, not

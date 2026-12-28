@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -65,6 +66,50 @@ def test_the_screener_file_holds_the_published_stocks_newest_sessions(no_wait, o
     assert entry['rows'] == 2 and entry['as_of'] == '2026-01-02'
 
 
+def test_the_long_file_is_the_same_rows_of_more_sessions_and_the_short_one_stays_as_it_was(no_wait, offline, monkeypatch):
+    """UD948: screener-table compares a figure with the stock's own past and reads LONG_SESSIONS sessions; the screener-worker
+    goes on with its own file, whose bytes know nothing of the other."""
+    monkeypatch.setitem(pub.TRADE_FLOW_FILES, TF.XSECTION, 1)
+    _, conn, bucket = publish()
+    index = bucket.get_json('state.json')['xsection']
+    short, long = (json.loads(gzip.decompress(bucket.objects[index[n]['key'][3:]])) for n in (TF.XSECTION, TF.LONG))
+    assert short['name'] == 'tradeflow' and short['sessions'] == 1 and short['d'] == ['2026-01-02']
+    assert long['name'] == 'tradeflow-long' and long['sessions'] == 2 and long['d'] == ['2025-12-30', '2026-01-02']
+    assert long['columns'] == short['columns'] and long['as_of'] == short['as_of'] and index[TF.LONG]['rows'] == 2
+    assert pub.verify(conn, bucket, ['BBCA']) == 0
+    conn.trade[0] = (*conn.trade[0][:2], 999.0, *conn.trade[0][3:])
+    assert pub.verify(conn, bucket, ['BBCA']) > 0
+
+
+def test_the_long_file_reaches_as_far_back_as_the_table_that_reads_it():
+    """One number on both sides: apps/screener-table/src/past.ts PAST_DAYS."""
+    ts = (Path(__file__).resolve().parents[2] / 'screener-table' / 'src' / 'past.ts').read_text()
+    assert int(re.search(r'export const PAST_DAYS = (\d+)', ts).group(1)) == TF.LONG_SESSIONS == pub.TRADE_FLOW_FILES[TF.LONG]
+
+
+def test_the_first_run_with_the_long_file_builds_it_on_an_unchanged_table_and_one_that_fails_is_tried_again(no_wait, offline, monkeypatch):
+    _, conn, bucket = publish()
+    state = bucket.get_json('state.json')
+    del state['xsection'][TF.LONG]
+    bucket.put('state.json', json.dumps(state).encode(), 'application/json')
+    built = pub.Publisher.xsection_tradeflow
+
+    def broken(self, name, *a, **k):
+        if name == TF.LONG:
+            raise RuntimeError('boom')
+        return built(self, name, *a, **k)
+    monkeypatch.setattr(pub.Publisher, 'xsection_tradeflow', broken)
+    conn.trade.append(('BBCA', '2026-01-05', 10.0, 20.0, 1.0, 2.0, 1, 1, '2026-01-05 10:00:00+00'))
+    p, _, _ = publish(conn=conn, bucket=bucket, mode='daily')
+    after = bucket.get_json('state.json')
+    assert p.xsection_failed == [TF.LONG] and TF.LONG not in after['xsection'] and after['xsection'][TF.XSECTION]['as_of'] == '2026-01-05'
+    assert after['trade_flow_stamp'] == state['trade_flow_stamp']           # not all of it is published: the next run builds again
+    monkeypatch.setattr(pub.Publisher, 'xsection_tradeflow', built)
+    publish(conn=conn, bucket=bucket, mode='daily')
+    whole = bucket.get_json('state.json')
+    assert whole['xsection'][TF.LONG]['as_of'] == '2026-01-05' and whole['trade_flow_stamp'] != state['trade_flow_stamp']
+
+
 def test_a_daily_run_writes_only_the_year_whose_stamp_changed(no_wait, offline):
     _, conn, bucket = publish()
     before, _ = files(bucket)
@@ -87,7 +132,7 @@ def test_a_daily_run_on_an_unchanged_table_builds_nothing_again_and_a_changed_on
     assert [l for l in lines if l['event'] == 'trade_flow'][0]['published'] == 0
     assert [(l['name'], l['reason']) for l in lines if l['event'] == 'xsection_skipped' and l['name'] == TF.XSECTION] == [
         (TF.XSECTION, 'unchanged since the last run')]
-    assert not [l for l in lines if l['event'] == 'xsection' and l['name'] == TF.XSECTION]
+    assert not [l for l in lines if l['event'] == 'xsection' and l['name'] in (TF.XSECTION, TF.LONG)]
     after = bucket.get_json('state.json')
     assert after['xsection'][TF.XSECTION] == state['xsection'][TF.XSECTION] and after['trade_flow_stamp'] == state['trade_flow_stamp']
     # a new session: the year's file and the Screener's file are built, and the digest moves

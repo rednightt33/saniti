@@ -197,7 +197,7 @@ names what to measure.
 - **Detect (measured).** `apps/edge-bff/tests/test_ui_consistency.py` (a page's own number formats, sort rule or window
   frame refused), `apps/edge-bff/tests/test_touch_words.py`; for a new control, compare its computed size, radius, font and
   states with the shared one's on the same page (M768's checkers measured row 34 px against 32, radius 10 against 8).
-- **Examples.** M792 (the Terminal's `idr` wrote rupiah in full beside the compact `rupiah`, widening the shared right axis), M784 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
+- **Examples.** M1509 (the box that asks a visitor to sign in: a window, a card in the page and a strip, each with its own words, shape and button; one function and one style now, compared by the browser's computed values), M792 (the Terminal's `idr` wrote rupiah in full beside the compact `rupiah`, widening the shared right axis), M784 (the Leaderboard rank chart kept its own wheel handler and missed the shared module's Shift + wheel), M768 (box A and the Screener picker drawn with their own styles and words), M760 (a pop placed by its own
   code), M699 (B-11, H-09: one thing named two ways; H-07 an ASCII hyphen for a minus), M576, M578 (mouse words on a touch
   screen, UD81), M568 (a repeated badge name); ledger `check/C1207/C1207-D09`, `C1207-E02`, `agents_20261215-mcap/E-05`.
   Also found by the user: M657 (the pages showed the same thing in different ways: sort marks, selected states, windows,
@@ -255,7 +255,7 @@ names what to measure.
 - **Detect (measured).** After each choice: `document.activeElement` is still the control (or its row), `scrollTop` and the
   content's top unchanged (`overflow-anchor:none` where needed); node identity kept (`PAGE_PERFORMANCE.md` rule 3; the
   page's look check guards). `apps/edge-bff/sector/tests/look/windows.mjs` XW-15 (Tab in and out of a table).
-- **Examples.** M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
+- **Examples.** M1533 (H4: the scroll read after the list's height was cleared; H5: the focused row gone at every new candle), M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
   RD-9, RD-10), M408 (U5), M768 (the redraw dropped the focus), M558 (a colour pick dropped the focus); ledger
   `check/C1207/C1207-D04`, `C1207-D05`, `C1207-E03`, `C1207-F05`, `C1207-H07`.
 - **Code.** Shared: `apps/edge-bff/shared/table-rove.ts:27` (one Tab stop per table, T11), `shared/focus-in-view.ts:15`
@@ -415,7 +415,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -426,7 +426,7 @@ names what to measure.
 - **Why.** The value is checked where it is read, not where it is written (or the reverse); the guard wraps the fetch, not
   the parsing; a field kept from a simpler form the input outgrew.
 - **Detect (measured).** Fuzz each field (comma, nesting, wrong type, out of range) and read the refusal.
-- **Examples.** M635, M720, M766, M524, M725, M709, M730, M497, M486, M480 (C1 F1); ledger `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`,
+- **Examples.** M1533 (H2: a comma read as the decimal point, "10,000" saved as $10: a field that takes a large amount reads thousands and writes back what it read), M635, M720, M766, M524, M725, M709, M730, M497, M486, M480 (C1 F1); ledger `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`,
   `wf_c72ae04c-a73/3f:W2`, `phase4/wf_9a01b336-48e/support-3`.
 
 ## D. One rule in many places
@@ -647,7 +647,17 @@ names what to measure.
   starts at the row's edge but holds one item alone (Reset alone on a second line, M943), which the page's own check
   measures (open item, EXEC-CHART-PATTERNS). Its pair: `probe/fixture.html` section `ks36`, picture
   `screenshots/ks36-laptop-rows-and-sticky-heads.png`.
+- **A page's filter bar is one line on every laptop and desktop.** The user, 2026-12-27, on the Screener's bar whose Reset and Save
+  screen stood under More on a laptop: "Ini jangan sampai tumpang tindih atas bawah begini ya", then "Masukkan ini ke slop MD".
+  Where a bar has less room, what is in it gives way, in an order that was designed; nothing goes under it: a link that stands
+  elsewhere as well, an ornament, the arrows of the lists, a word beside an icon, a count that is told elsewhere, and the words of
+  the buttons at its end last (their icon stays then, with a hint; the user: "jadi kaya screenshot terlampir", of the bar with every
+  word in it). Two lines, in whole columns, only on a tablet and a phone. **Detect:** the probe's kind
+  `filter-bar-on-two-lines` (six controls or more side by side on two lines from 1152 px up; a look, for a bar of many choices may
+  be two lines by the user's word); the page's own check counts the lines at each laptop width. Its pair: `probe/fixture.html`
+  section `ks36b`. Code: `apps/edge-bff/screener2/src/styles/menus.css` (`.fgr` and the container widths under it).
 - **Picture.** ![KS-36: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks36-laptop-rows-and-sticky-heads.png)
+  ![KS-36: a filter bar whose last buttons go under the others; and the rule, one line](screenshots/ks36b-filter-bar-on-two-lines.png)
 - **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
   Terminal's Flow Timeline head); its ERRORS entry is written with the fix. M936 (Sector card heads: `.pctl{margin-left:auto}`
   left the controls alone at the right of a second line; the title now grows into a shared line), M937 (Broker P&L's
@@ -771,6 +781,35 @@ names what to measure.
 - **Fix.** Hue first, light and dark second; the colour held by the thing (`data/brokerColors.ts`); what only says more or less,
   bought or sold, takes that meaning's own colour, not the thing's.
 - **Examples.** M1196 (Loaders, found by the user 2026-12-26).
+
+### KS-43 Two lines drawn as one thick line
+
+- **Looks like.** One line of a table is twice as thick as the others: under its last row, where a bar of buttons or a foot begins, or under its head once the list is scrolled ("yang 1 itu bordernya lebih tebal dari yang lain", the user 2026-12-28).
+- **Why.** Two neighbours each draw the line between them: the last row its own foot line and the bar its top line; a sticky head its foot line and the row that stops under it its own. Between two rows of a table with collapsed borders they fall together, so only the ends show it. A rule of the design system (`td{border-bottom}`) under a page's own
+  (`td{border-top}`) does it as well.
+- **Detect (measured).** From the pixels, not from the boxes: a collapsed border lies half outside its cell and is drawn on whole pixels. A run of 2 or 3 pixel rows in the colour of the page's one-pixel lines, 60 px or longer, that no element draws alone. At the top and at the end of every scrolling list, at one device pixel. The probe's kind:
+  `two-lines-as-one` (`slop_probe.mjs` `thickLines`).
+- **Code.**
+  ```css
+  /* before */ td{border-bottom:1px solid var(--border)}   .foot{border-top:1px solid var(--border)}
+  /* after  */ .foot{position:relative;box-shadow:0 -1px 0 var(--surface),0 -2px 0 var(--border)}   /* covers the last row's own line wherever between two pixels it falls;
+                                                                                                    a sticky head: 0 1px 0 surface, 0 2px 0 border */
+  ```
+- **Picture.** ![KS-43: a last row's line on the line of the bar under it; right: one line](screenshots/ks43-two-lines-as-one.png)
+- **Examples.** M1550 (the AI Screener's answers and its window of all stocks; Corporate Actions, Pattern Scan on a phone and the Leaderboard found by the probe the same day).
+
+### KS-44 A part of what was asked is dropped, or read narrower, and the answer does not say so
+
+- **Looks like.** "RSI below 30 in the last 5 days" answered for today; "net buying of broker YP" answered with the foreigners'; "higher high on 1h, stochastic below 40" with the stochastic on daily candles ("Ini tadi stokastiknya di AI pakai time frame daily instead of 1 jam", the user 2026-12-28).
+- **Why.** The reader of a form (a page's request, a model's answer, a tool's input) takes the fields it knows a use for and leaves the others without a word; or a rule about what words mean is written by its author from one case.
+- **Detect (measured).** Without knowing the question: write each field on each kind of thing it can stand on, and compare the request with and without it. The same request and no refusal is this class (`apps/screener-table/tests/said.test.ts` "every field of a condition, on every filter there is, is used or refused"). A rule of words is tried on
+  the user's own sentences.
+- **Code.**
+  ```ts
+  /* before */ n: f.st ? 1 : c.within ?? 5                                   // a time said of a state is lost
+  /* after  */ if (!uses(f, 'within') && given(c.within)) refuse(...)        // used, or refused with the way out
+  ```
+- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice), M1567 (ten days asked, one looked at).
 
 ## Index
 
@@ -1324,6 +1363,40 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1485 | A head of three lines beside those of two, a blank band over the short ones, and a logo lower than its code (the user, 2026-12-27) | KS-01, KS-02, KS-34 |
 | M1498 | "Semua radar" after a screen read as a new question, its conditions gone without a word (the user, 2026-12-27) | KS-21, KS-22 |
 | M1500 | Net Flow Streak as Strip on an intraday chart: the candles pushed apart, its pane empty (the user, 2026-12-27) | KS-24 |
+| M1504 | A question of its own after a screen weighed for up to 60 s, and an earlier condition kept: one rule said in two ways (the user, 2026-12-27) | KS-21, KS-22 |
+| M1505 | A field's letters 16 px beside 13 px, on a phone and in a narrow window (the user, 2026-12-27) | KS-07 |
+| M1509 | The box that asks to sign in, in three shapes and five sentences (the user, 2026-12-27) | KS-07 |
+| M1510 | A part of a question left out, and the sentence that said so replaced by another (the user, 2026-12-27) | KS-21, KS-24 |
+| M1511 | The Screener's Reset and Save screen under More on a laptop, on the way to one line (the user, 2026-12-27) | KS-36 |
+| M1514 | "Sessions back" looked for 5 candles back alone, and a name of the program in the answer's note (the user, 2026-12-27) | KS-21, KS-35 |
+| M1521 | A candle known in part shown as the whole candle: a partial sum under the day's name (crypto audit, 2026-12-27) | KS-14, KS-24 |
+| M1522 | A day's change measured against the close of two days before, every morning (crypto audit, 2026-12-27) | KS-16, KS-21 |
+| M1523 | Data that stood still under "Live": five paths that asked whether the messenger lives (crypto audit, 2026-12-27) | KS-14, KS-24 |
+| M1524 | One period read from other rows on other timeframes, unsaid (crypto audit, 2026-12-27) | KS-16, KS-23 |
+| M1525 | A funding rate and a "none liquidated" nobody had written down (crypto audit, 2026-12-27) | KS-14, KS-19 |
+| M1526 | A day's file that never comes would have ended the corrections (crypto audit, 2026-12-27) | KS-19 |
+| M1527 | Sentences that said something else than the figure beside them (crypto audit, 2026-12-27) | KS-21 |
+| M1531 | The Strategy Monitor's server: a dead engine nobody was told of, figures that changed after the fact | KS-12, KS-21, KS-24 |
+| M1532 | The strategy engine: a condition named by the wrong road, one ticker that starved the others, a typing error that ran as another setup | KS-21, KS-22, KS-24 |
+| M1533 | The Strategy Monitor's page: "buys" of a signal not taken, 10,000 saved as 10, the fourth condition cut, a failed read never asked again, the focus and the scroll lost | KS-01, KS-03, KS-06, KS-10, KS-11, KS-21, KS-22 |
+| M1535 | The daily and 4-hour candles of a coin's first years are not its exchange's (crypto audit, 2026-12-27) | KS-23 |
+| M1537 | Nobody was told when the daily price job did not run (crypto audit, 2026-12-27) | KS-29 |
+| M1539 | A strategy message with no linked Telegram was dropped in silence, and the page did not say so | KS-21, KS-24 |
+| M1544 | The Screener's fields 16 px beside 13 px on a phone: M1505 on the page it had not been searched on (its author, 2026-12-28) | KS-07 |
+| M1550 | A line twice as thick as the others under a table: two lines side by side (found by the user, 2026-12-28) | KS-43 |
+| M1555 | A time, a broker or a distance said in a question is dropped without a word | KS-44 |
+| M1556 | The timeframe named once taken for one condition only (found by the user, 2026-12-28) | KS-44 |
+| M1557 | A box that names the event and not the indicator, in a table shaped for the first four strategies (found by the user, 2026-12-28) | KS-21, KS-19 |
+| M1558 | The probe took a colour-mixed ground for none and failed a head that was right | KS-29 |
+| M1559 | A setting named twice in one figure is read as the last one, without a word | KS-44 |
+| M1560 | One legal shape of a setup that crashed the engine, a row with another chain's stop, words that contradicted their state (check round, 2026-12-28) | KS-21, KS-23, KS-24, KS-15 |
+| M1561 | The Setups table wider than its card, rows that moved under the pointer, two averages in one colour, Long and Short unsaid (check round, 2026-12-28) | KS-04, KS-05, KS-08, KS-09, KS-10, KS-36, KS-42 |
+| M1562 | A setups file that took wrong entries, and wrong changes no test noticed (check round, 2026-12-28) | KS-19, KS-22, KS-29, KS-30 |
+| M1563 | A moved stop or target applied to the prices from before the decision | KS-18 |
+| M1564 | One figure that cannot be traded froze a whole account and every AI's page; a missing funding rate read as 0 | KS-14, KS-22 |
+| M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
+| M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
+| M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1358,3 +1431,4 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-28**: `recheck-r2/R2-25`, `live-site/wf_0799ce99-16e/accounts:ACC-6`, `live-site/wf_0799ce99-16e/ops:F10`, `phase4/wf_9a01b336-48e/support-2`
 - **KS-29**: `live-site/wf_b98c2b6c-166/data:D1`, `live-site/wf_b98c2b6c-166/switchon:S1`, `3f/SERVE-5`, `3f/SERVE-6`, `3f/L4`, `3f/L11`, `3f/B2`, `3f/B6`, `3f/B8`, `3f/TR-3`, `3f/TR-4`, `3f/TR-5`, `3f/TR-6`, `3f/TR-7`, `3f/TR-8`, `3f/TR-12`, `3f/BUN2-1`, `3f/BUN2-2`, `3f/BUN2-3`, `3f/BUN2-5`, `3f/CS-2`, `3f/TRC2-2`, `3f/TRC2-3`, `3f/TRC2-6`, `3f/TRC2-7`, `3f/TRC2-10`, `3f/CRIT-2`, `example-mode/wf_33a88511-3e1/tests-ci-4`, `example-mode/wf_33a88511-3e1/tests-ci-5`, `example-mode/wf_33a88511-3e1/records-promotion-2`, `example-mode/wf_ce647f0d-9a8/guest-exposure-5`, `example-mode/wf_ce647f0d-9a8/tests-records-4`, `example-mode/wf_ce647f0d-9a8/tests-records-7`, `phase4/wf_9a01b336-48e/actions-5`, `phase4/wf_9a01b336-48e/deploy-1`, `phase4/wf_9a01b336-48e/page-tests-records-1`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/view-layer-shell-storage-order-test-misses-reexport`, `agents_20261215-beta/B1-02`, `agents_20261215-beta/B3-04`
 - **KS-30**: `live-site/wf_b98c2b6c-166/switchon:S2`, `live-site/wf_b98c2b6c-166/switchon:S5`, `live-site/wf_0799ce99-16e/ops:F1`, `live-site/wf_0799ce99-16e/ops:F5`, `3f/TR-11`, `3f/W3`, `3f/BUN2-6`, `3f/TRC2-8`, `3f/CRIT-3`, `phase4/wf_9a01b336-48e/page-tests-records-5`, `wf_c72ae04c-a73/3f:TRC2-8`, `check/C1207/C1207-A02`, `check/C1207/C1207-B03`, `check/C1207/C1207-C05`, `check/C1207/C1207-F08`, `agents_20261215-beta/B5-08`
+- **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`

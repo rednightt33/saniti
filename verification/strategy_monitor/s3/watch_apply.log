@@ -1,0 +1,11 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261227_120_edge_bff_strategy_watch.sql sha256=be5346788ded44b99439017eecdab340f0caa62cf3850f2aca1adb8bb2adea9a
+OUT {"q": "engine", "ms": 3, "part": 0, "rows": [["CRYPTO:HYPE", "{\"merah_a:1\": 1798399427, \"merah_c:1\": 1798399427, \"merah_d:1\": 1798399427, \"merah_e:1\": 1798399427}", "2026-12-27 19:23:46.643689+00", "2026-12-27 20:15:00+00", null]]}
+OUT {"q": "trades", "ms": 3, "part": 0, "rows": []}
+OUT {"q": "columns", "ms": 4, "part": 0, "rows": [["strategy_engine", "setups", "jsonb"], ["strategy_trades", "leverage", "double precision"]]}
+OUT {"q": "reasons", "ms": 3, "part": 0, "rows": [["CHECK ((skipped_for = ANY (ARRAY['signals_only'::text, 'stop_too_far'::text, 'already_open'::text, 'max_open'::text, 'day_loss'::text, 'paused'::text, 'late'::text, 'not_watched'::text])))"]]}
+OUT {"q": "runtime_reads", "ms": 2, "part": 0, "rows": [[0, 1]]}
+OUT {"q": "active_runs", "ms": 1, "part": 0, "rows": []}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

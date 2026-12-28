@@ -56,7 +56,7 @@ import { AxisNames, LANE_NAMES, StripSeries, STRIP_PANE_PX } from './stripSeries
 import * as Heat from './heat';
 import { refusedAs, volatileMarket, volatileStock, type Refused, type VolatileMarket, type VolatileStock } from '../data/volatile';
 import { followPointer, viewFollower } from './viewFollow';
-import { BOX_GAP_X, BOX_M, BOX_MIN_H, BOX_MIN_W, NARROW_MIN_H, NARROW_SHARE, defaultSpot, wholeRows, type BoxMetrics, type Rect } from './boxPlace';
+import { BOX_GAP_X, BOX_M, BOX_MIN_H, BOX_MIN_W, NARROW_MIN_H, NARROW_SHARE, defaultSpot, sideOf, wholeRows, type BoxMetrics, type Rect } from './boxPlace';
 import { numberFormat } from '../data/intlCache';
 import { readNumText } from '../data/numText';
 import { plotKeyOf } from '../data/plotKey';
@@ -713,7 +713,7 @@ export function initIndicators(ctx: Ctx) {
   };
   /* EXEC-TERMINAL-FLOW-IND, live: the 39 Flow indicators of flowRegistry.json (the fixture keeps the reference's list) */
   /* EXEC-ASSET-DERIVATIVES (lab build): the indicators of a coin's perpetual contract, which read its figures beside the candles */
-  const derivApi = { symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
+  const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
     again:((life: unknown) => () => { const mine = life === lifeId() ? list.filter(inst => inst.def.reg?.needs) : []; mine.forEach(inst => recompute(inst)); return mine.length > 0 })(lifeId()) };
   const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);
@@ -1167,6 +1167,21 @@ export function initIndicators(ctx: Ctx) {
     /* QA M5: the row takes keyboard focus, so Tab reveals its controls (:focus-within) as the pointer does */
     if(inst.def.pane !== 'sub') { box.classList.add('on-hover'); inst.row.tabIndex = 0 }   // QA round 2: no aria-label, so the row's own name and value are read
   }
+  /* the colours of a pane in words, at its bottom left (the user 2026-12-27, for the futures indicators of a coin: "label atau legend seperti ini, biar gampang saya bacanya"; "Untuk legend
+     kasih opsi untuk hide ya"). `def.keys(params)` -> [output, its palette index (null: its one colour), words]; the setting `legend` or the × puts it away -> the room it takes, px */
+  const keyInk = (inst: any, k: string, i: number | null) => { const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
+    return o.contrast ? (i ? s.cAbove || o.palette[1] : s.cBelow || o.palette[0]) : i !== null && o.palette ? palInk(s, o, i) : s.color };
+  function placeKeys(inst: any, er: DOMRect, sr: DOMRect, axis: number): number {
+    const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
+    if(!keys.length || er.height < 90) { if(inst.keysEl) inst.keysEl.hidden = true; return 0 }
+    if(!inst.keysEl) { const el = inst.keysEl = document.createElement('div'); el.className = 'ind-keys-box'; stage.appendChild(el);
+      el.onclick = (e: any) => { if(!e.target.closest('button')) return; inst.params = { ...inst.params, legend:'Hide' }; recompute(inst); placeRow(inst); save(); Ind.onChange && Ind.onChange() } }
+    const el = inst.keysEl, said = JSON.stringify(keys);
+    if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + '<button type="button" aria-label="Hide this legend" title="Hide this legend (Settings brings it back)">×</button>' }
+    el.hidden = false; el.style.right = (sr.right - er.right + axis + 6) + 'px'; el.style.bottom = (sr.bottom - er.bottom + 4) + 'px';
+    if((el.lastElementChild as HTMLElement).getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1) { el.hidden = true; return 0 }                    // a phone's pane has no room for all of them: none, never half
+    return el.offsetHeight + 6;
+  }
   function placeRow(inst) {
     if(inst.def.pane !== 'sub' || !inst.series) return;
     const el = inst.series.getPane().getHTMLElement(); if(!el) return;
@@ -1203,11 +1218,12 @@ export function initIndicators(ctx: Ctx) {
        the filters to a second line) must not move the drawing */
     const at = inst.row.matches(':hover,:focus-within') || inst.row.classList.contains('hov');
     if(!at || !inst.titleH) inst.titleH = inst.row.offsetHeight;
+    const room = placeKeys(inst, er, sr, axis), low = room ? Math.min(.45, Math.max(.06, room / er.height)) : .06;
     const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow'),
       boxes:[...inst.row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some((b: any) => b.offsetWidth > 0),
       strip:!!inst.parts?.length && inst.parts.every((pt: any) => pt.kind === 'strip') });
-    if(Math.abs((inst.topMargin ?? PANE_TOP) - want) > 0.01) { inst.topMargin = want; const k = inst.series.getPane().paneIndex();
-      for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ scaleMargins:{ top:want, bottom:.06 } }) } catch(e) { /* no such scale */ } }
+    if(Math.abs((inst.topMargin ?? PANE_TOP) - want) > 0.01 || Math.abs((inst.lowMargin ?? .06) - low) > .01) { inst.topMargin = want; inst.lowMargin = low; const k = inst.series.getPane().paneIndex();
+      for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ scaleMargins:{ top:want, bottom:low } }) } catch(e) { /* no such scale */ } }
     if(inst.row.classList.contains('flt-open')) fltPlace();
     // the row is watched as the pane is: its values, which come after it, may need a second line (ERRORS M1080)
     if(inst.watch !== el) { if(inst.ro) inst.ro.disconnect(); inst.ro = new ResizeObserver(() => placeRow(inst)); inst.ro.observe(el); inst.ro.observe(inst.row); inst.watch = el }
@@ -1318,7 +1334,7 @@ export function initIndicators(ctx: Ctx) {
     if(panel && left) chart.priceScale('left', paneIdx).applyOptions({ visible:true, scaleMargins:{ top:PANE_TOP, bottom:.06 } });
     /* a strip's cells sit under the legend row of its short pane (EXEC-RP-LOOK-2 C) */
     const strip = inst.parts.length && inst.parts.every(pt => pt.kind === 'strip');
-    if(panel) { inst.topMargin = undefined; chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:PANE_TOP, bottom:.06 } }); layoutPanes() }   // placeRow measures the room its title needs
+    if(panel) { inst.topMargin = inst.lowMargin = undefined; chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:PANE_TOP, bottom:.06 } }); layoutPanes() }   // placeRow measures the room its title needs
   }
   /* EXEC-ALPHA-SMI-MTF: a registry row's `guideParams` names parameters whose values are guide levels too (Pine's
      `hline(input)`: Overbought and Oversold), so a level follows its parameter and is never a data series of the
@@ -1409,7 +1425,7 @@ export function initIndicators(ctx: Ctx) {
         /* CHK1210-A3-5: on an intraday chart the session's figure is on every candle of the session: its mark goes on the
            session's last candle only */
         const lastOfDay = (i: number) => !DAY || i === N - 1 || DAY.dayOf[i] !== DAY.dayOf[i + 1];
-        const on0 = inst.disp[pt.o.on || 'shown'] || [], on = DAY ? on0.map((x, i) => lastOfDay(i) ? x : null) : on0, column = p.style === 'column', host = ctx.chartStyle === 'line' || ctx.displayMode === 'return' ? ctx.mainLine : ctx.candle;
+        const on0 = inst.disp[pt.o.on || 'shown'] || [], on = DAY && !pt.o.every ? on0.map((x, i) => lastOfDay(i) ? x : null) : on0, column = p.style === 'column', host = ctx.chartStyle === 'line' || ctx.displayMode === 'return' ? ctx.mainLine : ctx.candle;
         const big = Math.max(1, ...(a || []).map((v, i) => on[i] === 1 && isN(v) ? Math.abs(v) : 0)), share = (v: number) => Math.sqrt(Math.abs(v) / big);
         if(pt.plugin && pt.host !== host) { pt.plugin.detach(); pt.plugin = null }
         if(!pt.plugin) { pt.plugin = L.createSeriesMarkers(host, []); pt.host = host }
@@ -1619,6 +1635,10 @@ export function initIndicators(ctx: Ctx) {
     /* the box is as wide as its content: a fixed table of 100 % asks for all the width there is (1424 px), one in pixels does not */
     t.style.width = [...t.querySelectorAll('col')].reduce((q, c) => q + (parseFloat((c as HTMLElement).style.width) || 0), 0) + 'px'; t.dataset.fit = String(t.parentElement!.clientWidth);
   }
+  /** the side of a box that keeps clear of its picked period: chosen when the period is picked and again once the chart stands still (followView), never while it moves */
+  const boxSideOf = (inst, w: number, W: number, axis: number) => { const picked = inst.def.pickSpan?.(inst.params), key = `${(picked ?? []).join()}|${W}`, was = inst.boxSide; if(was?.key === key) return was.at;
+    const L = chart.priceScale('left').width() || 0, x = picked ? inst.def.spanOn(inst.params).map(k => chart.timeScale().logicalToCoordinate(k)) : [];
+    const at = sideOf(x.length === 2 && x.every(v => v !== null) ? [L + x[0], L + x[1]] : null, w, W, L, axis, was?.at); inst.boxSide = { key, at }; return at };
   function placeBox(inst) {
     const el = inst.box; if(!el || el.hidden || !stage.clientWidth) return;
     /* the chart's own part of the stage: all of it alone, its cell beside other charts (KS-08: in a two-chart layout the box was
@@ -1656,7 +1676,7 @@ export function initIndicators(ctx: Ctx) {
     } else {
       const placedByUser = b => b && (b.x !== undefined || b.y !== undefined || b.w);
       const own = list.filter(o => o.box && !o.box.hidden && !placedByUser(o.style.box)), stackW = own.reduce((t, o) => t + o.box.offsetWidth, 0);
-      ({ x, y, h } = defaultSpot({ W, H, axis, top:Math.max(44, under), paneB:(chart.panes()[0]?.getHeight?.() ?? H) - 8, w, m, userH, narrow, others:boxesBefore(inst), stack:own.length, stackW,
+      ({ x, y, h } = defaultSpot({ W, H, axis, top:Math.max(44, under), paneB:(chart.panes()[0]?.getHeight?.() ?? H) - 8, w, m, userH, narrow, others:boxesBefore(inst), stack:own.length, stackW, ...(inst.def.boxSide ? { side:boxSideOf(inst, w, W, axis), axisL:chart.priceScale('left').width() || 0 } : {}),
         ...(inst.def.boxGrow ? { foot:Math.max(H, VH - st.top) - BOX_M } : {}) }));
     }
     const hs = `${Math.round(h)}px`;
@@ -1728,7 +1748,7 @@ export function initIndicators(ctx: Ctx) {
   const paintLoaders = inst => { if(!inst.def.view) return;
     if(inst.raw?._lv) holdColors('ind' + inst.uid, inst.raw._lv.ents);           // UD660: a broker keeps its colour while it is listed
     if(!inst.lvPrim) { const fmt = { lots:(v: number) => nfCompact.format(v), price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), pct:(v: number) => spec.pctChange(v) };
-      inst.lvPrim = new LoadersPaint(inst, ctx, drawn, fmt); chart.panes()[0].attachPrimitive(inst.lvPrim) }
+      inst.lvPrim = new (inst.def.paint ?? LoadersPaint)(inst, ctx, drawn, fmt); chart.panes()[0].attachPrimitive(inst.lvPrim) }
     inst.lvPrim.update(); queueMicrotask(coverVolume) };
   function paintBox(inst) {
     if(!inst.def.box) return;
@@ -1769,9 +1789,9 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-INV-AUTO: the period switch shows its new state at once; a pick cancelled (Esc) puts it back */
         if(b.getAttribute('role') === 'switch') b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
         if(b.dataset.act === 'view') setFromBox(inst, Object.fromEntries(ds.map(f => [f.key, 'view'])));
-        if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
+        if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t, k) => setFromBox(inst, inst.def.spanOn ? inst.def.pickPeriod(f, t, k) : { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
       });
-      if(inst.def.view) { el.addEventListener('contextmenu', (e: any) => groupMenu(inst, e)); el.addEventListener('pointerdown', (e: any) => holdRow(inst, e)) }
+      if(inst.def.view && !inst.def.paint) { el.addEventListener('contextmenu', (e: any) => groupMenu(inst, e)); el.addEventListener('pointerdown', (e: any) => holdRow(inst, e)) }
       el.addEventListener('keydown', (e: any) => { const th = e.target.closest?.('th[data-sk]'); if(th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBox(inst, th) } });
       /* the press on a border captures the pointer to the box, so the border is read from the place, not from the event */
       el.addEventListener('dblclick', (e: any) => { const rz = (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-rz]') as HTMLElement | null)?.dataset.rz; if(!rz) return;   // D7: the box's own size again
@@ -1882,17 +1902,18 @@ export function initIndicators(ctx: Ctx) {
       const inst = this.inst, s = this.chart && drawn(inst) ? inst.def.pickSpan?.(inst.params) : null; this.span = null; this.days = [];
       if(!s) return;
       const key = s.join('|'), D = ctx.dates;                 // the candles of the period, found once per period and candle set
-      if(this.spanAt?.key !== key || this.spanAt.D !== D || this.spanAt.n !== D.length) { let a = -1, b = -1;
-        for(let i = 0; i < D.length; i++) { const d = D[i].slice(0, 10); if(a < 0 && (ctx.endDates?.[i] || d).slice(0, 10) >= s[0]) a = i; if(d <= s[1]) b = i }   // the candles that hold its first and last day (a week holds days before its pick)
+      if(this.spanAt?.key !== key || this.spanAt.D !== D || this.spanAt.n !== D.length) { let [a, b] = inst.def.spanOn?.(inst.params) ?? [-1, -1];
+        if(!inst.def.spanOn) for(let i = 0; i < D.length; i++) { const d = D[i].slice(0, 10); if(a < 0 && (ctx.endDates?.[i] || d).slice(0, 10) >= s[0]) a = i; if(d <= s[1]) b = i }   // the candles that hold its first and last day (a week holds days before its pick)
         this.spanAt = { key, D, n:D.length, a, b } }
       const { a, b } = this.spanAt; if(a < 0 || b < a) return;
-      this.span = [a, b]; const ts = this.chart.timeScale(), W = ts.width(), day = (d: string) => longDay(d).replace(/^[A-Za-z]+,? /, '').replace(/ \d\d(\d\d)$/, " '$1");
+      this.span = [a, b]; const ts = this.chart.timeScale(), W = ts.width(), day = (d: string) => longDay(d.slice(0, 10)).replace(/^[A-Za-z]+,? /, '').replace(/ \d\d(\d\d)$/, " '$1") + (d.length > 10 ? ` ${d.slice(11, 16)}` : '');   // a period picked by the hour says it
+      const wide = DAY_LABEL * (s[0].length > 10 ? 1.4 : 1);
       /* the check of 2026-12-23: a day out of view has no label (the axis put it at its edge, under another date), and two days closer than
          their labels stand side by side around their middle (the last covered the first) */
       const at = (s[0] === s[1] ? [[a, s[0]]] : [[a, s[0]], [b, s[1]]]).map(([i, d]) => ({ x:ts.logicalToCoordinate(i as number) as number | null, t:day(d as string) }));
-      const inView = (x: number | null) => x !== null && x >= 0 && x <= W, near = at.length === 2 && at.every(q => inView(q.x)) && at[1].x! - at[0].x! < DAY_LABEL;
-      const mid = near ? Math.min(Math.max((at[0].x! + at[1].x!) / 2, DAY_LABEL), W - DAY_LABEL) : 0;
-      this.days = at.map(({ x, t }, k) => { const c = near ? mid + (k ? .5 : -.5) * DAY_LABEL : x, on = inView(x);
+      const inView = (x: number | null) => x !== null && x >= 0 && x <= W, near = at.length === 2 && at.every(q => inView(q.x)) && at[1].x! - at[0].x! < wide;
+      const mid = near ? Math.min(Math.max((at[0].x! + at[1].x!) / 2, wide), W - wide) : 0;
+      this.days = at.map(({ x, t }, k) => { const c = near ? mid + (k ? .5 : -.5) * wide : x, on = inView(x);
         return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#ffffff', backColor:() => inst.def.spanColor ?? '#0070f3', visible:() => on, tickVisible:() => false } });
     }
     shade(target) {
@@ -1955,7 +1976,7 @@ export function initIndicators(ctx: Ctx) {
     inst.series = fresh; inst.sType = want;
     /* the margin placeRow measured is gone with this one, so what it remembers goes too: a plot changed in the settings (Histogram,
        Line) kept the first one for good (ERRORS M1149) */
-    if(sub) { inst.topMargin = undefined; chart.priceScale('right', inst.series.getPane().paneIndex()).applyOptions({ scaleMargins:{ top:PANE_TOP, bottom:.06 } }); layoutPanes() }
+    if(sub) { inst.topMargin = inst.lowMargin = undefined; chart.priceScale('right', inst.series.getPane().paneIndex()).applyOptions({ scaleMargins:{ top:PANE_TOP, bottom:.06 } }); layoutPanes() }
   }
   const LINE_COLORS = ['#171717', '#f5a623', '#7928ca', '#12a594', '#d6409f'];
   function refreshLines(inst) {                              // one series per line (e.g. per broker); rebuilt on every change, there are only a few
@@ -1974,7 +1995,7 @@ export function initIndicators(ctx: Ctx) {
     paintRow(inst);
   }
   function refresh(inst) {                                   // redraw one indicator from its cached values
-    refreshPlot(inst);
+    refreshPlot(inst); if(inst.def.keys) placeRow(inst);
     if(inst.pid && ctx.paneDraw) { ctx.paneDraw.attach(inst); ctx.paneDraw.rebind(inst); ctx.paneDraw.show(inst) }   // EXEC-DRAW-PANES: series that came late, new series, folded or hidden
   }
   /* the price chart's right axis carries one unit: that of the first indicator on it (or an added asset's price). Lines in
@@ -2133,11 +2154,19 @@ export function initIndicators(ctx: Ctx) {
      as Alt+B and the box's Select on chart) and sets the parameters its definition gives for it (Loaders: the period,
      Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day), one step of the undo timeline */
   const pickInst = inst => { if(!inst.def.pickPeriod) return;
-    ctx.selectRangeOnChart((f: string, t: string) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t)) }) };
+    ctx.selectRangeOnChart((f, t, k) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t, k)) }) };
   /* EXEC-REFINE-23DEC D19 (UD542): Alt+B's period is also the period of every indicator on the chart that shades its picked
      period (def.pickSpan: Broker Inventory). Loaders takes the two dates alone (def.spanParams): its own button also
      sets its side and its lines. One undo step */
-  Ind.periodPicked = (f: string, t: string) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t)) };
+  Ind.periodPicked = (f, t, k) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t, k)) };
+  /* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "ini adalah ALTB ... kita bisa menghitung range-nya"): a coin has no broker summary for Alt+B to open, so there it
+     picks the period of the coin's own Loaders (lab build, DV12), put on the chart with that period when it is not there yet */
+  { const mine = derivApi.live ? DEFS.find(d => d.spanOn) : null;
+    if(mine) addEventListener('keydown', (e: KeyboardEvent) => {
+      if(!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyB' || e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
+      e.preventDefault();
+      ctx.selectRangeOnChart((f, t, k) => { if(list.some(i => i.def === mine)) Ind.periodPicked!(f, t, k); else Ind.addPreset!(mine.id, { params:mine.pickPeriod(f, t, k) }) });
+    }) }
   /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
      indicator expected to hold a frame or more on this chart's candles is computed in the Web Worker and drawn when its answer
@@ -2235,6 +2264,7 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-FLOW-NEW-3: what each indicator follows (its first or last candle in view), from its definition */
     list.forEach(inst => { if(!inst.def.viewBound) return; const k = inst.def.viewKey ? inst.def.viewKey(inst.params) : inst.params.anchor === 'view' ? String(fv) : null;
       if(k !== null && inst.viewAt !== k) { inst.viewAt = k; recompute(inst) } });
+    { const sided = list.filter(i => i.boxSide && i.box && !i.box.hidden); if(sided.length) { sided.forEach(i => { i.boxSide.key = null }); placeBoxes() } }
   };
   const follow = viewFollower(followView);
   followPointer(follow);
@@ -2277,6 +2307,7 @@ export function initIndicators(ctx: Ctx) {
            so its legend is its title alone, as FL52's (the user 2026-12-07: "tidak perlu ada value indicatornya karna akan
            terlalu panjang"): six values of Top 3 Both ran the hovered row 147 px past a 1152 px window (KS-04) */
         if(inst.def.box && inst.raw?._labels && pt.o.k !== 'total') return '';
+        if(inst.def.noteOnly) return '';                       // its sentence names every value
         if(late) return many && inst.raw?._labels?.includes(partKey(pt)) ? `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>` : '';
         const prev = inst.disp[pt.o.k][i - 1];
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' || pt.kind === 'bubble' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)
@@ -2286,9 +2317,10 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-QA5-FIX (agent 5 F8): a line on the price reads in the price's own decimals, as the price axis (2,903 · 3,316) */
         /* EXEC-DQ-SIZE (FL49): the quadrant's name and the bar's size */
         const sz = pt.o.quad ? inst.raw?.[pt.o.size]?.[i - (inst.style.offset | 0)] : null;
+        const own = inst.def.figure?.(pt, at - (inst.style.offset | 0), inst.raw) ?? v;   // a stacked bar ends at the sum of its parts: its own part is what the legend says
         const txt = pt.o.quad ? `<i class="ind-w">${pt.o.qname(v)}</i>${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
           : overlay && pt.kind !== 'marker' && pt.kind !== 'bubble' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : pt.kind === 'marker' && !pt.o.fmt && !inst.def.flow ? (v === 1 ? 'Yes' : 'No')   // ERRORS M1413 (B1-F9, B2-F5): a mark reads Yes/No
-          : pt.o.fmt ? pt.o.fmt(v) : inst.def.words ? inst.def.words(inst.params, v) : inst.def.format(v);
+          : pt.o.fmt ? pt.o.fmt(v) : inst.def.words ? inst.def.words(inst.params, own) : inst.def.format(own);
         const ownInk = inst.def.inkOf?.(pt, at, v, inst.disp);
         if(ownInk) return `<span style="color:${ownInk}">${many ? `<i class="ind-ok">${pt.o.label}</i> ` : ''}${txt}</span>`;
         return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${(many || pt.kind === 'marker' && !inst.def.flow) && !pt.o.bare && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
@@ -2453,6 +2485,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.rowRO) inst.rowRO.disconnect();
     if(inst.foldBtn) inst.foldBtn.remove();
     if(inst.moveBox) inst.moveBox.remove();
+    if(inst.keysEl) inst.keysEl.remove();
     if(inst.box) inst.box.remove();
     if(inst.lvPrim) { try { chart.panes()[0].detachPrimitive(inst.lvPrim) } catch(e) { /* a pane being removed */ } inst.lvPrim = null; queueMicrotask(coverVolume) }
     closeBrokerAdd();
@@ -2800,7 +2833,7 @@ export function initIndicators(ctx: Ctx) {
          field after a pick, back to "On chart" after Esc or Cancel (the picker's) */
       if(f.kind === 'date') {
         const box = document.createElement('span'); box.className = 'idlg-ctl';
-        const inp: any = document.createElement('input'); inp.type = 'date'; inp.className = 'idlg-in'; inp.value = store_[f.key] === 'view' ? '' : store_[f.key];
+        const inp: any = document.createElement('input'); inp.type = 'date'; inp.className = 'idlg-in'; inp.value = store_[f.key] === 'view' ? '' : String(store_[f.key]).slice(0, 10);
         inp.title = 'Empty: the first visible candle'; inp.setAttribute('aria-label', f.label);
         inp.onchange = () => { store_[f.key] = inp.value || 'view'; live(recomputes) };
         const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'idlg-btn'; pick.textContent = 'On chart';
@@ -2836,7 +2869,7 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-ALPHA-INDICATORS: a bar coloured by a two-colour palette names its colours from the registry (`paletteLabels`) */
         /* CHK1210-A4-3: a bar in its line's colour without the contrast has one colour (its second one would change nothing) */
         /* UD664: a bar of one sign has one colour, a fixed palette none of its own (a second box would change nothing) */
-        const pair = pt.o.oneInk || pt.o.paletteFixed && !pt.o.paletteLabels ? null : pt.kind === 'hist' ? (Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : pt.o.lineInk ? null : /rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : pt.kind === 'bubble' ? ['Net buy', 'Net sell'] : pt.o.bandFade ? ['Positive', 'Negative'] : null;   // CHK1210-A3-6: a bubble's two colours; A2-8: a band-faded line's
+        const pair = pt.o.oneInk || pt.o.paletteFixed && !pt.o.paletteLabels ? null : pt.kind === 'hist' ? (Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : pt.o.lineInk ? null : /rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : pt.kind === 'bubble' ? pt.o.paletteLabels ?? ['Net buy', 'Net sell'] : pt.o.bandFade ? ['Positive', 'Negative'] : null;   // CHK1210-A3-6: a bubble's two colours; A2-8: a band-faded line's
         /* EXEC-DQ-COLORS (user 2026-11-12: "opsi di setting untuk ganti tiap warnanya"): one colour per quadrant (FL49) */
         if(pt.o.quad) { if(!s.quad) s.quad = pt.o.quad.slice(0, 4);
           ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])

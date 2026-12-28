@@ -1,6 +1,6 @@
 """EXEC-LEADERBOARD: the Leaderboard family's files (terminal-publisher leaderboard.py) relayed by the page-files routes,
 as the Broker P&L's: GET /leaderboard lists them and POST /leaderboard presigns them, for the EDGE gateway key and the
-broker-pnl-worker's own key (its Leaderboard module reads leaderboard-day; PAGE_FILE_SERVICES), never another service,
+own keys of the broker-pnl-worker (its Leaderboard module) and screener-table (UD943; PAGE_FILE_SERVICES), never another service,
 a subscriber session, or /state (verification/leaderboard/CONTRACT.md section 1)."""
 import json
 
@@ -22,7 +22,7 @@ STATE = {'leaderboard': LB_FILES, 'leaderboard_stamp': ['x'], 'leaderboard_carry
 def test_the_family_is_a_page_family_with_a_label_and_the_page_access():
     assert 'leaderboard' in PAGE_FAMILIES and PAGE_LABELS['leaderboard'] == 'the Leaderboard'
     assert ROUTE_ACCESS['/leaderboard'] == 'page'
-    assert PAGE_FILE_SERVICES['leaderboard'] == frozenset({'broker-pnl-worker'})
+    assert PAGE_FILE_SERVICES['leaderboard'] == frozenset({'broker-pnl-worker', 'screener-table'})   # the new Screener's (UD943)
 
 
 def test_the_gateway_and_the_worker_list_and_presign_the_files_and_no_other_service(monkeypatch):
@@ -47,7 +47,7 @@ def test_the_gateway_and_the_worker_list_and_presign_the_files_and_no_other_serv
             m = r.json()['message']
             assert r.status_code == 403 and r.json()['error'] == 'gateway_only', r.text
             assert 'the Leaderboard' in m and '/api/v1/leaderboard' in m and f'the service key of {name} cannot' in m
-            assert 'the EDGE gateway key and the service key of broker-pnl-worker only' in m
+            assert 'the EDGE gateway key and the service key of broker-pnl-worker, screener-table only' in m
             assert 'Fix:' in m and 'Example:' in m
     assert {a['sid'] for a in store.access} == {1, 4}
 

@@ -1,0 +1,8 @@
+/* EXEC-STRATEGY-ENGINE S2: the page is laid out as Pattern Scan (the user 2026-12-27: "pakai desain mode-mode yang ada di trade scan"), so its sheet, with
+   the EDGE design system it carries, comes first; then the shared parts and the page's own rules. */
+@import '../../../pattern_scan/src/styles/pattern_scan.css';
+@import '../../../shared/legend.css';
+@import '../../../shared/even-gaps.css';
+@import '../../../shared/telegram-link.css';
+@import './page.css';
+@import './ai.css';

@@ -1,0 +1,12 @@
+{
+  "name": "edge-strategy-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE strategy worker (EXEC-STRATEGY-ENGINE, go 2026-12-27): private HTTP service that says, on every closed 5-minute candle, how near each watched ticker is to each trading setup of setups.json, its signals and the ends of its trades. It computes only: edge-bff stores.",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "start": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs src/server.ts",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs --test tests/*.test.ts"
+  }
+}

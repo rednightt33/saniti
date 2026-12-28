@@ -118,6 +118,9 @@ def test_the_list_of_a_plan_holds_released_indicators_and_the_public_face_of_an_
     for part, at in (({'rank': {'c': hidden, 'dir': 'high', 'n': 10}}, 'rank.c'), ({'like': {'t': 'AAAA', 'd': 0, 'n': 5, 'of': [OWN, hidden]}}, 'like.of[1]'), ({'later': [{'x': hidden}]}, 'later[0].x')):
         r = call(site, 'POST', '/screen', {**ask([OWN]), **part}, h)
         assert (r.status_code, r.json()['error']['code'], r.json()['error']['field']) == (400, 'INVALID_SCREEN', at)
+    # a condition's second figure (UD989: a figure less another)
+    r = call(site, 'POST', '/screen', ask([OWN, {**OWN, 'with': {'how': 'minus', 'c': hidden}}]), h)
+    assert (r.status_code, r.json()['error']['field']) == (400, 'conds[1]')
     assert len(posted(service)) == before
     # the service's own words about it carry the public name
     service.answers['/v1/screen'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'conds[0].n', 'message': 'EDGE Far from Average takes 1 to 20 days.'}}, {})
@@ -156,7 +159,9 @@ def test_without_the_right_to_change_only_what_is_ready_made_is_asked(site, stor
         edit(x)
         return x
     edits = [lambda x: x['conds'][0].update(op='gt' if x['conds'][0]['op'] != 'gt' else 'lt'), lambda x: x['uni'].update(adv=0), lambda x: x['uni'].update(sec=['Energy']),
-             lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
+             lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN),
+             # stocks left out, and conditions joined in part (UD946)
+             lambda x: x['uni'].update({'not': {'sec': ['Energy']}}), lambda x: x['conds'][0].update(g='g1'), lambda x: x['uni'].update(radar={'S1': 'Loose'}, radar_min=0), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
              lambda x: x['uni'].update(radar={'S1': {'l': 'Loose', 'near': False, 'run': ''}}),
              # what is left out is no filter to the service, not the page's own start
              lambda x: x['uni'].pop('adv'), lambda x: x['uni'].pop('price'), lambda x: x.pop('uni'), lambda x: x.update(uni={}), lambda x: x.update(uni=None),
@@ -283,7 +288,10 @@ def test_the_shared_file_names_what_the_list_and_the_faces_have():
         for k, test in f['filters'].items():
             assert test in filters[k]['o'].values(), (k, test)
     # an entry the release file does not list waits for its release, as everywhere: a new kind of entry reaches no plan by itself
-    assert rights.held_back('NOT_LISTED') == (True, None) and not rights.shown(None, 'NOT_LISTED') and all(rights.held_back(i)[1] for i in by_id)
+    assert rights.held_back('NOT_LISTED') == (True, None) and not rights.shown(None, 'NOT_LISTED')
+    # another page's figures (catalog.json `from`: UD943, Broker P&L's) are of no release kind yet: the owner's on the beta alone, until they are given one
+    pages = {i for i, x in by_id.items() if x.get('from')}
+    assert pages and all(rights.held_back(i) == (True, None) for i in pages) and all(rights.held_back(i)[1] for i in set(by_id) - pages)
     # every filter of the bar the service reads has its "no filter" here, and the page's start names each (screen.ts `Uni`)
     uni = __import__('re').search(r'export interface Uni \{(.*?)\}\n', (ROOT.parent / 'screener-table/src/screen.ts').read_text(), __import__('re').S).group(1)
     names = set(__import__('re').findall(r'(\w+)\??: ', __import__('re').sub(r'/\*.*?\*/', '', uni)))

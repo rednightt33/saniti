@@ -586,7 +586,7 @@ def test_a_visitor_gets_the_example_frame_under_its_note_and_the_sign_in_box(gue
                 frame_el = page.locator('main.example-page[data-example-tab="sector"] iframe.terminal-frame')
                 frame_el.wait_for(timeout=20000)
                 assert frame_el.get_attribute('src').endswith('/sector-app/?example=1')
-                assert frame_el.get_attribute('title') == 'Sector Analysis example'
+                assert frame_el.get_attribute('title') == 'Sector Analysis, the data of one day'
                 note = ' '.join(page.locator('.example-bar').inner_text().split())
                 assert 'Sector Analysis with the data of Thu 26 Nov 2026' in note, note
                 frame = page.frame_locator('main.example-page iframe.terminal-frame')
