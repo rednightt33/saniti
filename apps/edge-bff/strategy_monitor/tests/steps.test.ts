@@ -1,6 +1,6 @@
 /* The words and marks of a setup's steps (src/steps.ts), on made-up rows: every state of a trigger and of a condition that must be active (UD991; the check of 2026-12-28, E10). */
 import { describe, expect, it } from 'vitest';
-import { bar, card, heat, list, summary, waiting } from '../src/steps.ts';
+import { bar, bare, card, heat, list, summary, waiting } from '../src/steps.ts';
 import type { CondRow, Row } from '../src/types.ts';
 
 const cond = (n: number, ind: string, o: Partial<CondRow> = {}): CondRow => ({ n, name: ind, rule: `${ind} rule, 5m`, ind, ind_a: ind.slice(0, 3).toUpperCase(), ev: 'under −50', tf: '5m', met: false, turn: false, holds: false, near: .3, now: '36', needs: 'under −50', val: '36 → −50', short: '36', at: null, ...o } as CondRow);
@@ -28,3 +28,4 @@ describe('the list and its line', () => {
   it('two parts, each condition said with its state for a screen reader', () => { const h = list(row([A(2, 'Funding'), cond(1, 'Volatile', met()), A(3, 'EMA 50', { met: true })])); expect(text(h)).toMatch(/^Triggers, in this order .*Trigger 1, met: Volatile rule.*Active at the signal.*Not active: Funding rule.*Active: EMA 50 rule/); expect(h.indexOf('Trigger 1')).toBeLessThan(h.indexOf('Funding rule')) });
   it('counted, and until when it is waited for', () => { const w = row([cond(1, 'Volatile', met()), A(2, 'Funding')]); expect(summary(w, 1798329600)).toBe('1 of 1 trigger met, 0 of 1 active, waits until 07:00'); expect(summary(row([cond(1, 'Volatile', met()), cond(2, 'Stochastic', { turn: true })]), null)).toBe('1 of 2 met, waiting for Stochastic'); expect(summary(row([cond(1, 'Volatile', { turn: true })]), null)).toBe('not on standby yet') });
 });
+it('stored steps without their timeframe, but where two would read the same', () => { expect(bare(['Volatile 1h', 'Stochastic 5m', 'Stochastic 1h', 'EMA 100 1h'])).toEqual(['Volatile', 'Stochastic 5m', 'Stochastic 1h', 'EMA 100']) });

@@ -42,6 +42,8 @@ export function waiting(r: Row): string {
   // conditions that hold together signalled on the first candle they did
   return off.length ? two(ind(r, off[0]), how(off[0])) : two('All active', 'Signal already given');
 }
+/** stored step names ("Stochastic 5m") without their timeframe, but where two would read the same */
+export const bare = (names: readonly string[]): string[] => { const cut = names.map(q => q.replace(/ \d+[mh]$/, '')); return names.map((q, i) => cut.some((v, k) => k !== i && v === cut[i]) ? q : cut[i]) };
 /** the line beside the setup's name over its list; `until`: when the wait for the active conditions ends */
 export function summary(r: Row, until: number | null): string {
   const T = triggers(r), A = actives(r), n = (q: CondRow[]) => q.filter(c => c.met).length; if (r.signal) return 'all conditions met';
