@@ -22199,6 +22199,7 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-28:** Backend tests of `main` `46b9c491d` (run 52271288161, edge-bff 2/2): the same test at 390-844, the same button, four tries (three on the button, one on the notice of a changed password); 5 of 5 here. The commit touches the connector and screener-table only. The failed job was run again the same day.
 - **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
   (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
 - **Again 2026-12-26:** Backend tests of `main` `15c1da92e` (run 51908457956, edge-bff 1/2): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`, the "Add bookmark" button of the phone's history not
@@ -25775,6 +25776,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** any part that is not in the data, in every kind of answer; any question for a period, a setting, a timeframe or the conditions of the result. **Not:** a condition taken off by hand and screened again (its answer begins without the first note); the band itself, which is UD948.
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
+
+### M1557 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; OPEN)
+
+- **Symptom:** "foreigners through institutional brokers", written as `set: ["who=Foreign","who=Institutions","window=5 days"]` of FL11, answers with the institutions of every client and says "(Institutions, 5 days)"; the foreigners are gone. `["window=5 days","window=20 days"]` answers with 20 days. Seen on the beta (`46b9c491d`).
+- **Verified root cause (code and beta):** `apps/screener-table/src/chat.ts:187`, `place`: `p[q!.k] = n` writes over the choice read before it. One reader serves the AI Screener and the connector, in conditions, figures, ranks and "like".
+- **General class:** M1555's: a part of a form that is read and not used, without a refusal. Any of the 104 of 180 indicators with a setting of two or more choices. M1555's test tries every field on every filter once, never one setting twice.
+- **Not this class:** a second broker ("AK,BK,RX") and a second sum ("sector","index") are refused with the way out.
+- **Solution (proposed, not built):** refuse a setting named twice with a different choice and name both; where the two are a client side and a type of broker, the answer is UD988's own field. The test of every field tries each setting twice.
+- **Status:** OPEN. Waits for the user's go with UD988 (the same question is behind both).
+- **Lesson:** a test that tries every field must also try each one twice.
 
 ### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
 
