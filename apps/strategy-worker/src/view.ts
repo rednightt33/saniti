@@ -13,6 +13,8 @@ import { atrAt, plan } from './trades.ts';
 import type { Plan } from './trades.ts';
 
 export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: number | null;
+  /** the indicator it reads, a shorter name for a narrow box, what it waits for there, on which candles */ ind: string; ind_s?: string; ev: string; tf: string;
+  /** it holds at this candle, read by itself: a condition whose turn has not come may hold and still count for nothing */ holds: boolean;
   /** a condition of several parts (two dots, a chain of steps): how many are done, and how near the next one is */ part?: Part }
 export interface Row { ticker: string; setup: string; name: string; side: 'long' | 'short'; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: number | null;
   conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null }
@@ -22,6 +24,7 @@ export interface Mark { n: number; t: number; pane: number | null; v: number; be
 export interface Seg { n: number; a: number; b: number; v: number }
 
 const own = (s: Step) => s.cond;
+const says = (c: Cond, i: number) => ({ ind: c.ind[0], ...(c.ind[1] ? { ind_s: c.ind[1] } : {}), ev: c.ev, tf: c.spec.tf, holds: c.met(i) });
 /** the step of condition `k` that the next candle is measured against: of its chains the nearest */
 function nextStep(c: Compiled, k: number, i: number, ptr: readonly number[] | null): Cond {
   const { chains } = c.slots[k]; let best = own(chains[0][Math.min(ptr?.[0] ?? 0, chains[0].length - 1)]), v = -1;
@@ -44,11 +47,11 @@ export function row(c: Compiled, r: Reading, ticker: string, i = c.x.b.t.length 
     const base = { n: q + 1, rule: s.rule };
     if (seq && g && q < k) {
       const cond = metStep(c, g, q), first = q === 0, w = cond.metAs(g.at[q]);
-      return { ...base, name: cond.title, met: true, turn: false, near: 1, needs: w.needs, at: first ? openedAt(c, g).t + TF_S[cond.spec.tf] : b.t[g.at[q]] + STEP, now: w.val, val: first ? `${g.count} ${g.count === 1 ? 'dot' : 'dots'}` : w.val, short: '✓' };
+      return { ...base, ...says(cond, i), name: cond.title, met: true, turn: false, near: 1, needs: w.needs, at: first ? openedAt(c, g).t + TF_S[cond.spec.tf] : b.t[g.at[q]] + STEP, now: w.val, val: first ? `${g.count} ${g.count === 1 ? 'dot' : 'dots'}` : w.val, short: '✓' };
     }
     const ptr = seq && g && q === Math.max(1, k) ? g.ptr : null, cond = nextStep(c, q, i, ptr), w = cond.say(i), name = cond.title;     // of a condition with two roads the nearer one, whose figures these are
-    if (!seq && cond.met(i)) return { ...base, name, met: true, turn: true, near: 1, now: w.now, needs: w.needs, val: 'holds', short: '✓', at: null };
-    const seen = g && k === 0 ? g.count : 0, p = seq ? slotPart(c, q, i, seen, ptr) : null, v = { ...base, name, met: false, turn: seq ? q === k : true, near: Math.round((seq ? slotNear(c, q, i, seen, ptr) : Math.min(.99, near(c, cond, i))) * 1000) / 1000, now: w.now, needs: w.needs, val: w.val, short: w.short, at: null, ...(p && p.of > 1 ? { part: { ...p, next: Math.round(p.next * 1000) / 1000 } } : {}) };
+    if (!seq && cond.met(i)) return { ...base, ...says(cond, i), name, met: true, turn: true, near: 1, now: w.now, needs: w.needs, val: 'holds', short: '✓', at: null };
+    const seen = g && k === 0 ? g.count : 0, p = seq ? slotPart(c, q, i, seen, ptr) : null, v = { ...base, ...says(cond, i), name, met: false, turn: seq ? q === k : true, near: Math.round((seq ? slotNear(c, q, i, seen, ptr) : Math.min(.99, near(c, cond, i))) * 1000) / 1000, now: w.now, needs: w.needs, val: w.val, short: w.short, at: null, ...(p && p.of > 1 ? { part: { ...p, next: Math.round(p.next * 1000) / 1000 } } : {}) };
     // the opener with some of its events: "1 of 2"
     if (seq && q === 0 && g?.count) { const need = cond.spec.at_least as number; return { ...v, now: `${g.count} ${g.count === 1 ? 'dot' : 'dots'}`, val: `${g.count} of ${need}`, short: `${g.count}/${need}` } }
     return v;

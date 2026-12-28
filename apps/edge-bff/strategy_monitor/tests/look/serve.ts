@@ -1,7 +1,7 @@
 /* The built page on made-up data, for the look check (check.mjs) and for eyes: the real engine (apps/strategy-worker) reads the agreed mockup's own
    candles, and edge-bff's answers are written here in its shape (src/types.ts; the real edge-bff behind the page: tests/test_strategy_browser.py).
      node --import ../../backtest-worker/loader/register.mjs tests/look/serve.ts <port>       (from strategy_monitor/, after npm run build)
-     POST /__set {"moment": "wait" | "buy" | "later" | "down" | "starting" | "refused", "many": true, "trades": false, "price": 74.2, "low": true (coins under 0.001), "silent": true, "failOn": "/chart", "close": true, "tg": "none" | "linked" | "blocked" | "off", "tgFail": "words"}
+     POST /__set {"moment": "wait" | "early" (one condition met, the third holding before its turn) | "buy" | "later" | "down" | "starting" | "refused", "many": true, "trades": false, "price": 74.2, "low": true (coins under 0.001), "silent": true, "failOn": "/chart", "close": true, "tg": "none" | "linked" | "blocked" | "off", "tgFail": "words"}
    No market data; never in the image. */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -16,12 +16,14 @@ import { signalOut } from '../../../../strategy-worker/src/view.ts';
 import { EXTRA } from '../../../../strategy-worker/tests/made-up.ts';
 import type { Settings, State, Trade } from '../../src/types.ts';
 
-const HERE = import.meta.dirname, APP = path.join(HERE, '../../..'), N = 8200, END = 1798386000 + 300 * 60 * 3, NOW: Record<string, number> = { wait: 8032, buy: 8066, later: 8118, down: 8032, starting: 8032, refused: 8032 }, FEE = .2;
+const HERE = import.meta.dirname, APP = path.join(HERE, '../../..'), N = 8200, END = 1798386000 + 300 * 60 * 3, NOW: Record<string, number> = { wait: 8032, early: 8069, buy: 8066, later: 8118, down: 8032, starting: 8032, refused: 8032 }, FEE = .2;
 const made = loadBook(KIND_SPECS), short = EXTRA[0], beli = { ...short, id: 'beli_2', name: 'Beli 2', side: 'long', conditions: [{ kind: 'ema_side', tf: '1h', length: 100, side: 'above' }, { kind: 'divergence', tf: '5m', event: 'bull', within_hours: 4 }, { kind: 'candle_a', tf: '5m', side: 'above' }] };
 const COINS: [string, number, number, number, number][] = [['HYPE', 1891, 62, .00235, 3], ['BTC', 41, 88200, .0011, 0], ['ETH', 77, 3040, .0015, 2], ['SOL', 102, 188, .0019, 2], ['XRP', 15, 2.31, .0019, 4], ['DOGE', 63, .318, .0023, 5]], LOW: [string, number, number, number, number][] = [['PEPE', 21, .0000138, .0023, 8], ['SHIB', 33, .00000742, .0021, 9]];
 const DATA = new Map([...COINS, ...LOW].map(([c, seed, p, vol, dec]) => ['CRYPTO:' + c, { sym: c, dec: c === 'HYPE' ? 2 : dec, b: walk(seed, N, p, vol, END, dec) }]));
 const set = { moment: 'wait', many: false, trades: true, price: null as number | null, paused: false, revision: 0, fail: '', low: false, silent: false, failOn: '', close: false, gone: false, tg: 'linked' as 'none' | 'linked' | 'blocked' | 'off', tgFail: '', ai: '' }; let settings: Settings | null = null, room: Room, trades: Trade[] = [], calls: string[] = [];
+const HYPES = { early: { sym: 'HYPE', dec: 2, b: walk(202, N, 62, .00235, END, 3) }, other: DATA.get('CRYPTO:HYPE')! };
 async function make() {
+  DATA.set('CRYPTO:HYPE', set.moment === 'early' ? HYPES.early : HYPES.other);
   const now = NOW[set.moment], all = made.setups.map(s => s.id), book = readBook({ setups: [...made.setups, beli, short], watch: set.low ? LOW.map(q => ({ ticker: 'CRYPTO:' + q[0], setups: all })).concat({ ticker: 'CRYPTO:HYPE', setups: all }) : set.many ? COINS.map(q => 'CRYPTO:' + q[0]).map(ticker => ({ ticker, setups: [...all, 'beli_2', 'short_3'] })) : [{ ticker: 'CRYPTO:HYPE', setups: all }] }, KIND_SPECS);
   const cut = (t: string, a: number, z: number) => { const { b } = DATA.get(t)!; return { t: b.t.slice(a, z), o: b.o.slice(a, z), h: b.h.slice(a, z), l: b.l.slice(a, z), c: b.c.slice(a, z) } };
   room = new Room({ files: async t => ({ bars: cut(t, 0, 7800), instrument: { symbol: DATA.get(t)!.sym, name: DATA.get(t)!.sym, pair: DATA.get(t)!.sym + 'USDT', venue: 'Made up', quote: 'USDT', decimals: DATA.get(t)!.dec }, generated_at: 'g' }), live: async t => { const q = cut(t, 7800, now + 1); return q.t.map((x, k): LiveRow => ({ b: x, o: q.o[k], h: q.h[k], l: q.l[k], c: q.c[k], closed: true, p: x - 300 })) } }, 0, () => {}, book);
