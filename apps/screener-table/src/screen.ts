@@ -7,7 +7,9 @@ import type { RadarDay } from './build.ts';
 import { found, isPattern, type Pattern, type Scans } from './patterns.ts';
 import type { Table } from './table.ts';
 import type { Flows, Range } from './flows.ts';
-import { CLIENTS, LEAST_DAYS, MOST_TOGETHER, codesOf, isTime, lengthOf, sumsOf } from './sums.ts';
+import type { Made } from './history.ts';
+import type { Bars } from './prices.ts';
+import { CHANGED, CLIENTS, LEAST_DAYS, LONG, MOST_TOGETHER, codesOf, isTime, lengthOf, sumsOf } from './sums.ts';
 import { edgeOf, type By, after, holds, partsOf, ranks, untied } from '../../edge-bff/shared/screen-parts.ts';
 
 export const MAX_CONDITIONS = 20, MAX_SCREENS = 100, MAX_RANK = 100, MAX_TOP = 500, MAX_FIGURES = 12;
@@ -19,7 +21,7 @@ export interface Avg { k: 'all' | 'idx' | 'sec' | 'ind' | 'grp' | 'own_sec' | 'o
 const summed = (q: object): boolean => 'sum' in q;
 const AVG: Record<Avg['k'], [field: string, name: string]> = { all: ['', 'every stock'], idx: ['indices', 'an index'], sec: ['sector', 'a sector'], ind: ['industry', 'an industry'], grp: ['groups', 'a group'], own_sec: ['sector', 'its own sector'], own_ind: ['industry', 'its own industry'], set: ['ticker', 'the stocks named'] };
 /** how many rupiah one of a unit is; 1 for what is no rupiah in millions or more */
-const scaleOf = (u: string): number => u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1, money = (u: string): boolean => u.startsWith('Rp');
+export const scaleOf = (u: string): number => u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1, money = (u: string): boolean => u.startsWith('Rp');
 /** the most stocks a person's own group holds */
 export const MAX_SET = 50;
 /** a figure as far from `m` as asked, or further */
@@ -72,6 +74,16 @@ export class Screener {
   scans: Scans = {};
   /** the broker sums between any two days (flows.ts); null until they are made. The server puts newer ones in place */
   flows: Flows | null = null;
+  /** every daily bar since 2018 (prices.ts); null until they are there */
+  bars: Bars | null = null;
+  /** the series worked out when they are asked for (history.ts): longer candles, and all there is of a past day */
+  made: Made | null = null;
+  /** the past day this Screener stands on (history.ts `onDay`); null: the newest one */
+  on: string | null = null;
+  /** what there is of a past day, for a question of what there is not */
+  only(name: string): string { return `On a past day there are prices, what is worked out from them, and net buying${this.flows ? ` since ${this.flows.first}: ${this.between()}` : ' since 2025, not of days this old'}. ${name} is kept for its newest days alone. Choose another one, or ask without as_of.` }
+  private wide(key: string): number { return this.made?.width(key) || this.table.width(key) }
+  private got(key: string, days: number) { return this.made?.width(key) ? this.made.read(key, days) : this.table.read(key, days) }
   readonly table: Table; private catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }; readonly n: number; private rows: any[]; private broken: Uint8Array; private inds: Map<string, Ind>; /** as the table names their series: without the setting the sums alone have */ private own1: Map<string, Ind>; private brokers: Set<string>; private same: Record<string, string>; private place: Map<string, number>; private day: Record<string, string>; private frames: Record<string, FrameInfo>;
   constructor(table: Table, catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }) {
     this.table = table; this.catalog = catalog; const M = table.file.meta; this.rows = M.rows; this.n = this.rows.length; this.same = M.same; this.brokers = new Set(M.brokers.map((b: any) => b.code)); this.place = table.at; this.day = M.day ?? {}; this.frames = M.frames ?? {}; const r = M.radar;
@@ -112,13 +124,13 @@ export class Screener {
   private widthOf(c: Cond, i: Ind, f: Filter): number { if (c.with) { const o = c.with.c, I = this.inds.get(o.i)!; return Math.min(this.widthOf({ ...c, with: undefined }, i, f), Math.max(0, this.widthOf(o, I, I.f.find(x => x.k === o.f)!) - o.sh)) } if (c.place || c.dates) return 1; if (this.bySums(c)) return c.br || this.daysOf(this.key(c, i, f)) !== 1 ? DAYS_KEPT : 1; const k = this.key(c, i, f); return Math.max(this.daysOf(c.br ? brokerKey(k, c.br) : k), c.br ? this.daysOf(brokerKey(k, NOBODY)) : 0) }
   /** on how many of its newest days a series has a figure of any stock: a question of days it has not is refused, never answered by those it has (ERRORS M1567) */
   private kept1 = new Map<string, number>();
-  private daysOf(key: string): number { const w = this.table.width(key); if (w !== DAYS_KEPT) return w; let n = this.kept1.get(key); if (n === undefined) { const b = this.table.read(key, w); n = 0; if (b) for (let d = b.days - 1; d >= 0 && !n; d--) for (let k = 0; k < b.n; k++) if (Number.isFinite(b.v[d * b.n + k])) { n = d + 1; break } if (this.kept1.size > 5000) this.kept1.clear(); this.kept1.set(key, n = n || (b?.n ? 1 : w)) } return n }
+  private daysOf(key: string): number { const w = this.wide(key); if (w !== DAYS_KEPT) return w; let n = this.kept1.get(key); if (n === undefined) { const b = this.got(key, w); n = 0; if (b) for (let d = b.days - 1; d >= 0 && !n; d--) for (let k = 0; k < b.n; k++) if (Number.isFinite(b.v[d * b.n + k])) { n = d + 1; break } if (this.kept1.size > 5000) this.kept1.clear(); this.kept1.set(key, n = n || (b?.n ? 1 : w)) } return n }
   private cond(c: any, at: string): Cond {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!c || typeof c !== 'object') no('', 'A condition is an object {id, i, f, op, v, n, p}.');
     if (typeof c.id !== 'string' || !c.id || c.id.length > 40) no('id', 'Give the condition an id of 1 to 40 characters, for example "a".');
     const i = this.inds.get(c.i) ?? no('i', `There is no indicator ${show(c.i)}. Use an id of the catalog, for example "I13" (RSI).`) as never, f = (i as Ind).f.find(x => x.k === c.f) ?? no('f', `${(i as Ind).n} has no filter ${show(c.f)}. It has: ${(i as Ind).f.map(x => `${x.k} (${x.l})`).join(', ')}.`) as never;
     const I = i as Ind, F = f as Filter, ops = OPS[F.kind], op = c.op; if (typeof op !== 'string' || !Object.hasOwn(ops, op) || ((op === 'xu' || op === 'xd') && F.kind === 'number' && !F.x)) no('op', `op is ${show(op)}. For ${I.n}, ${F.l} use ${Object.entries(ops).filter(([k]) => F.kind !== 'number' || F.x || (k !== 'xu' && k !== 'xd')).map(([k, t]) => `"${k}" (${t})`).join(', ')}.`);
-    const tf = c.tf ?? DAY, given = [DAY, ...this.catalog.timeframes.filter(x => x in this.frames)]; if (!this.catalog.timeframes.includes(tf)) no('tf', `tf is ${show(c.tf)}. Send one of ${this.catalog.timeframes.map(x => `"${x}"`).join(', ')}, or leave it out for the day's candles.`);
+    const tf = c.tf ?? DAY, given = [DAY, ...this.catalog.timeframes.filter(x => x in this.frames), ...(this.made ? Object.keys(LONG) : [])]; if (!this.catalog.timeframes.includes(tf) && !(this.made && tf in LONG)) no('tf', `tf is ${show(c.tf)}. Send one of ${this.catalog.timeframes.map(x => `"${x}"`).join(', ')}, or leave it out for the day's candles.`);
     if (tf !== DAY && I.id in this.day) no('tf', `${I.n} is ${this.day[I.id]}: it is read on the day's candles only. Send tf "${DAY}" or leave it out.`); if (!given.includes(tf)) no('tf', `This publication holds no ${tf} candles. Send ${given.map(x => `"${x}"`).join(' or ')}.`);
     const p: Record<string, number> = {}; let broker = false;
     for (const q of I.p) { const n = c.p?.[q.k] ?? q.d; if (!(Number.isInteger(n) && n >= 0 && n < q.o.length)) no(`p.${q.k}`, `${q.l} is ${show(n)}. Send the place of a choice, from 0: ${q.o.map((o, k) => `${k} = ${o.t}`).join(', ')}.`); p[q.k] = n; broker ||= !!q.o[n].b; if (!fits(q.o[n].s, this.frames[tf])) no(`p.${q.k}`, `${q.o[n].t} is longer than the ${this.frames[tf].window} candles of ${tf} that are kept. Send another choice of ${q.l}, or a longer tf.`) }
@@ -136,17 +148,18 @@ export class Screener {
       const its = past === 'sd' ? ['gt', 'lt', 'no', 'top', 'bot'] : past === 'pct' ? ['gt', 'lt', 'top', 'bot'] : ['gt', 'lt']; if (!its.includes(op)) no('op', `op is ${show(op)}. Against its own past a figure is above ("gt")${past === 'sd' ? ', below ("lt") or outside on either side ("no")' : ' or below ("lt")'}${past === 'avg' ? '' : ', or among the furthest above or below ("top", "bot")'}.`); v2 = null;
       if (ranks(c)) { /* the number of a ranking is checked below */ } else if (past === 'avg') v = null; else if (!num(v) || !(v! > 0) || v! > (past === 'sd' ? 10 : 99)) no('v', `v is ${show(c.v)}. Send ${past === 'sd' ? 'how many standard deviations, over 0 to 10: 1 is the usual one' : 'the percentile, 1 to 99: above 90 is the highest tenth of its days, below 10 the lowest'}.`);
       // a period too long for the days there are has no such figure at all, in a table that holds the others
-      const O = this.own1.get(I.id)!, k = this.same[seriesKey(O, { f: F.k, p })] ?? seriesKey(O, { f: F.k, p }); if (this.table.file.meta.past_days && !this.table.width(pastKey(k, past)) && !this.moved.has(I.id)) no('past', `${I.n} with these settings has no figure against its last ${P[past]![1]} days for any stock: too few days, or too few brokers, for them. Choose another period or fewer brokers.`) }
+      const O = this.own1.get(I.id)!, k = this.same[seriesKey(O, { f: F.k, p })] ?? seriesKey(O, { f: F.k, p }); if (this.table.file.meta.past_days && !this.wide(pastKey(k, past)) && !this.moved.has(I.id)) no('past', `${I.n} with these settings has no figure against its last ${P[past]![1]} days for any stock: too few days, or too few brokers, for them. Choose another period or fewer brokers.`) }
     const br = c.br ?? '', codes = typeof br === 'string' ? codesOf(br) : []; if (broker && (!codes.length || !codes.every(b => this.brokers.has(b)) || codes.length > MOST_TOGETHER || new Set(codes).size < codes.length)) no('br', `br is ${show(br)}. This setting reads one broker: send its code, for example "${this.brokers.values().next().value ?? 'YP'}", or up to ${MOST_TOGETHER} different ones to be added up as one: "AK+BK".`);
     // whose clients, and several brokers as one, are read from the sums and nowhere else
     const side = I.p.find(q => summed(q) && p[q.k]) /* whose clients, the market of a figure the table has for all of them */, sum = side || broker && codes.length > 1 ? this.sums(I, F, p) : null; const chosen = () => I.p.filter(q => !summed(q) && !isTime(q as any)).map(q => q.o[p[q.k]].t).join(', '); if (side && !sum) no(`p.${side.k}`, `${side.o[p[side.k]].t} are told apart for ${this.between(CLIENTS)}; of a broker by name in the Regular market. ${I.n} with ${chosen()} is not one of them: take ${side.o[0].t}, or another of its choices.`);
     if (broker && codes.length > 1 && !sum?.one) no('br', `Several brokers are added up as one for ${this.between('br')}, in the Regular market, not for ${I.n}${chosen() ? ` with ${chosen()}` : ''}. Send one code, or one of those.`);
     if (sum && !this.flows) throw new Refused(`${at}${side ? `p.${side.k}` : 'br'}`, `Broker data by ${side ? side.l.toLowerCase() : 'several brokers together'} is being prepared here. Ask again in a few minutes.`);
-    let dates: Range | undefined; if (c.dates != null) { const y = c.dates, sums = this.sums(I, F, p), iso = (x: unknown) => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().startsWith(x);
-      if (!sums) no('dates', `${I.n}, with these settings, is not counted between two days. These are: ${this.between()}.`); if (c.sh || past || op[0] === 'x' || c.w != null) no('dates', 'Between two days a figure is one number: no change, no crossing, no comparison with its own past and no time back beside dates.');
-      if (typeof y !== 'object' || !iso(y.from) || !iso(y.to) || y.from > y.to) no('dates', `dates is ${show(y)}. Send two days, the earlier first: {"from": "2026-03-01", "to": "2026-05-31"}.`); const W = this.flows; if (!W) throw new Refused(`${at}dates`, 'Broker data between two days is being prepared here. Ask again in a few minutes, or take the figure of its last days.');
+    let dates: Range | undefined; if (c.dates != null) { const y = c.dates, sums = this.sums(I, F, p), price = I.id === CHANGED && F.k === 'n1' && tf === DAY && this.bars, iso = (x: unknown) => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().startsWith(x);
+      if (!sums && !price) no('dates', `${I.n}, with these settings, is not counted between two days. These are: ${this.between()}.`); if (c.sh || past || op[0] === 'x' || c.w != null) no('dates', 'Between two days a figure is one number: no change, no crossing, no comparison with its own past and no time back beside dates.');
+      if (typeof y !== 'object' || !iso(y.from) || !iso(y.to) || y.from > y.to) no('dates', `dates is ${show(y)}. Send two days, the earlier first: {"from": "2026-03-01", "to": "2026-05-31"}.`);
+      if (price) { const D = price.days, last = this.on ?? D.at(-1)!; if (y.from <= D[0]) no('dates', `The prices start on ${D[0]}, and a change is counted from the close before the first day. Send from a later day.`); dates = price.between(y.from, y.to > last ? last : y.to) ?? no('dates', `There is no trading day from ${y.from} to ${y.to}: the newest is ${last}.`) as never as Range } else { const W = this.flows; if (!W) throw new Refused(`${at}dates`, 'Broker data between two days is being prepared here. Ask again in a few minutes, or take the figure of its last days.');
       if (y.from < W.first) no('dates', `The broker data starts on ${W.first}, and ${y.from} is before it. Send from "${W.first}" or later.`); const r = W.range(y.from, y.to) ?? no('dates', `There is no trading day with broker data from ${y.from} to ${y.to}: the newest is ${W.last}.`) as never as Range;
-      if (sums!.one && r.sessions < LEAST_DAYS) no('dates', `${y.from} to ${y.to} is ${r.sessions} trading ${r.sessions === 1 ? 'day' : 'days'}. One broker is told over ${LEAST_DAYS} trading days or more: send from "${W.back(r.to, LEAST_DAYS)}" or earlier. Its days one by one are told for one stock at a time.`); dates = r }
+      if (sums!.one && r.sessions < LEAST_DAYS) no('dates', `${y.from} to ${y.to} is ${r.sessions} trading ${r.sessions === 1 ? 'day' : 'days'}. One broker is told over ${LEAST_DAYS} trading days or more: send from "${W.back(r.to, LEAST_DAYS)}" or earlier. Its days one by one are told for one stock at a time.`); dates = r } }
     let by: By | undefined; if (c.by != null) { const y = c.by; if (!avg && !ref && past !== 'avg') no('by', 'by says how far from an average or from one stock the figure must be, and it is compared with neither. Leave by out: a plain number is v.');
       if (typeof y !== 'object' || !num(y.v) || !(y.v > 0) || !['', '%', 'x'].includes(y.u)) no('by', `by is ${show(y)}. Send {v, u}: v a number above 0, u "" (in the figure's own unit), "%" (of what it is compared with) or "x" (so many times it).`);
       // a share of a figure that can be nothing or less says nothing: twice a net selling of 3 is more selling
@@ -167,25 +180,39 @@ export class Screener {
     const g = c.g ?? ''; if (g !== '' && !(typeof g === 'string' && /^\w{1,12}$/.test(g))) no('g', `g is ${show(g)}. Conditions of one group carry the same short name, for example "g1"; leave g out for a condition of its own.`);
     const two = F.two ? c.two : 0; if (F.two) { const o = I.p[0].o; if (!(Number.isInteger(two) && two >= 0 && two < o.length) || two === p[I.p[0].k]) no('two', `two is ${show(c.two)}. Send the place of the second ${I.p[0].l.toLowerCase()}, another than the first: ${o.map((x, k) => `${k} = ${x.t}`).join(', ')}.`) }
     const pick = F.pick ? c.pick : ''; if (F.pick && !F.pick.some(x => x.v === pick)) no('pick', `pick is ${show(c.pick)}. Send one of ${list(F.pick.map(x => `"${x.v}"`), 20)}.`);
-    const x: Cond = { id: c.id, i: I.id, f: F.k, op, v, v2, n: dated ? n : 1, p, sh, br: broker ? br : '', two, pick, tf, ...(avg ? { avg } : {}), ...(ref ? { ref } : {}), ...(past ? { past } : {}), ...(by ? { by } : {}), ...(dates ? { dates } : {}), ...(place ? { place } : {}), ...(first && among === 'all' ? { among: 'all' as const } : {}), ...(w !== undefined && (pattern || w > 1) ? { w } : {}), ...(g ? { g } : {}), ...(mix ? { with: mix } : {}), ...(times ? { times } : {}), ...(c.after != null ? { after: c.after } : {}) }; if (ref) this.reach(x, ref.d, `${at}ref.d`); if (x.w && F.kind === 'number') this.reach(x, x.w - 1, `${at}w`, 1); return x;
+    const x: Cond = { id: c.id, i: I.id, f: F.k, op, v, v2, n: dated ? n : 1, p, sh, br: broker ? br : '', two, pick, tf, ...(avg ? { avg } : {}), ...(ref ? { ref } : {}), ...(past ? { past } : {}), ...(by ? { by } : {}), ...(dates ? { dates } : {}), ...(place ? { place } : {}), ...(first && among === 'all' ? { among: 'all' as const } : {}), ...(w !== undefined && (pattern || w > 1) ? { w } : {}), ...(g ? { g } : {}), ...(mix ? { with: mix } : {}), ...(times ? { times } : {}), ...(c.after != null ? { after: c.after } : {}) }; if (this.on && !this.knows(x, I, F)) no('i', this.only(`${I.n}${past ? ' against its own past' : ''}${Object.keys(p).length ? ' with these settings' : ''}`)); if (ref) this.reach(x, ref.d, `${at}ref.d`); if (x.w && F.kind === 'number') this.reach(x, x.w - 1, `${at}w`, 1); return x;
   }
   /** the rows a figure with its settings is the sum of, when it is one */
   private sums(i: Ind, f: Filter, p: Record<string, number>) { return sumsOf(i.id, f.k, Object.assign({}, ...i.p.map(q => q.o[p[q.k]].s))) }
   /** whether a condition is read from the broker sums and not from the table: between two days, by whose clients, or of several brokers as one */
-  private bySums(c: Partial<Cond>): boolean { return !!c.dates || !!c.br?.includes('+') || !!c.i && !!c.p && this.inds.get(c.i)!.p.some(q => summed(q) && c.p![q.k]) }
+  private bySums(c: Partial<Cond>): boolean { return !!c.dates || !!this.on && !!c.i && !!c.f && !!c.p && !!this.sums(this.inds.get(c.i)!, this.inds.get(c.i)!.f.find(x => x.k === c.f)!, c.p) || !!c.br?.includes('+') || !!c.i && !!c.p && this.inds.get(c.i)!.p.some(q => summed(q) && c.p![q.k]) }
+  /** whether a past day has the figure */
+  private knows(c: Cond, i: Ind, f: Filter): boolean { return !isPattern(i.id) && !c.past && (this.bySums(c) ? c.i === CHANGED || !!this.flows : this.wide(this.key(c, i, f)) > 0) }
+  /** the market days of a figure's weeks or months: of the prices, or of the broker data */
+  periods(c: Cond, every: 'week' | 'month'): Range[] | null { return !c.dates || c.with ? null : (c.i === CHANGED ? this.bars : this.flows)?.periods(c.dates, every) ?? null }
   /** the figures that can be told between two days, with the settings they can be told of; `by` CLIENTS: also by whose clients they are, "br": of several brokers as one */
-  between(by?: typeof CLIENTS | 'br'): string { return [...this.inds.values()].flatMap(i => { const p0 = Object.fromEntries(i.p.map(q => [q.k, by === CLIENTS && q.k === CLIENTS ? 1 : q.d])), who = i.p.find(q => q.k === 'who' || q.k === 'group'), of = (p: Record<string, number>) => i.f.some(f => { const x = this.sums(i, f, p); return x && (by !== 'br' || x.one) }); if (by === CLIENTS && !i.p.some(q => q.k === CLIENTS)) return []; if (!who) return of(p0) ? [`${i.id} ${i.n}`] : [];
-    const xs = who.o.filter((_, k) => of({ ...p0, [who.k]: k })).map(o => o.t); return xs.length ? [`${i.id} ${i.n} (${xs.join(', ')})`] : [] }).join('; ') }
+  between(by?: typeof CLIENTS | 'br'): string { return [...!by && this.bars ? ['I17 Price change'] : [], ...[...this.inds.values()].flatMap(i => { const p0 = Object.fromEntries(i.p.map(q => [q.k, by === CLIENTS && q.k === CLIENTS ? 1 : q.d])), who = i.p.find(q => q.k === 'who' || q.k === 'group'), of = (p: Record<string, number>) => i.f.some(f => { const x = this.sums(i, f, p); return x && (by !== 'br' || x.one) }); if (by === CLIENTS && !i.p.some(q => q.k === CLIENTS)) return []; if (!who) return of(p0) ? [`${i.id} ${i.n}`] : [];
+    const xs = who.o.filter((_, k) => of({ ...p0, [who.k]: k })).map(o => o.t); return xs.length ? [`${i.id} ${i.n} (${xs.join(', ')})`] : [] })].join('; ') }
   /** a figure of the sums for every stock, between two days or over its last so many broker days, on each of the days asked (0 the newest), laid out as the table's own blocks are; a stock nobody traded in them has no percent */
   private spans(c: Cond, i: Ind, f: Filter, days: readonly number[]): { n: number; days: number; t: Uint16Array; v: Float32Array } | null {
+    if (c.i === CHANGED) { const B = this.bars, r = c.dates; if (!B || !r) return null; const names = this.rows.map(x => x.ticker), was = B.closes(B.dayAt(r.from) - 1, names), now = B.closes(B.dayAt(r.to), names); return { n: this.n, days: days.length, t: Uint16Array.from(names.keys()), v: Float32Array.from({ length: this.n * days.length }, (_, k) => (now[k % this.n] / was[k % this.n] - 1) * 100) } }
     const W = this.flows, s = this.sums(i, f, c.p); if (!W || !s) return null; const len = lengthOf(Object.assign({}, ...i.p.map(q => q.o[c.p[q.k]].s))), at = W.stocks.flatMap((x, k) => { const t = this.place.get(x); return t === undefined ? [] : [[k, t]] }), n = at.length, v = new Float32Array(n * days.length).fill(NaN);
     days.forEach((d, j) => { const r = c.dates ?? W.ending(d, len); if (!r) return; const net = W.sum(s.rows(c.br), r), all = s.of ? W.sum([s.of], r) : null; at.forEach(([k], m) => { if (!all || all[k]) v[j * n + m] = all ? 100 * net[k] / all[k] : net[k] }) });
     return { n, days: days.length, t: Uint16Array.from(at, x => x[1]), v };
   }
   /** the newest `need` days of a figure, wherever it is kept; of one broker every stock first as if the broker had not traded it, then those it did */
-  private blocks(c: Cond, i: Ind, f: Filter, key: string, need: number) { return this.bySums(c) ? [this.spans(c, i, f, Array.from({ length: need }, (_, d) => d))] : c.br ? [this.table.read(brokerKey(key, NOBODY), need), this.table.read(brokerKey(key, c.br), need)] : [this.table.read(key, need)] }
+  private blocks(c: Cond, i: Ind, f: Filter, key: string, need: number) { return this.bySums(c) ? [this.spans(c, i, f, Array.from({ length: need }, (_, d) => d))] : c.br ? [this.got(brokerKey(key, NOBODY), need), this.got(brokerKey(key, c.br), need)] : [this.got(key, need)] }
   private lists = new Map<string, string[]>();
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */
+  /** for the figures of every day (after.ts): an indicator, the series a condition reads, and whether that is a sum of net buying */
+  ind(id: string): Ind { return this.inds.get(id)! }
+  keyOf(c: Cond): string { const i = this.inds.get(c.i)!; return this.key(c, i, i.f.find(x => x.k === c.f)!) }
+  summed(c: Cond): boolean { const i = this.inds.get(c.i)!; return !!this.flows && !!this.sums(i, i.f.find(x => x.k === c.f)!, c.p) }
+  /** a sum of net buying on every broker day, over its own length: of a stock by its place in the table; NaN where there is none */
+  sumsByDay(c: Cond): { first: string; of(k: number, day: string): number } {
+    const W = this.flows!, i = this.inds.get(c.i)!, s = this.sums(i, i.f.find(x => x.k === c.f)!, c.p)!, len = lengthOf(Object.assign({}, ...i.p.map(q => q.o[c.p[q.k]].s))), net = W.every(s.rows(c.br), len), all = s.of ? W.every([s.of], len) : null, at = new Map(W.stocks.flatMap((x, k) => { const t = this.place.get(x); return t === undefined ? [] : [[t, k] as const] }));
+    return { first: net.days[len - 1] ?? W.last, of: (k, day) => { const p = at.get(k), d = net.at.get(day); if (p === undefined || d === undefined) return NaN; const x = net.v[d * W.stocks.length + p], y = all ? all.v[d * W.stocks.length + p] : 1; return all ? y ? 100 * x / y : NaN : x } };
+  }
   /** the names of a list with how many stocks each holds, the largest first */
   sizes(field: string): [string, number][] { const m = new Map<string, number>(); for (const r of this.rows) for (const y of [(r as any)[field]].flat()) if (y) m.set(y, (m.get(y) ?? 0) + 1); return this.names(field).map(n => [n, m.get(n)!]) }
   names(field: string): string[] { let x = this.lists.get(field); if (!x) { const m = new Map<string, number>(); for (const r of this.rows) for (const y of [r[field]].flat()) if (y) m.set(y, (m.get(y) ?? 0) + 1); this.lists.set(field, x = [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(y => y[0])) } return x }
@@ -209,7 +236,7 @@ export class Screener {
   /* ---- the answer ---- */
   /** today's figure of every stock of an indicator's first filter, its settings by their words: two of the page's own columns are figures of the table */
   private day0(id: string, words: Record<string, string> = {}): Float64Array {
-    const out = new Float64Array(this.n).fill(NaN), i = this.inds.get(id); if (!i) return out; const k = seriesKey(this.own1.get(id)!, { f: i.f[0].k, p: Object.fromEntries(i.p.map(q => [q.k, words[q.k] ? q.o.findIndex(o => o.t === words[q.k]) : q.d])) }), b = this.table.read(this.same[k] ?? k, 1); if (b) for (let j = 0; j < b.n; j++) out[b.t[j]] = b.v[j]; return out;
+    const out = new Float64Array(this.n).fill(NaN), i = this.inds.get(id); if (!i) return out; const k = seriesKey(this.own1.get(id)!, { f: i.f[0].k, p: Object.fromEntries(i.p.map(q => [q.k, words[q.k] ? q.o.findIndex(o => o.t === words[q.k]) : q.d])) }), b = this.got(this.same[k] ?? k, 1); if (b) for (let j = 0; j < b.n; j++) out[b.t[j]] = b.v[j]; return out;
   }
   private key(c: Cond, i: Ind, f: Filter): string { const k = seriesKey(this.own1.get(i.id)!, { f: f.k, p: c.p, ...(f.two ? { two: c.two } : {}), ...(f.pick ? { pick: c.pick } : {}) }), own = this.same[k] ?? k; return atTf(own, c.tf) }
   /** whether any figure of an indicator is in this table: one whose data was not published is not offered (chat.ts dictionary) */
@@ -253,7 +280,7 @@ export class Screener {
   }
   /** A figure against the stock's own past, on any of its newest `n` days, the nearest one told; `v` is then how far it stood on that day (in standard deviations, or its place in percent), or the figure itself with its average beside it */
   private own(c: Cond, f: Filter, key: string, scale: number, to: Column): Column {
-    const kind = c.past!, b = this.table.read(pastKey(key, kind), c.n), { ok, v, ago } = to; if (!b) return to; const len = f.past![kind]![1], a = Math.fround(c.v ?? 0), raw = kind === 'avg' ? this.past({ ...c, n: 1, past: undefined }, 0) : null, lim = raw ? new Float64Array(this.n).fill(NaN) : undefined, olds = raw ? Array.from({ length: b.days }, (_, d) => d ? this.past({ ...c, n: 1, past: undefined }, d) : raw) : [];
+    const kind = c.past!, b = this.got(pastKey(key, kind), c.n), { ok, v, ago } = to; if (!b) return to; const len = f.past![kind]![1], a = Math.fround(c.v ?? 0), raw = kind === 'avg' ? this.past({ ...c, n: 1, past: undefined }, 0) : null, lim = raw ? new Float64Array(this.n).fill(NaN) : undefined, olds = raw ? Array.from({ length: b.days }, (_, d) => d ? this.past({ ...c, n: 1, past: undefined }, d) : raw) : [];
     for (let k = 0; k < b.n; k++) { const s = b.t[k]; let at = -1;
       for (let d = 0; d < b.days && at < 0; d++) { const x = b.v[d * b.n + k]; if (Number.isNaN(x)) continue; if (kind === 'pct') { const [lo, hi] = placeOf(x, len); if (c.op === 'gt' ? lo > a : hi < a) at = d } else if (raw && c.by ? far(olds[d][s], olds[d][s] - x / scale, c) : c.op === 'gt' ? x > a : c.op === 'lt' ? x < -a : Math.abs(x) > a) at = d }
       const d = Math.max(0, at), x = b.v[d * b.n + k]; if (at >= 0) { ok[s] = 1; if (c.n > 1) ago[s] = at } if (Number.isNaN(x)) continue;

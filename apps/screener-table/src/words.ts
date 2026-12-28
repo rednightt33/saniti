@@ -1,7 +1,7 @@
 /* What a condition says, in a few words: the chips under an answer of the AI Screener ("RSI 14 below 60", "Bullish Flag on 4h, in play"). They are written from the condition that was asked, never by the
    model, so a person sees what the question was read as. The names are the catalog's own. */
 import type { Range } from './flows.ts';
-import { codesOf, isTime } from './sums.ts';
+import { CHANGED, codesOf, isTime } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
 import type { Ask, Avg, Cond, RefFigure, Uni } from './screen.ts';
@@ -28,12 +28,13 @@ const ALL = 'All markets', TOLD = /^(who|window|group|since|top|anchor|period|ag
 /** the group an average is of: a list's name (screen.ts meta.lists has a group's), else the name itself */
 const groupOf = (a: Avg, called: Map<string, string>) => a.k === 'all' ? 'every stock' : a.k === 'own_sec' ? 'its own sector' : a.k === 'own_ind' ? 'its own industry' : a.k === 'set' ? a.n.split(',').join(', ') : called.get(a.n) ?? a.n;
 function name(i: Ind & { p: any[] }, c: Cond): { len: string; rest: string[] } {
+  if (c.dates && i.id === CHANGED) return { len: '', rest: [spanOf(c.dates)] };
   const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : p.o[c.p[p.k]].t); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
 }
 /** an indicator's name with the filter's: a filter that begins with the indicator's name is said once ("Profit or loss, Rp") */
 const both = (i: Ind & { h: string; f: Filter[] }, f: Filter & { alone?: 1 }, len: string): string => { const title = `${i.h}${len ? ` ${len}` : ''}`; return i.f.length === 1 || f.l === i.h ? title : f.alone || !len && f.l.startsWith(`${i.h},`) ? f.l : `${title}: ${f.l}` };
 /** a setting that says what the name is of (`as`: "Sector") puts its choice into the name: "Industry gain vs IHSG", and is not told beside it */
-const naming = <T extends Ind & { p: any[] }>(i: T, c: Cond): T => { const as = i.p.find(p => p.as && c.p[p.k] !== p.d); if (!as) return i; const to = as.o[c.p[as.k]].t as string, put = (t: string) => t.replace(new RegExp(as.as, 'gi'), m => m[0] === m[0].toUpperCase() ? to : to.toLowerCase()); const x = i as any; return { ...x, h: put(x.h), ...(x.s ? { s: put(x.s) } : {}), f: x.f.map((f: Filter) => ({ ...f, l: put(f.l) })) } };
+const naming = <T extends Ind & { p: any[] }>(i: T, c: Cond): T => { if (c.dates && i.id === CHANGED) return { ...i, h: 'Price change', n: 'Price change', s: 'Price change', f: (i as any).f.map((f: Filter) => ({ ...f, l: 'Price change' })) }; const as = i.p.find(p => p.as && c.p[p.k] !== p.d); if (!as) return i; const to = as.o[c.p[as.k]].t as string, put = (t: string) => t.replace(new RegExp(as.as, 'gi'), m => m[0] === m[0].toUpperCase() ? to : to.toLowerCase()); const x = i as any; return { ...x, h: put(x.h), ...(x.s ? { s: put(x.s) } : {}), f: x.f.map((f: Filter) => ({ ...f, l: put(f.l) })) } };
 /** the unit of the figure a condition has: a place among stocks is a percent of them */
 export const unitIn = (i: Ind, f: Filter, c: Cond): string => { const u = unitOf(i, f, c.p); return c.place ? '%' : c.with?.how === 'per' ? u.startsWith('Rp') ? '%' : '×' : u };
 const placeT = (c: Cond, lists?: Map<string, string>) => `place among ${c.place!.k === 'all' ? 'all stocks' : groupOf(c.place!, lists ?? new Map())}`;

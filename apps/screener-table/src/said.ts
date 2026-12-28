@@ -66,7 +66,7 @@ function filled(x: unknown, form: any, cat: any, S: Screener, at: string): any {
   if (!isObject(x)) throw new Refused(at, `${at} is ${JSON.stringify(x)?.slice(0, 60)}. Write an object, for example {"i": "I13", "f": "n1", "op": "below", "v": 30}.`);
   const known = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== null)), names = Object.keys(form.properties), odd = Object.keys(known).find(k => !names.includes(k)); if (odd) throw new Refused(`${at}.${odd}`, `There is no ${JSON.stringify(odd)} here. It takes ${names.join(', ')}.`);
   // the AI Screener's model never sees an indicator the table does not hold (dictionary); this caller may know its id from before
-  const i = cat.indicators.find((i: any) => i.id === known.i); if (i && !S.has(i.id)) throw new Refused(`${at}.i`, `${i.n} is not in the data now. Look for another one, or say that it is not there.`);
+  const i = cat.indicators.find((i: any) => i.id === known.i); if (i && !S.has(i.id)) throw new Refused(`${at}.i`, S.on ? S.only(i.n) : `${i.n} is not in the data now. Look for another one, or say that it is not there.`);
   // a figure or a ranking is a number: where the indicator's first filter is a line, its first number
   const nums = (i?.f ?? []).filter((x: any) => x.kind === 'number'), f = known.f ?? (form === COND_ON ? undefined : (nums.find((x: any) => x.k === i.d) ?? nums[0])?.k) ?? i?.d; return { ...usual(form), ...known, ...(f === undefined ? {} : { f }), ...Object.fromEntries((['minus', 'per'] as const).filter(k => known[k]).map(k => [k, filled(known[k], OTHER, cat, S, `${at}.${k}`)])) };
 }
@@ -112,7 +112,7 @@ interface Told { text: string; unit: string; every?: Every; /** some of them are
 export const MOST_PERIODS = 60;
 /** the weeks or months of a figure between two days; undefined where none are asked */
 export function periodsOf(c: Cond, every: unknown, at: string, S: Screener, most = MOST_PERIODS): Range[] | undefined {
-  if (every === undefined || every === null) return undefined; if (every !== 'week' && every !== 'month' || !c.dates || c.with || !S.flows) throw new Refused(at, 'every ("week" or "month") goes with dates, for one net buying figure.'); const ps = S.flows.periods(c.dates, every); if (ps.length > most) throw new Refused(at, `${ps.length} ${every}s are asked for; at most ${most} here. ${every === 'week' ? 'Take "month", or' : 'Take'} fewer days.`); return ps;
+  if (every === undefined || every === null) return undefined; if (every !== 'week' && every !== 'month' || !c.dates || c.with) throw new Refused(at, 'every ("week" or "month") goes with dates, for one figure of net buying or one price change.'); const ps = S.periods(c, every); if (!ps) throw new Refused(at, 'The data between two days is being prepared here. Ask again in a few minutes.'); if (ps.length > most) throw new Refused(at, `${ps.length} ${every}s are asked for; at most ${most} here. ${every === 'week' ? 'Take "month", or' : 'Take'} fewer days.`); return ps;
 }
 /** a named broker over fewer days than it is told of across the market (CONTRACT.md "Broker data given out"): a week with a holiday, a month just begun */
 export const few = (c: Cond, r: Range): boolean => !!c.br && r.sessions < LEAST_DAYS;

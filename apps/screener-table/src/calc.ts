@@ -107,6 +107,13 @@ export function compute(b: Bound, t: TickerCalc, full: (r: ResolvedSeries) => Ar
   for (const [q, c] of [[0, b.now], [1, b.ev]] as const) { if (!c) continue; const s = conditionSignal(c, full as any, t.dates.length); if (!s) continue; out[o + q] = NEVER; for (let d = 0; d < WITHIN && at - d >= 0; d++) if (s[at - d]) { out[o + q] = d; break } }
 }
 
+/** What a series says on every bar of a stock, by the same comparisons `compute` reads its last one with (history.ts): a number's figures; on which side of a line it stands (1 above, 2 below, 3 both) and where it crossed; where a signal's state and its event are on */
+export function everyBar(b: Bound, t: TickerCalc, full: (r: ResolvedSeries) => ArrayLike<any>): { num?: ArrayLike<any>; side?(i: number): number; up?(i: number): boolean; down?(i: number): boolean; on?: ArrayLike<any>[] } {
+  if (b.num) return { num: full(b.num) };
+  if (b.above && b.below) { const [U, D] = [b.above, b.below].map(([p, q]) => even(...([p, q].map(s => 'v' in s ? s.v : viewOfSeries(full(s.r))) as [Operand, Operand]))); return { side: i => +compareAt(U[0], 'gt', U[1], i) + 2 * +compareAt(D[0], 'lt', D[1], i), up: i => !!compareAt(U[0], 'crosses_above', U[1], i), down: i => !!compareAt(D[0], 'crosses_below', D[1], i) } }
+  return { on: [b.now, b.ev].flatMap(c => { const s = c && conditionSignal(c, full as any, t.dates.length); return s ? [s] : [] }) };
+}
+
 /** The rows of one broker under the name the series are bound with, and the others of each day, investor type and board
     summed into one row. */
 export function oneBroker(R: BrokerRowsLike, code: string): BrokerRowsLike {
