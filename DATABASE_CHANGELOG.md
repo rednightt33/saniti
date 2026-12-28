@@ -1,5 +1,14 @@
 # Database changelog
 
+## 2026-12-28 — Postgres-Assets: the stored candles of Binance pairs written as Binance's own (UD963, UD966; ERRORS M1535, M1536)
+
+- **The user's go (2026-12-28):** "Ok boleh sekalian" (RAILWAY_CHANGELOG this date).
+- **Migration `20261228_013_load_log_exact.sql`** (sha256 `cf3230b3…`, 27 December 20:49 UTC): the text of `asset_load_log.mode` alone.
+- **`asset_price`** (27 December, 21:17 to 22:09 UTC, the step `exact` of asset-price-loader, `mode` `exact` in `asset_load_log`): 30,624 candles of 122 coins: 1D 578 (45 coins), 4h 3,640 (94), 1h 526 (119), 30m 1,690 (117), 15m 4,989 (117), 5m 19,201 (117); 686 of them new rows. The weeks and months of the coins whose days changed were made again. The replaced values are not
+  kept; `backfill` and `archive` bring them back.
+- **Left as they were:** LINK on 12 March 2020 (Binance's low is 0.0001), the time before SUN's change of unit and SNDKB's split, and series with fewer than 100 candles.
+- **Read back (28 December, 01:35 UTC, `verification/asset_door/longer_vs_hourly.py`):** one day of 171,017 and one 4-hour candle of 1,035,012 differ from the hours by more than 0.1 % (LINK's); before, 371 and 2,275.
+
 ## 2026-12-27 — EXEC-AI-TRADER stage 1: the asset-indicator-worker's terminal-api account
 
 - **The user's go (2026-12-28 WIB):** "Ok", to "Boleh saya jalankan keempat langkah pemasangan itu di `dev`?", whose first step was one read-only service account.
