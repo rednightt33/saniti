@@ -11,7 +11,7 @@ ENV MALLOC_ARENA_MAX=2
 WORKDIR /app
 COPY apps/screener-table/package.json apps/screener-table/package-lock.json ./apps/screener-table/
 RUN cd apps/screener-table && npm ci --omit=dev --no-audit --no-fund
-COPY apps/screener-table/catalog.json ./apps/screener-table/catalog.json
+COPY apps/screener-table/catalog.json apps/screener-table/topics.json ./apps/screener-table/
 COPY apps/screener-table/src ./apps/screener-table/src
 COPY apps/screener-worker/src ./apps/screener-worker/src
 COPY apps/broker-pnl-worker/src/api.ts ./apps/broker-pnl-worker/src/api.ts

@@ -77,6 +77,19 @@ current Screener: its figure is one that page shows already, in a file the publi
 Of Broker P&L's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"); and of net buying over months the 1 month, which the 20 days of net buying are. Of the Leaderboard only what the Screener had not: the top brokers' score, institutions against retail, the concentration, the days in a row and the share of Nego were there. One more page: a file like the three, an entry of `PAGES`, its entries in the catalog, and a comparison with the page's own
 functions as `tests/pages.test.ts` makes it (`PNL_DIR=<folder of published files>` runs that on real ones).
 
+**Topics** (UD1008, the user 2026-12-29: "kalau ada pertanyaan ambigu fallback ke sini [...] Barulah dikeluarin semua value yang relevan"). A word that names a side of a stock and no figure ("trennya gimana?", "yang lagi rame") is read from the same few figures each time. `topics.json` holds the ten: trend, momentum, volume, foreign, brokers, volatility,
+position, sector, breakout, reversal; `src/topics.ts` works them out, 5 to 25 ms for every stock. The AI Screener and the connector read this one file; the model names the topic, never its figures.
+
+| Part of a topic | What |
+|---|---|
+| `figs` | the figures shown, each by its indicator, filter and settings as `catalog.json` has them; a name that is not there ends the start |
+| `rule` | `count`: each sign is for or against (Up: all three; Mostly up: most of them); `first`: the first reading whose limits hold; `tally`: how many signs there are |
+| `levels`, `good` | the readings, the best first, in both languages, with their colour; how many of them "bagus" means |
+| `order` | what the stocks of one reading are ordered by; `turn`: the other way for readings of the lower half ("yang sepi") |
+| `words`, `say`, `tell` | what people call it (the prompt's dictionary); how it is said; what the readings mean, under every answer |
+
+A stock without one of the figures has no reading, and the answer says how many. A topic shows (every stock asked about stays) or picks (`is`); up to three at once, beside conditions, a ranking and lists of stocks. A new topic: an entry in the file, and its readings by hand in `tests/topics.test.ts`, which fails without them.
+
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 
 **The places of the choices.** A saved screen names a choice by its place, so a list grows at its end only: `tests/places.json` holds the places and `tests/service.test.ts` fails when one moves.

@@ -138,6 +138,16 @@ def test_the_number_of_conditions_is_the_plans_and_a_ready_made_screen_is_whole(
     assert len(many['c']) > 3 and call(site, 'POST', '/screen', ready(many['id']), h).status_code == 200
 
 
+def test_a_topic_is_asked_only_by_a_reader_of_the_originals(site, store, service):   # noqa: F811
+    """A topic (UD1008) is read from figures the service chooses, an original of EDGE among them: an account without those is refused, whatever else the question holds."""
+    h = reader(site, store, 'tia', 'paid')
+    before = len(service.calls)
+    for body in ({**ask([]), 'topics': [{'t': 'trend'}]}, {**ask([OWN]), 'topics': [{'t': 'reversal', 'is': ['3 signs']}], 'same': 1}):
+        r = call(site, 'POST', '/screen', body, h)
+        assert r.status_code == 400 and r.json()['error']['code'] == 'INVALID_SCREEN' and r.json()['error']['field'] == 'topics', r.text
+    assert '/v1/screen' not in [x['path'] for x in service.calls[before:]]
+
+
 @pytest.mark.parametrize('any_preset', [False, True])
 def test_without_the_right_to_change_only_what_is_ready_made_is_asked(site, store, service, rows, any_preset):   # noqa: F811
     """The same account's rows changed as the admin would change a plan: no deploy, the next request follows."""

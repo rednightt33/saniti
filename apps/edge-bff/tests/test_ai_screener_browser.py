@@ -57,7 +57,23 @@ def of_days(q):
     return tabled('groups', [RANKED], {'by': 'sector', 'first': 3}, by=['sector'], match=80, eligible=80, cols=[{'text': 'x', 'unit': 'Rp B'}], rows=[row('Industrials', 305), row('Consumer Non-Cyclicals', -1262)], all={**row('All of these', -957), 'first': []})
 
 
+def on_topic(q):
+    """Twenty-four stocks told by a topic (UD1008), those of the answer above; with "naik saja" picked by it; of one stock its card."""
+    pick, one = 'naik saja' in q, 'BBCA' in q
+    cols = [{'h': 'Trend', 's': '', 'r': 1, 'b': 1}, {'h': 'Price vs', 's': '50-day average', 'b': 1}, {'h': 'Price vs', 's': '200-day average'}, {'h': 'Peaks and', 's': 'bottoms'}, {'h': 'Strength', 's': 'ADX', 'b': 1}]
+    cells = lambda k: [['Mostly down', '2 of 3 down', -1, 2] if k % 3 else ['Up', '3 of 3 up', 2, 5], [f'+{k + 1}.8%', '', 1, k + 1.8], ['−1,193.5%', '', -1, -1193.5], ['Falling', '', -1, -1], [str(40 - k), 'Medium', 0, 40 - k]]        # noqa: E731
+    rows = [{**r, 'cells': {}, 'topics': cells(k)} for k, r in enumerate(ROWS[:1 if one else 24]) if not pick or k % 3 == 0]
+    told = {'cols': cols, 'tell': 'Trend is read from 3 signs: the price vs its 50-day average, vs its 200-day average, and whether its peaks and bottoms rise.', 'far': 'AAXX is more than 100% above its 50-day average.',
+            'says': {'id': 'Tren <b>24 saham</b> tadi: <b>8 naik</b>, 16 cenderung turun.', 'en': 'x'}, 'next': {'id': ['Yang trennya naik saja'], 'en': ['x']}, 'of': 24,
+            **({'card': {'heads': [['Trend', 'Mostly down', -1], ['Strength', 'Medium', 0]], 'lines': [['Price vs its 50-day average', 'The medium trend', '+7.1%', 'Up', 1], ['Peaks and bottoms', 'Whether the last ones are higher or lower than those before', 'Falling', 'Down', -1], ['Strength (ADX)', 'Below 20 is weak, 25 or more is strong', '23', 'Medium', 0]]}} if one else {})}
+    stocks = [{'k': 'only', 'v': '', 'text': 'Only AAXX'}] if one else [{'k': 'same', 'v': '', 'fix': 1, 'text': 'Same 24 stocks', 'tip': 'RSI 14 below 40'}]
+    return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': [] if one else ASK['conds'], 'uni': {**ASK['uni'], 'only': ['AAXX'] if one else []}, 'topics': [{'t': 'trend', **({'is': ['Up']} if pick else {})}], **({} if one else {'same': 1})},
+            'words': {'conds': [], 'rank': None, 'stocks': stocks, 'topics': [{'k': 'topic', 'v': 'trend', 'text': 'Topic: Trend is up' if pick else 'Topic: Trend', **({} if pick else {'fix': 1})}]}, 'answer': {'rows': rows, 'match': len(rows), 'eligible': 900, 'total': 900, 'topics': told}}
+
+
 def answer(q):
+    if 'tren' in q:
+        return on_topic(q)
     if 'per hari' in q or 'per sektor' in q:
         return of_days(q)
     if 'flag' in q:
@@ -351,3 +367,37 @@ def test_the_bar_above_the_box_makes_it_taller_and_lower(page):
     assert at()['h'] == a['h'] + 24
     page.keyboard.press('ArrowDown')
     assert at() == {**a, 'top': at()['top']}
+
+
+def test_a_topic_is_told_with_its_figures_and_picks_with_a_chip(page):
+    ask(page, 'RSI di bawah 40')
+    ask(page, 'trennya gimana')
+    last = page.locator('.an').nth(-1)
+    assert last.locator('p').first.inner_text().startswith('Tren 24 saham tadi: 8 naik')
+    # a shown topic and the stocks above have nothing to take off; the figures keep to the card, two lines a cell, on a phone those that fit
+    assert last.locator('.uc').all_inner_texts() == ['Same 24 stocks', 'Topic: Trend'] and last.locator('.uc button').count() == 0 and last.locator('.uc').first.get_attribute('title') == 'RSI 14 below 40'
+    heads = [t.replace('\n', ' ') for t in last.locator('th:not([hidden])').all_inner_texts()]
+    assert heads == ['Stock', 'Trend', 'Price vs 50-day avg', 'Strength ADX'], heads
+    assert last.evaluate("e => [...e.querySelectorAll('.rt-w, .dt0')].every(x => x.scrollWidth <= x.clientWidth) && document.documentElement.scrollWidth <= innerWidth")
+    assert last.evaluate("e => [...e.querySelectorAll('tr[data-t]')].every((r, k, all) => Math.abs(r.offsetHeight - all[0].offsetHeight) <= 1) && [...e.querySelectorAll('td.fg')].filter(c => !c.hidden).every(c => c.scrollWidth <= c.clientWidth + 1)")
+    colour = lambda s: last.locator(s).first.evaluate('e => getComputedStyle(e).color')        # noqa: E731
+    assert colour('td.fg .up') != colour('td.fg .down') and last.locator('.dt0.wn').inner_text().startswith('AAXX is more than 100%')
+    # all of them, in the order the answer has
+    last.locator('[data-a="all"]').click()
+    m = page.evaluate(MEASURE)
+    assert m['first'] == 'AAXX' and page.locator('.lw .uc').count() == 2
+    page.keyboard.press('Escape')
+    # what may be asked next is the answer's own; a topic that picks can be taken off, and the stocks are asked for without it
+    page.locator('.sg button', has_text='Yang trennya naik saja').click()
+    page.wait_for_function('document.querySelectorAll(".an .by").length > 2')
+    last = page.locator('.an').nth(-1)
+    assert last.locator('tr[data-t]:not(.sz)').count() == 6
+    SCREENS.clear()
+    last.locator('[data-x="topic"]').click()
+    last.locator('[data-a="now"]').click()
+    page.wait_for_function("document.querySelectorAll('.gn .bk').length === 1 && !document.querySelector('[data-a=now]')")
+    assert 'topics' not in SCREENS[0] and 'same' not in SCREENS[0] and SCREENS[0]['conds'] == ASK['conds'], SCREENS
+    # one stock: a card, a line a figure, its words in one column under one another
+    ask(page, 'tren BBCA')
+    card = page.locator('.an').nth(-1).locator('.ab')
+    assert card.locator('.tpl').count() == 3 and card.evaluate("e => { const b = [...e.querySelectorAll('.tpl > b')].map(x => Math.round(x.getBoundingClientRect().right)); return new Set(b).size === 1 && e.scrollWidth <= e.clientWidth && getComputedStyle(e.querySelector('dd b')).fontSize === getComputedStyle(e.querySelector('dd')).fontSize }")

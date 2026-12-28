@@ -177,6 +177,23 @@ def test_conditions_joined_by_or_and_a_screen_without_a_stock_are_told(site, eng
     assert text.split('\n') == ['Screen: A and (B or C)', 'Prices to 2026-12-23, broker data to 2026-12-22, chart patterns on 1D to 2026-12-23.', '0 of 862 stocks match.', 'Without "A": 7 stocks.', '"A" alone: 9 stocks.']
 
 
+def test_a_topic_comes_with_its_figures_its_sentence_and_what_it_means(site, engine):
+    """UD1008: "trennya gimana" without a figure named. The stocks keep the service's order, a cell is its figure with its word, and a chip that only shows is told as well."""
+    cells = lambda word, v, by: [[word, '2 of 3 up', 1, by], [v, '', 1, 1], ['n/a', '', 0, None]]        # noqa: E731
+    cols = [{'h': 'Trend', 's': '', 'r': 1}, {'h': 'Price vs', 's': '50-day average'}, {'h': 'Strength', 's': 'ADX'}]
+    says = {'id': 'x', 'en': '<b>2 stocks</b>: trend up, of 45 looked through.'}
+    rows = [{**row('BBBB', None, 1e12), 'cells': {}, 'adv': 1, 'topics': cells('Up', '+7.4%', 5)}, {**row('AAAA', None, 3e12), 'cells': {}, 'topics': cells('Mostly up', '−0.02%', 4)}]
+    screen = {'ask': {**ASK, 'conds': [], 'topics': [{'t': 'trend', 'is': ['Up']}]}, 'words': {'conds': [], 'rank': None, 'stocks': [], 'topics': [{'k': 'topic', 'v': 'trend', 'text': 'Topic: Trend is up'}]}, 'dates': DATES,
+              'answer': {**SCREEN['answer'], 'match': 2, 'rows': rows, 'topics': {'cols': cols, 'tell': 'Trend is read from 3 signs.', 'far': 'BBBB is far up.', 'says': says, 'next': {}, 'of': 45}}}
+    engine.answers['/v1/ask/screen'] = (200, screen, {})
+    bad, text = call(site, 'screen', something_new='x')
+    assert not bad and text.split('\n') == [
+        'Screen: Topic: Trend is up', 'Prices to 2026-12-23, broker data to 2026-12-22.', '2 of 862 stocks match (45 are left by the narrowing).', '2 stocks: trend up, of 45 looked through.', 'BBBB is far up.', 'Trend is read from 3 signs.', '',
+        'stock | company | sector | price Rp | 1 day | Trend | Price vs 50-day average | Strength ADX',
+        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | Up (2 of 3 up) | +7.4% | n/a', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | Mostly up (2 of 3 up) | -0.02% | n/a', connector.WHY_NONE]
+    assert connector.KINDS['topics'] == 'Topics' and "'## Topics" in (SOURCE / 'chat.ts').read_text()
+
+
 def test_the_days_of_a_stock_and_one_stock_through_every_filter(site, engine):
     engine.answers.update({'/v1/said': (200, {'ask': ASK, 'stock': 'AAAA'}, {}), '/v1/ask/days': (200, {'stock': 'AAAA', 'ask': ASK, 'words': SCREEN['words'], 'dates': DATES, 'found': {
         't': 'AAAA', 'name': 'PT AAAA', 'of': 21, 'from': '2026-11-25', 'to': '2026-12-23', 'days': [{'day': '2026-12-22', 'ago': 1, 'chg': 2, 'since': -0.5, 'v': {'c1': 33, 'c2': None}}, {'day': '2026-12-01', 'ago': 15, 'chg': None, 'since': 4, 'v': {'c1': 31, 'c2': None}}]}}, {}),

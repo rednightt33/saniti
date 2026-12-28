@@ -112,6 +112,10 @@ stock's figure, how many matched before it, and a round number between the last 
 today, 0 to 1; the distance is the root of the mean of the squared differences, and `cells.like.v` is 100 less it in percent. A stock without one of the figures is not compared. The answer has `like` `{row, day, v, of}`: the stock compared with, the day and
 its figures, and how many were compared; each row has the figures as cells `f1`, `f2` ... An answer with `ref` has `ref` `{condition: {t, v, day, above, bound}}`: the stock's figure, its day, the percent of stocks with less, and a round number that finds the same stocks.
 
+`topics` `[{t, is?}]` (1 to 3; `topics.json`) tells a side of the stocks: without `is` each stock is shown with its reading, with it (names of its readings) only those are kept; not with `like`. `same: 1` beside it says that the stocks are those of the answer before: the request is that answer's own with `topics` added, and with a `rank` its first `n` are
+taken before the topics look. The rows come by the reading, the best first, then by the topic's own figure; with a `rank` they keep its order. The answer has `topics` `{cols: [{h, s, r?, b?}], says: {id, en}, tell, far?, next: {id, en}, of, card?}`: the heads, the sentence, what the readings mean, a figure so far out that it is said, what may be asked next, how
+many were looked through, and of one stock its lines; each row has `topics`, a cell `[text, line under it, colour 2 to -2, what it is sorted by]` for each head. `words.topics` are its chips (`fix`: it only shows, nothing is taken off with it). edge-bff refuses `topics` for a reader who does not get the originals (`app/screener2_rights.py`): it reads them.
+
 **The days of the figures** (`meta.days`, the market's newest 260; a stock's own places among them in `rows[].pos` where it did not trade each day; `last`: where broker and trade data end): `Screener.dayOf`. A number is kept for 21 days, a line, a signal and the
 figures of the newest day alone (price, market cap, rank of return) are not.
 
