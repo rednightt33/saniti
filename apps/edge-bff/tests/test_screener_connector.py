@@ -163,7 +163,7 @@ def test_a_screen_goes_out_as_it_was_written_and_comes_back_as_a_table(site, eng
         'Screen: RSI 14 below 40 and SMA golden cross, in the last 5 days; Index: LQ45', 'Prices to 2026-12-23, broker data to 2026-12-22.', '3 of 862 stocks match (45 are left by the narrowing).', '',
         'stock | company | sector | price Rp | 1 day | RSI 14 | SMA golden cross, in the last 5 days | Price change (21 days), %',
         # the lowest first, as in the AI Screener's table; a stock without the figure last
-        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | 21.5 | newest candle | -1.25', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | 35.12 | 2 candles ago | 4.2', 'CCCC | PT CCCC | Energy | 1,250 | +1.50% |  | 1 candle ago | ']
+        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | 21.5 | newest candle | -1.25', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | 35.12 | 2 candles ago | 4.2', 'CCCC | PT CCCC | Energy | 1,250 | +1.50% | n/a | 1 candle ago | n/a', connector.WHY_NONE]
     assert asked(engine, '/v1/figures')[0]['body'] == {'stocks': ['BBBB', 'AAAA', 'CCCC'], 'of': [FIGURE]}
     few = call(site, 'screen', rows=1, **given)[1]
     assert 'AAAA' not in few and '2 more are not shown here; ask again with rows up to 100' in few and 'rows' not in asked(engine, '/v1/said')[-1]['body']
@@ -223,7 +223,7 @@ def test_a_figure_of_an_earlier_candle_says_so_and_a_figure_by_the_day_names_the
                                            'rows': {'AAAA': [[31.25, None, -4], [12, 14], 55], 'BBBB': [[1, 2, 3], [4, 5], 6], 'CCCC': [[None, None, None], [None, None], None]}}, {})
     text = call(site, 'screen', conditions=[{}])[1]
     assert 'Net buying (Institutions, 1 day): each day, the newest first: 2026-12-23, 12-22, 12-21.\nStochastic on 1h: the last 2 candles, the newest first (of 2026-12-23).\n\nstock |' in text
-    assert '21.5 (3 candles ago) |' in text and text.split('\n')[-2].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
+    assert '21.5 (3 candles ago) |' in text and text.split('\n')[-3].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
 
 
 def groups(**more):
@@ -261,7 +261,9 @@ def test_weeks_counted_days_and_what_a_stock_adds_are_told(site, engine):
     engine.answers['/v1/figures'] = (200, {'of': [{'text': 'Position (broker AK, 1 to 23 Dec 2026)', 'unit': 'Rp B', 'every': 'week', 'last': 2, 'days': ['21 Dec to 23 Dec', '14 Dec to 18 Dec'], 'few': 1}], 'rows': {'AAAA': [[None, 41.2]]}}, {})
     text = call(site, 'screen', conditions=[{}])[1]
     assert f'Position (broker AK, 1 to 23 Dec 2026): each week, the newest first: 21 Dec to 23 Dec, 14 Dec to 18 Dec. {connector.FEW}' in text and '| -, 41.2' in text
-    assert connector.cell({'ok': True, 'v': 55.21, 'ago': None, 'held': 17}, told('c1', 'RSI'), {}) == '55.21 (held on 17)'
+    assert connector.cell({'ok': True, 'v': 55.21, 'ago': None, 'held': 17}, {**told('c1', 'RSI'), 'of': 20}, {}) == '17 of 20'
+    # how far apart two lines are is today's figure, whenever they stood on the side asked for (ERRORS M1575)
+    assert connector.cell({'ok': True, 'v': -0.63, 'ago': 3}, {**told('c1', 'SMA'), 'kind': 'line'}, {}) == '-0.63 (now; it held 3 candles ago)'
     # one grouping with the weeks as columns; the first stocks by what they add
     engine.answers['/v1/said/groups'] = groups(by=['sector'], of={'text': 'Foreign net buying, each month', 'unit': 'Rp B'}, cols=[{'text': 'Dec 2026', 'unit': ''}, {'text': 'Nov 2026', 'unit': ''}], rows=[{'name': 'Energy', 'of': 78, 'stocks': 11, 'v': [5, -2]}])
     text = call(site, 'compare_groups', by=['sector'])[1]
@@ -293,7 +295,7 @@ def test_a_past_day_is_named_and_what_each_price_did_since(site, engine):
     engine.answers['/v1/figures'] = (200, {'of': [{'text': 'Price change (1 to 30 Jun 2026)', 'unit': '%'}], 'rows': {}}, {})
     bad, text = call(site, 'screen', as_of='2026-06-30', conditions=[{'i': 'I13'}], figures=[{'i': 'I17'}])
     assert not bad and text.startswith('Screen as it was on 2026-06-30: ') and 'Prices to 2026-06-30, broker data to no day: it starts later.' in text
-    assert 'price Rp | 1 day | price since then | ' in text and ' | -33.04% | ' in text
+    assert 'price Rp (adjusted for later splits) | 1 day | price since then | ' in text and connector.THEN in text and ' | -33.04% | ' in text
     # the day goes with every question of it
     assert asked(engine, '/v1/ask/screen')[0]['body']['as_of'] == '2026-06-30' and asked(engine, '/v1/figures')[0]['body']['as_of'] == '2026-06-30'
     engine.answers['/v1/said'] = (200, {'ask': PAST, 'by': ['all']}, {})
@@ -301,7 +303,7 @@ def test_a_past_day_is_named_and_what_each_price_did_since(site, engine):
     assert call(site, 'compare_groups', by=['all'], as_of='2026-06-30')[1].startswith('As it was on 2026-06-30. All together: ')
 
 
-OUTCOME = {'days': 5, 'n': 7510, 'win': 45.806, 'avg': -0.32349, 'median': 0, 'up': 6.982, 'down': -6.4982, 'factor': 0.90814, 'best': 123.44, 'worst': -69.274, 'ihsg': 0.11633, 'any': {'avg': -0.1247, 'win': 41.334}}
+OUTCOME = {'days': 5, 'n': 7510, 'win': 45.806, 'flat': 5.2, 'avg': -0.32349, 'median': 0, 'up': 6.982, 'down': -6.4982, 'factor': 0.90814, 'best': 123.44, 'worst': -69.274, 'ihsg': 0.11633, 'any': {'avg': -0.1247, 'win': 41.334}}
 
 
 def test_a_test_tells_the_rules_the_outcomes_and_when_there_are_too_few(site, engine):
@@ -313,7 +315,7 @@ def test_a_test_tells_the_rules_the_outcomes_and_when_there_are_too_few(site, en
     bad, text = call(site, 'test_condition', conditions=[{'i': 'I13'}], days=[5, 20], **{'from': '2018-01-01'})
     assert not bad and asked(engine, '/v1/said')[0]['body'] == {'conditions': [{'i': 'I13'}]} and asked(engine, '/v1/said/after')[0]['body'] == {'ask': ASK, 'days': [5, 20], 'from': '2018-01-01'}
     assert '2018-01-29 to 2026-12-23: 7,533 signals in 659 of 862 stocks, on 1,701 trading days.' in text and 'before costs' in text and 'left the exchange' in text and 'too few' not in text
-    assert '5 days | 7,510 | 45.81 | -0.32 | +0.00 | +6.98 | -6.50 | 0.9081 | +123.44 | -69.27 | +0.12 | -0.12 (rose 41.33)' in text and '20 days | 0' not in text
+    assert '5 days | 7,510 | 45.81 | 5.2 | -0.32 | +0.00 | +6.98 | -6.50 | 0.9081 | +123.44 | -69.27 | +0.12 | -0.12 (rose 41.33)' in text and '20 days | 0' not in text
     assert 'By year, held 5 days:\nyear | signals | rose % | average % | IHSG %\n2025 | 675 | 53.9 | +1.16 | -' in text and text.endswith('stock | day | after 5 days % | after 20 days %\nAAAA | 2026-12-23 | - | -')
     engine.answers['/v1/said/after'] = (200, {**answer, 'held': [{**OUTCOME, 'n': 29}], 'years': answer['years'][:1]}, {})
     few = call(site, 'test_condition', conditions=[{'i': 'I13'}])[1]
@@ -325,16 +327,40 @@ def test_a_test_tells_the_rules_the_outcomes_and_when_there_are_too_few(site, en
 
 def test_the_months_of_the_year_are_told_with_how_many_there_were(site, engine):
     engine.answers['/v1/said'] = (200, {'ask': {**ASK, 'conds': []}, 'by': ['all']}, {})
-    words, season = {'conds': [], 'rank': None, 'stocks': []}, {'n': 8, 'up': 3, 'avg': -0.719, 'median': -0.528, 'best': [5.4641, '2019'], 'worst': [-5.7066, '2020']}
+    words, season = {'conds': [], 'rank': None, 'stocks': []}, {'n': 8, 'up': 3, 'down': 4, 'avg': -0.719, 'median': -0.528, 'best': [5.4641, '2019'], 'worst': [-5.7066, '2020']}
     base = {'ask': {**ASK, 'conds': []}, 'words': words, 'from': '2018-02', 'to': '2026-11', 'of': 271}
     engine.answers['/v1/said/seasons'] = (200, {**base, 'month': 1, 'ihsg': season, 'count': 196, 'stocks': [{'t': 'MEDC', 'name': 'PT Medco', 'sector': 'Energy', 'last': 1110, **season, 'up': 6}]}, {})
     bad, text = call(site, 'seasonality', month=1, order='lowest', rows=1, stocks={'sectors': ['Energy']})
     assert not bad and asked(engine, '/v1/said')[0]['body'] == {'by': ['all'], 'stocks': {'sectors': ['Energy']}} and asked(engine, '/v1/said/seasons')[0]['body'] == {'ask': {**ASK, 'conds': []}, 'rows': 1, 'month': 1, 'order': 'lowest'}
-    assert text.startswith('January: every stock') and 'IHSG | the index |  | 3 of 8 | -0.72 | -0.53 | +5.46 (2019) | -5.71 (2020)\nMEDC | PT Medco | Energy | 6 of 8 | ' in text and '195 more are not shown here' in text
+    assert text.startswith('January: every stock') and 'IHSG | the index |  | 3 of 8 | 4 of 8 | -0.72 | -0.53 | +5.46 (2019) | -5.71 (2020)\nMEDC | PT Medco | Energy | 6 of 8 | 4 of 8 | ' in text and '195 more are not shown here' in text
     engine.answers['/v1/said/seasons'] = (200, {**base, 'names': ['ASII', 'BBCA'], 'months': [{'month': 1, 'ihsg': season, 'each': [season, None]}]}, {})
     assert call(site, 'seasonality', stocks={'only': ['BBCA', 'ASII']})[1].endswith('month | IHSG | ASII | BBCA\nJanuary | 3 of 8, -0.72 | 3 of 8, -0.72 | -')
-    engine.answers['/v1/said/seasons'] = (200, {**base, 'months': [{'month': 1, 'ihsg': None, 'all': {'n': 299, 'up': 121, 'avg': 2.5}}]}, {})
+    engine.answers['/v1/said/seasons'] = (200, {**base, 'months': [{'month': 1, 'ihsg': None, 'all': {'n': 299, 'up': 121, 'down': 170, 'avg': 2.5}}]}, {})
     assert call(site, 'seasonality')[1].endswith('month | IHSG | the 271 stocks, every year of each\nJanuary | - | 121 of 299, +2.50')
+
+
+def test_what_makes_an_answer_untrue_is_left_out_and_named(site, engine):
+    """The check of 2026-12-28 (ERRORS M1574 to M1581): a stock without a trade, a price with a split in it, a day that is not there, a shared last place, the type of a broker taken for the kind of an investor."""
+    r = json.loads(json.dumps(SCREEN))
+    r['answer'] |= {'aside': [{'t': 'GAMA', 'why': 'trade', 'day': '2023-06-27'}, {'t': 'PRDA', 'why': 'price', 'day': '2026-12-18'}], 'rank': {'v': 90, 'of': 23, 'tied': 18}}
+    r['answer']['rows'][0]['note'] = 'Last traded 2026-12-22'
+    r['dates']['candles'] = {'monthly': {'from': '2026-12-01', 'to': '2026-12-23', 'sessions': 17}}
+    engine.answers['/v1/said'], engine.answers['/v1/ask/screen'] = (200, {'ask': ASK}, {}), (200, r, {})
+    text = call(site, 'screen', conditions=[{}], as_of='2027-01-05')[1]
+    assert text.startswith('There is no 2027-01-05 here yet: the newest day is 2026-12-23, and this is of that day.\nScreen: ') and 'The newest monthly candle holds 17 trading days, 2026-12-01 to 2026-12-23.' in text
+    assert text.endswith('Left out, though the figure they have would match: no trade on 2026-12-23: GAMA (last 2023-06-27); the price is not adjusted for a split, bonus or rights issue: PRDA (2026-12-18).')
+    assert '18 stocks have the very figure of the last one' in text and '| note\n' in text and '| Last traded 2026-12-22' in text
+    # of groups all that are left out are counted, the first few named
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'by': ['investor']}, {})
+    engine.answers['/v1/said/groups'] = groups(by=['investor'], cols=[{'text': 'Net buying', 'unit': 'Rp B'}], rows=[{'name': 'Foreign via retail brokers', 'of': 1, 'stocks': 1, 'v': [890.9]}], aside=[{'t': f'S{k:03}', 'why': 'trade', 'day': '2026-12-22'} for k in range(9)])
+    text = call(site, 'compare_groups', by=['investor'])[1]
+    assert 'Investors are told by the type of broker they trade through' in text and text.endswith('Left out: no trade on 2026-12-23: S000 (last 2026-12-22), S001 (last 2026-12-22), S002 (last 2026-12-22), S003 (last 2026-12-22) and 5 more.')
+    # IHSG is no stock of the form: its months are asked for by themselves
+    s = {'n': 9, 'up': 2, 'down': 6, 'avg': -2.4, 'median': -2, 'best': [3, '2019'], 'worst': [-9, '2020']}
+    engine.answers['/v1/said/seasons'] = (200, {'index': 1, 'ask': {**ASK, 'conds': []}, 'words': {'conds': [], 'rank': None, 'stocks': []}, 'from': '2018-02', 'to': '2026-11', 'of': 0, 'months': [{'month': 9, 'ihsg': s}]}, {})
+    text = call(site, 'seasonality', stocks={'only': ['IHSG']})[1]
+    assert asked(engine, '/v1/said')[-1]['body'] == {'by': ['all']} and asked(engine, '/v1/said/seasons')[-1]['body']['index'] is True
+    assert text.startswith('The months of the year: IHSG') and text.endswith('September | 2 of 9 | 6 of 9 | -2.40 | -2.00 | +3.00 (2019) | -9.00 (2020)')
 
 
 def test_a_refusal_says_where_and_how_to_go_on(site, engine):

@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — UD1003: a signal's Telegram message says what paper did; `strategy-worker` `8bf21d77`, `edge-bff` `9cb8deb3` on `aeb1f5cc6`
+
+- **The user's go (2026-12-28):** "Pakai B dan pasang", to "Pakai versi B, lalu saya bangun dan pasang ke beta?" (asked with the mockup, that the beta starts again for a moment, and that the live site does not change). With it the word the user named the same hour: "Signal", not "Buy signal".
+- **Sync (17:02 UTC):** `origin/main` `f57ce0328` merged (records and the gateway's code of another session, deployed by it); nothing WAITING or BUILDING. No migration, no variable.
+- **1. `strategy-worker` `8bf21d77`** SUCCESS 17:03 UTC (`deploy.sh`; it was `6d6a8c4f`). **2. `main` to `aeb1f5cc6`** (fast-forward): **`edge-bff` `9cb8deb3`** SUCCESS 17:04 UTC (it was `c8a4b48f`; `/version` `aeb1f5cc6`, `/ready` 200). Both bots ready; Telegram did not answer the alert bot's first call, its retry 70 seconds later did. **Read back:** `verification/strategy_monitor/s3/check_after_ud1003.log`: PASS, the running engine equal to what is computed again.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `c8a4b48f` and `strategy-worker` `6d6a8c4f` (either order).
+
 ## 2026-12-28 — The beta runs `6549299c0`: `edge-bff` `5111c5f5`, then `c8a4b48f` (the same code, for a variable)
 
 - **Read back by the session of EXEC-AI-TRADER (16:55 UTC),** whose records check asked for it: `main` `35b6b81c6` to `6549299c0` was pushed by the session of UD989 (the AI Screener's connector and its look at the past; ERRORS M1571 and M1572), `edge-bff` `5111c5f5` SUCCESS 16:15 UTC; `c8a4b48f` (16:46 UTC) is the redeploy of UD970 below. `/version` says `6549299c0`. What it changes is told by that session.
@@ -21,6 +29,16 @@
 - **Read back (16:47 UTC):** `telegram_bot_ready` for `edge_strategy_signals_bot` beside the alert bot's; the bot's webhook answers 401 without its secret; `edge-bff-live` has no such variable. `.railway/railway.ts` names it (`preserve()`).
 - **From now on** the signals, closed trades and "engine stopped", and the AI traders' messages, go by this bot, not by the alert bot: nothing reaches the phone until the user links its chat (Trading settings, Link Telegram). Linked by the user the same day, 16:48 UTC (`telegram_linked`, one row in `edge_bff.telegram_links`); the test message came through (the user: "Pesan uji masuk").
 - **Rollback:** remove the variable; the alert bot carries the messages again.
+
+## 2026-12-28 — UD1002: the Screener's connector reads the past and the AI Screener answers with tables (UD989 phases 1 and 2); `screener-table-beta` `4e928844` and `edge-bff` `5111c5f5` on `6549299c0`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang semua yang berstatus "belum dipasang" ini ke beta sekarang, termasuk halaman AI Screener yang unduhannya naik dari 47 ke 56 KB?" (asked with the cost, the engine's one recalculation and its memory, and that the live site does not change).
+- **Sync (16:13 UTC):** `origin/main` `3ce872b11` held whole; nothing WAITING or BUILDING. No migration, no variable.
+- **`screener-table-beta` `4e928844`** SUCCESS 16:15 UTC (a CLI upload of the Dockerfile's paths from `6549299c0`; two uploads before it were refused with 429, nothing was made of them). Its table is calculated again once; the old one answers meanwhile, and what needs the prices since 2018 says that they are being prepared.
+- **`main` `3ce872b11` to `6549299c0`** (fast-forward): **`edge-bff` `5111c5f5`** SUCCESS 16:16 UTC; `/version` `6549299c0`, `/ready` 200.
+- **What it holds:** UD992 (figures by type of broker of past days), UD989 B and C in the connector (two days of a price, weekly and monthly candles, a past day, a test over the market, the months), A and B in the AI Screener (tables, conditions of two periods), ERRORS M1571 and M1572.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `screener-table` is locked to `live`).
+- **Rollback:** redeploy `screener-table-beta` `4779069c` and `edge-bff` `8dd5c36d`.
 
 ## 2026-12-28 — UD997: the futures indicators' colour legend in a low pane, its eye and its type; `edge-bff` `cbd070bc` on `fc9bdaf2f`
 

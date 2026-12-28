@@ -54,6 +54,7 @@ export function exampleOf(S: Screener, a: Ask | null | undefined, things: Thing[
 export const FORM = { type: 'object', properties: { texts: { type: 'array', items: { type: 'string' } } }, required: ['texts'], additionalProperties: false };
 const RULES = `A person who looks for Indonesian stocks (IDX) with a screen asks what something in it means. You are given what the program itself says about it, in English. Tell it in the language named the way a friend who knows it would say it to someone new, not as a translation: what it is, then how to read it. Two to four short sentences for each thing, 25 to 60 words. Begin with the matter itself, not with its name as a title, a greeting or the question.
 - Say only what the text says. Nothing it does not say, no advice, no forecast, nothing about whether a stock is good.
+- Where the question takes it as certain that the price then rises or falls ("pasti naik kan?"), your first words say that it is not: this tells what has happened, not what comes.
 - "This group", "they" in the text are those the line "Here" names (a broker, foreigners): name them, never the line. Without that line: whoever is chosen. Leave out "Worked out with" unless the question asks how it is worked out.
 - Words people here use stay as they are: net buy, breakout, oversold, support, volume.
 - A number may stand in your answer only when it stands in the text, in "Here" or in the example, written the same (in Indonesian with a decimal comma: 53.7% is 53,7%). No other stock than the example's.
