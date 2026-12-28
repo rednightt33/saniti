@@ -255,6 +255,33 @@ def test_groups_go_out_with_their_own_fields_and_come_back_as_a_table(site, engi
     assert call(site, 'compare_groups', by=['broker']) == (True, 'by: by is "broker".')
 
 
+def test_weeks_counted_days_and_what_a_stock_adds_are_told(site, engine):
+    # each week in one cell, the weeks named above; why a named broker's is empty
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'figures': [{**FIGURE, 'every': 'week'}]}, {})
+    engine.answers['/v1/figures'] = (200, {'of': [{'text': 'Position (broker AK, 1 to 23 Dec 2026)', 'unit': 'Rp B', 'every': 'week', 'last': 2, 'days': ['21 Dec to 23 Dec', '14 Dec to 18 Dec'], 'few': 1}], 'rows': {'AAAA': [[None, 41.2]]}}, {})
+    text = call(site, 'screen', conditions=[{}])[1]
+    assert f'Position (broker AK, 1 to 23 Dec 2026): each week, the newest first: 21 Dec to 23 Dec, 14 Dec to 18 Dec. {connector.FEW}' in text and '| -, 41.2' in text
+    assert connector.cell({'ok': True, 'v': 55.21, 'ago': None, 'held': 17}, told('c1', 'RSI'), {}) == '55.21 (held on 17)'
+    # one grouping with the weeks as columns; the first stocks by what they add
+    engine.answers['/v1/said/groups'] = groups(by=['sector'], of={'text': 'Foreign net buying, each month', 'unit': 'Rp B'}, cols=[{'text': 'Dec 2026', 'unit': ''}, {'text': 'Nov 2026', 'unit': ''}], rows=[{'name': 'Energy', 'of': 78, 'stocks': 11, 'v': [5, -2]}])
+    text = call(site, 'compare_groups', by=['sector'])[1]
+    assert 'In the cells: Foreign net buying, each month, Rp B.' in text and text.endswith('sector | match | of | % | Dec 2026 | Nov 2026\nEnergy | 11 | 78 | 14.1 | 5 | -2')
+    engine.answers['/v1/said/groups'] = groups(by=['sector'], pull=1, cols=[{'text': '1-day change, weighted by market cap', 'unit': '%'}], rows=[{'name': 'Energy', 'of': 78, 'stocks': 11, 'v': [-2.4], 'first': [['BREN', -2.5]]}])
+    assert call(site, 'compare_groups', by=['sector'])[1].endswith('1-day change, weighted by market cap, % | first, by what each adds to it in points\nEnergy | 11 | 78 | 14.1 | -2.4 | BREN -2.5')
+
+
+def test_what_is_unusual_is_asked_of_every_stock_that_is_left(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': {**ASK, 'conds': []}, 'by': ['all']}, {})
+    engine.answers['/v1/said/unusual'] = (200, {'ask': {**ASK, 'conds': []}, 'words': {'conds': [], 'rank': None, 'stocks': [{'k': 'adv', 'v': '', 'text': 'Value a day Rp 1B or more'}]}, 'dates': {'price': '2026-12-23', 'broker': '2026-12-23', 'patterns': {}}, 'usual': 1, 'of': 271, 'count': 71, 'stocks': [
+        {'t': 'SIDO', 'name': 'PT Sido', 'sector': 'Healthcare', 'last': 510, 'chg': 2.41, 'marks': [{'text': 'Broker concentration (1 day)', 'sd': 14.06, 'v': 0.7135, 'unit': ''}, {'text': 'Net buying (1 day)', 'sd': -5.1, 'v': -89.2, 'unit': '%'}], 'more': 1}],
+        'signals': [{'text': 'Three Black Crows, today', 'count': 14, 'stocks': ['AMMN', 'PCAR']}]}, {})
+    bad, text = call(site, 'whats_unusual', stocks={'sectors': ['Healthcare']}, rows=1)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'by': ['all'], 'stocks': {'sectors': ['Healthcare']}} and asked(engine, '/v1/said/unusual')[0]['body'] == {'ask': {**ASK, 'conds': []}, 'rows': 1}
+    assert text.startswith('Out of the ordinary among Value a day Rp 1B or more (the usual limits') and '71 of 271 stocks have a figure 3 standard deviations' in text
+    assert 'SIDO | PT Sido | Healthcare | 510 | +2.41% | Broker concentration (1 day) 0.7135 (+14.1 SD); Net buying (1 day), % -89.2 (-5.1 SD); 1 more\n70 more are not shown here' in text and text.endswith('- Three Black Crows, today: AMMN, PCAR and 12 more')
+    assert 'It takes rows, stocks' in call(site, 'whats_unusual', conditions=[{}])[1]
+
+
 def test_a_refusal_says_where_and_how_to_go_on(site, engine):
     assert call(site, 'when_did_it_pass', conditions=[{'i': 'I13', 'op': 'below'}]) == (True, "stock is missing. The stock's code, for example BBCA")
     assert call(site, 'find_indicators', q='rsi') == (True, "There is no 'q' here. It takes words.") and call(site, 'screen', rows=101)[1] == 'rows is a whole number, 1 to 100.'

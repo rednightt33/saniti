@@ -118,6 +118,9 @@ def test_the_list_of_a_plan_holds_released_indicators_and_the_public_face_of_an_
     for part, at in (({'rank': {'c': hidden, 'dir': 'high', 'n': 10}}, 'rank.c'), ({'like': {'t': 'AAAA', 'd': 0, 'n': 5, 'of': [OWN, hidden]}}, 'like.of[1]'), ({'later': [{'x': hidden}]}, 'later[0].x')):
         r = call(site, 'POST', '/screen', {**ask([OWN]), **part}, h)
         assert (r.status_code, r.json()['error']['code'], r.json()['error']['field']) == (400, 'INVALID_SCREEN', at)
+    # a condition's second figure (UD989: a figure less another)
+    r = call(site, 'POST', '/screen', ask([OWN, {**OWN, 'with': {'how': 'minus', 'c': hidden}}]), h)
+    assert (r.status_code, r.json()['error']['field']) == (400, 'conds[1]')
     assert len(posted(service)) == before
     # the service's own words about it carry the public name
     service.answers['/v1/screen'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'conds[0].n', 'message': 'EDGE Far from Average takes 1 to 20 days.'}}, {})

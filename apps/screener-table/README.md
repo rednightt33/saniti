@@ -35,6 +35,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/flows.ts` | net buying between any two days: the rupiah of every broker-side and group added up since the first published broker day, one block a day |
 | `src/sums.ts` | which of those rows a figure of the catalog is with its settings, and the settings only they have (whose clients; the market of FL56), put into the catalog when it is read |
 | `src/groups.ts` | stocks put together: how many of each sector, index, owner's group or size match, and figures of them; net buying by type of broker and client |
+| `src/unusual.ts` | what is out of the ordinary on the newest day, over the whole market, without a condition |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
 | `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |
@@ -156,7 +157,7 @@ The table on the volume goes on answering after a restart. A change of the formu
   and formulas (`SEED` and `DRAWS` choose others: 6,000 were run); the two shortcuts equal the formulas on every row; every filter of the catalog has its series.
 - `screen.test.ts`: conditions joined in part, what is left out and a signal that did not appear, against the same worked out by hand from each condition alone (200 invented stocks, half a second).
 - `chat.test.ts`: what the model writes becomes the request the page sends, refusals by the names it wrote, one retry, the call and its failures (no model, no table, one second).
-- `groups.test.ts`: stocks put together, and a figure's place among stocks, against the same worked out by hand.
+- `groups.test.ts`: stocks put together, a figure's place among stocks, two figures together, days counted and in order, and what is unusual, against the same worked out by hand.
 - `flows.test.ts`: the broker sums against the days added up one by one, and what each kind of update reads and writes.
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
   file that cannot be fetched, the refusals, fifty people at once.
