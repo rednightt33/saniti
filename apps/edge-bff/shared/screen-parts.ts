@@ -2,6 +2,10 @@
    A condition counts by itself; those of a group (`g`) count as one, and are joined the other way than the screen: any of them where all must hold ("A, and B or C"), all of them where any is enough
    ("A and B, or C"). Two levels say every such sentence. */
 type Joined = { g?: string };
+/** a condition that keeps the first `v` stocks by its figure, from the highest ("top") or the lowest ("bot") (UD972, the user 2026-12-28: "A"). It ranks the stocks that pass the rest of the screen, so it comes after them whatever
+   joins them; with `among` "all" it ranks every stock the filters leave, and is a condition as any other */
+export const ranks = (c: { op?: string }): boolean => c.op === 'top' || c.op === 'bot';
+export const after = (c: { op?: string; among?: string }): boolean => ranks(c) && c.among !== 'all';
 /** the places of the conditions, each alone or with its group, in the order they stand */
 export function partsOf(conds: readonly Joined[]): number[][] {
   const at = new Map<string, number[]>(), out: number[][] = [];

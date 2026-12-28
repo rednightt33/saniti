@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — UD972: the first stocks by a figure, "Highest" and "Lowest"; the beta (`screener-table-beta` `129e176b`, `edge-bff` `e465998e`) on `8ccbc7b33`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang fitur peringkat ini ke beta?", asked with the two parts (the engine of the beta's Screener, then its page) and that the live site does not change.
+- **Sync (02:50 UTC):** `origin/main` `a9e0e2193` held whole; nothing WAITING or BUILDING. What ran, `68ed8ee5` from `19bef72eb`, is in this tree.
+- **1. `screener-table-beta` `129e176b`** SUCCESS 02:52 UTC (CLI upload of the paths its Dockerfile copies at `102baf6b2`, named in its message; it was `68ed8ee5`). It used the table of its volume at once (`2026-12-23-67f6c597aef0`); nothing worked out anew.
+- **Read back** (`past_check.py`, which asks for rankings now): the first ten and the last ten of three figures are those of the whole answer sorted by hand, in that order; of the 50 most traded, 22 with RSI under 40 (13 ms); 2.5 stocks refused in words; the comparisons with the past and 60 of 60 patterns' lines as before.
+- **2. `main` `a9e0e2193` to `8ccbc7b33`** (fast-forward, 02:53 UTC): **`edge-bff` `e465998e`** SUCCESS (`/version` `8ccbc7b33`, `/ready` 200; the page holds the new choice). `screener-worker` and the live site skipped it. No variable and no migration. Rollback: `3af2bd80`, then the engine `68ed8ee5`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`, its engine `b756a2be`). A screen saved with a ranking on the beta does not open there until `live` moves (ERRORS M1546).
+
 ## 2026-12-28 — UD963, UD964, UD966: a message when the coins' prices do not come, and the candles of every Binance pair corrected; telegram-monitor `9fc586e9`, asset-publisher `9cce187d`, asset-price-loader (runs of 27 December)
 
 - **The user's go (2026-12-28):** "Ok boleh sekalian", to "Boleh saya pasang peringatan Telegram dan perbaikan BTC sekarang, dan apakah koin lain ikut diperbaiki?", asked with the services it moves and that the live site sees nothing.

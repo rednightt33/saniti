@@ -1,7 +1,7 @@
 /* A screen with one of its parts taken off: a condition, the ranking, a sector, a Radar list. One rule for the two that need it: the page, when a person takes a part off, and the service (apps/screener-table
    src/ask.ts), which says beforehand what that would find. */
-import { partsOf } from '../../shared/screen-parts.ts';
-interface Parts { logic: 'all' | 'any' | 'some'; need: number; conds: { id: string; g?: string }[]; uni: any; rank?: unknown; like?: unknown }
+import { after, partsOf } from '../../shared/screen-parts.ts';
+interface Parts { logic: 'all' | 'any' | 'some'; need: number; conds: { id: string; op?: string; among?: string; g?: string }[]; uni: any; rank?: unknown; like?: unknown }
 /** the lists of the Radar as one part ("in any of the 7 lists") */
 export const RADAR = 'any';
 /** whether anything is asked at all */
@@ -12,5 +12,5 @@ export function without<A extends Parts>(a: A, k: string, v: string): A | null {
   if (k === 'cond') b.conds = b.conds.filter(c => c.id !== v); else if (k === 'group') { const ids = v.split(','); b.conds = b.conds.filter(c => !ids.includes(c.id)) } else if (k === 'rank') delete b.rank; else if (k === 'like') delete b.like; else if (k.startsWith('not.')) { const f = k.slice(4), xs = f === 'only' ? [] : (u.not?.[f] ?? []).filter((x: string) => x !== v); if (xs.length) u.not[f] = xs; else if (u.not) delete u.not[f]; if (u.not && !Object.keys(u.not).length) delete u.not } else if (k === 'only') u.only = []; else if (k === 'cap') u.cap = [null, null];
   else if (k === 'radar') { if (v === RADAR) u.radar = {}; else delete u.radar[v]; const n = Object.keys(u.radar).length; if (u.radar_min != null) u.radar_min = !n || n < 2 && u.radar_min ? null : Math.min(u.radar_min, n) }
   else if (Array.isArray(u[k])) u[k] = u[k].filter((x: string) => x !== v); else u[k] = null;
-  if (b.conds.length < 2) b.logic = 'all'; b.need = Math.max(1, Math.min(b.need, partsOf(b.conds).length)); return asks(b) ? b : null;
+  if (b.conds.length < 2) b.logic = 'all'; b.need = Math.max(1, Math.min(b.need, partsOf(b.conds.filter(c => !after(c))).length)); return asks(b) ? b : null;
 }

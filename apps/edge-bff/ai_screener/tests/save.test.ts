@@ -1,7 +1,7 @@
 /* An answer kept as one of the person's own screens (src/save.ts, UD969): its name, what is kept, and that the Screener reads it as it was asked. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Ask, Screen, Words } from '../src/api.ts';
-import { defOf, lost, nameFor } from '../src/save.ts';
+import { defOf, nameFor } from '../src/save.ts';
 import { table } from '../src/view.ts';
 import { keepScreen, nameSays, savedScreens, whole } from '../../shared/saved-screens.ts';
 
@@ -17,15 +17,15 @@ describe('the name it is given', () => {
   it('fits its field: what has no room is counted', () => { const long = nameFor(of({ conds: [W('a', 'Net buying, % of value (Foreign, 5 days) above 0%'), W('b', 'Volume vs 20 days above 1×'), W('c', 'RSI')] }, { conds: [C('a'), C('b'), C('c')] })); expect(long).toBe('Net buying, % of value (Foreign, 5 days) above 0% +2'); const one = nameFor(of({ conds: [W('a', 'x'.repeat(90))] }, { conds: [C('a')] })); expect([one.length, one.endsWith('…')]).toEqual([60, true]) });
 });
 describe('a ranking and another stock\'s figure', () => {
-  it('are kept as today\'s number, and nothing is said of it (the user 2026-12-27)', () => {
-    const top = of(TOP, RANK, { rank: { v: 5.2, of: 9, bound: 5.1 } }), as = of({}, { conds: [C('c1', { v: null, ref: { t: 'BBCA', d: 0 } })] }, { ref: { c1: { t: 'BBCA', v: 55, day: null, above: 1, bound: 54 } } });
-    expect(defOf(top).cards.map(c => [c.id, c.i, c.op, c.v])).toEqual([['c1', 'I13', 'lt', 40], ['c2', 'FL11', 'gt', 5.1]]); expect([defOf(as).cards[0].v, 'ref' in defOf(as).cards[0]]).toEqual([54, false]); expect([lost(top), lost(as), lost(of({}))]).toEqual(['', '', '']) });
-  it('a ranking that is not kept at all is told', () => { expect(lost(of(TOP, RANK, { rank: { v: null, of: 0, bound: null } }))).toMatch(/is not saved: no stock was found/); expect(lost(of({ ...TOP, conds: [W('c1', 'A'), W('c2', 'B')] }, { ...RANK, logic: 'any', conds: [C('c1'), C('c2')] }, { rank: { v: 5, of: 9, bound: 5 } }))).toMatch(/is not saved: the Screener has no ranking among/) });
+  it('a ranking is kept as a ranking, of the stocks that pass the rest, whatever joins them (UD972, the user 2026-12-28)', () => {
+    const top = of(TOP, RANK, { rank: { v: 5.2, of: 9, bound: 5.1 } }), low = of(TOP, { logic: 'any', conds: [C('a'), C('b')], rank: { c: C('rank', { i: 'FL11', past: 'sd' }), dir: 'low', n: 5 } }, { rank: { v: null, of: 0, bound: null } }), d = defOf(low) as any;
+    expect(defOf(top).cards.map(c => [c.id, c.i, c.op, c.v, 'among' in c])).toEqual([['c1', 'I13', 'lt', 40, false], ['c2', 'FL11', 'top', 10, false]]); expect([d.logic, d.cards[2].op, d.cards[2].v, d.cards[2].past]).toEqual(['any', 'bot', 5, 'sd']) });
+  it('another stock\'s figure is kept as its number today', () => { const as = of({}, { conds: [C('c1', { v: null, ref: { t: 'BBCA', d: 0 } })] }, { ref: { c1: { t: 'BBCA', v: 55, day: null, above: 1, bound: 54 } } }); expect([defOf(as).cards[0].v, 'ref' in defOf(as).cards[0]]).toEqual([54, false]) });
 });
 describe('the button', () => {
   const has = (s: Screen) => table(s, o).includes('data-a="save"');
   it('stands under every answer the Screener can hold, one that found nothing too', () => { expect([has(of({})), has(of({}, {}, { rows: [{ t: 'AAAA', name: 'A', sector: null, last: 1, chg: 0, d5: 0, adv: 1, note: '', cells: {} }], match: 1 })), has(of({ conds: [], stocks: [{ k: 'idx', v: 'LQ45', text: 'LQ45' }] }, { conds: [] }))]).toEqual([true, true, true]) });
-  it('not under stocks like another, nor a ranking alone that found none: that would be a screen of every stock', () => { expect([has(of({ conds: [], like: { text: 'Like BBCA', t: 'BBCA', figures: [] } }, { conds: [], like: {} as any })), has(of({ conds: [], ...TOP }, { conds: [], ...RANK }, { rank: { v: null, of: 0, bound: null } }))]).toEqual([false, false]) });
+  it('not under stocks like another, which have no conditions; a ranking that found none today can be kept', () => { expect([has(of({ conds: [], like: { text: 'Like BBCA', t: 'BBCA', figures: [] } }, { conds: [], like: {} as any })), has(of({ conds: [], ...TOP }, { conds: [], ...RANK }, { rank: { v: null, of: 0, bound: null } }))]).toEqual([false, true]) });
   it('says the name once it was saved; in one word where there is little room', () => { const at = (wide: boolean) => table(of({}), { ...o, wide, kept: 'Mine <b>' }); expect(at(true)).toContain('Saved as <b>Mine &lt;b&gt;</b>'); expect(at(false)).toContain('<span>Saved</span>'); expect(at(false)).not.toContain('data-a="save"') });
 });
 describe('the one rule of both pages', () => {

@@ -15,7 +15,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | `main.ts`, `mock.css` | the grey strip over the page with its switch of the theme, and the start on the invented server |
 | `build.mjs` | `node build.mjs out.html` writes one file with everything in it (never committed) |
 | `checks.cjs` | `node checks.cjs out.html all` (every filter and setting answers), `walk` (a person's steps), `keys` (the keyboard, and what a screen reader is told), `now` (Screen now, Alt+S, Alt+T), `arrows` (the Add window without a mouse) or `tf` (a timeframe for each condition) |
-| `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look`, `rows`, `still`, `ends`, `zoom` or `past`: the rules below, measured. Run where `require('playwright')` works |
+| `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look`, `rows`, `still`, `ends`, `zoom`, `past`, `top` or `fields`: the rules below, measured. Run where `require('playwright')` works |
 
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2026-12-25 by the author
 
@@ -35,6 +35,8 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | KS-04, KS-08 | fail, fixed | the broker list opened behind the window; on touch the area of "!" lay over the page |
 | KS-05, KS-09, KS-10, KS-11 | pass | after a resize; the table, rows, cards and bar are the same nodes after each press; focus and cursor stay |
 | KS-06, KS-07 | fail, fixed | own copies of formats, sorting and search replaced by the shared ones |
+| KS-07 a phone's fields | fail, fixed | 2026-12-28 (ERRORS M1544): 16 px beside 13 px; now one size, on an iPhone drawn smaller, `gates fields` |
+| The first stocks by a figure (UD972) | pass | `gates top`: as sorted by hand, no choice cut at nine widths, beside the pictures of option A |
 | KS-12 | pass here, open for the page | twelve screens hold no more elements or listeners than four; the five `scrn.*` keys need their `STORAGE` entries when the page is built |
 | KS-13 performance | fail, fixed | below |
 | KS-14, KS-21, KS-22 | pass | a missing value shows "—"; 1,200 filters and 536 settings give a full sentence; a wrong number or day count is refused in words |
