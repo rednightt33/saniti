@@ -12,6 +12,8 @@ import { membersOf, onFrame, type SeriesDef } from '../src/calc.ts';
 const ENV = { capBudgetMs: 1e9, withinMax: 130, maxResponseBytes: 1e9 };
 export function oldScreener(desc: SnapshotDesc, frames: readonly FrameDesc[], list: { day: Record<string, string>; same: Record<string, string>; series: SeriesDef[] }, catalog: Catalog) {
   const snap = new ThreadSnapshot(desc, 64e6), views = new Map(frames.map(f => [f.timeframe, new FrameView(f, 'x')])), defs = new Map([...list.series, ...frames.filter(f => catalog.timeframes.includes(f.timeframe)).flatMap(f => onFrame(list.series, list.day, f.timeframe, infoOf(f)))].map(s => [s.key, s])), inds = new Map(catalog.indicators.map(i => [i.id, i]));
+  // brokers by their type of today on past days too, as the table has them (UD992): then those days are compared as well
+  Object.defineProperty(snap, 'flowContext', { value: { ...snap.flowContext, allDates: true } });
   const own: Record<string, any> = Object.fromEntries(['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap'].map(k => [k, { kind: 'universe', attr: k }]));
   const run = (test: unknown, tf: string): any => runScreen({ universe: { security_types: ['stock'], traded_on_eval_date: false, exclude_price_breaks: false }, conditions: [{ id: 'a', enabled: true, test, ...(tf === DAY ? {} : { timeframe: tf }) }], logic: 'all' } as any, screenEnv(snap, ENV, () => false, 256, views as any).env, { exhaustive: true });
   /** the stocks that pass, each with its figure where the old answer carries one */

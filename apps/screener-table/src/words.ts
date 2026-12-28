@@ -1,7 +1,7 @@
 /* What a condition says, in a few words: the chips under an answer of the AI Screener ("RSI 14 below 60", "Bullish Flag on 4h, in play"). They are written from the condition that was asked, never by the
    model, so a person sees what the question was read as. The names are the catalog's own. */
 import type { Range } from './flows.ts';
-import { codesOf, isTime, sumsOf } from './sums.ts';
+import { codesOf, isTime } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
 import type { Ask, Avg, Cond, RefFigure, Uni } from './screen.ts';
@@ -16,8 +16,11 @@ const date = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB
 const value = (x: number | null, u: string) => x === null ? '' : x === 0 ? '0' : u.startsWith('Rp') ? `Rp ${plain(x)}${u.slice(3)}` : u === '%' || u === '×' ? plain(x) + u : plain(x) + (u ? ` ${u}` : ''), OP: Record<string, string> = { gt: 'above', lt: 'below', bt: 'between', no: 'outside', xu: 'crossed above', xd: 'crossed below', ab: 'above', be: 'below' };
 /** two days as a stretch of time: "2 Mar to 29 May 2026, 54 days" */
 export const spanOf = (r: Range): string => { const day = (d: string, year: boolean) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace('Sept', 'Sep'); return `${day(r.from, r.from.slice(0, 4) !== r.to.slice(0, 4))} to ${day(r.to, true)}, ${r.sessions} trading ${r.sessions === 1 ? 'day' : 'days'}` };
-/** the types of brokers are those of today, whatever days a figure is of: told where it is of days that somebody chose */
+/** the types of brokers are those of today, whatever days a figure is of: told wherever it is of days before the newest (the user 2026-12-28, UD992) */
 export const TYPES_TODAY = 'brokers by their type of today';
+/** whether a figure is of brokers by their type: a choice of it names one, or the indicator is always of them (`types`) */
+export const byType = (i: { types?: 1; p: any[] }, p: Record<string, number>): boolean => !!i.types || i.p.some(q => { const s = q.o[p[q.k]].s; return typeof s.class === 'string' || s.group === 'inst' || s.group === 'retail' });
+const earlier = (c: Cond): boolean => !!(c.back || c.dates || c.w && c.w > 1 || c.n > 1 || c.op[0] === 'x' || c.sh || c.past || c.ref?.d);
 /** one broker, or several counted as one: "brokers AK + BK + RX" */
 const brokers = (br: string): string => { const xs = codesOf(br); return xs.length > 1 ? `brokers ${xs.join(' + ')}` : `broker ${br}` };
 /** settings a reader needs even when they are the default ones: whose trades, over how long. The market is told where it is not the usual one, the regular market: a crossing in Nego is in the figure then, also of one that has no other (FL56) */
@@ -25,7 +28,7 @@ const ALL = 'All markets', TOLD = /^(who|window|group|since|top|anchor|period|ag
 /** the group an average is of: a list's name (screen.ts meta.lists has a group's), else the name itself */
 const groupOf = (a: Avg, called: Map<string, string>) => a.k === 'all' ? 'every stock' : a.k === 'own_sec' ? 'its own sector' : a.k === 'own_ind' ? 'its own industry' : a.k === 'set' ? a.n.split(',').join(', ') : called.get(a.n) ?? a.n;
 function name(i: Ind & { p: any[] }, c: Cond): { len: string; rest: string[] } {
-  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : p.o[c.p[p.k]].t); if (c.dates && sumsOf(i.id, c.f, Object.assign({}, ...i.p.map(p => p.o[c.p[p.k]].s)))?.cls) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
+  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : p.o[c.p[p.k]].t); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
 }
 /** an indicator's name with the filter's: a filter that begins with the indicator's name is said once ("Profit or loss, Rp") */
 const both = (i: Ind & { h: string; f: Filter[] }, f: Filter & { alone?: 1 }, len: string): string => { const title = `${i.h}${len ? ` ${len}` : ''}`; return i.f.length === 1 || f.l === i.h ? title : f.alone || !len && f.l.startsWith(`${i.h},`) ? f.l : `${title}: ${f.l}` };
@@ -102,7 +105,7 @@ function joinedOf(a: Ask, ws: Words[], inds: Map<string, any>): Joined[] {
 export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}, ref: Record<string, RefFigure> = {}, likeDay: string | null = null): Told {
   const called = new Map(lists.map(l => [l.code, l.name])), many = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => c.tf !== DAY), one1 = (c: Cond) => wordsOf(c, inds.get(c.i), many, called, avg[c.id], ref[c.id], inds), /** a condition that has to come after another one says which */ one = (c: Cond): Words => { const w = one1(c), b = a.conds.find(x => x.id === c.after); return b ? { ...w, text: `${w.text}, later than "${one1(b).text.replace(/, (in|on one of) the last .*$/, '')}"` } : w };
   const stocks = narrowed(a.uni, called, radar);
-  if (a.like) { const l = a.like, subs = [...new Set(l.of.map(c => inds.get(c.i).sub as string))], figures = l.of.map(c => ({ ...one(c), text: titleOf(c, inds.get(c.i), called, inds) })), of = l.of.length === 1 ? figures[0].text : `${subs.length === 1 ? subs[0].toLowerCase() : 'together'}, ${l.of.length} figures`; return { conds: apart(a.conds.map(one), a.conds, inds), rank: null, stocks, like: { t: l.t, figures, text: `Like ${l.t}${l.d ? ` of ${likeDay ? date(likeDay) : `${l.d} days ago`}` : ''}: ${of}, nearest ${l.n}` } } }
+  if (a.like) { const l = a.like, subs = [...new Set(l.of.map(c => inds.get(c.i).sub as string))], figures = l.of.map(c0 => { const c = l.d ? { ...c0, back: 1 as const } : c0; return { ...one(c), text: titleOf(c, inds.get(c.i), called, inds) } }), of = l.of.length === 1 ? figures[0].text : `${subs.length === 1 ? subs[0].toLowerCase() : 'together'}, ${l.of.length} figures`; return { conds: apart(a.conds.map(one), a.conds, inds), rank: null, stocks, like: { t: l.t, figures, text: `Like ${l.t}${l.d ? ` of ${likeDay ? date(likeDay) : `${l.d} days ago`}` : ''}: ${of}, nearest ${l.n}` } } }
   const g = joinedOf(a, a.conds.map(one), inds), tied = g.length ? { groups: g } : {};
   if (!a.rank) return { ...tied, conds: apart(a.conds.map(one), a.conds, inds), rank: null, stocks }; const w = one({ ...a.rank.c, op: 'gt', v: 0 });
   // the figure of the stocks named, all of them shown: no ranking to a reader ("RSI BBCA berapa?")

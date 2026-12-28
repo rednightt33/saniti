@@ -1,6 +1,6 @@
 /* The Screener for a caller that is a model itself (src/said.ts, UD979): what is there to ask, a form with only what differs, the refusals with the nearest thing there is. Figures of stocks and the routes: service.test.ts. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { test } from 'node:test';
-import { SCHEMA, dictionary, systemPrompt, tell } from '../src/chat.ts'; import { withPatterns } from '../src/patterns.ts'; import { MAX_FIGURES, Refused, Screener } from '../src/screen.ts'; import { presetAsk } from '../src/about.ts'; import { ANSWERS, FORM_OF, MOST_FOUND, explained, formOf, lists, lookUp, readForm } from '../src/said.ts';
+import { byType } from '../src/words.ts'; import { SCHEMA, dictionary, systemPrompt, tell } from '../src/chat.ts'; import { withPatterns } from '../src/patterns.ts'; import { MAX_FIGURES, Refused, Screener } from '../src/screen.ts'; import { presetAsk } from '../src/about.ts'; import { ANSWERS, FORM_OF, MOST_FOUND, explained, formOf, lists, lookUp, readForm } from '../src/said.ts';
 
 const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, day = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../src/series.json'), 'utf8')).day;
 const rows = [['AAAA', 'PT Satu Bank Tbk', 'Financials', 'Banks', ['LQ45']], ['BBBB', 'PT Dua Coal Tbk', 'Energy', 'Coal', []]].map(([ticker, name, sector, industry, indices], k) => ({ ticker, name, sector, industry, indices, groups: [], remarks: [], adv20_idr: 2 - k })), frame = { through: '2026-12-23', per_year: 1, window: 1 };
@@ -92,4 +92,9 @@ test('two days in place of a window are refused where they say nothing, with the
 });
 test('a figure on each of its last candles is asked with last, and only of what is kept that long', () => {
   const f = (x: object) => read({ stock: 'AAAA', figures: [{ i: 'I13', ...x }] }).figures![0]; assert.deepEqual([f({ last: 5 }).last, f({ last: 1 }).last, f({}).last, f({ last: 21, tf: '1h' }).last], [5, undefined, undefined, 21]); for (const last of [0, 22, 1.5, '5']) no({ figures: [{ i: 'I13', last }] }, 'figures[0].last', /1 to 21/);
+});
+
+test('a figure of brokers by their type is known as one: as the core has it, and it says so of days before the newest (UD992)', () => {
+  const kinds = JSON.parse(fs.readFileSync(new URL('../../edge-bff/screener/src/core/flow-kinds.json', import.meta.url), 'utf8')).indicators, inds = (cat as any).indicators, start = (i: any) => Object.fromEntries(i.p.map((q: any) => [q.k, q.d])), ways = (i: any) => [start(i), ...i.p.flatMap((q: any) => q.o.map((_: any, n: number) => ({ ...start(i), [q.k]: n })))]; const typed = inds.filter((i: any) => ways(i).some(p => byType(i, p))).map((i: any) => i.id);
+  for (const id of Object.keys(kinds).filter(k => kinds[k].current_only)) assert.ok(typed.includes(id), `${id} is kept to its newest day by the core for its types of brokers: give it \`types\` or a choice that names one`); for (const i of inds) assert.equal(typed.includes(i.id), /grouped by the type they have today, on past days too/.test(i.how), i.id); assert.ok(typed.length >= 9);
 });

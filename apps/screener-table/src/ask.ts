@@ -26,7 +26,7 @@ export class Questions {
   /** what a request asks, in words, and the days of its data, without its stocks */
   asks(S: Screener, a: Ask) { return { ask: a, words: tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar), dates: this.dates(S, a) } }
   /** the days on which one stock met the conditions: their words, and each day with its figures */
-  days(S: Screener, t: string, a: Ask) { const r = S.days(t, a); return { stock: t, ask: a, words: tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, {}, r.ref), found: r, dates: this.dates(S, a) } }
+  days(S: Screener, t: string, a: Ask) { const r = S.days(t, a); return { stock: t, ask: a, words: tellWords({ ...a, conds: a.conds.map(c => ({ ...c, back: 1 as const })) }, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, {}, r.ref), found: r, dates: this.dates(S, a) } }
   stock(S: Screener, t: string) { return { stock: t, about: about(S, this.cat, t), dates: this.dates(S) } }
   /** questions of a history again: what each was read as is answered from the table in use, no model is asked. One whose request the Screener no longer takes (an indicator that has gone) is told so, the others are answered */
   again(S: Screener, body: any) {

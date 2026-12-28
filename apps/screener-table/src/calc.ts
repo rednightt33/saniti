@@ -48,13 +48,13 @@ export function onFrame(defs: readonly SeriesDef[], day: Record<string, string>,
 export const membersOf = (def: SeriesDef, classes: Record<string, string>): SeriesDef => { const name = def.ref?.params?.brokers?.[0]; if (typeof name !== 'string' || !name.startsWith(CLASS)) return def; const own = Object.keys(classes).filter(b => classes[b] === name.slice(CLASS.length)).sort(); if (!own.length) throw new Error(`No broker of the class ${name.slice(CLASS.length)} is named in this publication.`); return { ...def, ref: { ...def.ref, params: { ...def.ref.params, brokers: own } } } };
 /** The series bound to a publication, and those it cannot give with the reason (a data set it does not carry). */
 export function bindAll(defs: readonly SeriesDef[], ctx: BindContext): { bound: Bound[]; refused: Record<string, string> } {
-  const own = { ...ctx, flowReach: KEEP, flow: ctx.flow && { ...ctx.flow, brokers: undefined } } as BindContext, bound: Bound[] = [], refused: Record<string, string> = {}, classes = (ctx as { brokerClasses?: Record<string, string> }).brokerClasses ?? {};
+  // a figure of broker types (FL34, FL56, FL57) has its earlier days too, by the types of today, as the Backtest reads it and the Terminal draws it (the user 2026-12-28, UD992: allowed, and said wherever such days are told: words.ts TYPES_TODAY). The core keeps it to its newest day (the user 2026-11-07), and the current Screener with it
+  const own = { ...ctx, flowReach: KEEP, flow: ctx.flow && { ...ctx.flow, brokers: undefined, allDates: true } } as BindContext, bound: Bound[] = [], refused: Record<string, string> = {}, classes = (ctx as { brokerClasses?: Record<string, string> }).brokerClasses ?? {};
   const pair = (def: SeriesDef, op: 'gt' | 'lt'): Pair => { const rs = [...bindTest('side', { kind: 'state', lhs: def.lhs, op, rhs: def.rhs } as any, 'series', own).series]; return [def.lhs, def.rhs].map((s): Side => 'value' in s ? { v: s.value } : { r: rs.shift()! }) as Pair };
   for (const def0 of defs) try {
     const def = membersOf(def0, classes);
     const b: Bound = { def, width: widthOf(def) };
-    // against its own past an indicator of broker classes needs its earlier days too: by today's classes, as the Terminal draws its band (elsewhere the core keeps such a figure to its last day)
-    if (def.kind === 'past') b.num = resolveSeries(def.ref, 'series', { ...own, flow: own.flow && { ...own.flow, allDates: true } } as any); else if (def.kind === 'num') b.num = resolveSeries(def.ref, 'series', own as any);
+    if (def.kind === 'past' || def.kind === 'num') b.num = resolveSeries(def.ref, 'series', own as any);
     else if (def.kind === 'line') { b.above = pair(def, 'gt'); b.below = pair(def, 'lt') }
     else { if (def.now) b.now = bindTest('now', def.now, 'series', own); if (def.ev) b.ev = bindTest('event', def.ev, 'series', own) }
     bound.push(b);
@@ -125,8 +125,8 @@ export const brokersOf = (R: BrokerRowsLike): string[] => { const u = new Uint8A
 export function barOf(dates: readonly string[], E: string, days?: Iterable<string>): number {
   const at = evaluationBar(dates, E); if (!days) return at; const has = days instanceof Set ? days : new Set(days); for (let i = at; i >= 0; i--) if (has.has(dates[i])) return i; return -1;
 }
-/** the series both groups read in the same way: not those kept to their last day in one of them */
-export const lendable = (past: readonly Bound[]): Set<string> => new Set(past.filter(b => !(b.num as any)?.flowEntry?.current_only).map(b => b.num!.key));
+/** the series both groups read */
+export const lendable = (past: readonly Bound[]): Set<string> => new Set(past.map(b => b.num!.key));
 /** Series worked out once for two groups: the figures compared with their own past are made over more days (past.ts), and the figures of today are the newest of them */
 export interface Lent { keys: ReadonlySet<string>; full: (r: ResolvedSeries) => ArrayLike<number | null | undefined> }
 /** Every plain series of a group (`bound`, none of them for one broker) on a stock. `lent`: series that are taken from another reader of the same bars */
