@@ -25776,14 +25776,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; open, on the to-do list: UD984)
+
+- **Symptom:** "previously creating higher high di time frame 1 jam, tapi sekarang stokastiknya di bawah 40" became the higher high on 1h and the stochastic on daily candles. The answer's note said so. The user: "Ini tadi stokastiknya di AI pakai time frame daily instead of 1 jam. Coba diperbaiki ya. Masukan ke to do list".
+- **Verified root cause (code and history):** the prompt's own rule, written by its author when the AI Screener was made (`2e9a291dd`, 2026-12-27): "A timeframe named for one thing is not that of the others." No decision of the user stands behind it. The trial set `earlier.mjs` e1 took both readings as right, so no test showed it. The connector hands the same rule to Claude.
+- **General class:** a word said once for a whole question (a timeframe, a period, whose trades) taken for its nearest part only. For a period the rule already says that one named once holds for the others.
+- **Solution (proposed):** a timeframe named once holds for every condition on candles that names none, before or after it; one that names its own keeps it; an indicator [daily only] stays daily. To be tried with at most 5 questions, among them one with two timeframes and one with broker figures.
+- **Status:** open.
+- **Lesson:** a rule about what words mean is asked of the user, or tried on the user's own sentences, before it is written.
+
 ### M1555 — "Within the last 20 candles" asked of a state is dropped without a word (found by its author 2026-12-28 with the user's question on higher highs; open, UD983)
 
 - **Symptom:** "Direction is up on 1h, within 20" gives the same 5 stocks as "is up now"; the answer does not say that the 20 was left out.
-- **Verified root cause (code and local service):** `apps/screener-table/src/chat.ts` `read` sets `n` to 1 for every state (`f.st`). The table keeps how many candles ago a state was last seen (`calc.ts`), and the engine answers it: with `n` 20 the same screen gives 7 stocks, two of them 5 and 7 candles ago.
-- **General class:** a part of a form that is read and not used, without a refusal or a line in the answer. The connector and the AI Screener share this reader.
-- **Solution (proposed, UD983):** a state takes `within` as an event does, 1 where none is said; no new figure is calculated or kept.
+- **Verified root cause (code, history and local service):** `apps/screener-table/src/chat.ts` `read` sets `n` to 1 for every state (`f.kind === 'signal' && f.st ? 1 : ...`), since the AI Screener was made (`2e9a291dd`). Where no time is said the reader takes the last 5 candles, right for an event ("golden cross") and wrong for a state ("the sector is Leading" is asked of now), so every state was put on 1:
+  the one with a time said as well, and nothing was told. The connector uses the same reader. The table is not the cause: it keeps how many candles ago a state was last seen (`calc.ts`), and with `n` 20 the engine gives 7 stocks, two of them 5 and 7 candles ago.
+- **Reach:** 41 states of 12 indicators, in the AI Screener and in the connector.
+- **General class:** a part of a form that is read and not used, without a refusal or a line in the answer.
+- **Solution (proposed, UD983):** 1 only where no time is said; a time that is said is used. No new figure is calculated or kept. A test asks of every field of the form that it changes the request or is refused.
 - **Status:** open.
-- **Lesson:** what a form cannot use is refused or told, never dropped.
+- **Lesson:** a default is for what was not said; what was said is used, refused or told.
 
 ### M1554 — The AI Screener's window of all stocks: the end of the list is not reached in one go (found by CI 2026-12-28, run of `fa2d98b08`; the cause is older, uncovered by M1550's fix; fixed in `7c9a66113`, on the beta since 2026-12-28 (`0db478ab0`))
 
