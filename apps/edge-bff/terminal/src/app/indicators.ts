@@ -1183,6 +1183,8 @@ export function initIndicators(ctx: Ctx) {
     const el = inst.keysEl, said = JSON.stringify([shut, keys]), eye = `${shut ? 'Show' : 'Hide'} the colour legend`;
     if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = (shut ? '' : keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')) + `<button type="button" class="ldb-eye${shut ? ' off' : ''}" aria-pressed="${!shut}" aria-label="${eye}" title="${eye}">${eyeSvg(!shut)}</button>`
       + (shut ? '' : '<button type="button" class="ind-keys-x" aria-label="Remove this legend" title="Remove this legend (Settings brings it back)">×</button>') }
+    /* as large as the indicator's name, whatever size that has here (the user 2026-12-28: "Kotak hitam samakan dengan kotak biru, font size"): 10 px under a mouse, larger on a touch screen */
+    const name = inst.row.querySelector(':scope > .ind-k'); if(name) el.style.fontSize = getComputedStyle(name).fontSize;
     el.hidden = false; el.classList.toggle('over', slim); el.style.right = (sr.right - er.right + axis + 6) + 'px'; el.style.bottom = (sr.bottom - er.bottom + (slim ? 0 : 4)) + 'px';
     if(slim && el.getBoundingClientRect().top < inst.row.getBoundingClientRect().top + inst.titleH) { el.hidden = true; return 0 }                                          // lower still: the name comes first, one never lies on the other
     if((el.lastElementChild as HTMLElement).getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1) { el.hidden = true; return 0 }                    // a phone's pane has no room for all of them: none, never half
