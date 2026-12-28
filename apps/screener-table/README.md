@@ -40,6 +40,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/history.ts` | price figures worked out when they are asked for: weekly and monthly candles, the Screener of a past day |
 | `src/after.ts` | what prices did after conditions came true, over every stock and day |
 | `src/seasons.ts` | what prices did in each month of the year |
+| `src/tables.ts` | the AI Screener's tables: figures by sector or investor, through time, the months, what is unusual; worked out by the files above, as for the connector |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
 | `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |

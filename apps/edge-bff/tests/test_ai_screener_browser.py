@@ -273,6 +273,8 @@ def test_stocks_through_time_are_a_plain_sheet(page):
     page.wait_for_timeout(300)
     m = page.evaluate(SHEET, '.lw')
     assert m['days'] == 10 and m['even'] < 1.5 and not m['cut'] and m['over'] <= 0 and (m['wide'] > 0) == phone, m
+    w = page.evaluate(MEASURE)
+    assert w['under'] < 1.5 and w['over'] < 1.5, f'whole rows at the window\'s foot: {w}'
     if phone:                                                     # the stock stays while the days move under it
         page.evaluate("document.querySelector('.lw .rt').scrollLeft = 200")
         assert abs(page.evaluate(SHEET, '.lw')['first'] - m['first']) < 1
