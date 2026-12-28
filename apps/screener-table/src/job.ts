@@ -1,12 +1,13 @@
 /* One round, in a process of its own that ends when it is done, so its memory is given back (the server keeps answering
-   on the old table meanwhile): read the publication, build the table, put it in place, then the DuckDB file for the AI.
-   It tells the server, by message: same (the files are those of the table in use), table, duckdb, failed. */
+   on the old table meanwhile): read the publication, build the table, put it in place, then the broker sums (flows.ts) and the DuckDB file for the AI.
+   It tells the server, by message: same (the files are those of the table in use), table, flows, duckdb, failed. */
 import fs from 'node:fs';
 import path from 'node:path';
 import '@edge-lab';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { ROWS, buildTable, engineOf, readSeries } from './build.ts';
 import { loadConfig } from './config.ts';
+import { updateFlows } from './flows.ts';
 import { Publication } from './publication.ts';
 import { dropCache, filesUnder, readCurrent, writeCurrent } from './table.ts';
 
@@ -23,6 +24,8 @@ try {
   const docs = await pub.read(st, cur && was === engine && form === ROWS ? held : null); let id = cur?.id;
   if (!docs) { writeCurrent(cfg.dir, { ...cur!, published_at: st.finished_at }); await say({ type: 'same', published_at: st.finished_at }) }
   else { const b = await buildTable(docs, { dir: cfg.dir, threads: cfg.threads, engine }); id = b.id; await say({ type: 'table', id, published_at: st.finished_at, left_out: b.left_out }) }
+  // the broker sums between any two days, brought to the days there are: only what differs is read and written, so a round of prices alone does nothing here. The Screener has its table by now and answers whatever becomes of this
+  if (cfg.flows) try { const t0 = performance.now(), r = await updateFlows(path.join(cfg.dir, 'flows'), pub.brokerDays(st), pub.classes, days => pub.readBrokerDays(st, days)); if (r) { log('info', 'flows', { ...r, ms: Math.round(performance.now() - t0) }); await say({ type: 'flows' }) } } catch (e) { log('error', 'FLOWS_FAILED', errorFields(e, true)) }
   // the AI's file is made after the Screener has its table; when it fails the Screener is not touched and the next round tries again
   if (cfg.duckdb && id) try { const { writeDuck } = await import('./duck.ts'), r = await writeDuck(cfg.dir, id); if (r) { log('info', 'duckdb', r); await say({ type: 'duckdb', id }) } } catch (e) { log('error', 'DUCKDB_FAILED', errorFields(e, true)) }
   dropCache(filesUnder(cfg.dir)); process.exit(0);

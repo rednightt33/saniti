@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — UD986: a distance from an average, from one stock or from its own average; `screener-table-beta` `d4523189`, `edge-bff` `719d5c74` on `92bdbd577`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang pembanding dengan jarak ini ke beta?", asked with the two services of the beta, that the table is not calculated again and that the live site gets nothing.
+- **Sync (08:00 UTC):** `origin/main` `732772973` held whole; the beta ran it; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `d4523189`** SUCCESS 08:01 UTC (CLI upload of `92bdbd577`; it was `1045046c`): ready with the table it had, nothing calculated again. **2. `main` `732772973` to `92bdbd577`** (fast-forward, 08:02 UTC): **`edge-bff` `719d5c74`** SUCCESS (`/version` `92bdbd577`, `/ready` 200). No variable, no migration. Rollback: `1045046c`, `2c144ad1`.
+- **Read back through the user's own connector:** RSI at least 10 below the banks' average (42.7): 6 banks, those of the local count; at least 5 above BBCA; twice the average of its own sector; the foreigners' net buying "2x" refused with the way out. A chat that was open before has the older list of fields and is answered all the same.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` not touched).
+
 ## 2026-12-28 — UD983 to UD985: what a question says is used or refused, figures by the day in the connector; `screener-table-beta` `1045046c`, `edge-bff` `2c144ad1` on `732772973`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang ke beta?", asked with the two services of the beta, that the table is not calculated again and that the live site gets nothing.
