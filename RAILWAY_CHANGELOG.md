@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-28 — UD983 to UD985: what a question says is used or refused, figures by the day in the connector; `screener-table-beta` `1045046c`, `edge-bff` `2c144ad1` on `732772973`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang ke beta?", asked with the two services of the beta, that the table is not calculated again and that the live site gets nothing.
+- **Sync (07:34 UTC):** `origin/main` `1d71e0323` held whole; the beta ran `0db478ab0`; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `1045046c`** SUCCESS 07:36 UTC (CLI upload of `732772973`; it was `efb33f30`): ready 20 seconds after the upload with the table it had (`table_in_use`), nothing calculated again. **2. `main` `1d71e0323` to `732772973`** (fast-forward, 07:36 UTC): **`edge-bff` `2c144ad1`** SUCCESS (`/version` `732772973`). `market-ai-orc` and
+  `screener-worker` skipped it. No variable, no migration. Rollback: `efb33f30`, `c35aa235`.
+- **Read back from outside with the connector's key (9 calls, 88 to 165 ms):** RSI below 30 on one of the last 5 days; institutions' net buying on each of 5 days beside the screen; which stocks two brokers buy; a pattern's breakout in the last 5 days; refused with the way out: one broker's days of 25 stocks, a broker on the foreigners' figure.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` not touched).
+
 ## 2026-12-28 — UD982: the AI Screener's window of all stocks reaches its last stock in one go (ERRORS M1554); the beta (`edge-bff` `c35aa235`) on `0db478ab0`
 
 - **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang perbaikan jendela "Show all" ke beta?", asked with the defect, its cause and that the live site has no such page.

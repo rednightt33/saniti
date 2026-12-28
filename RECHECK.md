@@ -267,7 +267,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-top-n` | The Screener: the first N stocks by a figure, "Highest" and "Lowest" | `dd41b795d` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/engineless-pages` | A page is offered only while its engine has an address; the Backtest and the current Screener off, their two workers stopped | `95440a704`, `d2b5d7bca` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector` | The Screener as a connector of Claude: seven read-only tools | `c90aad2ff` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector-days` | The connector: figures by the day beside a screen, several searches in one call | `f5fe2b822` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector-days` | The connector: figures by the day beside a screen, several searches in one call | `f5fe2b822` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -613,7 +613,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 39 | 21 | 16 | 2 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 39 | 21 | 18 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3524,8 +3524,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1549` | CI red for a slow minute: a test of calculations cut off at 5 s | `65d5a75b1` | beta | M1549 | 0 |
 | `errors/M1553` | The connector asked a ratio at the wrong scale | `89ab833f9` | beta | M1553 | 0 |
 | `errors/M1554` | The window of all stocks: the end is not reached in one go | `7c9a66113` | beta | M1554 | 0 |
-| `errors/M1555` | A part of a question is dropped without a word: a time, a broker, a distance | `f5fe2b822` | branch | M1555 | 0 |
-| `errors/M1556` | A timeframe named once is taken for one condition only | `f5fe2b822` | branch | M1556 | 0 |
+| `errors/M1555` | A part of a question is dropped without a word: a time, a broker, a distance | `f5fe2b822` | beta | M1555 | 0 |
+| `errors/M1556` | A timeframe named once is taken for one condition only | `f5fe2b822` | beta | M1556 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 

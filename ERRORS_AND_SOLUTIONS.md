@@ -25776,18 +25776,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the branch)
+### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
 
 - **Symptom:** "previously creating higher high di time frame 1 jam, tapi sekarang stokastiknya di bawah 40" became the higher high on 1h and the stochastic on daily candles. The answer's note said so. The user: "Ini tadi stokastiknya di AI pakai time frame daily instead of 1 jam. Coba diperbaiki ya. Masukan ke to do list".
 - **Verified root cause (code and history):** the prompt's own rule, written by its author when the AI Screener was made (`2e9a291dd`, 2026-12-27): "A timeframe named for one thing is not that of the others." No decision of the user stands behind it. The trial set `earlier.mjs` e1 took both readings as right, so no test showed it. The connector hands the same rule to Claude.
 - **General class:** a word said once for a whole question (a timeframe, a period, whose trades) taken for its nearest part only. For a period the rule already says that one named once holds for the others.
 - **Solution (permanent):** the rule says it the other way: a timeframe named once holds for every condition; where two are named each has its own; [daily only], and what is said of the day itself, stays daily; the note says which were read on the shorter candles. The days named once for a buyer hold for another one too. "Hari ini" on shorter candles is as
   many as a day has (2 of 4h, 7 of 1h, 23 of 15m, counted from the table's own frames), not the last candle alone. Higher high, higher low and structure have their place in the rules. The prompt is no longer than before (73,630 characters, 73,632 before).
-- **Tried:** 5 questions to the model (`gaps.mjs` g3 to g7, US$ 0.005): 4 as meant, among them the user's own sentence; the fifth took 5 days for the institutions' 10 and said so, because the indicator it chose has no 10 days. A refusal now names the others that have the choice. Not tried again: at most 5 questions a test.
-- **Status:** fixed on the branch, `f5fe2b822`.
+- **Tried:** 5 questions to the model (`gaps.mjs` g3 to g7, US$ 0.005): 4 as meant, among them the user's own sentence; the fifth took 5 days for the institutions' 10 and said so, because the indicator it chose has no 10 days. A refusal now names the others that have the choice. Tried again with ten more (g6, g8 to g16; the user: "coba tanyakan lagi saja, saya kasih jatah maksimal 10 pertanyaan"; US$ 0.015): the 9 with one right answer are right, none needed a second try, the institutions' 10 days among them; the tenth, a distance from
+  an average that cannot be asked, says so. They took 10 s in the middle (3.5 to 17), where the five before took 2: the provider was another one, which wrote four times as much (UD973, M1545).
+- **Status:** on the beta since 2026-12-28 (`732772973`).
 - **Lesson:** a rule about what words mean is asked of the user, or tried on the user's own sentences, before it is written.
 
-### M1555 — Parts of a question are dropped without a word: "within the last N candles", a broker, a distance (found by its author 2026-12-28 with the user's question on higher highs, then counted in the audit the user asked for; fixed in `f5fe2b822`, on the branch)
+### M1555 — Parts of a question are dropped without a word: "within the last N candles", a broker, a distance (found by its author 2026-12-28 with the user's question on higher highs, then counted in the audit the user asked for; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
 
 - **Symptom:** "Direction is up on 1h, within 20" gives the same 5 stocks as "is up now"; the answer does not say that the 20 was left out.
 - **Verified root cause (code, history and local service):** `apps/screener-table/src/chat.ts` `read` sets `n` to 1 for every state (`f.kind === 'signal' && f.st ? 1 : ...`), since the AI Screener was made (`2e9a291dd`). Where no time is said the reader takes the last 5 candles, right for an event ("golden cross") and wrong for a state ("the sector is Leading" is asked of now), so every state was put on 1:
@@ -25801,7 +25802,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Kept by:** `tests/said.test.ts` "every field of a condition, on every filter there is, is used or refused" (over 4,000 tries, the fields from the form itself, the filters from the catalog), `tests/service.test.ts` "within: ..." (against the figures of each day), `test_screener2_browser.py`.
 - **Verified:** 564 of 565 different requests of the old trials are read as before (the other had a setting that is gone); the 14 ready-made screens give the same answers in the old and the new engine; 5 questions to the model (UD984). By its author only.
 - **Not covered:** a screen saved on the beta with a time on a number, opened on the live site before it has this code, is read there as now.
-- **Status:** fixed on the branch, `f5fe2b822`.
+- **Status:** on the beta since 2026-12-28 (`732772973`).
 - **Lesson:** a default is for what was not said; what was said is used, refused or told.
 
 ### M1554 — The AI Screener's window of all stocks: the end of the list is not reached in one go (found by CI 2026-12-28, run of `fa2d98b08`; the cause is older, uncovered by M1550's fix; fixed in `7c9a66113`, on the beta since 2026-12-28 (`0db478ab0`))
