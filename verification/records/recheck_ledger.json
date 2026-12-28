@@ -70760,6 +70760,31 @@
     "04c8eb05c"
    ],
    "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "checked",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/ai-screener-models-bar",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD1007",
+   "title": "Two models more, a new default, and a bar that resizes the question box",
+   "finding": "To check: that 1214 is what a new reader and one with the old default start with, at the reasoning they chose, and that who chose another model keeps it after a reload; that the list shows four models whole where the window has room and scrolls where it has not; that the bar above the question box makes it taller and lower with a pointer, a finger and the arrow keys, that the words, the chosen text and the names list (@) stay right in a tall box, that the conversation keeps its place, on a phone and an iPhone too; that 1214 and 1017 read questions as well as V4.1 Flash (five questions were asked, no measure).",
+   "fix_commits": [
+    "9d5b013c5"
+   ],
+   "fix_note": "apps/screener-table/src/model.ts (MODELS), apps/edge-bff/ai_screener/src/page.ts and styles/page.css, verification/screener/ask_trial/trial.ts (names of the runs)",
+   "runs_on": "beta",
+   "author_test": "By its author: tests/test_ai_screener_browser.py (two tests more, desktop and phone), the build beside the mockup (no pixel differs), chat 23, service 35 and page 84 tests, five questions to the paid AI.",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE UD1007",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
