@@ -1,0 +1,6 @@
+JOB_DECLARED db_long_job
+OUT {"q": "the engine with the beta's address and key", "status": 200, "traders": ["claude-1"], "coins": 11}
+Starting Container
+OUT {"q": "logos", "of": {"BTC": [200, "image/png", 4942], "ETH": [200, "image/png", 5102], "HYPE": [200, "image/png", 2673], "XMR": [200, "image/png", 3539], "GRAM": [200, "image/png", 2353], "PEPE": [200, "image/png", 19029], "PUMP": [200, "image/png", 14238], "LIT": [200, "image/png", 6617], "RAY": [200, "image/png", 15347], "CVX": [200, "image/png", 2957], "DATA": [200, "image/png", 2785]}}
+VERDICT PASS
+JOB_EXIT 0
