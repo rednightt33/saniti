@@ -25776,6 +25776,18 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1554 — The AI Screener's window of all stocks: the end of the list is not reached in one go (found by CI 2026-12-28, run of `fa2d98b08`; the cause is older, uncovered by M1550's fix; waits for the user's go, UD982)
+
+- **Symptom:** in "Show all" of 207 stocks a jump to the end (the End key, the bar dragged down) stops 2 to 6 stocks before the last; a second one reaches it. `test_ai_screener_browser.py` `test_all_the_rows_of_an_answer_open_in_a_window_of_their_own` red.
+- **Verified root cause (measured in the browser):** only the rows in view are drawn, the rest is an empty row of their height. When the window fits its rows (42 px become 43.2) `list.ts` `rows` left early, because the same rows were in view, and the empty row kept the old height: 7,644 px instead of 7,866. The list then grew while it was scrolled. Before M1550's fix
+  the browser happened to correct the place by itself (scroll anchoring); with other lines in the table it no longer did.
+- **General class:** a windowed list whose room for the rows not drawn is counted once and not again when their height changes. No other list of EDGE is built with this code.
+- **Solution (permanent):** the room is set again whenever the height of a row changes, also when the same rows are drawn.
+- **Verified:** that test three times and its file (8); the page's own 60. By its author only.
+- **Status:** on the branch, not deployed.
+- **Why it was deployed:** before the deploy of `65d5a75b1` the page's own suite and the look were run, not edge-bff's browser test of that page.
+- **Lesson:** a change of a page's look runs that page's browser test too (`apps/edge-bff/tests/test_<page>_browser.py`).
+
 ### M1553 — The connector's first real question was asked at the wrong scale: "2" for twice as much, where 100 means equal (found by its author 2026-12-28; fixed in `89ab833f9`, on the beta since 2026-12-28 (`1d5490bc5`))
 
 - **Symptom:** "gross buy : gross sell signifikan" became "Foreign buy ÷ sell above 2": 26 stocks, one of them at 108. Seen from the figures of the answer (108 to 12,087) and asked again above 150.
