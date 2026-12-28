@@ -417,7 +417,7 @@ def test_an_alarm_that_led_to_a_trade_is_known(stand):
     stand.decide('wait', check=10_000)
     with stand.page() as page:
         [x] = page('/v1/state')[1]['traders'][0]['alarms']
-    assert (x['rings'], x['trades'], x['last_coins'], x['coin'], x['met']) == (2, 1, [A], A, 1) and x['conditions'] == [{'words': 'Price: above 105', 'met': True, 'now': '107'}] and x['quiet_minutes'] == 5
+    assert (x['rings'], x['trades'], x['last_coins'], x['coin'], x['met']) == (2, 1, [A], A, 1) and x['conditions'] == [{'words': 'Price: above 105', 'met': True, 'coin': None, 'now': '107'}] and x['quiet_minutes'] == 5
 
 
 def test_a_year_of_rings_is_read_quickly(stand):

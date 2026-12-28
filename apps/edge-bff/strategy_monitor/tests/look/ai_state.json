@@ -254,12 +254,20 @@
       {
        "words": "Liquidations, shorts liquidated: above percentile 90",
        "met": false,
+       "coin": null,
        "now": "p37"
       },
       {
        "words": "CVD Futures, taker buy minus sell, futures: below -1 standard deviations",
        "met": false,
+       "coin": null,
        "now": "+1.5 sd"
+      },
+      {
+       "words": "Price of BTC on 4h: above 47000",
+       "met": true,
+       "coin": "CRYPTO:BTC",
+       "now": "48344.7"
       }
      ]
     },
@@ -293,11 +301,13 @@
       {
        "words": "Price: below 0.00305",
        "met": false,
+       "coin": null,
        "now": "0.00309838"
       },
       {
        "words": "Price: above 0.0034",
        "met": false,
+       "coin": null,
        "now": "0.00309838"
       }
      ]
@@ -1306,7 +1316,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 31 Dec 02:00 UTC: PUMP Liquidations, shorts liquidated p94, CVD Futures, taker buy minus sell, futures -1.6 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 31 Dec 02:00 UTC: PUMP Liquidations, shorts liquidated p94, CVD Futures, taker buy minus sell, futures -1.6 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798682406,
@@ -1352,7 +1362,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 23:00 UTC: ETH Liquidations, shorts liquidated p93, CVD Futures, taker buy minus sell, futures -2.7 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 23:00 UTC: ETH Liquidations, shorts liquidated p93, CVD Futures, taker buy minus sell, futures -2.7 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798671606,
@@ -1582,7 +1592,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 04:00 UTC: PEPE Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.4 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 04:00 UTC: PEPE Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.4 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798603206,
@@ -1628,7 +1638,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 01:00 UTC: BTC Liquidations, shorts liquidated p97, CVD Futures, taker buy minus sell, futures -1.1 sd",
+      "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 01:00 UTC: BTC Liquidations, shorts liquidated p97, CVD Futures, taker buy minus sell, futures -1.1 sd, Price of BTC on 4h 48344.7",
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 30 Dec 01:00 UTC: PUMP Price 0.00302253"
      ],
      "trade": null,
@@ -1675,7 +1685,7 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 22:00 UTC: HYPE Liquidations, shorts liquidated p99, CVD Futures, taker buy minus sell, futures -1.2 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 22:00 UTC: HYPE Liquidations, shorts liquidated p99, CVD Futures, taker buy minus sell, futures -1.2 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": "closed",
      "at": 1798581606,
@@ -1721,7 +1731,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 18:00 UTC: XMR Liquidations, shorts liquidated p100, CVD Futures, taker buy minus sell, futures -2.0 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 18:00 UTC: XMR Liquidations, shorts liquidated p100, CVD Futures, taker buy minus sell, futures -2.0 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798567206,
@@ -1836,7 +1846,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 07:00 UTC: XMR Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.1 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 07:00 UTC: XMR Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.1 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798527606,
@@ -1928,7 +1938,7 @@
      "done": true,
      "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 03:00 UTC: BTC Liquidations, shorts liquidated p99, CVD Futures, taker buy minus sell, futures -2.7 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 03:00 UTC: BTC Liquidations, shorts liquidated p99, CVD Futures, taker buy minus sell, futures -2.7 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": "closed",
      "at": 1798513206,
@@ -1951,7 +1961,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 02:00 UTC: PEPE Liquidations, shorts liquidated p98, CVD Futures, taker buy minus sell, futures -2.1 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 02:00 UTC: PEPE Liquidations, shorts liquidated p98, CVD Futures, taker buy minus sell, futures -2.1 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798509606,
@@ -2020,7 +2030,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 23:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -1.2 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 23:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -1.2 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798498806,
@@ -2066,7 +2076,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 20:00 UTC: ETH Liquidations, shorts liquidated p92, CVD Futures, taker buy minus sell, futures -1.6 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 20:00 UTC: ETH Liquidations, shorts liquidated p92, CVD Futures, taker buy minus sell, futures -1.6 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798488006,
@@ -2204,7 +2214,7 @@
      "done": true,
      "words": "Nothing to do.",
      "woke": [
-      "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 13:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -2.3 sd"
+      "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 13:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -2.3 sd, Price of BTC on 4h 48344.7"
      ],
      "trade": null,
      "at": 1798462806,
@@ -2383,7 +2393,7 @@
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
      "experiments": [],
-     "at": 1798459094
+     "at": 1798460871
     }
    ],
    "experiments": [
@@ -2400,7 +2410,7 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798459115
+     "at": 1798460893
     }
    ]
   }

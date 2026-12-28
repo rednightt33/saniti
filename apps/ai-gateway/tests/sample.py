@@ -36,16 +36,16 @@ def write(path, database):
         got = plain(a, t)
         if a['match'] == 'all':
             for x in got['closes']:
-                now = [round(numbers.uniform(0, 100), 1), round(numbers.gauss(0, 1.2), 1)]
-                x.update(now=now, each=[now[0] > 90, now[1] < -1], was=False)
+                now = [round(numbers.uniform(0, 100), 1), round(numbers.gauss(0, 1.2), 1), 48344.68]
+                x.update(now=now, each=[now[0] > 90, now[1] < -1, True], was=False)
                 x['met'] = all(x['each'])
         return got
     m.judged = judged
     for name, coins, match, quiet, conditions, why, past in (
-            ('Short menyerah', None, 'all', 240, [('dv_liquidations', 'short', 'percentile', 'above', 90.0), ('dv_cvd_futures', 'delta', 'sd', 'below', -1.0)], 'Pembeli paksa mungkin sudah habis. Saya mau melihat apakah pembeli spot masih masuk.', (93, 130, 1.4)),
+            ('Short menyerah', None, 'all', 240, [('dv_liquidations', 'short', 'percentile', 'above', 90.0), ('dv_cvd_futures', 'delta', 'sd', 'below', -1.0), ('price', None, 'value', 'above', 47000.0, {'ticker': 'CRYPTO:BTC', 'timeframe': '4h'})], 'Pembeli paksa mungkin sudah habis. Saya mau melihat apakah pembeli spot masih masuk.', (93, 130, 1.4)),
             ('PUMP keluar rentang', ['CRYPTO:PUMP'], 'any', 120, [('price', None, 'value', 'below', .00305), ('price', None, 'value', 'above', .0034)], 'Di luar rentang ini dugaan saya salah.', (93, 28, .3))):
         st.sql('INSERT INTO ai_trader.alarm (trader, created_at, name, version, status, tickers, timeframe, match, conditions, quiet_minutes, reason, past) VALUES (%s, to_timestamp(%s), %s, 1, %s, %s::text[]::ai_trader.ticker[], %s, %s, %s, %s, %s, %s)', 'claude-1', m.now,
-               name, 'active', coins, '1h', match, json.dumps([dict(zip(('indicator', 'output', 'compare', 'op', 'level'), c)) for c in conditions]), quiet, why, json.dumps(dict(zip(('days', 'calls', 'per_day'), past))))
+               name, 'active', coins, '1h', match, json.dumps([{**dict(zip(('indicator', 'output', 'compare', 'op', 'level'), c)), **(c[5] if len(c) > 5 else {})} for c in conditions]), quiet, why, json.dumps(dict(zip(('days', 'calls', 'per_day'), past))))
     for n in range(3 * 288):
         candle()
         if not st.look():

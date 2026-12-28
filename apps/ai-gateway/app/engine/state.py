@@ -39,7 +39,7 @@ def alarm_out(a, desk, catalog):
     k = max(coins, key=lambda x: sum(x['each']), default=None)
     return {**{q: a[q] for q in ('name', 'version', 'timeframe', 'match', 'quiet_minutes', 'once', 'reason', 'past', 'rings', 'trades', 'last_coins')}, 'coins': a['coins'], 'at': secs(a['created_at']), 'last': secs(a['last']),
             'error': seen.get('error'), 'coin': k and k['ticker'], 'met': sum(1 for x in coins if x['met']),
-            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'now': alarms.number(q, k['now'][i], catalog) if k else None} for i, q in enumerate(a['conditions'])]}
+            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'coin': q.get('ticker'), 'now': alarms.number(q, k['now'][i], catalog) if k else None} for i, q in enumerate(a['conditions'])]}
 
 
 async def of(c, trader, desk, late, catalog=None):

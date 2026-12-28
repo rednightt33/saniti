@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from .checks import PRICE, Refused, known
-from .reading import plain
+from .reading import plain, seconds_of
 
 MOST, MOST_CONDITIONS = 10, 6
 SIDES = {'above': 'above', 'below': 'below', 'crosses_above': 'crosses above', 'crosses_below': 'crosses below'}
@@ -31,14 +31,30 @@ class Condition(BaseModel):
                                                                                        'Of a running sum (kind running or compound: OBV, CVD) it is the change over 20 candles')
     op: Literal['above', 'below', 'crosses_above', 'crosses_below']
     level: float | None = Field(None, description='Not given with average; for a price line in %, see compare')
+    timeframe: str | None = Field(None, description='A longer timeframe than the alarm\'s, read at its last closed candle: a 4h trend beside a 5m trigger. A crossing there stays true until that timeframe\'s next close. None: the alarm\'s own')
+    ticker: str | None = Field(None, description='Another coin to read, for example CRYPTO:BTC as a filter for every coin. None: the coin the alarm is judged for')
 
 
-def one(c: Condition, catalog):
-    """the condition as it is stored, checked against the catalog"""
+def one(c: Condition, catalog, timeframe, coins):
+    """the condition as it is stored, checked against the catalog, the alarm's timeframe and the coins that are read"""
+    where_ = {}
+    if c.timeframe is not None and c.timeframe != timeframe:
+        known(c.timeframe, catalog['timeframes'], 'timeframe')
+        if seconds_of(c.timeframe) < seconds_of(timeframe):
+            raise Refused(f'An alarm is judged at the closes of its own timeframe, {timeframe}. A condition reads that one or a longer one, not {c.timeframe}: give the alarm the shortest timeframe of its conditions.')
+        where_['timeframe'] = c.timeframe
+    if c.ticker is not None:
+        where_['ticker'] = known(c.ticker, coins, 'coin that is read')
+    return {**figure(c, catalog), **where_}
+
+
+def figure(c: Condition, catalog):
+    """what a condition compares and with what"""
+    base = c.model_dump(exclude={'timeframe', 'ticker'})
     if c.indicator == PRICE:
         if c.compare != 'value' or c.level is None or c.level <= 0:
             raise Refused('The price is compared by its value, with a level above 0.')
-        return {**c.model_dump(), 'output': None}
+        return {**base, 'output': None}
     item = next((x for x in catalog['indicators'] if x['key'] == c.indicator), None)
     if item is None:
         raise Refused(f'{c.indicator!r} is not an indicator. list_indicators names them; "price" is the close.')
@@ -60,7 +76,7 @@ def one(c: Condition, catalog):
                       'for a price of its own use the indicator "price".')
     if c.compare == 'percentile' and not 0 <= c.level <= 100:
         raise Refused('A percentile is from 0 to 100.')
-    return {**c.model_dump(), 'output': output}
+    return {**base, 'output': output}
 
 
 # what is compared where it is not the figure itself (asset-indicator-worker src/relative.ts comparedOf)
@@ -74,14 +90,15 @@ def out_of(c, catalog):
 
 def named(c, catalog):
     """'Liquidations, longs liquidated': the indicator as the chart names it, with its output where it has several, and what is measured of it where that is not the figure itself"""
+    place = (f' of {c["ticker"].split(":")[1]}' if c.get('ticker') else '') + (f' on {c["timeframe"]}' if c.get('timeframe') else '')
     if c['indicator'] == PRICE:
-        return 'Price'
+        return 'Price' + place
     item, out = out_of(c, catalog)
     if not out:
-        return f'{c["indicator"]}.{c["output"]}'
+        return f'{c["indicator"]}.{c["output"]}{place}'
     label = out['label'].split(' (')[0]
     name = item['name'] if len(item['outs']) == 1 or label == item['name'] else f'{item["name"]}, {label[0].lower() + label[1:] if label[1:2].islower() else label}'
-    return name + (f', {MEASURED[out["kind"]][0]}' if out['kind'] in MEASURED else '')
+    return name + place + (f', {MEASURED[out["kind"]][0]}' if out['kind'] in MEASURED else '')
 
 
 def unit(c, catalog):

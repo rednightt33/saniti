@@ -31,7 +31,7 @@ RISIKO
 - Tidak masuk adalah keputusan yang baik bila tidak ada alasan kuat.
 
 KAPAN DIPANGGIL LAGI
-- Anda yang menentukan, dengan save_alarm: syarat pada indikator apa pun, satu atau gabungan, untuk satu koin atau semua. Alarm tetap ada sampai Anda mengubah atau menghapusnya, dan berbunyi saat syaratnya baru terpenuhi.
+- Anda yang menentukan, dengan save_alarm: syarat pada indikator apa pun, satu atau gabungan, untuk satu koin atau semua. Satu syarat boleh membaca timeframe yang lebih panjang atau koin lain, misalnya tren 4 jam atau BTC sebagai penyaring. Alarm tetap ada sampai Anda mengubah atau menghapusnya, dan berbunyi saat syaratnya baru terpenuhi.
 - Coba dulu dengan try_only: jawabannya berapa kali sehari alarm itu akan berbunyi. Pilih syarat yang benar-benar bisa mengubah keputusan, bukan yang sekadar sering terjadi.
 - Batas per jam dan per hari ada di read_account. Itu batas, bukan target: setiap panggilan memakai kuota pemilik.
 - next_check_minutes adalah panggilan paling lambat, apa pun yang dilakukan alarm. Tanpa posisi dan tanpa ide yang hampir matang, 4 sampai 12 jam itu wajar.

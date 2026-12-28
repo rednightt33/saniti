@@ -2,18 +2,16 @@
    rehearsal counts (a second reading of 2026-12-28 found 27 rings rehearsed and none live, for the late values were judged before they came). */
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rings } from '../src/alarm.ts';
 import type { Alarm } from '../src/alarm.ts';
 import { STEP } from '../src/bars.ts';
-import { itemOf } from '../src/catalog.ts';
 import type { Room } from '../src/room.ts';
-import { START } from './fakes.ts';
-import { A, closers, five, mkt, stand, T } from './stand.ts';
+import { contractOf, START, walk } from './fakes.ts';
+import { A, B, closers, days, five, mkt, stand, T } from './stand.ts';
 after(async () => { for (const c of closers) await c() });
 
 const c = (indicator: string, output: string | null, compare: string, op: string, level: number | null = null) => ({ indicator, output, compare, op, level });
 const al = (id: string, tf: string, ...conditions: any[]) => ({ id, tickers: [A], timeframe: tf, match: 'all', conditions }) as unknown as Alarm;
-const past = (room: Room, a: Alarm, from: number) => { const coin = room.coins.get(A)!, f = coin.frames.get(a.timeframe)!, v = (room as any).values(coin, f, a.conditions.filter(x => x.indicator !== 'price').map(x => itemOf(x.indicator))).values; return rings(a, f.bars, v, 8640, 1500, 0).at.filter(t => t > from) };
+const past = (room: Room, a: Alarm, from: number): number[] => (room as any).ringsOf(a, A, 0, new Map()).at.filter((t: number) => t > from);
 /** as the engine reads (apps/ai-gateway app/engine/desk.py ring): every close once, in turn */
 function reader(room: Room, alarms: Alarm[]) {
   const judged = new Map<string, number>(), on = new Map<string, boolean>(), rang = new Map<string, number[]>(alarms.map(a => [a.id, []]));
@@ -31,7 +29,18 @@ test('values that follow their candle are waited for, and every close is judged 
 });
 test('a value that never comes is waited for two minutes, and a hole in the candles judges nothing', async () => {
   const s = await stand([mkt(A)], T + 100), read = (now: number) => s.room.check([ALARMS[1]], now)[0].coins; s.set(T + 100, 12, { readingsLate: 9_999 }); await s.look();
-  assert.deepEqual([read(T + 100)[0].waits, read(T + 100)[0].closes.at(-1)!.at], [true, T - STEP]); assert.deepEqual([read(T + 121)[0].waits, read(T + 121)[0].closes.at(-1)!.at], [false, T]);
+  assert.deepEqual([read(T + 100)[0].waits, read(T + 100)[0].closes.at(-1)!.at], [true, T - STEP]); await s.look(T + 121); assert.deepEqual([read(T + 121)[0].waits, read(T + 121)[0].closes.at(-1)!.at], [false, T]);
   s.set(T + STEP + 100, 0, { hole: T - 7200 }); await s.look(); assert.equal(s.room.coins.get(A)!.frames.get('5m')!.gap, true); assert.deepEqual(read(T + STEP + 100), []); s.set(T + 2 * STEP + 100); await s.look(); assert.equal(read(T + 2 * STEP + 100)[0].closes.at(-1)!.at, T + 2 * STEP);
   assert.deepEqual(s.room.check([{ ...ALARMS[2], after: T - 2 * STEP }], T + 2 * STEP + 100)[0].coins[0].closes.map(k => (k.at - T) / STEP), [-1, 0, 1, 2]);
+});
+test('a longer timeframe and another coin in one alarm: what rings live is what the rehearsal counts, across the close of an hour', async () => {
+  const other = walk(77, days * 288), at = (T - START) / STEP, middle = (v: number[]) => [...v].sort((x, y) => x - y)[v.length >> 1], s = await stand([mkt(A), mkt(B, { five: other, contract: contractOf(other, 78) })], T - 5 * STEP + 100);
+  const across = (v: number[]) => c('price', null, 'value', v[at + 11] > v[at - 1] ? 'above' : 'below', (v[at + 11] + v[at - 1]) / 2), H = { timeframe: '1h' }, Y = { ticker: B }, flow = c('dv_cvd_futures', 'delta', 'value', 'crosses_above', 0), all = [
+    al('hour', '5m', flow, { ...across(five.c), ...H }), al('hour, contract', '5m', c('price', null, 'value', 'above', middle(five.c.slice(at - 10, at + 16))), { ...c('dv_open_interest', 'change', 'average', 'above'), ...H }),
+    al('coin', '5m', flow, { ...c('price', null, 'value', 'above', middle(other.c.slice(at - 10, at + 16))), ...Y }), al('coin, contract', '5m', { ...flow, ...Y }), al('hour of the other', '5m', flow, { ...across(other.c), ...H, ...Y })];
+  await s.look(); const r = reader(s.room, all); r.look(T - 5 * STEP + 100); let waited = 0;
+  for (let i = -4; i <= 15; i++) for (const late of [20, 80]) { const now = T + i * STEP + late; s.set(now, 12, { readingsLate: 70 }); await s.look(); if (late === 20) waited += s.room.check([all[4]], now)[0].coins.filter(x => x.waits).length; r.look(now) }
+  const got = Object.fromEntries(r.rang), want = Object.fromEntries(all.map(a => [a.id, past(s.room, a, T - 5 * STEP)])); assert.deepEqual(got, want); assert.ok(Object.values(want).every(v => v.length), JSON.stringify(Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v.map(t => (t - T) / STEP)])))); assert.ok(waited > 15);
+  const [no] = s.room.check([al('x', '5m', { ...c('price', null, 'value', 'above', 1), ticker: 'CRYPTO:NO' })], T); assert.deepEqual([no.coins, no.error], [[], 'CRYPTO:NO is not read any more.']);
+  const p = await s.room.rehearse(all[4], 0); assert.ok(p.days >= 20 && p.calls > 10, JSON.stringify(p));
 });
