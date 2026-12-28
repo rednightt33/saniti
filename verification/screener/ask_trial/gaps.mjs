@@ -20,4 +20,10 @@ export const Q = [
   ['g14', 'double bottom yang breakout minggu ini di 4 jam', [10, 11].map(within => ({ c: [c('cp_double_bottom', 's1', 'is', null, { pick: 'confirmed', tf: '4h', within })] }))],
   ['g15', 'trade flow pernah di atas 2 standar deviasi dalam 20 hari terakhir', [{ c: [c('FL58', 'n1', 'above', 2, { past: 'sd', within: 10 })] }]],
   ['g16', 'harga sempat di bawah SMA 50 dalam 10 hari terakhir tapi sekarang 3% di atasnya', [{ c: [c('I01', 'l1', 'below', null, { set: ['period=50'], within: 10 }), c('I01', 'n1', 'above', 3, { set: ['period=50'] })] }, { c: [c('I01', 'n1', 'below', 0, { set: ['period=50'], within: 10 }), c('I01', 'n1', 'above', 3, { set: ['period=50'] })] }]],
+  // a distance from what a figure is compared with (UD986), g13 again among them; the last one may not be asked as a share
+  ['g17', 'saham bank yang RSI-nya 10 poin di bawah rata-rata saham bank', [{ c: [c('I13', 'n1', 'below', null, { average_of: 'industry:Banks', by: '10' })], s: { industries: ['Banks'] } }]],
+  ['g18', 'saham yang volumenya hari ini 2x rata-rata sektornya', [{ c: [c('vol_ratio', 'n1', 'above', null, { average_of: 'own sector', by: '2x' })] }]],
+  ['g19', 'RSI-nya minimal 5 poin lebih tinggi dari BBCA', [{ c: [c('I13', 'n1', 'above', null, { value_of: 'BBCA', by: '5' })] }]],
+  ['g20', 'trade flow 5 hari yang 20 poin di atas rata-ratanya sendiri', [{ c: [c('FL58', 'n1', 'above', null, { past: 'average', by: '20', set: ['window=5 days'] })] }]],
+  ['g21', 'net buy asing 5 hari 2x lipat rata-rata semua saham', ['eye']],
 ];

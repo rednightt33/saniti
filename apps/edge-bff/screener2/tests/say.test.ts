@@ -31,6 +31,12 @@ describe('the sentence of a condition', () => {
     // now, a crossing and a ranking say their own time
     for (const o of [{ op: 'lt', v: 30, w: 1 }, { op: 'xu', v: 30, w: 5, n: 2 }, { op: 'top', v: 3, w: 5 }]) expect(text('I13', o)).not.toMatch(/on any of the last/);
   });
+  it('says how far from an average a figure must be (UD986)', () => {
+    const avg = { k: 'ind', n: 'Banks' }; expect(text('I13', { op: 'lt', avg, by: { v: 10, u: '' } })).toMatch(/ is at least 10 below the average of Banks\.$/); expect(text('vol_ratio', { avg: { k: 'own_sec', n: '' }, by: { v: 2, u: 'x' } })).toMatch(/ is at least 2× the average of its own sector\.$/);
+    expect(text('vol_ratio', { op: 'lt', avg, by: { v: 20, u: '%' } })).toMatch(/ is at least 20% below the average of Banks\.$/); expect(text('I13', { op: 'lt', avg })).toMatch(/ is below the average of Banks\.$/);
+    // a percent of a percent and points of it are two things
+    expect(text('FL11', { past: 'avg', by: { v: 5, u: '' } })).toMatch(/usual: at least 5 points above its average of the last 20 days\.$/);
+  });
   it('says a ranking: how many, by what, and among which stocks (UD972)', () => {
     expect(text('FL11', { op: 'top', v: 10, p: { window: 1 } })).toBe('The 10 stocks whose net buying by foreigners over the last 5 days is highest compared with all trading, among those that pass the rest.'); expect(text('I13', { op: 'bot', v: 1, among: 'all' })).toBe('The one stock whose RSI of 14 days (0 to 100, low: it fell fast) is lowest, among all stocks.');
     expect(text('FL11', { op: 'bot', v: 5, sh: 5, g: 'g1' })).toBe('The 5 stocks whose net buying by foreigners over the last 5 days fell the most against 5 days ago, among all stocks.'); expect(text('vol_ratio', { op: 'top', v: 20 })).toBe('The 20 stocks whose volume today is highest compared with the average of the 20 days before, among those that pass the rest.'); expect(text('FL58', { op: 'top', v: 3, past: 'sd' })).toMatch(/^The 3 stocks whose .+ is furthest above its usual of the last 120 days, among/); expect(say('I13', { op: 'top', v: null })).toContain('<b>… stocks</b>');
