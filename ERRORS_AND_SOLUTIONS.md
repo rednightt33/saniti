@@ -25834,6 +25834,99 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1584 — A line that held some days ago is told with today's distance (found 2026-12-28 by the check round of UD1004, checkers' figures-5; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** "Price above its 20-day average, 3 candles ago" stood beside −0.63%, which is today's.
+- **Verified root cause (code, raw data):** The table keeps the distance of a line for the newest candle alone (`screen.ts` `column`), and page and connector wrote it as that of the day named.
+- **General class:** a figure of one day beside the date of another.
+- **Solution (permanent):** both say that it is today's: "−0.6% now (3d ago)". Kept as it is: the distance of that day would be another series for every line.
+- **Verified:** `tests/view.test.ts`, `tests/test_screener_connector.py`. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** a figure and its day come from the same candle, or the text says so.
+
+### M1583 — One broker's single day in every stock could be had by taking one stretch from another (found 2026-12-28 by the check round of UD1004, checkers' figures-1, figures-2; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** Asked for 16 to 23 December less 16 to 22 December, the connector gave what one broker did on 23 December in 849 stocks; with a past day and a window of one day it gave any day there is. The user's rule: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor."
+- **Verified root cause (code, raw data):** The rule of five days stood where two dates are read (`screen.ts` `cond`) and where days are listed (`said.ts`), not where figures are put together or a past day is chosen.
+- **General class:** a rule on what is told, held at some of the ways to ask.
+- **Solution (permanent):** one check of what an answer tells (`screen.ts` `apart`, `given`): on how many days a broker by name stands apart once both stretches are set against one another; under five it is refused for more than one stock, for conditions, rankings, figures and groups, at the connector's door and in the service itself. Still open, asked as UD1006: whoever asks for two allowed answers can subtract them.
+- **Verified:** every way the checkers used and four more (`tests/history.test.ts`); on the figures of 23 December all are refused, and this week against last week is answered. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** a rule about data given out is written on the answer, not on the question.
+
+### M1582 — Words of a question read as other days, another ratio or data that is not there (found 2026-12-28 by the check round of UD1004, checkers' conditions-1, -2, -3, -5, -8, -9, -10, -11, -13, dialogue-1, -2, -4, -5, -6, -8, -11, tables-11; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** "Minggu ini" was the last five days, "minggu lalu" the newest day under a note that named last week; a figure added to a screen of two days was of other days; "dibanding nilai transaksi" was ranked in rupiah, or five days of buying were divided by one day's value; "naik lebih kencang dari sektornya" listed stocks that fell; an indicator without data gave "none matches"; "yang paling atas tadi" gave "saham ." as missing; "kenapa BBRI anjlok?" of a stock that rose was left standing; advice was called missing data.
+- **Verified root cause (code, raw data):** The model was told which words are dates only for tables, had an example that taught the wrong ratio, was never given the stocks an answer had listed, and an indicator the table does not hold was read like any other (`chat.ts` `read` checked no `has`).
+- **General class:** the model fills in from its head what the program knows (the calendar, the stocks above, what data there is), and nothing compares the words with the request.
+- **Solution (permanent):** the weeks and months by name are worked out by the code and stand in the dictionary (`chat.ts` `lastOf`, `spansOf`); a screen of the newest day alone for "minggu lalu" is asked for once more (`timeless`); a turn carries the first stocks of its answer (`top`); after an answer that asked back the question before it still holds; `read` refuses what the table does not hold; a sector chosen alone is compared with that sector and its average is told; a "cannot" that names a stock says how it stands (`ask.ts` `named`). The rules say the ratio (FL11), the second condition, the same days and what "murah" can mean.
+- **Verified:** the 45 questions again on the new code from what the model had written; 14 of them asked anew (the last of the 60 paid questions): 12 right, two in part ("borong" read as any net buying over five days, "naik lebih kencang" without the second condition). Not asked again: the reply to a question asked back, "RSI minggu lalu". By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** what the program knows is given to the model as a fact or checked after it, never left to a rule alone.
+
+### M1581 — A stock that has not traded for months, or whose price holds a split, stands in the answers as today's (found 2026-12-28 by the check round of UD1004, checkers' figures-3, -4, -7, tables-6, conditions-7, dialogue-10, past-4; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** The largest rise of the day was of a stock that last traded weeks ago; "oversold" began with one suspended for years; the worst fall of December was a stock split; averages by sector held them all. The page had a small mark, the connector's text nothing.
+- **Verified root cause (code, raw data):** A figure is of the stock's own newest candle, whatever day that is, and a split the prices do not carry yet is a change like any other. The Screener has switches for both (`uni.stale`, `uni.brk`), off by default, and neither the AI Screener nor the connector set or named them (`screen.ts` `inside`, `row`).
+- **General class:** a figure told as of a day it is not of, or over a break in its series. It reaches every answer made of the newest day: screens, rankings, groups, what is unusual, tests and months.
+- **Solution (permanent):** `aside: 1` in every ask made from words: such stocks are left out by what the figures read (`untrue`: figures of two days keep a stock that has stopped since; a split counts where the figure's days reach over it), and those that would have matched are named with the reason. A stock named by its code is told, with its note. Tests and months leave out what lies over a split.
+- **Verified:** by hand on a market of three stocks (`tests/history.test.ts`), and on the figures of 23 December: every stock the checkers named is out of the list and named under it. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** an answer in words says "stocks" and means those that trade; what a page shows with a mark a text has to say.
+
+### M1580 — The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates (found 2026-12-28 by the check round of UD1004, checkers' the memory audit; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** The container of the Screener's engine stood at 1.6 GB for hours on 27 December, at rest 0.12 GB; at the end of a full recalculation the beta's reached 3.97 of its 4 GB.
+- **Verified root cause (code, raw data):** Measured on Railway by deployment: rounds that failed that day (M1483) ended without giving back the system's file cache, which `job.ts` did only at the end of a good one. In a full round every stock's file is written and read again (0.8 GB of cache) and kept until the end; `build.ts` set the published documents to null while names of its own still held them (a `WeakRef` found them alive during the whole calculation).
+- **General class:** memory given back on one way out alone; a reference that outlives the line that lets it go.
+- **Solution (permanent):** the cache is dropped however a round ends, and the stocks' files as soon as the table is in place; the documents have no name of their own.
+- **Verified:** the service's suite (35). The memory itself is read on Railway after the next full recalculation. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **What the 3.58 GB of the user's picture was (measured the same day by a sub-agent: a whole round of 862 stocks on this machine in a memory group of its own, peak 3.94 GB against Railway's 3.97):** a full recalculation in its last minutes, 14 minutes long, after a deploy that changed the formulas. The job's own memory 2.7 GB (candles, prices and broker
+  rows 0.44, shared by all threads; the working memory of the four threads 1.26; the documents and what they left behind 0.76; the rest 0.2), 0.8 GB of files just written that the system keeps, 0.1 GB of the system. It is no leak: the table being assembled takes nothing (written 16 series at a time), and after the round the container is back at 0.12 to 0.18 GB. Such a round costs about US$ 0.04 (assumed list prices).
+- **Measured and left as it is:** dropping the files' cache while they are written (about 0.75 GB less at the 3.58 GB moment, estimated), giving the threads' memory back after each stock (0.1 to 0.3 GB, 5% slower or more, not settled, and every figure calculated again once) and the parsed documents' pages before the threads start (0.2 GB). They save cents; the room under the 4 GB is there, for the system gives its cache back by itself. To be taken up when the job's own memory passes 3.3 GB.
+- **Lesson:** what is billed is measured by deployment: 8.4 GB read that day was the sum of several containers, each 2.4 GB at most.
+
+### M1579 — A test of net buying is set beside other years, and a past day answers of stocks and figures it did not have (found 2026-12-28 by the check round of UD1004, checkers' past-1, -2, -3, -5 to -9, -11, -12, -15; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** "The same stocks on any day" beside signals since May 2026 was of 2018 to 2026, which turned the conclusion round; a year without broker data gave "0 signals"; a past day counted stocks that were listed later (33% above RSI 50 in place of 55%); a window longer than the data gave "0 of 862 match"; unchanged trades and months counted as losses and falls; members, types and limits of today were not said to be today's.
+- **Verified root cause (code, raw data):** `after.ts` moved only the heading to the first broker day, not what is compared; `history.ts` `onDay` kept a row for every stock of today; a figure no stock has was a column of nothing, and nothing matched it.
+- **General class:** two samples compared over different days; a count over a population that was not there; an empty input answered as a fact.
+- **Solution (permanent):** both sides of a test start where all of it is known, and a bar on which a condition is known for the first time is no signal; a past day holds the stocks that had traded by then; a figure without any stock is refused with how many days there are; losses, falls and what did not change are counted apart; the text says what is of today, and how many days the newest week or month holds.
+- **Verified:** the figures of the checker on 23 December's data (any day over the same days; 55% in June 2019); by hand on small markets (`tests/history.test.ts`). By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** a baseline is taken from the very days and stocks of the sample.
+
+### M1578 — "From the last answer" is said of a screen that finds other stocks (found 2026-12-28 by the check round of UD1004, checkers' dialogue-3; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** After "RSI below 30" found two stocks, "and last week?" found seven, "from the last answer": five of them were not in it.
+- **Verified root cause (code, raw data):** The page said it whenever one indicator of the screen before was in the new one (`page.ts` `kept`).
+- **General class:** a sentence about how two answers relate, worked out from their names and not from what they ask.
+- **Solution (permanent):** it is said only where every condition and list of the screen before is kept as it was (`view.ts` `narrower`).
+- **Verified:** `tests/view.test.ts`. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** a word such as "from" is a claim that is checked like a figure.
+
+### M1577 — The sentence above a table says the opposite of its figures (found 2026-12-28 by the check round of UD1004, checkers' tables-2 to -5, -7, -9, -10, -12 to -16, figures-10, -11; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** Asked in which month a stock falls, it named the month it rises most; of sizes, which keep an order of their own, the first and last row were called the most and the least; a stock that was bought was named as what a sector was sold for; a named stock's months were told as "0 stocks"; weeks were counted under "Days"; "Retail, foreign" was read as foreign small investors.
+- **Verified root cause (code, raw data):** The sentence was made from the place of the rows, without the order that was asked, and one form stood for every shape; months that did not rise were counted as falls (the service sent no count of falls).
+- **General class:** words worked out from where a row stands, not from its figure.
+- **Solution (permanent):** the sentence takes the first and last by the figure and the order asked, tells named stocks one by one, says how many stocks an average is of, ties, bought or sold; falls are counted (`down`); the kinds of investors are named by whose money and through which brokers. It is written by the service in both languages (`table-words.ts`), so the page is lighter than before.
+- **Verified:** `tests/tables.test.ts` of the page (every case the checkers found) and of the service. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** a sentence is tested on the cases where its order, its sign or its unit is not the usual one.
+
+### M1576 — "How many days in three months" is answered with months (found 2026-12-28 by the check round of UD1004, checkers' tables-1; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
+
+- **Symptom:** "Berapa hari dalam 3 bulan BBCA turun lebih dari 2%" was answered "2 of 4 months" under "Days below −2%"; nine days did.
+- **Verified root cause (code, raw data):** Days were kept for 21 days, and the model turned to the shape that reaches further; nothing refused it.
+- **General class:** a limit that is met by another question's answer.
+- **Solution (permanent):** the change of a day and a day's net buying are counted over up to 250 days, from the bars and the broker sums that are kept for every day; the newest 21 are shown (`tables.ts` `daily`), with their total where no number is counted. Other figures are refused past 21 days, with the way out.
+- **Verified:** the question asked again: 9 of 63 days, as counted from the raw closes; `tests/tables.test.ts`. By its author only.
+- **Status:** on the beta since 2026-12-28 (`b5ee70acd`); the live site with the next move of `live`.
+- **Lesson:** where data is there for longer than a table keeps it, the question goes to the data.
+
 ### M1573 — An AI trader that had never been called was never called: two readings of the clock were compared (found 2026-12-28 when `claude-2` stayed silent after its start; fixed in `e78fe1b96`, in `dev` since 2026-12-28 (`ai-trader-engine` `d0852dd9`))
 
 - **Symptom:** `claude-2` was connected, not paused, with no trouble and its next call due "now", and no call was made in five minutes.
