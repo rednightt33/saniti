@@ -199,7 +199,8 @@ def checked(p, cat, ask, counting=False):
         if ready is None and most < len(ask['conds']) and most < CONDITIONS_HARD:         # past the service's own number the service says it
             raise Refusal(403, 'LIMIT_REACHED', {'limit': CONDITIONS, 'allowed': most, 'needed': len(ask['conds'])})
         # an indicator, or a filter of one, that the reader's list does not hold: the service has it, so it is refused here
-        for place, c in [(f'conds[{n}]', c) for n, c in enumerate(ask['conds'])] + named({k: v for k, v in ask.items() if k != 'conds'}):
+        # those a condition holds beside its own as well (a figure less another, `with`)
+        for place, c in [x for n, c in enumerate(ask['conds']) for x in [(f'conds[{n}]', c), *((f'conds[{n}]', y) for _, y in named({k: v for k, v in c.items() if k != 'p'}))]] + named({k: v for k, v in ask.items() if k != 'conds'}):
             ind = by_id.get(c.get('i')) if isinstance(c.get('i'), str) else None
             if ind is None or c.get('f') not in {x['k'] for x in ind['f']}:
                 raise Unknown(place)

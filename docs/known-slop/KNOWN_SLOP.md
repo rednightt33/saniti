@@ -809,7 +809,7 @@ names what to measure.
   /* before */ n: f.st ? 1 : c.within ?? 5                                   // a time said of a state is lost
   /* after  */ if (!uses(f, 'within') && given(c.within)) refuse(...)        // used, or refused with the way out
   ```
-- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice).
+- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice), M1567 (ten days asked, one looked at).
 
 ## Index
 
@@ -1396,6 +1396,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1564 | One figure that cannot be traded froze a whole account and every AI's page; a missing funding rate read as 0 | KS-14, KS-22 |
 | M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
 | M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
+| M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry
 

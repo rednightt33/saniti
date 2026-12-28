@@ -94,6 +94,8 @@ export class Flows {
   /** the broker day `d` before the newest, and the `n` days that end on it; null where there are not as many */
   day(d: number): string | null { return this.k.days.at(-1 - d)?.date ?? null }
   ending(d: number, n: number): Range | null { const from = this.day(d + n - 1), to = this.day(d); return from && to ? { from, to, sessions: n } : null }
+  /** the broker days of a stretch by their week (from Monday) or month, the newest first */
+  periods(r: Pick<Range, 'from' | 'to'>, every: 'week' | 'month'): Range[] { const D = this.k.days.filter(d => d.date >= r.from && d.date <= r.to).map(d => d.date), of = (d: string) => { if (every === 'month') return d.slice(0, 7); const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10) }, m = new Map<string, string[]>(); for (const d of D) { const k = of(d), xs = m.get(k); if (xs) xs.push(d); else m.set(k, [d]) } return [...m.values()].reverse().map(xs => ({ from: xs[0], to: xs.at(-1)!, sessions: xs.length })) }
   private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
   /** the rupiah of some rows added together between two broker days, by the place of a stock in `stocks`; NaN never: a broker that did not trade a stock is 0 */
   sum(rows: readonly string[], r: Pick<Range, 'from' | 'to'>): Float64Array {
