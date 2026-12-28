@@ -385,6 +385,7 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A): the live last bar, read from Redis with the worker's read-only user; one
     # subscriber per process, started with the loops (app/live_prices.py); None while EDGE_LIVE_REDIS_URL is unset
     live = live_prices.LiveHub(settings.live_redis_url) if settings.live_redis_url else None
+    alert_watch.feed = live.written if live else None     # ERRORS M1547: whether prices still come, by the price worker's own count
     # EXEC-CRYPTO-PAGES T3: the asset door's own Redis, the same way; None while EDGE_ASSET_REDIS_URL is unset
     asset_live = live_prices.AssetHub(settings.asset_redis_url) if settings.asset_redis_url else None
 

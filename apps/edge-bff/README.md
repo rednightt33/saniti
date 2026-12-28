@@ -1349,6 +1349,8 @@ The user, 2026-12-18: "waktu putaran di /health worker dan peringatan Telegram b
 10,000 alerts: 3.3-4.1 s a reading against a budget of 5 s of the 15 s cycle); it also reads `live_source`, which nobody
 read before (ERRORS D2-02). `app/alert_health.py`, `tests/test_alert_health.py`.
 
+- **Whether prices still come** (`stale`; ERRORS M1547): the price worker's own count of price changes of the whole exchange, 45 minutes without one in the
+  market's hours; never the age of a bar, nor the time of the last packet (TradingView's pings move it).
 - **Who reads:** the beta's edge-bff only (`Watch.ready`: `EDGE_SITE` beta, `ALERT_WORKER_URL`, `TELEGRAM_NOTIFY_URL` and
   `TELEGRAM_SUPPORT_SECRET` set, the loops on). The worker serves both sites; one reader sends each message once. No new
   variable: the ones the beta already holds.
