@@ -7,6 +7,16 @@
 - **`main` `3257723af` to `c8da0b53e`** (fast-forward): **`edge-bff` `309cc909`** SUCCESS, `/version` `c8da0b53e`, `/ready` 200, after `look_check11.mjs` PASS. Rollback: `f183c555`.
 - **What the live site sees:** nothing (`/version` `4355db7fa`; DV11 is a lab item). `asset-indicator-worker` was not uploaded: its sheet names neither new view, so its figures are as they were.
 
+## 2026-12-28 — EXEC-AI-TRADER: the AI Trader's lists as a tree, borders that are dragged, copying, and why a trade was opened or closed in Telegram; `ai-trader-engine` `035467d5`, `edge-bff` `2ded87eb` then `f183c555` on `3257723af`
+
+- **The user's go (2026-12-28):** "ok, go mockup go telegram", to a mockup of four rounds (`verification/ai_trader/page/`) and to "alasan trade juga mau dikirim ke Telegram"; the copy button was asked for while it was built. No cost of the servers.
+- **Sync (17:43 to 18:01 UTC):** `origin/main` merged before each step (UD1005 to UD1007 of other sessions, deployed by them). No migration, no variable.
+- **1. `ai-trader-engine` `035467d5`** SUCCESS 17:45 UTC (`apps/ai-gateway/deploy.sh ai-trader-engine`; it was `9bbd2a76`): a trade carries its reasons, a condition of an alarm its name, kind and unit. No open trade; the five AIs read 5 seconds later. **2. `main` to `28c912a97`:** `edge-bff` `2ded87eb` SUCCESS 17:57 UTC (it was `90df2aa9`). **3. `main` to `3257723af`:** `edge-bff` **`f183c555`** SUCCESS 18:02 UTC, the head of an AI kept clear of its facts at every width.
+- **Read back:** `/version` `3257723af`, `/ready` 200, both bots ready; the engine from inside, 30 conditions of the five AIs with their units (`verification/ai_trader/page/read_job.log`). The reasons in Telegram are tested on made-up trades: no AI has traded since.
+- `ai-gateway` keeps `f688df5a`: its code is the same but for the engine's.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `90df2aa9` and `ai-trader-engine` `9bbd2a76` (either order: the page and the messages do without the new fields).
+
 ## 2026-12-29 — UD1007: V4.1 Flash 1214 (the default) and 1017 in the AI Screener, a bar that resizes its question box; `screener-table-beta` `001a0605` and `edge-bff` `90df2aa9` on `9d5b013c5`
 
 - **The user's go (2026-12-29):** "Jadikan 1214 default", to "Boleh saya bangun sesuai mockup, uji dengan maksimal 5 pertanyaan ke AI, lalu pasang ke beta?".
@@ -528,6 +538,7 @@
   Its first table is the shared engine's to the id (`2026-12-23-8a93e8941153`, 10 minutes). The beta reads it since **`edge-bff` `1e023aa8`** (13:42 UTC, `204d350bf`, after `c86fff16` of the same commit): `SCREENER_TABLE_URL` and `SCREENER_TABLE_KEY` name the copy. From here an upload of the new Screener's engine for the beta goes to `screener-table-beta`.
 - **The engines' own settings** (`engine_lock.py --fill <engine> --apply`, no deployment): they read `terminal-api-live` from their next one on. Not locked yet: the sources wait for the user.
 - **Rollback:** `live` back to `6c739f7f` (`--force-with-lease`), and the rollback block of migration `_070` with it: the older code would open Broker P&L to Paid.
+
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the futures indicators' second version, lab (DV01-DV09), and the longer history of funding and liquidations; the beta (`edge-bff` `fd92b78c`) on `fb0cf5b58`
 
 - **The user's go:** "ok", to "Boleh saya pasang ke Terminal beta dan tarik riwayat panjang funding dan likuidasi untuk 11 koin?", asked with the pictures of the new look, what is written again and that the live site does not change.
@@ -586,7 +597,6 @@
   Not signed in: `/ai_screener` 404, its routes 401; on the live site 404.
 - **Not read back:** the page as a signed-in user (the companies' logos in the pills), a real phone; a late answer in the service itself (seen in the trial, three times in 28).
 - **What the live site sees:** nothing (`6c739f7f`).
-
 
 ## 2026-12-27 — UD640, UD547, UD668: the Stockbit round keeps Trade Flow current, its short date search has a margin, Feature 02 and 06 delete by date; stockbit-updater `a71391e6`, telegram-monitor `d454d2c1` (`main` `36418d1c0`)
 
@@ -778,6 +788,7 @@
 - **Tested before, on the merged tree:** the Terminal's 2,536 unit tests; the full `look_check11` with BBRI's rows through 2026-12-23; every point of nine maps clicked (180 clicks, 0 wrong).
 - **Read back:** the Terminal's script on the beta (`assets/index-D6he8g_l.js`) is the build tested, byte for byte. Not read back: the page as a signed-in user.
 - **What the live site sees:** nothing; it stays on `6c739f7fc`.
+
 ## 2026-12-26 — asset-price-loader: the derivatives of ten coins (EXEC-ASSET-DERIVATIVES step 2)
 
 - **The user's go (2026-12-27 WIB):** "Coba lakukan ingestion dulu, historically, setelah historically beres, baru kita coba tes feed live, untuk 10 token tersebut dulu."
@@ -1179,6 +1190,7 @@
 - **CI of `ab3dc8c88` on `main`, read to its end the same day:** four of six workflows green (Backtest page smoke, Generated files, Record statuses, edge-bff image builds); two red, neither in what the beta serves: the look-ahead gate's `screener-worker` (a line pointer of a guide, ERRORS M1144) and Backend tests' `edge-bff-pages` (a made-up host's text in the pages' bundles, M1147). Both fixed on `main` since `67cbeefb0`.
 - **Measured on the beta after it, in pairs:** seven pages complete 0.3 to 0.85 s sooner (PAGE_PERFORMANCE.md section 5); two defects found by it, M1145 and M1146 (the entry of `67cbeefb0`).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
 ## 2026-12-25 — EXEC-CRYPTO-PAGES T1: `asset-publisher` (new), migration 006 on Postgres-Assets, asset-price-cron's code; the first publication of the coins
 
 - **The user's words (2026-12-25):** "Setuju semua usulan", to "Setuju dengan semua usulan saya, termasuk go pemasangan langkah 2?" (proposal 1: the
@@ -1852,6 +1864,7 @@
 - **Rollback:** redeploy `3e868389` on `edge-bff` (`fd772493`, the other session's). The older edge-bff refuses a condition's
   `src` on a new save (its check) and reads stored ones without fault (its feed hands them to the worker, which ignores the
   key: probed on the worker's check); the Terminal's follow and the Log's row read go with it.
+
 ## 2026-12-19 — EXEC-REFINE-17DEC RF39-RF42: the beta (`edge-bff`) on `fd772493` (axis labels, Indicators icon C, logo A/B, dark theme C)
 
 - **The user's words (2026-12-19):** "Deploy ke beta", answering the question that named the push of `main` (RF39 the price
@@ -2523,6 +2536,7 @@
   CPU 0.38 vCPU (0.15 before), memory 0.185 GB (0.12 before; 0.18 after, kept by the process); Redis CPU 0.016, memory
   0.069 GB; terminal-api-live and Postgres unchanged. From outside while held: `/ready` and `/terminal` 0.16–0.40 s.
   No error line in the edge-bff-live log. `VERDICT OK`, `JOB_EXIT 0`, `VAR_REMOVED`.
+
 ## 2026-12-17 — EDGE algo fixes (check round agents_20261217-edgealgo-r1): migration 20261216_100 on dev, the beta (`edge-bff`) on `a867a3e1`, terminal-publisher rebuilt 89 stocks then back on `daily`; the live site on `386d848b` (another session's move, recorded here)
 
 - **The user's go (2026-12-17):** "Jalankan ketiganya", answering "Boleh saya jalankan ketiga langkah deploy ini?" (the
@@ -2592,6 +2606,7 @@
   site (idx-redis-worker's builder and restart policy, set by its `railway.json`, remain as before).
 - **Rollback:** `live` back to `2efd0af0` (and `EDGE_LIVE_REDIS_URL` removed from edge-bff-live), or edge-bff-live
   redeploy `a0a3d1e8`.
+
 ## 2026-12-16/17 — EDGE algo's first full build (EXEC-EDGE-ALGO-FLOW step 5): terminal-publisher in mode `edge_algo`, then back to `daily`; Postgres 2 → 8 → 2 GB (CPU back to 4); the cache dropped
 
 - **The user's words (2026-12-16):** "Langsung semua saham" (the build of every stock, asked with its two uploads), then,
@@ -2720,6 +2735,7 @@
   steps, ERRORS M779),
   terminal-publisher (its EDGE algo step waits for the migration and the user's go), telegram-monitor, broker-pnl-worker;
   no variable; migration `20261215_100_edge_algo.sql` not applied.
+
 ## 2026-12-16 — `terminal-api-live` source connected by the user; its first deployment `2efba47b` (branch `live`, the old code)
 
 - **The user (2026-12-16):** connected the source in the dashboard as asked, and "saya set ram dan memory 7 GB".
@@ -3268,6 +3284,7 @@
 - **What the live site sees:** nothing (edge-bff-live not deployed; the gateway answers 404 there before a session is read).
 - **Not changed:** no migration beyond the night's two (previous entries), terminal-publisher not uploaded (its break
   report waits for the next upload).
+
 ## 2026-12-13 — stockbit-updater broker-first (`9d36769c`) and the broker round of 2026-11-10 … 12-11; terminal-publisher from `main` `4b3f1fa7` (`5e0f77c0`); a verify run of the published files; the live site's own code unchanged
 
 - **The user's words (2026-12-13):** "Oke, proceed. Lakukan monitor." (EXEC-STOCKBIT-ACTIVITY); "Sudah oke, jalankan sesuai
@@ -4091,6 +4108,7 @@
   the lab formulas only for an allow that holds them (the admin's on the beta).
 - **Rollback:** backtest-worker redeploy `2bc8bc9a`; edge-bff redeploy `4308dcbb` (`a1cc0a6`); screener-worker redeploy
   `5660f73d`.
+
 ## 2026-12-06 — The beta on `a1cc0a69`: the Broker P&L inventory panel (10 layers, per-broker Corr.), a filter strip in every window, remove-all-brokers, pickers centred; the live site unchanged on `c5ddd6a5`
 
 - **The user's words (2026-12-06):** asked with context (a push of `main` reaches the beta's edge-bff only): "ok, langsung
@@ -5596,6 +5614,7 @@ and is not touched).
   1-2 did not run or stopped before any write: the Railway CLI was not on PATH, then the job wrapper printed a Decimal);
   catalog migration 20261115_004 + vocabulary sync DRYRUN `77a5b9c6` (VERDICT PASS, rolled back). DATABASE_URL set only
   for each run and removed (VAR_REMOVED).
+
 ## 2026-11-15 — Market Overview released on dev: four services from `main` `41699d9f` (EXEC-OVERVIEW O7, user "Ok, jalankan semua.")
 
 - **Before (13:18 UTC):** 0 running statements, 0 user runs (edge jobs 0, orc turns 0); `main` was `28c41268`
@@ -5630,6 +5649,7 @@ and is not touched).
   Foreign buy colour follows the same rule (gray only when a tile reads 0, a net under Rp 1 million). Only edge-bff
   deployed. Read back on the live page as the owner, 1D: LQ45 15 light green, 28 light red, 2 darker, none gray; all
   stocks 250 gray, 324 light green, 260 light red (`overview_live_1440_foreign_buy.png`).
+
 ## 2026-11-15 — orc-test-runner jobs of EXEC-INDEX-GROUP-HISTORY step 3 (no service deployed)
 
 - **Go:** user 2026-11-15 "go langkah 3", then "A".
@@ -9450,6 +9470,7 @@ tests included: market-ai-orc 871, market-sql-governor 217), imported from a cle
   `ip2-truth-job`, a service created at 14:36 UTC outside this task; it was left alone. Deployments of market-ai-orc
   (`9d8e9182`, 14:26) and market-python-sandbox (`e7d4ce58`, 14:22) in the same window came from that other work,
   not from this task.
+
 ## 2026-09-28 — IP2 solution 1 on dev: derived weekly/monthly (branch deploy, Audit Store off)
 
 - **Approval:** the user chose "Deploy IP2 ke dev dulu" on 2026-09-28: deploy the IP2 sandbox and orc from branch
@@ -11076,6 +11097,7 @@ variables, schedules and `.railway/railway.ts` are unchanged. Source `5679bd5`: 
 both SUCCESS, 2026-10-19 03:37 UTC. Orc logs confirm sandbox runtime initialized, Mode 4/default 4 and result
 store active. Both services and unchanged sandbox have one running replica. Evidence and limits are maintained
 in `verification/sandbox_recovery/README.md`. No configuration apply, Railway upload or production database mutation.
+
 ## 2026-10-19 — EDGE composer and Details frontend
 
 User approved desktop/mobile visual and interaction testing before completion (verbatim approval and evidence:

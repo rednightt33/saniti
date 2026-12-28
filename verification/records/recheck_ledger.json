@@ -68679,7 +68679,8 @@
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
     "2454fcbae",
-    "d432bb084"
+    "d432bb084",
+    "3257723af"
    ],
    "from": "feature"
   },
@@ -70836,6 +70837,33 @@
     "d33144352"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M1586",
+   "finding_id": "M1586",
+   "title": "Two \"Trade\" switches turned one after the other: the second stood on again for a moment",
+   "errors": [
+    "M1586"
+   ],
+   "finding": "On the Strategy Monitor, a second switch turned while the first is still being saved goes back to \"on\" and then off again; what is stored is right throughout.",
+   "fix_note": "ERRORS M1586, Solution",
+   "author_test": "By its author only: the look check in all its parts (a new check that fails on the code before), test_strategy.py 25, the browser test, the page 64.",
+   "recheck_action": "Turn several switches fast on a slow connection, rows and directions mixed, one of them refused: none may show what the server does not hold.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1586",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "a3e2abea6"
+   ],
+   "from": "fix"
   },
   {
    "key": "feature/trap-longs-against-shorts",
