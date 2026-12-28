@@ -4,7 +4,7 @@ import type { LinkCode, TelegramState } from '../../shared/telegram-link.ts';
 export type Nn = number | null;
 export type Side = 'long' | 'short';
 export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: Nn;
-  /** the indicator it reads, what it waits for there, on which candles; whether it holds now by itself (all absent from an engine before 2026-12-28) */ ind?: string; ind_s?: string; ind_a?: string; ev?: string; tf?: string; holds?: boolean;
+  /** the indicator it reads, what it waits for there, on which candles; whether it holds now by itself (all absent from an engine before 2026-12-28) */ ind?: string; ind_s?: string; ind_a?: string; /** its whole name in the Terminal's list, where `ind` is shorter */ ind_f?: string; ev?: string; tf?: string; holds?: boolean;
   /** no trigger: it must hold on the signal's own candle */ active?: true; part?: { done: number; of: number; next: number } }
 export interface Plan { price: number; stop: number; dist_pct: number; target: Nn; emergency: Nn; too_far: boolean; size_usd?: number; risk_usd?: number }
 export interface Row { ticker: string; setup: string; name: string; side: Side; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: Nn; conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null;
@@ -26,7 +26,7 @@ export interface State { tickers: Ticker[]; reachable: boolean; rows: Row[]; run
   settings: Settings; /** whether the messages reach somebody; `off`: this server has no bot */ telegram: 'off' | 'none' | 'blocked' | 'linked'; paused: boolean; revision: number; over: string; fee_pct: number }
 export interface Past { trades: Trade[]; record: Record<string, Record_> }
 export interface BarsAnswer { ticker: string; decimals: number; t0: number; step: number; n: number; skip: [number, number][]; o: number[]; h: number[]; l: number[]; c: number[] }
-export interface PaneAnswer { n: number; /** of a condition that must be active: the list gives it a dot, no number; `on`: it holds at the last candle */ active?: true; on?: boolean; name: string; kind: 'dots' | 'line'; tf_s: number; now: string; decimals: number; below: boolean; ref: Nn; t: number[]; v: Nn[]; band: Nn[] | null; hot: (0 | 1)[] | null; met: [number, number][] }
+export interface PaneAnswer { n: number; /** of a condition that must be active: the list gives it a dot, no number; `on`: it holds at the last candle */ active?: true; on?: boolean; name: string; /** the indicator, as the table names it (absent from an engine before UD993) */ short?: string; kind: 'dots' | 'line'; tf_s: number; now: string; decimals: number; below: boolean; ref: Nn; t: number[]; v: Nn[]; band: Nn[] | null; hot: (0 | 1)[] | null; met: [number, number][] }
 /** `side` null and no pane: the setup of an old trade, watched no longer */
 export interface ChartAnswer { ticker: string; setup: string; side: Side | null; candle_t: number; from_t: number; panes: PaneAnswer[]; lines: { name: string; tf_s: number; t: number[]; v: Nn[] }[]; levels: { n: number; active?: true; v: number; word: string }[]; facts: Facts }
 export interface Api { state(): Promise<State>; past(): Promise<Past>; bars(ticker: string, trade: number | null): Promise<BarsAnswer>; chart(ticker: string, setup: string, trade: number | null): Promise<ChartAnswer>;

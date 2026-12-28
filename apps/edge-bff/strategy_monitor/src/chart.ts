@@ -31,7 +31,7 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   /** the candles keep their part however many conditions have a pane */
   function geometry() { const W = host.clientWidth, H = host.clientHeight, n = panes().length, room = H - T0 - B0, ph = Math.min(Math.max(58, Math.min(104, room * .19)) + strip(), n ? room * .62 / n : Infinity); G = { L: Lw, R: W - R0, T: T0, B: H - B0, pb: H - B0 - n * ph }; return { W, H, ph } }
   function paint() {
-    if (!V || !host.clientWidth) return; const { W, H, ph } = geometry(), { L, R, T, B, pb } = G, b = V.bars, now = V.now, t0 = performance.now(), dt = fyAt ? t0 - fyAt : 0; fyAt = t0;
+    if (!V || !host.clientWidth) return; reserve(); const { W, H, ph } = geometry(), { L, R, T, B, pb } = G, b = V.bars, now = V.now, t0 = performance.now(), dt = fyAt ? t0 - fyAt : 0; fyAt = t0;
     if (yAuto) { const to = fit(z.x0, z.x1); if (!fy || reducedMotion() || dt <= 0) fy = to; else { const a = 1 - Math.exp(-dt / 50); fy = [fy[0] + (to[0] - fy[0]) * a, fy[1] + (to[1] - fy[1]) * a]; if (Math.abs(fy[0] - to[0]) + Math.abs(fy[1] - to[1]) < (to[1] - to[0]) * 1e-3) fy = to; else if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (!viewMoving(host)) paint() }) }
       [lo, hi] = fy } else { hi = z.y1; lo = z.y1 - (z.y1 - z.y0) / full() }
     X = i => L + (i - z.x0) / (z.x1 - z.x0) * (R - L); Y = v => T + (hi - v) / (hi - lo) * (pb - T);
@@ -80,7 +80,14 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   function layer() { const sv = svg(); if (!sv) return; stale = false; sv.querySelector(':scope > g.axh')?.remove(); ax = axHover(sv, [G.L, G.R]); hover() }
   const idx = (mx: number) => Math.round(z.x0 + (mx - G.L) / (G.R - G.L) * (z.x1 - z.x0));
   function line(i: number) { const b = V!.bars, k = Math.max(0, Math.min(V!.now, i)), id = Math.floor(b.t[k] / (STEP * tf)); let s = k, e = k; while (s > 0 && Math.floor(b.t[s - 1] / (STEP * tf)) === id) s--; while (e < V!.now && Math.floor(b.t[e + 1] / (STEP * tf)) === id) e++; const h = Math.max(...b.h.slice(s, e + 1)), l = Math.min(...b.l.slice(s, e + 1)), u = b.c[e] - b.o[s], p = (v: number) => price(v, V!.dec);
-    ohlc.innerHTML = `<span><b>${stamp(b.t[s])}</b></span><span>O <b>${p(b.o[s])}</b></span><span>H <b>${p(h)}</b></span><span>L <b>${p(l)}</b></span><span>C <b class="${u >= 0 ? 'up' : 'dn'}">${p(b.c[e])}</b></span>` + panes().map(q => { const v = q.at(k); return v === null ? '' : `<span>${esc(q.short)} <b>${q.fmt(v)}</b></span>` }).join('') }
+    ohlc.innerHTML = readings(stamp(b.t[s]), [b.o[s], h, l, b.c[e]].map(p), u >= 0 ? 'up' : 'dn', panes().map(q => { const v = q.at(k); return v === null ? '—' : q.fmt(v) })) }
+  const readings = (at: string, p: string[], c: string, v: string[]) => `<span><b>${at}</b></span><span>O <b>${p[0]}</b></span><span>H <b>${p[1]}</b></span><span>L <b>${p[2]}</b></span><span>C <b class="${c}">${p[3]}</b></span>` + panes().map((q, i) => `<span>${esc(q.short)} <b>${v[i]}</b></span>`).join('');
+  /** the readings keep the height of their longest line, so the pointer over the candles never moves the chart (ERRORS M1568): of a pane the longer of its lowest and its highest value */
+  let kept = ''; function reserve() {
+    const b = V!.bars, k = [V!.id, b.t[0], ohlc.clientWidth, ...panes().map(q => q.k)].join('|'); if (k === kept) return; kept = k; let top = 0; for (const h of b.h) if (h > top) top = h;
+    const wide = panes().map(q => { let a = Infinity, z = -Infinity; for (let i = 0; i <= V!.now; i++) { const v = q.at(i); if (v !== null) { if (v < a) a = v; if (v > z) z = v } } return a > z ? '—' : [q.fmt(a), q.fmt(z)].sort((x, y) => y.length - x.length)[0] }), was = ohlc.innerHTML;
+    ohlc.style.minHeight = ''; ohlc.innerHTML = readings(stamp(b.t[0]), Array(4).fill(price(top, V!.dec)), '', wide); const h = ohlc.offsetHeight; ohlc.innerHTML = was; ohlc.style.minHeight = h + 'px';
+  }
   function hover() {
     if (!V || !ax) return; if (!hov) { ax.hide(); line(held ?? V.now); return } if (viewMoving(host)) return; if (stale) { layer(); return }
     const [mx, my] = hov, i = idx(mx), x = X(i), pn = pan.find(q => my >= q.t - 20 && my <= q.b), yv = pn ? pn.p.fmt(pn.hi - (my - pn.t) / (pn.b - 4 - pn.t) * (pn.hi - pn.lo)) : price(hi - (my - G.T) / (G.pb - G.T) * (hi - lo), V.dec);
@@ -113,5 +120,5 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
     held = keep && held !== null ? held + moved : null; if (keep) { z.x0 += moved; z.x1 += moved } if (!keep || home) { yAuto = true; fy = null; z = { x0: v.home[0], x1: v.home[1], y0: 0, y1: 1 }; geometry() } paint(); bind() },
     /** the running candle's price: the last candle drawn again, nothing else */
     tick(c: { o: number; h: number; l: number; c: number }) { if (!V) return; const b = V.bars, i = V.now; if (b.c[i] === c.c && b.h[i] === c.h && b.l[i] === c.l) return; b.o[i] = c.o; b.h[i] = c.h; b.l[i] = c.l; b.c[i] = c.c; b.none[i] = 0; if (!viewMoving(host)) paint() },
-    clear() { V = null; svg()?.remove(); ohlc.innerHTML = '' }, tf(k: number) { tf = k; paint() }, toggle(k: string, on: boolean) { if (on) hid.delete(k); else hid.add(k); fy = null; paint() }, hidden: () => hid };
+    clear() { V = null; svg()?.remove(); ohlc.innerHTML = ''; kept = '' }, tf(k: number) { tf = k; paint() }, toggle(k: string, on: boolean) { if (on) hid.delete(k); else hid.add(k); fy = null; paint() }, hidden: () => hid };
 }
