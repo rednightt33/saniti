@@ -25773,6 +25773,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1543 — Two tests of `main` red after page changes that ran other tests: the image's list of files, the mailbox's sentence (found 2026-12-27 by reading CI at the end of UD969's work; fixed in `e52075ae7`, on the branch, not deployed)
+
+- **Symptom:** "Backend tests", `edge-bff (2/2)`, red on `eb2dedbe9` and `52161ae70`: `test_support_browser.py` (a visitor's box no longer says "Contact support is for EDGE accounts") and, from `bc510056f` on, `test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` (one file more in the Dockerfile's COPY lines). The pages and the image are right.
+- **Verified root cause:** M1509 (`0a110375c`) gave every such box one sentence, and the mailbox's test kept the old one; UD969 (`2c90c30b6`) added `screener2/src/public.json` to the AI Screener's stage, and the list is written by hand in a test of another page. Neither test was among those run before its push.
+- **General class:** a test that holds a fact of the whole app stands under the name of one page, so a targeted run of the changed page misses it. The same: `test_railway_ts_patterns.py` for a COPY line of an engine (M1516), the guide's line pointers (M467).
+- **Solution:** both tests say what holds now. For the class: a change of `apps/edge-bff/Dockerfile` runs `test_backtest.py -k image_context` and `test_page_stage_imports.py`; a sentence that is changed is searched for in `tests/` before the push.
+- **Status:** on the branch; both pass.
+- **Lesson:** search the tests for the text and the file that changed, not only for the page's name.
+
 ### M1540 — The chart of a pattern does not show on the beta: the engine took rows without their lines for whole (found 2026-12-27 by the agent, by reading the deployed service back after the deploy of UD957; on the beta since 2026-12-27 (`eb2dedbe9`); fixed in `b5932964f`, on the beta's engine since 2026-12-27, `screener-table-beta` `68ed8ee5`)
 
 - **Symptom:** `past_check.py` on `screener-table-beta` `a5802239`: of 60 patterns a timeframe asked for their lines, 0 have any, on all four. The page shows no card then, and says nothing.
