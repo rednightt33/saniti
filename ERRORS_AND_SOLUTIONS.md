@@ -25834,7 +25834,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1572 — A line of two pixels above "Show all" in the AI Screener's answers, after M1550 (found 2026-12-28 by its author with the slop probe; fixed in `PENDINGFIX`, on the branch, not deployed)
+### M1572 — A line of two pixels above "Show all" in the AI Screener's answers, after M1550 (found 2026-12-28 by its author with the slop probe; fixed in `36d3d8a75`, on the branch, not deployed)
 
 - **Symptom:** the line between the last row of an answer and the bar with "Show all" is 2 px, the others 1 px, at 1440 and 390 px. On the beta as well (measured on a build of `origin/main` `fc9bdaf2f`).
 - **Verified root cause (measured, code):** under the last row stands a row nobody sees, which keeps the columns' widths (`visibility:collapse`, `apps/edge-bff/ai_screener/src/view.ts` `lay` `size`). With collapsed borders its cells still draw their top line, right above the bar's own.
