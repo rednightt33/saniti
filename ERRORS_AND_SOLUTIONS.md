@@ -25777,6 +25777,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1560 — "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word (found 2026-12-28 by its author while building UD989 A; fixed in `4f37d7857`, on the branch, not deployed)
+
+- **Symptom:** FL56 "Net buying by broker type" above Rp 300 B "on one of the last 10 days" gives 2 stocks, those of the newest day; "when did it pass" says "true on 1 of the 1 trading days searched"; the figure of the last 4 days is told as `22.27, -, -, -`. FL34 and FL57 the same. Seen on the beta (`8da056dcc`).
+- **Verified root cause (code and data):** the three are held to their newest day on purpose (`apps/edge-bff/screener/src/core/flow-kinds.json` `current_only`, the user 2026-11-07: "pengaman n/a tanggal lampau FL34"), for the types of brokers are those of today. The table keeps 21 days for every number, so their other 20 days are empty (20 of 1,952 series of a number, read from the table). `apps/screener-table/src/screen.ts` `widthOf` took the 21 for days it has, and let the question through.
+- **General class:** a figure with fewer days than its kind is promised to have. Which ones is read from the table when asked, not listed: a new indicator under the same guard is covered.
+- **Found on the way:** UD988 (`47a8ea6ba`, on the beta since 2026-12-28) went round the guard: with `clients` or `board` FL56 is read from the broker sums, which know every day. Not asked for by the user; closed with this fix.
+- **Solution (permanent):** `daysOf` counts the days a series has; `within`, `times`, `after`, `last`, a second figure and the days of one stock are refused beyond them, with the reason ("for brokers are grouped by the type they have today"). In the page, the AI Screener and the connector, for they share the engine.
+- **Not covered, asked (UD992):** two days that somebody chose (`dates`, UD987) are answered for FL56, and FL11's Institutions and Retail have their 21 days; both by today's types. The words of a figure between two dates say "brokers by their type of today" now.
+- **Kept by:** `tests/groups.test.ts` "brokers are grouped by the type they have today" (every way to ask, with and without the added settings), `tests/service.test.ts` (on the built table).
+- **Verified:** on real figures; 722 of 722 different requests of the old trials are read as before, none of them asked these days. By its author only.
+- **Status:** on the branch, not deployed.
+- **Lesson:** an empty figure may be a decision. Look for the decision before filling it: the first repair here read the missing days from the sums and would have undone the user's guard.
+
 ### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the beta since 2026-12-28 (`8da056dcc`))
 
 - **Symptom:** "foreigners through institutional brokers", written as `set: ["who=Foreign","who=Institutions","window=5 days"]` of FL11, answers with the institutions of every client and says "(Institutions, 5 days)"; the foreigners are gone. `["window=5 days","window=20 days"]` answers with 20 days. Seen on the beta (`46b9c491d`).

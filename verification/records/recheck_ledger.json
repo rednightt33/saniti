@@ -66390,6 +66390,33 @@
   {
    "run": "",
    "errors": [
+    "M1560"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1560",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1560",
+   "title": "\"In the last so many days\" of net buying by type of broker is answered by the newest day alone, without a word",
+   "finding": "FL56, FL34 and FL57 asked for one of the last days, the days of one stock or the last figures are answered by the newest day alone, and nothing says so; with the settings clients or board (UD988) FL56 is told of past days, round the guard of 2026-11-07.",
+   "fix_commits": [
+    "4f37d7857"
+   ],
+   "fix_note": "apps/screener-table/src/screen.ts `widthOf`, `daysOf`, `reach`; words.ts, groups.ts (brokers by their type of today)",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/groups.test.ts and tests/service.test.ts ask for past days in every way, with and without the added settings; 722 requests of the old trials read as before.",
+   "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"brokers by their type of today\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1560",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
     "M1555"
    ],
    "status": "waiting",
@@ -66563,6 +66590,31 @@
    "author_test": "By its author only: groups (6) against the same by hand, service (33), test_screener_connector.py (15); 8 calls on real figures through the protocol's own client.",
    "recheck_action": "",
    "evidence": "EXEC.md UD989; apps/screener-table/CONTRACT.md \"Groups\"",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-two-figures",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD989",
+   "title": "Figures together, days counted and in order, weeks and months, what moves a group, what is unusual, in the connector",
+   "finding": "minus and per (another stretch of days, other people, rupiah to %), times (on at least so many of the last days), after (one condition after another), every (each week or month between two days), stocks:AAAA,BBBB as a group, weighted with first (what each stock adds to a group's move), whats_unusual. To check: figures against the same by hand on real days, broker data some days behind prices, what is refused and whether the way out works, that a named broker is not told of many stocks over fewer than 5 days.",
+   "fix_commits": [
+    "4f37d7857"
+   ],
+   "fix_note": "apps/screener-table/src/screen.ts, said.ts, groups.ts, unusual.ts, words.ts, flows.ts; apps/edge-bff/app/screener_connector.py, screener2_rights.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: groups (12) against the same by hand, service (34), test_screener_connector.py (17), test_screener2_rights.py; 15 calls on real figures through the protocol's own client.",
+   "recheck_action": "",
+   "evidence": "EXEC.md UD989; apps/screener-table/CONTRACT.md \"Two figures together\", \"Days\", \"What moves a group\", \"What is unusual\"",
    "step8_fate": null,
    "step8_key": null
   }
