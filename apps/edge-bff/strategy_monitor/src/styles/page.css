@@ -135,3 +135,4 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 .pdt{fill:var(--surface);stroke:var(--text-3);stroke-width:1.5}.pdt.on{fill:var(--green-600,var(--green));stroke:none}
 @container (max-width:740px){table.su .ct .slg{display:none}}
 @media (max-width:760px){.ft.hl{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.hl i{flex:none}.hl .ex{margin-left:0;flex-basis:100%}.hl .ex .adot{margin-left:10px}}
+@media (max-width:760px){.cdl:has(.gh) .hd{display:block;min-height:0;padding:8px 0 0 30px}.cdl .hd>:not(:nth-child(2)){display:none}}

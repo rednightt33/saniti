@@ -12,7 +12,7 @@ export interface Row { ticker: string; setup: string; name: string; side: Side; 
 export interface Forming { t: number; o: number; h: number; l: number; c: number }
 export interface Ticker { ticker: string; symbol: string; name: string; pair: string; venue: string; decimals: number; candle_t: Nn; price: Nn; forming: Forming | null; live: boolean; stopped: boolean; error: string | null }
 export interface Mark { n: number; t: number; pane: Nn; v: number; below?: boolean }
-export interface Facts { from: Nn; to: Nn; marks: Mark[]; segs: { n: number; a: number; b: number; v: number }[]; met: { name: string; t: number }[] }
+export interface Facts { from: Nn; to: Nn; marks: Mark[]; segs: { n: number; a: number; b: number; v: number }[]; met: { name: string; t: number }[]; /** what was active on the signal's candle, by name */ active?: string[] }
 export type Skip = 'signals_only' | 'stop_too_far' | 'already_open' | 'max_open' | 'day_loss' | 'paused' | 'late' | 'not_watched';
 export type End = 'target' | 'stop' | 'time' | 'emergency';
 export interface Trade { id: number; ticker: string; setup: string; version: number; side: Side; close: number; dist_pct: number; facts: Facts; status: 'entering' | 'open' | 'closed' | 'skipped'; skipped_for: Skip | null; signal_t: number; gone: boolean;
