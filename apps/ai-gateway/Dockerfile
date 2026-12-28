@@ -9,4 +9,4 @@ RUN useradd --uid 10001 --create-home gateway && chmod -R a+rX /app/app
 USER gateway
 EXPOSE 8080
 # one process: the pace of a key is counted in it (app/door.py)
-CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-access-log", "--no-proxy-headers", "--no-server-header"]
+CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-access-log", "--log-level", "warning", "--no-proxy-headers", "--no-server-header"]
