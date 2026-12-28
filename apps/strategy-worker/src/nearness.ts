@@ -3,7 +3,7 @@
    measured yet (dist null) is farther than any distance, so 0. A reading looks back only: the readings after it never change it.
 
    The score: every condition is worth the same. In a sequence a met condition counts in full, the one in turn by how near it is, the
-   ones after it nothing; of conditions that hold together, the mean. */
+   ones after it nothing, and one that must be active at the signal by how near it is, whatever the triggers do; of conditions that hold together, the mean. */
 import type { Compiled, Reading } from './engine.ts';
 import type { Cond } from './kinds.ts';
 import { STEP } from './bars.ts';
@@ -11,7 +11,7 @@ import { STEP } from './bars.ts';
 export const WINDOW_S = 30 * 86400;
 /** the distances of a condition at its own readings (one per candle of its timeframe), kept once per series */
 function past(c: Compiled, cond: Cond): { d: Float64Array; at: (i: number) => number } {
-  const { x } = c, own = x.of(cond.spec.tf), key = `past|${JSON.stringify({ ...cond.spec, same_candle: undefined, early: undefined, at_least: undefined, gap: undefined })}`;
+  const { x } = c, own = x.of(cond.spec.tf), key = `past|${JSON.stringify({ ...cond.spec, same_candle: undefined, early: undefined, active: undefined, at_least: undefined, gap: undefined })}`;
   const d = x.once(key, () => {
     const v = new Float64Array(own.b.t.length).fill(Infinity);
     // the reading of a higher candle is taken at the 5m candle that closed it
@@ -35,16 +35,15 @@ export interface Part { done: number; of: number; next: number }
 export function slotPart(c: Compiled, k: number, i: number, count: number, ptr: readonly number[] | null): Part {
   const { chains } = c.slots[k];
   // the opener: the events it has, and how near the next one is. The event counted last still holds at `i`: it is not the next one, so its distance is read
-  if (k === 0 && c.setup.order === 'sequence') { const cond = chains[0][0].cond, need = cond.spec.at_least as number; return { done: Math.min(count, need - 1), of: need, next: count ? share(c, cond, i) : near(c, cond, i) } }
+  if (k === c.chain[0]) { const cond = chains[0][0].cond, need = cond.spec.at_least as number; return { done: Math.min(count, need - 1), of: need, next: count ? share(c, cond, i) : near(c, cond, i) } }
   return chains.map((ch, q): Part => { const done = ptr?.[q] ?? 0; return { done, of: ch.length, next: done < ch.length ? near(c, ch[done].cond, i) : 0 } }).reduce((a, b) => nearOf(b) > nearOf(a) ? b : a);
 }
 const nearOf = (p: Part) => Math.min(.99, (p.done + p.next) / p.of);
 export const slotNear = (c: Compiled, k: number, i: number, count: number, ptr: readonly number[] | null): number => nearOf(slotPart(c, k, i, count, ptr));
 export function scoreAt(c: Compiled, r: Reading, i: number): number {
-  const n = c.slots.length;
-  if (c.setup.order === 'together') return Math.round(c.slots.reduce((s, q) => s + near(c, q.chains[0][0].cond, i), 0) / n * 100);
-  const k = r.stage[i]; if (k >= n) return 100;
-  return Math.round((k + slotNear(c, k, i, r.count[i], k ? r.steps[i] ?? null : null)) / n * 100);
+  const n = c.slots.length, m = c.chain.length, k = m ? r.stage[i] : 0, on = c.active.map(q => c.slots[q].chains[0][0].cond), met = k >= m && on.every(q => q.met(i));
+  // 100 is a signal and nothing else is
+  return met ? 100 : Math.min(99, Math.round((k + (k < m ? slotNear(c, c.chain[k], i, r.count[i], k ? r.steps[i] ?? null : null) : 0) + on.reduce((s, q) => s + near(c, q, i), 0)) / n * 100));
 }
 /** the score every 15 minutes of the last 24 hours, oldest first, the last at candle `i` */
 export function scores(c: Compiled, r: Reading, i: number, every = 900, span = 86400): { t: number; v: number }[] {

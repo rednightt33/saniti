@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { higher } from '../src/bars.ts';
 import { compile, read } from '../src/engine.ts';
 import { scoreAt } from '../src/nearness.ts';
+import { isActive } from '../src/setups.ts';
 import { atrAt, plan } from '../src/trades.ts';
 import { chart, row, signalOut } from '../src/view.ts';
 import { book, EXTRA, reference, series, slice, T0, walk, without } from './made-up.ts';
@@ -103,4 +104,28 @@ test('the score: met conditions in full, the one in turn by its nearness, the la
   const b = walk(1891, 45 * DAY), c = compile(book.setups[0], series(b)), r = read(c);
   for (let i = 20 * DAY; i < b.t.length; i += 211) { const k = r.stage[i], v = scoreAt(c, r, i); if (k === 4) assert.equal(v, 100); else { assert.ok(v >= Math.floor(k * 25) && v <= (k + 1) * 25, `stage ${k}, score ${v}`) } }
   const i = r.signals[r.signals.length - 1].i; assert.equal(scoreAt(c, r, i), 100); assert.ok(scoreAt(c, r, i + 1) < 100, 'a used group no longer counts');
+});
+test('UD988: triggers in order beside conditions that must be active: the first candle on which all is so, waited for a while, once per group', () => {
+  let n = 0, waited = 0, late = 0;
+  for (const seed of [5, 77, 303]) for (const id of ['mixed', 'one_trigger']) {
+    const x = series(walk(seed, 150 * DAY)), s = EXTRA.find(q => q.id === id)!, c = compile(s, x), r = read(c), t = x.b.t, wait = s.wait_hours! * 3600;
+    // the triggers alone: when is each group through?
+    const on = c.active.map(k => c.slots[k].chains[0][0].cond), all = (i: number) => on.every(q => q.met(i));
+    const done = id === 'one_trigger' ? t.map((_, i) => i).filter(i => { const own = x.of('15m').at(i); return i > 0 && own !== x.of('15m').at(i - 1) && c.slots[c.chain[0]].chains[0][0].cond.holds!(own) }) : read(compile({ ...s, conditions: s.conditions.filter(q => !isActive(q)), wait_hours: undefined }, x)).signals.map(q => q.i);
+    const first = (i: number) => { let k = i; while (k < t.length && t[k] < t[i] + 300 + wait) { if (all(k)) return k; k++ } return -1 }, got = new Set(r.signals.map(q => q.i));
+    if (id === 'mixed') for (const i of done) { const k = first(i); if (k < 0) { late++; continue } assert.ok(got.has(k), `${id}, seed ${seed}: through at ${i}, all active at ${k}`); if (k > i) waited++ }
+    for (const q of r.signals) { n++; assert.ok(all(q.i), 'every active condition holds on the signal\'s candle'); assert.equal(scoreAt(c, r, q.i), 100); const g = q.group!, i = g.at[g.k - 1]; assert.equal(g.k, c.chain.length); assert.equal(first(i), q.i, `${id}, seed ${seed}: the first such candle after its last trigger at ${i}, within ${s.wait_hours} hours`) }
+    if (id === 'one_trigger') assert.ok(r.signals.some(q => q.i === q.group!.at[0]), 'one trigger alone signals on the candle that met it');
+  }
+  assert.ok(n > 40 && waited > 5 && late > 0, `${n} signals, ${waited} waited for, ${late} given up`);
+});
+test('UD988: what the page is told while the chain waits: the triggers kept, the active ones as they are now, the hours left', () => {
+  const x = series(walk(303, 150 * DAY)), s = EXTRA.find(q => q.id === 'mixed')!, c = compile(s, x), r = read(c); let seen = 0;
+  for (let i = 30 * DAY; i < x.b.t.length && seen < 12; i++) if (r.stage[i] === 2 && !r.signals.some(q => q.i === i)) {
+    const cut = compile(s, series(slice(x.b, 0, i + 1))), q = read(cut), w = row(cut, q, 'T'); seen++;
+    assert.deepEqual(w.conditions.map(k => [k.active ?? false, k.n]), [[true, 1], [false, 2], [false, 3], [true, 4]]); assert.ok(w.conditions[1].met && w.conditions[2].met && !w.signal && w.score < 100 && w.score >= 50);
+    assert.ok(!(w.conditions[0].met && w.conditions[3].met)); for (const k of [0, 3]) assert.equal(w.conditions[k].turn, !w.conditions[k].met);
+    assert.equal(w.left_s, x.b.t[q.group!.at[1]] + 300 + 6 * 3600 - (x.b.t[i] + 300)); const f = chart(cut, q, 0, i).facts; i += 5; assert.deepEqual(f.marks.map(m => m.n), [2, 3]); assert.equal(f.active, undefined);
+  }
+  assert.ok(seen > 3); const q = r.signals[0], o = signalOut(c, q, 'T'); assert.deepEqual(o.facts.active, ['EMA 100 1h', 'EMA 50 5m']); assert.equal(o.facts.met.length, 2);
 });

@@ -5,21 +5,23 @@ import { TF_S } from './bars.ts';
 import type { KindSpec } from './kinds.ts';
 
 export type Side = 'long' | 'short';
-export interface StepSpec { kind: string; tf: string; same_candle?: boolean; early?: boolean; [k: string]: unknown }
+export interface StepSpec { kind: string; tf: string; same_candle?: boolean; early?: boolean; active?: boolean; [k: string]: unknown }
 /** a condition: one step, or `any` of several chains of steps, each chain in its order */
 export type CondSpec = StepSpec | { any: StepSpec[][] };
 export interface StopSpec { from: 'since_first' | 'hours'; hours?: number; min_pct: number; max_pct: number; close_tf: string; emergency_r: number | null; overshoot: number }
 export type TargetSpec = { r: number } | { atr: number; tf: string; length: number } | null;
 export interface Backtest { trades: number; win_rate: number; avg_win: number; avg_loss: number; expectancy: number; profit_factor: number }
-export interface Setup { id: string; name: string; version: number; side: Side; order: 'sequence' | 'together'; standby_hours?: number; hold_hours: number;
+export interface Setup { id: string; name: string; version: number; side: Side; order: 'sequence' | 'together'; standby_hours?: number; wait_hours?: number; hold_hours: number;
   conditions: CondSpec[]; stop: StopSpec; target: TargetSpec; backtest: Backtest | null; paper: { risk_pct: number; max_leverage: number } }
 export interface Watch { ticker: string; setups: string[] }
 export interface Book { setups: Setup[]; watch: Watch[] }
+/** a condition that must hold on the signal's own candle, beside the triggers that come in order (UD988, the user 2026-12-28: "ada yg kondisinya yg penting aktif ada kondisi harus trigger berurutan") */
+export const isActive = (c: CondSpec): boolean => !('any' in c) && (c as StepSpec).active === true;
 export const chainsOf = (c: CondSpec): StepSpec[][] => 'any' in c ? (c as { any: StepSpec[][] }).any : [[c as StepSpec]];
 
 const ID = /^[a-z][a-z0-9_]{0,39}$/, TICKER = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/;
 /** what any step may say, beside its kind's own fields */
-const STEP_FIELDS = new Set(['kind', 'tf', 'same_candle', 'early']);
+const STEP_FIELDS = new Set(['kind', 'tf', 'same_candle', 'early', 'active']), OPENER_FIELDS = new Set(['at_least', 'gap']);
 /** `kinds`: the condition kinds that exist and their fields (kinds.ts KIND_SPECS) */
 export function readBook(doc: unknown, kinds: Readonly<Record<string, KindSpec>>): Book {
   const d = doc as Book, ids = new Set<string>();
@@ -39,21 +41,27 @@ export function readBook(doc: unknown, kinds: Readonly<Record<string, KindSpec>>
     if (s.order === 'sequence') pos(s.standby_hours, at, 'standby_hours');
     pos(s.hold_hours, at, 'hold_hours');
     if (!Array.isArray(s.conditions) || s.conditions.length < 2 || s.conditions.length > 8) fail(at, 'conditions holds 2 to 8 conditions.');
+    // read before what depends on it: a wrong word here is named as such
+    s.conditions.forEach((c, k) => { const here = `${at}, condition ${k + 1}`, v = (c as StepSpec)?.active; if (c && 'any' in c && Object.keys(c).length > 1) fail(here, `a condition with any takes nothing beside it, not ${Object.keys(c).filter(q => q !== 'any').join(', ')}.`); if (v !== undefined && (v !== true || s.order !== 'sequence')) fail(here, 'active is true, on a condition of a sequence (conditions that hold together are all active already).') });
+    const first = s.order === 'sequence' ? s.conditions.findIndex(c => !isActive(c)) : -1, waits = s.conditions.some(isActive);
+    if (s.order === 'sequence' && first < 0) fail(at, 'a sequence has at least one trigger; a setup whose conditions must all be active is order together.');
+    if (waits) pos(s.wait_hours, at, 'wait_hours (how long the active conditions are waited for after the last trigger)'); else if (s.wait_hours !== undefined) fail(at, 'wait_hours belongs to a sequence with an active condition.');
     s.conditions.forEach((c, k) => {
       const chains = chainsOf(c), here = `${at}, condition ${k + 1}`;
       if (!Array.isArray(chains) || !chains.length || chains.some(x => !Array.isArray(x) || !x.length)) fail(here, 'any holds lists of steps, for example [[{...}], [{...}, {...}]].');
       if (s.order === 'together' && (chains.length > 1 || chains[0].length > 1)) fail(here, 'a setup whose conditions hold together takes one step per condition.');
-      if (k === 0 && s.order === 'sequence' && (chains.length > 1 || chains[0].length > 1 || !Number.isSafeInteger(chains[0][0].at_least) || !Number.isSafeInteger(chains[0][0].gap)))
-        fail(here, 'the first condition of a sequence opens the standby: one step with at_least and gap (whole numbers).');
+      const count = (v: unknown, a: number) => Number.isSafeInteger(v) && (v as number) >= a && (v as number) <= 100;
+      if (k === first && (chains.length > 1 || chains[0].length > 1 || !count(chains[0][0].at_least, 1) || !count(chains[0][0].gap, 0)))
+        fail(here, 'the first trigger of a sequence opens the standby: one step with at_least (1 to 100) and gap (0 to 100).');
       for (const x of chains.flat()) {
         const spec = Object.hasOwn(kinds, x?.kind) ? kinds[x.kind] : fail(here, `kind ${JSON.stringify(x?.kind)} does not exist (${Object.keys(kinds).join(', ')}).`); tf(x.tf, here, 'tf');
-        const opener = s.order === 'sequence' && k === 0;
-        if (opener && !spec.opens) fail(here, `a ${x.kind} cannot open a standby (${Object.keys(kinds).filter(q => kinds[q].opens).join(', ')}).`);
+        const opener = k === first;
+        if (opener && (!spec.opens || x.within_hours !== undefined)) fail(here, `a ${x.kind}${spec.opens ? ' with within_hours' : ''} cannot open a standby (${Object.keys(kinds).filter(q => kinds[q].opens).join(', ')}).`);
         const names = Object.keys(spec.fields), known = new Set(names.map(q => q.replace('?', '')));
         for (const q of names) { const key = q.replace('?', ''), v = x[key]; if (v === undefined ? !q.endsWith('?') : !spec.fields[q].ok(v)) fail(here, `${key} of ${x.kind} is ${spec.fields[q].says}${v === undefined ? '; it is missing' : `, not ${JSON.stringify(v)}`}.`) }
-        for (const q of Object.keys(x)) if (!known.has(q) && !STEP_FIELDS.has(q)) fail(here, `${x.kind} has no field ${JSON.stringify(q)} (${[...known].join(', ')}).`);
-        for (const q of ['same_candle', 'early'] as const) if (x[q] !== undefined && (typeof x[q] !== 'boolean' || s.order !== 'sequence' || k === 0)) fail(here, `${q} is true or false, on a condition after the first one of a sequence.`);
-        if (!opener && (x.at_least !== undefined || x.gap !== undefined)) fail(here, 'at_least and gap belong to the first condition of a sequence.');
+        for (const q of Object.keys(x)) if (!known.has(q) && !STEP_FIELDS.has(q) && !(opener && OPENER_FIELDS.has(q))) fail(here, `${x.kind} has no field ${JSON.stringify(q)} (${[...known].join(', ')}).`);
+        for (const q of ['same_candle', 'early'] as const) if (x[q] !== undefined && (typeof x[q] !== 'boolean' || s.order !== 'sequence' || opener || isActive(c))) fail(here, `${q} is true or false, on a trigger after the first one of a sequence.`);
+        if (x.active !== undefined && 'any' in c) fail(here, 'active belongs to a condition of one step.');
       }
     });
     const p = s.stop, st = `${at}, stop`;

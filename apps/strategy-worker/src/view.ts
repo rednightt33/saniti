@@ -15,10 +15,13 @@ import type { Plan } from './trades.ts';
 export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: number | null;
   /** the indicator it reads, a shorter name for a narrow box, what it waits for there, on which candles */ ind: string; ind_s?: string; ev: string; tf: string;
   /** it holds at this candle, read by itself: a condition whose turn has not come may hold and still count for nothing */ holds: boolean;
+  /** no trigger: it must hold on the signal's own candle (UD988) */ active?: true;
   /** a condition of several parts (two dots, a chain of steps): how many are done, and how near the next one is */ part?: Part }
+/** `stage`: the triggers met in order; of conditions that hold together, how many hold */
 export interface Row { ticker: string; setup: string; name: string; side: 'long' | 'short'; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: number | null;
   conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null }
-export interface Facts { from: number | null; to: number | null; marks: Mark[]; segs: Seg[]; met: { name: string; t: number }[] }
+export interface Facts { from: number | null; to: number | null; marks: Mark[]; segs: Seg[]; met: { name: string; t: number }[];
+  /** the conditions that were active on the signal's candle, by name; absent from a setup without one */ active?: string[] }
 /** `pane`: the condition whose pane it stands in, or null: on the candles, over them or (`below`) under them */
 export interface Mark { n: number; t: number; pane: number | null; v: number; below?: boolean }
 export interface Seg { n: number; a: number; b: number; v: number }
@@ -31,29 +34,35 @@ function nextStep(c: Compiled, k: number, i: number, ptr: readonly number[] | nu
   chains.forEach((ch, q) => { const p = Math.min(ptr?.[q] ?? 0, ch.length - 1), w = (p + near(c, ch[p].cond, i)) / ch.length; if (w > v) { v = w; best = ch[p].cond } });
   return best;
 }
-/** the step that met condition `k` in the group */
-const metStep = (c: Compiled, g: Group, k: number): Cond => { const ch = c.slots[k].chains[g.via[k]]; return ch[ch.length - 1].cond };
+/** the step that met trigger `k` in the group */
+const metStep = (c: Compiled, g: Group, k: number): Cond => { const ch = c.slots[c.chain[k]].chains[g.via[k]]; return ch[ch.length - 1].cond };
 
 /** the opener's event the page names: the last one before the second condition was met (each event starts the standby's hours anew; those
     after it change no condition that is met) */
 function openedAt(c: Compiled, g: Group): { j: number; t: number } {
-  const own = c.x.of(c.slots[0].chains[0][0].cond.spec.tf), last = g.k > 1 ? own.at(g.at[1]) : Infinity, need = c.slots[0].chains[0][0].cond.spec.at_least as number;
+  const { spec } = c.slots[c.chain[0]].chains[0][0].cond, own = c.x.of(spec.tf), last = g.k > 1 ? own.at(g.at[1]) : Infinity, need = spec.at_least as number;
   const j = g.events.filter((e, k) => k < need || e <= last).pop() as number; return { j, t: own.b.t[j] };
 }
+
+/** the 5m candle that closed candle `j` of a timeframe */
+function closedBy(c: Compiled, tf: string, j: number): number { const { at } = c.x.of(tf); let a = 0, z = c.x.b.t.length - 1; while (a < z) { const m = (a + z) >> 1; if (at(m) < j) a = m + 1; else z = m } return a }
+/** "3 dots", "2 times" */
+const many = (q: Cond, n: number) => `${n} ${q.unit ?? 'time'}${n === 1 ? '' : 's'}`;
 
 export function row(c: Compiled, r: Reading, ticker: string, i = c.x.b.t.length - 1): Row {
   const { setup, x, slots } = c, b = x.b, seq = setup.order === 'sequence', g = r.group, k = seq ? g?.k ?? 0 : 0, now = b.t[i] + STEP, signal = r.signals.length > 0 && r.signals[r.signals.length - 1].i === i;
   const conditions = slots.map((s, q): CondRow => {
-    const base = { n: q + 1, rule: s.rule };
-    if (seq && g && q < k) {
-      const cond = metStep(c, g, q), first = q === 0, w = cond.metAs(g.at[q]);
-      return { ...base, ...says(cond, i), name: cond.title, met: true, turn: false, near: 1, needs: w.needs, at: first ? openedAt(c, g).t + TF_S[cond.spec.tf] : b.t[g.at[q]] + STEP, now: w.val, val: first ? `${g.count} ${g.count === 1 ? 'dot' : 'dots'}` : w.val, short: '✓' };
+    const base = { n: q + 1, rule: s.rule }, p0 = c.chain.indexOf(q);     // its place among the triggers, or -1
+    if (seq && p0 < 0) { const cond = own(s.chains[0][0]), w = cond.say(i), on = cond.met(i); return { ...base, ...says(cond, i), active: true, name: cond.title, met: on, turn: !on, near: on ? 1 : Math.round(Math.min(.99, near(c, cond, i)) * 1000) / 1000, now: w.now, needs: w.needs, val: on ? w.now : w.val, short: on ? '✓' : w.short, at: null } }
+    if (seq && g && p0 < k) {
+      const cond = metStep(c, g, p0), first = p0 === 0, o = first ? openedAt(c, g) : null, w = cond.metAs(o ? closedBy(c, cond.spec.tf, o.j) : g.at[p0]);
+      return { ...base, ...says(cond, i), name: cond.title, met: true, turn: false, near: 1, needs: w.needs, at: o ? o.t + TF_S[cond.spec.tf] : b.t[g.at[p0]] + STEP, now: w.val, val: first && (cond.unit || g.count > 1) ? many(cond, g.count) : w.val, short: '✓' };
     }
-    const ptr = seq && g && q === Math.max(1, k) ? g.ptr : null, cond = nextStep(c, q, i, ptr), w = cond.say(i), name = cond.title;     // of a condition with two roads the nearer one, whose figures these are
+    const ptr = seq && g && p0 === Math.max(1, k) ? g.ptr : null, cond = nextStep(c, q, i, ptr), w = cond.say(i), name = cond.title;     // of a condition with two roads the nearer one, whose figures these are
     if (!seq && cond.met(i)) return { ...base, ...says(cond, i), name, met: true, turn: true, near: 1, now: w.now, needs: w.needs, val: 'holds', short: '✓', at: null };
-    const seen = g && k === 0 ? g.count : 0, p = seq ? slotPart(c, q, i, seen, ptr) : null, v = { ...base, ...says(cond, i), name, met: false, turn: seq ? q === k : true, near: Math.round((seq ? slotNear(c, q, i, seen, ptr) : Math.min(.99, near(c, cond, i))) * 1000) / 1000, now: w.now, needs: w.needs, val: w.val, short: w.short, at: null, ...(p && p.of > 1 ? { part: { ...p, next: Math.round(p.next * 1000) / 1000 } } : {}) };
+    const seen = g && k === 0 ? g.count : 0, p = seq ? slotPart(c, q, i, seen, ptr) : null, v = { ...base, ...says(cond, i), name, met: false, turn: seq ? p0 === k : true, near: Math.round((seq ? slotNear(c, q, i, seen, ptr) : Math.min(.99, near(c, cond, i))) * 1000) / 1000, now: w.now, needs: w.needs, val: w.val, short: w.short, at: null, ...(p && p.of > 1 ? { part: { ...p, next: Math.round(p.next * 1000) / 1000 } } : {}) };
     // the opener with some of its events: "1 of 2"
-    if (seq && q === 0 && g?.count) { const need = cond.spec.at_least as number; return { ...v, now: `${g.count} ${g.count === 1 ? 'dot' : 'dots'}`, val: `${g.count} of ${need}`, short: `${g.count}/${need}` } }
+    if (seq && p0 === 0 && g?.count) { const need = cond.spec.at_least as number; return { ...v, now: many(cond, g.count), val: `${g.count} of ${need}`, short: `${g.count}/${need}` } }
     return v;
   });
   return { ticker, setup: setup.id, name: setup.name, side: setup.side, order: setup.order, stage: seq ? k : r.k, score: scoreAt(c, r, i), signal, left_s: seq && g && k >= 1 && !signal ? Math.max(0, expiry(c, g) - now) : null, conditions,
@@ -64,12 +73,13 @@ export function row(c: Compiled, r: Reading, ticker: string, i = c.x.b.t.length 
 export function facts(c: Compiled, g: Group | null): Facts {
   const none: Facts = { from: null, to: null, marks: [], segs: [], met: [] }; if (!g) return none;
   const { x, slots, setup } = c, b = x.b, long = setup.side === 'long', out: Facts = { ...none, from: g.first, to: g.signal >= 0 ? b.t[g.signal] + STEP : expiry(c, g) };
+  if (g.signal >= 0 && c.active.length) out.active = c.active.map(q => own(slots[q].chains[0][0]).title);
   for (let q = 0; q < g.k; q++) {
-    const cond = metStep(c, g, q), i = g.at[q], pane = cond.pane?.(i), last = q === slots.length - 1;
-    if (q === 0) { const { j, t } = openedAt(c, g); out.met.push({ name: cond.title, t: t + TF_S[cond.spec.tf] }); out.marks.push({ n: 1, t, pane: 1, v: pane ? pane.v[j] as number : x.of(cond.spec.tf).b.c[j] }); continue }
+    const cond = metStep(c, g, q), o = q ? null : openedAt(c, g), i = o ? closedBy(c, cond.spec.tf, o.j) : g.at[q], pane = cond.pane?.(i), last = q === c.chain.length - 1, n = c.chain[q] + 1;
+    if (o && pane) { out.met.push({ name: cond.title, t: o.t + TF_S[cond.spec.tf] }); out.marks.push({ n, t: o.t, pane: n, v: pane.v[o.j] as number }); continue }
     out.met.push({ name: cond.title, t: b.t[i] + STEP });
-    const from = cond.from?.(i); if (from) out.segs.push({ n: q + 1, a: from.at, b: b.t[i], v: from.v });
-    if (pane) out.marks.push({ n: q + 1, t: b.t[i], pane: q + 1, v: pane.v[x.of(cond.spec.tf).at(i)] as number }); else { const under = long === last; out.marks.push({ n: q + 1, t: b.t[i], pane: null, v: under ? b.l[i] : b.h[i], ...(under ? { below: true } : {}) }) }
+    const from = cond.from?.(i); if (from) out.segs.push({ n, a: from.at, b: b.t[i], v: from.v });
+    if (pane) out.marks.push({ n, t: b.t[i], pane: n, v: pane.v[x.of(cond.spec.tf).at(i)] as number }); else { const under = long === last; out.marks.push({ n, t: b.t[i], pane: null, v: under ? b.l[i] : b.h[i], ...(under ? { below: true } : {}) }) }
   }
   return out;
 }
@@ -92,9 +102,10 @@ export function chart(c: Compiled, r: Reading, a: number, z: number) {
     for (let j = j0; j < j1; j++) { const on = p.hot ? p.hot[j] === 1 : p.v[j] !== null && (p.below ? (p.v[j] as number) < (p.ref as number) : (p.v[j] as number) > (p.ref as number)); if (!on) continue; const e = met[met.length - 1]; if (e && e[1] === p.t[j]) e[1] += p.tf_s; else met.push([p.t[j], p.t[j] + p.tf_s]) }
     panes.push({ n: q + 1, name: p.name, kind: p.kind, tf_s: p.tf_s, now: p.now, decimals: p.decimals === 0 ? 0 : x.dec, below: p.below, ref: p.ref ?? null, t: p.tf_s === STEP ? [] : p.t.slice(j0, j1), v: p.v.slice(j0, j1).map(v => cut(v, d)),
       band: p.band ? p.band.slice(j0, j1).map(v => cut(v, d)) : null, hot: p.hot ? p.hot.slice(j0, j1) : null, met: met.filter(m => m[0] < to) }) });
-  // the level the next candle has to cross: of the condition in turn (the second one while no standby is open)
+  // the level the next candle has to cross: of the trigger in turn (the second one while no standby is open), and of the active conditions that do not hold
   const levels: { n: number; v: number; word: string }[] = [], seq = setup.order === 'sequence', k = r.group?.k ?? 0;
-  if (seq ? k < slots.length : true) slots.forEach((s, q) => { if (seq && q !== Math.max(1, k)) return; const cond = nextStep(c, q, z, seq ? r.group?.ptr ?? null : null); if (cond.met(z)) return; const l = cond.level?.(z); if (l && !cond.line) levels.push({ n: q + 1, v: l.v, word: l.word }) });
+  const turn = c.chain[Math.min(c.chain.length === 1 ? k : Math.max(1, k), c.chain.length)];
+  slots.forEach((s, q) => { if (seq && q !== turn && !c.active.includes(q)) return; const cond = nextStep(c, q, z, seq && q === turn ? r.group?.ptr ?? null : null); if (cond.met(z)) return; const l = cond.level?.(z); if (l && !cond.line) levels.push({ n: q + 1, v: l.v, word: l.word }) });
   return { panes, lines, levels, facts: facts(c, r.group) };
 }
 

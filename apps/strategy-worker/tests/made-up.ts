@@ -31,6 +31,15 @@ export const EXTRA: Setup[] = readBook({ watch: [], setups: [
   { id: 'short_3', name: 'Short 3', version: 1, side: 'short', order: 'together', hold_hours: 85, conditions: [
     { kind: 'ema_side', tf: '1h', length: 100, side: 'below' }, { kind: 'divergence', tf: '5m', event: 'bear', within_hours: 4 }, { kind: 'candle_a', tf: '1h', side: 'below' }, { kind: 'ema_side', tf: '4h', length: 10, side: 'below' }],
     stop: { from: 'hours', hours: 8, min_pct: .3, max_pct: 12, close_tf: '1h', emergency_r: 1.5, overshoot: 1.3 }, target: { r: 2 }, paper: { risk_pct: 1, max_leverage: 2 } },
+  // UD988: B then C in order, A and D active on the signal's own candle
+  { id: 'mixed', name: 'Mixed', version: 1, side: 'short', order: 'sequence', standby_hours: 24, wait_hours: 6, hold_hours: 24, conditions: [
+    { kind: 'ema_side', tf: '1h', length: 100, side: 'below', active: true }, { kind: 'outside_band', tf: '1h', side: 'above', ma: 50, lookback: 50, z: 2, at_least: 1, gap: 1 },
+    { kind: 'oscillator_level', tf: '5m', tuner: 3, side: 'above', level: 30 }, { kind: 'ema_side', tf: '5m', length: 50, side: 'below', active: true }],
+    stop: { from: 'since_first', min_pct: 1, max_pct: 9, close_tf: '1h', emergency_r: 2, overshoot: 1.75 }, target: { r: 2 }, paper: { risk_pct: 1, max_leverage: 2 } },
+  // one trigger alone, of a kind that is not the red dots, beside three that must be active
+  { id: 'one_trigger', name: 'One trigger', version: 1, side: 'short', order: 'sequence', standby_hours: 6, wait_hours: 2, hold_hours: 24, conditions: [
+    { kind: 'cross_swing', tf: '15m', side: 'below', at_least: 1, gap: 0 }, { kind: 'ema_side', tf: '1h', length: 50, side: 'below', active: true }, { kind: 'candle_pattern', tf: '5m', pattern: 'bear_engulfing', active: true }, { kind: 'oscillator_level', tf: '5m', tuner: 3, side: 'below', level: 20, active: true }],
+    stop: { from: 'since_first', min_pct: .5, max_pct: 9, close_tf: '1h', emergency_r: 2, overshoot: 1.5 }, target: null, paper: { risk_pct: 1, max_leverage: 2 } },
   // Merah A turned over: every kind on its other side
   { id: 'up_a', name: 'Up A', version: 1, side: 'short', order: 'sequence', standby_hours: 12, hold_hours: 24, conditions: [
     { kind: 'outside_band', tf: '1h', side: 'above', ma: 50, lookback: 50, z: 2, at_least: 1, gap: 1 }, { kind: 'cross_swing', tf: '5m', side: 'below' },
