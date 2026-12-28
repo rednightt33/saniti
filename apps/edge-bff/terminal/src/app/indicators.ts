@@ -16,7 +16,7 @@ const alertable = (inst: any) => !!(inst.def.reg || inst.def.flow) && hasAlertKi
 import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import '../calc/edgeIndicators';      // I61-I68 in the same tables
-import { initFlowIndicators } from './flowIndicators';
+import { eyeSvg, initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
 import { floatDialog } from '../ui/floatDialog';
 import { isAside, markFloating } from '../ui/aside';
@@ -1174,16 +1174,19 @@ export function initIndicators(ctx: Ctx) {
   function placeKeys(inst: any, er: DOMRect, sr: DOMRect, axis: number): number {
     const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
     /* a low pane keeps its legend, laid over the bars and a little transparent, and the bars keep their height (the user 2026-12-28: "Kotak legendnya dibuat menutupi chart saja") */
-    const slim = er.height < 90;
+    const slim = er.height < 90, shut = !!inst.params.legendShut;
     if(!keys.length) { if(inst.keysEl) inst.keysEl.hidden = true; return 0 }
     if(!inst.keysEl) { const el = inst.keysEl = document.createElement('div'); el.className = 'ind-keys-box'; stage.appendChild(el);
-      el.onclick = (e: any) => { if(!e.target.closest('button')) return; inst.params = { ...inst.params, legend:'Hide' }; recompute(inst); placeRow(inst); save(); Ind.onChange && Ind.onChange() } }
-    const el = inst.keysEl, said = JSON.stringify(keys);
-    if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + '<button type="button" aria-label="Hide this legend" title="Hide this legend (Settings brings it back)">×</button>' }
+      /* the eye shuts it and opens it where it stands (the user 2026-12-28: "Di sebelah X kayak mata"); the × puts it away until Settings brings it back */
+      el.onclick = (e: any) => { const b = e.target.closest('button'); if(!b) return; const eye = b.classList.contains('ldb-eye');
+        inst.params = { ...inst.params, ...(eye ? { legendShut:!inst.params.legendShut } : { legend:'Hide' }) }; if(!eye) recompute(inst); placeRow(inst); save(); Ind.onChange && Ind.onChange(); if(eye) (el.querySelector('.ldb-eye') as HTMLElement | null)?.focus({ preventScroll:true }) } }
+    const el = inst.keysEl, said = JSON.stringify([shut, keys]), eye = `${shut ? 'Show' : 'Hide'} the colour legend`;
+    if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = (shut ? '' : keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')) + `<button type="button" class="ldb-eye${shut ? ' off' : ''}" aria-pressed="${!shut}" aria-label="${eye}" title="${eye}">${eyeSvg(!shut)}</button>`
+      + (shut ? '' : '<button type="button" class="ind-keys-x" aria-label="Remove this legend" title="Remove this legend (Settings brings it back)">×</button>') }
     el.hidden = false; el.classList.toggle('over', slim); el.style.right = (sr.right - er.right + axis + 6) + 'px'; el.style.bottom = (sr.bottom - er.bottom + (slim ? 0 : 4)) + 'px';
     if(slim && el.getBoundingClientRect().top < inst.row.getBoundingClientRect().top + inst.titleH) { el.hidden = true; return 0 }                                          // lower still: the name comes first, one never lies on the other
     if((el.lastElementChild as HTMLElement).getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1) { el.hidden = true; return 0 }                    // a phone's pane has no room for all of them: none, never half
-    return slim ? 0 : el.offsetHeight + 6;
+    return slim || shut ? 0 : el.offsetHeight + 6;
   }
   function placeRow(inst) {
     if(inst.def.pane !== 'sub' || !inst.series) return;
