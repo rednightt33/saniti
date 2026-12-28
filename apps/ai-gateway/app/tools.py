@@ -104,11 +104,11 @@ def cut(text, most, rest=''):
     return text if len(text) <= most else text[:most].rstrip() + '…' + rest
 
 
-def section(rows, most=SECTION_CHARS):
-    """as many of the newest as fit, and how many do not"""
+def section(rows, most=SECTION_CHARS, one=ENTRY_CHARS):
+    """as many of the newest as fit, each at most `one` long, and how many do not"""
     out, used = [], 0
     for r in rows:
-        r = cut(r, ENTRY_CHARS)
+        r = cut(r, one)
         if out and used + len(r) > most:
             out.append(f'({len(rows) - len(out)} older ones are left out.)')
             break
@@ -154,7 +154,7 @@ def journal_text(j):
 
 
 def versions_text(rows):
-    return '\n\n'.join([f'# {rows[0]["name"]}, every version, newest first', section([f'v{s["version"]} ({s["status"]}, {when(s["created_at"])}): {s["rules"]}\nWhy: {s["reason"]}' for s in rows], 40_000)])
+    return '\n\n'.join([f'# {rows[0]["name"]}, every version, newest first', section([f'v{s["version"]} ({s["status"]}, {when(s["created_at"])}): {s["rules"]}\nWhy: {s["reason"]}' for s in rows], 40_000, 40_000)])      # whole: the next version is written from it
 
 
 def usd(v):

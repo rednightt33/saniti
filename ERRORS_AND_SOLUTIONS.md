@@ -25784,7 +25784,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a rule of a later moment applied to data of an earlier one. The same here: pause and the day's limit between a decision and its candle, candles read late after an outage, the funding rate that comes after its candle (M1561).
 - **Solution (permanent):** `apps/ai-gateway/app/engine/desk.py`: what is decided holds from the first candle that opens after it. `levels` reads each level and its beginning from the decisions themselves, for every candle also after an outage; a close after the entry's open is a close; `may_open` is asked again at the entry.
 - **Covers:** several moves, an outage between them, both sides. **Not:** the order of the stop and the target inside one candle, which counts as the stop.
-- **Tested:** `verification/ai_trader/audit/sim.py`, a simulator the auditor wrote without the engine's code: 159 trades of four random runs with moved stops, no difference; `tests/test_engine.py`.
+- **Tested:** `verification/ai_trader/audit/sim.py`, a simulator the auditor wrote without the engine's code: 151 trades of three random runs with moved stops, no difference; `tests/test_engine.py`. A second reading of the fixes by one of the auditors found the money right, and a long strategy cut when read (fixed).
 - **Lesson:** each figure of a candle has its moment; a rule that begins inside one begins with the next.
 
 ### M1561 — The AI Trader's engine: one figure that cannot be traded froze an account for good, and late or missing data was taken as zero (found 2026-12-28 by an auditor; fixed in `4a9437fd5`, on the branch, not deployed)

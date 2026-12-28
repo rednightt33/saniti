@@ -57,8 +57,8 @@ class Sim:
                 if d * (o - t['stop']) <= 0 or t['target'] is not None and d * (o - t['target']) >= 0:
                     t['status'] = 'not_entered'
                     continue
-                day = (at + 305 + WIB) // 86400              # a loss of the day that came between the decision and its candle
-                done = [x for x in self.trades if x['status'] == 'closed']
+                day = (at + WIB) // 86400              # a loss of the day that came between the decision and its candle
+                done = [x for x in self.trades if x['status'] == 'closed' and x['ended'] <= at]
                 today, began = sum(x['usd'] for x in done if (x['ended'] + WIB) // 86400 == day), self.start + sum(x['usd'] for x in done if (x['ended'] + WIB) // 86400 < day)
                 if today <= -began * .05:
                     t['status'] = 'not_entered'

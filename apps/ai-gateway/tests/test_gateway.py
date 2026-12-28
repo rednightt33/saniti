@@ -199,6 +199,13 @@ def test_the_journal_is_ones_own_and_holds_what_was_done(gateway):
     refuses(gateway, 'read_journal', 'You have no strategy', trader='claude-2', strategy='fading_sellers')
 
 
+def test_a_long_strategy_is_read_whole(gateway):
+    """the next version is written from it: cut, its last rules would be lost (found by the second reading of 2026-12-28)"""
+    rules = 'Go long when rsi crosses above 40. ' * 165 + 'And never on a Sunday.'
+    says(gateway, 'save_strategy', trader='claude-2', name='long_one', rules=rules, reason='w' * 1900)
+    assert rules in says(gateway, 'read_journal', trader='claude-2', strategy='long_one')
+
+
 def test_what_a_tool_does_not_have_is_refused_by_name_and_so_is_a_number_that_is_none(gateway, database):
     """dropped without a word, a condition's own timeframe made an alarm on another one, and an infinite stop froze the account (2026-12-28)"""
     one = ALARM['conditions'][0]

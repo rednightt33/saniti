@@ -22,6 +22,7 @@ STILL_AT_IT = timedelta(seconds=90)                         # its session goes o
 TESTING = timedelta(minutes=30)                             # before its decision it may test an idea in its own shell this long without a word
 SETTLE_S = 150                                              # a close is judged for all coins of an alarm at once: those that come later are waited for this long (the contract's last values take 70 s)
 MOST_REASONS, MOST_REASON, MOST_BYTES = 20, 400, 9000       # what is kept of the reasons of a call; ai_trader.run holds 10,000 bytes
+OWNER, OWNER_CHARS = 'Your owner asks for this call', 1100   # and of its owner's words all of them: they may have to be told again
 RINGS_TOLD, RINGS_CHARS = 8, 4000                           # the newest rings in a call; the ones before are counted
 ENTER_WITHIN = timedelta(minutes=30)                        # a decision whose first candle is not there by then is not entered any more: its price has passed
 OLD_DECISION = timedelta(minutes=30)                        # nor is one the engine sees this late (it was off)
@@ -48,7 +49,10 @@ def first_open(moment):
 
 def kept(reasons):
     """the reasons as ai_trader.run keeps them: never longer than its column, whatever anybody wrote; the AI is told them whole"""
-    out = [r if len(r) <= MOST_REASON else r[:MOST_REASON - 1] + '…' for r in reasons[:MOST_REASONS]]
+    out = []
+    for r in reasons[:MOST_REASONS]:
+        most = OWNER_CHARS if OWNER in r[:60] else MOST_REASON
+        out.append(r if len(r) <= most else r[:most - 1] + '…')
     while len(json.dumps(out, ensure_ascii=False).encode()) > MOST_BYTES:
         out.pop()
     return out
@@ -168,23 +172,23 @@ class Desk:
     async def held(self, c, trader, ticker):
         return await self.one(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND ticker = %s AND status IN ('entering', 'open')", trader, ticker)
 
-    async def lost_today(self, c, acc):
-        """today's closed results (a WIB day) and the balance the day began with"""
-        begin = midnight(self.now())
-        r = await self.one(c, 'SELECT coalesce(sum(result_usd) FILTER (WHERE ended_at >= %s), 0) AS today, coalesce(sum(result_usd) FILTER (WHERE ended_at < %s), 0) AS before FROM ai_trader.trade WHERE trader = %s AND status = %s',
-                           begin, begin, acc['trader'], 'closed')
+    async def lost_today(self, c, acc, until):
+        """the results of the WIB day of `until` that were closed by then, and the balance that day began with"""
+        begin = midnight(until)
+        r = await self.one(c, 'SELECT coalesce(sum(result_usd) FILTER (WHERE ended_at >= %s AND ended_at <= %s), 0) AS today, coalesce(sum(result_usd) FILTER (WHERE ended_at < %s), 0) AS before FROM ai_trader.trade WHERE trader = %s AND status = %s',
+                           begin, until, begin, acc['trader'], 'closed')
         return r['today'], acc['start_balance'] + r['before']
 
-    async def may_open(self, c, acc):
-        """what may have changed between a decision and its candle"""
+    async def may_open(self, c, acc, until):
+        """what may have changed between a decision and its candle, as it stood at `until`: a loss that came later stops no entry before it"""
         if acc['paused']:
             raise rules.NotOpened('trading is paused by the owner')
-        today, began = await self.lost_today(c, acc)
+        today, began = await self.lost_today(c, acc, until)
         if today <= -began * acc['day_loss_pct'] / 100:
             raise rules.NotOpened(f'today\'s loss of {usd(-today)} reached the daily limit of {acc["day_loss_pct"]:g}%; no new position until midnight WIB')
 
     async def open(self, c, acc, d):
-        await self.may_open(c, acc)
+        await self.may_open(c, acc, self.now())
         if await self.held(c, acc['trader'], d['ticker']):
             raise rules.NotOpened(f'there is an open position in {d["ticker"]} already; close or adjust that one')
         n = (await self.one(c, "SELECT count(*) AS n FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open')", acc['trader']))['n']
@@ -304,7 +308,7 @@ class Desk:
             return False
         in_use = (await self.one(c, "SELECT coalesce(sum(quantity * coalesce(price, entry)), 0) AS v FROM ai_trader.trade WHERE trader = %s AND status = 'open'", acc['trader']))['v']
         try:
-            await self.may_open(c, acc)
+            await self.may_open(c, acc, k['at'])
             q, risk, leverage = rules.sized(await self.balance(c, acc), t['risk_pct'], k['open'], t['stop'], in_use, acc['max_leverage'])
         except rules.NotOpened as e:
             await self.drop(c, t, str(e), why)
@@ -509,7 +513,7 @@ class Desk:
             hour, day, thinking = await self.used(c, trader)
             if thinking or not asked and (hour >= acc['calls_per_hour'] or day >= acc['calls_per_day']):
                 return None                                 # it is thinking, or its hour or its day is used up: the reasons wait
-            reasons = [*(f'Your owner asks for this call{": " + o["message"] if o["message"] else ""}' for o in asked), *why] or [words]
+            reasons = [*(f'{OWNER}{": " + o["message"] if o["message"] else ""}' for o in asked), *why] or [words]
             silent, before = await self.silent(c, trader)
             if silent:                                      # what it was called for then was never looked at: a stop that was hit, its owner's words
                 reasons += [CARRIED] * (CARRIED not in reasons) + [f'You were called for: {x.removeprefix("You were called for: ")}' for x in before if x not in (CARRIED, FIRST) and not x.endswith(PASSED)]

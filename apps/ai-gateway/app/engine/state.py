@@ -66,7 +66,7 @@ async def of(c, trader, desk, late, catalog=None):
                        'USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT 50', trader)
     due, free = await desk.next_check(c, acc, latest), await desk.free(c, acc, eng, hour, day)
     silent, _ = await desk.silent(c, trader)
-    trouble = eng['trouble'] or (f'its last {silent} calls ended without a decision' if silent >= SILENT else None)
+    trouble = eng['trouble'] or (f'its last {silent} calls ended without a decision' if silent >= SILENT and not acc['paused'] and desk.caller.connected(trader) else None)
     behind = [t for t in alive if t['status'] == 'open' and (now - t['read_to']).total_seconds() > NOT_FOLLOWED_S + 300]
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
     live = [trade_out(t, names) for t in alive]

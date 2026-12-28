@@ -704,6 +704,23 @@ def test_what_changed_before_its_candle_stops_an_entry(stand):
     assert stand.trade['ticker'] == B and 'reached the daily limit' in stand.trade['not_entered']
 
 
+def test_a_loss_that_came_after_an_entry_does_not_undo_it(stand):
+    """read candle by candle it goes in; read at once, after an outage, the older trade's later stop came first"""
+    stand.set(day_loss_pct=.9)
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    stand.decide('open', ticker=B, side='long', stop=90., check=10_000)
+    stand.look()
+    stand.m.down = True
+    stand.step()
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 100, 94, 94)
+    stand.m.down = False
+    stand.look()
+    assert [t['status'] for t in stand.rows('SELECT status FROM ai_trader.trade WHERE trader = %s ORDER BY trade_id', stand.trader)] == ['closed', 'open']
+
+
 @pytest.mark.parametrize('what', [{'stop': float('inf'), 'side': 'short'}, {'stop': 95., 'side': 'long', 'risk': 5e-324}, {'stop': 95., 'side': 'long', 'target': float('nan')}])
 def test_figures_that_cannot_be_traded_fall_alone(stand, what):
     """the gateway refuses them; were one in the journal, it froze the whole account and no stop was followed any more (2026-12-28)"""
@@ -857,14 +874,22 @@ def test_what_a_silent_call_was_for_is_told_again(stand):
     stand.decide('open', side='long', stop=95., check=10_000)
     stand.taken()
     with stand.page() as page:
-        page('/v1/call', {'trader': stand.trader, 'message': 'look at HYPE'})
+        page('/v1/call', {'trader': stand.trader, 'message': 'w' * 900 + ' look at HYPE'})
     [owner, stop] = stand.step(100, 100, 94, 94)
     assert owner.endswith('look at HYPE')
     for hours in (1, 2):                                   # and as long as nobody looked at it
         said = [x for x in (stand.step() for _ in range(12 * hours + 1)) if x]
         assert said == [['Your last call ended without a decision', f'You were called for: {owner}', f'You were called for: {stop}']]
+    stand.step(n=4)
+    with stand.page() as page:
+        t = page('/v1/state')[1]['traders'][0]
+        page('/v1/pause', {'trader': stand.trader, 'paused': True})
+        paused = page('/v1/state')[1]['traders'][0]
+        page('/v1/pause', {'trader': stand.trader, 'paused': False})
+    assert t['silent'] >= 2 and 'ended without' in t['trouble'] and paused['trouble'] is None, 'nobody calls a paused one: it cannot answer'
     stand.decide('wait', check=5)
-    assert stand.step(n=2) == ['5 minutes have passed since your last decision'] or stand.look() is None
+    stand.step(n=2)
+    assert not any('You were called for' in x for x in stand.claude.calls[-1:])
 
 
 @pytest.mark.parametrize('failure', [httpx.ConnectError, httpx.ConnectTimeout])
