@@ -1389,6 +1389,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1557 | A box that names the event and not the indicator, in a table shaped for the first four strategies (found by the user, 2026-12-28) | KS-21, KS-19 |
 | M1558 | The probe took a colour-mixed ground for none and failed a head that was right | KS-29 |
 | M1559 | A setting named twice in one figure is read as the last one, without a word | KS-44 |
+| M1560 | One legal shape of a setup that crashed the engine, a row with another chain's stop, words that contradicted their state (check round, 2026-12-28) | KS-21, KS-23, KS-24, KS-15 |
+| M1561 | The Setups table wider than its card, rows that moved under the pointer, two averages in one colour, Long and Short unsaid (check round, 2026-12-28) | KS-04, KS-05, KS-08, KS-09, KS-10, KS-36, KS-42 |
+| M1562 | A setups file that took wrong entries, and wrong changes no test noticed (check round, 2026-12-28) | KS-19, KS-22, KS-29, KS-30 |
 
 ### Checker findings with no ERRORS entry
 
