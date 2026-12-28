@@ -34,8 +34,8 @@ def test_each_login_reaches_what_the_migrations_gave_it(database, none_left):
         for _ in range(2):                                 # made, then rotated
             code, said[name] = provision(database, **{name: password})
             assert code == 0 and password not in said[name], said[name]
-    assert re.search(r'ai_gateway_login provisioned; on the 14 tables .* INSERT on 7, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
-    assert re.search(r'ai_trader_engine_login provisioned; on the 16 tables .* INSERT on 9, UPDATE on 7', said['AI_ENGINE_DB_PASSWORD']), said
+    assert re.search(r'ai_gateway_login provisioned; on the 16 tables .* INSERT on 9, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
+    assert re.search(r'ai_trader_engine_login provisioned; on the 18 tables .* INSERT on 9, UPDATE on 7', said['AI_ENGINE_DB_PASSWORD']), said
 
 
 def test_a_right_nobody_gave_in_a_migration_stops_it(database, none_left):
@@ -62,3 +62,22 @@ def test_whose_login_must_be_plain(database):
 def test_the_two_images_differ_by_their_door_alone():
     a, b = ([l for l in (HERE / f).read_text().splitlines() if not l.startswith('#')] for f in ('Dockerfile', 'engine.Dockerfile'))
     assert a[:-1] == b[:-1] and a[-1].replace('app.main', 'app.engine.main') == b[-1] and a != b
+
+
+def test_the_five_texts_speak_of_tools_that_exist():
+    """the text of a scheduled task is no code: a tool renamed here would be asked for in vain at every call"""
+    import re
+    import sys
+    from pathlib import Path
+    here = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(here / 'task'))
+    from text import text
+    from app.tools import build
+    tools = set(build(None, None, 1, lambda: '', None)._tool_manager._tools)
+    given = {p for t in build(None, None, 1, lambda: '', None)._tool_manager._tools.values() for p in t.parameters['properties']}
+    texts = [text(n) for n in range(1, 6)]
+    for n, t in enumerate(texts, 1):
+        assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
+        assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given, set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given
+        assert ('market maker' in t) == ('confirmed_by' in t) == (n > 1)
+    assert len(set(texts)) == 5
