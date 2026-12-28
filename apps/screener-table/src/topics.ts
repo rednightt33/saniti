@@ -4,8 +4,8 @@
 
    Three ways to read one. "count": each figure is a sign for or against, and all, most or neither of them agree; "first": the first reading whose limits hold, the one without limits where none does; "tally": how many signs there are.
    A stock without one of the figures a reading needs has none: it is said, not guessed. */
-import fs from 'node:fs';
-import path from 'node:path';
+/* imported, not read from beside this file: where the code is bundled into one file, there is nothing beside it (M1589) */
+import FILE from '../topics.json' with { type: 'json' };
 import { DAY, type Catalog } from './keys.ts';
 import { MINUS, int, num, rp } from '../../edge-bff/shared/fmt.ts';
 import { spoken } from '../../edge-bff/ai_screener/src/table-words.ts';
@@ -20,8 +20,8 @@ type Level = [n: string, id: string, tone: number, when?: Limit[]];
 interface Fig { h: string; s: string; i?: string; f?: string; set?: Record<string, string>; /** any event of a part of the catalog whose text says so */ any?: [sub: string, how: string]; within?: number; states?: Record<string, [string, number]>; sides?: [string, string]; /** the event is a number past a limit */ on?: ['<' | '>', number];
   u?: string; d?: number; up?: number; down?: number; /** coloured by its sign, no sign of the reading */ tone?: 1; /** never told with a plus */ plain?: 1; words?: [number | null, string][]; /** of those kept beside another topic, and on a phone */ small?: 1; hide?: 1; card: [string, string]; /** what the sentence about one stock says of it, in English and in Indonesian: for and against, or the one that is always so */ tell?: [string[], string[]]; far?: [number, string] }
 export interface Topic { n: string; id: string; words: string; rule: 'count' | 'first' | 'tally'; levels: Level[]; /** how many of the best readings "bagus" means */ good: number; sides?: [string, string, string, string]; say: string; /** what the figures of the sentence are of, where they begin with a number */ lead?: [string, string]; order: [number, 'high' | 'low', 'turn'?]; under?: number; figs: Fig[]; tell: string; /** its chip reads "Trend is up", not "Breakout: broke out" */ is?: 1 }
-const FILE = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../topics.json'), 'utf8')), { note: _, ...ALL } = FILE;
-export const TOPICS = ALL as Record<string, Topic>;
+const { note: _, ...ALL } = FILE;
+export const TOPICS = ALL as unknown as Record<string, Topic>;
 
 /* ---- a topic's figures as conditions of the catalog ---- */
 interface Made1 { fig: Fig; name: string; /** the conditions it is read by: a number's one, one for each state, one for each event of a part */ cs: Cond[]; keys: string[]; /** the event of a number */ on?: Cond; needed: boolean }

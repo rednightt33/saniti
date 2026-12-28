@@ -25834,6 +25834,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1589 — The Screener page's browser tests did not start after the topics: the engine in one file did not find `topics.json` (found 2026-12-28 by CI, run 52364978341; fixed on the branch)
+
+- **Symptom:** "Backend tests" red on `main` `0d3800b72`, half 1 of edge-bff: 950 passed, 10 errors, all of `test_screener2_browser.py`: "the invented service did not start", `ENOENT` `/tmp/topics.json`. The site itself had no fault: the image holds the file, and the ten topics answered on the beta (`topics_check.py`).
+- **Verified root cause (log, code):** `verification/screener/new_screener/serve.mjs` puts the engine's own code into one file in a folder of its own and runs it there. `src/topics.ts` read its file from beside itself (`import.meta.dirname`), where that one file has nothing.
+- **Why it was not seen before the deploy:** the targeted tests were those of the engine, the AI Screener and the connector; the Screener's page was not changed, but its test runs the engine's code.
+- **General class:** a module that reads a file by its own place breaks wherever the code is bundled (`serve.mjs`, `build.mjs`, a mockup). `say.json`, `past.json` and the flow registry are imported and go along; `server.ts` and `build.ts` read by place, and are never bundled.
+- **Solution (permanent):** `topics.json` is imported like the others.
+- **Verified:** `serve.mjs` starts and answers; `test_screener2_browser.py` whole; topics 8, said 17. By its author only.
+- **Status:** on the branch; no service needs it, for the beta's engine runs from its files.
+- **Lesson:** a change of the engine's modules runs `test_screener2_browser.py` too: it is the one test that runs them bundled.
+
 ### M1588 — "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there (found 2026-12-29 by its author, trying the thousand questions; open, with C of UD989)
 
 - **Symptom:** `when_did_it_pass` for one stock with `chg_1d_pct` below -2 answers "1-day change is kept for the newest day only". The same asked with `I17`, `period=1`, gives the days.
