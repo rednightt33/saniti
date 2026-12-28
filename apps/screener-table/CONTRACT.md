@@ -21,8 +21,19 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `GET /v1/ask` | what the AI Screener starts with: `on` (a model key is set), `models` (`id`, `name`, `levels`, `level`, `price` {in, out} in US dollars per million tokens or null), `prices_at`, `dates`, `total`, `longest` |
 | `POST /v1/ask` | a question → a screen, a question back, or what is not in the data ("The AI Screener") |
 | `POST /v1/ask/screen` | an ask → the same screen shape, without the model: a condition taken off |
+| `GET /v1/said/form` | for a caller that is a model itself ("A form"): `{schema, rules, answers}`, the fields of a form, the rules to write it by, and each kind of answer of the AI Screener with the route that gives it |
+| `GET /v1/said/lists` | `{text}`: every name a form can hold that is no indicator's, the ready-made screens, what is not in the data, its days |
+| `GET /v1/said/explain?id=&id=` | `{things: [{id, n, facts}]}`: the catalog's own text of 1 to 3 things |
+| `GET /v1/said/find?q=` | indicators by words: without words `{parts: [{part, indicators: [[id, name]]}]}`; with words `{found: [{id, part, line}], more?}`, at most 12, a line being the dictionary's: filters, settings, usual range |
+| `POST /v1/said` | a form → `{ask, stock?, figures?}`: the request the pages send, checked; nothing is screened yet |
+| `POST /v1/figures` | `{stocks: [codes, at most 100], of: figures of a form}` → `{of: [{text, unit}], rows: {code: [numbers or null]}}` |
 | `GET /v1/ai` | the DuckDB file: `{file, bytes, path, table}` |
 | `GET`, `HEAD /v1/ai/<file>` | the file, whole or a part (`Range`) |
+
+**A form** (UD979; `src/said.ts`) is what the AI Screener's own model writes (`src/chat.ts` `SCHEMA`), with only what differs from the usual: `{logic?, need?, conditions?, stocks?, rank?, like?}`, and besides `stock` (the one asked about), `figures` (columns that filter nothing, at most 12) and `preset` (a ready-made screen the rest comes
+on top of). An indicator without `f` is its first filter. It is refused by the same rules as the model's, in its own names, with the nearest thing there is. No model is asked: the caller is one. Its `ask` goes to `/v1/ask/screen`, `/v1/ask/days` or `/v1/ask/again`, so edge-bff can hold it against a reader's rights in between.
+The caller is the connector of Claude (`apps/edge-bff/app/screener_connector.py`). It can do what the AI Screener can, and stays so (the user 2026-12-28: "connector ini harus berubah selaras dengan kemampuan AI kita di new screener menjawab"): schema, rules, lists and texts are read from the AI Screener's own at every use. So a change of the
+AI Screener is made in `chat.ts` alone. A new kind of answer also needs its route in `said.ts` `ANSWERS` and its tool in the connector's `TOOLS`; `tests/said.test.ts` and `apps/edge-bff/tests/test_screener_connector.py` are red without them.
 
 **An ask.** `{logic: "all" | "any" | "some", need, conds: [...], uni: {...}, shape?}`. With the `shape` of the catalog its settings were chosen from, an ask of another catalog is refused
 (409 `CATALOG_CHANGED`) instead of being read with other settings. A condition:

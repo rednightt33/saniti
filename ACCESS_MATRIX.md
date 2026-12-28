@@ -36,6 +36,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Item yang masih tahap lab, timeframe intraday Screener lama dan Backtest | tidak | tidak | tidak | tidak |
 | Strategy Monitor (user 2026-12-27: halaman terpisah, dibangun sebagai tab lab beta untuk admin, EXEC-STRATEGY-ENGINE) | tidak | tidak | tidak | tidak (hanya beta) |
 | AI Screener (user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
+| Connector Screener untuk Claude (user 2026-12-28: "untuk saya dulu, for now."; satu kunci, memakai hak AI Screener) | tidak | tidak | tidak | tidak (hanya beta) |
 | Aset di luar saham Indonesia di Terminal (crypto; data set `assets`, tahap lab; user 2026-12-24: beta, admin saja) dan indikator khusus crypto (funding dan sejenisnya; user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
