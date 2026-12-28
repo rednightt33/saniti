@@ -68509,6 +68509,88 @@
    "from": "fix"
   },
   {
+   "key": "feature/strategy-timeframes",
+   "finding_id": "UD993",
+   "title": "Every step says its timeframe; an indicator by a name that is no other's",
+   "errors": [
+    "M1570",
+    "M1569"
+   ],
+   "finding": "To check: every step of every row has the timeframe of the condition it stands for (the list, the card, the chart's pane and setups.json say the same), readable on every colour, light and dark, at every width, on a phone, with ten conditions; the check and the dot beside it as before; the card names the indicator the engine computes; the legend and its switches at every laptop width; nothing moves under the pointer.",
+   "fix_note": "apps/strategy-worker/src (kinds.ts, view.ts); apps/edge-bff/strategy_monitor/src (steps.ts, app.ts, chart.ts, view.ts, styles/page.css)",
+   "author_test": "By its author only: strategy-worker 54, the page 65, the look check in all its parts (a new one, frames), test_strategy.py 22 and the browser test, the slop probe at every laptop width and six others, the build beside the mockup.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Timeframe di setiap langkah\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "8a3f55be"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1570",
+   "finding_id": "M1570",
+   "title": "The chart moved as the pointer went over its candles",
+   "errors": [
+    "M1570"
+   ],
+   "finding": "On laptops from 1040 to 1280 px wide the line of readings over the candles takes a second line on an older candle, and the chart starts 20 px lower than at rest.",
+   "fix_note": "ERRORS M1570, Solution",
+   "author_test": "By its author only: 16 places of the pointer at 18 widths from 1040 to 1312, 13 widths moved before and none after; kept by the look check, part frames.",
+   "recheck_action": "Go over the candles with the pointer at many widths, with other setups, a trade, a pane switched off, a price of eight decimals.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1570",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "8a3f55be"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1569",
+   "finding_id": "M1569",
+   "title": "\"Stochastic\" can be read as Stochastic RSI",
+   "errors": [
+    "M1569"
+   ],
+   "finding": "The user: \"Coba baca dokumennya dulu, ini bisa rancu. Stokastiknya ini apa? Stochastic RSI atau atau edge stochastic?\" The step, \"Waiting for\", the card, the legend and the line of readings say \"Stochastic\", the name of three indicators.",
+   "fix_note": "ERRORS M1569, Solution",
+   "author_test": "By its author only: a test on every kind; four wrong changes made on purpose each fail it.",
+   "recheck_action": "Read every name of an indicator on the page beside the Terminal's list; look for a word that names two.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1569",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "8a3f55be"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/futures-rolling",
    "finding_id": "UD994",
    "title": "Rolling candles, rolling days and free limits of the futures indicators",
