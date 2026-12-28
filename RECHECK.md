@@ -266,7 +266,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-save` | The AI Screener: an answer saved as one of the person's own screens | `2c90c30b6`, `bc510056f` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-top-n` | The Screener: the first N stocks by a figure, "Highest" and "Lowest" | `dd41b795d` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/engineless-pages` | A page is offered only while its engine has an address; the Backtest and the current Screener off, their two workers stopped | `95440a704`, `d2b5d7bca` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector` | The Screener as a connector of Claude: seven read-only tools | `c90aad2ff` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-connector` | The Screener as a connector of Claude: seven read-only tools | `c90aad2ff` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -282,7 +282,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 
-## Menunggu uji ulang: 1369 item
+## Menunggu uji ulang: 1371 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -610,7 +610,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 33 | 21 | 12 | 0 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 35 | 21 | 14 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3480,7 +3480,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (33)
+### New Screener: the page (a lab tab) and its way to the figures (35)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3517,6 +3517,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1511` | The Screener's filter bar on two lines on a laptop | `d421c1987`, `8a366121b` | beta | M1511 | 0 |
 | `errors/M1544` | The Screener: a phone's fields written larger than the words beside them | `dd41b795d` | beta | M1544 | 0 |
 | `errors/M1546` | The Screener: a saved screen from a newer page could not be opened, without a word | `3910c4dbc` | beta | M1546 | 0 |
+| `errors/M1550` | A line twice as thick as the others under a table | `65d5a75b1` | beta | M1550 | 0 |
+| `errors/M1549` | CI red for a slow minute: a test of calculations cut off at 5 s | `65d5a75b1` | beta | M1549 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3781,7 +3783,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1369 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1371 |
 | `fixed` | diuji ulang agen lain: beres | 459 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3791,7 +3793,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 256 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 120 |
-| **Total** | | **2416** |
+| **Total** | | **2418** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

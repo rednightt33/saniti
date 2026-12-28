@@ -7,7 +7,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { measure } from './measure.mjs';
-import { loadPlaywright, focusMarkOf, stickyBands } from './slop_probe.mjs';
+import { loadPlaywright, focusMarkOf, stickyBands, thickLines } from './slop_probe.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const URL_ = pathToFileURL(join(HERE, 'fixture.html')).href;
@@ -33,6 +33,8 @@ const PLANTED = {
   // EXEC-REFINE-23DEC D20 (the user 2026-12-23: "jarak antara kolom harus rapi"): a table's columns with uneven gaps and heads
   // that do not stand over their figures
   ks40:['KS-40', ['column-gaps-uneven', 'head-off-its-figures'], 'ks40-uneven-columns.png'],
+  // ERRORS M1550 (the user 2026-12-28: "yang 1 itu bordernya lebih tebal dari yang lain"): two lines side by side read as one thick one
+  ks43:['KS-43', ['two-lines-as-one'], 'ks43-two-lines-as-one.png'],
   ks36:['KS-36', ['control-row-lines-apart', 'control-group-split', 'sticky-head-lets-rows-through'], 'ks36-laptop-rows-and-sticky-heads.png'],
   // ERRORS M1511 (the user 2026-12-27): a bar of filters whose last buttons go under the others on a laptop; the rule's side has it on one line, its last words left out
   ks36b:['KS-36', ['filter-bar-on-two-lines'], 'ks36b-filter-bar-on-two-lines.png'],
@@ -49,6 +51,8 @@ for (const [id, [cls, kinds, picture]] of Object.entries(PLANTED)) {
   const wrong = await page.evaluate(measure, { root:`#${id} .wrong`, frame:frame ? `#${id} .wrong${frame}` : null });
   const right = await page.evaluate(measure, { root:`#${id} .right`, frame:frame ? `#${id} .right${frame}` : null });
   if (id === 'ks36') { wrong.push(...await stickyBands(page, { root:`#${id} .wrong` })); right.push(...await stickyBands(page, { root:`#${id} .right` })) }
+  // read from the pixels, so the section has to stand on the screen; every other section's right side is looked at too
+  await page.locator(`#${id}`).scrollIntoViewIfNeeded(); wrong.push(...await thickLines(page, { root:`#${id} .wrong` })); right.push(...await thickLines(page, { root:`#${id} .right` }));
   for (const k of kinds) if (!wrong.some(r => r.cls === cls && r.kind === k)) bad.push(`${id}: the planted ${cls} ${k} was not found (${JSON.stringify(wrong)})`);
   const noisy = right.filter(r => r.level === 'fail' || r.cls === cls);
   if (noisy.length) bad.push(`${id}: the rule's own example flagged: ${JSON.stringify(noisy)}`);
