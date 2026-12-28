@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 270 item
+## Fitur baru menunggu cek pertama: 271 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -3894,9 +3894,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 169 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 270 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 271 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2572** |
+| **Total** | | **2573** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
