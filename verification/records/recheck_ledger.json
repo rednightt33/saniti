@@ -68238,10 +68238,10 @@
    "fix_commits": [
     "4f37d7857"
    ],
-   "fix_note": "apps/screener-table/src/screen.ts `widthOf`, `daysOf`, `reach`; words.ts, groups.ts (brokers by their type of today)",
+   "fix_note": "apps/screener-table/src/screen.ts `widthOf`, `daysOf`, `reach`; words.ts, groups.ts (based on current broker type)",
    "runs_on": "beta",
    "author_test": "By its author only: tests/groups.test.ts and tests/service.test.ts ask for past days in every way, with and without the added settings; 722 requests of the old trials read as before.",
-   "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"brokers by their type of today\".",
+   "recheck_action": "Ask for past days of FL34, FL56 and FL57 in the page, the AI Screener and the connector: each is refused with the reason, or answered between two dates with \"based on current broker type\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1567",
    "step8_fate": null,
    "step8_key": null
@@ -68463,7 +68463,7 @@
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "finding_id": "UD992",
    "title": "Figures by type of broker on past days, by the types of today, and the words that say it",
-   "finding": "FL34, FL56 and FL57 are told of the 20 days before the newest in the page, the AI Screener and the connector; every figure of institutions or retail brokers (FL02, FL03, FL04, FL06, FL10, FL11 too) of such days says \"brokers by their type of today\". To check: the figures of a past day against the brokers' own rows, FL57's big day within N days, that no answer of past days lacks the words and none of today has them.",
+   "finding": "FL34, FL56 and FL57 are told of the 20 days before the newest in the page, the AI Screener and the connector; every figure of institutions or retail brokers (FL02, FL03, FL04, FL06, FL10, FL11 too) of such days says \"based on current broker type\". To check: the figures of a past day against the brokers' own rows, FL57's big day within N days, that no answer of past days lacks the words and none of today has them.",
    "fix_commits": [
     "3d0fec78f"
    ],

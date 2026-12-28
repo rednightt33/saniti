@@ -17,7 +17,7 @@ const value = (x: number | null, u: string) => x === null ? '' : x === 0 ? '0' :
 /** two days as a stretch of time: "2 Mar to 29 May 2026, 54 days" */
 export const spanOf = (r: Range): string => { const day = (d: string, year: boolean) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace('Sept', 'Sep'); return `${day(r.from, r.from.slice(0, 4) !== r.to.slice(0, 4))} to ${day(r.to, true)}, ${r.sessions} trading ${r.sessions === 1 ? 'day' : 'days'}` };
 /** the types of brokers are those of today, whatever days a figure is of: told wherever it is of days before the newest (the user 2026-12-28, UD992) */
-export const TYPES_TODAY = 'brokers by their type of today';
+export const TYPES_TODAY = 'based on current broker type';
 /** whether a figure is of brokers by their type: a choice of it names one, or the indicator is always of them (`types`) */
 export const byType = (i: { types?: 1; p: any[] }, p: Record<string, number>): boolean => !!i.types || i.p.some(q => { const s = q.o[p[q.k]].s; return typeof s.class === 'string' || s.group === 'inst' || s.group === 'retail' });
 const earlier = (c: Cond): boolean => !!(c.back || c.dates || c.w && c.w > 1 || c.n > 1 || c.op[0] === 'x' || c.sh || c.past || c.ref?.d);
