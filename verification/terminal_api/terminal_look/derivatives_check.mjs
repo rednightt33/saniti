@@ -174,6 +174,17 @@ const paths = {
       check('no error on the page (legends)', !errors.length, errors); await context.close();
     }
   },
+  async 'the pointer changes no bar'() {
+    /* ERRORS M1568: the library draws the series under the pointer on top; the longs, drawn to the end of both, then hid the shorts and stayed so */
+    for (const def of ['dv_oi_flow', 'dv_strength', 'dv_liquidations']) {
+      const { page, errors, context } = await open({ tf:'1h', height:900, list:[{ def, params:{} }] }); await page.waitForTimeout(400);
+      const inks = () => page.evaluate(k => { const row = document.querySelector(`.ind-row[data-def="${k}"]`).getBoundingClientRect(), c = [...document.querySelectorAll('#chart canvas')].find(x => { const r = x.getBoundingClientRect(); return r.width > 400 && row.top + 6 >= r.top && row.top + 6 < r.bottom }), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = {};
+        for (let i = 0; i < d.length; i += 4) { const k = `${d[i]},${d[i + 1]},${d[i + 2]}`; if (['8,153,129', '242,54,69', '165,216,207', '248,180,186'].includes(k)) n[k] = (n[k] || 0) + 1 } const r = c.getBoundingClientRect(); return { n, r:[r.left, r.top, r.width, r.height] } }, def);
+      const before = await inks(), [l, t, w, h] = before.r; let off = 0;
+      for (let x = 40; x < w - 40; x += 23) for (const y of [.35, .7]) { await page.mouse.move(l + x, t + h * y); await page.waitForTimeout(12); const now = (await inks()).n; for (const k in before.n) off = Math.max(off, Math.abs((now[k] || 0) / before.n[k] - 1)) }
+      check(`${def}: every colour keeps its bars while the pointer crosses`, Object.keys(before.n).length >= 2 && off < .02, [before.n, off]); check(`no error on the page (pointer, ${def})`, !errors.length, errors); await context.close();
+    }
+  },
   async 'settings and widths'() {
     const FEW = IND.slice(0, 4).map(def => ({ def, params:{} })), { page, context } = await open({ dpr:2, list:FEW }); await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_open_interest"] [data-act="cfg"]').click()); await page.waitForTimeout(500); await shoot(page, 'settings');
     await page.getByText('Style', { exact:true }).first().click(); await page.waitForTimeout(300); await shoot(page, 'style');
