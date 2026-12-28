@@ -25793,7 +25793,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the other services' `deploy.sh` still rely on the agent; the same two lines fit them.
 - **Verified:** `git diff` of the five commits against the paths the worker's Dockerfile copies: empty, so the image is what a merge first would have given; the script ran past the guard for the two uploads after it with `main` level.
 
-### M1550 — A line twice as thick as the others under a table: two lines side by side (found by the user 2026-12-28 on the AI Screener; fixed there in `65d5a75b1`, on the beta since 2026-12-28; the same on three pages found by the probe, fixed on the branch)
+### M1550 — A line twice as thick as the others under a table: two lines side by side (found by the user 2026-12-28 on the AI Screener; fixed there in `65d5a75b1`, on the beta since 2026-12-28; the same on three more pages: UD980)
 
 - **Symptom:** the line between the last stock of an answer and its row of buttons is 2 px, every other line 1 px ("yang 1 itu bordernya lebih tebal dari yang lain").
 - **Verified root cause (code and pixels):** the design system's `td` has a line at its foot; the AI Screener's table has its own at each cell's top. Between two rows the collapsed borders are one line; under the last row its foot line stands on the top line of the bar. The same where a sticky head or a foot has a line of its own and the rows
