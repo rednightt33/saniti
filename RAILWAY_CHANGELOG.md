@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-28 — UD974: `screener-worker` and `backtest-worker` stopped; the beta (`edge-bff` `01500377`) on `d2b5d7bca` without the Backtest and the current Screener
+
+- **The user's go (2026-12-28):** "Matikan keduanya", to "Boleh saya sembunyikan halaman Backtest dan Screener lama di beta, lalu hentikan `screener-worker` dan `backtest-worker`?", asked with what each reaches on the beta and the live site, that neither is deleted, and that the live site gets no deploy.
+- **1. `screener-worker` no longer deploys from a push** (03:30 UTC): its watch paths are the one file nobody makes, `/apps/screener-worker/STOPPED-UD974` (disconnecting its repository was refused twice for this session, "connection closed"; ERRORS M514). Held: the push below changed its README and it was SKIPPED. Its paths until then: `.railway/railway.ts` at `95440a704`.
+- **2. Variables of `edge-bff`** (no deploy of their own): `BACKTEST_WORKER_URL` and `SCREENER_WORKER_URL` emptied (they were `http://backtest-worker.railway.internal:8080`, `http://screener-worker.railway.internal:8080`), `BACKTEST_WORKER_KEY` and `SCREENER_WORKER_KEY` deleted (references `${{backtest-worker.BACKTEST_WORKER_KEY}}`, `${{screener-worker.SCREENER_WORKER_KEY}}`; a reference cannot be emptied, it keeps its value).
+- **3. `main` `b1a312ffa` to `d2b5d7bca`** (fast-forward, 03:37 UTC): **`edge-bff` `01500377`** SUCCESS (`/version`, `/ready` 200). A page is offered only while its engine has an address (`principal.engineless_pages`). Tests before: 686 of edge-bff in three parts and the rule's own seven, one of them the beta's rail in a browser.
+- **4. Both deployments removed** (03:39 UTC, `deploymentRemove`; `railway down` does not see a sleeping one): `screener-worker` `1856047a`, `backtest-worker` `87cc524d`. The services, their variables and their code stay.
+- **Read back:** the beta: `hidden_tabs` backtest and screener, `/backtest`, `/screener` and their page apps 404, the eleven other pages and their apps 200, no new error in its log. The live site: `/version` `4355db7fa`, `/ready` 200, the same eleven answer as before, no deploy. The settings five services and edge-bff-live read of the two by reference are whole; `engine_lock.py`: every engine locked to `live`.
+- **Back:** the two addresses and the two references on `edge-bff`, screener-worker's watch paths, then a deployment of each (`railway redeploy`, or the upload of `apps/backtest-worker`) and one of `edge-bff`: the pages come back by themselves.
+- **Never delete either service:** broker-pnl-worker, pattern-worker, alert-worker, strategy-worker, asset-indicator-worker and edge-bff-live read their variables, and refuse to start on an empty one.
+
 ## 2026-12-28 — UD975: asset-publisher drops the cache its run left in Postgres-Assets; asset-publisher `c349eb25`
 
 - **The user's go (2026-12-28):** "Go, pasang", to "Pasang pembersihan memori ini sekarang?", asked with the one new right, the upload and that the live site sees nothing.

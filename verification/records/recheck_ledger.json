@@ -63023,6 +63023,32 @@
    "step8_key": null
   },
   {
+   "key": "feature/engineless-pages",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "engineless-pages",
+   "title": "A page is offered only while its engine has an address; the Backtest and the current Screener off, their two workers stopped",
+   "finding": "To check (UD974): (1) signed in on the beta, every other page opens and works as before, the rail names one Screener, the new one, and no Backtest; (2) an old tab, bookmark or browser address of /backtest and /screener leads away in a readable way, also in the workspace tabs; (3) nothing starts either worker again: a push, a visit, a scheduled run; (4) the live site is as before; (5) with the two addresses back the pages come back; (6) Pattern Scan, Broker P&L, Alerts and the Strategy Monitor start again after a new deployment with the settings they read of the stopped services.",
+   "errors": [],
+   "fix_commits": [
+    "95440a704",
+    "d2b5d7bca"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_engineless_pages.py (the rail in a browser among it), 686 tests of edge-bff, every page of both sites asked from outside.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/edge-bff/app/principal.py",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1544",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
