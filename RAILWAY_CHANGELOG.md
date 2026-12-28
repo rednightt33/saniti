@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-28 — UD982: the AI Screener's window of all stocks reaches its last stock in one go (ERRORS M1554); the beta (`edge-bff` `c35aa235`) on `0db478ab0`
+
+- **The user's go (2026-12-28):** "Pasang ke beta", to "Boleh saya pasang perbaikan jendela "Show all" ke beta?", asked with the defect, its cause and that the live site has no such page.
+- **Sync (06:07 UTC):** `origin/main` `5ec5ba5b6` held whole; the beta ran `1d5490bc5`; nothing WAITING or BUILDING.
+- **`main` `5ec5ba5b6` to `0db478ab0`** (fast-forward, 06:09 UTC): **`edge-bff` `c35aa235`** SUCCESS (`/version` `0db478ab0`, `/ready` 200). No variable, no migration. Rollback: `67908384`.
+- **Before the push:** edge-bff's browser test of the page (8) and the connector's (12) on the merged result.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
 ## 2026-12-28 — UD981: the connector says how a figure is read; `screener-table-beta` `efb33f30`, `edge-bff` `67908384` on `1d5490bc5`
 
 - **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang perbaikan satuan ini ke beta?", asked with the two services of the beta it starts again.

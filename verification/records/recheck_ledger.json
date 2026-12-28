@@ -66325,7 +66325,7 @@
     "7c9a66113"
    ],
    "fix_note": "ERRORS M1554, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the test three times, its file, the page's suite.",
    "recheck_action": "Open \"Show all\" of long answers at several window sizes, resize, sort and search, and jump to the end each time.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1554",
