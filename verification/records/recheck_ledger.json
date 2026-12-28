@@ -66242,7 +66242,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the gateway (a service with a public address)",
    "fix_commits": [
@@ -66269,7 +66269,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
@@ -66298,7 +66298,7 @@
     "89ab833f9"
    ],
    "fix_note": "ERRORS M1553, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: said.test.ts, test_screener_connector.py.",
    "recheck_action": "Ask figures with a scale of their own (vol_ratio, FL21, FL46, I19, FL62) in everyday words through the connector and the AI Screener; read whether the number fits the scale.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1553",
