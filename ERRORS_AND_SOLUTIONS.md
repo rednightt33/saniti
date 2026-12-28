@@ -25785,7 +25785,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** open.
 - **Lesson:** a feed's health is measured by what it delivers.
 
-### M1547 — A false warning that the live prices have stopped, 45 minutes after the market opens (found 2026-12-28 by its author after UD974's deploy; fixed in `47bfa9ee3`, on the branch, not deployed)
+### M1547 — A false warning that the live prices have stopped, 45 minutes after the market opens (found 2026-12-28 by its author after UD974's deploy; fixed in `47bfa9ee3`, on the beta since 2026-12-28 (`b8104ed35`))
 
 - **Symptom:** `alert_health_stale` on the beta at 02:45, 02:54 and 03:37 UTC (45, 55 and 98 minutes), told on Telegram each time, while idx-redis-worker took some 3,000 frames a minute, 56 of 56 sockets open. The first came before that day's deploys.
 - **Verified root cause (code and log):** the alert-worker reports the newest live bar it read by the bar's opening time (`apps/alert-worker/src/market.ts` 105, `bars[...].b`), and `apps/edge-bff/app/alert_health.py` `stale_ms` counts from it (45 minutes, inside the session). The bars are those of the alerts there are: one alert on the beta, whose bar opened at 09:00 WIB (02:00 UTC, the 98 minutes at 03:37). A daily or hourly bar opened at 09:00 is over 45 minutes old by 09:45 on any day.
@@ -25794,7 +25794,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** alerts on any timeframe and on stocks that seldom trade (their 5-minute bar is old too); a price worker that is gone (no heartbeat); its restart (the count begins again). The time before the open and the lunch break are no silence. **Not:** a feed dead from the open on (no bar of today, as before: a holiday looks the same); the first 45 minutes after a deploy of the beta.
 - **Not covered:** the live site has no watcher of its own (one reader for both, by design).
 - **Verified:** `test_alert_health.py` (the day itself, 45 minutes of silence, the night, the break, a holiday, a Saturday, a worker gone, one started again, Redis unreadable); the day's real count: 77,602 until 09:05, 78,421 at 09:08, 162,793 at 09:15 WIB, before the first minute that counts.
-- **Status:** on the branch; tested by its author only. Not caused by UD974: neither stopped worker is read by the Alerts.
+- **Status:** on the beta (`b8104ed35`, 2026-12-28), the one site that watches; tested by its author only. Not caused by UD974: neither stopped worker is read by the Alerts.
 - **Lesson:** a freshness check is tried with the longest bar it can meet.
 
 ### M1546 — The Screener: a saved screen with a kind of condition this page does not know cannot be opened, without a word (found 2026-12-28 by its author before UD972's deploy; fixed in `3910c4dbc`, on the beta since 2026-12-28 (`8ccbc7b33`))

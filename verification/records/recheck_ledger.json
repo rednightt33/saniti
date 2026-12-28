@@ -63117,7 +63117,7 @@
     "47bfa9ee3"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_alert_health.py; the day's real count of price changes read in the price worker's log.",
    "status": "waiting",
    "open_row": "",
