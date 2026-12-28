@@ -48,8 +48,8 @@ test('every one of these figures is there: for some stock and with every setting
   // (the 60 days of FL28 have too few days before them, and the ten top foreign brokers against ten are more than there are here)
   const usual = cat.indicators.flatMap((i: any) => i.f.flatMap((f: any) => Object.keys(f.past ?? {}).map(k => pastKey(seriesKey(i, { f: f.k, p: { ...Object.fromEntries(i.p.map((q: any) => [q.k, q.d])), ...f.start } }), k as any)))); assert.ok(usual.length > 60); assert.deepEqual(usual.filter((k: string) => !S.table.width(k)), []);
   const v = (c: any) => [...col(c).v].filter(Number.isFinite), now = [...S.column(S.ask({ conds: [{ id: 'a', i: 'FL34', f: 'n1', op: 'gt', v: 0 }] }).conds[0]).v].filter(Number.isFinite); for (const window of [0, 1, 2, 3]) assert.ok(v({ i: 'FL34', op: 'no', p: { window } }).length > 3); assert.ok(now.length > 3);
-  // what the figure itself says of earlier days is as it was: nothing (the user 2026-11-07, "pengaman n/a tanggal lampau FL34")
-  const b = S.table.read('FL34.n1:1:0', 5)!; assert.ok([...b.v.subarray(b.n)].every(Number.isNaN));
+  // and so does the figure itself, of its earlier days (the user 2026-12-28, UD992; until then the core's guard of 2026-11-07 held here as well)
+  for (const k of ['FL34.n1:1:0', 'FL56.n1:0:0', 'FL57.n1:1:0']) { const b = S.table.read(k, 5)!; for (let d = 0; d < 5; d++) assert.ok([...b.v.subarray(d * b.n, (d + 1) * b.n)].some(Number.isFinite), `${k}, ${d} days back`) }
 });
 test('what cannot be asked is refused with the way out', () => {
   const no = (c: any, field: string, re: RegExp) => assert.throws(() => ask(c), (e: any) => e instanceof Refused && e.field === `conds[0].${field}` && re.test(e.message) || (console.log(e.field, e.message), false));
@@ -63,7 +63,7 @@ test('the four groups of brokers: their shares make the whole, their net buying 
   assert.equal(S.table.file.meta.broker_days, 121); assert.equal(S.table.file.meta.past_days, PAST_DAYS); assert.ok(readPast().every(d => !d.broker));
 });
 test('in words', () => {
-  const say = (c: any) => tellWords(ask(c), by, [], []).conds[0], all: [any, string][] = [[{ i: 'FL58', op: 'lt', n: 5 }, 'Aggressive buys − sells (5 days) more than 1 SD below the average of its last 120 days, on one of the last 5 days'], [{ op: 'no', v: 2, p: { who: 4, window: 0 } }, 'Net buying, % of value (Institutions, 1 day) more than 2 SD from the average of its last 120 days'],
+  const say = (c: any) => tellWords(ask(c), by, [], []).conds[0], all: [any, string][] = [[{ i: 'FL58', op: 'lt', n: 5 }, 'Aggressive buys − sells (5 days) more than 1 SD below the average of its last 120 days, on one of the last 5 days'], [{ op: 'no', v: 2, p: { who: 4, window: 0 } }, 'Net buying, % of value (Institutions, 1 day, based on current broker type) more than 2 SD from the average of its last 120 days'],
     [{ past: 'pct', v: 90 }, 'Net buying, % of value (Foreign, 5 days) in the highest 10% of its last 40 days'], [{ past: 'pct', op: 'lt', v: 5, n: 3 }, 'Net buying, % of value (Foreign, 5 days) in the lowest 5% of its last 40 days, on one of the last 3 days'], [{ i: 'FL14', past: 'avg' }, 'Buying in fewer hands (5 days) above its 10-day average'], [{ past: 'avg', by: { v: 5, u: '' } }, 'Net buying, % of value (Foreign, 5 days) at least 5 points above its 20-day average']];
   for (const [c, text] of all) assert.equal(say(c).text, text); assert.deepEqual([say({}).unit, say({ past: 'pct', v: 90 }).unit, say({ past: 'avg' }).unit], ['SD', '%', '%']);
   // the first so many by it (UD972): the same stocks as the AI's own ranking against the past, and in words

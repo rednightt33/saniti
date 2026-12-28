@@ -22,6 +22,10 @@ import { NoAnswer, Questions } from './ask.ts';
 import { explained, figures, formOf, lists, lookUp, readForm } from './said.ts';
 import { grouped } from './groups.ts';
 import { unusual } from './unusual.ts';
+import { afterwards } from './after.ts';
+import { Made, onDay, ready } from './history.ts';
+import { Bars } from './prices.ts';
+import { seasons } from './seasons.ts';
 
 /** past these the service says of itself that it is not well (GET /health `ok`): the publication not to be read for this long, a newer one not taken after this long, rounds failed in a row */
 export const BLIND_MS = 15 * 60_000, BEHIND_MS = 45 * 60_000, ROUNDS = 3;
@@ -30,6 +34,8 @@ const AGAIN_MS = 10 * 60_000, AGAIN = 6;
 
 export const KEY_HEADER = 'x-screener-table-key', OWNER_HEADER = 'x-screener-owner', MAX_BODY = 262_144, /** Pattern Scan's rows with their lines: about 220 bytes each, some 2,500 a timeframe */ MAX_SCANS = 12_000_000, /** the rows a table shows and the next ones */ MOST_SHAPES = 60;
 /** what one owner may ask in ten seconds, counted in conditions read (a full screen of 20 is a few milliseconds) */
+/** how many past days are held at a time */
+const PAST_DAYS = 4;
 export const OWNER_BUDGET = 3_000, OWNER_WINDOW_MS = 10_000;
 const catalog = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))), PAGE = pageCatalog(catalog);
 export interface Service { server: http.Server; look(): Promise<void>; close(): Promise<void>; screener(): Screener | null }
@@ -40,11 +46,21 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   let S: Screener | null = null, job: ChildProcess | null = null, seen = '', tries = 0, failures = 0, retryAt = 0, readAt = Date.now(), unread = 0, behind = 0, again = 0, agains = 0, calculating = false, last: string | null = null, closed = false, published = '';
   const t = cfg.terminal, api = new TerminalApi({ url: t.url, proxyKey: t.proxyKey, retries: 1, retryBaseMs: t.retryBaseMs, timeoutMs: 15_000, maxBytes: 16_000_000, fileOrigin: t.fileOrigin, ...(o.fetch ? { fetch: o.fetch } : {}) }), spent = new Map<string, { at: number; units: number }>();
   let scans = loadScans(cfg.dir); const questions = new Questions(catalog, cfg.model, cfg.askUsd, o.modelFetch);
+  /** the past days asked of last, each a Screener of its own over the same bars: a few, for each keeps what was worked out for it */
+  const past = new Map<string, Promise<Screener>>();
   /** the broker sums on the disk put in use; those in use stay when they cannot be read */
-  let flows: Flows | null = null; const openFlows = (): void => { if (!cfg.flows || !fs.existsSync(path.join(cfg.dir, 'flows', 'sums.json'))) return; try { const next = new Flows(path.join(cfg.dir, 'flows')), old = flows; flows = next; if (S) S.flows = next; old?.close(); log('info', 'flows_in_use', { from: next.first, to: next.last }) } catch (e) { log('error', 'FLOWS_UNREADABLE', errorFields(e, true)) } }; openFlows();
+  let flows: Flows | null = null; const openFlows = (): void => { if (!cfg.flows || !fs.existsSync(path.join(cfg.dir, 'flows', 'sums.json'))) return; try { const next = new Flows(path.join(cfg.dir, 'flows')), old = flows; flows = next; past.clear(); if (S) S.flows = next; old?.close(); log('info', 'flows_in_use', { from: next.first, to: next.last }) } catch (e) { log('error', 'FLOWS_UNREADABLE', errorFields(e, true)) } }; openFlows();
+  /** every daily bar, put in use the same way; with it come the longer candles, the past days, the tests and the months */
+  let bars: Bars | null = null; const withBars = (s: Screener): void => { if (!bars) return; s.bars = bars; s.made = new Made(bars, bars.dayAt(s.table.file.meta.price ?? '9'), s.table.file.tickers) };
+  const openBars = (): void => { if (!cfg.flows || !fs.existsSync(path.join(cfg.dir, 'prices', 'bars.json'))) return; try { const next = new Bars(path.join(cfg.dir, 'prices')), old = bars; bars = next; past.clear(); if (S) withBars(S); if (old) setTimeout(() => old.close(), 60_000).unref(); log('info', 'prices_in_use', { from: next.days[0], to: next.days.at(-1) }) } catch (e) { log('error', 'PRICES_UNREADABLE', errorFields(e, true)) } };
+  const dayOf = async (day: unknown, now: Screener): Promise<Screener> => {
+    if (day === undefined || day === null) return now; const no = (m: string): never => { throw new Refused('as_of', m) }; if (typeof day !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(day) || Number.isNaN(Date.parse(day))) no(`as_of is ${JSON.stringify(day)?.slice(0, 40)}. Write a day, for example "2026-06-30".`);
+    const B = now.bars ?? no('The prices of past days are being prepared here. Ask again in a few minutes, or leave as_of out.') as never as Bars, k = B.dayAt(day as string), last = B.dayAt(now.table.file.meta.price ?? '9'); if (k < 1) no(`The prices start on ${B.days[0]}. Send a later day.`); if (k >= last) return now;
+    const id = `${now.table.file.id} ${B.days[k]}`; let x = past.get(id); if (!x) { past.set(id, x = onDay(now, B, k, catalog)); x.catch(() => past.delete(id)); if (past.size > PAST_DAYS) past.delete(past.keys().next().value!) } return x;
+  };
   /** the table on the disk put in use; false when it cannot be read: then it is taken away, and the next round makes it again from the stocks' files */
-  const open = (): boolean => { const c = readCurrent(cfg.dir); if (!c) return false; if (S?.table.file.id === c.id) { published = c.published_at; return true } try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; next.scans = scans; next.flows = flows; S = next; if (old) setTimeout(() => old.table.close(), 60_000).unref(); /* a list of counts may still be reading it */ published = c.published_at; log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }); return true } catch (e) { last = `The table ${c.id} cannot be read.`; log('error', 'TABLE_UNREADABLE', errorFields(e, true)); try { fs.rmSync(path.join(cfg.dir, 'current.json'), { force: true }) } catch { /* the disk is away */ } return false } };
-  open();
+  const open = (): boolean => { const c = readCurrent(cfg.dir); if (!c) return false; if (S?.table.file.id === c.id) { published = c.published_at; return true } try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; next.scans = scans; next.flows = flows; withBars(next); S = next; if (old) setTimeout(() => old.table.close(), 60_000).unref(); /* a list of counts may still be reading it */ published = c.published_at; log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }); return true } catch (e) { last = `The table ${c.id} cannot be read.`; log('error', 'TABLE_UNREADABLE', errorFields(e, true)); try { fs.rmSync(path.join(cfg.dir, 'current.json'), { force: true }) } catch { /* the disk is away */ } return false } };
+  openBars(); open();
 
   /** One look at the publication; a new one, or one that failed and has waited, starts a round. */
   async function look(): Promise<void> {
@@ -53,7 +69,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (job || closed || !due) return; calculating = true; again = 0;
     const p = job = fork(new URL('./job.ts', import.meta.url), tries >= 2 && at === seen ? ['--lenient'] : [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], execArgv: o.execArgv ?? [...process.execArgv.filter(a => !a.startsWith('--max-')), '--max-old-space-size=3072'] }), timer = setTimeout(() => { log('error', 'JOB_TOO_LONG', { minutes: cfg.jobMinutes }); p.kill('SIGKILL') }, cfg.jobMinutes * 60_000);
     let done = false; await new Promise<void>(end => {
-      p.on('message', (m: any) => { if (m.type === 'table' || m.type === 'same') { calculating = false; if (!open()) return; done = true; seen = at; tries = failures = behind = 0; last = null; if (m.left_out && agains++ < AGAIN) again = Date.now() + AGAIN_MS } else if (m.type === 'flows') openFlows(); else if (m.type === 'failed') last = m.message });
+      p.on('message', (m: any) => { if (m.type === 'table' || m.type === 'same') { calculating = false; if (!open()) return; done = true; seen = at; tries = failures = behind = 0; last = null; if (m.left_out && agains++ < AGAIN) again = Date.now() + AGAIN_MS } else if (m.type === 'flows') openFlows(); else if (m.type === 'prices') openBars(); else if (m.type === 'failed') last = m.message });
       p.on('error', e => log('error', 'JOB_FAILED_TO_START', errorFields(e))); p.on('close', code => { clearTimeout(timer); job = null; calculating = false; if (!done && !closed) { failures++; tries = at === seen ? tries + 1 : 1; seen = at; const wait = (o.waitMs ?? 60_000) * 2 ** Math.min(tries - 1, 4); retryAt = Date.now() + wait; last ??= `The round ended with code ${code}.`; log('error', 'ROUND_FAILED', { code, failures, tries, keeping: S?.table.file.id ?? null, retry_in_s: wait / 1000 }) } end() });
     });
   }
@@ -66,9 +82,11 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   const spend = (owner: string, units: number) => { const now = Date.now(); if (spent.size > 5000) for (const [k, x] of spent) if (now - x.at > OWNER_WINDOW_MS) spent.delete(k); let x = spent.get(owner); if (!x || now - x.at > OWNER_WINDOW_MS) spent.set(owner, x = { at: now, units: 0 }); if (x.units + units > OWNER_BUDGET) { const s = Math.ceil((x.at + OWNER_WINDOW_MS - now) / 1000); throw new Answered(429, { code: 'RATE_LIMITED', message: `Too many questions in a short time. Try again in ${s} seconds.`, retry_after_seconds: s }, s) } x.units += units };
   /** what is wrong with it now, if anything; `behind_s`: how long a newer publication has been known */
   const well = () => { const now = Date.now(), why = [...(now - readAt > BLIND_MS ? [`the publication could not be read for ${Math.round((now - readAt) / 60_000)} minutes`] : []), ...(behind && now - behind > BEHIND_MS ? [`a newer publication has waited ${Math.round((now - behind) / 60_000)} minutes`] : []), ...(failures >= ROUNDS ? [`${failures} rounds in a row failed`] : [])]; return { ok: !why.length, ...(why.length ? { why } : {}), checked_at: new Date(readAt).toISOString(), unread, behind_s: behind ? Math.round((now - behind) / 1000) : 0 } };
+  /** what needs every daily bar, and a day of it */
+  const whole = (s: Screener): Screener => { if (!s.bars) throw new Answered(503, { code: 'SCREENER_NOT_READY', message: 'The prices since 2018 are being prepared here. Ask again in a few minutes.' }, 60); return s }, day1 = (x: unknown, at: string): string => { if (typeof x !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(x)) throw new Refused(at, `${at} is ${JSON.stringify(x)?.slice(0, 40)}. Write a day, for example "2024-01-01".`); return x };
   const notReady = () => new Answered(503, { code: 'SCREENER_NOT_READY', message: calculating || !last && !unread ? 'The Screener is calculating its first table. This takes about 10 minutes; try again then.' : 'The Screener has no figures yet: the data could not be read. It tries again by itself.' }, 30);
   async function answer(req: http.IncomingMessage, url: URL): Promise<unknown> {
-    const at = `${req.method} ${url.pathname}`; if (at === 'GET /health') return { ...well(), table: S?.table.file.id ?? null, published_at: published || null, calculating, failures, last_error: last, flows: flows && { from: flows.first, to: flows.last }, rss_mb: Math.round(process.memoryUsage().rss / 1e6) };
+    const at = `${req.method} ${url.pathname}`; if (at === 'GET /health') return { ...well(), table: S?.table.file.id ?? null, published_at: published || null, calculating, failures, last_error: last, flows: flows && { from: flows.first, to: flows.last }, prices: bars && { from: bars.days[0], to: bars.days.at(-1) }, rss_mb: Math.round(process.memoryUsage().rss / 1e6) };
     if (at === 'GET /ready') { if (!S) throw notReady(); return { ready: true } }
     if (!same(req.headers[KEY_HEADER])) throw new Answered(401, { code: 'KEY_REJECTED', message: `Send the service key in ${KEY_HEADER}.` });
     // Pattern Scan's newest scans, taken before the first table too
@@ -81,7 +99,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/catalog') { spend(owner, 1); return PAGE }
     if (at === 'GET /v1/meta') { spend(owner, 1); return { catalog: PAGE.id, shape: PAGE.shape, ...S.meta(url.searchParams.get('liquid') === '1', S.backOf(url.searchParams.get('radar_day'))) } }
     if (at === 'GET /v1/find') { spend(owner, 1); return S.find((url.searchParams.get('q') ?? '').slice(0, 60)) }
-    if (at === 'POST /v1/screen') { const a = S.ask(ours(await body(req))); spend(owner, 1 + a.conds.length); return { table: S.table.file.id, ...S.screen(a) } }
+    if (at === 'POST /v1/screen') { const b = ours(await body(req)), s = S; return ready(s, () => { const a = s.ask(b); spend(owner, 1 + a.conds.length); return { table: s.table.file.id, ...s.screen(a) } }) }
     if (at === 'POST /v1/counts') { const b = await body(req), s = S; if (!Array.isArray(b) || b.length > MAX_SCREENS) throw new Refused('body', `Send a list of at most ${MAX_SCREENS} screens.`); const xs = b.map((x, k) => s.ask(ours(x), `[${k}].`)), out: number[] = []; spend(owner, xs.reduce((a, x) => a + 1 + x.conds.length, 0));
       // others are answered between two screens of a long list
       for (const x of xs) { out.push(s.count(x)); await new Promise(next => setImmediate(next)) } return out }
@@ -90,18 +108,21 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/ask/names') { spend(owner, 1); return namesOf(S, catalog) }
     if (at === 'GET /v1/ask') { spend(owner, 1); return questions.start(S) }
     if (at === 'POST /v1/ask') { const b = await body(req), a = await questions.ask(S, { ...b, turns: Array.isArray(b?.turns) ? b.turns.map((t: any) => ({ ...t, ...(t?.ask ? { ask: ours(t.ask) } : {}) })) : b?.turns }, owner); log('info', 'ask', { kind: (a as any).kind, model: a.by.model, level: a.by.level, ms: a.by.ms, usd: a.by.usd, ...a.by.tokens, tries: a.by.tries }); return a }
-    if (at === 'POST /v1/ask/screen') { const a = S.ask(ours(await body(req))); spend(owner, 1 + a.conds.length); return questions.screen(S, a) }
+    if (at === 'POST /v1/ask/screen') { const b = ours(await body(req)), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0)); return ready(s, () => questions.screen(s, s.ask(b))) }
     if (at === 'POST /v1/ask/again') { const b = await body(req) as any; spend(owner, Array.isArray(b?.turns) ? 1 + b.turns.length : 1); return questions.again(S, b) }
-    if (at === 'POST /v1/ask/days') { const b = await body(req) as any, a = S.ask(b?.ask, 'ask.'); spend(owner, 1 + a.conds.length); return questions.days(S, String(b?.stock ?? ''), a) }
+    if (at === 'POST /v1/ask/days') { const b = await body(req) as any, s = await dayOf(b?.ask?.as_of, S); spend(owner, 1 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0)); return ready(s, () => questions.days(s, String(b?.stock ?? ''), s.ask(b?.ask, 'ask.'))) }
     // a caller that is a model itself writes the form of the AI Screener's model (said.ts, UD979): what can be asked, the form read, figures of stocks beside an answer. No model is asked here
     if (at === 'GET /v1/said/find') { spend(owner, 1); return lookUp((url.searchParams.get('q') ?? '').slice(0, 80), catalog, S) }
     if (at === 'GET /v1/said/form') { spend(owner, 1); return formOf(S) }
     if (at === 'GET /v1/said/lists') { spend(owner, 1); return lists(catalog, S) }
     if (at === 'GET /v1/said/explain') { spend(owner, 1); return explained(url.searchParams.getAll('id').slice(0, 10), catalog, S) }
-    if (at === 'POST /v1/said') { const b = await body(req); spend(owner, 1); return readForm(b, catalog, S) }
-    if (at === 'POST /v1/figures') { const b = await body(req) as any; spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return figures(b, catalog, S) }
+    if (at === 'POST /v1/said') { const b = await body(req) as any, s = await dayOf(b?.as_of, S); spend(owner, 1); return ready(s, () => readForm(b, catalog, s)) }
+    if (at === 'POST /v1/figures') { const b = await body(req) as any; const s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return ready(s, () => figures(b, catalog, s)) }
     if (at === 'POST /v1/said/unusual') { const b = await body(req) as any; spend(owner, 30); const s = S, x = await unusual(s.ask(b?.ask), catalog, s), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, stocks: x.stocks.slice(0, n), ...questions.asks(s, x.ask) } }
-    if (at === 'POST /v1/said/groups') { const b = await body(req) as any; spend(owner, 2 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0) + (Array.isArray(b?.figures) ? b.figures.length : 0)); return { ...grouped(b, catalog, S), ...questions.asks(S, S.ask(b.ask)) } }
+    if (at === 'POST /v1/said/groups') { const b = await body(req) as any; spend(owner, 2 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0) + (Array.isArray(b?.figures) ? b.figures.length : 0)); const s = await dayOf(b?.ask?.as_of, S); return ready(s, () => ({ ...grouped(b, catalog, s), ...questions.asks(s, s.ask(b.ask)) })) }
+    // what happened after a condition came true, over every stock and day there is; what prices did in each month
+    if (at === 'POST /v1/said/after') { const b = await body(req) as any, s = whole(S); spend(owner, 600); const x = await afterwards(s, s.ask(b?.ask, 'ask.'), { ...(b?.from ? { from: day1(b.from, 'from') } : {}), ...(b?.to ? { to: day1(b.to, 'to') } : {}), ...(Array.isArray(b?.days) && b.days.length ? { days: b.days } : {}) }); return { ...x, ...questions.asks(s, x.ask) } }
+    if (at === 'POST /v1/said/seasons') { const b = await body(req) as any, s = whole(S); spend(owner, 5); const x = await seasons(s, s.ask(b?.ask, 'ask.'), b?.month ?? undefined, b?.order === 'lowest'), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, ...(x.stocks ? { stocks: x.stocks.slice(0, n) } : {}), ...questions.asks(s, x.ask) } }
     throw new Answered(404, { code: 'NOT_FOUND', message: `There is no ${at}. CONTRACT.md lists the routes.` });
   }
   /** GET /v1/ai: the DuckDB file's name and size; GET /v1/ai/<name>: the file, or a part of it (Range), as DuckDB reads it over HTTP */

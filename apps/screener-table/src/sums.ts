@@ -8,6 +8,10 @@ export type Market = keyof typeof MARKETS;
 export const ALL = 'all', rowOf = (m: Market, group: string): string => `${m}|${group}`, /** of a broker by its code, or of a class of brokers by its name */ sideOf = (whose: string, s: Side): string => `${whose} ${s}`;
 /** the shortest stretch one named broker is told of across the market: day by day for many stocks is the broker summary itself, which is not given out (the user 2026-12-28; CONTRACT.md "Broker data given out") */
 export const LEAST_DAYS = 5;
+/** the change of a price over days: between two of them it is counted from the close before the first */
+export const CHANGED = 'I17';
+/** candles of more than a day, made of the day's: what a year has of them. The week or month that runs is its last candle, as on any chart */
+export const LONG: Record<string, { per_year: number; every: 'week' | 'month' }> = { weekly: { per_year: 52, every: 'week' }, monthly: { per_year: 12, every: 'month' } };
 /** the setting that parts a broker's, or a type of broker's, trades by whose they are ("asing lewat broker institusi", UD988): it is no part of the table's figures, it is read from the sums */
 export const CLIENTS = 'clients';
 /** the brokers of a figure of one broker: more than one are added up as one ("AK+BK+RX") */

@@ -796,7 +796,7 @@ names what to measure.
                                                                                                     a sticky head: 0 1px 0 surface, 0 2px 0 border */
   ```
 - **Picture.** ![KS-43: a last row's line on the line of the bar under it; right: one line](screenshots/ks43-two-lines-as-one.png)
-- **Examples.** M1550 (the AI Screener's answers and its window of all stocks; Corporate Actions, Pattern Scan on a phone and the Leaderboard found by the probe the same day).
+- **Examples.** M1550 (the AI Screener's answers and its window of all stocks; Corporate Actions, Pattern Scan on a phone and the Leaderboard found by the probe the same day); M1572 (a row nobody sees, `visibility:collapse`, draws its line all the same where borders collapse: give its cells `border:0`).
 
 ### KS-44 A part of what was asked is dropped, or read narrower, and the answer does not say so
 
@@ -1400,6 +1400,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1568 | A hover raised one series over another and hid its colour: opened shorts read as opened longs (the user, 2026-12-28) | KS-08 |
 | M1569 | "Stochastic" can be read as Stochastic RSI; the figure is EDGE Stochastic's | KS-21 |
 | M1570 | The chart moved 20 px as the pointer went over its candles: the Strategy Monitor's at 1040 to 1280 px, Pattern Scan's zoomed out at every width | KS-09 |
+| M1571 | "Above a line in the last N days" counts a day on which the two were equal | KS-44 |
+| M1572 | A line of two pixels above "Show all": a hidden row of the table still drew its line, after M1550 | KS-43 |
 
 ### Checker findings with no ERRORS entry
 

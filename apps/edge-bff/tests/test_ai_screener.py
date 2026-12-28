@@ -222,8 +222,27 @@ def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, serv
     service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'screen', 'ask': ASK}, {'kind': 'gone'}]}, {})
     again = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()
     assert service.calls[-1]['path'] == '/v1/ask/again' and service.calls[-1]['body'] == {
-        'turns': [{'kind': 'screen', 'ask': ASK, 'stock': None}, {'kind': 'screen', 'ask': ASK, 'stock': None}]}
+        'turns': [{'kind': 'screen', 'ask': ASK, 'stock': None, 'table': None}] * 2}
     assert [(t['q'], t['n'], t['answer']['kind'], t['answer']['language']) for t in again['turns']] == [('RSI di bawah 30', 4, 'screen', 'id'), ('yang mirip BBCA', 2, 'gone', 'id')]
+
+
+def test_a_table_is_kept_by_what_was_asked_and_asked_again_whole(app, service, store):            # noqa: F811
+    """UD989 phase 2: the request of a table and the stocks it names first, never its figures."""
+    table = {'shape': 'time', 'figures': [{'i': 'fnet', 'f': 'n1', 'last': 5}], 'count': {'op': 'above', 'v': 0}}
+    data = {'shape': 'time', 'rows': [{'t': t, 'name': t, 'v': [1.5], 'end': 1} for t in ('BBCA', 'BBRI', 'BMRI', 'BBNI')]}
+    turn = ai_screener_history.turn_of('net asing bank per hari', {'kind': 'table', 'language': 'id', 'note': '', 'ask': ASK, 'table': table, 'data': data})
+    assert turn == {'q': 'net asing bank per hari', 'kind': 'table', 'language': 'id', 'ask': ASK, 'table': table, 'top': ['BBCA', 'BBRI', 'BMRI']}
+    top = lambda **x: ai_screener_history.named(x)
+    assert top(shape='groups', rows=[{'name': 'Energy', 'first': [['MEDC', 1], ['PTBA', 2]]}]) == ['MEDC', 'PTBA'] and top(shape='groups', rows=[{'name': 'Energy'}]) == [] and top(shape='groups', rows=[]) == []
+    assert top(shape='months', names=['ASII'], months=[]) == ['ASII'] and top(shape='unusual', stocks=[{'t': 'ADMF'}], rare=[]) == ['ADMF']
+    service.answers['/v1/ask'] = (200, {'kind': 'table', 'language': 'id', 'note': '', 'ask': ASK, 'table': table, 'data': data}, {})
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'table', 'ask': ASK, 'table': table, 'data': data}]}, {})
+    assert call(app, 'POST', '/ask', {**QUESTION, 'q': 'net asing bank', 'chat': CHAT}, app.h).status_code == 200
+    kept, = rows(store)
+    assert '1.5' not in json.dumps(kept['turns']), 'no figure is kept'
+    got, = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns']
+    assert got['answer']['kind'] == 'table' and got['n'] is None
+    assert service.calls[-1]['body'] == {'turns': [{'kind': 'table', 'ask': ASK, 'stock': None, 'table': table}]}
 
 
 def test_what_found_nothing_to_come_back_to_is_not_kept(app, service, store):                    # noqa: F811
