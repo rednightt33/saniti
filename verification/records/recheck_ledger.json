@@ -70864,6 +70864,31 @@
     "a3e2abea6"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/trap-longs-against-shorts",
+   "finding_id": "UD1010",
+   "title": "Long/Short Trap: the longs against the shorts",
+   "errors": [],
+   "finding": "To check: that the longs' part and the number of times agree with the two amounts on every candle and timeframe; that a side with nothing reads 100 % and >10×, and nobody at a loss says so; that both views stand on the same side of their middle and are unusual on the same candles; that an indicator saved before the choice draws what it drew.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts, index.ts, registry.json; apps/asset-indicator-worker/src/catalog.ts",
+   "author_test": "By its author: derivatives_rolling.test.ts (3 tests of the views), the browser path \"the trap, longs against shorts\", a picture of real HYPE hours beside the mockup.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md, UD1010",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "c8da0b53e"
+   ],
+   "from": "feature"
   }
  ]
 }

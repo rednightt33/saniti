@@ -8,6 +8,13 @@
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 - **Rollback:** redeploy `edge-bff` `309cc909`.
 
+## 2026-12-28 — UD1010: Long/Short Trap, the longs against the shorts; `edge-bff` `309cc909` on `c8da0b53e`
+
+- **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang ke situs beta setelah uji terakhirnya lolos?"
+- **Sync (18:05 UTC):** `origin/main` `3257723af` held whole (the AI Trader's work of another session, already running as `edge-bff` `f183c555`); nothing WAITING or BUILDING. No migration, no variable, no new file.
+- **`main` `3257723af` to `c8da0b53e`** (fast-forward): **`edge-bff` `309cc909`** SUCCESS, `/version` `c8da0b53e`, `/ready` 200, after `look_check11.mjs` PASS. Rollback: `f183c555`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; DV11 is a lab item). `asset-indicator-worker` was not uploaded: its sheet names neither new view, so its figures are as they were.
+
 ## 2026-12-28 — EXEC-AI-TRADER: the AI Trader's lists as a tree, borders that are dragged, copying, and why a trade was opened or closed in Telegram; `ai-trader-engine` `035467d5`, `edge-bff` `2ded87eb` then `f183c555` on `3257723af`
 
 - **The user's go (2026-12-28):** "ok, go mockup go telegram", to a mockup of four rounds (`verification/ai_trader/page/`) and to "alasan trade juga mau dikirim ke Telegram"; the copy button was asked for while it was built. No cost of the servers.
