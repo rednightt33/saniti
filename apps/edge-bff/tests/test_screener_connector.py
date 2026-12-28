@@ -413,7 +413,12 @@ def test_what_the_ai_screener_can_answer_the_connector_can(settings):
     answers = re.search(r'export const ANSWERS[^=]*= \{(.+?)\};', said).group(1)
     routes = set(re.findall(r"'(/v1/[a-z/]+)'", answers))
     used = {t[5] for t in connector.TOOLS.values()}
-    assert len(routes) == 4 and routes <= used and all(f"{path}'" in server for path in used)
+    assert len(routes) == 5 and routes <= used and all(f"{path}'" in server for path in used)
+    # an answer that is a table (UD989 phase 2): each of its shapes is a tool's answer too; a new shape is added here with its tool
+    shapes = re.findall(r"'(\w+)'", re.search(r'export const SHAPES = \[(.+?)\]', (SOURCE / 'chat.ts').read_text()).group(1))
+    of = {'groups': '/v1/said/groups', 'time': '/v1/figures', 'months': '/v1/said/seasons', 'unusual': '/v1/said/unusual'}
+    source = Path(connector.__file__).read_text()                 # `screen` asks for the figures of days, weeks and months beside its own route
+    assert set(shapes) == set(of) and all(f"'{path}'" in source and f"{path}'" in server for path in of.values())
     assert connector.MOST_ROWS == int(re.search(r'MOST_STOCKS = (\d+)', said).group(1))
 
 
