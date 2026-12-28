@@ -25834,6 +25834,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1573 — An AI trader that had never been called was never called: two readings of the clock were compared (found 2026-12-28 when `claude-2` stayed silent after its start; fixed in `e78fe1b96`, in `dev` since 2026-12-28 (`ai-trader-engine` `d0852dd9`))
+
+- **Symptom:** `claude-2` was connected, not paused, with no trouble and its next call due "now", and no call was made in five minutes.
+- **Verified root cause (code, run):** `next_check` answered the moment it was asked at (`self.now()`) for an AI without a call or a handoff, and `call` compared it with a reading of the clock made a moment before: always later, so never due. `claude-1` was not hit, for its rehearsal had left decisions.
+- **General class:** a moment "now" that is read twice in one look and compared with itself; and a test whose clock stands still, which cannot tell the two apart.
+- **Solution (permanent):** the first call is due since the account began, a moment that has passed however often the clock is read.
+- **Tested:** the clock of the engine's tests goes on with every reading: before the fix every test of a new AI fails, after it all 61 pass. `claude-2` was called 44 seconds after the installation.
+- **Lesson:** a test's clock runs as the real one does.
+
 ### M1572 — A line of two pixels above "Show all" in the AI Screener's answers, after M1550 (found 2026-12-28 by its author with the slop probe; fixed in `36d3d8a75`, on the branch, not deployed)
 
 - **Symptom:** the line between the last row of an answer and the bar with "Show all" is 2 px, the others 1 px, at 1440 and 390 px. On the beta as well (measured on a build of `origin/main` `fc9bdaf2f`).
