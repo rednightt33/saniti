@@ -209,7 +209,7 @@ def test_a_long_strategy_is_read_whole(gateway):
 def test_what_a_tool_does_not_have_is_refused_by_name_and_so_is_a_number_that_is_none(gateway, database):
     """dropped without a word, a condition's own timeframe made an alarm on another one, and an infinite stop froze the account (2026-12-28)"""
     one = ALARM['conditions'][0]
-    refuses(gateway, 'save_alarm', 'timeframe', **{**ALARM, 'name': 'Two of them', 'conditions': [{**one, 'timeframe': '4h'}]})
+    refuses(gateway, 'save_alarm', 'candles_back', **{**ALARM, 'name': 'Two of them', 'conditions': [{**one, 'candles_back': 3}]})
     before = rows(database, 'SELECT count(*) FROM ai_trader.decision')
     refuses(gateway, 'submit_decision', 'wake_when', action='wait', reasons=WHY, wake_when=[])
     for wrong in ({'stop': 'Infinity'}, {'stop': '1e999'}, {'target': 'inf'}, {'target': 'nan'}, {'risk_pct': 5e-324}, {'risk_pct': .001}):
@@ -224,6 +224,15 @@ def test_an_alarm_says_what_it_measures_of_a_line_and_of_a_running_sum(gateway):
     assert "SMA, the price's distance from it: crosses above 0% (every coin" in on(indicator='sma', op='crosses_above', level=0).replace('Simple Moving Average', 'SMA')
     assert 'its change over 20 candles: above 5000' in on(indicator='dv_cvd_futures', output='cvd', op='above', level=5000)
     refuses(gateway, 'save_alarm', 'means 48500%', **{**ALARM, 'conditions': [dict(indicator='sma', op='above', level=48500)]})
+
+
+def test_an_alarm_may_read_a_longer_timeframe_and_another_coin(gateway, fake):
+    mixed = {**ALARM, 'name': 'Longs give up', 'timeframe': '5m', 'conditions': [dict(indicator='rsi', op='crosses_above', level=40), dict(indicator='rsi', op='above', level=50, timeframe='4h'), dict(indicator='price', op='above', level=48000, ticker=BTC, timeframe='1h')]}
+    assert 'all of RSI: crosses above 40; RSI on 4h: above 50; Price of BTC on 1h: above 48000 (every coin, 5m).' in says(gateway, 'save_alarm', **mixed)
+    assert [c.get('timeframe') for c in fake.rehearsed['alarm']['conditions']] == [None, '4h', '1h'] and fake.rehearsed['alarm']['conditions'][2]['ticker'] == BTC and 'ticker' not in fake.rehearsed['alarm']['conditions'][0]
+    refuses(gateway, 'save_alarm', 'give the alarm the shortest timeframe', **{**mixed, 'timeframe': '1h', 'conditions': [dict(indicator='rsi', op='above', level=50, timeframe='5m')]})
+    refuses(gateway, 'save_alarm', 'not a timeframe', **{**mixed, 'conditions': [dict(indicator='rsi', op='above', level=50, timeframe='2h')]})
+    refuses(gateway, 'save_alarm', 'not a coin that is read', **{**mixed, 'conditions': [dict(indicator='rsi', op='above', level=50, ticker='CRYPTO:NO')]})
 
 
 def test_a_position_whose_coin_left_the_list_can_be_closed(gateway, database):

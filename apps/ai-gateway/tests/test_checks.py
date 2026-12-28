@@ -89,8 +89,10 @@ def test_a_trade_that_could_not_be_carried_out_is_refused_in_words():
 
 def test_a_condition_is_one_the_indicators_can_answer():
     def one(**k):
-        return alarms.one(Condition(**{'indicator': 'rsi', 'op': 'above', 'level': 70, **k}), CATALOG)
+        return alarms.one(Condition(**{'indicator': 'rsi', 'op': 'above', 'level': 70, **k}), CATALOG, '1h', ['CRYPTO:BTC', 'CRYPTO:HYPE'])
     assert one() == {'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'above', 'level': 70}
+    assert one(timeframe='4h', ticker='CRYPTO:BTC') == {'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'above', 'level': 70, 'timeframe': '4h', 'ticker': 'CRYPTO:BTC'} and 'timeframe' not in one(timeframe='1h')
+    assert alarms.said(one(timeframe='4h', ticker='CRYPTO:BTC'), CATALOG) == 'RSI of BTC on 4h: above 70' and alarms.said(one(indicator='sma', timeframe='1D', level=2), CATALOG) == "SMA on 1D, the price's distance from it: above 2%"
     assert one(indicator='price', level=100)['output'] is None and one(indicator='macd', output='signal', compare='average', level=None)['level'] is None and one(indicator='dv_liquidations', output='bar_l', level=0)['compare'] == 'value'
     for change, said in (({'indicator': 'nope'}, 'not an indicator'), ({'indicator': 'macd'}, 'macd, signal'), ({'output': 'x'}, 'output of rsi'), ({'indicator': 'dv_bubbles'}, 'no value per candle'), ({'compare': 'percentile', 'level': 130}, '0 to 100'),
                          ({'indicator': 'price', 'compare': 'sd'}, 'compared by its value'), ({'indicator': 'price', 'level': 0}, 'above 0'), ({'compare': 'average'}, 'give none'), ({'level': None}, 'give a level'), ({'indicator': 'supertrend', 'compare': 'sd'}, 'is a state'),

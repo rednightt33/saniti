@@ -24,7 +24,7 @@ One key per trader, two ways in:
 | `register_experiment` | an idea and its rules, before any past data is handed out |
 | `finish_experiment` | how it ended, once |
 | `save_strategy` | a strategy, or its next version with the reason |
-| `save_alarm` | an alarm of its own: conditions on any indicator, all or any, one coin or every coin, how long it keeps quiet after a ring. The answer says how often it would have rung on the candles held; `try_only` says that alone |
+| `save_alarm` | an alarm of its own: conditions on any indicator, all or any, one coin or every coin, how long it keeps quiet after a ring. A condition may read a longer timeframe or another coin than the alarm (a 4h trend, BTC as a filter). The answer says how often it would have rung on the candles held; `try_only` says that alone |
 | `remove_alarm` | stops one; what it was and brought stays |
 | `submit_decision` | open, close, adjust or wait, with the reasons and after how long to be called at the latest |
 | `read_account` | its paper account: the balance, open trades, what became of its last decisions, its alarms with how often each rang and led to a trade, the calls used this hour and today |

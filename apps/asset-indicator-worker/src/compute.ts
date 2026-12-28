@@ -21,7 +21,9 @@ const frameName = (tf: string) => tf === '1D' ? 'daily' : tf;
 
 /** `read`: called with each indicator's values as soon as they are there, which are then let go. Holding those of all indicators until the last one was computed cost as much processor in
     clearing memory as the formulas themselves (2026-12-28) */
-export function compute(q: Input, items: readonly Item[] = ITEMS, read?: (x: Item, v: Values) => void): Computed {
+export function compute(q: Input, items: readonly Item[] = ITEMS, read?: (x: Item, v: Values) => void): Computed { const all = computing(q, items, read); for (;;) { const x = all.next(); if (x.done) return x.value } }
+/** the same an indicator at a time, for a caller that has others to answer meanwhile */
+export function* computing(q: Input, items: readonly Item[], read?: (x: Item, v: Values) => void): Generator<void, Computed> {
   const B = columns(q.bars, q.tf), base = frameName(q.tf), out: Computed = { values: new Map(), failed: [], ms: {} };
   let mtf: MtfInput | null = null;
   const others = (): MtfInput => {
@@ -40,6 +42,7 @@ export function compute(q: Input, items: readonly Item[] = ITEMS, read?: (x: Ite
       if (read) read(x, v); else out.values.set(x.key, v);
     } catch (e) { out.failed.push({ key: x.key, error: (e as Error).message }) }
     out.ms[x.key] = performance.now() - t0;
+    yield;
   }
   return out;
 }

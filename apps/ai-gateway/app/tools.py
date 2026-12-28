@@ -29,7 +29,7 @@ INSTRUCTIONS = f"""EDGE's desk for an AI trader of crypto. Paper only: nothing h
 You remember nothing between calls. Start with read_journal (your strategies, tests, decisions and notes) and read_account (your balance, positions and limits). End with submit_decision, also when you
 decide to wait. One decision is one action; several in one call are fine.
 
-You decide when you are called again. Your alarms do it: save_alarm names conditions on any indicator, for one coin or every coin, and calls you when they become true. An alarm stays until you change or remove it; read_account shows
+You decide when you are called again. Your alarms do it: save_alarm names conditions on any indicator, for one coin or every coin, also of a longer timeframe or another coin, and calls you when they become true. An alarm stays until you change or remove it; read_account shows
 what each one brought. next_check_minutes of your last decision calls you at the latest. You are also called when a stop or a target ends a trade, and when your owner asks. An hour and a day hold only so many calls (read_account), and
 every call costs quota: wait for the moment that could change your mind, not for the next candle.
 
@@ -308,12 +308,13 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
     # ---- the alarms
     @tool('Set an alarm', WRITES)
     async def save_alarm(trader, name: Annotated[str, Field(min_length=3, max_length=60, description='What you call it; the name of one you have changes that one')],
-                         conditions: Annotated[list[alarms.Condition], Field(min_length=1, max_length=alarms.MOST_CONDITIONS)], timeframe: Timeframe,
+                         conditions: Annotated[list[alarms.Condition], Field(min_length=1, max_length=alarms.MOST_CONDITIONS)],
+                         timeframe: Annotated[str, Field(description='At whose closes it is judged, for example 5m or 1h: the shortest of its conditions')],
                          reason: Annotated[str, Field(min_length=5, max_length=1000, description='Why you want to be called for it, and what you will look at then')],
-                         tickers: Annotated[list[str], Field(max_length=100, description='The coins; none: every coin')] = [], match: Annotated[Literal['all', 'any'], Field(description='all: every condition at one close; any: one is enough')] = 'all',
+                         tickers: Annotated[list[str], Field(max_length=100, description='The coins it is judged for; none: every coin')] = [], match: Annotated[Literal['all', 'any'], Field(description='all: every condition at one close; any: one is enough')] = 'all',
                          quiet_minutes: Annotated[int, Field(ge=5, le=10080, description='After a ring it keeps quiet for that coin this long')] = 240, once: Annotated[bool, Field(description='true: it rings once and is over')] = False,
                          try_only: Annotated[bool, Field(description='true: only tell how often it would have rung, set nothing')] = False) -> str:
-        """Be called when your conditions become true at the close of a candle, on every coin or those you name. The answer says how often it would have rung on the past candles held, so you can judge whether it is worth its calls. It stays until you change
+        """Be called when your conditions become true at the close of a candle, on every coin or those you name. A condition may read a longer timeframe or another coin than the alarm. The answer says how often it would have rung on the past candles held, so you can judge whether it is worth its calls. It stays until you change
         or remove it."""
         coins, catalog, [tf] = await worker.coins(), await worker.catalog(), await frames([timeframe])
         for t in tickers:
@@ -321,7 +322,7 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
         name, held = ' '.join(name.split()), await store.alarms(trader)
         if len(name) < 3:
             raise Refused('Give it a name of at least 3 characters.')
-        a = {'alarm_id': 'new', 'name': name, 'coins': list(dict.fromkeys(tickers)) or None, 'timeframe': tf, 'match': match, 'conditions': [alarms.one(c, catalog) for c in conditions], 'quiet_minutes': quiet_minutes, 'once': once, 'reason': reason}
+        a = {'alarm_id': 'new', 'name': name, 'coins': list(dict.fromkeys(tickers)) or None, 'timeframe': tf, 'match': match, 'conditions': [alarms.one(c, catalog, tf, coins) for c in conditions], 'quiet_minutes': quiet_minutes, 'once': once, 'reason': reason}
         mine = next((x for x in held if x['name'] == name), None)
         if mine is None and len(held) >= alarms.MOST and not try_only:
             raise Refused(f'You have {len(held)} alarms, the most allowed: {", ".join(x["name"] for x in held)}. Remove or change one.')
