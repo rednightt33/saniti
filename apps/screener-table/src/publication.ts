@@ -10,7 +10,7 @@ import type { Columnar } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { indicatorTimeframes } from '../../edge-bff/backtest/src/core/registry.ts';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import { TerminalApi as PageApi } from '../../broker-pnl-worker/src/api.ts';
-import { decodeBrokerDay, type BrokerDay } from '../../screener-worker/src/broker.ts';
+import { brokerDayDate, decodeBrokerDay, type BrokerDay } from '../../screener-worker/src/broker.ts';
 import { buildFrame, type FrameDesc } from '../../screener-worker/src/intraday.ts';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { TerminalApi } from '../../screener-worker/src/refresh.ts';
@@ -20,6 +20,7 @@ import { readCatalog } from './build.ts';
 import { PAST_DAYS } from './past.ts';
 import type { SeriesDef } from './calc.ts';
 import type { Config } from './config.ts';
+import type { DayRef } from './flows.ts';
 import type { Page } from './page.ts';
 import { PAGES, pageInds, type PageDocs } from './pages.ts';
 
@@ -41,6 +42,15 @@ export class Publication {
     this.client = new TerminalClient({ ...t, ...(fetcher ? { fetch: fetcher } : {}) }); this.api = new TerminalApi({ ...api, concurrency: t.concurrency }); this.pages = new PageApi({ ...api, fileOrigin: t.fileOrigin }); this.onBucket = this.pages.fileOrigin;
   }
   state(): Promise<PublicationState> { return this.api.state() }
+  /** every broker day the publication names, the oldest first: far more than a table reads (flows.ts) */
+  brokerDays(st: PublicationState): DayRef[] { return Object.entries(st.xsection ?? {}).flatMap(([n, x]) => { const d = brokerDayDate(n); return d ? [{ date: d, sha256: x.sha256 }] : [] }).sort((a, b) => a.date < b.date ? -1 : 1) }
+  /** a broker's class by its code, as `read` found it */
+  classes: Record<string, string> = {};
+  /** some of those days, one after the other: a few links at a time, for they live for minutes */
+  async *readBrokerDays(st: PublicationState, days: readonly DayRef[]): AsyncGenerator<BrokerDay> {
+    const index = st.xsection ?? {}; for (let k = 0; k < days.length; k += 16) { const names = days.slice(k, k + 16).map(d => `broker-${d.date}`), g = await this.pages.grant('xsection', names, n => index[n] as any), docs = await Promise.all(names.map(n => this.client.file({ url: g.get(n)?.url ?? '', sha256: index[n].sha256, bytes: index[n].bytes }, `The ${n} file`, n)));
+      for (const [j, n] of names.entries()) yield decodeBrokerDay(docs[j].doc, n, index[n].sha256) }
+  }
   /** what a publication may lack: null when it is not there or not this service's to read (404, 403) or, in a lenient round, not to be had */
   private async maybe<T>(name: string, get: () => Promise<T>): Promise<T | null> {
     try { return await get() } catch (e) { const d = e as DataError & { details?: { status?: number; upstream?: string } }; log('warn', 'file_left_out', { name, ...errorFields(e) }); if (d.code === 'DATA_UNAVAILABLE' && !(d.details?.status === 403 && d.details.upstream) && !this.lenient) throw e; return null }
@@ -70,7 +80,7 @@ export class Publication {
     const index = st.xsection ?? {}, defs = this.series, tfs = [...new Set([...defs.flatMap(d => [d.ref, d.lhs, d.rhs, d.now, d.ev]).filter(Boolean).flatMap(r => indicatorTimeframes(r, '').map(x => String(x.timeframe))), ...this.timeframes])].filter(tf => index[`intraday-${tf}`]);
     for (const n of ['price', 'actions']) if (!index[n]) throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} names no ${n} file.`, n);
     const days = Object.keys(index).filter(n => /^broker-\d{4}-\d\d-\d\d$/.test(n)).sort().slice(-BROKER_DAYS), flow = TRADE.find(n => index[n]), names = ['price', 'actions', ...['mcap', flow ?? ''].filter(n => index[n]), ...tfs.map(tf => `intraday-${tf}`), ...days];
-    const ref = await this.refs(), radar = await this.radarIndex(), shown = await this.pageIndexes({ broker: days.at(-1)?.slice('broker-'.length), price: st.price_through }), files: Record<string, string> = { reference: referenceHash(ref), brokers: crypto.createHash('sha256').update(JSON.stringify(ref.brokerList ?? [])).digest('hex'), ...Object.fromEntries([...names.map(n => [n, index[n].sha256]), ...[radar, ...shown.map(x => x[1])].flatMap(x => Object.entries(x)).map(([n, e]) => [n, e.sha256])]) };
+    const ref = await this.refs(); this.classes = ref.brokerClasses ?? {}; const radar = await this.radarIndex(), shown = await this.pageIndexes({ broker: days.at(-1)?.slice('broker-'.length), price: st.price_through }), files: Record<string, string> = { reference: referenceHash(ref), brokers: crypto.createHash('sha256').update(JSON.stringify(ref.brokerList ?? [])).digest('hex'), ...Object.fromEntries([...names.map(n => [n, index[n].sha256]), ...[radar, ...shown.map(x => x[1])].flatMap(x => Object.entries(x)).map(([n, e]) => [n, e.sha256])]) };
     if (held && Object.keys(held).length === Object.keys(files).length && Object.entries(files).every(([n, s]) => held[n] === s)) return null;
     const url = new Map<string, string>(), missing: string[] = [];
     for (const n of names) if (!await this.client.cached({ ticker: 'XSECTION', generated_at: null, granted_at: 0, expires_in_seconds: null, datasets: { price: { data_through: null, first_year: null, files: [{ url: '', sha256: index[n].sha256, bytes: index[n].bytes }] } } } as never)) missing.push(n);

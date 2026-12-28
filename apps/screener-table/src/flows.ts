@@ -1,0 +1,116 @@
+/* What brokers bought minus what they sold between any two days (UD987, the user 2026-12-28: "bangun cara disk"; "datanya kalau historical harusnya tidak berubah.. dan ini yang kita backfil ... yang bergerak adalah data kedepan").
+
+   Kept: for every broker-side (its code and whose client it is), for every group (foreign, domestic, each class of brokers, all trading) and for every stock, the rupiah added up since the first published broker day; one
+   block a day. What happened between two days is then one block less another: nothing is added up when it is asked, and nothing is held in memory.
+
+     flows/sums-<n>.bin   blocks of equal size, [row][stock] in Float64 (whole rupiah, exact to 9e15); a block's place (`slot`) says nothing of its day
+     flows/sums.json      written last, by a rename: which file, its rows and stocks, and for each day its slot and the sha256 of the day file it was made from
+
+   An update writes only what differs, by the days' own fingerprints:
+     nothing changed (a round of prices alone, also one an hour)   nothing is read and nothing written
+     a new day                                                     one block
+     the newest day again (broker data during the day, one day)    one block, in a free slot, so the file does not grow with it
+     an older day corrected                                        that day's block and those after it
+     another class for a broker, a new form, no room left          everything, into a new file
+   A slot the file in use names is never written, so a reader goes on with what it has until the new sums.json stands. An update that fails or is stopped leaves the old one whole.
+   It is a file of its own beside the Screener's table, as the DuckDB file is: when it cannot be made the Screener answers as before, and a question between two days is told to wait. */
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { BrokerDay } from '../../screener-worker/src/broker.ts';
+
+const FORM = 1, SIDES = ['D', 'F'] as const;
+/** the two markets a figure is of, as the catalog's settings write them, and which boards (broker.ts BOARDS) they hold */
+export const MARKETS = { Regular: [0], 'Regular,Nego,Cash': [0, 1, 2] } as const;
+export type Market = keyof typeof MARKETS;
+/** a row: a broker's own clients ("YP D"), or a group of a market ("Regular|F"); ALL is everything bought there, what a percent is of */
+export const ALL = 'all', rowOf = (m: Market, group: string): string => `${m}|${group}`, sideOf = (code: string, s: 'D' | 'F'): string => `${code} ${s}`;
+export interface DayRef { date: string; sha256: string }
+interface Kept { form: number; file: string; room: { rows: number; stocks: number }; classes: string; rows: string[]; stocks: string[]; days: (DayRef & { slot: number })[] }
+export interface Updated { days: number; from: string | null; to: string | null; /** the first day that was written, and how many */ since: string | null; written: number; whole: boolean; mb: number }
+
+const readKept = (dir: string): Kept | null => { try { const x = JSON.parse(fs.readFileSync(path.join(dir, 'sums.json'), 'utf8')) as Kept; return x.form === FORM && fs.existsSync(path.join(dir, x.file)) ? x : null } catch { return null } };
+const roomFor = (n: number): number => Math.ceil(n * 1.15 / 32) * 32, print = (classes: Record<string, string>): string => crypto.createHash('sha256').update(JSON.stringify(Object.entries(classes).sort())).digest('hex').slice(0, 16);
+const asBytes = (x: Float64Array) => new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
+function readAll(fd: number, into: Float64Array, at: number): void { const b = asBytes(into); let n = 0; while (n < b.length) { const k = fs.readSync(fd, b, n, b.length - n, at + n); if (!k) throw new Error('the broker sums end early'); n += k } }
+
+/** the sums as an update carries them from one day to the next; rows and stocks are found by name, and a new one takes the next place */
+class Sums {
+  readonly row = new Map<string, number>(); readonly stock = new Map<string, number>(); private x: Float64Array; private classes: Record<string, string>; readonly room: Kept['room'];
+  constructor(room: Kept['room'], classes: Record<string, string>, rows: readonly string[] = [], stocks: readonly string[] = [], x?: Float64Array) { this.room = room; this.classes = classes; rows.forEach((r, k) => this.row.set(r, k)); stocks.forEach((t, k) => this.stock.set(t, k)); this.x = x ?? new Float64Array(room.rows * room.stocks) }
+  get block(): Float64Array { return this.x }
+  private place(of: Map<string, number>, name: string, most: number): number { let k = of.get(name); if (k === undefined) { if (of.size >= most) throw new NoRoom(); of.set(name, k = of.size) } return k }
+  add(d: BrokerDay): void {
+    const { rows, stocks } = this.room, market = Object.entries(MARKETS).map(([m, boards]) => ({ m: m as Market, holds: [0, 1, 2].map(b => (boards as readonly number[]).includes(b)) }));
+    for (let t = 0; t < d.tickers.length; t++) { const s = this.place(this.stock, d.tickers[t], stocks), put = (name: string, v: number) => { if (v) this.x[this.place(this.row, name, rows) * stocks + s] += v };
+      for (let r = d.starts[t]; r < d.starts[t + 1]; r++) { const code = d.brokers[d.b[r]], side = SIDES[d.i[r]], net = d.bv[r] - d.sv[r], cls = this.classes[code]; if (d.m[r] === 0) put(sideOf(code, side), net);
+        for (const { m, holds } of market) if (holds[d.m[r]]) { put(rowOf(m, side), net); put(rowOf(m, ALL), d.bv[r]); if (cls) put(rowOf(m, cls), net) } } }
+  }
+}
+class NoRoom extends Error { constructor() { super('the broker sums have no room for one more broker or stock') } }
+
+/** Brings the kept sums to the days that are published. `read` gives the day files asked for, in their order; `classes` a broker's class by its code. Null when nothing differs. */
+export async function updateFlows(dir: string, want: readonly DayRef[], classes: Record<string, string>, read: (days: readonly DayRef[]) => AsyncIterable<BrokerDay>): Promise<Updated | null> {
+  if (!want.length) return null; fs.mkdirSync(dir, { recursive: true }); const held = readKept(dir), same = held && held.classes === print(classes) ? held : null;
+  let k = 0; if (same) while (k < want.length && k < same.days.length && want[k].date === same.days[k].date && want[k].sha256 === same.days[k].sha256) k++;
+  if (same && k === want.length && k === same.days.length) return null;
+  // no room for one more broker or stock: everything again, with twice the room
+  try { return await write(dir, want, classes, read, same, same ? k : 0, 1) } catch (e) { if (!(e instanceof NoRoom)) throw e }
+  for (let more = 2; ; more *= 2) try { return await write(dir, want, classes, read, null, 0, more) } catch (e) { if (!(e instanceof NoRoom) || more > 64) throw e }
+}
+async function write(dir: string, want: readonly DayRef[], classes: Record<string, string>, read: (days: readonly DayRef[]) => AsyncIterable<BrokerDay>, held: Kept | null, from: number, more: number): Promise<Updated> {
+  const old = readKept(dir), days: Kept['days'] = held ? held.days.slice(0, from) : [];
+  // into the same file, in slots the one in use does not name; else a new file, large enough for what is there now
+  const file = held?.file ?? `sums-${Number(/\d+/.exec(old?.file ?? '')?.[0] ?? 0) + 1}.bin`, used = new Set(held?.days.map(d => d.slot)); let next = 0; const slot = () => { while (used.has(next)) next++; used.add(next); return next };
+  let room = held?.room, sums: Sums | null = null, fd = -1, size = 0; const todo = want.slice(from);
+  const begin = () => { size = room!.rows * room!.stocks * 8; fd = fs.openSync(path.join(dir, file), held ? 'r+' : 'w+'); if (held && days.length) { const x = new Float64Array(room!.rows * room!.stocks); readAll(fd, x, days.at(-1)!.slot * size); sums = new Sums(room!, classes, held.rows, held.stocks, x) } else sums = new Sums(room!, classes, held?.rows, held?.stocks) };
+  try {
+    if (room) begin(); let n = 0;
+    for await (const d of read(todo)) { const ref = todo[n++]; if (d.date !== ref?.date || d.sha256 !== ref.sha256) throw new Error(`broker day ${ref?.date} was asked for, ${d.date} came`);
+      if (!sums) { room = sized(d, classes, old, more); begin() }
+      sums!.add(d); const s = slot(), b = asBytes(sums!.block); let w = 0; while (w < b.length) w += fs.writeSync(fd, b, w, b.length - w, s * size + w); days.push({ ...ref, slot: s }) }
+    if (n !== todo.length) throw new Error(`${todo.length} broker days were asked for, ${n} came`);
+    if (!sums) throw new Error('no broker day'); fs.fsyncSync(fd);
+  } catch (e) { if (fd >= 0) fs.closeSync(fd); fd = -1; if (!held) fs.rmSync(path.join(dir, file), { force: true }); throw e } finally { if (fd >= 0) fs.closeSync(fd) }
+  const s = sums as Sums, kept: Kept = { form: FORM, file, room: room!, classes: print(classes), rows: [...s.row.keys()], stocks: [...s.stock.keys()], days }, tmp = path.join(dir, `sums.json.${process.pid}.tmp`);
+  fs.writeFileSync(tmp, JSON.stringify(kept)); fs.renameSync(tmp, path.join(dir, 'sums.json'));
+  // a file no index names any more; a reader that has it open reads on until it opens the new one
+  for (const f of fs.readdirSync(dir)) if (f !== file && f !== 'sums.json') fs.rmSync(path.join(dir, f), { force: true });
+  return { days: days.length, from: days[0]?.date ?? null, to: days.at(-1)?.date ?? null, since: todo[0]?.date ?? null, written: todo.length, whole: !held, mb: Math.round(fs.statSync(path.join(dir, file)).size / 1e6) };
+}
+/** room for the brokers and stocks of a day, or of the file before where that had more, with some to spare */
+const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 2 * (3 + new Set(Object.values(classes)).size), old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
+
+export interface Range { /** the first and last broker day in it */ from: string; to: string; sessions: number }
+/** The kept sums as they are read: two rows a figure, straight from the disk. */
+export class Flows {
+  private k: Kept; private fd: number; private size: number; private row: Map<string, number>; readonly stocks: readonly string[];
+  constructor(dir: string) { const k = readKept(dir); if (!k?.days.length) throw new Error('there are no broker sums'); this.k = k; this.fd = fs.openSync(path.join(dir, k.file), 'r'); this.size = k.room.rows * k.room.stocks * 8; this.row = new Map(k.rows.map((r, n) => [r, n])); this.stocks = k.stocks }
+  close(): void { fs.closeSync(this.fd) }
+  get first(): string { return this.k.days[0].date }
+  get last(): string { return this.k.days.at(-1)!.date }
+  get id(): string { return `${this.k.file} ${this.k.days.length} ${this.k.days.at(-1)!.sha256}` }
+  /** the broker days between two days, both in it; null where there is none */
+  range(from: string, to: string): Range | null { const D = this.k.days, a = D.findIndex(d => d.date >= from), z = D.findLastIndex(d => d.date <= to); return a < 0 || z < a ? null : { from: D[a].date, to: D[z].date, sessions: z - a + 1 } }
+  /** the day so many broker days before the last of a range began */
+  back(to: string, n: number): string { const D = this.k.days, z = D.findLastIndex(d => d.date <= to); return D[Math.max(0, z - n + 1)].date }
+  private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
+  /** the rupiah of some rows added together between two broker days, by the place of a stock in `stocks`; NaN never: a broker that did not trade a stock is 0 */
+  sum(rows: readonly string[], r: Pick<Range, 'from' | 'to'>): Float64Array {
+    const D = this.k.days, a = D.findIndex(d => d.date === r.from), z = D.findIndex(d => d.date === r.to), out = new Float64Array(this.k.stocks.length); if (a < 0 || z < a) throw new Error(`no broker days from ${r.from} to ${r.to}`);
+    for (const name of rows) { const k = this.row.get(name); if (k === undefined) continue; const p = this.at(z, k), q = a ? this.at(a - 1, k) : null; for (let s = 0; s < out.length; s++) out[s] += p[s] - (q ? q[s] : 0) } return out;
+  }
+}
+
+/** the shortest stretch one named broker is told of across the market: day by day for many stocks is the broker summary itself, which is not given out (the user 2026-12-28; CONTRACT.md "Broker data given out") */
+export const LEAST_DAYS = 5;
+/** what a net buying figure of the catalog adds up, with the settings it has: the rows, and what a percent is of. Null: it is not such a sum (the top buyers change by the day), or its market is not kept for one broker.
+    tests/flows.test.ts holds each against the catalog's own figure of the last 5, 20 and 50 days */
+export function sumsOf(id: string, f: string, s: Record<string, unknown>): { one: boolean; rows: (br: string) => string[]; of: string | null } | null {
+  const market = (s.boards ?? 'Regular') as Market, group = (g: string, m: Market, share: boolean) => ({ one: false, rows: () => [rowOf(m, g)], of: share ? rowOf(m, ALL) : null }), one = (share: boolean) => market === 'Regular' ? { one: true, rows: (br: string) => [sideOf(br, 'D'), sideOf(br, 'F')], of: share ? rowOf(market, ALL) : null } : null;
+  if (id === 'fnet') return group('F', market, false); if (id === 'FL56') return group(s.group === 'inst' ? 'Institutional-heavy' : 'Retail-heavy', 'Regular,Nego,Cash', false); if (id === 'FL23') return f === 'n1' && s.holders === 'selected' ? one(false) : null;
+  if (id === 'FL11') return s.investors ? group(s.investors === 'Foreign' ? 'F' : 'D', market, true) : typeof s.class === 'string' ? group(s.class, market, true) : s.scope === 'selected' ? one(true) : null;
+  return null;
+}
+/** a setting that says over how long: two days stand in its place */
+export const isTime = (p: { o: readonly { s: Record<string, unknown> }[] }): boolean => p.o.some(o => 'window' in o.s || 'lookback' in o.s || 'period' in o.s) && p.o.every(o => Object.keys(o.s).length === 1);
