@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-28 — M1568: a chart keeps its colours whatever the pointer is on; `edge-bff` `de5391a8` on `a555eb175`
+
+- **The user's go (2026-12-28):** "Pasang & bangun", to the question whether to put the colour fix on the beta and to build the rolling settings (UD995, UD994). The settings are not in this deploy.
+- **Sync (14:07 UTC):** `origin/main` `8a3f55be8` held whole (the Strategy Monitor's step names of another session, already running as `edge-bff` `b6c9a85a`); nothing WAITING or BUILDING. No migration, no variable.
+- **`main` `8a3f55be8` to `a555eb175`** (fast-forward): **`edge-bff` `de5391a8`** SUCCESS, `/version` `a555eb175`. The four engines both sites use follow `live` and did not deploy. Rollback: `b6c9a85a`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`); it draws its charts with the same library and takes the fix with its next move.
+
 ## 2026-12-28 — EXEC-AI-TRADER: an alarm of two timeframes or two coins, the contract computed once a candle; `asset-indicator-worker` `9c892b72`, `ai-gateway` `c123f6dc`, `ai-trader-engine` `78744af7`, `edge-bff` `5a6a4500` on `4b6dc0c73`
 
 - **The user's go (2026-12-28):** "ya", to both questions: "Menghitung indikator futures dan spot sekali per candle, bukan tiga kali?" (asked with the saving, about $0.40 a month, and that these figures then reach the AI up to 70 seconds after a close) and "Membolehkan satu alarm menggabungkan dua timeframe atau dua koin?" (asked with a cost of about nothing).
