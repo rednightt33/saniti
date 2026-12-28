@@ -1,20 +1,23 @@
 """The settings, the door's pace and the checks of a decision, without a server."""
 import asyncio
 
+import httpx
 import pytest
 
 from app import config
-from app.checks import Refused, Wake, one_wake, trade
+from app import alarms
+from app.alarms import Condition
+from app.checks import Refused, trade
 from app.door import CALLS, WRONG, Door, Pace
-from fake_worker import OUTS
+from app.worker import Unavailable, Worker
+from fake_worker import CATALOG
 
 ENV = {'AI_GATEWAY_DATABASE_URL': 'postgresql://u:p@h/d', 'INDICATOR_WORKER_URL': 'http://asset-indicator-worker.railway.internal:8080', 'INDICATOR_WORKER_KEY': 'w' * 32, 'AI_TRADER_KEY_CLAUDE_1': 'a' * 43}
-CATALOG = {'timeframes': ['5m', '1h'], 'indicators': [{'key': k, 'outs': v} for k, v in OUTS.items()]}
-COINS = ['CRYPTO:BTC']
 
 
 def test_the_settings_name_what_is_wrong_and_never_its_value():
     s = config.load(ENV)
+    assert config.load({**ENV, 'AI_TRADER_KEY_CLAUDE_2': 'empty', 'AI_TRADER_KEY_CLAUDE_3': ''}).traders == s.traders, 'a slot to be filled later'
     assert s.traders == (('claude-1', 'a' * 43),) and s.max_risk_pct == 1 and 'a' * 43 not in repr(s) and 'u:p' not in repr(s)
     for change, said in (({'AI_GATEWAY_DATABASE_URL': ''}, 'AI_GATEWAY_DATABASE_URL'), ({'INDICATOR_WORKER_URL': 'https://example.com'}, 'private'), ({'INDICATOR_WORKER_URL': 'http://evil.com/x.railway.internal'}, 'private'),
                          ({'INDICATOR_WORKER_KEY': 'secretvalue'}, 'INDICATOR_WORKER_KEY'), ({'AI_TRADER_KEY_CLAUDE_1': 'secretvalue'}, 'AI_TRADER_KEY_CLAUDE_1'), ({'AI_TRADER_KEY_CLAUDE_1': ''}, 'nobody'),
@@ -84,12 +87,49 @@ def test_a_trade_that_could_not_be_carried_out_is_refused_in_words():
             trade(**{**ok, **change})
 
 
-def test_a_wake_condition_is_one_the_indicators_can_answer():
-    w = dict(ticker='CRYPTO:BTC', timeframe='1h', indicator='rsi', op='above', level=70)
-    assert one_wake(Wake(**w), COINS, CATALOG)['output'] == 'rsi'
-    assert one_wake(Wake(**{**w, 'indicator': 'price', 'level': 100}), COINS, CATALOG)['output'] is None
-    assert one_wake(Wake(**{**w, 'indicator': 'macd', 'output': 'signal', 'of': 'percentile'}), COINS, CATALOG)['of'] == 'percentile'
-    for change, said in (({'ticker': 'CRYPTO:NO'}, 'coin'), ({'timeframe': '2h'}, 'timeframe'), ({'indicator': 'nope'}, 'not an indicator'), ({'indicator': 'macd'}, 'macd, signal'), ({'output': 'x'}, 'output of rsi'),
-                         ({'indicator': 'dv_bubbles'}, 'no value per candle'), ({'of': 'percentile', 'level': 130}, '0 to 100'), ({'indicator': 'price', 'of': 'percentile'}, 'no percentile')):
+def test_a_condition_is_one_the_indicators_can_answer():
+    def one(**k):
+        return alarms.one(Condition(**{'indicator': 'rsi', 'op': 'above', 'level': 70, **k}), CATALOG)
+    assert one() == {'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'above', 'level': 70}
+    assert one(indicator='price', level=100)['output'] is None and one(indicator='macd', output='signal', compare='average', level=None)['level'] is None and one(indicator='dv_liquidations', output='bar_l', level=0)['compare'] == 'value'
+    for change, said in (({'indicator': 'nope'}, 'not an indicator'), ({'indicator': 'macd'}, 'macd, signal'), ({'output': 'x'}, 'output of rsi'), ({'indicator': 'dv_bubbles'}, 'no value per candle'), ({'compare': 'percentile', 'level': 130}, '0 to 100'),
+                         ({'indicator': 'price', 'compare': 'sd'}, 'compared by its value'), ({'indicator': 'price', 'level': 0}, 'above 0'), ({'compare': 'average'}, 'give none'), ({'level': None}, 'give a level'), ({'indicator': 'supertrend', 'compare': 'sd'}, 'is a state'),
+                         ({'indicator': 'dv_liquidations', 'output': 'bar_l', 'compare': 'percentile'}, '1 is yes')):
         with pytest.raises(Refused, match=said):
-            one_wake(Wake(**{**w, **change}), COINS, CATALOG)
+            one(**change)
+
+
+def test_a_condition_reads_as_a_person_says_it():
+    c = {'indicator': 'dv_cvd_futures', 'output': 'delta', 'compare': 'sd', 'op': 'below', 'level': -2.0}
+    assert alarms.said(c, CATALOG) == 'CVD Futures, taker buy minus sell, futures: below -2 standard deviations' and alarms.number(c, -2.31) == '-2.3 sd'
+    assert alarms.said({**c, 'compare': 'percentile', 'op': 'above', 'level': 97.5}, CATALOG).endswith('above percentile 97.5') and alarms.number({**c, 'compare': 'percentile'}, 98.99) == 'p99'
+    assert alarms.said({'indicator': 'rsi', 'output': 'rsi', 'compare': 'average', 'op': 'crosses_above', 'level': None}, CATALOG) == 'RSI: crosses above its average'
+    price = {'indicator': 'price', 'output': None, 'compare': 'value', 'op': 'below', 'level': .00000379}
+    assert alarms.said(price) == 'Price: below 0.00000379' and alarms.number(price, None) == 'no reading' and alarms.said(c) == 'dv_cvd_futures.delta: below -2 standard deviations', 'without the catalog an indicator goes by its key'
+
+
+def test_what_the_indicator_service_says_of_alarms_as_the_engine_reads_it():
+    """its own tests hold this shape (apps/asset-indicator-worker/tests/service.test.ts, the alarms' questions over the wire)"""
+    coin = {'ticker': 'CRYPTO:BTC', 'waits': False, 'closes': [{'at': 1, 'met': True, 'was': False, 'each': [True], 'now': [2.3]}]}
+
+    def answer(r):
+        assert r.method == 'POST' and r.headers['x-indicator-worker-key'] == 'w' * 32
+        return httpx.Response(200, json={'alarms': [{'id': '7', 'coins': [coin]}, {'id': '8', 'coins': [], 'error': 'no such output'}]}) if r.url.path == '/v1/check' else httpx.Response(422, json={'error': {'message': 'Too many.'}})
+    w = Worker('http://worker', 'w' * 32, transport=httpx.MockTransport(answer))
+    assert asyncio.run(w.check([])) == {'7': {'id': '7', 'coins': [coin]}, '8': {'id': '8', 'coins': [], 'error': 'no such output'}}
+    with pytest.raises(Unavailable, match='Too many'):
+        asyncio.run(w.rehearse({}, 0))
+
+
+ENGINE = {'AI_ENGINE_DATABASE_URL': 'postgresql://u:p@h/d', 'INDICATOR_WORKER_URL': 'http://w.railway.internal:8080', 'INDICATOR_WORKER_KEY': 'w' * 32, 'AI_ENGINE_KEY': 'e' * 32, 'AI_TRADERS': ','.join(f'claude-{n}' for n in range(1, 11)),
+          'AI_TRADER_TASK_CLAUDE_1': 'trig_0123456789', 'AI_TRADER_FIRE_TOKEN_CLAUDE_1': 't' * 30}
+
+
+def test_ten_slots_of_which_some_are_empty_or_half_filled():
+    s = config.load_engine({**ENGINE, 'AI_TRADER_TASK_CLAUDE_2': 'empty', 'AI_TRADER_FIRE_TOKEN_CLAUDE_2': 'empty', 'AI_TRADER_TASK_CLAUDE_3': 'trig_0123456789', 'AI_TRADER_FIRE_TOKEN_CLAUDE_3': 'empty', 'AI_TRADER_TASK_CLAUDE_4': 'my task',
+                            'AI_TRADER_FIRE_TOKEN_CLAUDE_4': 'secret-token-of-somebody'})
+    assert len(s.traders) == 10 and list(s.tasks) == ['claude-1'], 'one that is not ready stops nobody else'
+    assert s.unready == ('AI_TRADER_FIRE_TOKEN_CLAUDE_3', 'AI_TRADER_TASK_CLAUDE_4') and 'secret-token' not in repr(s)
+    for change, said in (({'AI_TRADERS': ''}, 'AI_TRADERS'), ({'AI_TRADERS': 'Claude 1'}, 'AI_TRADERS'), ({'AI_ENGINE_KEY': 'short'}, 'AI_ENGINE_KEY')):
+        with pytest.raises(ValueError, match=said):
+            config.load_engine({**ENGINE, **change})

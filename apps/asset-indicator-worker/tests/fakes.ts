@@ -59,16 +59,17 @@ export async function upstream(markets: Market[], state: { stamp: string; down?:
   return { url: base, asked, close: () => new Promise<void>(ok => { s.closeAllConnections(); s.close(() => ok()) }) };
 }
 /** the hashes Redis-Assets holds at `now`: the candles of 3 days per timeframe, the contract's 5 minutes of 6 */
-export function hashes(m: Market, now: number, o: { contractLate?: number } = {}): Record<string, Record<string, string>> {
+/** contractLate: seconds until a candle of the contract is there; readingsLate: until its open interest and its accounts are, which follow it (apps/asset-derivative-feed WRITE_AT); hole: a live 5-minute candle that is missing */
+export function hashes(m: Market, now: number, o: { contractLate?: number; readingsLate?: number; hole?: number } = {}): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {}, day = now - now % 86400;
   for (const tf of Object.keys(TF_S)) {
     const b = fold(until(m.five, now), tf), s = TF_S[tf], h: Record<string, string> = {};
     for (let i = 0; i < b.t.length; i++) if (b.t[i] >= day - 2 * 86400) h[b.t[i]] = JSON.stringify([b.o[i], b.h[i], b.l[i], b.c[i], b.v[i], b.t[i] + s <= now ? 1 : 0, 1, i ? b.t[i - 1] : null]);
-    out[`asset:bars:${tf}:${m.ticker}`] = h;
+    if (tf === '5m' && o.hole) delete h[o.hole]; out[`asset:bars:${tf}:${m.ticker}`] = h;
   }
   if (m.contract) {
     const f: Record<string, string> = {}, sp: Record<string, string> = {};
-    for (const r of m.contract) { const t = r[0], done = t + STEP + (o.contractLate ?? 0) <= now ? 1 : 0; if (t > now || t < day - 5 * 86400) continue; const v = r[12]! / r[1]!, w = r[13]! / r[1]!; f[t] = JSON.stringify([r[1], r[1], r[1], r[1], v, r[12], 9, (r[2]! + v) / 2, (r[3]! + r[12]!) / 2, r[6], null, r[7], r[8], r[9], r[10], null, null, done]); sp[t] = JSON.stringify([w, r[13], 9, (r[4]! + w) / 2, (r[5]! + r[13]!) / 2, done]) }
+    for (const r of m.contract) { const t = r[0], done = t + STEP + (o.contractLate ?? 0) <= now ? 1 : 0; if (t > now || t < day - 5 * 86400) continue; const known = t + STEP + (o.readingsLate ?? 0) <= now, v = r[12]! / r[1]!, w = r[13]! / r[1]!; f[t] = JSON.stringify([r[1], r[1], r[1], r[1], v, r[12], 9, (r[2]! + v) / 2, (r[3]! + r[12]!) / 2, known ? r[6] : null, null, known ? r[7] : null, r[8], r[9], r[10], null, null, done]); sp[t] = JSON.stringify([w, r[13], 9, (r[4]! + w) / 2, (r[5]! + r[13]!) / 2, done]) }
     out[`asset:derivatives:5m:${m.ticker}`] = f; out[`asset:spot_taker:5m:${m.ticker}`] = sp; out[`asset:funding:${m.ticker}`] = { [day]: '0.0001' };
   }
   out['asset:derivatives:heartbeat'] = { at: String(now) };

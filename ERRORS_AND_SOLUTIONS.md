@@ -25777,14 +25777,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1557 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; OPEN)
+### M1559 — A setting named twice in one figure is read as the last one, without a word (found 2026-12-28 by its author in the benchmark the user asked for; fixed in `47a8ea6ba`, on the branch, not deployed)
 
 - **Symptom:** "foreigners through institutional brokers", written as `set: ["who=Foreign","who=Institutions","window=5 days"]` of FL11, answers with the institutions of every client and says "(Institutions, 5 days)"; the foreigners are gone. `["window=5 days","window=20 days"]` answers with 20 days. Seen on the beta (`46b9c491d`).
-- **Verified root cause (code and beta):** `apps/screener-table/src/chat.ts:187`, `place`: `p[q!.k] = n` writes over the choice read before it. One reader serves the AI Screener and the connector, in conditions, figures, ranks and "like".
+- **Verified root cause (code and beta):** `apps/screener-table/src/chat.ts`, `place`: `p[q!.k] = n` wrote over the choice read before it. One reader serves the AI Screener and the connector, in conditions, figures, ranks and "like".
 - **General class:** M1555's: a part of a form that is read and not used, without a refusal. Any of the 104 of 180 indicators with a setting of two or more choices. M1555's test tries every field on every filter once, never one setting twice.
-- **Not this class:** a second broker ("AK,BK,RX") and a second sum ("sector","index") are refused with the way out.
-- **Solution (proposed, not built):** refuse a setting named twice with a different choice and name both; where the two are a client side and a type of broker, the answer is UD988's own field. The test of every field tries each setting twice.
-- **Status:** OPEN. Waits for the user's go with UD988 (the same question is behind both).
+- **Found on the way, the same class:** FL56 (net buying by type of broker, in rupiah) counts every market, Nego included, and its words did not say so: a crossing of Rp 481 B in MAPI put Consumer Cyclicals before Industrials. Its words say "All markets" now, and it can be asked for the regular market alone.
+- **Solution (permanent):** a setting named twice with another choice is refused, both choices named, with the way out: two conditions, or, where one is a kind of client and the other a type of broker or a broker, the one figure that is both (UD988: the setting `clients`). The same choice twice says one thing. The groups of UD989 refuse a figure that names somebody where the rows are the investors.
+- **Not covered:** a choice that is not offered at all is still the nearest one with a note, in the AI Screener (its rule).
+- **Kept by:** `tests/said.test.ts` "a setting named twice is refused, on every setting there is" (every indicator, in a condition, a figure and a ranking).
+- **Verified:** 721 of 721 different requests of the old trials are read as before; the user's own question in both ways; 5 questions to the model (UD988). By its author only.
+- **Status:** on the branch, not deployed.
 - **Lesson:** a test that tries every field must also try each one twice.
 
 ### M1556 — The AI Screener reads a second condition on daily candles when the timeframe is named once (found 2026-12-28 with the user's question; fixed in `f5fe2b822`, on the beta since 2026-12-28 (`732772973`))
@@ -26449,3 +26452,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified (2026-12-27):** 11 of 11 coins, 438,253 candles; of the figures both lengths have, 435,286 compared, none differs. BTC's published files: 1D from 30 March 2020 (funding) and 18 July 2020 (liquidations), 1H from 1 January 2026, no hole, equal to TradingView's
   own candles read again. A coin loaded later takes the step after `derivatives_5m`; a run whose longer candles differ from their 5 minutes in over 0.5 % is held.
 - **Lesson for new data (Part A):** ask a bounded source how far back it goes at every timeframe a page shows, not only at the one that is stored.
+
+### M1557 — The Strategy Monitor's Setups table named a condition's event, not its indicator, and had one column per condition number, so it fitted neither other strategies nor more of them (found by the user, 2026-12-28; fixed in `1e77aec3`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user: "untuk setiap signals (kotak hitam) kurang jelas itu indicator apa"; "ini baru 2 signals, kedepan mungkin ada 20 signals dan 10 conditions berbeda / jadi kalau buat heatmap specifically untuk 4 kolom conditions rada kurang". A box said "Buy A" or
+  "Oversold"; the heads said "Condition 1" to "4", which name another indicator in each row. A condition that held before its turn (EDGE Stochastic under its level) had no mark, and the user read it as a fault.
+- **Verified root cause (code):** `kinds.ts` gave each condition one title, its event; the table (`app.ts` `tile`) took its columns from the four Merah setups, which share one order. The engine knew two forms only, all in one order or all on one candle, so a setup with both could not be written at all.
+- **General class:** a view laid out on the shape of the first data (the same number, order and kind of parts) and labelled by position. Here any setup of another shape; the same risk in a table of alerts' conditions or of an AI trader's rules.
+- **Solution (permanent):** each kind carries its indicator, a short name and what it waits for (`ind`, `ev`); a row draws its own setup's steps in one bar (`steps.ts`), of 2 to 10 conditions, in order or active; the engine takes `active` and `wait_hours`; a condition that holds
+  early says "Waits for 2" in the list and the card.
+- **Covers:** any mix of the seven kinds without a page change. **Not:** a condition on funding, open interest or volume (no such kind yet); a condition of several ways (`any`) beside `active` (refused at the start by name).
+- **Status:** on the branch; tested by its author only: 42 engine tests, the parity on real candles, the look check (part `kinds`), the slop probe.
+- **Lesson:** a table for things that will differ is tried on made-up things that differ (number, order, kind) before it is built.
+
+### M1558 — The slop probe did not see a ground made with `color-mix()` and called a head off its column (found 2026-12-28 by its author on the new Setups table; fixed in `1e77aec3`, on the branch: a check, nothing deployed; tested by its author only)
+
+- **Symptom:** `KS-40 head-off-its-figures` failed 28 times at the laptop widths for "Steps", a head that stands exactly on its bar's left edge.
+- **Verified root cause (code):** `measure.mjs` `rgba` read `rgb()` and `rgba()` only; the browser computes a `color-mix()` to `color(srgb r g b / a)`, so the tinted steps counted as bare text and their centred words as the column's edge.
+- **General class:** a check that reads one spelling of a value the browser writes in several. Every probe rule that asks whether something has a ground (KS-06, KS-08, KS-34, KS-40).
+- **Solution (permanent):** `rgba` reads `color(srgb …)` too; the probe's self-test passes as before.
+- **Covers:** every mixed colour in sRGB. **Not:** `oklch()` or `lab()` grounds, which no page uses.
+- **Status:** on the branch; tested by its author only: the self-test, and the table at every laptop width without a failure.

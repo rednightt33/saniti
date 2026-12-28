@@ -35,11 +35,17 @@ class Engine:
             raise httpx.ConnectError('refused')
         if self.fail:
             return httpx.Response(200, content=self.fail)
+        if r.url.path == '/v1/bars':
+            q = r.url.params
+            return httpx.Response(200, json={'ticker': q['ticker'], 'step': 300, 'c': [1, 2, len(self.asked)]}) if q['ticker'] != 'CRYPTO:NO' else httpx.Response(404, json={'error': {'code': 'NO_CANDLES'}})
+        if r.url.path in ('/v1/limit', '/v1/call', '/v1/uncall'):
+            b = json.loads(r.content)
+            return httpx.Response(200, json={**b, 'id': 5}) if b['trader'] == 'claude-1' else httpx.Response(409, json={'error': {'code': 'PAUSED', 'message': 'It is paused. Continue it first.'}})
         if r.url.path == '/v1/pause':
             b = json.loads(r.content)
             t = next((t for t in self.state['traders'] if t['trader'] == b['trader']), None)
             if t is None:
-                return httpx.Response(422, json={'error': {'code': 'INVALID_INPUT'}})
+                return httpx.Response(422, json={'error': {'code': 'INVALID_INPUT', 'message': 'trader is one of the traders.'}})
             t['paused'] = b['paused']
             return httpx.Response(200, json=b)
         return httpx.Response(200, json=self.state)
@@ -73,8 +79,40 @@ def test_the_tab_reads_and_pauses(settings, store, engine):
         body = {'trader': 'claude-1', 'paused': True}
         assert c.post(BASE + '/ai/pause', headers=ORIGIN, json=body).status_code == 403, 'a write needs the CSRF header'
         assert c.post(BASE + '/ai/pause', headers=h, json=body).json() == body and c.get(BASE + '/ai').json()['traders'][0]['paused'] is True, 'shown at once'
-        for bad in ({}, {'trader': 'claude-1'}, {'trader': 'claude-1', 'paused': 1}, {'trader': 7, 'paused': True}, {'trader': 'x' * 40, 'paused': True}, [], {'trader': 'nobody', 'paused': True}):
+        for bad in ({}, {'paused': True}, {'trader': 'claude-1', 'paused': True, 'balance': 5}, {'trader': 7, 'paused': True}, {'trader': 'x' * 40, 'paused': True}, [], {'trader': 'nobody', 'paused': True}):
             assert c.post(BASE + '/ai/pause', headers=h, json=bad).status_code == 422, bad
+
+
+def test_the_owner_calls_plans_and_limits(settings, store, engine):
+    with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
+        c.app.state.ai_trader.transport = httpx.MockTransport(engine.handler)
+        h = login(c)
+        for name, body in (('limit', {'calls_per_day': 12}), ('call', {'message': 'Lihat HYPE'}), ('call', {'at': 1_800_000_000, 'days': [1, 5]}), ('uncall', {'id': 5})):
+            said = {'trader': 'claude-1', **body}
+            assert c.post(f'{BASE}/ai/{name}', headers=ORIGIN, json=said).status_code == 403 and c.post(f'{BASE}/ai/{name}', headers=h, json=said).json()['id'] == 5 and engine.asked[-1] == ('POST', f'/v1/{name}', said)
+        r = c.post(BASE + '/ai/call', headers=h, json={'trader': 'claude-2'})
+        assert r.status_code == 409 and r.json()['error'] == {'code': 'PAUSED', 'message': 'It is paused. Continue it first.'}, 'the refusal in the engine\'s words'
+        engine.fail = 'gone'
+        assert c.post(BASE + '/ai/limit', headers=h, json={'trader': 'claude-1', 'calls_per_day': 3}).status_code == 503
+
+
+def test_the_candles_of_a_coin(settings, store, engine):
+    now = [float(SAID['now'])]
+    with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
+        a = c.app.state.ai_trader
+        a.transport, a.clock = httpx.MockTransport(engine.handler), lambda: now[0]
+        ask = BASE + '/ai/bars?ticker=CRYPTO:BTC&tf=1h'
+        assert c.get(ask).status_code == 401
+        login(c)
+        r = c.get(ask)
+        n = len(engine.asked)
+        assert r.json()['ticker'] == 'CRYPTO:BTC' and c.get(ask, headers={'if-none-match': r.headers['etag']}).status_code == 304 and len(engine.asked) == n, 'kept for everybody who asks'
+        now[0] += A.BARS_SECONDS + 1
+        assert c.get(ask).json() != r.json()
+        for q, status in (('ticker=CRYPTO:NO', 404), ('ticker=btc', 422), ('ticker=CRYPTO:BTC&tf=2h', 422), ('ticker=CRYPTO:BTC%26x=1', 422), ('', 422)):
+            assert c.get(f'{BASE}/ai/bars?{q}').status_code == status, q
+        engine.fail = 'gone'
+        assert c.get(BASE + '/ai/bars?ticker=CRYPTO:ETH').json()['error']['code'] == 'AI_TRADER_NOT_READY'
 
 
 def test_an_engine_that_does_not_answer(settings, store, engine):

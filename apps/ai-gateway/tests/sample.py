@@ -29,6 +29,23 @@ def write(path, database):
             b.append((m.now, p, max(p, c) * (1 + abs(rnd.gauss(0, .001))), min(p, c) * (1 - abs(rnd.gauss(0, .001))), c))
         m.now += 305
     st.look()
+    # two alarms: one on every coin, whose numbers are drawn, and one on the price
+    numbers, plain = random.Random(5), m.judged
+
+    def judged(a, t):
+        got = plain(a, t)
+        if a['match'] == 'all':
+            for x in got['closes']:
+                now = [round(numbers.uniform(0, 100), 1), round(numbers.gauss(0, 1.2), 1)]
+                x.update(now=now, each=[now[0] > 90, now[1] < -1], was=False)
+                x['met'] = all(x['each'])
+        return got
+    m.judged = judged
+    for name, coins, match, quiet, conditions, why, past in (
+            ('Short menyerah', None, 'all', 240, [('dv_liquidations', 'short', 'percentile', 'above', 90.0), ('dv_cvd_futures', 'delta', 'sd', 'below', -1.0)], 'Pembeli paksa mungkin sudah habis. Saya mau melihat apakah pembeli spot masih masuk.', (93, 130, 1.4)),
+            ('PUMP keluar rentang', ['CRYPTO:PUMP'], 'any', 120, [('price', None, 'value', 'below', .00305), ('price', None, 'value', 'above', .0034)], 'Di luar rentang ini dugaan saya salah.', (93, 28, .3))):
+        st.sql('INSERT INTO ai_trader.alarm (trader, created_at, name, version, status, tickers, timeframe, match, conditions, quiet_minutes, reason, past) VALUES (%s, to_timestamp(%s), %s, 1, %s, %s::text[]::ai_trader.ticker[], %s, %s, %s, %s, %s, %s)', 'claude-1', m.now,
+               name, 'active', coins, '1h', match, json.dumps([dict(zip(('indicator', 'output', 'compare', 'op', 'level'), c)) for c in conditions]), quiet, why, json.dumps(dict(zip(('days', 'calls', 'per_day'), past))))
     for n in range(3 * 288):
         candle()
         if not st.look():
@@ -36,18 +53,21 @@ def write(path, database):
         t = rnd.choice(coins)
         held = {r['ticker'] for r in st.rows("SELECT ticker FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open')", st.trader)}
         p, c, d = m.bars[t][-1][4], t.split(':')[1], rnd.choice([1, -1])
-        wake = [dict(ticker=t, timeframe='1h', indicator='price', op='above', level=float(f'{p * 1.02:.4g}')), dict(ticker=t, timeframe='1h', indicator='price', op='below', level=float(f'{p * .98:.4g}'))]
         if held and rnd.random() < .25:
-            st.decide('close', ticker=rnd.choice(sorted(held)), check=120, wake=wake)
+            st.decide('close', ticker=rnd.choice(sorted(held)), check=120)
+            st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', 'Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi.')
         elif t not in held and rnd.random() < .7:
-            st.decide('open', ticker=t, side='long' if d > 0 else 'short', stop=p * (1 - .012 * d), target=p * (1 + .024 * d), check=180, wake=wake)
+            st.decide('open', ticker=t, side='long' if d > 0 else 'short', stop=p * (1 - .012 * d), target=p * (1 + .024 * d), check=180)
             st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', rnd.choice(SAID).format(c=c, d='long' if d > 0 else 'short'))
         else:
-            st.decide('wait', check=150, wake=wake)
+            st.decide('wait', check=150)
             st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', rnd.choice(WAIT).format(c=c))
         st.look()
     st.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'Short yang dipaksa tutup membuat harga naik terlalu jauh, lalu turun lagi.', 'Short di open berikutnya sesudah dua candle likuidasi; keluar sesudah 12 candle.', '{CRYPTO:PUMP,CRYPTO:HYPE}', '1h', '{dv_liquidations}')", st.trader)
     st.sql("INSERT INTO ai_trader.experiment_result SELECT experiment_id, trader, now(), 'rejected', 41, 43.9, -0.12, 'Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.' FROM ai_trader.experiment WHERE trader = %s", st.trader)
+    st.sql("INSERT INTO ai_trader.owner_call (trader, due_at, days, message) VALUES ('claude-1', to_timestamp(%s), '{1,2,3,4,5,6,7}', 'Ringkas pasar semalam, lalu cek posisi'), ('claude-1', to_timestamp(%s), NULL, 'Nilai ulang PUMP')", m.now // 86400 * 86400 + 86400, m.now + 100_000)
+    st.start()
+    st.look()
     with TestClient(M.create_app(st.s, engine=st.e, loop=False)) as c:
         got = c.get('/v1/state', headers={M.KEY_HEADER: KEY}).json()
     with open(path, 'w') as f:
