@@ -1384,9 +1384,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1539 | A strategy message with no linked Telegram was dropped in silence, and the page did not say so | KS-21, KS-24 |
 | M1544 | The Screener's fields 16 px beside 13 px on a phone: M1505 on the page it had not been searched on (its author, 2026-12-28) | KS-07 |
 | M1550 | A line twice as thick as the others under a table: two lines side by side (found by the user, 2026-12-28) | KS-43 |
-| M1557 | A setting named twice in one figure is read as the last one, without a word | KS-44 |
 | M1555 | A time, a broker or a distance said in a question is dropped without a word | KS-44 |
 | M1556 | The timeframe named once taken for one condition only (found by the user, 2026-12-28) | KS-44 |
+| M1557 | A setting named twice in one figure is read as the last one, without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry
 
