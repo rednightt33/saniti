@@ -1,4 +1,4 @@
-/* The check of UD1003 (28 December 2026): 45 questions three checkers wrote, each with the right answer written before any was read; those hold real figures and are not in Git. [id, question, "", , , the question it goes on from] */
+/* The check of UD1004 (28 December 2026): 45 questions three checkers wrote, each with the right answer written before any was read; those hold real figures and are not in Git. [id, question, "", , , the question it goes on from] */
 export const Q = [
   ["t01","bulan ini asing lebih banyak buang saham big cap atau saham kecil sih?","",null,null,null],
   ["t02","kalo dari harganya, minggu ini mana yang naiknya paling kenceng?","",null,null,"t01"],

@@ -9,6 +9,7 @@ import json
 import time
 from collections import defaultdict, deque
 from contextvars import ContextVar
+from urllib.parse import parse_qs
 
 from .links import PREFIX, Links
 
@@ -75,6 +76,9 @@ class Door:
                 return await refuse(send, 429, 'TOO_MANY', 'Too many wrong keys. Wait a minute.')
             self.wrong.add(ip)
             return await refuse(send, 401, 'UNAUTHORIZED', 'The key is missing or wrong, or the time of this address is over: ask for a new one.')
+        meant = parse_qs(scope.get('query_string', b'').decode('latin-1')).get('trader')          # Claude takes one connector per address, so each AI's names it: a key put into another's is caught here, not in its journal
+        if meant and meant != [trader]:
+            return await refuse(send, 403, 'ANOTHER_KEY', f'This address is of {meant[0][:31]}, and the key that came with it is of another AI trader. Put the key of {meant[0][:31]} into this connector.')
         if self.calls.full(trader):
             return await refuse(send, 429, 'TOO_MANY', f'More than {CALLS} calls in a minute. Wait a minute.')
         self.calls.add(trader)

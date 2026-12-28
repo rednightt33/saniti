@@ -68614,6 +68614,34 @@
    "from": "feature"
   },
   {
+   "key": "feature/ai-trader-five",
+   "finding_id": "five AIs",
+   "title": "Five AI traders: what a call hands over to the next, files, the confirmation of an entry",
+   "errors": [
+    "M1573"
+   ],
+   "finding": "To check: that a handoff is read first by the next call and says nothing of another AI; that the figures it named are EDGE's own, then and now; that an address for a file or past data works for its AI, its purpose and its time alone; that an entry of claude-2 to -5 without a technical indicator is refused and one of claude-1 is not; that a position keeps its reason however many calls follow; that the oldest files go above 100 MB and no other AI's; that a new AI is called at once.",
+   "fix_note": "database/migrations/20261228_130_ai_trader_handoff.sql; apps/ai-gateway/app/tools.py, links.py, door.py, main.py, store.py, engine/desk.py, engine/state.py; apps/ai-gateway/task/; apps/edge-bff/strategy_monitor/src/ai.ts",
+   "author_test": "105 tests of the gateway and the engine with a real PostgreSQL and a running clock, 64 of the page and its look check; the migration rehearsed and probed on the real database; the first calls of claude-1 and claude-2 read whole (2026-12-28).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Lima AI, serah terima antar sesi, dan lampiran\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "653d3f508",
+    "e78fe1b96"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "errors/M1568",
    "finding_id": "M1568",
    "title": "A hover changed the colours of bars that stand on each other",

@@ -32,7 +32,8 @@ class Market:
             self.bars[t] = [(T0 - 300 * i, 100., 100., 100., 100.) for i in range(3, 0, -1)]
 
     def clock(self):
-        return self.now
+        self.read = getattr(self, 'read', 0) + 1           # as a clock does, it goes on while a look is made: one that stood still hid that a new AI was never called (2026-12-28)
+        return self.now + self.read * 1e-6
 
     def tick(self, o=None, h=None, l=None, c=None, ticker=A):
         """the next candle closes; the other coin stands still"""
