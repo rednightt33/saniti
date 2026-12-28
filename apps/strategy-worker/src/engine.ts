@@ -7,7 +7,7 @@
    `same_candle`. A step marked `early` may come before the group counts; a later step of its chain that comes too early takes the
    chain back to its start. A group gives one signal; groups that signal on one candle are one signal with the farther stop.
    A condition marked `active` is no trigger: it may hold and stop holding as it likes, and must hold on the signal's own candle. The signal is the first candle on
-   which the triggers are all met and every active condition holds; it is waited for `wait_hours` after the last trigger, then the group is over (UD988).
+   which the triggers are all met and every active condition holds; it is waited for `wait_hours` after the last trigger, then the group is over (UD991).
    together: a signal is the first candle on which every condition holds. */
 import { HOUR, STEP, TF_S } from './bars.ts';
 import type { Bars } from './bars.ts';

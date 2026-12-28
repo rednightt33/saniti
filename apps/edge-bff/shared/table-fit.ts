@@ -81,7 +81,7 @@ export function evenGaps(cols: Col[], W: number, o: { room?: number[]; lead?: nu
   if (n === 1) pr[0] += Math.max(0, W - least);
   return { w: cols.map((c, i) => pl[i] + c.max + pr[i]), pl, pr, gap, need: least + base.reduce((q, b) => q + top - b, 0), least };
 }
-/** the width of a column that takes what the others leave (a strip, a small chart: no text of its own): every gap at least `gap`, one that needs more keeps what it needs (UD988) */
+/** the width of a column that takes what the others leave (a strip, a small chart: no text of its own): every gap at least `gap`, one that needs more keeps what it needs (UD991) */
 export function fillOf(cols: Col[], col: number, gap: number, W: number, o: { room?: number[]; lead?: number; tail?: number; after?: number } = {}): number {
   const z = evenGaps(cols.map((c, i) => (i === col ? { ...c, max: 0, med: 0 } : c)), 0, o); return Math.floor(W - z.least - z.gap.reduce((q, g) => q + Math.max(0, gap - g), 0));
 }

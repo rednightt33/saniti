@@ -16,7 +16,7 @@ import type { Plan } from './trades.ts';
 export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: number | null;
   /** the indicator it reads, a shorter name, three letters; what it waits for there, on which candles */ ind: string; ind_s?: string; ind_a: string; ev: string; tf: string;
   /** it holds at this candle, read by itself: a condition whose turn has not come may hold and still count for nothing */ holds: boolean;
-  /** no trigger: it must hold on the signal's own candle (UD988) */ active?: true;
+  /** no trigger: it must hold on the signal's own candle (UD991) */ active?: true;
   /** a condition of several parts (two dots, a chain of steps): how many are done, and how near the next one is */ part?: Part }
 /** `stage`: the triggers met in order; of conditions that hold together, how many hold */
 export interface Row { ticker: string; setup: string; name: string; side: 'long' | 'short'; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: number | null;

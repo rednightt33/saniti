@@ -1,4 +1,4 @@
-/* A setup's conditions on the Setups tab (UD988, the user 2026-12-28: "A ok..", mockups v7 to v9): one bar per row whatever the setup asks for, the words of what it waits for, the card on a step
+/* A setup's conditions on the Setups tab (UD991, the user 2026-12-28: "A ok..", mockups v7 to v9): one bar per row whatever the setup asks for, the words of what it waits for, the card on a step
    under the pointer, and the list under the table. Two kinds of condition: a trigger is met once and stays met, one after another (arrows, a check); an active one must hold on the signal's own
    candle and may stop holding before it (a box of its own, a dot). Of a setup whose conditions hold together all are active. */
 import { hhmm, howNear, waits } from './model.ts';

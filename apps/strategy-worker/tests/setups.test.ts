@@ -21,7 +21,7 @@ test('a typing error in a condition stops the start: it must not run as another 
 });
 test('every kind the engine has says which fields it takes', () => assert.deepEqual(Object.keys(KIND_SPECS).sort(), Object.keys(KINDS).sort()));
 test('an IDX stock is refused with the reason, not read wrongly', () => no(b => { b.watch.push({ ticker: 'BBCA', setups: ['merah_a'] }) }, /BBCA.*closes at night/));
-test('UD988: an active condition is refused where it means nothing', () => {
+test('UD991: an active condition is refused where it means nothing', () => {
   const act = (f: (s: any) => void, why: RegExp) => no(b => { const s = b.setups[0]; s.conditions[1].active = true; s.wait_hours = 6; f(s) }, why);
   no(b => { b.setups[0].conditions[1].active = true }, /merah_a.*wait_hours/); no(b => { b.setups[0].wait_hours = 6 }, /wait_hours belongs to a sequence with an active condition/); act(s => { s.conditions[1].active = 'yes' }, /active is true/);
   act(s => { s.conditions[1].same_candle = true }, /same_candle is true or false, on a trigger after the first/); act(s => { for (const q of s.conditions) { q.active = true; delete q.at_least; delete q.gap; delete q.same_candle } }, /at least one trigger/);

@@ -1,7 +1,7 @@
 /* The built page on made-up data, for the look check (check.mjs) and for eyes: the real engine (apps/strategy-worker) reads the agreed mockup's own
    candles, and edge-bff's answers are written here in its shape (src/types.ts; the real edge-bff behind the page: tests/test_strategy_browser.py).
      node --import ../../backtest-worker/loader/register.mjs tests/look/serve.ts <port>       (from strategy_monitor/, after npm run build)
-     POST /__set {"moment": "wait" | "early" (one condition met, the third holding before its turn) | "buy" | "later" | "down" | "starting" | "refused", "many": true, "kinds": true (UD988: triggers in order beside active conditions, all active, one trigger alone, ten conditions), "trades": false, "price": 74.2, "low": true (coins under 0.001), "silent": true, "failOn": "/chart", "close": true, "tg": "none" | "linked" | "blocked" | "off", "tgFail": "words"}
+     POST /__set {"moment": "wait" | "early" (one condition met, the third holding before its turn) | "buy" | "later" | "down" | "starting" | "refused", "many": true, "kinds": true (UD991: triggers in order beside active conditions, all active, one trigger alone, ten conditions), "trades": false, "price": 74.2, "low": true (coins under 0.001), "silent": true, "failOn": "/chart", "close": true, "tg": "none" | "linked" | "blocked" | "off", "tgFail": "words"}
    No market data; never in the image. */
 import fs from 'node:fs';
 import http from 'node:http';

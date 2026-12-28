@@ -89,7 +89,7 @@ export function start(api: Api & AiApi) {
     for (const q of [0, 50, 100]) g += `<line class="grid" x1="${L}" x2="${R}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" data-ax="yl" x="${L - 8}" y="${Y(q) + 3.5}" text-anchor="end">${q}</text>`;
     const n = (W > 460 ? 4 : 8) * 3600; for (let q = Math.ceil((a + 25200) / n) * n - 25200; q <= z; q += n) if (X(q) > L + 14 && X(q) < R - 14) g += `<text class="ax" data-ax="x" x="${X(q)}" y="${B + 16}" text-anchor="middle">${hhmm(q)}</text>`;
     const d = v.map((q, k) => k ? `H${X(q.t).toFixed(1)}V${Y(q.v).toFixed(1)}` : `M${X(q.t).toFixed(1)} ${Y(q.v).toFixed(1)}`).join('');
-    /* each piece in the colour of its own value (UD987, the user 2026-12-28: "spt conditional formatting kalau di excel"): the ground under it, and the line, whose
+    /* each piece in the colour of its own value (UD990, the user 2026-12-28: "spt conditional formatting kalau di excel"): the ground under it, and the line, whose
        colour changes where it passes a limit (a hair under it, so a line that lies on the limit is whole in the colour above it) */
     const now = v[v.length - 1].v, runs: { k: number; d: string }[] = [];   // pieces of one colour are one shape, and two shapes meet on a whole pixel: no seam between them
     v.slice(0, -1).forEach((q, i) => { const k = bandOf(q.v), x1 = Math.round(X(v[i + 1].t)), on = runs[runs.length - 1], step = `V${Y(q.v).toFixed(1)}H${x1}`; if (on?.k === k) on.d += step; else runs.push({ k, d: `M${Math.round(X(q.t))} ${B}${step}` }) });
@@ -155,7 +155,7 @@ export function start(api: Api & AiApi) {
       { key: 'levels', label: 'Levels', color: 'var(--text-3)', on: true, dash: true }, { key: 'met', label: 'Met', color: 'var(--strip)', on: true }, ];
     items.forEach(k => { k.on = !chart.hidden().has(k.key) }); $('#lg').innerHTML = legendHtml(items, 'Chart series'); wireLegend($('#lg'), (k, on) => chart.toggle(k, on)); standby(V.from !== null);
   }
-  /** the standby's switch, the Terminal's own (UD987, the user 2026-12-28, with its picture): beside the timeframes, always in its place */
+  /** the standby's switch, the Terminal's own (UD990, the user 2026-12-28, with its picture): beside the timeframes, always in its place */
   function standby(has: boolean) { const b = $<HTMLInputElement>('#bStand'); b.disabled = !has; b.checked = has && !chart.hidden().has('standby'); $('#lStand').title = has ? 'The time the setup waits for its other conditions' : 'Not on standby' }
   $('#bStand').onchange = e => chart.toggle('standby', (e.target as HTMLInputElement).checked);
   function facts(r: Row | null, t: Trade | null) {

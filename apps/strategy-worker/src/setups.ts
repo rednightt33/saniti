@@ -15,7 +15,7 @@ export interface Setup { id: string; name: string; version: number; side: Side; 
   conditions: CondSpec[]; stop: StopSpec; target: TargetSpec; backtest: Backtest | null; paper: { risk_pct: number; max_leverage: number } }
 export interface Watch { ticker: string; setups: string[] }
 export interface Book { setups: Setup[]; watch: Watch[] }
-/** a condition that must hold on the signal's own candle, beside the triggers that come in order (UD988, the user 2026-12-28: "ada yg kondisinya yg penting aktif ada kondisi harus trigger berurutan") */
+/** a condition that must hold on the signal's own candle, beside the triggers that come in order (UD991, the user 2026-12-28: "ada yg kondisinya yg penting aktif ada kondisi harus trigger berurutan") */
 export const isActive = (c: CondSpec): boolean => !('any' in c) && (c as StepSpec).active === true;
 export const chainsOf = (c: CondSpec): StepSpec[][] => 'any' in c ? (c as { any: StepSpec[][] }).any : [[c as StepSpec]];
 

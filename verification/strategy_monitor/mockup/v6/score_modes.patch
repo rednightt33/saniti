@@ -11,7 +11,7 @@
      const el = $('#sc'), box = $('#scw'), pn = box.parentElement!; el.innerHTML = ''; pn.classList.remove('nosc'); if (!box.offsetParent) return; if (el.clientHeight < 64) { pn.classList.add('nosc'); return }
 @@ -89,10 +89,16 @@
      const d = v.map((q, k) => k ? `H${X(q.t).toFixed(1)}V${Y(q.v).toFixed(1)}` : `M${X(q.t).toFixed(1)} ${Y(q.v).toFixed(1)}`).join('');
-     /* each piece in the colour of its own value (UD987, the user 2026-12-28: "spt conditional formatting kalau di excel"): the ground under it, and the line, whose
+     /* each piece in the colour of its own value (UD990, the user 2026-12-28: "spt conditional formatting kalau di excel"): the ground under it, and the line, whose
         colour changes where it passes a limit (a hair under it, so a line that lies on the limit is whole in the colour above it) */
 -    const now = v[v.length - 1].v, fill = SCORE_BANDS.map((_, k) => v.slice(0, -1).map((q, i) => bandOf(q.v) === k ? `M${X(q.t).toFixed(1)} ${B}V${Y(q.v).toFixed(1)}H${X(v[i + 1].t).toFixed(1)}V${B}Z` : '').join('')).map((q, k) => q && `<path d="${q}" fill="var(${SCORE_BANDS[k].c})" opacity=".16"/>`).join('');
 -    const at = (q: number) => ((Y(q) + 1.2 - T) / (B - T)).toFixed(4), stops = [...SCORE_BANDS].reverse().map((q, i, l) => { const c = `stop-color="var(${q.c})"`; return `<stop offset="${i ? at(l[i - 1].from) : 0}" ${c}/><stop offset="${i < l.length - 1 ? at(q.from) : 1}" ${c}/>` }).join('');

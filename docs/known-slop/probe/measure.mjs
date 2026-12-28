@@ -357,7 +357,7 @@ export function measure(opts = {}) {
   }
   function* ancestors(el) { for (let a = el.parentElement; a && a !== document.body.parentElement; a = a.parentElement) yield a }
   function rgba(str) {
-    // a color-mix() is computed to `color(srgb 0.7 0.9 0.8 / 0.5)`: a ground like any other (UD988: a bar of tinted steps read as bare text)
+    // a color-mix() is computed to `color(srgb 0.7 0.9 0.8 / 0.5)`: a ground like any other (UD991: a bar of tinted steps read as bare text)
     const c = str.match(/^color\(srgb ([^)]+)\)/); if (c) { const [r, g, b, a = 1] = c[1].split(/[ /]+/).filter(Boolean).map(Number); return { r: r * 255, g: g * 255, b: b * 255, a } }
     const m = str.match(/rgba?\(([^)]+)\)/); if (!m) return null;
     const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);

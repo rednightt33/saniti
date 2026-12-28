@@ -53,7 +53,7 @@ export function health(s: State): { ok: boolean; candle: number | null; late: st
   const sick = s.tickers.filter(t => t.error), dull = s.tickers.filter(t => !t.live), of = (l: State['tickers']) => l.map(t => t.symbol).join(', ');
   return { ok: s.tickers.every(t => !t.stopped) && c.length > 0, candle: c.length ? Math.min(...c) : null, late: !s.reachable ? 'The engine does not answer right now' : sick.length ? sick.map(t => `${t.symbol}: ${t.error}`).join('; ') : dull.length ? `The live candles of ${of(dull)} do not come in right now` : '' };
 }
-/** the score's colours by its value (UD987, the user 2026-12-28: "kalau <30 misalkan hitam .. spt conditional formatting kalau di excel"); every condition of four is
+/** the score's colours by its value (UD990, the user 2026-12-28: "kalau <30 misalkan hitam .. spt conditional formatting kalau di excel"); every condition of four is
     worth 25, so 50 is two met and 75 three. The colours stand in page.css, for both themes */
 export const SCORE_BANDS = [{ from: 0, c: '--sc0' }, { from: 30, c: '--sc1' }, { from: 50, c: '--sc2' }, { from: 75, c: '--sc3' }] as const;
 export const bandOf = (v: number): number => { let k = 0; while (k + 1 < SCORE_BANDS.length && v >= SCORE_BANDS[k + 1].from) k++; return k };

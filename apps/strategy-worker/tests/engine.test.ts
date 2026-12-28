@@ -105,7 +105,7 @@ test('the score: met conditions in full, the one in turn by its nearness, the la
   for (let i = 20 * DAY; i < b.t.length; i += 211) { const k = r.stage[i], v = scoreAt(c, r, i); if (k === 4) assert.equal(v, 100); else { assert.ok(v >= Math.floor(k * 25) && v <= (k + 1) * 25, `stage ${k}, score ${v}`) } }
   const i = r.signals[r.signals.length - 1].i; assert.equal(scoreAt(c, r, i), 100); assert.ok(scoreAt(c, r, i + 1) < 100, 'a used group no longer counts');
 });
-test('UD988: triggers in order beside conditions that must be active: the first candle on which all is so, waited for a while, once per group', () => {
+test('UD991: triggers in order beside conditions that must be active: the first candle on which all is so, waited for a while, once per group', () => {
   let n = 0, waited = 0, late = 0;
   for (const seed of [5, 77, 303]) for (const id of ['mixed', 'one_trigger']) {
     const x = series(walk(seed, 150 * DAY)), s = EXTRA.find(q => q.id === id)!, c = compile(s, x), r = read(c), t = x.b.t, wait = s.wait_hours! * 3600;
@@ -119,7 +119,7 @@ test('UD988: triggers in order beside conditions that must be active: the first 
   }
   assert.ok(n > 40 && waited > 5 && late > 0, `${n} signals, ${waited} waited for, ${late} given up`);
 });
-test('UD988: what the page is told while the chain waits: the triggers kept, the active ones as they are now, the hours left', () => {
+test('UD991: what the page is told while the chain waits: the triggers kept, the active ones as they are now, the hours left', () => {
   const x = series(walk(303, 150 * DAY)), s = EXTRA.find(q => q.id === 'mixed')!, c = compile(s, x), r = read(c); let seen = 0;
   for (let i = 30 * DAY; i < x.b.t.length && seen < 12; i++) if (r.stage[i] === 2 && !r.signals.some(q => q.i === i)) {
     const cut = compile(s, series(slice(x.b, 0, i + 1))), q = read(cut), w = row(cut, q, 'T'); seen++;

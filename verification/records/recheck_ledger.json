@@ -66040,6 +66040,34 @@
    "step8_key": null
   },
   {
+   "key": "feature/strategy-steps",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "UD991",
+   "title": "Signals of any number and kind of condition: triggers in order beside conditions that must be active; one bar of steps per signal",
+   "finding": "To check: (1) the engine: a signal is the first candle on which every trigger was met in its order and every active condition holds, waited for wait_hours after the last trigger, once per group, never from a later candle; a setup of each form (in order, beside active ones, all active, one trigger alone); Merah A, C, D and E as before; a wrong entry of setups.json refused by name. (2) the page: the bar, the words of 'Waiting for', the card and the list say the same as the engine for every step; the hour it waits until equals the chart's; ten conditions, twenty signals, a phone, a low window, dark. (3) the other tables that use shared/table-fit.ts evenTable stand as before. (4) M1557, M1558.",
+   "errors": [
+    "M1557",
+    "M1558"
+   ],
+   "fix_commits": [
+    "1e77aec3"
+   ],
+   "fix_note": "apps/strategy-worker/src (engine.ts, kinds.ts, setups.ts, nearness.ts, view.ts); apps/edge-bff/strategy_monitor/src (steps.ts, app.ts, chart.ts, view.ts); shared/table-fit.ts fill; docs/known-slop/probe/measure.mjs",
+   "runs_on": "branch",
+   "author_test": "By its author only: 42 engine tests (one against a separate reading of the rule), the parity on real KuCoin candles, the look check in 13 parts, 33 page tests, test_strategy.py and test_strategy_browser.py, the slop probe at every laptop width.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Syarat yang harus aktif di samping yang berurutan\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1538",
    "finding_id": "M1538",
    "title": "Two red checks on main that no change of the day had caused",

@@ -36,7 +36,7 @@ index f3469c89..01debe9d 100644
      if (!L.some(r => rowId(r) === st.sel) && L.length) st.sel = rowId(L[0]);
      const n = Math.max(1, ...all.map(r => r.conditions.length)), hd = (k: string, h: string, c: string) => `<th class="${c}${keys.some(x => x.k === k) ? ' on' : ''}" data-k="${k}" tabindex="0">${h}<span class="ar">${sortMark(keys, k)}</span></th>`, el = $('#tw');
 -    const tile = (r: Row, c: CondRow | undefined) => c ? `<td class="ht ${heat(c)}${c.met || c.turn ? '' : ' wt'}${c.turn && !c.met && r.order === 'sequence' ? ' tn' : ''}" title="${esc(`${c.rule}. ${c.met ? 'Met' + (c.at ? ' at ' + hhmm(c.at) : '') : `Now ${c.now}, needs ${c.needs}`}${c.met || c.turn ? '' : '. Counts once the condition before it is met'}`)}"><span class="hn">${esc(c.name).replace(/ (\d+[mh])$/, '<span class="htf"> $1</span>')}</span><span class="hv">${c.met ? ic('check') : ''}<span class="lgv">${esc(c.val)}</span><span class="shv">${esc(c.short)}</span></span>${c.met ? '' : `<i class="nr"><i class="${heat(c)}" style="width:${Math.max(5, c.near * 100).toFixed(0)}%"></i></i>`}</td>` : '<td class="ht no">—</td>';
-+    /* three lines (UD987, the user 2026-12-28: "1B"): the indicator, what it waits for, how it stands */
++    /* three lines (UD990, the user 2026-12-28: "1B"): the indicator, what it waits for, how it stands */
 +    const tile = (r: Row, c: CondRow | undefined) => {
 +      if (!c) return '<td class="ht no">—</td>'; const early = waits(r, c), wait = !c.met && !c.turn, tf = c.tf ? `<span class="htf${/\d$/.test(c.ev!) ? ' fig">,' : '">'} ${c.tf}</span>` : '';
 +      const top = c.ind ? `<span class="hn in">${c.ind_s ? `<span class="fn">${esc(c.ind)}</span><span class="sn">${esc(c.ind_s)}</span>` : esc(c.ind)}</span><span class="hn">${early || esc(c.ev!) + tf}</span>` : `<span class="hn">${esc(c.name)}</span>`, val = c.ind && !c.met && c.val.includes('→') ? c.now : c.val;
@@ -64,7 +64,7 @@ index f3469c89..01debe9d 100644
      const n = (W > 460 ? 4 : 8) * 3600; for (let q = Math.ceil((a + 25200) / n) * n - 25200; q <= z; q += n) if (X(q) > L + 14 && X(q) < R - 14) g += `<text class="ax" data-ax="x" x="${X(q)}" y="${B + 16}" text-anchor="middle">${hhmm(q)}</text>`;
      const d = v.map((q, k) => k ? `H${X(q.t).toFixed(1)}V${Y(q.v).toFixed(1)}` : `M${X(q.t).toFixed(1)} ${Y(q.v).toFixed(1)}`).join('');
 -    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Score over the last 24 hours, now ${r.score}">${g}<path d="${d}V${B}H${L}Z" fill="var(--blue)" opacity=".08"/><path d="${d}" fill="none" stroke="var(--blue)" stroke-width="1.6"/><circle cx="${X(z)}" cy="${Y(v[v.length - 1].v)}" r="3.5" fill="var(--blue)" stroke="var(--surface)" stroke-width="1.5"/></svg>`;
-+    /* each piece in the colour of its own value (UD987, the user 2026-12-28: "spt conditional formatting kalau di excel"): the ground under it, and the line, whose
++    /* each piece in the colour of its own value (UD990, the user 2026-12-28: "spt conditional formatting kalau di excel"): the ground under it, and the line, whose
 +       colour changes where it passes a limit (a hair under it, so a line that lies on the limit is whole in the colour above it) */
 +    const now = v[v.length - 1].v, fill = SCORE_BANDS.map((_, k) => v.slice(0, -1).map((q, i) => bandOf(q.v) === k ? `M${X(q.t).toFixed(1)} ${B}V${Y(q.v).toFixed(1)}H${X(v[i + 1].t).toFixed(1)}V${B}Z` : '').join('')).map((q, k) => q && `<path d="${q}" fill="var(${SCORE_BANDS[k].c})" opacity=".16"/>`).join('');
 +    const at = (q: number) => ((Y(q) + 1.2 - T) / (B - T)).toFixed(4), stops = [...SCORE_BANDS].reverse().map((q, i, l) => { const c = `stop-color="var(${q.c})"`; return `<stop offset="${i ? at(l[i - 1].from) : 0}" ${c}/><stop offset="${i < l.length - 1 ? at(q.from) : 1}" ${c}/>` }).join('');
@@ -82,7 +82,7 @@ index f3469c89..01debe9d 100644
 +      { key: 'levels', label: 'Levels', color: 'var(--text-3)', on: true, dash: true }, { key: 'met', label: 'Met', color: 'var(--strip)', on: true }, ];
 +    items.forEach(k => { k.on = !chart.hidden().has(k.key) }); $('#lg').innerHTML = legendHtml(items, 'Chart series'); wireLegend($('#lg'), (k, on) => chart.toggle(k, on)); standby(V.from !== null);
    }
-+  /** the standby's pill (UD987: "opsi pill mau di show standbynya atau tidak"): beside the timeframes, always in its place */
++  /** the standby's pill (UD990: "opsi pill mau di show standbynya atau tidak"): beside the timeframes, always in its place */
 +  function standby(has: boolean) { const b = $<HTMLButtonElement>('#bStand'); b.disabled = !has; b.setAttribute('aria-pressed', String(has && !chart.hidden().has('standby'))); b.title = has ? 'The time the setup waits for its other conditions' : 'Not on standby' }
 +  $('#bStand').onclick = () => { chart.toggle('standby', chart.hidden().has('standby')); standby(true) };
    function facts(r: Row | null, t: Trade | null) {
@@ -98,7 +98,7 @@ index 465ac273..f9e5428d 100644
      for (let t = Math.ceil((tAt(z.x0) + WIB) / st) * st - WIB; t <= tAt(z.x1); t += st) { const x = X((t - b.t[0]) / STEP); if (x < L + 16 || x > R - 16) continue; const mid = (t + WIB) % 86400 === 0; o += `<text class="ax${mid ? ' axd' : ''}" data-ax="x" x="${f(x)}" y="${B + 17}" text-anchor="middle">${mid ? day(t) : hhmm(t)}</text>` }
 -    // the standby, through every pane
 -    if (V.from !== null && !hid.has('standby')) { const xa = Math.max(L, X(V.from)), xb = Math.min(R, X(V.to ?? z.x1)); if (xb > xa) stand = `<rect class="stb" x="${f(xa)}" y="${T}" width="${f(xb - xa)}" height="4" rx="2"/>${xb - xa > 60 ? `<text class="stt" x="${f(xa + 2)}" y="${T + 16}">Standby</text>` : ''}` }
-+    // the standby: a yellow ground through every pane (UD987, the user 2026-12-28: "fill kuning saja di background")
++    // the standby: a yellow ground through every pane (UD990, the user 2026-12-28: "fill kuning saja di background")
 +    if (V.from !== null && !hid.has('standby')) { const xa = Math.max(L, X(V.from)), xb = Math.min(R, X(V.to ?? z.x1)); if (xb > xa) { p += `<rect class="stb" x="${f(xa)}" y="${T}" width="${f(xb - xa)}" height="${f(B - T)}"/>`; const to = V.to, w = to !== null && to > now ? `Standby until ${hhmm(b.t[0] + to * STEP)}` : 'Standby'; if (to !== null && X(to) > L && X(to) < R) p += `<line class="ste" x1="${f(X(to))}" x2="${f(X(to))}" y1="${T}" y2="${B}"/>`; if (xb - xa > w.length * 6 + 12) stand = `<text class="stt" x="${f(xa + 6)}" y="${T + 14}">${w}</text>` } }
      if (held !== null) { const x = X(held), bw = Math.max(3, per); p += `<rect x="${f(x - bw / 2)}" y="${T}" width="${f(bw)}" height="${B - T}" fill="rgba(250,204,21,.3)"/>` }
      let c = '';
@@ -119,7 +119,7 @@ index d2b7723c..d594b796 100644
    const sick = s.tickers.filter(t => t.error), dull = s.tickers.filter(t => !t.live), of = (l: State['tickers']) => l.map(t => t.symbol).join(', ');
    return { ok: s.tickers.every(t => !t.stopped) && c.length > 0, candle: c.length ? Math.min(...c) : null, late: !s.reachable ? 'The engine does not answer right now' : sick.length ? sick.map(t => `${t.symbol}: ${t.error}`).join('; ') : dull.length ? `The live candles of ${of(dull)} do not come in right now` : '' };
  }
-+/** the score's colours by its value (UD987, the user 2026-12-28: "kalau <30 misalkan hitam .. spt conditional formatting kalau di excel"); every condition of four is
++/** the score's colours by its value (UD990, the user 2026-12-28: "kalau <30 misalkan hitam .. spt conditional formatting kalau di excel"); every condition of four is
 +    worth 25, so 50 is two met and 75 three. The colours stand in page.css, for both themes */
 +export const SCORE_BANDS = [{ from: 0, c: '--sc0' }, { from: 30, c: '--sc1' }, { from: 50, c: '--sc2' }, { from: 75, c: '--sc3' }] as const;
 +export const bandOf = (v: number): number => { let k = 0; while (k + 1 < SCORE_BANDS.length && v >= SCORE_BANDS[k + 1].from) k++; return k };
@@ -143,7 +143,7 @@ index 571b1b2a..1c2e26f2 100644
  table.su td.cd{text-overflow:clip}
  @container (max-width:740px){table.su .dirc{width:20px;height:20px;padding:0;justify-content:center}}
 +
-+/* ---- UD987 (the user 2026-12-28, mockup v5) ---- */
++/* ---- UD990 (the user 2026-12-28, mockup v5) ---- */
 +/* a box names its indicator: three lines from 761 px up (a phone shows the short value, and the list under it the rest) */
 +.hn.in{font-weight:600;color:var(--text)}.wt .hn.in{color:var(--text-2)}.tw table.su td.tn .hn:not(.in){font-weight:400}.hn,.hn .fn,.hn .sn{white-space:nowrap}.sn{display:none}.cdl .nm{text-wrap:balance}
 +.wfr{font-size:12px;font-weight:400;color:var(--text-3);white-space:nowrap}
@@ -189,7 +189,7 @@ index 4d1ea6b2..2e4cc117 100644
    // H10 the tooltip of a condition of two dots
    p = await open(); const tips = await p.evaluate(() => [...document.querySelectorAll('.cdl .ds')].map(x => x.title)); ok('H10 two dots: how many so far, and how near the next one is', tips.some(x => /^\d of 2 so far, the next nearer than on \d+% of the last 30 days$/.test(x) || x === 'Met'), tips); await p.close();
  }
-+/* UD987 (mockup v5): the indicator in each box, a condition that holds before its turn, the score's colours, the standby's ground and pill */
++/* UD990 (mockup v5): the indicator in each box, a condition that holds before its turn, the score's colours, the standby's ground and pill */
 +async function words() {
 +  await set({ moment: 'early' }); let p = await open(1860, 960); await p.click('tr[data-id$="merah_d"]'); await p.waitForTimeout(400);
 +  const box = (id, n) => p.evaluate(([id, n]) => { const t = document.querySelectorAll(`tr[data-id$="${id}"] td.ht`)[n]; return { l: [...t.querySelectorAll('.hn,.hv')].map(e => e.innerText.trim()), bar: !!t.querySelector('.nr') } }, [id, n]);

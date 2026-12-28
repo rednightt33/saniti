@@ -16,7 +16,7 @@ signals and the paper trades, sizes them, holds the limits and the pause and tel
 
 ## A setup
 
-One entry of `setups.json`; `src/setups.ts` checks it at the start and names what is wrong. Two kinds of condition (UD988): a **trigger** is met once and stays met, one after another; an **active** one (`"active": true`) must hold on the
+One entry of `setups.json`; `src/setups.ts` checks it at the start and names what is wrong. Two kinds of condition (UD991): a **trigger** is met once and stays met, one after another; an **active** one (`"active": true`) must hold on the
 signal's own candle and may stop holding before it. `order: "sequence"`: the first trigger opens the standby (`at_least` events, at most `gap` candles between two; `standby_hours` after the last), the other triggers follow in the order written.
 Once they are all met, the signal is the first candle on which every active condition holds; it is waited for `wait_hours` after the last trigger, then the chain starts again. `order: "together"`: every condition is active. Two to ten conditions.
 An example, B then C in order while A and D must be active: the setup `mixed` of `tests/made-up.ts`. A condition is one step, or `any` of several chains of steps. The kinds are the entries of `KINDS` (`src/kinds.ts`); a step may be met on the

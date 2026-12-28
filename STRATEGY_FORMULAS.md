@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f2aa873eebf20f223c78b15f75ce5b7e, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=f00ccaa89a000fb2e35afa77bb8e211d -->
+<!-- explained-for: strategy-worker/src=a283b723b67073abd2122043c3135435, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=f00ccaa89a000fb2e35afa77bb8e211d -->
 
 ## 1. Dari mana angkanya datang
 
@@ -15,7 +15,7 @@ rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
 ## 2. Kondisi, dan artinya "terpenuhi"
 
-Tiap strategi punya 2 sampai 10 kondisi. Ada dua jenis (keputusan user 2026-12-28, UD988: "ada yg kondisinya yg penting aktif ada kondisi harus trigger berurutan"):
+Tiap strategi punya 2 sampai 10 kondisi. Ada dua jenis (keputusan user 2026-12-28, UD991: "ada yg kondisinya yg penting aktif ada kondisi harus trigger berurutan"):
 
 | Jenis | Di tabel | Cara dihitung |
 |---|---|---|
@@ -146,7 +146,7 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `strategy-worker/src` | `f2aa873eebf20f223c78b15f75ce5b7e` |
+| `strategy-worker/src` | `a283b723b67073abd2122043c3135435` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
 | `app/strategy.py` | `f00ccaa89a000fb2e35afa77bb8e211d` |
 
