@@ -12,7 +12,7 @@ export interface Line { v: number; away: number; pct: number | null; run: number
 export interface Running { change: number; pct: number | null; run: number; late?: number }
 export interface State { v: number; for: number; late?: number }
 /** ran: for how many candles it was on when it was on last; often: on how many of the window's */
-export interface Flag { on: boolean; ago: number | null; ran: number; often: number; late?: number }
+export interface Flag { on: boolean; ago: number | null; ran: number; often: number; /** it was on whenever another flag of its indicator was that came on at the same moment: it says that one in general */ general?: true; late?: number }
 export type Reading = Figure | Line | Running | State | Flag;
 
 export const LEAST = 60, BACK = 20;

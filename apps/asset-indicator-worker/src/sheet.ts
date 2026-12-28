@@ -7,7 +7,7 @@ import { itemOf } from './catalog.ts';
 import type { Item, Kind } from './catalog.ts';
 import type { Computed, Values } from './compute.ts';
 import { crossed, read, sig } from './read.ts';
-import type { Cross, Reading } from './read.ts';
+import type { Cross, Flag, Reading } from './read.ts';
 import { comparedOf, place, pointAt } from './relative.ts';
 import type { Point } from './relative.ts';
 
@@ -19,6 +19,9 @@ export type Readings = Map<string, Read[]>;
 export function readOne(x: Item, v: Values, bars: Bars, tf: string, end = bars.t.length - 1): Read[] {
   const n = windowOf(tf), got: Read[] = [];
   x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; const at = comparedOf(o.kind, v[o.k], bars.c); got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}), last: Array.from({ length: CLOSES + 1 }, (_, k) => pointAt(at, end - CLOSES + k, n, x.window)) }) });
+  // "Outside the band" beside "Below the lower band": the wider flag of the same moment repeats the other
+  const flags = got.filter(q => q.kind === 'flag' && (q.r as Flag).ago !== null), last = bars.t.length - 1;
+  for (const a of flags) for (const b of flags) { const p = a.r as Flag, q = b.r as Flag; if (a === b || p.often <= q.often || p.on !== q.on || p.ago !== q.ago || p.ran !== q.ran) continue; const wide = v[a.k], one = v[b.k]; let all = true; for (let i = last; all && i >= 0 && i > last - n; i--) all = one[i] !== 1 || wide[i] === 1; if (all) p.general = true }
   return got;
 }
 export function readAll(items: readonly Item[], c: Computed, bars: Bars, tf: string): Readings {

@@ -67,9 +67,6 @@ class Worker:
     async def sheet(self, ticker, timeframes):
         return (await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes))).json()
 
-    async def series(self, ticker, timeframe, key, candles):
-        return (await self._get('/v1/series', ticker=ticker, tf=timeframe, key=key, candles=candles)).json()
-
     async def history(self, ticker, timeframe, keys, candles=None):
         """`candles`: the newest alone"""
         return (await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles)).json()

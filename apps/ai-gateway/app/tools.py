@@ -252,6 +252,11 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
                 raise Refused(f'{key} has no value per candle.')
         return list(dict.fromkeys(indicators))
 
+    async def late(keys):
+        """the outputs of these that no candle of the past can be given: they are known a day after it"""
+        out = [f'{x["key"]}.{o["k"]}' for x in (await worker.catalog())['indicators'] if x['key'] in keys for o in x['outs'] if o.get('late')]
+        return f'. {", ".join(out)} is not in it: it is known a day after its candle' if out else ''
+
     # ---- reading
     @tool('Read the whole market', READS)
     async def read_market(trader) -> str:
@@ -274,11 +279,10 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
                           candles: Annotated[int, Field(ge=2, le=MOST_RECENT)] = 50) -> str:
         """The last candles of a coin with a few indicators beside the close, to see how they got here. For a test of an idea on the past use register_experiment."""
         [tf], keys = await frames([timeframe]), await items(indicators)
-        got = [await worker.series(ticker, tf, k, candles) for k in keys] or [await worker.series(ticker, tf, next(x['key'] for x in (await worker.catalog())['indicators'] if x['outs']), candles)]      # any series carries the close
-        columns = [(f'{k}.{o}', v) for k, s in zip(keys, got) for o, v in s['values'].items()]
-        rows = [','.join(['time UTC', 'close', *(n for n, _ in columns)])]
-        rows += [','.join([datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%d %H:%M'), f'{plain(got[0]["close"][i], 10)}', *(number(v[i]) for _, v in columns)]) for i, t in enumerate(got[0]['t'])]
-        return f'{ticker} {tf}, the open of each candle and the values at its close\n' + '\n'.join(rows)
+        h = await worker.history(ticker, tf, keys, candles)
+        rows = [','.join(['time UTC', 'close', *h['columns']])]
+        rows += [','.join([datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%d %H:%M'), plain(h['close'][i], 10), *(number(v[i]) for v in h['columns'].values())]) for i, t in enumerate(h['t'])]
+        return f'{ticker} {tf}, the open of each candle and the values at its close{await late(keys)}\n' + '\n'.join(rows)
 
     @tool('Read your journal', READS)
     async def read_journal(trader, newest: Annotated[int, Field(ge=1, le=50, description='How many experiments, decisions and notes')] = 15,
@@ -369,10 +373,9 @@ def build(store, worker, max_risk_pct, public_url) -> MCPServer:
         n = await store.add_experiment(trader, hypothesis, rules, tickers, tf, keys)
         held, step = await worker.past(tickers, tf), seconds_of(tf)
         files = '\n'.join(f'{public_url()}/data/history.csv?experiment={n}&ticker={t}' + (f' ({held[t]:,} candles, {held[t] * step / 86400:.0f} days)' if t in held else '') for t in tickers)
-        late = [f'{x["key"]}.{o["k"]}' for x in (await worker.catalog())['indicators'] if x['key'] in keys for o in x['outs'] if o.get('late')]
         return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (header "Authorization: Bearer" with the key of this connector, where the session does not add it by itself):\n{files}\n'
-                f'A value stands at the close of its candle: go in at the next open. Costs {FEE_PCT:g}% per side. '
-                + (f'{", ".join(late)} is not in it: it is known a day after its candle. ' if late else '') + 'Finish it with finish_experiment, whatever comes out.')
+                f'A value stands at the close of its candle: go in at the next open. Costs {FEE_PCT:g}% per side{await late(keys)}. '
+                'Finish it with finish_experiment, whatever comes out.')
 
     @tool('Finish an experiment', WRITES)
     async def finish_experiment(trader, experiment_id: int, verdict: Literal['supported', 'rejected', 'unclear'], trades: Annotated[int, Field(ge=0)],

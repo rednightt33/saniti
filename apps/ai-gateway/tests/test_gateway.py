@@ -82,7 +82,8 @@ def test_reading(gateway, fake, mode):
     assert '- futures taker flow: Absorption Bubbles, CVD Futures' in futures and 'one piece of evidence' in futures and 'SUPERTREND' not in futures
     assert 'macd (MACD): macd, signal' in all_ and 'dv_bubbles' not in all_ and 'direction: Direction (state). 1 up trend' in one
     text = says(gateway, 'read_recent', ticker=BTC, timeframe='5m', indicators=['rsi', 'macd'], candles=3, mode=mode).splitlines()
-    assert text[1] == 'time UTC,close,rsi.rsi,macd.macd,macd.signal' and len(text) == 5 and text[2].endswith(',100,,,') and text[4].endswith(',102,2,2,2')
+    assert text[1] == 'time UTC,close,rsi.rsi,macd.macd,macd.signal' and len(text) == 4 and text[2].endswith(',2,,,') and text[3].endswith(',3,5.5,5.5,5.5')
+    assert 'dv_ls_top.top is not in it' in says(gateway, 'read_recent', ticker=BTC, timeframe='1h', indicators=['dv_ls_top'], mode=mode).splitlines()[0]
     assert len(says(gateway, 'read_recent', ticker=BTC, timeframe='5m', candles=2, mode=mode).splitlines()[1].split(',')) == 2
 
 

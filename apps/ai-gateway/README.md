@@ -81,7 +81,7 @@ The engine's: `AI_ENGINE_DATABASE_URL` (login `ai_trader_engine_login`), `AI_ENG
 ## Tests
 
 `python -m pytest tests` with `AI_TRADER_TEST_POSTGRES_URL` naming a PostgreSQL where databases may be made (CI: `.github/workflows/backend-tests.yml`, job `ai-gateway`): a real server, the migration itself, the protocol's own client in both forms, two traders. The indicator service is made up there
-(`tests/fake_worker.py`). On 2026-12-28 the whole chain also ran once with the real `asset-indicator-worker` on Binance's candles of BTC, HYPE and PEPE: every tool, two files of history, the longest answer 40 ms and a file 0.3 s. The alarms the same way (`verification/ai_trader/alarms`): each output of the catalog in each way it may be compared, 719, and none refused by the service.
+(`tests/fake_worker.py`). On 2026-12-28 the whole chain also ran once with the real `asset-indicator-worker` on Binance's candles of BTC, HYPE and PEPE: every tool, two files of history, the longest answer 40 ms and a file 0.3 s. The alarms the same way (`verification/ai_trader/alarms`): each output of the catalog in each way it may be compared, 715, and none refused by the service.
 
 After a deploy: `verification/ai_trader/stage2/outside_check.py` with a key of its own trader (`AI_TRADER_KEY_INSTALL_CHECK`, set for the check and taken away).
 

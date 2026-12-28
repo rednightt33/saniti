@@ -35,7 +35,6 @@ GET but the two of the alarms; every route except `/health` needs `x-indicator-w
 | `/v1/catalog` | the indicators and how each output is read |
 | `/v1/map[?as=text]` | every coin: its changes and what stands out per timeframe |
 | `/v1/sheet?ticker=CRYPTO:BTC[&tf=1h,4h][&as=text]` | the whole sheet |
-| `/v1/series?ticker=&tf=&key=rsi[&candles=100]` | one indicator over the last candles (at most 1,000), computed for the question |
 | `POST /v1/check` `{alarms}` | at most 200 alarms at the newest close of each of their coins that can be judged, and at those since `after`: true or not, which conditions, the numbers they compare; `waits`: a later close is on its way (`ai-trader-engine`, every 10 seconds) |
 | `POST /v1/rehearse` `{alarm, quiet_seconds}` | how often it would have rung in the candles held, by coin and by day (`ai-gateway`); one at a time |
 | `/v1/history?ticker=&tf=&keys=[&candles=]` | every candle held with up to 12 indicators at their close, as columns, for a test of an idea on the past (the `ai-gateway`). Where older candles than those held exist the first 1,500 are left out: a formula that began there does not have the chart's value yet. An output known only a day later (the top traders) is not in it |
@@ -67,7 +66,7 @@ The comparisons and the alarms (measured 2026-12-28 in a sandbox, `verification/
 - The contract's rows were two thirds of all that is kept: they are held as columns of numbers and laid out as rows only for a timeframe whose contract changed (`src/room.ts` `pack`, `rowsOf`, `contractMark`).
 - An indicator is read as soon as it is computed and its values let go (`src/compute.ts` `read`): half of the processor went to clearing memory that held all of them at once.
 - The chart patterns are out: 40 % of the time of the formulas.
-- The heap is capped at 256 MB and cleared by one thread (`Dockerfile`). The version before dies under that cap. 77 MB of it is kept with 11 coins, 6.5 MB a coin: room for about 20, measure before more.
+- The heap is capped at 256 MB and cleared by one thread (`Dockerfile`). The version before dies under that cap. 77 MB of it is kept with 11 coins, 6.5 MB a coin: room for about 20 (measured 2026-12-28: at 25 a close takes over a minute, at 30 the process dies), so no more than 20 join (`MOST_COINS`); those left out are named in the log and in `/health`.
 
 Every other piece of the sheets is the same: 13,113 at nine moments of a moving market, none differs.
 

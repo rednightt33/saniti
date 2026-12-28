@@ -29,6 +29,8 @@ type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<str
 export const WARM = 3000;
 export const keepOf = (tf: string) => windowOf(tf) + WARM;
 export const SETTLE = 1500;
+/** the most coins under the heap of the Dockerfile */
+export const MOST_COINS = 20;
 /** a candle is fresh until the next one is this many seconds overdue */
 const LATE_S = 180;
 /** a live row of the contract (live.ts contractRows): where its two late values stand, and how long they are waited for */
@@ -47,7 +49,7 @@ const cut = (b: Bars, n: number): Bars => ({ t: b.t.slice(-n), o: b.o.slice(-n),
 
 export class Room {
   readonly coins = new Map<string, Coin>(); readonly gates = { list: new SourceGate('list'), files: new SourceGate('files'), live: new SourceGate('live') };
-  lastTickAt: number | null = null;
+  lastTickAt: number | null = null; /** coins there is no room for */ leftOut: string[] = [];
   private readonly src: Sources; private readonly refreshMs: number; private readonly log: Log; private busy: Promise<void> | null = null; private listedAt = 0;
   constructor(src: Sources, refreshMs: number, log: Log = () => {}) { this.src = src; this.refreshMs = refreshMs; this.log = log }
 
@@ -55,7 +57,9 @@ export class Room {
   private down(source: 'list' | 'files' | 'live', e: unknown, now: number) { this.gates[source].fail(e, now, l => { const { error, retry_in_ms } = JSON.parse(l); this.log('warn', 'source_unreadable', { source, error, message: (e as Error).message, retry_in_ms }) }) }
   private async look(now: number) {
     if ((!this.coins.size || now - this.listedAt >= HOUR * 1000) && this.gates.list.open(now)) try {
-      const list = await this.src.tickers(); this.gates.list.ok(); this.listedAt = now;
+      // those held stay, new ones join while there is room: past it the memory of the process ends and with it every sheet (measured 2026-12-28: well at 20 coins, dead at 30)
+      const all = await this.src.tickers(), list = [...all.filter(t => this.coins.has(t)), ...all.filter(t => !this.coins.has(t))].slice(0, MOST_COINS), out = all.filter(t => !list.includes(t)); this.gates.list.ok(); this.listedAt = now;
+      if (out.join() !== this.leftOut.join()) this.log(out.length ? 'error' : 'info', 'coins_left_out', { most: MOST_COINS, tickers: out }); this.leftOut = out;
       for (const t of list) if (!this.coins.has(t)) { this.coins.set(t, { ticker: t, published: null, askedAt: 0, seen: '', readAt: 0, frames: new Map(), loaders: [], rows: new Map(), error: 'starting', refused: false }); this.log('info', 'coin_added', { ticker: t }) }
       for (const t of [...this.coins.keys()]) if (!list.includes(t)) { this.coins.delete(t); this.log('info', 'coin_removed', { ticker: t }) }
     } catch (e) { this.down('list', e, now) }
@@ -120,13 +124,6 @@ export class Room {
     const tf = f.tf, contract = items.some(x => x.source === 'contract') && c.rows.get(tf) ? this.contractOn(c, tf, f.bars, wholeOf(c, tf, f.bars, c.live!), c.live!).figures : null;
     return compute({ tf, bars: f.bars, contract, frames: Object.fromEntries([...c.frames].map(([k, v]) => [k, v.bars])), yearBars: c.published!.yearBars[tf] ?? yearBarsOf(TF_S[tf]) }, items);
   }
-  /** the values of one indicator over the last `n` candles */
-  series(ticker: string, tf: string, key: string, n: number) {
-    const c = this.coins.get(ticker), f = c?.frames.get(tf), x = itemOf(key); if (!c || !f || !x || !c.published) return null;
-    const v = this.values(c, f, [x]).values.get(key); if (!v) return null;
-    const a = Math.max(0, f.bars.t.length - n), round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
-    return { ticker, tf, key, t: f.bars.t.slice(a), close: f.bars.c.slice(a), values: Object.fromEntries(x.outs.filter(o => v[o.k]).map(o => [o.k, v[o.k].slice(a).map(round)])) };
-  }
   /** every candle held (or the `newest` alone) with the values of `keys` at its close, as columns, for a test of an idea on the past. Where older candles than those held exist, the first SETTLE are left out: a formula that
       began there does not have the value yet that the chart shows (README "How much history"). An output that is known a day after its candle is not in it: on its candle it would be the future */
   history(ticker: string, tf: string, keys: readonly string[], newest = Infinity) {
@@ -175,7 +172,7 @@ export class Room {
     return [...this.coins.values()].map(c => { const s = this.sheet(c.ticker, TIMEFRAMES, now), d = c.frames.get('5m')?.bars; return s && d ? { ...s, change: { '1h': change(d, HOUR), '4h': change(d, 4 * HOUR), '24h': change(d, DAY) }, trend: trend(d) } : { ticker: c.ticker, error: c.error } });
   }
   health(now = Date.now()) {
-    return { ok: true, last_tick_at: this.lastTickAt ? new Date(this.lastTickAt).toISOString() : null, list: this.gates.list.health(), files: this.gates.files.health(), live: this.gates.live.health(),
+    return { ok: true, left_out: this.leftOut, last_tick_at: this.lastTickAt ? new Date(this.lastTickAt).toISOString() : null, list: this.gates.list.health(), files: this.gates.files.health(), live: this.gates.live.health(),
       coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, /** those a history gives */ past: f.bars.t.length - settled(f), ...this.clock(f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
   }
 }

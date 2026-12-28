@@ -11,7 +11,7 @@ const BY_GROUP = [...new Set(ITEMS.map(x => x.group))].flatMap(g => ITEMS.filter
 type Sheet = NonNullable<ReturnType<Room['sheet']>>; type Frame = Sheet['frames'][number];
 const LONG = ITEMS.filter(x => x.source === 'contract' && x.outs.length && x.window.len !== 100);
 export const HOW = `How to read a line. "was": one candle before. "NN%" after a value: its percentile, higher than NN% of this coin's own readings of the window (30 days; 1D: 180 days). "up 3" / "down 3": candles in a row it has risen or fallen. "late 2": the newest reading is 2 candles old.
-In [ ]: beside its own last candles only. avg: the average of the last 20. sd: how many standard deviations above (+) or below (-) the mean of the last 100. p: the percentile among them, p0 the lowest, p100 the highest. ${LONG.length ? `The last ${LONG[0].window.len} instead of 100 for ${LONG.map(x => x.name).join(', ')}. ` : ''}ABOVE or BELOW ITS LINE: outside the reference line its chart draws.
+In [ ], for the figure of an indicator itself, not the lines beside it: beside its own last candles only. avg: the average of the last 20. sd: how many standard deviations above (+) or below (-) the mean of the last 100. p: the percentile among them, p0 the lowest, p100 the highest. ${LONG.length ? `The last ${LONG[0].window.len} instead of 100 for ${LONG.map(x => x.name).join(', ')}. ` : ''}ABOVE or BELOW ITS LINE: outside the reference line its chart draws.
 A price level says how far the close of this timeframe's candle stands above (+) or below (-) it, not the price of now (at the top); its percentile and [ ] are of that distance, "up" and "down" of the level itself. A running sum (OBV, CVD) is read by its change over 20 candles, for its level only depends on where the data begins.
 Indicators of one family measure nearly the same thing: several of them agreeing are one piece of evidence. About one candle in 15 stands among the unusual ones of an indicator on an ordinary day. Only closed candles are read.`;
 
@@ -25,12 +25,13 @@ const candles = (n: number) => `${n} candle${n === 1 ? '' : 's'}`;
 
 /** the number beside its own last candles: '[avg 1.2M, +2.3 sd, p99, ABOVE ITS LINE]' */
 export function beside(x: Item, q: Read): string {
-  const p = q.last.at(-1); if (!p || p.sd === null) return ''; const line = sideOfLine(x, q);
+  const p = q.last.at(-1); if (!p || p.sd === null || x.outs.find(o => o.k === q.k)!.aside) return ''; const line = sideOfLine(x, q);
   return ` [${q.kind === 'figure' && p.avg !== null ? `avg ${num(+p.avg.toPrecision(4))}, ` : ''}${p.sd < 0 ? '-' : '+'}${Math.abs(p.sd).toFixed(1)} sd, p${Math.round(place(p)!)}${line ? `, ${line > 0 ? 'ABOVE' : 'BELOW'} ITS LINE` : ''}]`;
 }
 /** one output in words; null: a flag that is off and has been for a while */
 export function say(o: Out, x: Read, recent = 10, side = ''): string | null {
   const r = x.r as any, tail = (r.late ? `, late ${r.late}` : ''), rank = r.pct === null || r.pct === undefined ? '' : `, ${r.pct}%`, run = Math.abs(r.run ?? 0) > 1 ? `, ${r.run > 0 ? 'up' : 'down'} ${Math.abs(r.run)}` : '';
+  if (x.kind === 'flag' && r.general) return null;                                                       // "Any band", where the band is named
   if (x.kind === 'flag') return r.on ? `${o.label}: yes, for ${candles(r.ago)}${tail}` : r.ago !== null && r.ago <= recent ? `${o.label}: ${candles(r.ago)} ago${tail}` : null;
   if (x.kind === 'state') return `${o.label}: ${num(r.v)} for ${candles(r.for)}${tail}${o.note ? ` (${o.note})` : ''}`;
   if (x.kind === 'line') return `${o.label}: ${num(r.v)}, close ${signed(+r.away.toPrecision(3))}%${rank}${run}${tail}${side}`;

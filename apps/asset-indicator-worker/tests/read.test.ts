@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crossed, read, sig } from '../src/read.ts';
-import { just, odd, trend } from '../src/sheet.ts';
+import { just, odd, readOne, trend } from '../src/sheet.ts';
+import { itemOf } from '../src/catalog.ts';
 import { num } from '../src/text.ts';
 
 const up = Array.from({ length: 100 }, (_, i) => i + 1), n = 100;
@@ -53,3 +54,8 @@ test('of one indicator the most telling flag that began, never one that has just
   assert.deepEqual(of(flag('back_in_any', off(1, 1, 30))), [{ k: 'back_in_any', ago: 1, ended: false }], 'an event of one candle has happened'); assert.deepEqual(of(flag('inside', on(3, 3))), []);
 });
 test('a figure is written so that it can be read, however small', () => { assert.deepEqual([2e-19, 1.23456e-12, .00000371, .5, 48211, -1.2345e9, 0].map(num), ['2e-19', '1.235e-12', '0.00000371', '0.5', '48,211', '-1.234B', '0']) });
+test('a flag that only says another of its indicator in general is marked, one that stands for itself is not', () => {
+  const x = itemOf('alpha_sma_band')!, n = 200, col = (on: (i: number) => boolean) => Array.from({ length: n }, (_, i) => on(i) ? 1 : 0), below = (i: number) => i >= 195 || i > 50 && i < 60, above = (i: number) => i > 20 && i < 40;
+  const got = readOne(x, { above_upper: col(above), below_lower: col(below), outside: col(i => above(i) || below(i)) } as any, { t: Array.from({ length: n }, (_, i) => i * 300), o: [], h: [], l: [], c: Array(n).fill(1), v: [] } as any, '5m');
+  assert.deepEqual(got.map(q => [q.k, (q.r as any).general ?? false]), [['above_upper', false], ['below_lower', false], ['outside', true]]);
+});
