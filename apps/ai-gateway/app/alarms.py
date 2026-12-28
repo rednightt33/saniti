@@ -35,6 +35,19 @@ class Condition(BaseModel):
     ticker: str | None = Field(None, description='Another coin to read, for example CRYPTO:BTC as a filter for every coin. None: the coin the alarm is judged for')
 
 
+class Reading(BaseModel):
+    """One figure of an indicator."""
+    model_config = ConfigDict(extra='forbid')
+    indicator: str = Field(description='The key of an indicator from list_indicators, or "price" for the close')
+    output: str | None = Field(None, description='Which output of the indicator; not needed for price or an indicator with one output')
+    timeframe: str
+
+
+class Watched(Reading):
+    """One figure of a coin."""
+    ticker: str
+
+
 def one(c: Condition, catalog, timeframe, coins):
     """the condition as it is stored, checked against the catalog, the alarm's timeframe and the coins that are read"""
     where_ = {}
@@ -48,6 +61,20 @@ def one(c: Condition, catalog, timeframe, coins):
     return {**figure(c, catalog), **where_}
 
 
+def output_of(c, catalog):
+    """(the indicator, which of its outputs) that is meant"""
+    item = next((x for x in catalog['indicators'] if x['key'] == c.indicator), None)
+    if item is None:
+        raise Refused(f'{c.indicator!r} is not an indicator. list_indicators names them; "price" is the close.')
+    outs = [o['k'] for o in item['outs']]
+    if not outs:
+        raise Refused(f'{c.indicator} has no value per candle.')
+    output = c.output or (outs[0] if len(outs) == 1 else None)
+    if output is None:
+        raise Refused(f'{c.indicator} has several outputs, name one: {", ".join(outs)}.')
+    return item, known(output, outs, f'output of {c.indicator}')
+
+
 def figure(c: Condition, catalog):
     """what a condition compares and with what"""
     base = c.model_dump(exclude={'timeframe', 'ticker'})
@@ -55,16 +82,8 @@ def figure(c: Condition, catalog):
         if c.compare != 'value' or c.level is None or c.level <= 0:
             raise Refused('The price is compared by its value, with a level above 0.')
         return {**base, 'output': None}
-    item = next((x for x in catalog['indicators'] if x['key'] == c.indicator), None)
-    if item is None:
-        raise Refused(f'{c.indicator!r} is not an indicator. list_indicators names them; "price" is the close.')
+    item, output = output_of(c, catalog)
     outs = {o['k']: o for o in item['outs']}
-    if not outs:
-        raise Refused(f'{c.indicator} has no value per candle to wait for.')
-    output = c.output or (next(iter(outs)) if len(outs) == 1 else None)
-    if output is None:
-        raise Refused(f'{c.indicator} has several outputs, name one: {", ".join(outs)}.')
-    known(output, outs, f'output of {c.indicator}')
     if outs[output].get('late'):
         raise Refused(f'{c.indicator}.{output} comes a day late: there is nothing to wait for.')
     if c.compare != 'value' and outs[output]['kind'] in ('state', 'flag'):

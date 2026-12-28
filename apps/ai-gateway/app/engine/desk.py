@@ -10,25 +10,27 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from .. import alarms
-from ..reading import OPS, plain, said, seconds_of, value_of
+from ..checks import OWNER
+from ..reading import plain, seconds_of
 from ..worker import Unavailable
 from . import rules
 from .caller import NotTaken
 
 WIB, STEP = timezone(timedelta(hours=7)), timedelta(minutes=5)
-ANSWER_MINUTES, AFTER_SILENCE_MINUTES = 15, 60              # an AI that has not decided by then gave no answer; called again after this long, twice as long after each further one
+ANSWER_MINUTES, AFTER_SILENCE_MINUTES = 15, 60              # an AI that has neither handed over nor decided by then gave no answer; called again after this long, twice as long after each further one
 MOST_SILENCE_MINUTES = 480
-STILL_AT_IT = timedelta(seconds=90)                         # its session goes on after a decision while it uses the gateway: another call waits this long after the last use
-TESTING = timedelta(minutes=30)                             # before its decision it may test an idea in its own shell this long without a word
+STILL_AT_IT = timedelta(seconds=90)                         # its session goes on after that while it uses the gateway: another call waits this long after the last use
+TESTING = timedelta(minutes=30)                             # before that it may test an idea in its own shell this long without a word
 SETTLE_S = 150                                              # a close is judged for all coins of an alarm at once: those that come later are waited for this long (the contract's last values take 70 s)
 MOST_REASONS, MOST_REASON, MOST_BYTES = 20, 400, 9000       # what is kept of the reasons of a call; ai_trader.run holds 10,000 bytes
-OWNER, OWNER_CHARS = 'Your owner asks for this call', 1100   # and of its owner's words all of them: they may have to be told again
+OWNER_CHARS = 1100                                          # and of its owner's words all of them: they are told again, and its journal shows them
+FILES_ROOM = 100 * 1024 * 1024                              # what one AI may keep in files; above it the oldest go
 RINGS_TOLD, RINGS_CHARS = 8, 4000                           # the newest rings in a call; the ones before are counted
 ENTER_WITHIN = timedelta(minutes=30)                        # a decision whose first candle is not there by then is not entered any more: its price has passed
 OLD_DECISION = timedelta(minutes=30)                        # nor is one the engine sees this late (it was off)
 GONE = timedelta(minutes=30)                                # a close asked for, of a coin that is not read any more: after this long it ends at the last price known
 RATES = 24                                                  # candles before the first one read, for the last known funding rate: the one of the newest candle comes after its price
-CARRIED, FIRST, PASSED = 'Your last call ended without a decision', 'This is your first call', 'minutes have passed since your last decision'
+CARRIED, FIRST, PASSED = 'Your last call ended without a handoff', 'This is your first call', 'minutes have passed since your last call'
 OWNER_WITHIN = timedelta(minutes=60)                        # a call the owner asked for that could not be made by then is missed: its moment has passed
 
 
@@ -75,6 +77,10 @@ def price(v):
     return plain(v, 7)
 
 
+# what ended its last call, and when it wants the next one
+LATEST = 'SELECT * FROM ai_trader.ended WHERE trader = %s ORDER BY created_at DESC LIMIT 1'
+
+
 class Desk:
     def __init__(self, pool, worker, caller, clock=time.time, log=lambda event, **f: None):
         self.pool, self.worker, self.caller, self.clock, self.log = pool, worker, caller, clock, log
@@ -115,11 +121,10 @@ class Desk:
             why = list(eng['pending'])
             handled = await self.decisions(c, acc, eng, why)
             await self.trades(c, acc, why)
-            latest = await self.one(c, 'SELECT * FROM ai_trader.decision WHERE trader = %s ORDER BY decision_id DESC LIMIT 1', trader)
-            waiting = await self.conditions(latest, eng['waiting'], why)
+            latest = await self.one(c, LATEST, trader)
             await self.answers(c, trader)
             await self.worth(c, acc)
-            await c.execute('UPDATE ai_trader.engine SET ticked_at = %s, decision_id = %s, waiting = %s, pending = %s WHERE trader = %s', (self.now(), handled, Jsonb(waiting), Jsonb(kept(why[-MOST_REASONS:])), trader))
+            await c.execute('UPDATE ai_trader.engine SET ticked_at = %s, decision_id = %s, pending = %s WHERE trader = %s', (self.now(), handled, Jsonb(kept(why[-MOST_REASONS:])), trader))
         self.judged.update(await self.apart(trader, self.ring, {}, acc, mine))              # only what was written: else they are judged again
         asked = await self.apart(trader, self.owner_calls, [], acc)
         return await self.call(acc, eng, latest, why, asked)
@@ -424,54 +429,24 @@ class Desk:
         again = next_due(o['due_at'], o['days'], self.now()) if o['days'] else None
         await c.execute('UPDATE ai_trader.owner_call SET status = %s, due_at = %s, last_run_id = %s WHERE owner_call_id = %s', ('active' if again else status, again or o['due_at'], run, o['owner_call_id']))
 
-    # ---- the conditions of a decision from before the alarms
-
-    async def conditions(self, latest, waiting, why):
-        """The conditions of the newest decision, each read once per candle of its timeframe. {'of': decision, 'seen': [{at, value, met}]}"""
-        if latest is None or not latest['wake']:
-            return {'of': latest and latest['decision_id'], 'seen': []}
-        if waiting.get('of') != latest['decision_id']:
-            waiting = {'of': latest['decision_id'], 'seen': [{'at': None, 'value': None, 'met': False} for _ in latest['wake']]}
-        frames = {}
-        for w, s in zip(latest['wake'], waiting['seen']):
-            if s['met']:
-                continue                                    # told once: the AI is called for it, and says anew what it waits for
-            k = (w['ticker'], w['timeframe'])
-            if k not in frames:
-                try:
-                    frames[k] = (await self.worker.sheet(k[0], [k[1]]))['frames'][0]
-                except (Unavailable, IndexError) as e:
-                    self.log('condition_not_read', ticker=k[0], timeframe=k[1], why=str(e)[:200])
-                    frames[k] = None
-            got = frames[k] and value_of(frames[k], w)
-            if got is None or s['at'] is not None and got[1] <= s['at']:
-                continue
-            was, first = s['value'], s['at'] is None
-            s['value'], s['at'] = got
-            # a candle that closed before the decision is what the AI knew when it asked
-            if not (first and got[1] <= latest['created_at'].timestamp()) and OPS[w['op']](was, got[0], w['level']):
-                s['met'] = True
-                why.append(f'{said(w)}: it is {plain(got[0])}')
-        return waiting
-
     # ---- the calls
 
     async def answers(self, c, trader):
         now = self.now()
-        await c.execute('''UPDATE ai_trader.run r SET state = 'answered', ended_at = d.at FROM (SELECT r2.run_id, min(d.created_at) AS at FROM ai_trader.run r2 JOIN ai_trader.decision d ON d.trader = r2.trader
+        await c.execute('''UPDATE ai_trader.run r SET state = 'answered', ended_at = d.at FROM (SELECT r2.run_id, min(d.created_at) AS at FROM ai_trader.run r2 JOIN ai_trader.ended d ON d.trader = r2.trader
             AND d.created_at > r2.called_at AND d.created_at < r2.called_at + make_interval(mins => %s) WHERE r2.trader = %s AND (r2.state = 'called' OR r2.state = 'silent' AND r2.called_at > %s) GROUP BY r2.run_id) d WHERE d.run_id = r.run_id''',
                         (AFTER_SILENCE_MINUTES, trader, now - timedelta(days=1)))
         await c.execute("UPDATE ai_trader.run SET state = 'silent', ended_at = %s WHERE trader = %s AND state = 'called' AND called_at < %s AND NOT EXISTS (SELECT 1 FROM ai_trader.call u WHERE u.trader = %s AND u.created_at > %s)",
                         (now, trader, now - timedelta(minutes=ANSWER_MINUTES), trader, now - TESTING))
 
     async def silent(self, c, trader):
-        """how many of its newest calls in a row brought no decision, and what the last of them was made for"""
+        """how many of its newest calls in a row brought nothing, and what the last of them was made for"""
         r = await self.one(c, "SELECT count(*) AS n, (array_agg(reasons ORDER BY run_id DESC))[1] AS reasons FROM ai_trader.run WHERE trader = %s AND state = 'silent' "
-                           "AND called_at > coalesce((SELECT max(created_at) FROM ai_trader.decision WHERE trader = %s), '-infinity')", trader, trader)
+                           "AND called_at > coalesce((SELECT max(created_at) FROM ai_trader.ended WHERE trader = %s), '-infinity')", trader, trader)
         return r['n'], r['reasons'] or []
 
     async def next_check(self, c, acc, latest):
-        """when the AI is called even if nothing happens: as long after its last decision as it asked for; after a call that brought none, an hour after that call, then two, four and eight: each costs quota"""
+        """when the AI is called even if nothing happens: as long after its last handoff as that asked for; after a call that brought nothing, an hour after that call, then two, four and eight"""
         run = await self.one(c, "SELECT * FROM ai_trader.run WHERE trader = %s AND state <> 'refused' ORDER BY run_id DESC LIMIT 1", acc['trader'])
         if latest is None and run is None:
             return self.now(), FIRST
@@ -482,7 +457,7 @@ class Desk:
         return latest['created_at'] + timedelta(minutes=m), f'{m} {PASSED}'
 
     async def used(self, c, trader):
-        """its own calls in the last hour and today (WIB), and whether a call is being answered now: no decision yet, or its session still uses the gateway after one (several decisions in one call are fine)"""
+        """its own calls in the last hour and today (WIB), and whether a call is being answered now: nothing from it yet, or its session still uses the gateway after a decision or its handoff"""
         now = self.now()
         r = await self.one(c, '''SELECT count(*) FILTER (WHERE NOT owner AND called_at > %s) AS hour, count(*) FILTER (WHERE NOT owner AND called_at >= %s) AS day, coalesce(bool_or(state = 'called'), false)
             OR EXISTS (SELECT 1 FROM ai_trader.call u WHERE u.trader = %s AND u.created_at > %s AND u.created_at <= %s) AS thinking
@@ -547,12 +522,13 @@ class Desk:
                                                          if t['status'] == 'open' else ': entered at the next 5-minute candle'))
         return '\n'.join(out)
 
-    # ---- the account's value by the hour
+    # ---- the account's value by the hour, and the room its files take
 
     async def worth(self, c, acc):
         hour = self.now().replace(minute=0, second=0, microsecond=0)
         if await self.one(c, 'SELECT 1 AS x FROM ai_trader.equity WHERE trader = %s AND at = %s', acc['trader'], hour):
             return
+        await c.execute('SELECT ai_trader.make_room(%s, %s)', (acc['trader'], FILES_ROOM))
         rows = await (await c.execute("SELECT * FROM ai_trader.trade WHERE trader = %s AND status = 'open'", (acc['trader'],))).fetchall()
         value = await self.balance(c, acc) + sum(rules.open_value(t['side'], t['quantity'], t['entry'], t['price'], t['funding_usd']) for t in rows)
         try:

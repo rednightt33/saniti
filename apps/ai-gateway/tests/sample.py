@@ -60,8 +60,7 @@ def write(path, database):
             st.decide('open', ticker=t, side='long' if d > 0 else 'short', stop=p * (1 - .012 * d), target=p * (1 + .024 * d), check=180)
             st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', rnd.choice(SAID).format(c=c, d='long' if d > 0 else 'short'))
         else:
-            st.decide('wait', check=150)
-            st.sql('UPDATE ai_trader.decision SET reasons = %s WHERE decision_id = (SELECT max(decision_id) FROM ai_trader.decision)', rnd.choice(WAIT).format(c=c))
+            st.hand(check=150, saw=rnd.choice(WAIT).format(c=c), watch=[{'ticker': t, 'timeframe': '1h', 'indicator': 'price', 'output': None, 'v': p, 'pct': None}])
         st.look()
     st.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'Short yang dipaksa tutup membuat harga naik terlalu jauh, lalu turun lagi.', 'Short di open berikutnya sesudah dua candle likuidasi; keluar sesudah 12 candle.', '{CRYPTO:PUMP,CRYPTO:HYPE}', '1h', '{dv_liquidations}')", st.trader)
     st.sql("INSERT INTO ai_trader.experiment_result SELECT experiment_id, trader, now(), 'rejected', 41, 43.9, -0.12, 'Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.' FROM ai_trader.experiment WHERE trader = %s", st.trader)

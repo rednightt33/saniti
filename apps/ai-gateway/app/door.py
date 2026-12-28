@@ -1,14 +1,16 @@
 """Who may come in. The gateway stands on the public internet, so nothing is read, parsed or looked up for a caller whose key is not one of the traders': the key is checked before
 the body is touched. Claude sends it as the connector's fixed header `Authorization: Bearer <key>` (claude.com/docs/connectors/building/authentication, "static headers"); a session's
-sandbox sends the same header for a file.
+sandbox has no key: what it fetches or keeps goes over an address signed for its trader (app/links.py).
 
-The trader comes from the key alone; no tool has a parameter for it."""
+The trader comes from the key or the signature alone; no tool has a parameter for it."""
 import hashlib
 import hmac
 import json
 import time
 from collections import defaultdict, deque
 from contextvars import ContextVar
+
+from .links import PREFIX, Links
 
 trader_of_request: ContextVar[str] = ContextVar('trader_of_request')
 WINDOW_S, CALLS, WRONG = 60, 120, 20                       # per minute: calls of one trader, wrong keys of one address
@@ -43,11 +45,15 @@ def address(scope):
 
 
 class Door:
-    def __init__(self, app, traders, clock=time.monotonic):
+    def __init__(self, app, traders, clock=time.monotonic, links=None):
+        self.links = links or Links(traders)
         self.app, self.keys = app, [(t, hashlib.sha256(k.encode()).digest()) for t, k in traders]
         self.calls, self.wrong = Pace(CALLS, clock), Pace(WRONG, clock)
 
     def who(self, scope):
+        query = scope.get('query_string', b'').decode('latin-1')
+        if scope['path'].startswith(PREFIX) and 'sig=' in query:          # whatever key came with it: the signature says whose it is
+            return self.links.trader(scope['method'], scope['path'], query)
         given = [v for k, v in scope['headers'] if k == b'authorization']
         if len(given) != 1 or given[0][:7].lower() != b'bearer ':
             return None
@@ -68,7 +74,7 @@ class Door:
             if self.wrong.full(ip):
                 return await refuse(send, 429, 'TOO_MANY', 'Too many wrong keys. Wait a minute.')
             self.wrong.add(ip)
-            return await refuse(send, 401, 'UNAUTHORIZED', 'The key is missing or wrong.')
+            return await refuse(send, 401, 'UNAUTHORIZED', 'The key is missing or wrong, or the time of this address is over: ask for a new one.')
         if self.calls.full(trader):
             return await refuse(send, 429, 'TOO_MANY', f'More than {CALLS} calls in a minute. Wait a minute.')
         self.calls.add(trader)

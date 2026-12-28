@@ -68727,9 +68727,9 @@
   {
    "key": "feature/futures-rolling",
    "finding_id": "UD994",
-   "title": "Rolling candles, rolling days and free limits of the futures indicators",
+   "title": "Rolling candles, rolling days, free limits and the colour legend of the futures indicators",
    "errors": [],
-   "finding": "To check: that a rolling figure is the total of the last candles on every timeframe (USDT, coins, percent), empty where one of them is not known; that the trap over 1, 7, 14 and 30 days agrees with a count from the 5 minutes, on 5m, 1h, 4h, D and W, also just after a page opens and while a new candle comes; that every default draws what it drew before; that the names, notes and settings say what is counted.",
+   "finding": "To check: that a rolling figure is the total of the last candles on every timeframe (USDT, coins, percent), empty where one of them is not known; that the trap over 1, 7, 14 and 30 days agrees with a count from the 5 minutes, on 5m, 1h, 4h, D and W, also just after a page opens and while a new candle comes; that every default draws what it drew before; that the names, notes and settings say what is counted. And of the legend: that it lies on no name and hides no bar height in a low pane, on any width and timeframe; that its eye keeps its state over a reload and a change of coin; that its type is the name's own.",
    "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/held.ts, formulas.ts, index.ts, registry.json; src/data/derivativeRows.ts (quiet)",
    "author_test": "By its author: derivatives_rolling.test.ts (12 tests, each figure counted another way), the browser path \"rolling candles and days\", three real files (PEPE, LIT 5 minutes, XMR 1 hour): 3 days equal the published figure on 6,913 candles.",
    "recheck_action": "",
@@ -68745,7 +68745,8 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "c2e57c60c"
+    "c2e57c60c",
+    "fc9bdaf2f"
    ],
    "from": "feature"
   }

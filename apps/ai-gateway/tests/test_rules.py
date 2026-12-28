@@ -4,7 +4,7 @@ import random
 import pytest
 
 from app.engine import rules as R
-from app.reading import OPS, plain, said, seconds_of, value_of
+from app.reading import plain, seconds_of, value_of
 
 
 def candle(o, h, l, c):
@@ -68,14 +68,9 @@ def test_many_trades_never_lose_more_than_the_risk_but_through_a_gap():
             p, first = c * (1 + rnd.choice([0, 0, 0, rnd.gauss(0, far / 4)])), False
 
 
-def test_a_reading_of_a_sheet_is_the_value_a_condition_compares():
-    f = {'tf': '1h', 'closed_at': 7200, 'candle': {'close': 9.5}, 'readings': {'rsi': {'rsi': {'kind': 'figure', 'v': 71, 'pct': 93}}, 'obv': {'obv': {'kind': 'running', 'change': -4, 'pct': 10}}, 'x': {'f': {'kind': 'flag', 'on': True, 'ago': 1}},
-         'dv_ls_top': {'top': {'kind': 'figure', 'v': 60, 'pct': 99, 'late': 1}}}}
-    w = lambda i, o=None, of='value': {'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'indicator': i, 'output': o, 'of': of, 'op': 'above', 'level': 40}
-    assert [value_of(f, w('price')), value_of(f, w('rsi', 'rsi')), value_of(f, w('rsi', 'rsi', 'percentile')), value_of(f, w('obv', 'obv')), value_of(f, w('x', 'f')), value_of(f, w('dv_ls_top', 'top'))] == [
-        (9.5, 7200), (71, 7200), (93, 7200), (-4, 7200), (1, 7200), (60, 3600)]
-    assert value_of(f, w('gone', 'x')) is None
+def test_a_reading_of_a_sheet_is_what_an_alarm_compares():
+    f = {'candle': {'close': 9.5}, 'readings': {'rsi': {'rsi': {'kind': 'figure', 'v': 71, 'pct': 93}}, 'obv': {'obv': {'kind': 'running', 'change': -4, 'pct': 10}}, 'x': {'f': {'kind': 'flag', 'on': True, 'ago': 1}},
+         'sma': {'sma': {'kind': 'line', 'v': 48000, 'away': -1.5, 'pct': 7}}}}
+    assert [value_of(f, *w) for w in (('price', None), ('rsi', 'rsi'), ('obv', 'obv'), ('x', 'f'), ('sma', 'sma'), ('gone', 'x'))] == [(9.5, None), (71, 93), (-4, 10), (1, None), (-1.5, 7), None]
     assert [seconds_of(t) for t in ('5m', '1h', '4h', '1D')] == [300, 3600, 14400, 86400]
     assert [plain(v) for v in (.00000379, 48512.371, 105.0, -.25, 0.0, 1e9)] == ['0.00000379', '48512.4', '105', '-0.25', '0', '1000000000']
-    assert OPS['crosses_above'](39, 41, 40) and not OPS['crosses_above'](41, 42, 40) and not OPS['crosses_above'](None, 41, 40) and OPS['crosses_below'](40, 39, 40)
-    assert said(w('rsi', 'rsi', 'percentile')) == 'BTC 1h rsi above 40% of its 30 days' and said(w('price')) == 'BTC 1h price above 40'

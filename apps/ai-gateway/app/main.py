@@ -1,7 +1,8 @@
-"""The ai-gateway (EXEC-AI-TRADER stage 2): the one door of the AI traders. Two ways through it, one key per trader:
+"""The ai-gateway (EXEC-AI-TRADER stage 2): the one door of the AI traders, one key per trader:
 
    POST /mcp                 the tools (app/tools.py), Model Context Protocol over Streamable HTTP, without sessions: a connector of the trader's Claude account
    GET  /data/history.csv    the past data of an open experiment, for the code the AI runs in its own session: it does not pass through the AI's reading
+   GET, PUT /data/file       what it keeps for its next sessions. These two are reached over addresses signed for a while (links.py): the session's shell holds no key
    GET  /health              open: whether the database answers, nothing else
 """
 import contextlib
@@ -20,8 +21,9 @@ from mcp.server.transport_security import TransportSecuritySettings
 from . import config
 from .checks import Refused
 from .door import Door, trader_of_request
+from .links import Links
 from .store import Store
-from .tools import build, history_csv
+from .tools import FILE_PATH, MOST_FILE, MOST_FILES, build, history_csv
 from .worker import Unavailable, Worker
 
 here: ContextVar[str] = ContextVar('here', default='')
@@ -47,7 +49,8 @@ class Here:
 def create_app(settings=None, store=None, worker=None):
     s = settings or config.load()
     store, worker = store or Store(s.database_url), worker or Worker(s.worker_url, s.worker_key)
-    server = build(store, worker, s.max_risk_pct, here.get)
+    links = Links(s.traders)
+    server = build(store, worker, s.max_risk_pct, here.get, links)
     # the key is the check (app/door.py), before this is reached: a host or origin of a browser adds nothing to it
     mcp = server.streamable_http_app(stateless_http=True, json_response=True, max_request_body_size=MOST_BODY, transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
 
@@ -66,30 +69,60 @@ def create_app(settings=None, store=None, worker=None):
             return JSONResponse({'ok': False}, 503)
         return JSONResponse({'ok': True})
 
-    async def history(request: Request):
-        trader, began, q = trader_of_request.get(), time.monotonic(), request.query_params
-        asked, refused, body = {k: q.get(k, '')[:60] for k in ('experiment', 'ticker')}, None, ''
-        try:
-            if not q.get('experiment', '').isdigit() or len(q['experiment']) > 18:
-                raise Refused('Which experiment? Its number is in the address register_experiment gave.')
-            e = await store.experiment(trader, int(q['experiment']))
-            if e is None:
-                raise Refused('You have no such experiment. Register it first.')
-            if e['verdict'] is not None:
-                raise Refused('This experiment is finished. A new test is a new experiment.')
-            if q.get('ticker') not in e['tickers']:
-                raise Refused(f'This experiment is about {", ".join(e["tickers"])}.')
-            body = ''.join(history_csv(await worker.history(q['ticker'], e['timeframe'], e['indicators'])))
-            return Response(body, media_type='text/csv', headers={'cache-control': 'no-store'})
-        except (Refused, Unavailable) as e:
-            refused = str(e)
-            return JSONResponse({'error': {'code': 'REFUSED', 'message': refused}}, 422 if isinstance(e, Refused) else 503)
-        except Exception as e:  # noqa: BLE001
-            refused = 'internal error'
-            log('request_failed', path='/data/history.csv', error=type(e).__name__)
-            return JSONResponse({'error': {'code': 'INTERNAL_ERROR'}}, 500)
-        finally:
-            await store.note_call(trader, 'history.csv', asked, refused is None, refused, round(1000 * (time.monotonic() - began)), len(body))
+    def data(name, work):
+        """a file for the shell of an AI's session, or from it. `work(trader, request, q)` -> (its answer, how much was read)"""
+        async def run(request: Request):
+            trader, began, q = trader_of_request.get(), time.monotonic(), request.query_params
+            refused, size = None, 0
+            try:
+                answer, size = await work(trader, request, q)
+                return answer
+            except (Refused, Unavailable) as e:
+                refused = str(e)
+                return JSONResponse({'error': {'code': 'REFUSED', 'message': refused}}, 422 if isinstance(e, Refused) else 503)
+            except Exception as e:  # noqa: BLE001
+                refused = 'internal error'
+                log('request_failed', path=f'/data/{name}', error=type(e).__name__)
+                return JSONResponse({'error': {'code': 'INTERNAL_ERROR'}}, 500)
+            finally:
+                await store.note_call(trader, name, {k: q[k][:60] for k in ('experiment', 'ticker', 'id', 'name') if k in q}, refused is None, refused, round(1000 * (time.monotonic() - began)), size)
+        return run
+
+    def one(q, key, what):
+        if not q.get(key, '').isdigit() or len(q[key]) > 18:
+            raise Refused(what)
+        return int(q[key])
+
+    async def history(trader, _, q):
+        e = await store.experiment(trader, one(q, 'experiment', 'Which experiment? Its number is in the address register_experiment gave.'))
+        if e is None:
+            raise Refused('You have no such experiment. Register it first.')
+        if e['verdict'] is not None:
+            raise Refused('This experiment is finished. A new test is a new experiment.')
+        if q.get('ticker') not in e['tickers']:
+            raise Refused(f'This experiment is about {", ".join(e["tickers"])}.')
+        body = ''.join(history_csv(await worker.history(q['ticker'], e['timeframe'], e['indicators'])))
+        return Response(body, media_type='text/csv', headers={'cache-control': 'no-store'}), len(body)
+
+    async def file(trader, request, q):
+        if 'sig' not in q:                                  # its name and what it is were checked when the address was made
+            raise Refused('keep_file gives the address to send a file to, read_journal the one to fetch it from.')
+        if request.method != 'PUT':
+            f = await store.file(trader, one(q, 'id', 'Which file? read_journal lists yours.'))
+            if f is None:
+                raise Refused('It is not kept any more: the oldest files make room.')
+            return Response(f['body'], media_type='application/octet-stream', headers={'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-disposition': f'attachment; filename="{f["name"]}"'}), len(f['body'])
+        body = bytearray()
+        async for part in request.stream():
+            body += part
+            if len(body) > MOST_FILE:
+                raise Refused(f'It is larger than {MOST_FILE // 1024 // 1024} MB, the most one file may be.')
+        if not body:
+            raise Refused('The file is empty.')
+        if await store.files_of_call(trader) >= MOST_FILES:
+            raise Refused(f'You kept {MOST_FILES} files since you were called, the most allowed.')
+        await store.add_file(trader, q['name'], q['about'], bytes(body))
+        return JSONResponse({'kept': q['name'], 'bytes': len(body)}), len(body)
 
     @contextlib.asynccontextmanager
     async def lifespan(_):
@@ -101,5 +134,5 @@ def create_app(settings=None, store=None, worker=None):
         await worker.close()
 
     logging.basicConfig(stream=sys.stdout, level=logging.WARNING)
-    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', history), Mount('/', mcp)], lifespan=lifespan)
-    return Door(Here(app), s.traders)
+    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Mount('/', mcp)], lifespan=lifespan)
+    return Door(Here(app), s.traders, links=links)
