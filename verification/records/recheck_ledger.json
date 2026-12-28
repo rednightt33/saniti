@@ -68480,6 +68480,31 @@
     "b895cf4b0"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M1568",
+   "finding_id": "M1568",
+   "title": "The daily candle check misses the last sessions of a year",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Data: harga harian",
+   "execution": "EXEC-NEW-LISTINGS",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1568"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "d6b87582e"
+   ],
+   "finding": "A candle of the last sessions of December, adjusted twice for an ex date of early January, is never reported: the check looks from 1 January of the changed year on.",
+   "fix_note": "price_scale.first_day, publisher.daily_scale",
+   "recheck_action": "Move a candle adjusted twice across the turn of a year and run the check with only the new year changed; a candle in the middle of the year as before; the cost of the wider window on every stock.",
+   "author_test": "By its author only: test_price_scale.py, test_publisher.py",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1568"
   }
  ]
 }
