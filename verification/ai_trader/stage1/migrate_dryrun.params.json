@@ -1,0 +1,28 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261227_130_terminal_asset_indicator_worker_account.sql"
+ ],
+ "probes": [
+  [
+   "the_account",
+   null,
+   "SELECT email, display_name, kind, expires_at::date::text FROM terminal.subscriber WHERE email = 'asset-indicator-worker@terminal.local'"
+  ],
+  [
+   "service_accounts",
+   null,
+   "SELECT email FROM terminal.subscriber WHERE kind = 'service' ORDER BY email"
+  ],
+  [
+   "terminal_api_reads_it",
+   "terminal_runtime",
+   "SELECT count(*) FROM terminal.subscriber WHERE email = 'asset-indicator-worker@terminal.local'"
+  ],
+  [
+   "every_account",
+   null,
+   "SELECT kind, count(*) FROM terminal.subscriber GROUP BY kind ORDER BY kind"
+  ]
+ ]
+}

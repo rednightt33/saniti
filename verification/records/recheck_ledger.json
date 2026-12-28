@@ -65931,6 +65931,58 @@
     "654adac3c"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/asset-indicator-worker",
+   "finding_id": "stage 1",
+   "title": "Every EDGE indicator of a coin per timeframe, beside its own last 30 days",
+   "errors": [],
+   "finding": "To check: the readings against the legend of the Terminal on the beta by eye; the contract's indicators at 4h and 1D; a contract late, corrected or silent; Redis or terminal-api away and back; a coin added and removed; the words of the text sheet; the memory over days.",
+   "fix_note": "apps/asset-indicator-worker, apps/edge-bff/terminal/src/data/derivativeRows.ts; leaner 2026-12-28",
+   "author_test": "By its author only: npm test (38), 17 values against an own calculation in Python on real candles of three coins, 11 coins at real size, the Terminal's suite (2,652); in dev 27 of 27 comparisons with the database's rows, funding and liquidations among them.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Status tahap 1\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the indicator sheet of the coins (a private service)",
+   "fix_commits": [
+    "747dd2d27"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1542",
+   "finding_id": "M1542",
+   "title": "The leaner indicator worker read no coin: a contract's file with no row in the window lost its times",
+   "errors": [
+    "M1542"
+   ],
+   "finding": "ERRORS M1542 symptom.",
+   "fix_note": "apps/asset-indicator-worker/src/room.ts pack, look",
+   "author_test": "By its author only: service.test.ts (two files a contract; a failing coin is tried once a candle), 27 of 27 comparisons with the database in dev.",
+   "recheck_action": "After a new publication (once a day) and a restart: /health names no coin with an error and five frames for each.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1542",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the indicator sheet of the coins (a private service)",
+   "fix_commits": [
+    "7594f4f09"
+   ],
+   "from": "fix"
   }
  ]
 }

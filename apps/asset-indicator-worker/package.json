@@ -1,0 +1,12 @@
+{
+  "name": "edge-asset-indicator-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE asset indicator worker (EXEC-AI-TRADER stage 1, go 2026-12-28): private HTTP service that holds, for every coin with a perpetual contract, the value of every EDGE indicator per timeframe on closed candles, each beside its own last 30 days. It computes only: no database, no order, no model call.",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "start": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs src/server.ts",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs --test tests/*.test.ts"
+  }
+}

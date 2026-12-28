@@ -78,7 +78,8 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
   (the new Screener's, private `screener-table.railway.internal:8080`, CLI upload, volume `/data`, EXEC-SCREENER-SIMPLE 2026-12-26); orc-test-runner
   `09358b92-09d4-4da2-b547-bf8f621e226c`; alert-worker `bdc23616-da8f-43ae-97db-1ec52416987b` (private
   `alert-worker.railway.internal:8080`, CLI upload, EXEC-TERMINAL-ALERTS M1 2026-12-17); strategy-worker `33442a6f-d6a7-40da-8e9e-e7f21c69d03f` (the Strategy
-  Monitor's engine, the beta alone; private `strategy-worker.railway.internal:8080`, CLI upload with `apps/strategy-worker/deploy.sh`, EXEC-STRATEGY-ENGINE S3 2026-12-27); edge-bff-live `3baa0d66-41ce-4986-9b56-93b4d13a4e10` (the live website, custom
+  Monitor's engine, the beta alone; private `strategy-worker.railway.internal:8080`, CLI upload with `apps/strategy-worker/deploy.sh`, EXEC-STRATEGY-ENGINE S3 2026-12-27); asset-indicator-worker `977f35d9-898c-40f6-af83-b228518bc0ce` (every EDGE indicator of the coins
+  with a contract, for the AI trader; private `asset-indicator-worker.railway.internal:8080`, CLI upload with `apps/asset-indicator-worker/deploy.sh`, EXEC-AI-TRADER stage 1 2026-12-27); edge-bff-live `3baa0d66-41ce-4986-9b56-93b4d13a4e10` (the live website, custom
   domain `app.edgefinance.id`, GitHub branch `live` with Wait for CI, root `/apps/edge-bff`; EXEC.md option A; the beta
   is edge-bff on edge-bff-dev.up.railway.app).
 

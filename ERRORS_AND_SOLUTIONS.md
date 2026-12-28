@@ -25678,7 +25678,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a call that answers "not done" instead of failing, whose caller does not read the answer. Here every caller of `enqueue` (the alerts read it; the engine did not), and any new sender of a bot.
 - **Solution (permanent):** `Keeper.tell` logs `strategy_message_not_sent` with the reason; the state carries `telegram` (`off`, `none`, `blocked`, `linked`), read with every exchange; the page shows "Link Telegram" in its head while nobody is reached and links the chat there (with UD970, the signals' own bot).
 - **Covers:** no link, a blocked bot, a chat disconnected with /stop, for whichever bot carries the messages. **Not:** a message born while nobody was linked is not sent later (it would be an old price); a send that Telegram refuses after its four tries is logged by the sender, not shown on the page.
-- **Status:** on the branch, not on the beta.
+- **Status:** on the beta since 2026-12-27.
 - **Lesson:** where a message should arrive is read from the live rows and tried with a test message before a report says it arrives.
 
 ### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed in `654adac3c`, on `main` since 2026-12-27: scripts and a setting; tested by its author only)
@@ -25773,6 +25773,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1543 — Two tests of `main` red after page changes that ran other tests: the image's list of files, the mailbox's sentence (found 2026-12-27 by reading CI at the end of UD969's work; fixed in `e52075ae7`, on the beta since 2026-12-28 (`fe729ed35`))
+
+- **Symptom:** "Backend tests", `edge-bff (2/2)`, red on `eb2dedbe9` and `52161ae70`: `test_support_browser.py` (a visitor's box no longer says "Contact support is for EDGE accounts") and, from `bc510056f` on, `test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` (one file more in the Dockerfile's COPY lines). The pages and the image are right.
+- **Verified root cause:** M1509 (`0a110375c`) gave every such box one sentence, and the mailbox's test kept the old one; UD969 (`2c90c30b6`) added `screener2/src/public.json` to the AI Screener's stage, and the list is written by hand in a test of another page. Neither test was among those run before its push.
+- **General class:** a test that holds a fact of the whole app stands under the name of one page, so a targeted run of the changed page misses it. The same: `test_railway_ts_patterns.py` for a COPY line of an engine (M1516), the guide's line pointers (M467).
+- **Solution:** both tests say what holds now. For the class: a change of `apps/edge-bff/Dockerfile` runs `test_backtest.py -k image_context` and `test_page_stage_imports.py`; a sentence that is changed is searched for in `tests/` before the push.
+- **Status:** on `main` since 2026-12-28; both pass.
+- **Lesson:** search the tests for the text and the file that changed, not only for the page's name.
+
 ### M1540 — The chart of a pattern does not show on the beta: the engine took rows without their lines for whole (found 2026-12-27 by the agent, by reading the deployed service back after the deploy of UD957; on the beta since 2026-12-27 (`eb2dedbe9`); fixed in `b5932964f`, on the beta's engine since 2026-12-27, `screener-table-beta` `68ed8ee5`)
 
 - **Symptom:** `past_check.py` on `screener-table-beta` `a5802239`: of 60 patterns a timeframe asked for their lines, 0 have any, on all four. The page shows no card then, and says nothing.
@@ -25791,6 +25800,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** the upload was made again from the commit that holds both; its files against `bc140bce9`, the commit of `b91ee81c`, differ by `8274d5920` alone. **Not yet (UD967, asked):** every upload carries its commit (`railway up --message <commit>`, read back in the deployment's `cliMessage`), so that the next session reads it from Railway and not from a record that may stand on a branch. A service deployed from GitHub does not need it: its deployment names its commit.
 - **Status:** done for this deploy; one daily run on `24c4a9a0`, no failed family.
 - **Lesson:** before an upload over a deployment `main` does not name, search every branch for its id (`git fetch`, `git log --all -S <id>`) before the upload, never after; if no record names it, ask.
+
+### M1542 — The leaner `asset-indicator-worker` read no coin: a contract's file with no row left in the window lost its times (made and found 2026-12-27 by the agent, minutes after its upload `0efca979`; fixed in `eb219dcb`, in `dev` since 21:56 UTC)
+
+- **Symptom:** `Cannot read properties of undefined (reading 'forEach')` for all 11 coins at every look, and 0.8 of a processor from 21:50 to 21:56 UTC. The deployment was SUCCESS and `/health` answered 200.
+- **Verified root cause:** the contract's columns are kept without those that hold no number (`src/room.ts` `pack`). A published file that ends before the candles a sheet keeps has no row left after the cut, so its times counted as empty and were dropped too, and `Rows.addFile` reads them. Every real coin has such files (one per period); the
+  made-up contract of the tests and of the load measurement had one file. The new test on two files fails on the old code with that very message.
+- **General class:** a rewrite proven equal on made-up data whose shape is simpler than the published one's. It could be any reader of the bucket's files: the strategy-worker, the alert worker, the backtest worker, and the coming `ai-gateway`.
+- **Solution (permanent):** the times are always kept; the made-up upstream publishes a contract in two files, the first of them wholly before the window; a coin that fails is tried again when a candle closes or after `INDICATOR_REFRESH_SECONDS`, not every 5 s, and its error goes away once it is computed.
+- **Covers:** every coin and timeframe. **Not:** `/health` still answers 200 while coins fail (it names them): a restart would not cure what the data causes, and stage 3's engine is to read `coins[].error`.
+- **Status:** in `dev`, tested by its author only: 39 tests; 27 of 27 comparisons with the database.
+- **Lesson:** a change of how published files are held is measured on real files before its upload, not only on made-up ones; after an upload the log is read before the next step begins.
 
 ### M1514 — The AI Screener looked 5 candles back for what a person said to lie "sessions back", and told them "Batas 'within' dinaikkan" (found 2026-12-27 by the user on the beta, a picture: "Kalau sessions back kayaknya kita pakai sessions yang paling panjang aja. Jadi user nggak perlu nanya lagi"; fixed in `6e7e8935b`, on the beta since 2026-12-27 (`eb2dedbe9`))
 
