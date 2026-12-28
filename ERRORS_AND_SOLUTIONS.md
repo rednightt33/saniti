@@ -25834,6 +25834,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1585 — A question about the stocks of the last answer is asked back, or narrows them without a word (found 2026-12-29 by the user; open, waits for UD1008)
+
+- **Symptom:** after a screen of two candle patterns the user asked "trendnya gimana". The AI Screener asked back with three choices, each a filter ("Saham yang harganya di atas rata-rata 50 hari"). The user: "Ini kalau kayak gini, AI betternya jawab kayak gimana ya?"
+- **Verified root cause (code, two models):** `chat.ts` `SCHEMA` has no answer that tells how the stocks above stand: "screen" narrows, "table" puts figures together or through time, "stock" is of one stock. So a model asks back (V4.1 Flash, the user's picture) or adds the condition "above the 50-day average" and stocks leave the list (V4.1 Flash 1214, asked the same on 2026-12-29). The engine can do it: the connector's `figures` adds columns and filters nothing; the AI's form does not have it.
+- **General class:** a follow-up about a property of the stocks shown ("volumenya gimana?", "asingnya gimana?", "sudah mahal belum?"), in the AI Screener. A state ("Direction is up") cannot be a column in the connector either (`figures` takes numbers alone).
+- **Solution:** not built: a design decision (UD1008, the topics). No rule was added to the prompt: without such an answer it would only move the model from one wrong way to the other.
+- **Status:** open, owner EXEC-SCREENER-SIMPLE UD1008; done when the user has chosen.
+- **Lesson:** when two models fail in two ways on one question, the form lacks the answer.
+
 ### M1584 — A line that held some days ago is told with today's distance (found 2026-12-28 by the check round of UD1004, checkers' figures-5; fixed in `04c8eb05c`, on the beta since 2026-12-28 (`b5ee70acd`))
 
 - **Symptom:** "Price above its 20-day average, 3 candles ago" stood beside −0.63%, which is today's.

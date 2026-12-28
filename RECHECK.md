@@ -3894,8 +3894,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 270 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 123 |
-| **Total** | | **2571** |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
+| **Total** | | **2572** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

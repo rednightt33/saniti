@@ -294,3 +294,60 @@ def test_a_sector_pressed_shows_its_stocks_and_no_model_is_asked(page):
     page.click('.an tr[data-w]')
     page.wait_for_timeout(100)
     assert len(SCREENS) == 1
+
+
+def test_a_new_default_reaches_who_had_the_default_and_no_one_who_chose(page, monkeypatch):
+    """UD1007 (the user 2026-12-29: "Jadikan 1214 default"): the first model of the list is where a reader starts; the reasoning they had is kept, and the whole list is in sight."""
+    deep = lambda n: {'id': 'deepseek/deepseek-v4.1-flash' + n.lower().replace(' ', '-'), 'name': 'DeepSeek V4.1 Flash' + n, 'levels': ['low', 'high', 'max'], 'level': 'high', 'price': {'in': .02, 'out': .1}}
+    monkeypatch.setitem(START, 'models', [deep(' 1214'), deep(' 1017'), deep(''), {'id': 'xiaomi/mimo-v2.6-flash', 'name': 'MiMo V2.6 Flash', 'levels': ['off', 'on'], 'level': 'on', 'price': None}])
+
+    def starts(kept):
+        page.evaluate('k => k ? localStorage.setItem("aiscrn.model", k) : localStorage.removeItem("aiscrn.model")', kept)
+        page.reload()
+        page.wait_for_selector('body[data-ready]')
+        return page.locator('.mt0').get_attribute('aria-label')
+    assert starts(None) == 'Model: DeepSeek V4.1 Flash 1214, reasoning high'
+    assert starts('deepseek/deepseek-v4.1-flash|low') == 'Model: DeepSeek V4.1 Flash 1214, reasoning low'       # kept before the defaults were: it was the default
+    assert starts('xiaomi/mimo-v2.6-flash|off') == 'Model: MiMo V2.6 Flash, reasoning off'
+    page.click('.mt0')
+    assert page.locator('#models strong').all_inner_texts()[1:] == ['DeepSeek V4.1 Flash 1214', 'DeepSeek V4.1 Flash 1017', 'DeepSeek V4.1 Flash', 'MiMo V2.6 Flash']
+    assert page.evaluate('() => { const m = document.querySelector(".mo0"); return m.scrollHeight <= m.clientHeight }')
+    page.click('[data-m="2"]')
+    assert starts(page.evaluate('localStorage.getItem("aiscrn.model")')) == 'Model: DeepSeek V4.1 Flash, reasoning high'     # chosen beside the new default: it stays
+
+
+def test_the_bar_above_the_box_makes_it_taller_and_lower(page):
+    """UD1007: as the Monitor's bar; the foot of the box stays where it is, the conversation keeps its place, and at its lowest the box follows its words again."""
+    ask(page, 'RSI di bawah 40')
+    at = lambda: page.evaluate('() => { const r = x => document.querySelector(x).getBoundingClientRect(), t = document.querySelector(".ai-t"), g = document.querySelector(".gr"); return { h: Math.round(r(".cp textarea").height), foot: Math.round(r(".cp").bottom), over: Math.round(r(".cp").top - r(".ai-t").bottom), thread: t.clientHeight, top: t.scrollTop, now: +g.ariaValueNow, high: +g.ariaValueMax } }')
+
+    def drag(by):
+        b = page.locator('.gr').bounding_box()
+        x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x, y - by / 2)
+        page.mouse.move(x, y - by)
+        page.mouse.up()
+    page.evaluate('document.querySelector(".ai-t").scrollTop = 40')
+    a = at()
+    drag(100)
+    b = at()
+    assert (b['h'], b['foot'], b['over'], b['thread'], b['top'], b['now']) == (a['h'] + 100, a['foot'], a['over'], a['thread'] - 100, a['top'], a['h'] + 100)
+    page.fill('.cp textarea', 'RSI di bawah 40\n' * 12)                                       # the words scroll within the height that was chosen
+    assert at() == b
+    assert page.evaluate('() => { const t = document.querySelector(".cp textarea"); return t.scrollHeight > t.clientHeight && document.querySelector(".hl").offsetHeight === t.offsetHeight }')
+    drag(2000)
+    c = at()
+    assert c['h'] == c['high'] <= page.viewport_size['height'] / 2 and c['thread'] >= 100
+    page.fill('.cp textarea', '')
+    drag(-2000)
+    assert at()['h'] == a['h'] and page.locator('.cp[data-tall]').count() == 0
+    page.fill('.cp textarea', 'a\nb\nc')
+    assert a['h'] < at()['h'] < 112
+    page.fill('.cp textarea', '')
+    page.focus('.gr')
+    page.keyboard.press('ArrowUp')
+    assert at()['h'] == a['h'] + 24
+    page.keyboard.press('ArrowDown')
+    assert at() == {**a, 'top': at()['top']}

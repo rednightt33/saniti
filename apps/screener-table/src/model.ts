@@ -1,12 +1,13 @@
-/* One call of a model through OpenRouter (chat completions, a strict JSON form). The models offered are the two the user named for the AI Screener (2026-12-27: "Model kita mulai dari DeepSeek atau
-   Xiaomi saja."); how each takes its reasoning is that of market-ai-orc (app/model_choices.py): a level for DeepSeek, on or off for MiMo. OpenRouter chooses the provider; only one that takes the JSON
-   form is asked (`require_parameters`), and questions with the same dictionary go to the one that has read it (`session_id`, as market-ai-orc's conversations): kept words cost a third to a fiftieth. No question, answer or key is written to the log. The first model and each one's
-   level are the trial's best (verification/screener/ask_trial, 27 December 2026). */
+/* One call of a model through OpenRouter (chat completions, a strict JSON form). The models offered are those the user named for the AI Screener (2026-12-27: "Model kita mulai dari DeepSeek atau
+   Xiaomi saja."; 2026-12-29, UD1007: V4.1 Flash 1214 and 1017 above the first, "Jadikan 1214 default": the first of the list is where a reader starts); how each takes its reasoning is that of market-ai-orc (app/model_choices.py): a level for DeepSeek, on or off for MiMo. OpenRouter chooses the provider; only one that takes the JSON
+   form is asked (`require_parameters`), and questions with the same dictionary go to the one that has read it (`session_id`, as market-ai-orc's conversations): kept words cost a third to a fiftieth. No question, answer or key is written to the log. Each one's level is the
+   trial's best (verification/screener/ask_trial, 27 December 2026), of 1214 and 1017 that of the DeepSeek tried there. */
 import crypto from 'node:crypto';
 export interface Message { role: 'system' | 'user' | 'assistant'; content: string }
 export interface Reply { text: string; /** the answer reached the limit of its length */ cut: boolean; ms: number; tokens: { in: number; cached: number; out: number }; usd: number; provider: string }
 export interface Model { id: string; name: string; levels: string[]; level: string; /** the reasoning a late answer is asked again with: the lightest that reads as well (ask_trial/README.md: DeepSeek Low as High; MiMo without its reasoning reads one in five wrong) */ again: string }
-export const MODELS: Model[] = [{ id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', levels: ['low', 'high', 'max'], level: 'high', again: 'low' }, { id: 'xiaomi/mimo-v2.6-flash', name: 'MiMo V2.6 Flash', levels: ['off', 'on'], level: 'on', again: 'on' }];
+const DEEPSEEK = { levels: ['low', 'high', 'max'], level: 'high', again: 'low' };
+export const MODELS: Model[] = [{ id: 'deepseek/deepseek-v4.1-flash-1214', name: 'DeepSeek V4.1 Flash 1214', ...DEEPSEEK }, { id: 'deepseek/deepseek-v4.1-flash-1017', name: 'DeepSeek V4.1 Flash 1017', ...DEEPSEEK }, { id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', ...DEEPSEEK }, { id: 'xiaomi/mimo-v2.6-flash', name: 'MiMo V2.6 Flash', levels: ['off', 'on'], level: 'on', again: 'on' }];
 export const reasoning = (level: string) => level === 'on' || level === 'off' ? { enabled: level === 'on' } : { effort: level };
 /** a reply's length, its reasoning included: a full screen is about 700 tokens */
 const LONGEST = 12_000;
