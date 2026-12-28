@@ -9,41 +9,43 @@ const CHECK = '<svg class="ic ic-sm" aria-hidden="true"><use href="#i-check"/></
 export const heat = (c: CondRow) => c.met ? 'h5' : 'h' + (c.near < .3 ? 0 : c.near < .55 ? 1 : c.near < .75 ? 2 : c.near < .9 ? 3 : 4);
 export const isActive = (r: Row, c: CondRow): boolean => c.active === true || r.order === 'together';
 export const triggers = (r: Row): CondRow[] => r.conditions.filter(c => !isActive(r, c)).sort((a, b) => a.n - b.n), actives = (r: Row): CondRow[] => r.conditions.filter(c => isActive(r, c));
-const names = (c: CondRow): string[] => c.ind ? [c.ind, c.ind_s ?? c.ind, c.ind_a ?? c.ind.slice(0, 3).toUpperCase()] : [c.name, c.name.replace(/ \d+[mh]$/, ''), c.name.slice(0, 3).toUpperCase()];
-const ind = (c: CondRow) => names(c)[0], short = (c: CondRow) => names(c)[1];
+const plain = (c: CondRow): string[] => c.ind ? [c.ind, c.ind_s ?? c.ind, c.ind_a ?? c.ind.slice(0, 3).toUpperCase()] : [c.name, c.name.replace(/ \d+[mh]$/, ''), c.name.slice(0, 3).toUpperCase()];
+/** a step's names, long to short; two of a row that read the same indicator take their timeframe */
+const names = (r: Row, c: CondRow): string[] => { const [a, b, z] = plain(c); return c.tf && r.conditions.some(q => q !== c && plain(q)[0] === a && q.tf !== c.tf) ? [`${a} ${c.tf}`, `${b} ${c.tf}`, z] : [a, b, z] };
+const ind = (r: Row, c: CondRow) => names(r, c)[0], short = (r: Row, c: CondRow) => names(r, c)[1];
 
 /** the bar: the triggers as one chain of arrows, the active ones as boxes beside it, in the setup's own order */
 export function bar(r: Row): string {
-  const chain = triggers(r), at = r.conditions.findIndex(c => !isActive(r, c)), step = (c: CondRow) => { const on = isActive(r, c); return `<span class="stg ${c.met ? 's-ok' : on ? 's-live' : c.turn ? 's-now' : 's-wait'} ${heat(c)}" style="--p:${Math.max(6, Math.round(c.near * 100))}%" data-step="${c.n}" data-names="${esc(names(c).join('|'))}"></span>` };
+  const chain = triggers(r), at = r.conditions.findIndex(c => !isActive(r, c)), step = (c: CondRow) => { const on = isActive(r, c); return `<span class="stg ${c.met ? 's-ok' : on ? 's-live' : c.turn ? 's-now' : 's-wait'} ${heat(c)}" style="--p:${Math.max(6, Math.round(c.near * 100))}%" data-step="${c.n}" data-names="${esc(names(r, c).join('|'))}"></span>` };
   const box = (before: boolean) => r.conditions.filter((c, k) => isActive(r, c) && (at < 0 || k < at) === before).map(c => `<span class="one">${step(c)}</span>`).join('');
-  const say = r.conditions.map(c => `${ind(c)} ${isActive(r, c) ? c.met ? 'active' : 'not active' : c.met ? 'met' : c.turn ? 'next' : 'later'}`).join(', ');
+  const say = r.conditions.map(c => `${ind(r, c)} ${isActive(r, c) ? c.met ? 'active' : 'not active' : c.met ? 'met' : c.turn ? 'next' : 'later'}`).join(', ');
   return `<span class="steps1" role="img" aria-label="${esc(say)}">${box(true)}${chain.length ? `<span class="chain" style="flex:${chain.length} 1 0">${chain.map(step).join('')}</span>` : ''}${box(false)}</span>`;
 }
-/** each step takes the longest of its names that fits it. The checks of a chain come where every met step has room for one beside that name; the dots of the boxes where every active one has room beside its shortest name
-    (else green alone says it). Where three letters do not fit every one of them, the triggers show their numbers and the boxes their dots, as the list under the table. Read first, written after: one layout for a list of any length */
+/** each step takes the longest of its names that fits it. The signs of a row (the checks of its triggers, the dots of its boxes) come where every met step has room for one beside its second name (Stoch), else green alone
+    says it: so a wider table never loses one. Where three letters do not fit every step of a group, triggers show their numbers and boxes their dots, as the list under the table. Read first, written after: one layout for a
+    list of any length */
 export function fitNames(el: HTMLElement) {
   const cx = document.createElement('canvas').getContext('2d')!, SIGN = 13; cx.font = `600 11px ${getComputedStyle(el).fontFamily}`; const wide = (t: string) => cx.measureText(t).width, out: [HTMLElement, string][] = [];
-  const group = (list: HTMLElement[], sign: string, side: (k: number) => number) => {
-    const box = sign === DOT, q = list.map((e, k) => ({ e, names: e.dataset.names!.split('|'), room: e.clientWidth - side(k), met: e.classList.contains('s-ok') })), fit = (x: typeof q[number], room: number) => x.names.find(n => wide(n) <= room), named = q.every(x => wide(x.names[2]) <= x.room);
-    const signs = named && q.every(x => { if (!x.met) return true; const n = box ? x.names[2] : fit(x, x.room); return n !== undefined && wide(n) + SIGN <= x.room });
-    for (const x of q) { const on = signs && x.met, n = named ? fit(x, x.room - (on ? SIGN : 0)) : undefined; out.push([x.e, `<span class="sl">${n !== undefined ? `${on ? sign : ''}<span>${esc(n)}</span>` : !box ? x.e.dataset.step : x.met ? DOT : ''}</span>`]) }
-  };
-  for (const s of el.querySelectorAll<HTMLElement>('.steps1')) { group([...s.querySelectorAll<HTMLElement>('.one>.stg')], DOT, () => 6); const c = [...s.querySelectorAll<HTMLElement>('.chain>.stg')]; group(c, CHECK, k => c.length < 2 ? 12 : k ? 14 : 10) }
+  const read = (list: HTMLElement[], sign: string, side: (k: number) => number) => list.map((e, k) => ({ e, sign, names: e.dataset.names!.split('|'), room: e.clientWidth - side(k), met: e.classList.contains('s-ok') }));
+  for (const s of el.querySelectorAll<HTMLElement>('.steps1')) {
+    const c = [...s.querySelectorAll<HTMLElement>('.chain>.stg')], groups = [read([...s.querySelectorAll<HTMLElement>('.one>.stg')], DOT, () => 6), read(c, CHECK, k => c.length < 2 ? 12 : k ? 14 : 10)], signs = groups.flat().every(x => !x.met || wide(x.names[1]) + SIGN <= x.room);
+    for (const q of groups) { const named = q.every(x => wide(x.names[2]) <= x.room); for (const x of q) { const on = signs && x.met, n = named ? x.names.find(v => wide(v) <= x.room - (on ? SIGN : 0)) : undefined; out.push([x.e, `<span class="sl">${n !== undefined ? `${on ? x.sign : ''}<span>${esc(n)}</span>` : x.sign === CHECK ? x.e.dataset.step : x.met ? DOT : ''}</span>`]) } }
+  }
   for (const [e, h] of out) e.innerHTML = h;
 }
-const how = (c: CondRow) => !c.ind ? c.val : /\d%?$/.test(c.ev!) || c.val.includes('→') ? `${c.ev}, now ${c.now}` : `${c.ev}, ${c.val}`;
+const how = (c: CondRow) => !c.ind ? c.val : !c.part && c.val.includes('→') ? `${c.ev}, now ${c.now}` : `${c.ev}, ${c.val}`;
 /** what the row waits for: the trigger in turn, else the active condition that does not hold; what else is missing under it */
 export function waiting(r: Row): string {
   if (r.signal) return '<b>All met</b>'; const turn = triggers(r).find(c => c.turn && !c.met), off = actives(r).filter(c => !c.met).sort((a, b) => b.near - a.near), two = (a: string, b: string) => `<b>${esc(a)}</b><small>${esc(b)}</small>`;
-  if (turn) return two(ind(turn), !off.length ? how(turn) : off.length === 1 ? `${short(off[0])} not active` : `${off.length} not active`);
-  if (off.length > 1) { const all = off.map(short).join(', '); return two(`${off.length} not active`, all.length > 20 ? `${short(off[0])} and ${off.length - 1} more` : all) }
+  if (turn) return two(ind(r, turn), !off.length ? how(turn) : off.length === 1 ? `${short(r, off[0])} not active` : `${off.length} not active`);
+  if (off.length > 1) { const all = off.map(c => short(r, c)).join(', '); return two(`${off.length} not active`, all.length > 20 ? `${short(r, off[0])} and ${off.length - 1} more` : all) }
   // conditions that hold together signalled on the first candle they did
-  return off.length ? two(ind(off[0]), how(off[0])) : two('All active', 'Signal already given');
+  return off.length ? two(ind(r, off[0]), how(off[0])) : two('All active', 'Signal already given');
 }
 /** the line beside the setup's name over its list; `until`: when the wait for the active conditions ends */
 export function summary(r: Row, until: number | null): string {
   const T = triggers(r), A = actives(r), n = (q: CondRow[]) => q.filter(c => c.met).length; if (r.signal) return 'all conditions met';
-  if (!A.length) return r.stage ? `${r.stage} of ${T.length} met, waiting for ${T[r.stage] ? ind(T[r.stage]) : ''}` : 'not on standby yet'; if (!T.length) return `${n(A)} of ${A.length} active`;
+  if (!A.length) return r.stage ? `${r.stage} of ${T.length} met, waiting for ${T[r.stage] ? ind(r, T[r.stage]) : ''}` : 'not on standby yet'; if (!T.length) return `${n(A)} of ${A.length} active`;
   return `${n(T)} of ${T.length} ${T.length === 1 ? 'trigger' : 'triggers'} met, ${n(A)} of ${A.length} active${n(T) === T.length && until !== null ? `, waits until ${hhmm(until)}` : ''}`;
 }
 /** the list: the triggers in their order, then what must be active */
@@ -56,7 +58,7 @@ export function list(r: Row): string {
 export function card(r: Row, c: CondRow): string {
   const T = triggers(r), on = isActive(r, c), k = T.indexOf(c), turn = T.findIndex(q => !q.met), early = waits(r, c), row = (a: string, b: string, cls = '') => `<dt>${a}</dt><dd${cls}>${b}</dd>`;
   const [tone, said] = on ? c.met ? ['ok', 'Active now. It must still be active at the signal'] : ['now', turn < 0 && T.length ? 'Not active. The signal waits for it' : 'Not active yet. Needed at the signal'] : c.met ? ['ok', c.at ? `Met ${hhmm(c.at)}, and kept` : 'Met, and kept'] : c.turn ? ['now', 'Waiting for it now'] : ['wt', early ? `Holds now, counts after trigger ${T[turn].n}` : `Its turn comes after trigger ${T[k - 1]?.n ?? 1}`];
-  return `<div class="t1"><b>${esc(ind(c))}</b>${c.tf ? `<span>${c.tf} candles</span>` : ''}<span class="tn">${on ? 'Active' : `Trigger ${c.n} of ${T.length}`}</span></div><p>${esc(c.rule.replace(/, \d+[mh]$/, ''))}</p><dl>${c.met && on ? row('Now', esc(c.now)) + row('Needs', esc(c.needs)) : c.met ? row(c.at ? 'Met with' : 'Now', esc(c.val)) : row('Now', esc(c.now)) + row('Needs', esc(c.needs)) + (early ? '' : row('How near', `<i class="${heat(c)}"><i style="width:${Math.max(5, c.near * 100)}%"></i></i>${Math.round(c.near * 100)}%`, ' class="nr1"'))}</dl><div class="t2 ${tone}">${said}</div>`;
+  return `<div class="t1"><b>${esc(plain(c)[0])}</b>${c.tf ? `<span>${c.tf} candles</span>` : ''}<span class="tn">${on ? 'Active' : `Trigger ${c.n} of ${T.length}`}</span></div><p>${esc(c.rule.replace(/, \d+[mh]$/, ''))}</p><dl>${c.met && on ? row('Now', esc(c.now)) + row('Needs', esc(c.needs)) : c.met ? row(c.at ? 'Met with' : 'Now', esc(c.val)) : row('Now', esc(c.now)) + row('Needs', esc(c.needs)) + (early ? '' : row('How near', `<i class="${heat(c)}"><i style="width:${Math.max(5, c.near * 100)}%"></i></i>${Math.round(c.near * 100)}%`, ' class="nr1"'))}</dl><div class="t2 ${tone}">${said}</div>`;
 }
 /** the card under the pointer, for a mouse or a pen (a finger chooses the row: its list says the same); the step's line in the list is marked with it when the row is the chosen one */
 export function stepCard(host: HTMLElement, rowOf: (id: string) => Row | undefined, chosen: () => string) {

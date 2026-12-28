@@ -35,7 +35,8 @@ export interface Part { done: number; of: number; next: number }
 export function slotPart(c: Compiled, k: number, i: number, count: number, ptr: readonly number[] | null): Part {
   const { chains } = c.slots[k];
   // the opener: the events it has, and how near the next one is. The event counted last still holds at `i`: it is not the next one, so its distance is read
-  if (k === c.chain[0]) { const cond = chains[0][0].cond, need = cond.spec.at_least as number; return { done: Math.min(count, need - 1), of: need, next: count ? share(c, cond, i) : near(c, cond, i) } }
+  // an event that holds while no group counts it belongs to one that gave its signal: the next group cannot be measured before it is over
+  if (k === c.chain[0]) { const cond = chains[0][0].cond, need = cond.spec.at_least as number; if (!count && cond.met(i)) return { done: 0, of: need, next: 0 }; return { done: Math.min(count, need - 1), of: need, next: count ? share(c, cond, i) : near(c, cond, i) } }
   return chains.map((ch, q): Part => { const done = ptr?.[q] ?? 0; return { done, of: ch.length, next: done < ch.length ? near(c, ch[done].cond, i) : 0 } }).reduce((a, b) => nearOf(b) > nearOf(a) ? b : a);
 }
 const nearOf = (p: Part) => Math.min(.99, (p.done + p.next) / p.of);
