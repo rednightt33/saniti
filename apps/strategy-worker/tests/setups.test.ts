@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KIND_SPECS, KINDS } from '../src/kinds.ts';
-import { readBook } from '../src/setups.ts';
+import fs from 'node:fs';
+import { PAPER, readBook } from '../src/setups.ts';
 import { book } from './made-up.ts';
 
 const copy = () => JSON.parse(JSON.stringify(book)), no = (f: (b: any) => void, why: RegExp) => { const b = copy(); f(b); assert.throws(() => readBook(b, KIND_SPECS), why) };
@@ -26,4 +27,17 @@ test('UD991: an active condition is refused where it means nothing', () => {
   no(b => { b.setups[0].conditions[1].active = true }, /merah_a.*wait_hours/); no(b => { b.setups[0].wait_hours = 6 }, /wait_hours belongs to a sequence with an active condition/); act(s => { s.conditions[1].active = 'yes' }, /active is true/);
   act(s => { s.conditions[1].same_candle = true }, /same_candle is true or false, on a trigger after the first/); act(s => { for (const q of s.conditions) { q.active = true; delete q.at_least; delete q.gap; delete q.same_candle } }, /at least one trigger/);
   no(b => { b.setups[2].conditions[1].active = true }, /merah_d.*condition 2: a condition with any takes nothing beside it, not active/); act(s => { s.conditions[0].active = true; delete s.conditions[0].at_least; delete s.conditions[0].gap }, /condition 3: the first trigger of a sequence opens the standby/);
+});
+test('what is missing, unknown or out of its range is refused by the setup\'s name (B5)', () => {
+  const s0 = (f: (s: any) => void, why: RegExp) => no(b => f(b.setups[0]), why);
+  s0(s => { delete s.target }, /merah_a", target: it is/); s0(s => { s.target = 6 }, /merah_a", target/); s0(s => { s.target = { r: 2, atr: 4 } }, /merah_a", target: it has no field "atr"/); s0(s => { s.conditions[1] = null }, /merah_a", condition 2: a condition is/); s0(s => { s.conditions[1] = 'x' }, /condition 2: a condition is/);
+  s0(s => { s.conditions[1].tf = 'toString' }, /condition 2: tf must be one of/); s0(s => { s.paper.risk_pct = 90 }, /paper: risk_pct is a number from 0.1 to 10/); s0(s => { s.paper = 3 }, /paper: it is/); s0(s => { s.backtest = {} }, /backtest: trades is a number/); s0(s => { s.standby = 3 }, /merah_a": it has no field "standby"/); s0(s => { s.stop.minpct = 1 }, /stop: it has no field "minpct"/); s0(s => { delete s.stop }, /stop: it is missing/);
+  s0(s => { s.conditions[2].early = true }, /condition 3: early belongs to the second trigger/);
+});
+test('a setup that needs more candles than a month\'s start holds is refused, not silent (B4)', () => {
+  no(b => { const s = b.setups[0]; s.conditions[1] = { kind: 'ema_side', tf: '4h', length: 200, side: 'above', active: true }; s.wait_hours = 6 }, /merah_a.*needs \d+ days of candles \(condition 2, ema_side 4h, and its hours of waiting\); the engine holds 28/);
+  no(b => { b.setups[0].standby_hours = 900 }, /needs \d+ days of candles/);
+});
+test('the first paper settings lie inside what the page takes', () => {
+  const py = fs.readFileSync(new URL('../../edge-bff/app/strategy.py', import.meta.url), 'utf8'); for (const [k, [a, z]] of Object.entries(PAPER)) { const m = new RegExp(`'${k}': \\(([\\d.]+), ([\\d.]+),`).exec(py)!; assert.deepEqual([+m[1], +m[2]], [a, z], k) }
 });

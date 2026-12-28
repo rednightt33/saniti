@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=a283b723b67073abd2122043c3135435, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=f00ccaa89a000fb2e35afa77bb8e211d -->
+<!-- explained-for: strategy-worker/src=29412da502c576ae4016aa3418e9f10a, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=61bfa8b47324ca7d263ade332cdbbdfb -->
 
 ## 1. Dari mana angkanya datang
 
@@ -19,25 +19,26 @@ Tiap strategi punya 2 sampai 10 kondisi. Ada dua jenis (keputusan user 2026-12-2
 
 | Jenis | Di tabel | Cara dihitung |
 |---|---|---|
-| **Terpicu berurutan** (trigger) | panah bersambung, centang | Sekali terpenuhi, tetap dihitung. Yang berikutnya baru dihitung sesudahnya. |
+| **Terpicu berurutan** (trigger) | panah bersambung, centang | Sekali terpenuhi, tetap dihitung. Yang berikutnya baru dihitung sesudahnya: candle-nya sendiri harus tutup sesudah trigger sebelumnya. Trigger 1 jam yang candle-nya sudah tutup lebih dulu menunggu candle 1 jam berikutnya. |
 | **Harus aktif** (active) | kotak sendiri, titik hijau | Harus benar di candle sinyalnya. Sebelum itu boleh tidak aktif, lalu aktif lagi. |
 
 **Sinyal** muncul di candle pertama saat semua trigger sudah terpenuhi dan semua yang harus aktif benar bersamaan. Kalau trigger-nya sudah selesai tetapi ada yang belum aktif, sinyalnya **ditunggu** paling lama `wait_hours` jam sejak trigger terakhir.
-Halaman menulis sampai jam berapa ("waits until 08:25"). Lewat dari itu rantainya mulai dari awal. Selama ditunggu, batas masa siap diganti oleh batas menunggu ini.
+Halaman menulis sampai jam berapa ("waits until 08:25"). Lewat dari itu rantainya mulai dari awal. Selama ditunggu, batas masa siap diganti oleh batas menunggu ini. Strategi yang hanya punya satu trigger menghitungnya dari kejadian terakhir trigger itu, misalnya titik merah yang paling baru.
 
 **Contoh** (bukan strategi yang dipakai): A = EMA 100, B = Volatile, C = Stochastic, D = Funding; B lalu C berurutan, A dan D harus aktif. B terpicu 19:00, C terpicu 02:25, D belum aktif: belum ada sinyal, ditunggu sampai 08:25 (6 jam). D aktif jam 04:10 dan A juga aktif: sinyal di candle 04:10.
 
 Merah A, C, D dan E tidak punya kondisi yang harus aktif. Keempatnya terpicu berurutan:
 
 1. **Red dots 1h.** Titik merah = harga jauh di bawah rata-ratanya menurut EDGE Volatile, dibaca saat candle 1 jam tutup. Titik yang terpisah paling banyak satu candle dihitung satu gerombolan. Kalau jumlahnya cukup, strategi masuk
-   masa siap (**Standby**), dan masa itu berakhir sekian jam sesudah titik merah terakhir ("Time left"). Candle sinyalnya harus mulai sebelum masa itu berakhir; belinya di candle
+   masa siap (**Standby**, latar kuning di grafik, mulai saat titik yang mencukupi tutup), dan masa itu berakhir sekian jam sesudah titik merah terakhir ("Time left"). Candle sinyalnya harus mulai sebelum masa itu berakhir; belinya di candle
    berikutnya, paling lambat tepat saat masa itu berakhir. Backtest di dokumen strategi dihitung dengan cara yang sama.
 2. **Breakout 5m.** Candle 5 menit tutup di atas puncak (swing high) terakhir. Merah D punya jalan kedua: bull divergence, lalu Buy A.
 3. **Oversold 5m.** Garis EDGE Stochastic turun di bawah batasnya.
 4. **Engulfing 5m.** Candle hijau yang menutup candle merah sebelumnya. Boleh terjadi di candle yang sama dengan nomor 3.
 
 Trigger yang belum gilirannya ditulis abu-abu. Ia bisa saja sedang "benar" menurut chart, tetapi belum dihitung ("Waits for 2" di daftar). Karena itu **strip hijau** di bawah tiap indikator berarti "syarat ini terpenuhi kalau dibaca sendiri", sedangkan **hijau dengan centang** di tabel
-berarti "terpenuhi pada gilirannya". Kotak bergaris hitam adalah trigger yang sedang ditunggu. Di layar sempit centang dan titiknya hilang dan namanya disingkat (STO = Stochastic); warnanya tetap. Satu gerombolan titik merah hanya memberi satu sinyal.
+berarti "terpenuhi pada gilirannya". Kotak bergaris hitam adalah trigger yang sedang ditunggu. Di layar sempit centang dan titiknya hilang dan namanya disingkat (Stoch atau STO = Stochastic, E100 = EMA 100); warnanya tetap. Kalau tiga huruf pun tidak muat, misalnya 10 kondisi di laptop, trigger ditulis dengan nomornya dan yang aktif dengan titiknya, sama seperti di daftar bawah. Dua syarat dari indikator yang sama diberi timeframe-nya. Satu gerombolan titik merah hanya memberi satu sinyal. Titik merah lain dari gerombolan yang sudah memberi sinyal ditulis "signal already given" dan kedekatannya 0%: gerombolan berikutnya belum bisa diukur.
+Kalau dua gerombolan memberi sinyal di candle yang sama, sinyalnya satu dan memakai stop yang lebih jauh; tabel, grafik, dan trade-nya memakai gerombolan yang sama.
 
 **Contoh** (candle contoh dari mockup): Merah A punya 14 titik merah dan breakout di 74,06, jadi dua dari empat kondisi terpenuhi. EDGE Stochastic masih 36, harus di bawah −50. Strip di bawah EDGE Stochastic punya empat potongan hijau di jam-jam
 sebelumnya, tetapi semuanya terjadi sebelum breakout, jadi tidak dihitung.
@@ -47,7 +48,7 @@ sebelumnya, tetapi semuanya terjadi sebelum breakout, jadi tidak dihitung.
 Keputusan user 2026-12-27 (UD961): dibandingkan dengan **30 hari terakhir koin itu sendiri**. Angka 80% berarti "sekarang lebih dekat daripada 80% waktu selama 30 hari itu".
 
 - Jaraknya diukur menurut jenis kondisi: berapa persen harga harus bergerak (titik merah, breakout, engulfing), atau berapa angka indikator harus turun (oversold).
-- Terpenuhi = 100%. Belum bisa diukur = 0%, misalnya harga sudah di atas puncak terakhir ("above now"): puncak baru harus terbentuk dulu.
+- Terpenuhi = 100%. Belum bisa diukur = 0%, misalnya harga sudah di atas puncak terakhir ("above now"): puncak baru harus terbentuk dulu. Now dan Needs yang akan tertulis sama karena pembulatan diberi desimal tambahan ("−49.6", butuh "under −50").
 - Butuh 2 titik merah: nilainya rata-rata dari kedua titik. Baru ada 1 berarti separuh, ditambah separuh dari kedekatan titik berikutnya. Tepat sesudah titik pertama harga masih di bawah pitanya, jadi titik kedua memang dekat dan nilainya tinggi, walau kondisinya
   belum terpenuhi. Halaman menulisnya terpisah: "1 of 2 so far, the next nearer than on 97% of the last 30 days".
 - Kondisi yang punya dua jalan (Merah D: breakout, atau bull divergence lalu Buy A) memakai jalan yang lebih dekat, dan namanya mengikuti jalan itu. Sesudah terpenuhi, namanya jalan yang benar-benar terjadi.
@@ -59,7 +60,7 @@ Keputusan user 2026-12-27 (UD961): dibandingkan dengan **30 hari terakhir koin i
 Tiap kondisi bernilai sama. Trigger yang terpenuhi dihitung penuh, yang sedang ditunggu dihitung sesuai kedekatannya, yang belum gilirannya nol. Kondisi yang harus aktif dihitung penuh selama aktif, dan sesuai kedekatannya selama tidak,
 tanpa menunggu giliran. Angka 100 hanya untuk semua kondisi terpenuhi; selain itu paling tinggi 99.
 
-**Contoh:** Merah A dengan 2 dari 4 kondisi terpenuhi dan EDGE Stochastic lebih dekat daripada 30% waktu: (1 + 1 + 0,30 + 0) / 4 = **58**. Contoh A B C D di atas saat ditunggu, dengan Funding lebih dekat daripada 38% waktu: (1 + 1 + 1 + 0,38) / 4 = **85**.
+**Contoh:** Merah A dengan 2 dari 4 kondisi terpenuhi dan EDGE Stochastic lebih dekat daripada 32% waktu: (1 + 1 + 0,32 + 0) / 4 = **58**. Contoh A B C D di atas saat ditunggu, dengan Funding lebih dekat daripada 38% waktu: (1 + 1 + 1 + 0,38) / 4 = **85**.
 Strategi yang semua kondisinya harus aktif (belum ada yang dipakai) memakai rata-rata semua kondisinya. Sinyalnya hanya di candle pertama saat semuanya aktif; sesudah itu score-nya tetap 100 dan halaman menulis "Signal already given".
 
 Score hanya ukuran kedekatan. Score 90 bukan berarti peluang untung 90%. Grafik "Score, last 24 hours" menghitungnya setiap 15 menit, masing-masing dari data yang sudah ada saat itu saja. Garisnya berwarna menurut nilainya:
@@ -98,6 +99,8 @@ total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya le
 - Pesan Telegram dikirim ke satu chat: chat yang disambungkan dari Trading settings halaman ini. Kalau belum ada chat yang tersambung, atau botnya diblokir, halaman menampilkan "Link Telegram" di bagian atas. Pesan yang lahir selama itu tidak dikirim belakangan; sinyalnya sendiri tetap tersimpan dan terlihat di halaman.
 - Mesin atau sumber candle langsung tidak menjawab, tetapi candle terakhir belum setua itu: halaman menulis "Waiting", bukan "Live".
 - Candle yang sudah dibaca tidak pernah mundur. Kalau sumber candle langsung mati, mesin memakai candle dari berkas terbit begitu ada yang lebih baru.
+- Strategi yang butuh lebih banyak candle daripada yang selalu tersedia (28 hari di awal bulan), misalnya EMA 200 di 4 jam, ditolak saat mesin menyala, dengan alasannya.
+- Aturan strategi yang berubah di antara sinyal dan belinya: sinyal lama tidak dibeli dengan aturan baru.
 - Strategi yang baru ditambahkan atau naik versi mulai dihitung sejak saat itu. Sinyal sebelumnya tidak ditulis sebagai "seen late".
 - Sesudah berhenti berhari-hari, semua sinyal selama berhenti tetap ditulis, sebagai "seen late" (tidak dibeli).
 - Mesin tidak menyimpan apa pun. Saat menyala lagi, semuanya dihitung ulang dari candle dan hasilnya sama.
@@ -146,8 +149,8 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `strategy-worker/src` | `a283b723b67073abd2122043c3135435` |
+| `strategy-worker/src` | `29412da502c576ae4016aa3418e9f10a` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `f00ccaa89a000fb2e35afa77bb8e211d` |
+| `app/strategy.py` | `61bfa8b47324ca7d263ade332cdbbdfb` |
 
 <!-- strategy-live:end -->

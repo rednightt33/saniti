@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 265 item
+## Fitur baru menunggu cek pertama: 264 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -286,7 +286,6 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-steps` | Signals of any number and kind of condition: triggers in order beside conditions that must be active; one bar of steps per signal | `1e77aec3` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -3531,7 +3530,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1553` | The connector asked a ratio at the wrong scale | `89ab833f9` | beta | M1553 | 0 |
 | `errors/M1554` | The window of all stocks: the end is not reached in one go | `7c9a66113` | beta | M1554 | 0 |
 | `errors/M1559` | A setting named twice in one figure is read as the last one, without a word | `47a8ea6ba` | beta | M1559 | 0 |
-| `errors/M1560` | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | `4f37d7857` | branch | M1560 | 0 |
+| `errors/M1563` | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | `4f37d7857` | branch | M1563 | 0 |
 | `errors/M1555` | A part of a question is dropped without a word: a time, a broker, a distance | `f5fe2b822` | beta | M1555 | 0 |
 | `errors/M1556` | A timeframe named once is taken for one condition only | `f5fe2b822` | beta | M1556 | 0 |
 
@@ -3799,16 +3798,16 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Status | Arti | Jumlah |
 |---|---|---|
 | `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1377 |
-| `fixed` | diuji ulang agen lain: beres | 459 |
+| `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
 | `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 265 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 120 |
-| **Total** | | **2433** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 264 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 121 |
+| **Total** | | **2485** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

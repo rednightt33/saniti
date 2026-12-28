@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-28 — UD990 and UD991: signals of any number and kind of condition, the Setups table of steps, and the fixes of its check; `strategy-worker` `a4b1106c` then `ca5f62d5`, `edge-bff` `397bb6dc` on `f911c9384` then `f49da77d` on `7b18d5411`
+
+- **The user's go (2026-12-28):** "pasang, kemudian assign 5 Sonnet 5,6 high subagents tipe high untuk cek integritas, robustness, accuracy, visual. Setiap temuan kamu verifikasi kembali, dan apabila terbukti memang temuan kamu benarkan. Dan unless ada yang perlu konfirmasi saya, feel free untuk langsung
+  lakukan deployment.", to "Boleh saya pasang mesin strategi dan halaman baru ini ke beta?". The live site is not in it.
+- **First (10:42 UTC):** `origin/main` `46b9c491d` held whole, nothing WAITING or BUILDING. `strategy-worker` `a4b1106c` SUCCESS (`deploy.sh`; it was `bcb5b169`), then `main` `46b9c491d` to `f911c9384`: `edge-bff` `397bb6dc` SUCCESS (it was `9746e9a7`).
+- **After the check (11:46 UTC; 52 findings, ERRORS M1560 to M1562):** `origin/main` `8da056dcc` merged (the Screener's and the AI Trader's work of other sessions, on the beta since 11:22 UTC as `b8b4b96a`), nothing WAITING or BUILDING. `strategy-worker` `ca5f62d5` SUCCESS, then `main` to `7b18d5411`: `edge-bff` `f49da77d` SUCCESS
+  (`/version` `7b18d5411`, `/ready` 200).
+- **Tests on the merged result:** strategy-worker 53, the page 59, `test_strategy.py` 22 and the browser test, the look check in all its parts, the slop probe at every laptop width; the four Merah setups on real KuCoin candles equal to the document (50, 99, 73 and 31 trades). No setup rose its version: a stored signal is never rewritten.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `b8b4b96a` and `strategy-worker` `a4b1106c` (either order: each page reads each engine's answers).
+
 ## 2026-12-28 — UD988, UD989, M1559: whose clients, several brokers as one, groups of stocks; `screener-table-beta` `468119ad`, `edge-bff` `b8b4b96a` on `8da056dcc`
 
 - **The user's go (2026-12-28):** "Ok", to "Boleh saya pasang paket 1, paket 2, dan perbaikan bug ini ke beta?", asked with the two services of the beta, that the broker sums are made once again, that nothing is calculated more every day, and that the live site gets nothing.

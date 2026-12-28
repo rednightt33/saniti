@@ -27,7 +27,7 @@ export function typed(text: string, thousands: boolean): number {
 export const overFar = (d: number): string => num(Math.ceil(d * 100 - 1e-9) / 100, 2);
 /** why a signal was not bought, as a sentence */
 export const whyNot = (why: Skip, dist: number): string => ({ signals_only: 'Not bought: this signal is set to signals only', stop_too_far: `Not bought: the stop was ${overFar(dist)}% away, farther than this setup allows`, already_open: 'Not bought: this signal already had an open trade', max_open: 'Not bought: the most open trades was reached',
-  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: orders were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off before the entry' })[why];
+  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: orders were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off or changed before the entry' })[why];
 /** a condition that is not met yet: against the coin's own last 30 days; one of several parts says which are done, and the figure is the next part's */
 export const howNear = (c: Pick<CondRow, 'near' | 'part'>): string => c.part ? `${c.part.done} of ${c.part.of} so far, the next nearer than on ${Math.round(c.part.next * 100)}% of the last 30 days` : `Nearer than on ${Math.round(c.near * 100)}% of the last 30 days`;
 /** the size a signal takes now: risk over the distance of the stop and its overshoot, at most the leverage (app/strategy.py sized) */

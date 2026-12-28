@@ -56,7 +56,8 @@ export interface Reading {
     signalled lasts the longer of the two: one signal per group) */
 export function expiry(c: Compiled, g: Group): number {
   const standby = g.last + TF_S[c.slots[c.chain[0]].chains[0][0].cond.spec.tf] + (c.setup.standby_hours as number) * HOUR; if (!c.active.length || g.k < c.chain.length) return standby;
-  const wait = c.x.b.t[g.at[g.k - 1]] + STEP + (c.setup.wait_hours as number) * HOUR; return g.signal >= 0 ? Math.max(standby, wait) : wait;
+  // one trigger alone happens again with each of its events, as the standby counts it
+  const own = c.slots[c.chain[0]].chains[0][0].cond.spec.tf, wait = (c.chain.length === 1 ? g.last + TF_S[own] : c.x.b.t[g.at[g.k - 1]] + STEP) + (c.setup.wait_hours as number) * HOUR; return g.signal >= 0 ? Math.max(standby, wait) : wait;
 }
 
 export function read(c: Compiled, n = c.x.b.t.length): Reading {
@@ -82,19 +83,20 @@ function sequence(c: Compiled, n: number): Reading {
     const t = b.t[i];
     opened(i ? (H.t[at(i - 1) + 1] + s <= t ? at(i - 1) + 1 : at(i - 1)) : -1, i - 1);       // a candle of the opener whose own last 5m candle is missing ended by the clock
     live = live.filter(g => t < expiry(c, g));
-    let sig: Signal | null = null;
-    const fire = (g: Group) => { if (g.k < slots.length || !on.every(q => q.met(i))) return; g.signal = i; if (!sig || worse(g.extreme, sig.extreme) === g.extreme) sig = { i, t, extreme: g.extreme, group: g } };
-    const keep = () => { const s = sig as Signal | null, g = s?.group as Group; if (s) out.signals.push({ ...s, group: { ...g, at: [...g.at], events: [...g.events] } }) };
-    for (const g of live) {
-      g.extreme = worse(g.extreme, low[i]);
-      if (g.signal >= 0) continue;
-      while (g.k < slots.length) {
+    let sig: Signal | null = null, by: Group | null = null;
+    /** a group signals: of several on one candle the one with the farther stop */
+    const fire = (g: Group) => { if (g.k < slots.length || !on.every(q => q.met(i))) return; g.signal = i; if (!sig || worse(g.extreme, sig.extreme) === g.extreme) { by = g; sig = { i, t, extreme: g.extreme, group: { ...g, at: [...g.at], events: [...g.events] } } } };
+    /** what candle `i` adds to a group's triggers. `fresh`: the first trigger was met on this very candle, so the second one only counts where it may share it */
+    const advance = (g: Group, fresh = false) => {
+      // a group without enough events yet reads the second trigger early; one trigger alone has none to read
+      while (g.k < slots.length && slots.length > 1) {
         const turn = g.k >= 1, k = Math.max(1, g.k), chains = slots[k].chains; let hit = -1;
         for (let q = 0; q < chains.length && hit < 0; q++) {
-          const ch = chains[q];
+          const ch = chains[q]; if (fresh && k === 1 && !ch[0].same) continue;
           while (g.ptr[q] < ch.length) {
-            const step = ch[g.ptr[q]], before = g.ptr[q] ? g.ptrAt[q] : turn ? g.at[k - 1] : -1;
-            if (!step.cond.met(i) || (before === i && !step.same)) break;
+            const step = ch[g.ptr[q]], before = g.ptr[q] ? g.ptrAt[q] : turn ? g.at[k - 1] : -1; if (!step.cond.met(i)) break;
+            // it comes after the one before it: by the close of its own candle, so an hour that ended earlier is no answer to a trigger of 10 minutes ago
+            const shut = x.shut(step.cond.spec.tf, i); if (shut < before || (shut === before && !step.same)) break;
             if (!turn && !step.early) { g.ptr[q] = 0; break }
             g.ptr[q]++; g.ptrAt[q] = i;
           }
@@ -104,15 +106,14 @@ function sequence(c: Compiled, n: number): Reading {
         g.at.push(i); g.via.push(hit); g.k++;
         const next = slots[g.k]?.chains ?? []; g.ptr = next.map(() => 0); g.ptrAt = next.map(() => -1);
       }
-      fire(g);
-    }
-    if (slots.length > 1) keep();
+    };
+    for (const g of live) { g.extreme = worse(g.extreme, low[i]); if (g.signal < 0) { advance(g); fire(g) } }
     opened(at(i), i);
-    // one trigger alone: it is met by the candle that closes here, so its group can signal on it
-    if (slots.length === 1) { for (const g of live) if (g.signal < 0) fire(g); keep() }
+    for (const g of live) if (g.signal < 0 && g.at[0] === i) { advance(g, true); fire(g) }
+    if (sig) out.signals.push(sig);
     // the group shown: the farthest that the next candle can still take on, or the one that signalled here
-    let g: Group | null = null;
-    for (const q of live) if (q.signal === i || (q.signal < 0 && t + STEP < expiry(c, q))) if (!g || q.k > g.k || (q.k === g.k && q.last >= g.last)) g = q;
+    let g: Group | null = by;        // of several that signalled here the one whose stop the signal has
+    if (!g) for (const q of live) if (q.signal === i || (q.signal < 0 && t + STEP < expiry(c, q))) if (!g || q.k > g.k || (q.k === g.k && q.last >= g.last)) g = q;
     if (g) { out.stage[i] = g.k; out.count[i] = g.count; if (g.ptr.some(q => q > 0)) out.steps[i] = [...g.ptr] }
     if (i === n - 1) { out.group = g; out.k = g?.k ?? 0 }
   }

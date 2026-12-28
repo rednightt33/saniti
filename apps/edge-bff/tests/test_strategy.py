@@ -61,6 +61,8 @@ class Worker:
             a = {'id': t['id']}
             if t['held'] is None and HYPE not in next((q['watched'] for q in self.setups if q['id'] == t['setup']), []):
                 a['error'] = 'the setup is not watched'
+            elif t['held'] is None and t['version'] != next(q['version'] for q in self.setups if q['id'] == t['setup']):
+                a['error'] = 'the setup has other rules now'
             elif t['held'] is None and self.candle is not None and self.candle >= t['signal_t'] + 300:
                 p = self.price
                 a['entry'] = {'t': t['signal_t'] + 300, 'price': p, 'stop': p * .99, 'target': p * 1.06, 'emergency': p * .98, 'dist_pct': 1.0, 'too_far': False, 'until': t['signal_t'] + 300 + 86400, 'close_tf': '1h', **self.entries.get(t['setup'], {})}
@@ -184,6 +186,16 @@ def test_a_setup_taken_off_or_raised_to_a_new_version(engine, worker, store, tol
     worker.signal('merah_a')
     engine.once()
     assert (trades(store)[-1]['version'], trades(store)[-1]['status']) == (2, 'entering')
+    # its rules changed between the signal and its entry: the new rules do not price the old signal (B6)
+    worker.setups = [{**q, 'version': 3} if q['id'] == 'merah_a' else q for q in worker.setups]
+    worker.signals = []
+    worker.step()
+    engine.once()
+    assert (trades(store)[-1]['status'], trades(store)[-1]['skipped_for']) == ('skipped', 'not_watched')
+    worker.step()
+    worker.signal('merah_a')
+    engine.once()
+    assert (trades(store)[-1]['version'], trades(store)[-1]['status']) == (3, 'entering')
     # taken off between the signal and its entry: nothing will ever buy it (P4)
     worker.setups = [q for q in worker.setups if q['id'] != 'merah_a']
     worker.signals = []
@@ -191,6 +203,9 @@ def test_a_setup_taken_off_or_raised_to_a_new_version(engine, worker, store, tol
     engine.once()
     t = trades(store)[-1]
     assert (t['status'], t['skipped_for']) == ('skipped', 'not_watched') and engine.state()['totals']['open'] == 1
+    # its trades keep a chart: the engine is asked for the candles without the setup's panes (B7)
+    engine.candles('/v1/chart', None, '', t['trade_id'])
+    assert worker.calls[-1][1] == {'ticker': HYPE, 'to': None, 'setup': 'merah_a', 'trade': True}
 
 
 def test_why_paper_does_not_buy(engine, worker, store, told):
