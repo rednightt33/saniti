@@ -68500,7 +68500,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
@@ -68589,6 +68589,32 @@
     "8a3f55be"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/futures-rolling",
+   "finding_id": "UD994",
+   "title": "Rolling candles, rolling days and free limits of the futures indicators",
+   "errors": [],
+   "finding": "To check: that a rolling figure is the total of the last candles on every timeframe (USDT, coins, percent), empty where one of them is not known; that the trap over 1, 7, 14 and 30 days agrees with a count from the 5 minutes, on 5m, 1h, 4h, D and W, also just after a page opens and while a new candle comes; that every default draws what it drew before; that the names, notes and settings say what is counted.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/held.ts, formulas.ts, index.ts, registry.json; src/data/derivativeRows.ts (quiet)",
+   "author_test": "By its author: derivatives_rolling.test.ts (12 tests, each figure counted another way), the browser path \"rolling candles and days\", three real files (PEPE, LIT 5 minutes, XMR 1 hour): 3 days equal the published figure on 6,913 candles.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES, \"Setelan rolling\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "c16cde689",
+    "94e96ba29"
+   ],
+   "from": "feature"
   }
  ]
 }

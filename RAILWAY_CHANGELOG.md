@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-28 — M1568: a chart keeps its colours whatever the pointer is on; `edge-bff` `de5391a8` on `a555eb175`
+
+- **The user's go (2026-12-28):** "Pasang & bangun", to the question whether to put the colour fix on the beta and to build the rolling settings (UD995, UD994). The settings are not in this deploy.
+- **Sync (14:07 UTC):** `origin/main` `8a3f55be8` held whole (the Strategy Monitor's step names of another session, already running as `edge-bff` `b6c9a85a`); nothing WAITING or BUILDING. No migration, no variable.
+- **`main` `8a3f55be8` to `a555eb175`** (fast-forward): **`edge-bff` `de5391a8`** SUCCESS, `/version` `a555eb175`. The four engines both sites use follow `live` and did not deploy. Rollback: `b6c9a85a`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`); it draws its charts with the same library and takes the fix with its next move.
+
 ## 2026-12-28 — UD993: the timeframe of every step of the Strategy Monitor, and EDGE Stochastic by its name; `strategy-worker` `6d6a8c4f`, `edge-bff` `b6c9a85a` on `8a3f55be8`
 
 - **The user's go (2026-12-28):** "Pakai A dan pasang", to "Pakai pilihan A, lalu saya bangun dan pasang ke beta?" (asked with the mockup, that the engine and the beta's page start again for a moment, and that the live site does not change).
