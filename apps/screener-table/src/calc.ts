@@ -9,7 +9,7 @@
      once for all of them (flowscreener.ts anchoredAt makes it per indicator).
 
    What is kept of a series (Float32): a number its newest KEEP days; a line how far the first side is from the second now (positive
-   above), the side it is on (1 above, 2 below, 3 both, 0 neither), then how many days ago it last crossed above and below; a signal how many days ago its state and its event were last seen;
+   above), the side it is on (1 above, 2 below, 3 both, 0 neither), how many days ago it last crossed above and below, then how many days ago it last stood above and below; a signal how many days ago its state and its event were last seen;
    a figure against its own past (past.ts) its newest PAST_WHEN days.
    NEVER: not within WITHIN days. NaN: no value (too little history, no data). */
 import '@edge-lab';
@@ -30,7 +30,7 @@ export const NEVER = -1;
 export type Group = 'tech' | 'mtf' | 'flow' | 'trade' | 'past' | `tech-${string}`;   // what a series reads: daily prices, several timeframes at once, broker data, trade data, broker data of more days (past.ts), the prices of one shorter timeframe
 
 export interface SeriesDef { key: string; group: Group; broker?: 1; kind: 'num' | 'line' | 'sig' | 'past'; ref?: any; /** of kind past: against what, and over how many days */ past?: [PastKind, number]; lhs?: any; rhs?: any; pct?: 1; now?: any; ev?: any }
-export const widthOf = (s: Pick<SeriesDef, 'kind'>): number => s.kind === 'num' ? KEEP : s.kind === 'past' ? PAST_WHEN : s.kind === 'line' ? 4 : 2;
+export const widthOf = (s: Pick<SeriesDef, 'kind'>): number => s.kind === 'num' ? KEEP : s.kind === 'past' ? PAST_WHEN : s.kind === 'line' ? 6 : 2;
 /** the two sides of a line for one direction: above and below may read another bar of the second side (a Donchian band
     holds the day's own high, so "above" reads the band of the day before; condition.ts compareLag), so both can be true */
 type Side = { v: number } | { r: ResolvedSeries }; type Pair = [Side, Side];
@@ -102,7 +102,9 @@ export function compute(b: Bound, t: TickerCalc, full: (r: ResolvedSeries) => Ar
     const above = compareAt(U[0], 'gt', U[1], at), below = compareAt(D[0], 'lt', D[1], at), [x, y] = (above && below ? lagged(b.below!) ? D : U : above ? U : D).map(val), both = Number.isFinite(x) && Number.isFinite(y);
     if (both) { out[o] = b.def.pct ? (y ? (x / y - 1) * 100 : NaN) : x - y; out[o + 1] = +above + 2 * +below } let up = NEVER, down = NEVER;
     for (let d = 0; d < WITHIN; d++) { if (up < 0 && compareAt(U[0], 'crosses_above', U[1], at - d)) up = d; if (down < 0 && compareAt(D[0], 'crosses_below', D[1], at - d)) down = d }
-    if (both || up >= 0 || down >= 0) { out[o + 2] = up; out[o + 3] = down } return;
+    // where it last stood is not where it last crossed: from a day of two equal sides it crosses to either (ERRORS M1568)
+    let over = NEVER, under = NEVER; for (let d = 0; d < WITHIN; d++) { if (over < 0 && compareAt(U[0], 'gt', U[1], at - d)) over = d; if (under < 0 && compareAt(D[0], 'lt', D[1], at - d)) under = d }
+    if (both || up >= 0 || down >= 0 || over >= 0 || under >= 0) { out[o + 2] = up; out[o + 3] = down; out[o + 4] = over; out[o + 5] = under } return;
   }
   for (const [q, c] of [[0, b.now], [1, b.ev]] as const) { if (!c) continue; const s = conditionSignal(c, full as any, t.dates.length); if (!s) continue; out[o + q] = NEVER; for (let d = 0; d < WITHIN && at - d >= 0; d++) if (s[at - d]) { out[o + q] = d; break } }
 }

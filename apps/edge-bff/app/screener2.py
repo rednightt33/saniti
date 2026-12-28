@@ -89,9 +89,9 @@ class Screener2:
                     self.list = (time.monotonic(), cat)
         return cat
 
-    async def data(self, who, method, path, body=None):
+    async def data(self, who, method, path, body=None, timeout=TIMEOUT):
         """An answer of the service, read here."""
-        return await self.ask(None, who, method, path, body)
+        return await self.ask(None, who, method, path, body, timeout)
 
     async def allowed(self, p, asks, counting=False):
         """The questions to ask for this reader, by its rights and before the service is asked (screener2_rights.checked); as they came for the

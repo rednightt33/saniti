@@ -42,13 +42,13 @@ const RUNS = ['new', '2', '3', '5'];
 const NOTS = ['only', 'idx', 'sec', 'ind', 'grp'] as const;
 export type Not = Partial<Record<(typeof NOTS)[number], string[]>>;
 export interface Uni { /** none of these: "selain bank", "bukan LQ45"; absent where nothing is left out */ not?: Not; /** only these stocks, named by the person; [] for all */ only: string[]; idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, RadarPick>; /** in how many of these lists a stock must be; null: in every one; 0: in none */ radar_min: number | null; /** result days before the Radar's newest */ radar_day: number; liquid: boolean }
-export interface Ask { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni; rank?: Rank; like?: Like }
+export interface Ask { /** the past day it is asked of (history.ts) */ as_of?: string; logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni; rank?: Rank; like?: Like }
 /** what a figure is compared with was, and on which day; how many of all stocks have less, in % */
 export interface RefFigure { t: string; v: number | null; day: string | null; above: number | null; /** a round number just under (over) it: the same stocks as a condition */ bound: number | null }
 /** the days, the newest first, on which one stock met the conditions */
 export interface Days { t: string; name: string; days: { day: string | null; ago: number; chg: number | null; since: number | null; v: Record<string, number | null> }[]; of: number; from: string | null; to: string | null; /** where no day does: the nearest it came, of one condition */ best?: { day: string | null; v: number }; ref?: Record<string, RefFigure> }
 export interface Cell { ok: boolean; v: number | null; ago: number | null; /** of a ranking: the stock's place in it, from 1 */ at?: number; /** on how many of the candles asked it held (`times`) */ held?: number; na?: 1; /** the average the stock's own sector or industry has */ lim?: number | null; pat?: Pattern[] }
-export interface Row { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; adv: number | null; cap: number | null; /** the change over 5 days and over the days of `line`, in %; today's volume over that of the 20 days before; the newest closes (line.ts) */ d5: number | null; d30: number | null; vol: number | null; line: string; note: string; met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> }
+export interface Row { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; adv: number | null; cap: number | null; /** the change over 5 days and over the days of `line`, in %; today's volume over that of the 20 days before; the newest closes (line.ts) */ d5: number | null; d30: number | null; vol: number | null; line: string; note: string; met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean>; /** of a past day: what the price did since, in % */ since?: number | null }
 /** One condition short of several. A stock that meets none of what is asked is not close to it: one condition, or Match Any (ERRORS M1259). */
 const almost = (met: number, need: number) => need > 1 && met === need - 1;
 /** a number with as few digits as can stand between a figure and the next one down (or up) the ranking; null where the two are equal */
@@ -108,7 +108,8 @@ export class Screener {
       const F = this.inds.get(r.c?.i)?.f.find(f => f.k === r.c.f); if (F && F.kind !== 'number') no('rank.c.f', `${F.l} is not a figure, and a ranking needs one: choose a filter of the kind number.`); if (r.c?.past === 'avg') no('rank.c.past', 'A ranking against the past goes by "sd" (how many standard deviations) or "pct" (its place among its days).'); rank = { c: this.cond({ ...r.c, id: 'rank', op: 'gt', v: r.c?.past ? 1 : 0, avg: undefined, n: 1 }, `${at}rank.c.`), dir: r.dir, n } }
     let like: Like | undefined; if (body.like != null) { const l = body.like, n = l.n ?? 10; if (rank) no('like', 'A screen has a ranking or a stock to be like, not both. Leave one out.'); if (!Number.isInteger(n) || n < 1 || n > MAX_RANK) no('like.n', `like.n is ${show(n)}. Send how many stocks to keep, 1 to ${MAX_RANK}.`);
       if (!Array.isArray(l.of) || !l.of.length || l.of.length > MAX_FIGURES) no('like.of', `like.of must be a list of 1 to ${MAX_FIGURES} figures.`); const r = this.ref(l, `${at}like.`), of = l.of.map((c: any, k: number) => { const f = this.inds.get(c?.i)?.f.find(f => f.k === c.f), p = `like.of[${k}].`; if (f && f.kind !== 'number') no(`${p}f`, `${f.l} is not a figure: choose a filter of the kind number.`); const x = this.cond({ ...c, id: `f${k + 1}`, op: 'gt', v: 0, avg: undefined, ref: undefined, past: undefined }, at + p); this.reach(x, r.d, `${at}like.d`); return x }); like = { ...r, of, n } }
-    return { logic, need, conds, uni: this.uni(body.uni ?? {}, `${at}uni.`), ...(rank ? { rank } : {}), ...(like ? { like } : {}) };
+    const uni = this.uni(body.uni ?? {}, `${at}uni.`); if (this.on && Object.keys(uni.radar).length) throw new Refused(`${at}uni.radar`, this.only('The Radar'));
+    return { ...(this.on ? { as_of: this.on } : {}), logic, need, conds, uni, ...(rank ? { rank } : {}), ...(like ? { like } : {}) };
   }
   /** a stock of the table and how many days back its figure is read */
   private ref(r: any, at: string): Ref {
@@ -251,7 +252,7 @@ export class Screener {
       then equals a stored 0.7, and is not a hair above it. */
   column(c: Cond): Column {
     const N = this.n, ok = new Uint8Array(N), v = new Float64Array(N).fill(NaN), ago = new Int8Array(N).fill(-1), i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, unit = unitOf(i, f, c.p), scale = scaleOf(unit);
-    const cross = c.op[0] === 'x', key = this.key(c, i, f), W = c.w ?? 1, days = f.kind !== 'number' ? 4 : cross ? c.n + 1 : (c.sh || 0) + W;
+    const cross = c.op[0] === 'x', key = this.key(c, i, f), W = c.w ?? 1, days = f.kind !== 'number' ? 6 : cross ? c.n + 1 : (c.sh || 0) + W;
     const out = c.op === 'out'; if (isPattern(c.i)) { const pat = found(this.scans[c.tf], c.i, c.pick, c.w); if (out) { if (this.scans[c.tf]) for (let k = 0; k < N; k++) { v[k] = 0; ok[k] = +!pat.has(this.rows[k].ticker) } return { ok, v, ago } } for (const t of pat.keys()) { const k = this.place.get(t); if (k !== undefined) { ok[k] = 1; v[k] = 0; ago[k] = 0 } } if (this.scans[c.tf]) for (let k = 0; k < N; k++) v[k] = 0; return { ok, v, ago, pat } }
     if (this.moved.has(c.i)) return { ok, v, ago }; if (c.past) return this.own(c, f, key, scale, { ok, v, ago });
     if (c.place) return this.among(c, this.column({ ...c, place: undefined, op: 'gt', v: 0, v2: null }).v, ago);
@@ -271,8 +272,8 @@ export class Screener {
         }
       }
     } else if (f.kind === 'line') for (let k = 0; k < n; k++) { const s = b.t[k]; v[s] = X[k]; if (!cross) { ok[s] = +((X[n + k] & (c.op === 'ab' ? 1 : 2)) !== 0);
-      // it stood on that side until the candle before it last crossed to the other
-      if (W > 1) { const d = ok[s] ? 0 : X[(c.op === 'ab' ? 3 : 2) * n + k] + 1; if (ok[s]) ago[s] = 0; else if (d >= 1 && d < W) { ok[s] = 1; ago[s] = d } } } else { const d = X[(c.op === 'xu' ? 2 : 3) * n + k]; if (d >= 0 && d < c.n) { ok[s] = 1; ago[s] = d } } }
+      // how long ago it last stood there; a table from before that was kept has it until the candle before it last crossed to the other side
+      if (W > 1) { const d = ok[s] ? 0 : b.days > 4 ? X[(c.op === 'ab' ? 4 : 5) * n + k] : X[(c.op === 'ab' ? 3 : 2) * n + k] + 1; if (ok[s]) ago[s] = 0; else if (d >= +(b.days <= 4) && d < W) { ok[s] = 1; ago[s] = d } } } else { const d = X[(c.op === 'xu' ? 2 : 3) * n + k]; if (d >= 0 && d < c.n) { ok[s] = 1; ago[s] = d } } }
     // a signal is seen while its state is on, or on the day it happened, whichever is nearer
     else for (let k = 0; k < n; k++) { const s = b.t[k], x = X[k], y = X[n + k], d = x >= 0 && y >= 0 ? Math.min(x, y) : x >= 0 ? x : y >= 0 ? y : -1; v[s] = 0; const on = d >= 0 && d < c.n; ok[s] = +(on !== out); if (on) ago[s] = d }
     }
@@ -383,7 +384,7 @@ export class Screener {
     const basis = this.table.file.meta.basis?.[x.ticker], note = x.stale ? `Last traded ${x.last_bar}` : this.broken[k] ? 'Price break: a corporate action the prices do not carry yet' : basis ? `Broker lots before ${basis[basis.length - 1]} are on another basis (split, bonus or rights)` : '';
     // its own data may end before the day the page names: told only when a condition reads that data
     const day0 = [...new Set(a.conds.map(c => c.tf !== DAY ? c.tf : this.inds.get(c.i)!.g === 'Flow' ? 'broker' : ''))].flatMap(k => x.late?.[k] ? [`${k === 'broker' ? 'Its broker data' : `Its ${k} candles`} end${k === 'broker' ? 's' : ''} ${x.late[k]}`] : []).join('. ');
-    return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note: [note, day0].filter(Boolean).join('. '), met: r.met[k], near: !r.hit[k] && r.near !== null && almost(r.met[k], r.near), ...(x.late ? { late: x.late } : {}), cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid, a.uni.radar_day).includes(k)])) };
+    return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note: [note, day0].filter(Boolean).join('. '), met: r.met[k], near: !r.hit[k] && r.near !== null && almost(r.met[k], r.near), ...(this.on ? { since: x.last && x.now ? num((x.now / x.last - 1) * 100) : null } : {}), ...(x.late ? { late: x.late } : {}), cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid, a.uni.radar_day).includes(k)])) };
   }
   /** which stocks match, and which the narrowing leaves, by their place in the table (groups.ts) */
   matching(a: Ask): { hit: Uint8Array; inside: Uint8Array } { const { hit, inside } = this.run(a); return { hit, inside } }

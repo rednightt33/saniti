@@ -282,6 +282,61 @@ def test_what_is_unusual_is_asked_of_every_stock_that_is_left(site, engine):
     assert 'It takes rows, stocks' in call(site, 'whats_unusual', conditions=[{}])[1]
 
 
+PAST = {**ASK, 'as_of': '2026-06-30'}
+
+
+def test_a_past_day_is_named_and_what_each_price_did_since(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': PAST, 'figures': [FIGURE]}, {})
+    kept = engine.answers['/v1/ask/screen'][1]
+    then = {**kept, 'ask': PAST, 'dates': {**kept['dates'], 'price': '2026-06-30', 'broker': None}, 'answer': {**kept['answer'], 'rows': [{**r, 'since': -33.0357} for r in kept['answer']['rows']]}}
+    engine.answers['/v1/ask/screen'] = (200, then, {})
+    engine.answers['/v1/figures'] = (200, {'of': [{'text': 'Price change (1 to 30 Jun 2026)', 'unit': '%'}], 'rows': {}}, {})
+    bad, text = call(site, 'screen', as_of='2026-06-30', conditions=[{'i': 'I13'}], figures=[{'i': 'I17'}])
+    assert not bad and text.startswith('Screen as it was on 2026-06-30: ') and 'Prices to 2026-06-30, broker data to no day: it starts later.' in text
+    assert 'price Rp | 1 day | price since then | ' in text and ' | -33.04% | ' in text
+    # the day goes with every question of it
+    assert asked(engine, '/v1/ask/screen')[0]['body']['as_of'] == '2026-06-30' and asked(engine, '/v1/figures')[0]['body']['as_of'] == '2026-06-30'
+    engine.answers['/v1/said'] = (200, {'ask': PAST, 'by': ['all']}, {})
+    engine.answers['/v1/said/groups'] = groups(ask=PAST, by=['all'], cols=[], rows=[{'name': 'Every stock', 'of': 9, 'stocks': 2, 'v': []}])
+    assert call(site, 'compare_groups', by=['all'], as_of='2026-06-30')[1].startswith('As it was on 2026-06-30. All together: ')
+
+
+OUTCOME = {'days': 5, 'n': 7510, 'win': 45.806, 'avg': -0.32349, 'median': 0, 'up': 6.982, 'down': -6.4982, 'factor': 0.90814, 'best': 123.44, 'worst': -69.274, 'ihsg': 0.11633, 'any': {'avg': -0.1247, 'win': 41.334}}
+
+
+def test_a_test_tells_the_rules_the_outcomes_and_when_there_are_too_few(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
+    words = {'conds': [told('c1', 'RSI 14 below 30')], 'rank': None, 'stocks': []}
+    answer = {'ask': ASK, 'words': words, 'dates': {}, 'usual': 1, 'main': 5, 'from': '2018-01-29', 'to': '2026-12-23', 'signals': 7533, 'stocks': 659, 'of': 862, 'days': 1701, 'held': [OUTCOME, {**OUTCOME, 'days': 20, 'n': 0}],
+              'years': [{'year': '2025', 'n': 675, 'win': 53.9, 'avg': 1.1567, 'ihsg': None}, {'year': '2026', 'n': 1553, 'win': 48.4, 'avg': 0.5, 'ihsg': 0.52}], 'newest': [{'t': 'AAAA', 'day': '2026-12-23', 'ret': [None, None]}]}
+    engine.answers['/v1/said/after'] = (200, answer, {})
+    bad, text = call(site, 'test_condition', conditions=[{'i': 'I13'}], days=[5, 20], **{'from': '2018-01-01'})
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'conditions': [{'i': 'I13'}]} and asked(engine, '/v1/said/after')[0]['body'] == {'ask': ASK, 'days': [5, 20], 'from': '2018-01-01'}
+    assert '2018-01-29 to 2026-12-23: 7,533 signals in 659 of 862 stocks, on 1,701 trading days.' in text and 'before costs' in text and 'left the exchange' in text and 'too few' not in text
+    assert '5 days | 7,510 | 45.81 | -0.32 | +0.00 | +6.98 | -6.50 | 0.9081 | +123.44 | -69.27 | +0.12 | -0.12 (rose 41.33)' in text and '20 days | 0' not in text
+    assert 'By year, held 5 days:\nyear | signals | rose % | average % | IHSG %\n2025 | 675 | 53.9 | +1.16 | -' in text and text.endswith('stock | day | after 5 days % | after 20 days %\nAAAA | 2026-12-23 | - | -')
+    engine.answers['/v1/said/after'] = (200, {**answer, 'held': [{**OUTCOME, 'n': 29}], 'years': answer['years'][:1]}, {})
+    few = call(site, 'test_condition', conditions=[{'i': 'I13'}])[1]
+    assert 'Fewer than 30 signals: too few to conclude anything from.' in few and 'By year' not in few
+    engine.answers['/v1/said/after'] = (200, {**answer, 'signals': 0}, {})
+    assert 'held |' not in call(site, 'test_condition', conditions=[{'i': 'I13'}])[1]
+    assert 'conditions is missing' in call(site, 'test_condition')[1]
+
+
+def test_the_months_of_the_year_are_told_with_how_many_there_were(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': {**ASK, 'conds': []}, 'by': ['all']}, {})
+    words, season = {'conds': [], 'rank': None, 'stocks': []}, {'n': 8, 'up': 3, 'avg': -0.719, 'median': -0.528, 'best': [5.4641, '2019'], 'worst': [-5.7066, '2020']}
+    base = {'ask': {**ASK, 'conds': []}, 'words': words, 'from': '2018-02', 'to': '2026-11', 'of': 271}
+    engine.answers['/v1/said/seasons'] = (200, {**base, 'month': 1, 'ihsg': season, 'count': 196, 'stocks': [{'t': 'MEDC', 'name': 'PT Medco', 'sector': 'Energy', 'last': 1110, **season, 'up': 6}]}, {})
+    bad, text = call(site, 'seasonality', month=1, order='lowest', rows=1, stocks={'sectors': ['Energy']})
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'by': ['all'], 'stocks': {'sectors': ['Energy']}} and asked(engine, '/v1/said/seasons')[0]['body'] == {'ask': {**ASK, 'conds': []}, 'rows': 1, 'month': 1, 'order': 'lowest'}
+    assert text.startswith('January: every stock') and 'IHSG | the index |  | 3 of 8 | -0.72 | -0.53 | +5.46 (2019) | -5.71 (2020)\nMEDC | PT Medco | Energy | 6 of 8 | ' in text and '195 more are not shown here' in text
+    engine.answers['/v1/said/seasons'] = (200, {**base, 'names': ['ASII', 'BBCA'], 'months': [{'month': 1, 'ihsg': season, 'each': [season, None]}]}, {})
+    assert call(site, 'seasonality', stocks={'only': ['BBCA', 'ASII']})[1].endswith('month | IHSG | ASII | BBCA\nJanuary | 3 of 8, -0.72 | 3 of 8, -0.72 | -')
+    engine.answers['/v1/said/seasons'] = (200, {**base, 'months': [{'month': 1, 'ihsg': None, 'all': {'n': 299, 'up': 121, 'avg': 2.5}}]}, {})
+    assert call(site, 'seasonality')[1].endswith('month | IHSG | the 271 stocks, every year of each\nJanuary | - | 121 of 299, +2.50')
+
+
 def test_a_refusal_says_where_and_how_to_go_on(site, engine):
     assert call(site, 'when_did_it_pass', conditions=[{'i': 'I13', 'op': 'below'}]) == (True, "stock is missing. The stock's code, for example BBCA")
     assert call(site, 'find_indicators', q='rsi') == (True, "There is no 'q' here. It takes words.") and call(site, 'screen', rows=101)[1] == 'rows is a whole number, 1 to 100.'
@@ -344,6 +399,12 @@ def test_an_account_that_is_not_the_admin_is_held_to_its_plan(settings, engine, 
     assert e.value.error['field'] == 'figures[0]'
     with pytest.raises(Refusal, match='CAPABILITY_REQUIRED'):
         runner.run(use('look_at_stock', stock='AAAA'))
+    # what looks at the whole market, or is work for the engine, is nobody's but the admin's until a plan says how much
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'by': ['all']}, {})
+    for name, given in (('test_condition', {'conditions': [{}]}), ('seasonality', {}), ('whats_unusual', {}), ('compare_groups', {'by': ['all']})):
+        with pytest.raises(Refusal, match='CAPABILITY_REQUIRED'):
+            runner.run(use(name, **given))
+    assert not asked(engine, '/v1/said/after') and not asked(engine, '/v1/said/seasons')
 
 
 def test_what_the_ai_screener_can_answer_the_connector_can(settings):

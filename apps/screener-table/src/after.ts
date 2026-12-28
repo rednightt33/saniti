@@ -8,14 +8,14 @@
    exchange is not here, and its sector and indices are today's. The limits on value a day and price are read on each day as it was. */
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { everyBar, reader, type Bound } from './calc.ts';
-import { boundTo, isPrice, pause, priceInput } from './history.ts';
+import { alone, boundTo, isPrice, pause, priceInput } from './history.ts';
 import { INDEX } from './prices.ts';
 import { holds, partsOf, ranks } from '../../edge-bff/shared/screen-parts.ts';
 import { Refused, scaleOf, type Ask, type Cond, type Screener } from './screen.ts';
 
 export const HELD = [1, 5, 10, 20, 60], MOST_HELD = 250, NEWEST = 10, /** what a stock trades a day (Rp B) and costs at least, where the caller does not say it */ TRADED = { adv: 1, price: 50 };
 export interface Outcome { days: number; n: number; /** % of them above 0 */ win: number; avg: number; median: number; /** the average of those above 0, and of the others */ up: number | null; down: number | null; /** all that was won over all that was lost */ factor: number | null; best: number; worst: number; ihsg: number | null; /** the same stocks bought on any day */ any: { avg: number; win: number } }
-export interface After { ask: Ask; usual?: 1; from: string; to: string; signals: number; stocks: number; days: number; held: Outcome[]; years: { year: string; n: number; win: number; avg: number; ihsg: number | null }[]; of: number; newest: { t: string; day: string; ret: (number | null)[] }[] }
+export interface After { ask: Ask; usual?: 1; /** the days held the years are told of */ main: number; from: string; to: string; signals: number; stocks: number; days: number; held: Outcome[]; years: { year: string; n: number; win: number; avg: number; ihsg: number | null }[]; of: number; newest: { t: string; day: string; ret: (number | null)[] }[] }
 const short = (x: number) => Number(x.toPrecision(5)), mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 /** a condition on each bar of a stock, or why it cannot be told of every day */
@@ -26,7 +26,10 @@ function check(S: Screener, c: Cond, k: number): void {
   for (const x of [c, ...(c.with ? [c.with.c] : [])]) if (!S.summed(x) && !isPrice(S.keyOf(x))) no('i', `Over the years there are the figures of prices since ${S.bars!.days[0]}${S.flows ? ` and net buying since ${S.flows.first}: ${S.between()}` : ''}. ${S.ind(x.i).n}${Object.keys(x.p).length ? ' with these settings' : ''} is kept for its newest days alone. Choose another one.`);
 }
 type Series = (i: number) => number;
-export async function afterwards(S: Screener, a0: Ask, o: { from?: string; to?: string; days?: number[]; /** every signal there is, for the tests */ every?: (t: string, day: string) => void } = {}): Promise<After> {
+export interface Over { from?: string; to?: string; days?: number[]; /** every signal there is, for the tests */ every?: (t: string, day: string) => void }
+/** one test at a time, whoever asks: each is a second or two of one core and some 25 MB (UD993, the user 2026-12-28) */
+export const afterwards = (S: Screener, a: Ask, o: Over = {}): Promise<After> => alone(() => test(S, a, o));
+async function test(S: Screener, a0: Ask, o: Over): Promise<After> {
   const B = S.bars!, D = B.days, held = [...new Set(o.days?.length ? o.days : HELD)].sort((x, y) => x - y), no = (f: string, m: string): never => { throw new Refused(f, m) };
   if (!a0.conds.length) no('conds', 'After what: send at least one condition.'); a0.conds.forEach((c, k) => check(S, c, k)); if (Object.keys(a0.uni.radar).length) no('uni.radar', 'The Radar is kept for its last 20 result days, not for years. Leave it out.');
   if (held.length > 6 || !held.every(d => Number.isInteger(d) && d >= 1 && d <= MOST_HELD)) no('days', `days is how many trading days the stock is held, up to 6 numbers from 1 to ${MOST_HELD}, for example [5, 20].`);
@@ -48,7 +51,7 @@ export async function afterwards(S: Screener, a0: Ask, o: { from?: string; to?: 
   const out = held.map((days, q): Outcome => { const r = Float64Array.from(rets[q]).sort(), n = r.length, up = r.filter(y => y > 0), down = r.filter(y => y <= 0), sum = (xs: Float64Array) => xs.reduce((p, y) => p + y, 0); return { days, n, win: n ? short(100 * up.length / n) : 0, avg: n ? short(sum(r) / n) : 0, median: n ? short(n % 2 ? r[n >> 1] : (r[n / 2 - 1] + r[n / 2]) / 2) : 0, up: up.length ? short(sum(up) / up.length) : null, down: down.length ? short(sum(down) / down.length) : null, factor: sum(down) < 0 ? short(sum(up) / -sum(down)) : null, best: n ? short(r[n - 1]) : 0, worst: n ? short(r[0]) : 0, ihsg: idx[q].length ? short(mean(idx[q])) : null, any: { avg: any[q][0] ? short(any[q][1] / any[q][0]) : 0, win: any[q][0] ? short(100 * any[q][2] / any[q][0]) : 0 } } });
   // the first day on which every one of the conditions can be known at all: before it none can come true
   const since = Math.max(first === Infinity ? lo : first, ...[...sums.values()].map(m => B.dayAt(m.first)));
-  return { ask: a, ...(narrow ? { usual: 1 as const } : {}), from: D[Math.min(since, hi)], to: D[hi], signals, stocks: seenStocks.size, days: seenDays.size, of, held: out, years: [...byYear].sort((p, q) => p[0] < q[0] ? -1 : 1).map(([year, g]) => ({ year, n: g.r.length, win: short(100 * g.r.filter(y => y > 0).length / g.r.length), avg: short(mean(g.r)), ihsg: g.x.length ? short(mean(g.x)) : null })), newest: newest.sort((p, q) => q.k - p.k || (p.t < q.t ? -1 : 1)).slice(0, NEWEST).map(x => ({ t: x.t, day: D[x.k], ret: x.ret })) };
+  return { ask: a, main: held[main], ...(narrow ? { usual: 1 as const } : {}), from: D[Math.min(since, hi)], to: D[hi], signals, stocks: seenStocks.size, days: seenDays.size, of, held: out, years: [...byYear].sort((p, q) => p[0] < q[0] ? -1 : 1).map(([year, g]) => ({ year, n: g.r.length, win: short(100 * g.r.filter(y => y > 0).length / g.r.length), avg: short(mean(g.r)), ihsg: g.x.length ? short(mean(g.x)) : null })), newest: newest.sort((p, q) => q.k - p.k || (p.t < q.t ? -1 : 1)).slice(0, NEWEST).map(x => ({ t: x.t, day: D[x.k], ret: x.ret })) };
 }
 /** on which bars a condition holds, as the Screener would say on each of them (screen.ts column, daily) */
 export function onBars(S: Screener, c: Cond, N: number, series: (c: Cond) => Series, bars: () => ReturnType<typeof everyBar>): Uint8Array {
