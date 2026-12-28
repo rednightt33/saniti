@@ -58,12 +58,14 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
   /* ---- the price of the coin on the chart, as it moves (the user 2026-12-28: "yang harga harus update real time, bukan statis"): the Terminal's own stream of its 5-minute candles (edge-bff app/live_prices.py), open only
      while that chart is seen. Without it (refused, away) the price is the engine's, as everywhere on the tab ---- */
   let es: EventSource | null = null, fed = '', runs: Forming[] = [], again = 0;
+  /** its price now and what it moved in 24 hours: the engine's figure, carried on to the price of this moment */
+  const last = (ticker: string, v?: number) => { const c = S!.coins.find(q => q.ticker === ticker), p = v ?? c?.price ?? null, d = c && c.change !== null && p !== null ? (p / c.price * (1 + c.change / 100) - 1) * 100 : null; return px(p) + (d === null ? '' : ` <i class="${ud(Number(d.toFixed(1)))}">${sg(d, 1)}%</i> <small>24h</small>`) };
   function follow(ticker: string) {
     if (ticker !== fed) runs = []; else if (es || Date.now() < again) return;
     es?.close(); es = null; fed = ticker; if (!ticker) return;
     const f = es = new EventSource(`/api/v1/live/bars?tf=5m&tickers=${encodeURIComponent(ticker)}&since=${S!.now - 900}`), take = (bars: { b: number; o: number; h: number; l: number; c: number }[]) => {
       if (f !== es || !bars.length) return; const was = runs.at(-1)?.t; for (const x of bars) runs = [...runs.filter(q => q.t !== x.b), { t: x.b, o: x.o, h: x.h, l: x.l, c: x.c }]; runs = runs.sort((a, b) => a.t - b.t).slice(-4);
-      if (runs.at(-1)!.t !== was) coinChart(); else { cv.tick(runs.at(-1)!); $('#aiLp').textContent = px(runs.at(-1)!.c) } };
+      if (runs.at(-1)!.t !== was) coinChart(); else { cv.tick(runs.at(-1)!); $('#aiLp').innerHTML = last(ticker, runs.at(-1)!.c) } };
     f.addEventListener('snapshot', e => take(JSON.parse(e.data).bars)); f.addEventListener('bars', e => take(JSON.parse(e.data))); f.onerror = () => { if (f === es && f.readyState === 2) { es = null; again = Date.now() + 60_000 } };
   }
 
@@ -121,7 +123,7 @@ export function makeAi(api: AiApi, toast: (s: string) => void) {
     const h = $('#aiCvH'), host = $('#aiCv'), say = (t: string) => { cv.clear(); host.querySelector('.emp')?.remove(); if (t) host.insertAdjacentHTML('beforeend', `<div class="emp">${t}</div>`) }; if (!S) return;
     renew(); if (!shown) for (const { t, d } of all().flatMap(t => t.decisions.map(d => ({ t, d }))).sort((a, b) => b.d.at - a.d.at)) if (shown = shownDecision(d, t, S.now)) break;
     if (!shown) { h.innerHTML = ''; return say('<strong>No coin chosen</strong>Choose a decision or a position to see its chart.') }
-    const s = shown, t = s.trade, R = fed === s.ticker ? runs : []; h.innerHTML = `${logo(s.ticker, 18)}<b>${esc(coin(s.ticker))}</b><b class="lp" id="aiLp">${px(R.at(-1)?.c ?? S.coins.find(c => c.ticker === s.ticker)?.price ?? null)}</b>${t ? sideTag(t.side) : ''}${t && t.opened !== 'yes' ? `<span class="act no0">${t.opened === 'no' ? 'Not opened' : 'Goes in at the next candle'}</span>` : ''}<span class="n">${t?.out ? 'closed ' + stamp(t.out.t) : (t ? 'decided ' : 'looked at ') + stamp(s.at)}</span>`;
+    const s = shown, t = s.trade, R = fed === s.ticker ? runs : []; h.innerHTML = `${logo(s.ticker, 18)}<b>${esc(coin(s.ticker))}</b><b class="lp" id="aiLp">${last(s.ticker, R.at(-1)?.c)}</b>${t ? sideTag(t.side) : ''}${t && t.opened !== 'yes' ? `<span class="act no0">${t.opened === 'no' ? 'Not opened' : 'Goes in at the next candle'}</span>` : `<span class="n">${t?.out ? 'closed ' + stamp(t.out.t) : (t ? 'decided ' : 'looked at ') + stamp(s.at)}</span>`}`;
     const k = bars(s.ticker, '5m'); if (!k.a) return say(k.words ? `<strong>No candles</strong>${esc(k.words)}` : 'Loading the candles…'); const view = aiView(s, R.reduce(add, k.a), st.ctf); if (!view) return say('<strong>Too long ago</strong>The 5-minute candles of that day are not held any more.');
     host.querySelector('.emp')?.remove(); cv.tf(st.ctf); cv.show(view);
   }

@@ -1389,6 +1389,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1557 | A box that names the event and not the indicator, in a table shaped for the first four strategies (found by the user, 2026-12-28) | KS-21, KS-19 |
 | M1558 | The probe took a colour-mixed ground for none and failed a head that was right | KS-29 |
 | M1559 | A setting named twice in one figure is read as the last one, without a word | KS-44 |
+| M1560 | A moved stop or target applied to the prices from before the decision | KS-18 |
+| M1561 | One figure that cannot be traded froze a whole account and every AI's page; a missing funding rate read as 0 | KS-14, KS-22 |
+| M1562 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
+| M1563 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
 
 ### Checker findings with no ERRORS entry
 
