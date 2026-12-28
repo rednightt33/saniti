@@ -63103,6 +63103,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1547",
+   "execution": "EXEC-ALERT-LINE-GAP",
+   "area": "The Alerts: the watcher of the alert worker's health (the beta's edge-bff)",
+   "run": "",
+   "finding_id": "M1547",
+   "title": "A false warning that the live prices have stopped",
+   "finding": "alert_health_stale is told on Telegram from 45 minutes after the market opens while prices come, when the only alerts read a bar longer than 45 minutes (28 December 2026, 09:45, 09:54 and 10:37 WIB).",
+   "errors": [
+    "M1547"
+   ],
+   "fix_commits": [
+    "47bfa9ee3"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_alert_health.py; the day's real count of price changes read in the price worker's log.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/edge-bff/app/alert_health.py",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/publisher-tradeflow-long",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the service (table and server)",
