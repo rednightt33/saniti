@@ -25834,7 +25834,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1587 — The AI Trader's page kept three view choices in the browser that the storage registry did not know: CI red on `main` (found 2026-12-28 by CI, run 52356143686; fixed in `24e9a1e2f`, on the branch, not deployed yet)
+### M1587 — The AI Trader's page kept three view choices in the browser that the storage registry did not know: CI red on `main` (found 2026-12-28 by CI, run 52356143686; fixed in `24e9a1e2f`, on the beta since 2026-12-28 (`1c3791176`))
 
 - **Symptom:** "Backend tests" failed on `main` `7b39d1b82` (1 of 1,167 in its half): `test_every_storage_key_is_classified`, "storage calls whose key the test cannot read: strategy_monitor/src/ai.ts".
 - **Verified root cause (code, the test run here):** `2454fcba` keeps the order of the list, the folded parts and the text size of an idea in localStorage. One reader takes its key as a parameter, which the test cannot follow, and none of the three keys was in `shared/edge-session.ts` `STORAGE`. What a reader sees is not affected: the choices are kept and read.
@@ -25842,7 +25842,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a page that keeps something new in the browser without its entry (`browser` or `user`), which decides what is cleared when another account signs in (M473). It can happen on every page; the test covers them all, by reading their code.
 - **Solution:** the three keys have their entries, as `browser`, and are named `aitr.*`: the registry is copied to `static/edge-session.js`, which every visitor may read, and no public file names a lab item (M926). A choice made in the last hours is asked once more.
 - **Tests:** `test_storage_registry.py`, `test_shell_copy_build.py`, `test_lab_tabs.py`, `test_releases.py`; the page's 67 and the look check's `ai`.
-- **Status:** fixed on the branch; tested by its author only.
+- **Status:** on the beta (the user's "ok", 2026-12-28); tested by its author only.
 - **Lesson:** a new localStorage line in any page runs `tests/test_storage_registry.py` (3 seconds) before its commit.
 
 ### M1586 — Two "Trade" switches turned one after the other: the second stood on again for a moment (found 2026-12-28 by its author, reading the change again; fixed in `a3e2abea6`, on the beta since 2026-12-28 (`07e9d24e8`))
