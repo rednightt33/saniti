@@ -32148,7 +32148,17 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Biaya terukur** (Railway, 28 Desember 11:10-11:45 UTC): mesin indikator $5,45, `ai-gateway` $0,97, `ai-trader-engine` $0,83 sebulan; perkiraan dengan sepuluh AI sekitar $8 sampai $8,5.
 - **Diputuskan user (2026-12-28: "ya", untuk keduanya):** (1) indikator futures dan spot dihitung sekali per candle, saat baris 5 menit terbarunya lengkap atau sesudah 120 detik, dan hitungan memberi jeda tiap 25 milidetik. Terukur di sandbox, 11 koin: 18,7 menjadi 14,4 detik prosesor per putaran 5 menit (sekitar $0,5 sebulan), memori sama, diam terlama
   1,9 menjadi 0,27 detik; akibatnya angka futures dan spot terbaru sampai ke AI paling lama sekitar 70 detik sesudah candle tutup. (2) satu syarat alarm boleh membaca timeframe yang lebih panjang atau koin lain; bunyi langsung dan uji data lama memakai satu aturan (`tests/alarm-live.test.ts`: sama persis melewati tutupnya candle satu jam).
-- **Sisa yang diketahui:** syarat lama `wake_when` di keputusan terakhir AI masih dibaca; kodenya dibuang sesudah AI memutuskan lagi.
+
+### Lima AI, serah terima antar sesi, dan lampiran (go user 2026-12-28: "go, mulai bangun kelima AI sekarang"); terpasang 2026-12-28 di `dev` dan beta
+
+- **Keputusan user (2026-12-28):** mulai dengan lima AI. Claude 1 bebas; 2 momentum; 3 kerumunan ekstrem; 4 jebakan ("kalau longnya sudah trap extremely crazy, then it's to buy a long position. Begitupun juga short"); 5 absorption. Claude 2 sampai 5 berpikir dari sisi market maker dan wajib memakai indikator teknikal sebagai konfirmasi yang mereka pilih sendiri.
+  Lama posisi rata-rata 3 hari sebagai saran; paling banyak 5 posisi, arah boleh campur; tidak setiap panggilan menghasilkan keputusan; tiap panggilan sesi baru dengan serah terima; pola untuk diriset AI: short covering, long unwind, short unwind, long crush, short crush, short crowding. Biaya panggilan Claude tidak dilaporkan lagi ke user.
+- **Serah terima** (`hand_over`, `ai_trader.handoff`): menutup setiap panggilan; angka yang disebut AI diisi EDGE, dulu dan sekarang. **Lampiran** (`keep_file`, `ai_trader.file`): 5 per panggilan, 2 MB, 100 MB per AI. Berkas dan data lama lewat alamat bertanda tangan (`app/links.py`): shell sesi AI tidak memegang kunci.
+- **Dijaga sistem, bukan teks:** konfirmasi teknikal (`account.must_confirm`), 5 posisi, posisi terbuka harus disebut di serah terima, kunci AI lain ditolak di konektornya. Alasan masuk menempel di posisi; pesan pemilik tetap tampil di jurnal.
+- **Dihapus:** kalimat yang menyuruh AI hemat panggilan, dan syarat lama `wake_when` beserta kodenya.
+- **Teks:** `apps/ai-gateway/task/` (`text.py`), sama dengan lima scheduled task.
+- **Ditemukan saat dinyalakan:** AI yang belum pernah dipanggil tidak pernah dipanggil (ERRORS M1573).
+- **Panggilan pertama dengan cara baru** (Claude 1, 16:11 UTC): serah terima lengkap, skrip uji tersimpan dan terunduh, satu ide diuji di 8 koin, satu alarm dilonggarkan.
 
 ### Status tahap 3: terpasang 2026-12-28 di `dev` dan beta (go user: "ok, pasang di dev dan beta sekalian logonya"); belum memanggil AI
 

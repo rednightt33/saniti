@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-28 — The beta runs `6549299c0`: `edge-bff` `5111c5f5`, then `c8a4b48f` (the same code, for a variable)
+
+- **Read back by the session of EXEC-AI-TRADER (16:55 UTC),** whose records check asked for it: `main` `35b6b81c6` to `6549299c0` was pushed by the session of UD989 (the AI Screener's connector and its look at the past; ERRORS M1571 and M1572), `edge-bff` `5111c5f5` SUCCESS 16:15 UTC; `c8a4b48f` (16:46 UTC) is the redeploy of UD970 below. `/version` says `6549299c0`. What it changes is told by that session.
+
+## 2026-12-28 — EXEC-AI-TRADER: five AI traders, a handoff from call to call; `ai-gateway` `eaeaa10d` then `f688df5a`, `ai-trader-engine` `d2b0fc46` then `d6d5d019` and later, `edge-bff` `8dd5c36d` on `35b6b81c6`
+
+- **The user's go (2026-12-28):** "go, mulai bangun kelima AI sekarang" (DATABASE_CHANGELOG.md of this date); asked with a cost of the servers of at most about $1 a month for four more AIs, and under $0.20 for the files.
+- **Sync (15:29 UTC):** `origin/main` `fc9bdaf2f` merged before the uploads; no open trade.
+- **1.** The migration `20261228_130`. **2. `ai-gateway` `eaeaa10d`** (it was `c123f6dc`) and **`ai-trader-engine` `d2b0fc46`** (it was `78744af7`) SUCCESS 15:31 UTC. **3. `main` `fc9bdaf2f` to `35b6b81c6`** (fast-forward): **`edge-bff` `8dd5c36d`** SUCCESS (`/version` `35b6b81c6`). **4.** The text of the scheduled task of `claude-1` (16:10 UTC).
+- **5. In the user's Claude account:** the cloud environment `AI Trader 2-5` (the gateway's host and package registries, no variable, no secret) and the tasks of `claude-2` to `claude-5`, made here with the user's approval; the connectors "EDGE AI Trader 2" to "5" and the tasks' API tokens, by the user. Claude takes one connector per address, so each one's address names its AI (`/mcp?trader=claude-2`), and
+  **`ai-gateway` `f688df5a`** (16:37 UTC) refuses a key that is another AI's.
+- **6. Variables of `ai-trader-engine`:** `AI_TRADER_FIRE_TOKEN_CLAUDE_2` to `_5` by the user (each compared with the hint of its own task, no value shown); `AI_TRADER_TASK_CLAUDE_2` first (`d6d5d019`, 16:38 UTC), 3 to 5 after its first call was read.
+- **Read back:** `verification/ai_trader/five/`. Rollback: the ones named; a task's variable back to `empty` stops one AI.
+- **What the live site sees:** nothing.
+
 ## 2026-12-28 — UD970: the strategy signals' own Telegram bot; `TELEGRAM_STRATEGY_BOT_TOKEN` on the beta
 
 - **Done by the user (2026-12-28, 16:46 UTC):** the bot at @BotFather (`edge_strategy_signals_bot`, "EDGE Signals") and its token as a variable of `edge-bff` in the dashboard, with its deploy: `c8a4b48f` SUCCESS, the same code as before (it was `5111c5f5`). Name, scope and state only; the value was not read.
