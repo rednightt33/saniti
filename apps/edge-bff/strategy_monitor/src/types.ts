@@ -3,14 +3,16 @@
 import type { LinkCode, TelegramState } from '../../shared/telegram-link.ts';
 export type Nn = number | null;
 export type Side = 'long' | 'short';
-export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: Nn; part?: { done: number; of: number; next: number } }
+export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: Nn;
+  /** the indicator it reads, what it waits for there, on which candles; whether it holds now by itself (all absent from an engine before 2026-12-28) */ ind?: string; ind_s?: string; ind_a?: string; ev?: string; tf?: string; holds?: boolean;
+  /** no trigger: it must hold on the signal's own candle */ active?: true; part?: { done: number; of: number; next: number } }
 export interface Plan { price: number; stop: number; dist_pct: number; target: Nn; emergency: Nn; too_far: boolean; size_usd?: number; risk_usd?: number }
 export interface Row { ticker: string; setup: string; name: string; side: Side; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: Nn; conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null;
   /** of a row that signals: why paper did not take it, null: it did; missing: not written yet */ skipped_for?: Skip | null }
 export interface Forming { t: number; o: number; h: number; l: number; c: number }
 export interface Ticker { ticker: string; symbol: string; name: string; pair: string; venue: string; decimals: number; candle_t: Nn; price: Nn; forming: Forming | null; live: boolean; stopped: boolean; error: string | null }
 export interface Mark { n: number; t: number; pane: Nn; v: number; below?: boolean }
-export interface Facts { from: Nn; to: Nn; marks: Mark[]; segs: { n: number; a: number; b: number; v: number }[]; met: { name: string; t: number }[] }
+export interface Facts { from: Nn; to: Nn; marks: Mark[]; segs: { n: number; a: number; b: number; v: number }[]; met: { name: string; t: number }[]; /** what was active on the signal's candle, by name */ active?: string[] }
 export type Skip = 'signals_only' | 'stop_too_far' | 'already_open' | 'max_open' | 'day_loss' | 'paused' | 'late' | 'not_watched';
 export type End = 'target' | 'stop' | 'time' | 'emergency';
 export interface Trade { id: number; ticker: string; setup: string; version: number; side: Side; close: number; dist_pct: number; facts: Facts; status: 'entering' | 'open' | 'closed' | 'skipped'; skipped_for: Skip | null; signal_t: number; gone: boolean;
@@ -24,8 +26,8 @@ export interface State { tickers: Ticker[]; reachable: boolean; rows: Row[]; run
   settings: Settings; /** whether the messages reach somebody; `off`: this server has no bot */ telegram: 'off' | 'none' | 'blocked' | 'linked'; paused: boolean; revision: number; over: string; fee_pct: number }
 export interface Past { trades: Trade[]; record: Record<string, Record_> }
 export interface BarsAnswer { ticker: string; decimals: number; t0: number; step: number; n: number; skip: [number, number][]; o: number[]; h: number[]; l: number[]; c: number[] }
-export interface PaneAnswer { n: number; name: string; kind: 'dots' | 'line'; tf_s: number; now: string; decimals: number; below: boolean; ref: Nn; t: number[]; v: Nn[]; band: Nn[] | null; hot: (0 | 1)[] | null; met: [number, number][] }
-export interface ChartAnswer { ticker: string; setup: string; side: Side; candle_t: number; from_t: number; panes: PaneAnswer[]; lines: { name: string; tf_s: number; t: number[]; v: Nn[] }[]; levels: { n: number; v: number; word: string }[]; facts: Facts }
+export interface PaneAnswer { n: number; /** of a condition that must be active: the list gives it a dot, no number */ active?: true; name: string; kind: 'dots' | 'line'; tf_s: number; now: string; decimals: number; below: boolean; ref: Nn; t: number[]; v: Nn[]; band: Nn[] | null; hot: (0 | 1)[] | null; met: [number, number][] }
+export interface ChartAnswer { ticker: string; setup: string; side: Side; candle_t: number; from_t: number; panes: PaneAnswer[]; lines: { name: string; tf_s: number; t: number[]; v: Nn[] }[]; levels: { n: number; active?: true; v: number; word: string }[]; facts: Facts }
 export interface Api { state(): Promise<State>; past(): Promise<Past>; bars(ticker: string, trade: number | null): Promise<BarsAnswer>; chart(ticker: string, setup: string, trade: number | null): Promise<ChartAnswer>;
   save(settings: Settings, revision: number): Promise<{ settings: Settings; revision: number }>; pause(paused: boolean): Promise<{ paused: boolean; revision: number }>; terminal(ticker: string): void;
   telegram(): Promise<Telegram>; telegramLink(): Promise<LinkCode>; telegramTest(): Promise<unknown>; telegramOff(): Promise<Telegram> }

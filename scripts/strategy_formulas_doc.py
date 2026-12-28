@@ -61,12 +61,13 @@ def step_words(s):
 def section():
     book, c = json.loads((WORKER / 'setups.json').read_text()), assigned([n for n, _ in CONSTANTS] + ['LIMITS', 'DEFAULTS'])
     lines = [START, '', 'Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; jangan diedit dengan tangan.', '']
-    lines += ['| Strategi | Versi | Arah | Kondisi, berurutan | Standby | Paling lama | Stop | Target | Risk awal Paper |', '|---|---|---|---|---|---|---|---|---|']
+    lines += ['| Strategi | Versi | Arah | Kondisi (berurutan, kecuali yang `active`) | Standby | Paling lama | Stop | Target | Risk awal Paper |', '|---|---|---|---|---|---|---|---|---|']
     for s in book['setups']:
         conds = '; '.join(f'{k}. ' + (step_words(q) if 'any' not in q else ' atau '.join(' lalu '.join(step_words(x) for x in ch) for ch in q['any'])) for k, q in enumerate(s['conditions'], 1))
         t, p = s['target'], s['stop']
+        standby = f'{s["standby_hours"]} jam' + (f', lalu ditunggu {s["wait_hours"]} jam' if 'wait_hours' in s else '') if s['order'] == 'sequence' else 'tidak ada'
         target = 'tidak ada' if t is None else f'{t["r"]} x risk' if 'r' in t else f'{t["atr"]} x ATR {t["length"]} ({t["tf"]})'
-        lines.append(f'| {s["name"]} | {s["version"]} | {s["side"]} | {conds} | {s["standby_hours"]} jam | {s["hold_hours"]} jam | close {p["close_tf"]}, {p["min_pct"]}% sampai {p["max_pct"]}%, darurat {p["emergency_r"]}R | {target} | {s["paper"]["risk_pct"]}%, {s["paper"]["max_leverage"]}x |')
+        lines.append(f'| {s["name"]} | {s["version"]} | {s["side"]} | {conds} | {standby} | {s["hold_hours"]} jam | close {p["close_tf"]}, {p["min_pct"]}% sampai {p["max_pct"]}%, darurat {p["emergency_r"]}R | {target} | {s["paper"]["risk_pct"]}%, {s["paper"]["max_leverage"]}x |')
     lines += ['', '| Ticker yang diawasi | Strategi |', '|---|---|'] + [f'| `{w["ticker"]}` | {", ".join(w["setups"])} |' for w in book['watch']]
     lines += ['', '| Jenis kondisi (`src/kinds.ts`) | Isinya |', '|---|---|'] + [f'| `{k}` | {words} |' for words, k in kinds()]
     lines += ['', '| Konstanta (`app/strategy.py`) | Nilai | Arti |', '|---|---|---|'] + [f'| `{n}` | {c[n]} | {w} |' for n, w in CONSTANTS]

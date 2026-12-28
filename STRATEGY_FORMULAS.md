@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=fb3b9fd1054b2baed6e5866dbe7c8750, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=f00ccaa89a000fb2e35afa77bb8e211d -->
+<!-- explained-for: strategy-worker/src=a283b723b67073abd2122043c3135435, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=f00ccaa89a000fb2e35afa77bb8e211d -->
 
 ## 1. Dari mana angkanya datang
 
@@ -15,7 +15,19 @@ rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
 ## 2. Kondisi, dan artinya "terpenuhi"
 
-Tiap strategi punya beberapa kondisi. Untuk Merah A, C, D dan E urutannya wajib:
+Tiap strategi punya 2 sampai 10 kondisi. Ada dua jenis (keputusan user 2026-12-28, UD991: "ada yg kondisinya yg penting aktif ada kondisi harus trigger berurutan"):
+
+| Jenis | Di tabel | Cara dihitung |
+|---|---|---|
+| **Terpicu berurutan** (trigger) | panah bersambung, centang | Sekali terpenuhi, tetap dihitung. Yang berikutnya baru dihitung sesudahnya. |
+| **Harus aktif** (active) | kotak sendiri, titik hijau | Harus benar di candle sinyalnya. Sebelum itu boleh tidak aktif, lalu aktif lagi. |
+
+**Sinyal** muncul di candle pertama saat semua trigger sudah terpenuhi dan semua yang harus aktif benar bersamaan. Kalau trigger-nya sudah selesai tetapi ada yang belum aktif, sinyalnya **ditunggu** paling lama `wait_hours` jam sejak trigger terakhir.
+Halaman menulis sampai jam berapa ("waits until 08:25"). Lewat dari itu rantainya mulai dari awal. Selama ditunggu, batas masa siap diganti oleh batas menunggu ini.
+
+**Contoh** (bukan strategi yang dipakai): A = EMA 100, B = Volatile, C = Stochastic, D = Funding; B lalu C berurutan, A dan D harus aktif. B terpicu 19:00, C terpicu 02:25, D belum aktif: belum ada sinyal, ditunggu sampai 08:25 (6 jam). D aktif jam 04:10 dan A juga aktif: sinyal di candle 04:10.
+
+Merah A, C, D dan E tidak punya kondisi yang harus aktif. Keempatnya terpicu berurutan:
 
 1. **Red dots 1h.** Titik merah = harga jauh di bawah rata-ratanya menurut EDGE Volatile, dibaca saat candle 1 jam tutup. Titik yang terpisah paling banyak satu candle dihitung satu gerombolan. Kalau jumlahnya cukup, strategi masuk
    masa siap (**Standby**), dan masa itu berakhir sekian jam sesudah titik merah terakhir ("Time left"). Candle sinyalnya harus mulai sebelum masa itu berakhir; belinya di candle
@@ -24,8 +36,8 @@ Tiap strategi punya beberapa kondisi. Untuk Merah A, C, D dan E urutannya wajib:
 3. **Oversold 5m.** Garis EDGE Stochastic turun di bawah batasnya.
 4. **Engulfing 5m.** Candle hijau yang menutup candle merah sebelumnya. Boleh terjadi di candle yang sama dengan nomor 3.
 
-Kondisi yang belum gilirannya ditulis abu-abu. Ia bisa saja sedang "benar" menurut chart, tetapi belum dihitung. Karena itu **strip hijau** di bawah tiap indikator berarti "syarat ini terpenuhi kalau dibaca sendiri", sedangkan **centang hijau** di tabel
-berarti "terpenuhi pada gilirannya". Satu gerombolan titik merah hanya memberi satu sinyal.
+Trigger yang belum gilirannya ditulis abu-abu. Ia bisa saja sedang "benar" menurut chart, tetapi belum dihitung ("Waits for 2" di daftar). Karena itu **strip hijau** di bawah tiap indikator berarti "syarat ini terpenuhi kalau dibaca sendiri", sedangkan **hijau dengan centang** di tabel
+berarti "terpenuhi pada gilirannya". Kotak bergaris hitam adalah trigger yang sedang ditunggu. Di layar sempit centang dan titiknya hilang dan namanya disingkat (STO = Stochastic); warnanya tetap. Satu gerombolan titik merah hanya memberi satu sinyal.
 
 **Contoh** (candle contoh dari mockup): Merah A punya 14 titik merah dan breakout di 74,06, jadi dua dari empat kondisi terpenuhi. EDGE Stochastic masih 36, harus di bawah −50. Strip di bawah EDGE Stochastic punya empat potongan hijau di jam-jam
 sebelumnya, tetapi semuanya terjadi sebelum breakout, jadi tidak dihitung.
@@ -44,16 +56,19 @@ Keputusan user 2026-12-27 (UD961): dibandingkan dengan **30 hari terakhir koin i
 
 ## 4. Score
 
-Tiap kondisi bernilai sama. Yang terpenuhi dihitung penuh, yang sedang ditunggu dihitung sesuai kedekatannya, yang belum gilirannya nol.
+Tiap kondisi bernilai sama. Trigger yang terpenuhi dihitung penuh, yang sedang ditunggu dihitung sesuai kedekatannya, yang belum gilirannya nol. Kondisi yang harus aktif dihitung penuh selama aktif, dan sesuai kedekatannya selama tidak,
+tanpa menunggu giliran. Angka 100 hanya untuk semua kondisi terpenuhi; selain itu paling tinggi 99.
 
-**Contoh:** Merah A dengan 2 dari 4 kondisi terpenuhi dan EDGE Stochastic lebih dekat daripada 30% waktu: (1 + 1 + 0,30 + 0) / 4 = **58**. Strategi yang syaratnya harus benar bersamaan (belum ada yang aktif) memakai rata-rata semua kondisinya.
+**Contoh:** Merah A dengan 2 dari 4 kondisi terpenuhi dan EDGE Stochastic lebih dekat daripada 30% waktu: (1 + 1 + 0,30 + 0) / 4 = **58**. Contoh A B C D di atas saat ditunggu, dengan Funding lebih dekat daripada 38% waktu: (1 + 1 + 1 + 0,38) / 4 = **85**.
+Strategi yang semua kondisinya harus aktif (belum ada yang dipakai) memakai rata-rata semua kondisinya. Sinyalnya hanya di candle pertama saat semuanya aktif; sesudah itu score-nya tetap 100 dan halaman menulis "Signal already given".
 
-Score hanya ukuran kedekatan. Score 90 bukan berarti peluang untung 90%. Grafik "Score, last 24 hours" menghitungnya setiap 15 menit, masing-masing dari data yang sudah ada saat itu saja.
+Score hanya ukuran kedekatan. Score 90 bukan berarti peluang untung 90%. Grafik "Score, last 24 hours" menghitungnya setiap 15 menit, masing-masing dari data yang sudah ada saat itu saja. Garisnya berwarna menurut nilainya:
+hitam di bawah 30, merah 30 sampai 50, kuning 50 sampai 75, hijau dari 75.
 
 ## 5. Sinyal, stop, target
 
-- **Beli** di harga buka candle 5 menit sesudah kondisi terakhir terpenuhi.
-- **Stop** di harga terendah sejak titik merah pertama. Kalau jaraknya kurang dari 1%, dipasang di 1%. Kalau lebih dari 2%, sinyalnya tidak diambil.
+- **Beli** di harga buka candle 5 menit sesudah candle sinyalnya.
+- **Stop** di harga terendah sejak trigger pertama (untuk Merah: titik merah pertama). Kalau jaraknya kurang dari 1%, dipasang di 1%. Kalau lebih dari 2%, sinyalnya tidak diambil.
 - Stop hanya berlaku saat **candle 1 jam tutup** di bawahnya, jadi ruginya bisa lebih dari 1R.
 - **Stop darurat** (keputusan user 2026-12-27) dipasang di 2 kali jarak stop dan berlaku begitu harga menyentuhnya. Di data HYPE 2025 dan 2026 rugi terburuk mengecil dari −4,61R menjadi sekitar −2,2R.
 - **Target** berlaku begitu tersentuh. Lewat **batas waktu**, trade ditutup di harga tutup candle itu.
@@ -93,7 +108,7 @@ total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya le
 
 Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; jangan diedit dengan tangan.
 
-| Strategi | Versi | Arah | Kondisi, berurutan | Standby | Paling lama | Stop | Target | Risk awal Paper |
+| Strategi | Versi | Arah | Kondisi (berurutan, kecuali yang `active`) | Standby | Paling lama | Stop | Target | Risk awal Paper |
 |---|---|---|---|---|---|---|---|---|
 | Merah A | 1 | long | 1. `outside_band` 1h (side below, ma 50, lookback 50, z 2, at_least 2, gap 1); 2. `cross_swing` 5m (side above); 3. `oscillator_level` 5m (tuner 3, side below, level -50); 4. `candle_pattern` 5m (pattern bull_engulfing, same_candle True) | 12 jam | 24 jam | close 1h, 1% sampai 2%, darurat 2R | 4 x ATR 14 (1h) | 2%, 3x |
 | Merah C | 1 | long | 1. `outside_band` 1h (side below, ma 26, lookback 50, z 2, at_least 1, gap 1); 2. `cross_swing` 5m (side above); 3. `oscillator_level` 5m (tuner 3, side below, level -50); 4. `candle_pattern` 5m (pattern bull_engulfing, same_candle True) | 24 jam | 48 jam | close 1h, 1% sampai 2%, darurat 2R | 6 x risk | 1%, 3x |
@@ -131,7 +146,7 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `strategy-worker/src` | `fb3b9fd1054b2baed6e5866dbe7c8750` |
+| `strategy-worker/src` | `a283b723b67073abd2122043c3135435` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
 | `app/strategy.py` | `f00ccaa89a000fb2e35afa77bb8e211d` |
 

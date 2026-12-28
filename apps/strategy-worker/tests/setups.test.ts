@@ -16,8 +16,14 @@ test('a typing error in a condition stops the start: it must not run as another 
   const c = (k: number, f: (q: any) => void, why: RegExp) => no(b => f(b.setups[0].conditions[k]), why);
   c(0, q => { q.side = 'belwo' }, /condition 1: side of outside_band is one of above, below, not "belwo"/); c(1, q => { q.side = 'Above' }, /condition 2: side of cross_swing/); c(2, q => { delete q.level }, /condition 3: level of oscillator_level .*missing/);
   c(2, q => { q.tuner = '3' }, /tuner .*whole number/); c(3, q => { q.pattern = 'bullish_engulfing' }, /condition 4: pattern of candle_pattern/); c(1, q => { q.sied = 'above' }, /cross_swing has no field "sied"/); c(1, q => { q.at_least = 2 }, /cross_swing has no field "at_least"/);
-  c(0, q => { q.kind = 'ema_side'; for (const k of ['ma', 'lookback', 'z']) delete q[k]; q.length = 100 }, /a ema_side cannot open a standby \(outside_band\)/); c(0, q => { q.early = true }, /early is true or false, on a condition after the first/);
+  c(0, q => { q.kind = 'ema_side'; for (const k of ['ma', 'lookback', 'z']) delete q[k]; q.length = 100 }, /a ema_side cannot open a standby \(outside_band, cross_swing/); c(0, q => { q.early = true }, /early is true or false, on a trigger after the first/);
   no(b => { b.setups[0].stop = { ...b.setups[0].stop, from: 'hours', hours: 2 } }, /a sequence takes its stop since its first event/); no(b => { b.setups[0].stop.hours = 2 }, /hours belongs to from hours/); no(b => { b.setups[0].stop.max_pct = .5 }, /max_pct is at least min_pct/);
 });
 test('every kind the engine has says which fields it takes', () => assert.deepEqual(Object.keys(KIND_SPECS).sort(), Object.keys(KINDS).sort()));
 test('an IDX stock is refused with the reason, not read wrongly', () => no(b => { b.watch.push({ ticker: 'BBCA', setups: ['merah_a'] }) }, /BBCA.*closes at night/));
+test('UD991: an active condition is refused where it means nothing', () => {
+  const act = (f: (s: any) => void, why: RegExp) => no(b => { const s = b.setups[0]; s.conditions[1].active = true; s.wait_hours = 6; f(s) }, why);
+  no(b => { b.setups[0].conditions[1].active = true }, /merah_a.*wait_hours/); no(b => { b.setups[0].wait_hours = 6 }, /wait_hours belongs to a sequence with an active condition/); act(s => { s.conditions[1].active = 'yes' }, /active is true/);
+  act(s => { s.conditions[1].same_candle = true }, /same_candle is true or false, on a trigger after the first/); act(s => { for (const q of s.conditions) { q.active = true; delete q.at_least; delete q.gap; delete q.same_candle } }, /at least one trigger/);
+  no(b => { b.setups[2].conditions[1].active = true }, /merah_d.*condition 2: a condition with any takes nothing beside it, not active/); act(s => { s.conditions[0].active = true; delete s.conditions[0].at_least; delete s.conditions[0].gap }, /condition 3: the first trigger of a sequence opens the standby/);
+});
