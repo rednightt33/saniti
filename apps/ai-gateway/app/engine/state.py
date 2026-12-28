@@ -5,6 +5,7 @@ from .desk import LATEST, midnight
 from .rules import open_value
 
 CLOSED, DECISIONS, SILENT = 200, 100, 2                     # SILENT: so many calls in a row that brought nothing are a trouble the owner is told of
+WHY_DAYS = 2                                                # a trade carries its reasons while it lives and this long after its end: what is told of it (edge-bff's messages) needs no list of decisions, which holds only the newest
 NOT_FOLLOWED_S = 900                                        # an open trade whose candles were not read for this long, whatever the cause
 
 
@@ -23,13 +24,34 @@ def record(closed):
     return {'trades': len(r), 'won': sum(1 for v in r if v > 0), 'average_r': sum(r) / len(r) if r else None, 'profit_factor': won / lost if lost > 0 else None}
 
 
-def trade_out(t, names):
+def trade_out(t, names, why):
     out = {k: t[k] for k in ('trade_id', 'decision_id', 'ticker', 'side', 'status', 'tested', 'risk_pct', 'entry', 'quantity', 'risk_usd', 'leverage', 'stop', 'first_stop', 'target', 'price', 'exit', 'ended_by', 'result_usd', 'result_r')}
-    out.update(strategy=names.get(t['strategy_id']), created_at=secs(t['created_at']), entry_at=secs(t['entry_at']), ended_at=secs(t['ended_at']), closing=t['close_from'] is not None)
+    out.update(strategy=names.get(t['strategy_id']), created_at=secs(t['created_at']), entry_at=secs(t['entry_at']), ended_at=secs(t['ended_at']), closing=t['close_from'] is not None, why=why.get(t['trade_id']))
     if t['status'] == 'open':
         out['result_usd'] = open_value(t['side'], t['quantity'], t['entry'], t['price'], t['funding_usd'])
         out['result_r'] = out['result_usd'] / t['risk_usd']
     return out
+
+
+def measured(c, v, catalog):
+    """what a condition reads, for a page that writes it for a person: the figure's short name, its kind and unit, all by the catalog, so an indicator that joins needs nothing here. None: the catalog does not know it, the words stand"""
+    item, out = alarms.out_of(c, catalog)
+    if not out and c['indicator'] != alarms.PRICE:
+        return None
+    name, kind, unit, below = 'Price', 'price', '', False
+    if out:
+        name, _, bracket = out['label'].partition(' (')
+        bracket, contract, kind = bracket.rstrip(')'), item['group'] == 'Contract', out['kind']
+        if bracket and not contract and bracket[0] != '%':
+            name, bracket = out['label'], ''                # "WT1 (up)": no unit but a part of the name
+        unit, below = bracket.split(', ')[0], 'written below zero' in bracket
+        unit = '%' if kind in ('line', 'compound') or not unit and not contract and kind == 'figure' and item.get('unit', '').startswith('percent') else unit
+        if len(item['outs']) == 1 and not contract:         # EMA 20, RSI 14: by its letters where the label is those, else by its whole name
+            length = item['params'].get('length')
+            name = (name if name.isalnum() and name.isupper() else item['name']) + (f' {length}' if length else '')
+        elif not contract and name != item['name']:         # "Signal" says nothing without the MACD it is of; what a contract's figure is called says it all
+            name = f'{item["name"]}: {name[0].lower() + name[1:] if name[1:2].islower() else name}'
+    return {'name': name, 'kind': kind, 'unit': unit, 'below_zero': below, 'timeframe': c.get('timeframe'), 'compare': c['compare'], 'op': c['op'], 'level': c['level'], 'value': v}
 
 
 def alarm_out(a, desk, catalog):
@@ -39,14 +61,25 @@ def alarm_out(a, desk, catalog):
     k = max(coins, key=lambda x: sum(x['each']), default=None)
     return {**{q: a[q] for q in ('name', 'version', 'timeframe', 'match', 'quiet_minutes', 'once', 'reason', 'past', 'rings', 'trades', 'last_coins')}, 'coins': a['coins'], 'at': secs(a['created_at']), 'last': secs(a['last']),
             'error': seen.get('error'), 'coin': k and k['ticker'], 'met': sum(1 for x in coins if x['met']),
-            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'coin': q.get('ticker'), 'now': alarms.number(q, k['now'][i], catalog) if k else None} for i, q in enumerate(a['conditions'])]}
+            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'coin': q.get('ticker'), 'now': alarms.number(q, k['now'][i], catalog) if k else None, 'is': measured(q, k and k['now'][i], catalog)} for i, q in enumerate(a['conditions'])]}
+
+
+def figures(ws, catalog):
+    return [f'{alarms.named(w, catalog)} {"not read" if w["v"] is None else alarms.number({**w, "compare": "value"}, w["v"], catalog)}' for w in ws or []]
+
+
+async def reasons(c, trader, now, catalog):
+    """{trade: why it was opened, what confirmed it, why the AI closed it (None: it did not)}. A trade's own coin is not named again"""
+    return {r['trade_id']: {'opened': r['opened'], 'confirmed_by': figures([{**w, 'ticker': None} for w in r['confirmed_by'] or []], catalog), 'closed': r['closed']} for r in await rows(c, '''SELECT t.trade_id, d.reasons AS opened, d.confirmed_by, q.reasons AS closed
+        FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) LEFT JOIN LATERAL (SELECT reasons FROM ai_trader.decision q WHERE q.trader = t.trader AND q.decision_id > t.decision_id AND q.action = 'close' AND q.ticker = t.ticker
+        AND q.created_at = t.close_from LIMIT 1) q ON true WHERE t.trader = %s AND (t.status IN ('entering', 'open') OR t.status = 'closed' AND t.ended_at > %s - make_interval(days => %s))''', trader, now, WHY_DAYS)}
 
 
 def handed(h, catalog):
     """a handoff as one text, with the figures it named"""
     out = [f'{title}: {h[k]}' for k, title in HANDED if h[k]]
     if h['watch']:
-        out.append('Figures: ' + '; '.join(f'{alarms.named(w, catalog)} {"not read" if w["v"] is None else alarms.number({**w, "compare": "value"}, w["v"], catalog)}' for w in h['watch']))
+        out.append('Figures: ' + '; '.join(figures(h['watch'], catalog)))
     return '\n'.join(out)
 
 
@@ -85,7 +118,8 @@ async def of(c, trader, desk, late, catalog=None):
     trouble = eng['trouble'] or (f'its last {silent} calls ended without a handoff' if silent >= SILENT and not acc['paused'] and desk.caller.connected(trader) else None)
     behind = [t for t in alive if t['status'] == 'open' and (now - t['read_to']).total_seconds() > NOT_FOLLOWED_S + 300]
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
-    live = [trade_out(t, names) for t in alive]
+    why = await reasons(c, trader, now, catalog)
+    live = [trade_out(t, names, why) for t in alive]
     return {
         'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'hold_until': secs(eng['hold_until']),
         # the coins it holds, else those it waits for: a coin that left the list hides no open trade's
@@ -100,7 +134,7 @@ async def of(c, trader, desk, late, catalog=None):
         # when the account began, and BTC's price at that moment (its first row is written then, under the hour it is in): the points are of 90 days
         'began': next(([secs(acc['created_at']), p['btc']] for p in await rows(c, 'SELECT btc FROM ai_trader.equity WHERE trader = %s ORDER BY at LIMIT 1', trader)), None),
         'points': [[secs(p['at']), p['value'], p['btc']] for p in await rows(c, "SELECT at, value, btc FROM ai_trader.equity WHERE trader = %s AND at > %s - interval '90 days' ORDER BY at", trader, now)],
-        'open': live, 'closed': [trade_out(t, names) for t in closed[:CLOSED]],
+        'open': live, 'closed': [trade_out(t, names, why) for t in closed[:CLOSED]],
         'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke')}, 'trade': d['became'], 'at': secs(d['created_at']),
                        # a link of the page: the AI's own session and nothing else
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,

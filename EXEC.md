@@ -32172,6 +32172,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Ditemukan saat dinyalakan:** AI yang belum pernah dipanggil tidak pernah dipanggil (ERRORS M1573).
 - **Panggilan pertama dengan cara baru** (Claude 1, 16:11 UTC): serah terima lengkap, skrip uji tersimpan dan terunduh, satu ide diuji di 8 koin, satu alarm dilonggarkan.
 
+### Alarms dan Strategies yang terbaca, batas panel yang ditarik, alasan di Telegram (go user 2026-12-28: "ok, go mockup go telegram"); terpasang 2026-12-28 di `dev` dan beta
+
+- **Permintaan user (2026-12-28):** alarm dirapikan dengan hover; batas panel bisa ditarik seperti Pattern Scan; header AI menyala saat barisnya disentuh dan bisa dilipat; warna abu-abu dikurangi; grup Strategies dan Ideas sama bentuk dan ikut menyala; satu ide dibuka di jendela tegak yang teksnya bisa dibesarkan; alarm bisa diurutkan; tombol salin "jadi gampang kalau mau drop ke AI lain"; alasan trade di pesan Telegram. Mockup yang disetujui: `verification/ai_trader/page/`.
+- **Halaman** (`strategy_monitor/src/ai.ts`, `ai-words.ts`, `ai-copy.ts`, `styles/ai.css`): daftar dibaca sebagai pohon (AI, grup, baris). Batas panel memakai `pattern_scan/src/split.ts` dengan kunci dan ukuran terkecilnya sendiri. Lipatan, urutan, ukuran teks, dan batas panel disimpan di browser.
+- **Kalimat syarat alarm diturunkan, bukan ditebak:** mesin memberi nama pendek, jenis, satuan, dan "ditulis di bawah nol" dari katalog indikator (`engine/state.py measured`), jadi indikator baru langsung benar. Yang tidak dikenal katalog tetap memakai kalimat mesin.
+- **Alasan menempel di trade** (`engine/state.py reasons`, kolom `why`), selama trade hidup dan dua hari sesudahnya: daftar keputusan hanya memuat 100 yang terbaru, jadi alasan trade berumur beberapa hari bisa hilang dari situ. Telegram (`edge-bff/app/ai_trader.py`): saat masuk alasan dan konfirmasi teknikalnya, saat AI menutup alasannya menutup, saat stop atau target alasan masuknya; dipotong di 600 huruf. Bila beberapa pesan digabung dan tidak muat, alasan yang ditinggalkan, bukan trade-nya (`telegram_alerts.py more`).
+- **Tidak berubah:** aturan dan batas AI, tugas terjadwal, `ai-gateway`, database, situs live.
+
 ### Status tahap 3: terpasang 2026-12-28 di `dev` dan beta (go user: "ok, pasang di dev dan beta sekalian logonya"); belum memanggil AI
 
 - **Keputusan user (2026-12-28):** "Tidak, AI lah yang menentukan tapi maksimal 1 jam = 5 panggilan - resiko 1% per trade, leverage allowed, tidak wajib." dan "Both saja" (mesin dan tab dibangun bersama). Dibaca sebagai: AI menentukan sendiri kapan dipanggil lagi, paling banyak 5 kali per jam; risiko 1% per trade;
