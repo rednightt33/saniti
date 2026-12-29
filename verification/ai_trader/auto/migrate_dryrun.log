@@ -1,20 +1,21 @@
-Starting Container
 JOB_DECLARED db_long_job
-MIG DRYRUN 20261229_150_ai_trader_auto.sql sha256=254a67ccda2bca9375ca76a39d8a4fc900fc159d75ed44909c666b15dc5564bc
+MIG DRYRUN 20261229_150_ai_trader_auto.sql sha256=890a7586f67478971ab1599b6e511ca1ccd5854b7a9023b2da44f1d067750f75
 MIG DRYRUN_BODY_OK 20261229_150_ai_trader_auto.sql
 MIG DRYRUN 20261229_151_ai_trader_auto_limits_gone.sql sha256=f11038128823cfa0240c06afe358a64d0de7b675d3e57515203b316d171b86da
 MIG DRYRUN_BODY_OK 20261229_151_ai_trader_auto_limits_gone.sql
 OUT {"q": "limits", "ms": 3, "part": 0, "rows": [[10, 3.0, 3.0, 1.0, 25.0, 25.0, 48, 30, 30, 1]]}
-OUT {"q": "verdicts_of_coins", "ms": 4, "part": 0, "rows": [["rejected", "rejected", 763], ["rejected", "unclear", 83], ["supported", "supported", 57], ["supported", "unclear", 3], ["unclear", "rejected", 25], ["unclear", "supported", 61]]}
-OUT {"q": "verdicts_of_coins", "ms": 4, "part": 1, "rows": [["unclear", "unclear", 647]]}
-OUT {"q": "verdicts_of_tests", "ms": 5, "part": 0, "rows": [["rejected", "rejected", 15], ["rejected", "supported", 5], ["rejected", "unclear", 6], ["supported", "supported", 8], ["supported", "unclear", 2], ["unclear", "rejected", 4]]}
-OUT {"q": "verdicts_of_tests", "ms": 5, "part": 1, "rows": [["unclear", "supported", 19], ["unclear", "unclear", 15], [null, "rejected", 16], [null, "unclear", 12]]}
-OUT {"q": "decisions", "ms": 5, "part": 0, "rows": [["close", 1, 1, 0], ["open", 8, 0, 0], ["pass", 15, 0, 0], ["wait", 2, 0, 0]]}
-OUT {"q": "trades", "ms": 7, "part": 0, "rows": [["closed", 3, 0], ["open", 3, 0]]}
-OUT {"q": "rules", "ms": 4, "part": 0, "rows": [[53, 53]]}
-ERR {"q": "engine_writes_an_entry_only_for_a_signal", "error": "CheckViolation: new row for relation \"decision\" violates check constraint \"decision_by_edge\"\nDETAIL:  Failing row contains (27, install-check, 2026-12-29 15:17:06.614517+00, open, CRYPTO:BTC, long, 1, 100, 2026-12-29 15:17:06.614517+00, 90, null, 1, reasons of twenty letters, [], null, null, null, null, null, null,"}
+OUT {"q": "nothing_is_launched", "ms": 3, "part": 0, "rows": [[114, 0]]}
+OUT {"q": "verdicts_of_coins", "ms": 3, "part": 0, "rows": [["rejected", "rejected", 777], ["rejected", "unclear", 83], ["supported", "supported", 57], ["supported", "unclear", 3], ["unclear", "rejected", 26], ["unclear", "supported", 65]]}
+OUT {"q": "verdicts_of_coins", "ms": 3, "part": 1, "rows": [["unclear", "unclear", 650]]}
+OUT {"q": "verdicts_of_tests", "ms": 3, "part": 0, "rows": [["rejected", "rejected", 15], ["rejected", "supported", 5], ["rejected", "unclear", 6], ["supported", "supported", 8], ["supported", "unclear", 2], ["unclear", "rejected", 4]]}
+OUT {"q": "verdicts_of_tests", "ms": 3, "part": 1, "rows": [["unclear", "supported", 20], ["unclear", "unclear", 15], [null, "rejected", 16], [null, "unclear", 12]]}
+OUT {"q": "decisions", "ms": 3, "part": 0, "rows": [["close", 1, 1, 0], ["open", 9, 0, 0], ["pass", 15, 0, 0], ["wait", 2, 0, 0]]}
+OUT {"q": "trades", "ms": 3, "part": 0, "rows": [["closed", 3, 0], ["open", 4, 0]]}
+OUT {"q": "rules", "ms": 3, "part": 0, "rows": [[55, 55]]}
+ERR {"q": "engine_writes_an_entry_only_for_a_signal", "error": "CheckViolation: new row for relation \"decision\" violates check constraint \"decision_by_edge\"\nDETAIL:  Failing row contains (30, install-check, 2026-12-29 16:29:45.156677+00, open, CRYPTO:BTC, long, 1, 100, 2026-12-29 16:29:45.156677+00, 90, null, 1, reasons of twenty letters, [], null, null, null, null, null, null,"}
 ERR {"q": "engine_may_not_change_a_decision", "error": "InsufficientPrivilege: permission denied for table decision"}
 ERR {"q": "gateway_may_not_change_a_verdict", "error": "InsufficientPrivilege: permission denied for table experiment_coin"}
-OUT {"q": "engine_reads_the_view", "ms": 3, "part": 0, "rows": [[91]]}
+OUT {"q": "engine_reads_the_view", "ms": 3, "part": 0, "rows": [[94]]}
 JOB_DONE MIGRATION DRYRUN
+Starting Container
 JOB_EXIT 0

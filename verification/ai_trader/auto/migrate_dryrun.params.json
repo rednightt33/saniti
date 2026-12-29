@@ -11,6 +11,11 @@
    "SELECT count(*), min(risk_pct), max(risk_pct), min(least_leverage), min(max_leverage), max(max_leverage), min(hold_hours), min(calls_per_day), max(calls_per_day), count(*) FILTER (WHERE NOT must_confirm) FROM ai_trader.account"
   ],
   [
+   "nothing_is_launched",
+   null,
+   "SELECT count(*), count(*) FILTER (WHERE launched) FROM ai_trader.strategy"
+  ],
+  [
    "verdicts_of_coins",
    null,
    "SELECT said, verdict, count(*) FROM ai_trader.experiment_coin GROUP BY 1, 2 ORDER BY 1, 2"
