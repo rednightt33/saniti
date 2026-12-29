@@ -12,6 +12,7 @@ import { pickTicker } from '../../pick';
 import { railHooks, type RailPlace } from '../../railHooks';
 import { askLocked } from '../../locked';
 import { bucketKey, isIntraday, tfText, type Timeframe } from '../../../data/timeframe';
+import { NONE, alike, wayOf, type Figure, type Two } from '../../../../../shared/alike';
 import { level, trend, turns, type Bars } from './geometry';
 import { overlay, type Overlay } from './overlay';
 
@@ -20,6 +21,8 @@ const SV = (d: string) => `<svg class="rl-ic" viewBox="0 0 16 16" width="16" hei
 const day = (key: string) => key.slice(0, 10), words = (key: string) => `${Number(key.slice(8, 10))} ${MON[Number(key.slice(5, 7)) - 1]}`, long = (key: string) => `${words(key)} ${key.slice(0, 4)}`;
 
 /* ---- the chart in front ---- */
+/** candles an indicator takes to begin that are not worth a word */
+const BEFORE_LATE = 70;
 let main: Ctx | null = null, place: RailPlace | null = null, frame: HTMLIFrameElement | null = null, shapes: readonly Shape[] = [], picked: { t: string; from: string; to: string } | null = null, lit: string | null = null; const hearers = new Set<() => void>(), over = new WeakMap<Ctx, Overlay>();
 let drawnOn: Ctx | null = null; const front = (): Ctx | null => gridHooks.front?.() ?? main, tf = (c: Ctx) => String((c.M as { tf?: string }).tf || 'D') as Timeframe, tell = () => hearers.forEach(f => f());
 /** the candle that holds a key of any timeframe: a day on weekly candles is its week's, a day on candles of an hour the last of that day */
@@ -42,6 +45,19 @@ function hear(c: Ctx): void {
   doc.addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyB' && !e.repeat) { mine = true; setTimeout(() => { mine = false }) } }, true);
 }
 
+/* ---- the indicators shown on it, and the times that were like some of its candles (alike.ts) ---- */
+interface Seen { id: string; params: Record<string, unknown>; title: string; seen: boolean; zone: string; unit: string; say(v: number): string; lines: { k: string; role: string; color: string; v: (number | null)[] }[] }
+const seenOn = (c: Ctx): Seen[] => (c.container.ownerDocument.defaultView as any)?.marketLabIndicators?.figures?.() ?? [];
+/** "RSI (14, close)" is "RSI 14", "Trade Flow · Net Ratio (1D)" "Net Ratio 1D": its name with the settings that are lengths */
+const short = (title: string): string => { const m = /^(.*?)(?: \((.*)\))?$/.exec(title)!, name = m[1].split(' · '), ns = (m[2] ?? '').split(', ').filter(x => /^\d+(\.\d+)?[DWM]?$/.test(x)); return [name[0].length < 14 && name.length > 1 && !/^(Trade Flow|Top Brokers|Transaction Size|Share|Activity Spike)$/.test(name[0]) ? name.join(' ') : name.at(-1), ...ns].join(' ') };
+/** the figure an indicator is compared by, its main line: a line on the prices by how far the price stands from it, one in rupiah of the price in percent of it, a running total by its way alone; none where it has no number to compare (a mark, a colour, one line for each broker) */
+function figureOf(x: Seen, C: ArrayLike<number>): (Figure & { say(v: number): string }) | null {
+  const l = x.lines.find(y => y.role === 'center_line') ?? x.lines[0]; if (!l || /^b\d+$/.test(l.k) || /^(quadrant|flag)$/.test(x.unit)) return null; const name = short(x.title), few = (u: string, d = 1) => (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(Math.abs(v) >= 10 ? 0 : d)}${u}`, over = (f: (y: number, k: number) => number) => l.v.map((y, k) => typeof y === 'number' && C[k] ? f(y, k) : null);
+  if (x.unit === 'price') return { name:`Price vs ${name}`, v:over((y, k) => (C[k] / y - 1) * 100), say:few('%') }; if (x.unit.startsWith('price_difference')) return { name, v:over((y, k) => y / C[k] * 100), say:few('%') }; if (/cumulative/.test(x.unit)) return { name, v:l.v, way:true, say:() => '' }; if (x.unit === 'raw_volume') return { name, v:l.v, own:'volume', say:few('×', 2) };
+  return { name, v:l.v, say:/^%$|^percent/.test(x.unit) ? few('%') : x.unit === 'x' ? few('×', 2) : /^(index_|oscillator|0-100|days|sd)/.test(x.unit) ? few('') : x.say };
+}
+const spanOf = (c: Ctx, d: { from: string; to: string } | null): [number, number] => { if (!d) return [Math.max(0, c.N - NONE), c.N - 1]; const t = tf(c), a = isIntraday(t) ? c.dates.findIndex(k => day(k) >= d.from) : candleOf(c, d.from); return [a, candleOf(c, d.to)] };
+
 /* ---- what the chat asks of it ---- */
 const chartNow = (): ChatChart | null => { const c = front(); if (!c) return null; const t = tf(c), M = c.M as any; return { t:c.SYMBOL, name:labelOf(c.SYMBOL), tf:SCREENER_TF[t] ?? t, tfName:SCREENER_TF[t] ? `1${t}` : tfText(t), to:day(c.endDates?.[c.N - 1] ?? c.dates[c.N - 1] ?? ''), chg:c.N > 1 ? (c.closes[c.N - 1] / c.closes[c.N - 2] - 1) * 100 : 0, idx:M.mode === 'live' && !M.market && !M.fixedIncome && !M.index, ...(picked && picked.t === c.SYMBOL ? { days:{ from:picked.from, to:picked.to } } : {}) } };
 const host: ChatHost = {
@@ -52,6 +68,13 @@ const host: ChatHost = {
   levels:xs => { const c = front(); if (!c) return []; const b = bars(c), ss = turns(b); return xs.map((x): Shape => { const l = level(b, x.v, x.tone === 'down', ss); return { id:x.id, kind:'level', v:x.v, tone:x.tone, label:x.label, note:l.touches > 1 ? `turned ${l.touches} times` : l.at < 0 ? '' : `${l.high ? 'peak' : 'bottom'} of ${at(c, l.at)}`, ...(l.lo !== undefined ? { lo:l.lo, hi:l.hi, at:c.dates[l.from!] } : {}) } }) },
   trend:() => { const c = front(); if (!c) return null; const x = trend(bars(c)); return x && { id:'trend', kind:'trend', tone:x.up ? 'up' : 'down', label:x.up ? 'Uptrend, now at' : 'Downtrend, now at', note:`${x.up ? 'bottoms' : 'peaks'} of ${at(c, x.a.i)} and ${at(c, x.b.i)}`, a:{ at:c.dates[x.a.i], v:x.a.v }, b:{ at:c.dates[x.b.i], v:x.b.v }, now:x.now } },
   marks:keys => keys.map((k, j): Shape => ({ id:k, kind:'day', tone:'ink', label:'', note:'', at:k, n:j + 1 })),
+  shown:() => { const c = front(); return c ? seenOn(c).filter(x => x.seen).map(({ id, params }) => ({ id, params })) : [] },
+  alike:(d, after, ids) => {
+    const c = front(); if (!c) return null; const all = seenOn(c), on = all.filter(x => x.seen), some = ids?.length ? on.filter(x => ids.includes(x.id)) : [], use = some.length ? some : on, C = c.ohlc.map(k => k.close), read = use.flatMap(x => { const f = figureOf(x, C); return f ? [{ x, f }] : [] });
+    const bare = read.length ? null : [{ name:'Price', v:C, own:'price' as const, say:(v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%` }, { name:'Volume', v:c.volume.map((v: any) => v.none ? null : v.value ?? null) as (number | null)[], own:'volume' as const, say:(v: number) => `${v.toFixed(1)}×` }], figs = bare ?? read.map(r => r.f), [a, z] = spanOf(c, d), r = alike(figs, a, z, c.N); if (!r) return null;
+    const told = (xs: readonly Two[]) => xs.map(([v, w], k) => ({ v:figs[k].say(v), w:wayOf(w, r.sd[k][1]) })), key = (i: number) => c.dates[i], one = (p: { from: number; to: number; figs: Two[] }) => ({ from:key(p.from), to:key(p.to), chg:p.from ? (C[p.to] / C[p.from - 1] - 1) * 100 : 0, later:p.to + after < c.N ? (C[p.to + after] / C[p.to] - 1) * 100 : null, figs:told(p.figs) });
+    return { from:key(a), to:key(z), n:z - a + 1, by:figs.map((f, k) => ({ id:read[k]?.x.id ?? f.name, name:f.name, color:(read[k] && (read[k].x.lines.find(y => y.role === 'center_line') ?? read[k].x.lines[0]).color) || '#171717' })), figs:told(r.figs), hidden:all.filter(x => !x.seen).map(x => short(x.title)), bare:use.filter(x => !read.some(y => y.x === x)).map(x => short(x.title)),
+      near:r.near.map(one), next:r.next && { ...one(r.next), at:figs[r.next.at[0]].name, went:r.next.at[1] === 1 }, since:key(r.since), until:key(r.until), late:r.since > BEFORE_LATE ? figs[r.late].name : null, after } },
   show:xs => { shapes = xs; lit = null; paint() },
   keep:xs => {
     const c = front(), w = c?.container.ownerDocument.defaultView as any, dm = w?.marketLabDrawings?.manager; if (!c || !dm) return false; if ((c.M as any).locks?.feature?.('terminal.drawings')) { askLocked({ kind:'feature', id:'terminal.drawings', name:'Chart drawings' }); return false }
@@ -60,12 +83,13 @@ const host: ChatHost = {
       if (s.kind === 'level' && s.lo !== undefined && s.hi !== undefined) dm.add({ kind:'rectangle', points:[point(s.at ?? end, s.hi), point(end, s.lo)], style:{ ...text, width:1, lineStyle:0, fillBackground:true, backgroundColor:color, transparency:85, extendRight:true, text:`${s.label} ${c.priceText(s.lo)} – ${c.priceText(s.hi)}`, horzLabelsAlign:'left', vertLabelsAlign:'top' }, text:`${s.label} ${c.priceText(s.lo)} – ${c.priceText(s.hi)}` });
       else if (s.kind === 'level') dm.add({ kind:'horizontal-line', points:[point(end, s.v)], style:{ ...text, width:1, lineStyle:0, text:[s.label, s.note].filter(Boolean).join(' · '), horzLabelsAlign:spot(s.id)?.right ? 'right' : 'left', vertLabelsAlign:(spot(s.id)?.over ?? s.tone === 'down') ? 'bottom' : 'top' } });
       else if (s.kind === 'trend') dm.add({ kind:'ray', points:[point(s.a.at, s.a.v), point(s.b.at, s.b.v)], style:{ color, width:2, lineStyle:0 } });
+      else if (s.kind === 'span') { const i = candleOf(c, s.from), j = candleOf(c, s.to), ks = c.ohlc.slice(i, j + 1); if (i >= 0 && ks.length) dm.add({ kind:'rectangle', points:[point(s.from, Math.max(...ks.map(k => k.high))), point(s.to, Math.min(...ks.map(k => k.low)))], style:{ ...text, color:'#0070f3', textColor:'#0070f3', width:1, lineStyle:0, fillBackground:true, backgroundColor:'#0070f3', transparency:90, text:String(s.n), horzLabelsAlign:'center', vertLabelsAlign:'top' }, text:String(s.n) }) }
       else { /* an arrow on its candle with its number, true at every zoom; of two days side by side the later stands over the other, at the scale of now */
         const i = candleOf(c, s.at), k = c.ohlc[i], x = i < 0 ? null : c.chart.timeScale().logicalToCoordinate(i as any) as number | null, y = k ? c.candle.priceToCoordinate(k.high) as number | null : null; if (!k) continue; let tip = y === null ? null : y - 2; if (tip !== null && x !== null) { for (const p of stood) if (Math.abs(p.x - x) < 18 && Math.abs(p.y - tip) < 34) tip = p.y - 34; if (tip >= 70) stood.push({ x, y:tip }) }
         const top = tip !== null && tip < 70;                // no room over it: under its candle, pointing up
         dm.add({ kind:top ? 'arrow-mark-up' : 'arrow-mark-down', text:String(s.n), points:[point(c.dates[i], top ? k.low : (tip === null ? null : c.candle.coordinateToPrice(tip) as number | null) ?? k.high)], style:{ color:'#0070f3', textColor:'#0070f3', fontSize:12, bold:true, width:1, lineStyle:0 } }) } }
     return true },
-  light:(id, go) => { lit = id; const c = front(); if (!c) return; layerOf(c).light(id); const s = go ? shapes.find(x => x.id === id) : null; if (s?.kind !== 'day') return; const i = candleOf(c, s.at), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (i < 0 || !r || i > r.from + 2 && i < r.to - 2) return; const n = r.to - r.from; ts.setVisibleLogicalRange({ from:i - n / 2, to:i + n / 2 }) },
+  light:(id, go) => { lit = id; const c = front(); if (!c) return; layerOf(c).light(id); const s = go ? shapes.find(x => x.id === id) : null; if (s?.kind !== 'day' && s?.kind !== 'span') return; const i = candleOf(c, s.kind === 'day' ? s.at : s.from), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (i < 0 || !r || i > r.from + 2 && i < r.to - 2) return; const n = r.to - r.from; ts.setVisibleLogicalRange({ from:i - n / 2, to:i + n / 2 }) },
   data:async () => {
     const c = front(); if (!c) return null; const M = c.M as any, w = c.container.ownerDocument.defaultView as any, col = (f: (k: any) => number) => c.ohlc.map(f), daily = tf(c) === 'D'; if (daily && !c.brokerFailed && c.M.mode === 'live') for (let n = 0; n < 75 && !w.__flowAll && !c.brokerFailed; n++) await new Promise(r => setTimeout(r, 200)) /* the whole broker history comes after the recent years */;
     const [trade, ihsg] = daily ? await Promise.all([M.loadTradeFlow ? M.loadTradeFlow().catch(() => null) : null, M.loadIhsg ? M.loadIhsg().catch(() => null) : null]) : [null, null], x = (ihsg as { time: string; value: number }[] | null)?.map(p => p.value);

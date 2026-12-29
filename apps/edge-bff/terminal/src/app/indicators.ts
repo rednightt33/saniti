@@ -3275,6 +3275,9 @@ export function initIndicators(ctx: Ctx) {
     /* `guides`: the levels of the guide lines drawn now (the browser checks read them: smi_mtf_check.mjs, `guideParams`) */
     list: () => list.map(i => ({ uid:i.uid, def:i.def.id, params:{ ...i.params }, values:i.disp || i.vals,
       guides:(i.guideLines || []).map(([, pl]) => pl.options().price) })),
+    /* every indicator of the chart as a reader of its figures needs it: whether it is seen (the eye open, its pane not folded), and the lines and columns drawn of it, candle by candle */
+    figures: () => list.map(i => ({ id:i.def.reg?.id ?? i.def.id, params:{ ...i.params }, title:i.def.title(i.params) as string, seen:drawn(i), zone:(i.def.reg?.zone ?? '') as string, unit:(i.def.reg?.unit ?? '') as string, say:(v: number) => String(i.def.format ? i.def.format(v) : v),
+      lines:(i.parts || []).filter((pt: any) => partShown(i, pt) && i.disp?.[pt.o.k] && !/^(marker|state|cells|blocks|strip)$/.test(pt.o.r)).map((pt: any) => ({ k:pt.o.k as string, label:(pt.o.label ?? '') as string, role:(pt.o.role ?? '') as string, color:(i.style.out[pt.o.k]?.color ?? '') as string, v:i.disp[pt.o.k] as (number | null)[] })) })),
     export: () => JSON.stringify(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on }))),
     import: json => { [...list].forEach(remove); restore(JSON.parse(json)); held = null; save() },
     add, count: () => list.length,

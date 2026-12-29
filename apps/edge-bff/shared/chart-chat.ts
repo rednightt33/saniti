@@ -8,10 +8,17 @@ export interface ChatChart { /** its ticker */ t: string; name: string; /** the 
 export type Shape = { id: string; tone: 'up' | 'down' | 'ink'; /** its name on the chart */ label: string; /** where it comes from: "peak of 3 Dec" */ note: string } & (
   | { kind: 'level'; v: number; /** a zone: the peaks and bottoms that lie close to it */ lo?: number; hi?: number; /** the candle it begins at, by its key */ at?: string }
   | { kind: 'trend'; a: { at: string; v: number }; b: { at: string; v: number }; /** where the line stands on the newest candle */ now: number }
-  | { kind: 'day'; /** the candle's key */ at: string; /** its number, the oldest 1 */ n: number });
+  | { kind: 'day'; /** the candle's key */ at: string; /** its number, the oldest 1 */ n: number }
+  | { kind: 'span'; /** its first and last candle */ from: string; to: string; /** its number, the closest 1 */ n: number });
 export interface Candles { dates: readonly string[]; o: ArrayLike<number>; h: ArrayLike<number>; l: ArrayLike<number>; c: ArrayLike<number>; v: ArrayLike<number | null> }
 /** all the chart has, for the days on which something held (ai_screener/src/over-days.ts) */
 export interface ChatData extends Candles { rows?: unknown; trade?: readonly unknown[]; index?: Candles }
+/** a figure of a period as it is read: its average, and where it went: up, down or neither */
+export interface Went { v: string; w: -1 | 0 | 1 }
+export interface LikePeriod { from: string; to: string; /** what the price did in it, in %, and in so many candles after it; null: not that many yet */ chg: number; later: number | null; figs: Went[] }
+/** the other times of the chart in front that were like some of its candles, by the indicators shown on it alone (shared/alike.ts) */
+export interface Likeness { /** the candles looked for, and how many */ from: string; to: string; n: number; /** what is compared: the indicators shown, or the price and the volume where none is */ by: { id: string; name: string; color: string }[]; figs: Went[]; /** left out: hidden on the chart, or without a figure to compare */ hidden: string[]; bare: string[];
+  near: LikePeriod[]; /** where none is near: the closest, and what parts it from the picked one */ next: (LikePeriod & { at: string; went: boolean }) | null; /** the candles looked through; `late`: the indicator that begins after the chart does */ since: string; until: string; late: string | null; after: number }
 export interface ChatHost {
   chart(): ChatChart | null;
   /** hears another ticker, timeframe, chart in front, and days picked or let go */
@@ -27,6 +34,10 @@ export interface ChatHost {
   trend(): Shape | null;
   /** the candles of these keys (a day: the candle that holds it), numbered */
   marks(keys: readonly string[]): Shape[];
+  /** the times that were like these days (none: the newest ten candles), and what the price did in so many candles after; `ids`: of the indicators shown these alone. null: the chart has not enough */
+  alike(days: { from: string; to: string } | null, after: number, ids?: readonly string[]): Likeness | null;
+  /** the indicators shown on the chart in front, as the service is told of them */
+  shown(): { id: string; params: Record<string, unknown> }[];
   /** these stand on the chart in front, in place of those before; [] takes them off */
   show(xs: readonly Shape[]): void;
   /** these become the person's own drawings; false where the plan holds none */
