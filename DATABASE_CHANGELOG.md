@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: a test written down coin by coin, and every trade that ended as a case
+
+- **The user's go (2026-12-29):** "data uji OK pakai tahap B", "kerjakan dulu nanti saya akan sambungkan later" and "1ya" (at most $5 a month more), to the plan in five stages for `dev` and the beta. The live site is not in it.
+- **`20261229_100_ai_trader_cases.sql`** (sha256 `69583150…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied, about 04:37 to 04:40 UTC. Two new tables: `ai_trader.experiment_coin` (written by the gateway's role) and `ai_trader.trade_moment` (written by the engine's); `ai_trader.note` + `trade_id`, `cause`, `replaces` and the kinds `avoid` and `idea`. No row changed: 20 notes, 28 results and 1 closed trade as before.
+- **Read back:** in the rehearsal the gateway's role is refused at a moment, the engine's at a test and at changing a moment, and a cause without a trade is refused. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/`. Rollback: the block at the end of the file.
+
 ## 2026-12-29 — UD675: the cache drop leaves out the lock of an always-on service (ERRORS M1592)
 
 - **The user's go (2026-12-29):** "Perbaiki pembersihnya", to "Boleh saya buat dan pasang perbaikan pembersih memori Postgres ini?", asked with the cause, the three parts and that the AI traders' engine starts again.

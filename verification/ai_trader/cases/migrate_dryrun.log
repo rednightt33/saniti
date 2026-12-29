@@ -1,0 +1,16 @@
+Starting Container
+OUT {"q": "tables", "ms": 4, "part": 3, "rows": [["trade", true, false, false, true, true, true, false, false], ["trade_moment", true, false, false, true, true, false, false, false]]}
+OUT {"q": "notes_and_tests_stand", "ms": 6, "part": 0, "rows": [[20, 0, 28, 1]]}
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261229_100_ai_trader_cases.sql sha256=69583150da6d16791d0c8e8f42fbc364fe4e0ab2ffc6ac0bfc51b5296428655d
+MIG DRYRUN_BODY_OK 20261229_100_ai_trader_cases.sql
+OUT {"q": "tables", "ms": 4, "part": 0, "rows": [["account", true, false, false, true, true, true, false, false], ["alarm", true, true, false, true, false, false, false, false], ["alarm_ring", true, false, false, true, true, true, false, false], ["alarm_state", true, false, false, true, true, true, false, false], ["call", true, true, false, true, false, false, false, false], ["decision", true, true, false, true, false, false, false, false]]}
+OUT {"q": "tables", "ms": 4, "part": 1, "rows": [["engine", true, false, false, true, true, true, false, false], ["equity", false, false, false, true, true, false, false, false], ["experiment", true, true, false, true, false, false, false, false], ["experiment_coin", true, true, false, true, false, false, false, false], ["experiment_result", true, true, false, true, false, false, false, false], ["file", true, true, false, false, false, false, false, false]]}
+OUT {"q": "tables", "ms": 4, "part": 2, "rows": [["handled", true, false, false, true, true, false, false, false], ["handoff", true, true, false, true, false, false, false, false], ["note", true, true, false, true, false, false, false, false], ["owner_call", false, false, false, true, true, true, false, false], ["run", true, false, false, true, true, true, false, false], ["strategy", true, true, false, true, false, false, false, false]]}
+OUT {"q": "the_engine_reads_a_trade_to_measure", "ms": 2, "part": 0, "rows": [[1, "CRYPTO:CVX", "2026-12-29 03:45:00+00:00"]]}
+ERR {"q": "the_gateway_writes_no_moment", "error": "InsufficientPrivilege: permission denied for table trade_moment"}
+ERR {"q": "the_engine_writes_no_test", "error": "InsufficientPrivilege: permission denied for table experiment_coin"}
+ERR {"q": "a_moment_is_not_changed", "error": "InsufficientPrivilege: permission denied for table trade_moment"}
+ERR {"q": "a_cause_without_a_trade", "error": "CheckViolation: new row for relation \"note\" violates check constraint \"note_case\"\nDETAIL:  Failing row contains (21, claude-1, 2026-12-29 04:37:09.628379+00, lesson, null, this must be refused at once, null, market, null)."}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
