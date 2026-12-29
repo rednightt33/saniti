@@ -1,6 +1,7 @@
 /* The Indicators tab's look check (EXEC-INDICATOR-BOARD stage 3): the lab build on made-up coins (board-serve.mjs): every gesture, state and width.
      npm run build, then:  node tests/look/board.mjs [part ...]     (the parts side by side, each on a server of its own; exit 1 on a failure) */
 import { loadPlaywright } from '../../../../../docs/known-slop/probe/slop_probe.mjs';
+import { heldUp, pointerWhileFiguresMove } from '../../../../../verification/page_load/moving_figures.mjs';
 import { serve } from './board-serve.mjs';
 const { chromium } = loadPlaywright(), PORT = 8700 + process.pid % 200 * 5, b = await chromium.launch(), want = process.argv.slice(2); let bad = 0, servers = 0;
 const T = (p, q) => p.textContent(q), cell = (t, i) => `#indT tr[data-t="CRYPTO:${t}"] td:nth-child(${i + 3})`, head = i => `#indT thead th:nth-child(${i + 3})`, wait = (p, ms = 450) => p.waitForTimeout(ms);
@@ -58,4 +59,6 @@ async function run(name) {
   const open = async (filled = true, w = 1440, h = 860, dark = false) => { const p = await b.newPage({ viewport: { width: w, height: h } }); pages.push(p); p.setDefaultTimeout(9000); p.on('pageerror', e => ok('no page error', false, e.message)); p.on('console', m => { if (m.type() === 'error' && !/50[03]|404/.test(m.text())) ok('no console error', false, m.text()) }); if (dark) await p.addInitScript(() => localStorage.setItem('edge-auth-monitor-theme', 'dark')); await p.goto(`${U}/strategy_monitor-app/`); await p.click('#tabs [data-t="ind"]'); if (filled) { await p.waitForFunction(() => document.querySelectorAll('#indT td.v:not(.wt)').length === 187, null, { timeout: 25000 }); await p.waitForTimeout(700) } return p };
   try { await PARTS[name](ok, open, async () => (await fetch(`${U}/__said`)).json(), v => fetch(`${U}/__set`, { method: 'POST', body: JSON.stringify(v) })) } catch (e) { ok('ran to its end', false, String(e).slice(0, 400)) } for (const p of pages) await p.close(); console.log(out.join('\n')); srv.closeAllConnections(); srv.close();
 }
-await Promise.all(Object.keys(PARTS).filter(n => !want.length || want.includes(n)).map(run)); await b.close(); console.log(bad ? `FAILED: ${bad}` : 'ALL OK'); process.exit(bad ? 1 : 0);
+/* PAGE_PERFORMANCE rule 13: the pointer over the chart, then over the table, while every coin's price moves once a second. Measured alone: a browser beside it would take its processor */
+const ALONE = { async pointer(ok, open) { const p = await open(); await p.click(cell('HYPE', 3)); await wait(p); for (const [q, name] of [['#indC', 'the chart'], ['#indT', 'the table']]) { const f = await pointerWhileFiguresMove(p, await p.locator(q).boundingBox(), () => {}); console.log(`     pointer over ${name}:`, JSON.stringify(f)); ok(`the pointer over ${name} is not held up by live figures`, !heldUp(f), f) } } };
+const together = Object.keys(PARTS), asked = n => !want.length || want.includes(n); Object.assign(PARTS, ALONE); await Promise.all(together.filter(asked).map(run)); for (const n of Object.keys(ALONE).filter(asked)) await run(n); await b.close(); console.log(bad ? `FAILED: ${bad}` : 'ALL OK'); process.exit(bad ? 1 : 0);

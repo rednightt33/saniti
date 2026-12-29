@@ -32459,6 +32459,7 @@ Go itu menjawab pertanyaan "Boleh saya lanjut ke tahap 3, membuat tampilannya di
 | Halaman tertahan lebih dari 50 ms selama mengisi | paling banyak 1 kali, 76 ms |
 | ... selama 6 detik harga bergerak | 1 kali, 58 sampai 70 ms |
 | Dari menekan sel sampai chartnya | 55 sampai 190 ms |
+| Kursor bergerak di atas chart, lalu di atas tabel, sambil harga berubah tiap detik (PAGE_PERFORMANCE aturan 13) | bingkai terlama 17 ms, tidak ada yang lewat 100 ms |
 | Paket lab dibanding paket umum, terkompresi | skrip halaman +145 KB, worker 133 KB |
 
 | Batasan baru | Nilai | Asal |
@@ -32468,7 +32469,9 @@ Go itu menjawab pertanyaan "Boleh saya lanjut ke tahap 3, membuat tampilannya di
 | Latest digambar ulang | paling sering sekali per detik | usulan |
 | Panel terkecil saat garis batas ditarik | tabel 170 px, bagian bawah 240 px, daftar 300 px, chart 420 px | usulan |
 
-Pemeriksaan: `strategy_monitor/tests/look/board.mjs` (7 bagian: live, cells, menus, windows, lists, states, widths; server tiruan `board-serve.mjs`, data buatan), `tests/board.test.ts`, `terminal/tests/lab/board/words.test.ts`.
+Satu harga baru menghitung ulang kolom koin itu saja, di worker, paling sering 4 kali per detik untuk semua koin sekaligus; halaman menulis sel yang berubah, menggambar chart hanya bila koin yang dipilih berubah, dan di Latest hanya angka yang berubah.
+
+Pemeriksaan: `strategy_monitor/tests/look/board.mjs` (8 bagian: live, cells, menus, windows, lists, states, widths, dan pointer yang berjalan sendiri; server tiruan `board-serve.mjs`, data buatan), `tests/board.test.ts`, `terminal/tests/lab/board/words.test.ts`.
 
 ### Menunggu user
 
