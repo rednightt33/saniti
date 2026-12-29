@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: what the AI traders are reminded of, and what the price did after a ring
+
+- **The user's go (2026-12-29):** "go", to the gaps found after "audit lagi, ada celah apa saja". `dev` and the beta; the live site is not in it.
+- **`20261229_120_ai_trader_lessons.sql`** (sha256 `793e86ab…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 08:23 UTC), then applied (08:30 UTC). `ai_trader.note.cause` takes `target_too_far`; `ai_trader.strategy` has `hold_hours` and `trades` (21 versions kept, none has either); one new table, `ai_trader.ring_after` (written by the engine's role, read by both).
+- **Read back:** in the rehearsal the gateway's role is refused at a write of `ring_after`, the engine's at a change of it. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/lessons_*.log`. Rollback: the block at the end of the file.
+
 ## 2026-12-29 — EXEC-AI-TRADER: the theme of each AI trader is its owner's to change
 
 - **The user's go (2026-12-29):** "Ok, Ok tema juga", to the mockup of the page and the five new AIs. `dev` and the beta; the live site is not in it.
