@@ -1419,6 +1419,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1590 | What moves the IHSG is told by full market cap, which is not how the IHSG is weighted | KS-21, KS-19 |
 | M1591 | A version put back answers a kept conversation of the newer one as something else | KS-44, KS-16 |
 | M1592 | A question about one stock is answered with "Sebut kode sahamnya" though it names it | KS-14, KS-26 |
+| M1593 | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | KS-44, KS-10 |
 
 ### Checker findings with no ERRORS entry
 
