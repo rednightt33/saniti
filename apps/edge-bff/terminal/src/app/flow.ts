@@ -307,7 +307,8 @@ export function initFlow(ctx: Ctx) {
     const ts = flowChart.timeScale(), c = ts.logicalToCoordinate(ctx.brokerEnd as any), w = ts.width();
     const x = c === null ? null : c + ts.options().barSpacing / 2;
     if(x === null || x >= w){ hideNoData(); return }
-    const left = flowChart.priceScale('left').width(), from = Math.max(0, x);
+    let left = 0; try { left = flowChart.priceScale('left').width() } catch { hideNoData(); return }       // a chart just built has no axes until it is drawn: its next range asks again (live_check.mjs)
+    const from = Math.max(0, x);
     noData.hidden = false; noData.style.left = (left + from) + 'px'; noData.style.width = (w - from) + 'px';
     noData.style.height = (($('flowChart') as HTMLElement).clientHeight - ts.height()) + 'px';
     noData.classList.toggle('narrow', w - from < 150);
