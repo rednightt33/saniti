@@ -32253,6 +32253,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Ditemukan saat memasang:** mesin berhenti satu menit sesudah kolom dihapus (M1697; perbaikan tetapnya diusulkan, belum dibangun), dan batas risiko lama 1% di variabel gateway (M1698; sudah 3).
 - **Panggilan pertama dengan teks baru** (Claude 1, 23:50 WIB): dua strategi diluncurkan, tiga tetap Draft. **Belum terlihat:** posisi pertama yang dibuka mesin, panggilan karena mendekati stop. Tingkat berpikir sepuluh tugas hanya bisa disetel user di aplikasi. Jalur kembali: `verification/ai_trader/rules_before_auto/`.
 
+### Stop dan target di garis harga (user 2026-12-29: "dia nge-long hype, trend lagi turun, tapi dia ambil TP di atas previous swing high", lalu "A" dan "ok"); terpasang 2026-12-29 di `dev`
+
+- **Akar masalah (terbukti):** aturan masuk hanya mengenal jarak dalam ATR. Long HYPE Claude 6: masuk 68,35, target 70,27, swing high 15 menit terakhir 69,51 (1 jam: 70,69). Kena di semua strategi yang targetnya seharusnya berdiri di sebuah harga, bukan hanya swing.
+- **Perbaikan (tetap):** `stop_at` dan `target_at` di `entry`: garis harga mana pun di katalog (`kind` line), timeframe pilihan AI, dan jarak dari garis itu. Dipakai bila lebih dekat daripada jarak ATR; garis yang sudah dilewati tidak dihitung. Ruang kurang dari 1,2 kali stop: EDGE tidak masuk (`no_room`), sinyalnya diikuti dengan target ATR dan dihitung terpisah.
+- **AI yang memilih per strategi** (user: "A"). Strategi lama tidak berubah.
+- **Terukur di data lama** (`verification/ai_trader/lines/`, garis swing high di timeframe aturannya, stop didahulukan, biaya 0,2%): aturan long 15 menit Claude 6 di HYPE dan PEPE, 67 trade +0,16R menjadi 22 trade +0,29R, total 10,4R menjadi 6,4R; `habis_jual_4h` Claude 1 di tujuh koin, 177 trade +0,26R menjadi 159 trade +0,26R, total 46,5R menjadi 40,8R. Jadi tidak selalu lebih baik: contohnya sedikit, dan yang dilewati rata-rata masih untung.
+- **Diuji:** 156 tes gateway dan mesin dengan PostgreSQL asli. **Belum terlihat:** strategi pertama yang memakai garis.
+
 ### Pilot sinyal: aturan masuk dinilai EDGE, setiap sinyal dicatat (go user 2026-12-29: "both a")
 
 - **Permintaan user (2026-12-29):** audit oleh lima agent Sonnet 5.6 atas "sesuatu yang menghalangi AI to fulfill its potential" dan "kejelasan kapan AI decide untuk mengambil. Signal ini harus didokumentasikan dengan baik"; "1a 2a 3a 4a opus 5.6 extra 5b": yang diambil dan yang dilewati dicatat, percobaan sampai 5 posisi, 5 dan 15 menit ikut dijelajahi, semua AI satu model, terbaik diukur dari total untung dolar; "both a": total 8 posisi, dan hanya catatan "hindari" yang dibaca semua AI.
