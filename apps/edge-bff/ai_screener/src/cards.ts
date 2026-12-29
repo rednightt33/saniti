@@ -50,7 +50,7 @@ export function chart(f: Facts, w: number, h: number): string {
 /** the day of a candle: with its year on a chart that crosses years, the month alone of a month */
 const when = (f: Facts, i: number) => { const d = f.chart!.d, year = d[0].slice(0, 4) !== d[d.length - 1].slice(0, 4), t = dayT(d[i], year); return f.candles === 'monthly' ? t.replace(/^\d+ /, '') : t };
 /** what the candle under the pointer says, in the line over the chart; the newest one without a pointer */
-const readout = (f: Facts, i: number, small: boolean) => { const c = f.chart!, v = c.f[i]; return `<b>${when(f, i)}</b> ${small ? '' : `O ${price(c.o[i])} H ${price(c.h[i])} L ${price(c.l[i])} `}C ${price(c.c[i])}<span>${!daily(f) ? '' : v === null ? 'no broker data yet' : `foreign ${v ? rp(v * B, true) : 'Rp 0'}`}</span>` };
+const readout = (f: Facts, i: number, small: boolean) => { const c = f.chart!, v = c.f[i]; return `<b>${when(f, i)}</b> ${small ? '' : `O ${price(c.o[i])} H ${price(c.h[i])} L ${price(c.l[i])} `}C ${price(c.c[i])}<span>${!daily(f) ? '' : v === null ? f.idle ? 'no broker data' : 'no broker data yet' : `foreign ${v ? rp(v * B, true) : 'Rp 0'}`}</span>` };
 /** the pointer over the chart of a card: a line through both panes, the day on the axis, its figures above (CHART_INTERACTIONS.md) */
 export function live(e: HTMLElement, f: Facts): void {
   const s = e.querySelector<SVGSVGElement>('.kx-c'), out = e.querySelector<HTMLElement>('.kx-o'), g = s?.querySelector<SVGGElement>('.kx-hv'); if (!s || !out || !g || !f.chart) return; const n = f.chart.d.length, w = Number(s.getAttribute('width')), { W, x, at } = span(w, n), end = () => { g.setAttribute('hidden', ''); out.innerHTML = readout(f, n - 1, w < 420) }; end();
