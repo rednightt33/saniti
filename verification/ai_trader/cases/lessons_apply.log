@@ -1,0 +1,9 @@
+JOB_DECLARED db_long_job
+MIG APPLY 20261229_120_ai_trader_lessons.sql sha256=793e86ab8d131bd2ee9a554883d13a37eece9752ed5b32295ad128996a63065a
+OUT {"q": "gateway_reads_the_rings_measured", "ms": 3, "part": 0, "rows": [[0]]}
+OUT {"q": "strategies_kept", "ms": 4, "part": 0, "rows": [[21, 0, 21]]}
+OUT {"q": "causes", "ms": 4, "part": 0, "rows": [["CHECK ((cause = ANY (ARRAY['as_planned'::text, 'luck'::text, 'direction'::text, 'stop_too_near'::text, 'target_too_far'::text, 'market'::text, 'too_late'::text, 'other'::text])))"]]}
+OUT {"q": "rings", "ms": 4, "part": 0, "rows": [[6, "2026-12-28 19:00:00+00:00", "2026-12-29 00:00:00+00:00"]]}
+Starting Container
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

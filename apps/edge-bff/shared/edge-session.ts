@@ -174,6 +174,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'aiscrn.hist', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the search history beside the chat, folded or not' },
   { key:'aitr.sort', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the order of its list' },
   { key:'aitr.folded', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the parts of its lists that are folded' },
+  { key:'aitr.result', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'whether its results are in dollars or in percent' },
   { key:'aitr.text', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the text size of its reading window' },
 ]);
 

@@ -15,6 +15,10 @@ NEXT = '''SELECT t.*, m.moment FROM ai_trader.trade t CROSS JOIN (VALUES ('exit'
     WHERE t.status = 'closed' AND t.ended_at > %(now)s::timestamptz - %(give_up)s::interval AND t.ended_at + m.wait <= %(now)s AND NOT t.trade_id || m.moment = ANY(%(later)s)
     AND NOT EXISTS (SELECT 1 FROM ai_trader.trade_moment x WHERE x.trade_id = t.trade_id AND x.moment = m.moment) ORDER BY t.ended_at LIMIT 1'''
 
+# the oldest ring of an alarm whose 72 hours are over and that is not measured
+RING = '''SELECT r.ring_id, r.at, r.tickers::text[] AS tickers FROM ai_trader.alarm_ring r WHERE r.at > %(now)s::timestamptz - %(give_up)s::interval AND r.at + %(after)s::interval <= %(now)s AND NOT 'ring' || r.ring_id = ANY(%(later)s)
+    AND NOT EXISTS (SELECT 1 FROM ai_trader.ring_after x WHERE x.ring_id = r.ring_id) ORDER BY r.at LIMIT 1'''
+
 
 def kept(sheet):
     """{timeframe: {indicator.output: its value and its place in the coin's own 30 days}}: what is worth comparing between trades"""
@@ -50,7 +54,7 @@ class Study:
         async with self.desk.pool.connection() as c:
             t = await (await c.execute(NEXT, {'after': AFTER, 'give_up': GIVE_UP, 'now': now, 'later': list(self.later)})).fetchone()
         if t is None:
-            return
+            return await self.ring(now)
         try:
             moments = await (self.ended if t['moment'] == 'exit' else self.after)(t)
         except Exception as e:  # noqa: BLE001 - it is measured later: the trades and the calls do not wait for it
@@ -60,6 +64,26 @@ class Study:
         async with self.desk.pool.connection() as c, c.transaction():
             for moment, (when, figures) in moments.items():
                 await c.execute('INSERT INTO ai_trader.trade_moment (trade_id, moment, at, figures) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING', (t['trade_id'], moment, when, Jsonb(figures)))
+
+    async def ring(self, now):
+        """what the price did after an alarm rang, whether a trade came of it or not: an alarm that is always left is learned from as well"""
+        async with self.desk.pool.connection() as c:
+            r = await (await c.execute(RING, {'after': AFTER, 'give_up': GIVE_UP, 'now': now, 'later': list(self.later)})).fetchone()
+        if r is None:
+            return
+        a, rows = r['at'].timestamp(), []
+        try:
+            for ticker in r['tickers']:
+                h, way = await self.candles(ticker, a, a + AFTER.total_seconds())
+                pct = lambda v: None if v is None else 100 * (v / way[0]['open'] - 1)  # noqa: E731
+                rows.append((r['ring_id'], ticker, *(pct(close_at(h, 300, a + 3600 * n)) for n in (24, 48, 72)), pct(max(x['high'] for x in way)), pct(min(x['low'] for x in way))))
+        except Exception as e:  # noqa: BLE001 - as above
+            self.later[f'ring{r["ring_id"]}'] = now + timedelta(seconds=AGAIN_S)
+            self.desk.log('ring_not_measured', ring=r['ring_id'], error=f'{type(e).__name__}: {e}'[:200])
+            return
+        async with self.desk.pool.connection() as c, c.transaction():
+            for row in rows:
+                await c.execute('INSERT INTO ai_trader.ring_after (ring_id, ticker, h24_pct, h48_pct, h72_pct, high_pct, low_pct) VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING', row)
 
     async def candles(self, ticker, begin, end, step=300, tf='5m'):
         h = await self.desk.worker.history(ticker, tf, [], int((self.desk.now().timestamp() - begin) // step) + 3)

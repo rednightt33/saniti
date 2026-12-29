@@ -1,4 +1,5 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=ea321c617e963436e15be4920b359b8f8550e2b238f43c72d9f1c47df7912688 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=ae1b1a76fd1fe5873de699fb0313fe78b479e6717ffd27fe0b89205c174f8c2a by shared/build-shell.mjs; do not edit */
+"use strict";
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -182,6 +183,7 @@ var EdgeSession = (() => {
     { key: "aiscrn.hist", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the search history beside the chat, folded or not" },
     { key: "aitr.sort", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the order of its list" },
     { key: "aitr.folded", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the parts of its lists that are folded" },
+    { key: "aitr.result", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "whether its results are in dollars or in percent" },
     { key: "aitr.text", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the text size of its reading window" }
   ]);
   function classify(key, area = "local") {

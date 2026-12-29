@@ -71215,6 +71215,31 @@
    "step8_key": null
   },
   {
+   "key": "feature/ai-trader-lessons",
+   "finding_id": "AI Trader lessons",
+   "title": "A target at least 1.2 times as far as the stop, what the AI traders are reminded of, the flow of a call, and the positions at the price of the moment",
+   "errors": [],
+   "finding": "To check: that an entry without a target or nearer than 1.2 times its stop is refused and nothing else new refuses anything; that a trade its AI closed itself is asked for at the next call, once, and again when its three days are known; that the 10th and the 20th trade of a version are asked about and a note that names the strategy settles it; that longs and shorts are compared apart; that a ring is measured once, after 72 hours, whether it was traded or not; that the numbers in the task's text are the code's; on the page that the last price and the result move in place without an answer of the engine, that they fall back to the engine's when the stream is refused, that one stream serves the chart and the positions, that $ or % is kept, and that no figure is cut from 360 to 1920 wide.",
+   "fix_note": "apps/ai-gateway/app/checks.py (trade, reward), cases.py (lane, trial, compared_side, CAUSES), store.py (TO_JUDGE, MILESTONES), alarms.py (MISSED), tools.py, config.py, engine/study.py (ring), engine/desk.py (told); database/migrations/20261229_120_ai_trader_lessons.sql; apps/ai-gateway/task/; apps/edge-bff/strategy_monitor/src/ai.ts (tune, held_), styles/ai.css, index.html; apps/edge-bff/shared/edge-session.ts",
+   "author_test": "121 tests of the gateway and the engine with a real PostgreSQL, 71 of the page and its look check for the tab with six new ones for the positions, 360 to 1920 wide (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Stop dan target, alur, Risk Manager, pengingat belajar, dan Positions langsung\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "a34b30b2c"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "feature/ai-trader-themes",
    "finding_id": "AI Trader themes",
    "title": "The theme of each AI trader, set on the page and read in its journal; the Leaderboard by theme; five AI traders that divide their research among sub-agents",

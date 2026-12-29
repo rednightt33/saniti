@@ -12,7 +12,7 @@ from . import alarms
 from .checks import Refused
 from .reading import plain
 
-CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another reason than the idea', 'direction': 'the direction was wrong', 'stop_too_near': 'right in the end, the stop stood too near',
+CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another reason than the idea', 'direction': 'the direction was wrong', 'stop_too_near': 'right in the end, the stop stood too near', 'target_too_far': 'it went the right way and turned before the target',
           'market': 'the whole market moved together', 'too_late': 'most of the move was over at the entry', 'other': 'another reason'}
 # two groups are compared once each has this many trades; what stands out must be rarer than CHANCE
 LEAST, CHANCE, SHOWN = 8, .01, 12
@@ -55,6 +55,13 @@ def signed(v, digits=2):
     return f'{v:+.{digits}f}%'
 
 
+TRIAL, TRIAL_RISK_PCT, TRIAL_OPEN = 'PERCOBAAN', .25, 2       # how the rules of a trial begin, and what it keeps to (task/common.md): told, never refused
+
+
+def trial(rules):
+    return rules.lstrip().upper().startswith(TRIAL)
+
+
 def one_coin(r):
     return f'{short(r["ticker"])} {signed(r["average_net_pct"])} a trade in {r["trades"]}' if r['trades'] else f'{short(r["ticker"])} no trade'
 
@@ -74,6 +81,15 @@ def per_coin(tests, traded):
     if traded:
         said += ' Traded: ' + ', '.join(f'{short(r["ticker"])} {r["trades"]}, {r["average_r"]:+.2f} R a trade' for r in traded) + '.'
     return said
+
+
+def lane(rules, test, ticker, risk_pct, others):
+    """at an entry: which lane it goes in and whether it keeps to it. `others`: the trials open already. Told, it holds nothing up"""
+    if trial(rules):
+        said = [f'it risks {risk_pct:g}% and a trial {TRIAL_RISK_PCT:g}%'] * (risk_pct > TRIAL_RISK_PCT) + [f'it is trial {others + 1} and {TRIAL_OPEN} are open at once'] * (others >= TRIAL_OPEN)
+        return f' It is a trial, but {" and ".join(said)}: put it right with adjust or close, or say why in your notes.' if said else f' It is a trial ({others + 1} of at most {TRIAL_OPEN} open).'
+    held = test is not None and test['verdict'] == 'supported'
+    return '' if held or risk_pct <= TRIAL_RISK_PCT else f' No test of it held on {short(ticker)} and its rules do not begin with {TRIAL}: at {risk_pct:g}% it goes in as proven. An idea that is not proven risks {TRIAL_RISK_PCT:g}%.'
 
 
 def advice(test, ticker):
@@ -172,8 +188,13 @@ def told_apart(won, lost):
 
 def compared_text(cases, catalog):
     """winners against losers over every AI trader, with how much of it chance alone would show"""
+    # a high reading that carried a long hurts a short: the two are never mixed
+    return '\n\n'.join(compared_side(side, [c for c in cases if c['side'] == side], catalog) for side in ('long', 'short'))
+
+
+def compared_side(side, cases, catalog):
     won, lost = ([given(c['frames'], catalog) for c in cases if c['frames'] and (c['result_r'] > 0) == w] for w in (True, False))
-    title = f'# Winners against losers at the entry, all AI traders: {len(won)} won, {len(lost)} lost'
+    title = f'# Winners against losers at the entry, the {side}s of all AI traders: {len(won)} won, {len(lost)} lost'
     if len(won) < LEAST or len(lost) < LEAST:
         return f'{title}\nToo few to compare: it begins at {LEAST} of each.'
     n, found = told_apart(won, lost)

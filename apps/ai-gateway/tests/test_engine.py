@@ -1206,6 +1206,7 @@ def test_a_trade_that_ended_is_measured_then_and_three_days_later(stand):
     """the user 2026-12-29: "Perlu ada pemantauan yang gagal, kenapa gagal": the readings at the entry and the exit, the way between them, and what the price did after a stop that stood too near"""
     m, asked = stand.m, []
     stand.sql("INSERT INTO ai_trader.trade_moment (trade_id, moment, at, figures) SELECT trade_id, m, now(), '{}' FROM ai_trader.trade, unnest(ARRAY['entry', 'exit', 'after']) m WHERE status = 'closed' ON CONFLICT DO NOTHING")      # those of the other tests
+    stand.sql('INSERT INTO ai_trader.ring_after (ring_id, ticker, high_pct, low_pct) SELECT ring_id, tickers[1], 0, 0 FROM ai_trader.alarm_ring ON CONFLICT DO NOTHING')
 
     async def then(ticker, at, tfs):
         m.ok(ticker)
@@ -1244,6 +1245,49 @@ def test_a_trade_that_ended_is_measured_then_and_three_days_later(stand):
     n = len(asked)
     stand.study()
     assert len(asked) == n and len(moments()) == 3, 'once'
+
+
+def test_what_the_price_did_after_a_ring_is_measured_whether_it_was_traded_or_not(stand):
+    """the user 2026-12-29: "audit lagi, ada celah apa saja": an alarm that rang and was left taught nobody anything"""
+    m, said = stand.m, []
+    stand.sql("INSERT INTO ai_trader.trade_moment (trade_id, moment, at, figures) SELECT trade_id, m, now(), '{}' FROM ai_trader.trade, unnest(ARRAY['entry', 'exit', 'after']) m WHERE status = 'closed' ON CONFLICT DO NOTHING")
+    stand.sql('INSERT INTO ai_trader.ring_after (ring_id, ticker, high_pct, low_pct) SELECT ring_id, tickers[1], 0, 0 FROM ai_trader.alarm_ring ON CONFLICT DO NOTHING')
+    stand.e.desk.log = lambda event, **f: said.append(event)
+    stand.alarm()
+    stand.step(100, 104, 100, 104)
+    stand.step(104, 107, 104, 106)
+    [ring] = stand.rows('SELECT ring_id FROM ai_trader.alarm_ring WHERE trader = %s', stand.trader)
+    after = lambda: stand.rows('SELECT ticker::text, h24_pct, h72_pct, high_pct, low_pct FROM ai_trader.ring_after WHERE ring_id = %s', ring['ring_id'])  # noqa: E731
+    stand.study()
+    assert after() == [] and said == [], 'its 72 hours are not over'
+    for i in range(3 * 288 + 4):
+        m.tick(**({'o': 100, 'h': 127.2, 'l': 53, 'c': 116.6} if i == 100 else {}))
+    m.gone.add(A)
+    stand.study()
+    assert after() == [] and said == ['ring_not_measured'], 'what cannot be read is read later'
+    m.gone.clear()
+    stand.study()
+    assert after() == [], 'not at every look'
+    m.now += 601
+    stand.study()
+    [x] = after()
+    assert x['ticker'] == A and round(x['high_pct']) == 20 and round(x['low_pct']) == -50 and round(x['h24_pct']) == round(x['h72_pct']) == 10
+    stand.study()
+    assert len(after()) == 1, 'once'
+
+
+def test_a_call_says_when_a_position_has_been_held_as_long_as_its_strategy_holds_one(stand):
+    stand.sql('UPDATE ai_trader.strategy SET hold_hours = 1 WHERE strategy_id = %s', stand.strategy)
+    stand.look()
+    stand.decide('open', side='long', stop=90, target=130)
+    stand.taken()
+    stand.step()
+    stand.hand(check=5)
+    [_] = stand.step(n=2)
+    assert 'OPEN POSITIONS 1' in stand.claude.calls[-1] and 'ITS TIME IS OVER' not in stand.claude.calls[-1]
+    stand.hand(check=60)
+    stand.step(n=14)
+    assert 'ITS TIME IS OVER: its strategy holds 1 hours at most' in stand.claude.calls[-1]
 
 
 def test_the_owner_sets_its_theme_and_what_each_theme_made_is_kept_apart(stand):

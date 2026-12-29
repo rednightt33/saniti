@@ -35,7 +35,7 @@ DYNAMIC = {
     ('screener2/src/page.ts', 'k'): ['scrn.saved', 'scrn.cols', 'scrn.order', 'scrn.panes'],   # its one reader and writer, `store`
     # EXEC-SCREENER-SIMPLE UD929: the AI Screener's own settings (`store`), and what it hands to the Screener and Pattern Scan (`hand`)
     ('ai_screener/src/page.ts', 'k'): ['aiscrn.model', 'aiscrn.big', 'aiscrn.hist', 'scrn.open', 'pscan.open'],
-    ('strategy_monitor/src/ai.ts', 'k'): ['aitr.sort', 'aitr.folded'],   # EXEC-AI-TRADER: its one reader, `stored`
+    ('strategy_monitor/src/ai.ts', 'k'): ['aitr.sort', 'aitr.folded', 'aitr.result'],   # EXEC-AI-TRADER: its one reader, `stored`
     ('terminal/src/app/layouts.ts', 'k'): ['ml.ind.v1', 'ml.tf', 'ml.legend.hidden'],
     ('terminal/src/app/indMenu.ts', 'k'): ['ml.ind.box', 'ml.ind.navw'],
     # EXEC-SYNC-15DES SY6: the settings of charts 2-4 go when the principal does not hold the grid (every key under mc.)
