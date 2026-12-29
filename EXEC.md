@@ -32337,7 +32337,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.
 
-## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1"; tahap 0 diukur, tahap 1 di branch `claude/indicator-board`, belum di beta)
+## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", dan untuk tahap 2: "Pakai cara B"; tahap 0 diukur, tahap 1 dan 2 di branch `claude/indicator-board`, belum dipasang di mana pun)
 
 ### Kata-kata user (2026-12-29)
 
@@ -32354,14 +32354,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 ### Rancangan
 
 Perhitungan di browser, di Web Worker milik tab itu. Rumus, setting dan aturan "ekstrim" adalah modul Terminal yang sama, tidak disalin: `apps/edge-bff/terminal/src/app/lab/board/`
-(`columns.ts` kolom dan settingnya dari registry, `cell.ts` angka, sisi ekstrim, jendela Y, `fold.ts` candle panjang dari berkas 5 menit). Hanya paket lab: indikator kontrak dan rumus EDGE
+(`columns.ts` kolom dan settingnya dari registry, `cell.ts` angka, sisi ekstrim, jendela Y, `coin.ts` satu koin dari berkas dan data live, `feed.ts` apa yang diminta dan kapan, `door.ts` jalurnya ke EDGE, `fold.ts` candle panjang dari 5 menit live). Hanya paket lab: indikator kontrak dan rumus EDGE
 Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.test.ts` gagal bila sesuatu di luar lab mengimpornya. `asset-indicator-worker` dan `strategy-worker` tidak diubah.
 
 | Tahap | Isi | Status |
 |---|---|---|
-| 0 | Ukur beban dengan data asli (hanya membaca) | selesai, hasil di bawah; unduhan pertama melewati sasaran di sebagian hari, pilihannya menunggu user |
-| 1 | Mesin hitung bersama Terminal, dengan tes | di branch, 16 tes |
-| 2 | Data: riwayat dan live. Dua perubahan kecil di edge-bff: `/api/v1/live/derivatives` menjawab banyak koin sekaligus, `/api/v1/live/bars` satu sambungan untuk tab ini | belum, go tersendiri |
+| 0 | Ukur beban dengan data asli (hanya membaca) | selesai, hasil di bawah |
+| 1 | Mesin hitung bersama Terminal, dengan tes | di branch |
+| 2 | Data: riwayat dan live, cara B | di branch, hasil di bawah; pemasangan menunggu go tersendiri |
 | 3 | Tabel, menu klik kanan, jendela setting, chart, Latest, 24h map; syarat "Only if also" | belum |
 | 4 | Kolom dan setting disimpan di akun (`/api/v1/preferences`) | belum |
 | 5 | Beta, dengan konfirmasi user untuk deploy itu | belum |
@@ -32399,10 +32399,33 @@ Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.te
   jadi kolom 4h dan 1D membuka berkasnya sendiri.
 - Seberapa sering Y muncul di BTC 1 jam bila dihitung sampai 0 / 1 / 3 / 5 / 10 candle lalu: EDGE Volatile 8 / 11 / 16 / 20 / 29 %, Price Action 6 / 11 / 20 / 27 / 42 %, Extract 3 / 5 / 9 / 12 / 20 %.
 
+### Tahap 2: cara B (user 2026-12-29: "Pakai cara B")
+
+Ditawarkan: A browser menyusun dari berkas 5 menit (5 sampai 12 MB, tanpa perubahan backend); B berkas ringkas dari server. User memilih B.
+
+| Layanan | Perubahan | Pemasangan |
+|---|---|---|
+| `asset-publisher` | `board.py`: satu berkas ringkas per koin yang punya kontrak (11 koin), ditulis bersama berkas kontraknya | dulu; run pertama menulis 11 berkas itu sendiri |
+| `terminal-api` | `/bundle` mengenal `"derivatives": "board"` (satu aturan nama), dengan kunci lab yang sama. **Tidak disebut waktu B ditawarkan**, ditemukan saat membangun | kedua |
+| `edge-bff` | `/api/v1/live/derivatives?tickers=` (banyak koin, satu perjalanan Redis) dan `/api/v1/live/bars?tf=5m&for=board` | bersama tab-nya, tahap 5 |
+
+- **Terukur di Chromium, 11 koin, 17 kolom, berkas dari angka asli HYPE, server tiruan:** 187 dari 187 sel terisi; unduhan pertama 3,5 MB (berkas 2,8 MB, live hari itu 0,7 MB), dibuka lagi 0,7 MB; satu sambungan harga;
+  tab disembunyikan 12 detik: 0 permintaan, 0 sambungan; terlihat lagi: 14 KB.
+- **edge-bff dengan Redis sungguhan, 11 koin:** permintaan tiap 10 detik 18 KB dan 4 ms; permintaan pertama hari itu 0,4 MB, paling lama 8 ms menahan proses.
+- **Sama dengan chart:** candle dan semua kolom kontrak 400 candle terakhir di lima timeframe, dan sisi serta angka setiap kolom 24 jam terakhir (`tests/lab/board/coin.test.ts`, data buatan); HYPE asli 1 jam, 24 jam: 28 dari 28
+  angka. Long/Short Z-Score 30 hari di 1 jam ke bawah, dan setting yang lebih panjang dari bawaannya, membuka berkas chart untuk timeframe itu.
+
+| Batasan baru | Nilai | Asal |
+|---|---|---|
+| Candle di berkas ringkas | 400 per timeframe dan satu hari lagi untuk 24h map; 5 menit 3 hari dan 2 candle | usulan, dari ukuran tahap 0 |
+| Ticker per permintaan | 50 (`watchlist.py` PER_LIST); tabel lebih panjang bertanya dalam beberapa bagian | sudah ada |
+| Sambungan harga | jumlah yang sama dengan chart (6 per akun), dihitung terpisah | sudah ada |
+| Berkas dibaca ulang | tiap 12 jam bila halaman dibiarkan terbuka | sama dengan Terminal |
+| Berkas gagal diambil | dicoba lagi sesudah 4, 15 dan 60 detik | sama dengan Terminal |
+| Data live yang tersimpan | 3 hari: bila `asset-publisher` berhenti lebih lama dari itu ada lubang, `Coin.hole` mengatakannya | sudah ada |
+
 ### Menunggu user
 
-- **Unduhan pertama:** A (usulan) hanya berkas 5 menit, dan bulan lama tidak diambil bila bulan berjalan sudah cukup: 5 sampai 12 MB tergantung tanggal (dihitung, belum dibangun), tanpa perubahan backend. B berkas ringkas
-  per koin dari `asset-publisher`: sekitar 2 sampai 4 MB (perkiraan), satu perubahan backend lagi.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
 
 ### Tidak termasuk

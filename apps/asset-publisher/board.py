@@ -1,6 +1,6 @@
 """EXEC-INDICATOR-BOARD stage 2 (the user 2026-12-29: "Pakai cara B"): the short file of a coin, for the Indicators tab of the Strategy Monitor.
 
-A table of eleven coins that opened what a chart opens with would read 44 MB. This is one file for each coin with a perpetual contract, about 0.24 MB: the newest candles
+A table of eleven coins that opened what a chart opens with would read 44 MB. This is one file for each coin with a perpetual contract, about 0.25 MB: the newest candles
 of five timeframes and the contract's rows on them, the very rows of the files it stands beside, so a cell reads what a chart reads. A page that needs more (an average of
 200 candles) opens those.
 
@@ -17,6 +17,9 @@ STEPS = {'5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1D': DAY}      # the t
 # candles before a cell: what the indicators need for the figure a chart shows, measured 2026-12-29 on 5,000 hours of BTC: 300 for every column as it is first set, 400 for EDGE
 # Stochastic; the percentiles ask 300
 CELL = 400
+# and of 5 minutes at least the 3 days the trap is counted over (derivatives.py HELD_S): the page counts today's from them, or it would ask the live service for 3 days more of every coin.
+# Two candles more: what opened in the first one is known only beside the one before it (terminal app/lab/board/coin.ts `short`)
+HELD = 3 * DAY + 2 * 300
 CANDLES = ('t', 'o', 'h', 'l', 'c', 'v')
 CANDLES_SQL = """SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume FROM asset_price
 WHERE asset_key = %s AND timeframe = %s AND bar_time >= to_timestamp(%s) ORDER BY bar_time"""
@@ -24,7 +27,7 @@ WHERE asset_key = %s AND timeframe = %s AND bar_time >= to_timestamp(%s) ORDER B
 
 def length(step):
     """The candles of a timeframe: a cell's own, and a day of them more, since the tab's map of 24 hours reads a cell at each."""
-    return CELL + DAY // step
+    return max(CELL + DAY // step, HELD // step)
 
 
 def since(tf, end):

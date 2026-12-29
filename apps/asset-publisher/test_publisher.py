@@ -1257,12 +1257,13 @@ def test_the_short_file_holds_the_newest_rows_of_the_files_beside_it_and_is_writ
     world.run()
     m, doc = short_file(world)
     assert (doc['dataset'], doc['ticker'], doc['through'], doc['every']) == ('board', 'CRYPTO:AAA', today, {'futures': True, 'spot': True}) and 'derivatives' not in world.manifest('CRYPTO:BBB')
-    assert set(doc['contract']) == set(doc['candles']) == {'5m', '15m', '1h', '4h', '1D'}
+    assert set(doc['contract']) == set(doc['candles']) == {'5m', '15m', '1h', '4h', '1D'} and P.board.HELD == P.derivatives.HELD_S + 600
     for tf, step in P.board.STEPS.items():
-        lo, days = today - (400 + DAY // step) * step, (today - T0) // DAY
+        n, days = max(400 + DAY // step, (3 * DAY + 600) // step), (today - T0) // DAY
+        lo = today - n * step
         rows = [tuple(r) for r in zip(*(doc['contract'][tf][c] for c in P.derivatives.COLUMNS))]
         own = [tuple(r) for r in zip(*(doc['candles'][tf][c] for c in 'tohlcv'))]
-        assert rows == of_the_chart(world, m, tf, lo) and len(rows) == min(400 + DAY // step, days * DAY // step) and rows[-1][0] == today - step, tf
+        assert rows == of_the_chart(world, m, tf, lo) and len(rows) == min(n, days * DAY // step) and rows[-1][0] == today - step, tf
         assert own == of_the_chart(world, m, tf, lo, 'price') and own, tf
     assert doc['paid']['t'][0] <= T0 and doc['paid']['t'][-1] == today - 28800 and set(doc['paid']['h']) == {8}
     entry = m['derivatives']['files']['board']['all']
@@ -1275,12 +1276,12 @@ def test_the_short_file_holds_the_newest_rows_of_the_files_beside_it_and_is_writ
 def test_the_short_file_reaches_into_the_month_before_and_follows_a_corrected_candle(world):
     a, va = world.asset(1, 'AAA')
     world.history(a, va)
-    second = ts(2026, 12, 2)                                    # one day of December: 688 candles of 5 minutes begin in November
+    second = ts(2026, 12, 2)                                    # one day of December: 3 days of 5 minutes begin in November
     perpetual(world, a, T0, second)
     world.run()
     m, doc = short_file(world)
-    assert len(doc['contract']['5m']['t']) == 688 and doc['contract']['5m']['t'][0] == second - 688 * 300
-    assert [tuple(r) for r in zip(*(doc['contract']['5m'][c] for c in P.derivatives.COLUMNS))] == of_the_chart(world, m, '5m', second - 688 * 300)
+    assert len(doc['contract']['5m']['t']) == 866 and doc['contract']['5m']['t'][0] == second - 866 * 300
+    assert [tuple(r) for r in zip(*(doc['contract']['5m'][c] for c in P.derivatives.COLUMNS))] == of_the_chart(world, m, '5m', second - 866 * 300)
     # the coin's own candle is corrected and nothing of its contract: the candles alone are new
     at = doc['candles']['1h']['t'][-3]
     world.db.execute("UPDATE asset_price SET close = close + 0.125 WHERE asset_key = %s AND timeframe = '1h' AND bar_time = to_timestamp(%s)", (a, at))
