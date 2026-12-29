@@ -5,6 +5,7 @@ resistance, the average of the candles named, the sentence and the note saying w
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -15,13 +16,20 @@ WORDS = {'15m': 'Di candle 15 menit, ', '1h': 'Di candle 1 jam, ', '4h': 'Di can
 def call(path, body=None, owner='c' * 16):
     r = urllib.request.Request(BASE + path, method='POST' if body is not None else 'GET', data=None if body is None else json.dumps(body).encode(),
                                headers={'content-type': 'application/json', 'x-screener-table-key': os.environ['ST_KEY'], 'x-screener-owner': owner})
-    with urllib.request.urlopen(r, timeout=90) as x:
-        return json.loads(x.read())
+    for k in range(6):
+        try:
+            with urllib.request.urlopen(r, timeout=90) as x:
+                return json.loads(x.read())
+        except urllib.error.HTTPError as e:
+            said = json.loads(e.read() or b'{}').get('error', {})
+            if e.code != 429 or k == 5:
+                raise RuntimeError(f'{path} {e.code} {said.get("code")} {said.get("message")}') from None
+            time.sleep(2 + int(e.headers.get('Retry-After') or 2))
 
 
 def main():
     names = call('/v1/ask/names')
-    codes = [n[0] for n in (names if isinstance(names, list) else names['names']) if n[1] == 'stock' or n[0] == 'stock']
+    codes = [n[1] for n in names if n[0] == 'stock']
     wrong, count, none, slow = [], {k: 0 for k in WORDS}, {k: 0 for k in WORDS}, []
 
     def one(t):
