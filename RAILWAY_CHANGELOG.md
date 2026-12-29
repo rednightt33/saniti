@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-29 — UD1040, UD1041: Futures & Spot Inventory after its audit, and the rows of coins that trade little; `edge-bff` `22521198` on `d24e2b750`
+
+- **The user's go (2026-12-29):** "Pasang & betulkan semua", to "Boleh saya pasang perbaikan Futures & Spot Inventory ke situs beta setelah uji terakhirnya lolos?", the choice that names the other futures indicators too.
+- **Sync (15:53 UTC):** `origin/main` `5844ec7e9` held whole; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **`main` `5844ec7e9` to `d24e2b750`** (fast-forward): **`edge-bff` `22521198`** SUCCESS, `/version` `d24e2b750`, `/ready` 200, after `look_check11.mjs` PASS, 2,692 unit tests, every path of `derivatives_check.mjs`, `ticker_switch_check.mjs`, the 76 tests of the AI traders' worker and the generated-file tests. Rollback: redeploy `0c35c66d`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Not uploaded: `asset-indicator-worker`**, which reads the same rows (ERRORS M1695): the AI traders' figures of XMR and CVX change a little with its next upload.
+
 ## 2026-12-29 — UD1040: Futures & Spot Inventory, in a pane and on the price chart; `edge-bff` `0c35c66d` on `cd7e4c6d3`
 
 - **The user's go (2026-12-29):** "pasang ke beta, kemudian assign 5 Sonnet 5,6 high to actually audit the indicator that you just created", to "Boleh saya pasang keduanya ke situs beta setelah uji terakhirnya lolos?"

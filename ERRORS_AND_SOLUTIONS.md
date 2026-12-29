@@ -25836,7 +25836,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1695 — Futures indicators of coins that trade little left out every 5 minutes without a price candle: CVD Futures of XMR −7,112 for −5,386 (found 2026-12-29 by an auditor beside M1692; fixed, its deploy asked 2026-12-29)
+### M1695 — Futures indicators of coins that trade little left out every 5 minutes without a price candle: CVD Futures of XMR −7,112 for −5,386 (found 2026-12-29 by an auditor beside M1692; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** December on 5 minutes: XMR lacks 173 of 8,064 candles and CVX 1,149; what their contracts traded in them (1.1% and 2.6% of the volume, liquidations too) was in no bar and no running total. CVX −884,926 for −840,406.
 - **Verified root cause:** `Rows.on` (`apps/edge-bff/terminal/src/data/derivativeRows.ts`) gave each candle of the chart the row that opens with it and dropped the others without a word.
@@ -25845,7 +25845,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** the AI traders until the next upload of `asset-indicator-worker` (their figures of XMR and CVX change a little then).
 - **Lesson:** a join is tested on a coin with holes in one side, by the sum of both sides.
 
-### M1694 — Futures & Spot Inventory said more than its figures do: open interest "exact" in USDT, longs above shorts read as more longs, and nothing told of data that begins later or is missing (found 2026-12-29 by all five auditors; fixed, its deploy asked 2026-12-29)
+### M1694 — Futures & Spot Inventory said more than its figures do: open interest "exact" in USDT, longs above shorts read as more longs, and nothing told of data that begins later or is missing (found 2026-12-29 by all five auditors; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** the grey line in USDT carried "(tepat)": HYPE, 11 to 24 December, +1.30M while 14,352 HYPE went out of open interest and its value rose from 294M to 343M. BTC on days from 1 January 2020 counted longs and shorts from 1 September 2020 and said "not known in 1% of the period". ETH, 21 July 2025: longs and shorts 153M beside an open interest of 305M, without a word. The version on the price chart lost "estimates" and every notice with its box shut; figures of a feed that had stopped stood as new ones.
 - **Verified root cause (the published rows, summed again by the agent):** in USDT each candle's coins are counted at that candle's price, so the sum is neither the change of the coins nor of their value; only spot had a "counted from"; the notice counted candles whose parts are all unknown, while a day with one missing reading has parts that add up to less; "how sure" was said to fall with length, and the order of the two lines turns on one-day periods as well (5-minute rows against hourly ones: HYPE 14 of 57 days, BTC 20 of 57).
@@ -25854,7 +25854,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1693 — Weekly and monthly charts of a coin whose prices are older than its futures data: "Open interest 0", "Long open NaN%", and a tick on the right axis that read as a minus (found 2026-12-29 by an auditor in the browser; fixed, its deploy asked 2026-12-29)
+### M1693 — Weekly and monthly charts of a coin whose prices are older than its futures data: "Open interest 0", "Long open NaN%", and a tick on the right axis that read as a minus (found 2026-12-29 by an auditor in the browser; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** HYPE, W: the inventory's open interest 0 and without a line (it is +210M), a false "not known in 19%"; Open Interest Flow "Long open NaN%" on those weeks. On the price chart "– 47.20M" for +47.20M.
 - **Verified root cause:** `Rows.on` (`data/derivativeRows.ts`) folds days into a new array whose places before the data are never written; `map` passes over such places, the columns hold `undefined`, and every formula asks for `null`. The tick: `app/axis.ts` switched the right axis' tick marks on, the left one has none.
@@ -25862,7 +25862,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the array is filled when it is made, so every indicator on W and M reads `null`; no tick on the right axis, stocks' charts included.
 - **Lesson:** a coin older than its futures is a case of every W and M check.
 
-### M1692 — Futures & Spot Inventory counted the chart's candles instead of the period: weeks for five days, "24h" that were three hours, rows of coins that trade little left out (found 2026-12-29 by three of five auditors, each alone; fixed, its deploy asked 2026-12-29)
+### M1692 — Futures & Spot Inventory counted the chart's candles instead of the period: weeks for five days, "24h" that were three hours, rows of coins that trade little left out (found 2026-12-29 by three of five auditors, each alone; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** HYPE, 16 to 20 November on W: longs −929,172 and shorts −85,428 under "16 Nov – 20 Nov"; the five days are −601,327 and +72,105, another sign. On D the "24h" held the day begun (three hours). XMR on 5 minutes since 1 December: shorts −5,183 for −6,030; one unknown 5 minutes took a whole month out of longs and shorts on M. With futures figures ahead of the prices, everything after the last candle would have stood on it (seen by the agent in the picture of the fix).
 - **Verified root cause (786 figures of five coins against sums of the 5-minute rows):** the count ran over the chart's candles: a candle is whole or not at all, a row that opens between two candles belongs to none, and "24 hours" was a number of candles.
