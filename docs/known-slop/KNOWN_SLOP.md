@@ -1519,6 +1519,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1687 | The AI Screener cannot add a column: "tambahkan 5 days change" became a condition, "saham2 tsb" 5 of 10 stocks, and "tambahkan kolom 5 days change" was not read at all | KS-44, KS-26 |
 | M1688 | "Keluarin chartnya bisa?" was answered with "di luar yang bisa dijawab: chart", though one stock can be drawn (the user, 2026-12-29) | KS-26 |
 | M1689 | On a phone two long heads took the logo from every row of a list; then a code lay under the first figure at 360 px | KS-24, KS-08 |
+| M1691 | A page imported a file of another page that its image did not copy: the deploy failed | KS-24, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

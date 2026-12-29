@@ -25836,6 +25836,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1691 — The beta's deploy of the columns failed: the AI Screener's page is built with a file of the Screener that its image did not copy (found 2026-12-29 by the deploy `150e2d2c`; fixed on the branch)
+
+- **Symptom:** edge-bff `8a5342074` FAILED: "src/view.ts(8,26): Cannot find module '../../screener2/src/line.ts'". The beta went on with the version before; the new engine, up a minute earlier, answers it as before.
+- **Verified root cause:** the page's stage of `apps/edge-bff/Dockerfile` lists the files of other pages one by one; `line.ts` (the 30-day line of a column) was imported and not added. Every build and test here ran in the whole repository, where it is there.
+- **General class:** a page built from more than its image holds; the service's image had the same twice (M1667). The image build of CI finds it, after the push.
+- **Fixed:** the file is copied; `apps/edge-bff/tests/test_page_image_files.py` follows every import of every page and fails on one its stage does not copy, read from the Dockerfile, before any push.
+- **Not covered:** a file read by a page's `vite.config.ts` by its path and not by an import.
+- **Status:** fixed; tested by its author only: both pages were built from exactly the files their stages copy.
+
 ### M1690 — A figure asked for as "Price vs SMA" was refused, and the chart was paid for twice (found 2026-12-29 by the agent's trial; fixed in `ffcaa1b35`, on the branch, not deployed)
 
 - **Symptom:** "chart ARCI 4 jam dong" and "BREN tapi yang harian" took two calls each (8.9 and 16.9 s): "Price vs SMA is not a figure: choose a filter of the kind number."

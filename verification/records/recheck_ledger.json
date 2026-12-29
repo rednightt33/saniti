@@ -73842,6 +73842,33 @@
    "evidence": "EXEC.md, UD1032",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1691"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1691",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1691",
+   "title": "A page was built from a file its image did not have",
+   "finding": "edge-bff 8a5342074 FAILED: Cannot find module '../../screener2/src/line.ts'.",
+   "fix_commits": [
+    "8a5342074"
+   ],
+   "fix_note": "apps/edge-bff/Dockerfile; tests/test_page_image_files.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: the test, and both pages built from the files of their stages.",
+   "recheck_action": "Take one COPY out of three stages, one at a time: the test names the file.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1691",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
