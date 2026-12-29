@@ -163,7 +163,7 @@ def test_a_screen_goes_out_as_it_was_written_and_comes_back_as_a_table(site, eng
         'Screen: RSI 14 below 40 and SMA golden cross, in the last 5 days; Index: LQ45', 'Prices to 2026-12-23, broker data to 2026-12-22.', '3 of 862 stocks match (45 are left by the narrowing).', '',
         'stock | company | sector | price Rp | 1 day | RSI 14 | SMA golden cross, in the last 5 days | Price change (21 days), %',
         # the lowest first, as in the AI Screener's table; a stock without the figure last
-        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | 21.5 | newest candle | -1.25', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | 35.12 | 2 candles ago | 4.2', 'CCCC | PT CCCC | Energy | 1,250 | +1.50% | n/a | 1 candle ago | n/a', connector.WHY_NONE]
+        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | 21.5 | newest candle | -1.25', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | 35.12 | 2 candles ago | 4.2', 'CCCC | PT CCCC | Energy | 1,250 | +1.50% | n/a | 1 candle ago | n/a', connector.WHY_NONE, 'Days are the days a stock itself traded.']
     assert asked(engine, '/v1/figures')[0]['body'] == {'stocks': ['BBBB', 'AAAA', 'CCCC'], 'of': [FIGURE]}
     few = call(site, 'screen', rows=1, **given)[1]
     assert 'AAAA' not in few and '2 more are not shown here; ask again with rows up to 100' in few and 'rows' not in asked(engine, '/v1/said')[-1]['body']
@@ -190,7 +190,7 @@ def test_a_topic_comes_with_its_figures_its_sentence_and_what_it_means(site, eng
     assert not bad and text.split('\n') == [
         'Screen: Topic: Trend is up', 'Prices to 2026-12-23, broker data to 2026-12-22.', '2 of 862 stocks match (45 are left by the narrowing).', '2 stocks: trend up, of 45 looked through.', 'BBBB is far up.', 'Trend is read from 3 signs.', '',
         'stock | company | sector | price Rp | 1 day | Trend | Price vs 50-day average | Strength ADX',
-        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | Up (2 of 3 up) | +7.4% | n/a', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | Mostly up (2 of 3 up) | -0.02% | n/a', connector.WHY_NONE]
+        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | Up (2 of 3 up) | +7.4% | n/a', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | Mostly up (2 of 3 up) | -0.02% | n/a', connector.WHY_NONE, 'Days are the days a stock itself traded.']
     assert connector.KINDS['topics'] == 'Topics' and "'## Topics" in (SOURCE / 'chat.ts').read_text()
 
 
@@ -240,7 +240,7 @@ def test_a_figure_of_an_earlier_candle_says_so_and_a_figure_by_the_day_names_the
                                            'rows': {'AAAA': [[31.25, None, -4], [12, 14], 55], 'BBBB': [[1, 2, 3], [4, 5], 6], 'CCCC': [[None, None, None], [None, None], None]}}, {})
     text = call(site, 'screen', conditions=[{}])[1]
     assert 'Net buying (Institutions, 1 day): each day, the newest first: 2026-12-23, 12-22, 12-21.\nStochastic on 1h: the last 2 candles, the newest first (of 2026-12-23).\n\nstock |' in text
-    assert '21.5 (3 candles ago) |' in text and text.split('\n')[-3].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
+    assert '21.5 (3 candles ago) |' in text and text.split('\n')[-4].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
 
 
 def groups(**more):
@@ -311,7 +311,7 @@ def test_a_past_day_is_named_and_what_each_price_did_since(site, engine):
     engine.answers['/v1/ask/screen'] = (200, then, {})
     engine.answers['/v1/figures'] = (200, {'of': [{'text': 'Price change (1 to 30 Jun 2026)', 'unit': '%'}], 'rows': {}}, {})
     bad, text = call(site, 'screen', as_of='2026-06-30', conditions=[{'i': 'I13'}], figures=[{'i': 'I17'}])
-    assert not bad and text.startswith('Screen as it was on 2026-06-30: ') and 'Prices to 2026-06-30, broker data to no day: it starts later.' in text
+    assert not bad and text.startswith('Screen as it was on 2026-06-30: ') and 'Prices to 2026-06-30; there is no broker data of that day, it starts later.' in text
     assert 'price Rp (adjusted for later splits) | 1 day | price since then | ' in text and connector.THEN in text and ' | -33.04% | ' in text
     # the day goes with every question of it
     assert asked(engine, '/v1/ask/screen')[0]['body']['as_of'] == '2026-06-30' and asked(engine, '/v1/figures')[0]['body']['as_of'] == '2026-06-30'
@@ -531,3 +531,32 @@ def test_without_a_key_there_is_no_such_address_and_a_weak_key_is_refused(settin
     for bad in ({'screener_connector_key': 'short'}, {'screener_connector_key': KEY, 'screener_table_url': '', 'screener_table_key': ''}):
         with pytest.raises(ValueError, match='SCREENER_CONNECTOR_KEY'):
             dataclasses.replace(with_service(settings, engine), **bad).validate()
+
+
+def test_figures_are_told_as_people_write_them_and_what_is_not_there_is_said(site, engine):
+    """The audit of 2026-12-29: figures in powers of ten, empty parts written as None, a count of days that do not exist, a call that failed without a word."""
+    assert [connector.number(x) for x in (None, float('nan'), -9.32e-14, 6.001e-06, -0.00001234, 0.5, 1250, -4)] == ['', '', '0', '0.000006', '-0.0000123', '0.5', '1,250', '-4']
+    day = {'price': '2026-12-23', 'broker': '2026-12-22', 'patterns': {}, 'flow': False}
+    about = {'t': 'AAAA', 'name': 'PT A', 'sector': None, 'industry': None, 'last': 100, 'chg': 0, 'd5': 0, 'adv': 0, 'cap': None, 'note': 'Last traded 2023-06-27', 'of': 9, 'filters': [], 'near': [], 'patterns': [], 'signals': [], 'edges': []}
+    text = connector.one_stock(about, day)
+    assert 'None' not in text and text.startswith('AAAA, PT A: Rp 100') and 'Everything below is of that day' in text
+    found = {'ask': ASK, 'words': SCREEN['words'], 'dates': day, 'found': {'t': 'AAAA', 'name': 'PT A', 'days': [], 'of': 0, 'from': None, 'to': None}}
+    assert 'no figure of this on any of the newest days' in connector.on_days(found, 25) and 'None' not in connector.on_days(found, 25)
+    ranked = {**SCREEN, 'ask': {**ASK, 'conds': [], 'rank': None}, 'words': {'conds': [], 'rank': None, 'stocks': []}, 'answer': {**SCREEN['answer'], 'rank': {'v': 1, 'of': 290}, 'blank': 7}}
+    text = connector.screened(ranked, 25, {}, {'of': [], 'rows': {}})
+    assert 'The first 3 of the 290 stocks ranked.' in text and '7 stocks have no figure here' in text
+    # a field of a kind nobody foresaw is answered in words, never with a bare error
+    bad, text = call(site, 'list_names', kind=['sectors'])
+    assert bad and text.startswith("kind is \"['sectors']\"")
+    bad, text = call(site, 'screen', stock='AAAA', conditions=[{'i': 'I13', 'op': 'below', 'v': 40}])
+    assert bad and 'write "stocks": {"only": ["AAAA"]}' in text and not asked(engine, '/v1/said')
+    engine.answers['/v1/said'] = (200, {'unexpected': 1}, {})
+    bad, text = call(site, 'screen', conditions=[])
+    assert bad and text.startswith('This call could not be worked out')
+
+
+def test_the_index_beside_stocks_in_seasonality_and_the_last_form_while_the_service_is_away(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
+    engine.answers['/v1/said/seasons'] = (503, {'error': {'code': 'BUSY', 'message': 'x'}}, {})
+    call(site, 'seasonality', stocks={'only': ['BBCA', 'ihsg']})
+    assert asked(engine, '/v1/said')[-1]['body']['stocks'] == {'only': ['BBCA']}

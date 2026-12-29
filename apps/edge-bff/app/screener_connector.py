@@ -115,7 +115,11 @@ def headed(name, w):
 
 
 def number(v):
-    return '' if v is None else f'{v:,.0f}' if abs(v) >= 1000 else f'{v:.4g}'
+    if v is None or v != v:
+        return ''
+    text = f'{v:,.0f}' if abs(v) >= 1000 else f'{v:.4g}'
+    # what arithmetic leaves of nothing (-9.3e-14) is 0, and no figure is written in powers of ten (ERRORS M1638)
+    return (f'{v:.6f}'.rstrip('0').rstrip('.').replace('-0', '0') if abs(v) < 5e-7 else f'{v:.7f}'.rstrip('0').rstrip('.')) if 'e' in text else text
 
 
 def signed(v):
@@ -156,7 +160,8 @@ THEN = 'Sectors, indices, owner groups, broker types and share counts are those 
 
 def days_of(d, patterns=()):
     late = [f'{"1D" if tf == "daily" else tf} to {d["patterns"][tf]["as_of"]}' for tf in dict.fromkeys(patterns) if d['patterns'].get(tf)]
-    return f'Prices to {d["price"]}, broker data to {d["broker"] or "no day: it starts later"}' + (f', trade data to {d["trade"]}' if d.get('trade') else '') + (f', chart patterns on {", ".join(late)}' if late else '') + '.'
+    head = f'Prices to {d["price"]}, broker data to {d["broker"]}' if d['broker'] else f'Prices to {d["price"]}; there is no broker data of that day, it starts later'
+    return head + (f', trade data to {d["trade"]}' if d.get('trade') else '') + (f', chart patterns on {", ".join(late)}' if late else '') + '.'
 
 
 def asked(ask, told):
@@ -251,10 +256,12 @@ def screened(s, most, names, more):
     if told.get('like'):
         out.append(f'Nearest of {a["like"]["of"]} stocks with these figures; likeness 100 is the same.')
     else:
-        out.append(f'{a["match"]} of {a["total"]} stocks match' + (f' ({a["eligible"]} are left by the narrowing)' if a['eligible'] < a['total'] else '') + '.')
+        out.append(f'The first {a["match"]} of the {a["rank"]["of"]} stocks {"that match" if s["ask"]["conds"] else "ranked"}.' if a.get('rank') else f'{a["match"]} of {a["total"]} stocks match' + (f' ({a["eligible"]} are left by the narrowing)' if a['eligible'] < a['total'] else '') + '.')
     if topics := a.get('topics'):
         out += [x for x in (re.sub(r'</?b>', '', topics['says']['en']), topics.get('far'), topics['tell']) if x]
     out += s.get('under') or []
+    if a.get('blank'):
+        out.append(f'{a["blank"]} stocks have no figure here, most of them for too short a history: they are not judged and not in the count.')
     if not a['match']:
         out += [f'Without "{x["text"]}": {x["n"]} stocks.' for x in a.get('loose') or []] + ([f'"{a["alone"]["text"]}" alone: {a["alone"]["n"]} stocks.'] if a.get('alone') else [])
     shown, lists = rows[:most], {x['id']: x['n'] for p in told['stocks'] for x in p.get('lists') or []}
@@ -268,6 +275,8 @@ def screened(s, most, names, more):
         out += ['', text]
         if NONE in text:
             out.append(WHY_NONE)
+        # what the figures count, said once: a stock's days are those it traded on, and broker figures are of one market (ERRORS M1629, M1639)
+        out.append('Days are the days a stock itself traded.' + (' Broker and foreign figures are of the regular market, where a setting does not say another.' if s['dates'].get('flow') else ''))
         if (a.get('rank') or {}).get('tied'):
             out.append(f'{a["rank"]["tied"]} stocks have the very figure of the last one; of those the first by code are shown.')
         left = a['match'] - len(shown)
@@ -394,11 +403,11 @@ def tested(t):
 MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
 
 
-def by_month(s):
+def by_month(s, low=False):
     """What prices did in each month of the year (the service's seasons.ts)."""
     who, year = 'IHSG' if s.get('index') else asked(s['ask'], s['words']) + (USUAL if s.get('usual') else ''), lambda x: f'{pct(x[0])} ({x[1]})'        # noqa: E731
     told = lambda x: '-' if x is None else f'{x["up"]} of {x["n"]}, {pct(x["avg"])}'        # noqa: E731
-    out = [f'{MONTHS[s["month"] - 1] if s.get("month") else "The months of the year"}: {who}', f'Months from {s["from"]} to {s["to"]}, each the last close against that of the month before; the month that runs is not counted. A few years are few: read the count first.']
+    out = [f'{MONTHS[s["month"] - 1] if s.get("month") else "The months of the year"}: {who}' + (f'. Those that {"fell" if low else "rose"} in the largest share of their years first' if s.get('month') else ''), f'Months from {s["from"]} to {s["to"]}, each the last close against that of the month before; the month that runs is not counted. A few years are few: read the count first.']
     if s.get('index'):
         return '\n'.join([*out, '', table(['month', 'years it rose', 'years it fell', 'average %', 'median %', 'best %', 'worst %'], [[MONTHS[m['month'] - 1], f'{x["up"]} of {x["n"]}', f'{x["down"]} of {x["n"]}', pct(x['avg']), pct(x['median']), year(x['best']), year(x['worst'])] for m in s['months'] if (x := m['ihsg'])])])
     if not s.get('names') and not (s['ask']['uni'].get('only')):
@@ -415,6 +424,8 @@ def by_month(s):
 
 def on_days(s, most):
     f, told = s['found'], s['words']['conds']
+    if not f['of']:
+        return '\n'.join([f'{f["t"]} ({f["name"]}): {asked(s["ask"], s["words"])}', dated(s['dates']), 'It has no figure of this on any of the newest days: its prices (or its broker data) do not go back far enough for it, or start again after a long suspension. Take a shorter length.'])
     out = [f'{f["t"]} ({f["name"]}): {asked(s["ask"], s["words"])}', dated(s['dates']), f'True on {len(f["days"])} of the {f["of"]} trading days searched, {f["from"]} to {f["to"]}.']
     if f.get('idle'):
         out.append(f'{f["t"]} last traded on {f["idle"]}: it has not traded since, so "since then" ends there.')
@@ -437,8 +448,9 @@ def one_stock(a, d):
         'Chart patterns': [f'{x["n"]} on {"1D" if x["tf"] == "daily" else x["tf"]}, {x["st"]}, breakout {number(x["b"])}, target {number(x["g"])}' for x in a['patterns']],
         'Signals of the newest day': [f'{x["text"]}{size(x)}' for x in a['signals']],
         'Figures at the edge of the market': [f'{x["text"]}: {number(x["v"])}{" " + x["unit"] if x["unit"] else ""}, above {x["above"]}% of the stocks' for x in a['edges']]}
-    top = f'{a["t"]}, {a["name"]} ({a["sector"]}, {a["industry"]}): Rp {number(a["last"])}, {signed(a["chg"])} in a day, {signed(a["d5"])} in 5 days; Rp {number((a["adv"] or 0) / 1e9)} B traded a day; market cap {"not known" if a["cap"] is None else f"Rp {number(a['cap'] / 1e12)} T"}.'
-    return '\n'.join([top, *([a['note']] if a['note'] else []), dated(d), *(f'\n{k}:\n' + '\n'.join(f'- {x}' for x in v) for k, v in parts.items() if v)])
+    of = ', '.join(x for x in (a['sector'], a['industry']) if x)
+    top = f'{a["t"]}, {a["name"]}{f" ({of})" if of else ""}: Rp {number(a["last"])}, {signed(a["chg"])} in a day, {signed(a["d5"])} in 5 days; Rp {number((a["adv"] or 0) / 1e9)} B traded a day; market cap {"not known" if a["cap"] is None else f"Rp {number(a['cap'] / 1e12)} T"}.'
+    return '\n'.join([top, *([a['note'] + ('. Everything below is of that day, "newest" and "today" included' if a['note'].startswith('Last traded') else '')] if a['note'] else []), dated(d), *(f'\n{k}:\n' + '\n'.join(f'- {x}' for x in v) for k, v in parts.items() if v)])
 
 
 # the sides of one stock the AI Screener tells (screener-table src/facts.ts). Not its fifth, who bought most: the brokers of a stock are not given out here (the user 2026-12-29)
@@ -628,9 +640,12 @@ class Connector:
                 raise p.refusal(AI)                         # a list of the whole market, until a plan says how much of it
             own_ = {k: given.pop(k) for k in ('month', 'order') if k in given}
             only = (given.get('stocks') or {}).get('only') if isinstance(given.get('stocks'), dict) else None
-            if isinstance(only, list) and only and all(str(x).strip().upper() == 'IHSG' for x in only):        # the index is no stock of the form
+            only = [only] if isinstance(only, str) else only
+            if isinstance(only, list) and len(rest := [x for x in only if str(x).strip().upper() != 'IHSG']) < len(only) and rest:        # it stands beside the stocks in every answer
+                given = {**given, 'stocks': {**given['stocks'], 'only': rest}}
+            elif isinstance(only, list) and only and not rest:        # the index is no stock of the form
                 given, own_ = {k: v for k, v in given.items() if k != 'stocks'}, {**own_, 'index': True}
-            return by_month(await ask('POST', route, {'ask': (await ask('POST', '/v1/said', {'by': ['all'], **given}))['ask'], 'rows': most, **own_}))
+            return by_month(await ask('POST', route, {'ask': (await ask('POST', '/v1/said', {'by': ['all'], **given}))['ask'], 'rows': most, **own_}), str(own_.get('order')).lower() == 'lowest')
         over = {'goal' if k == 'worked' else k: given.pop(k) for k in ('days', 'from', 'to', 'least', 'target', 'stop', 'worked') if k in given} if name == 'test_condition' else {}
         side = (given.pop('side', None) or 'all') if name == 'look_at_stock' else 'all'
         if side not in ('all', *SIDES):
