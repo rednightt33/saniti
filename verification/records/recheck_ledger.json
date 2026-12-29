@@ -75028,6 +75028,32 @@
   },
   {
    "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-stage-2",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1034",
+   "title": "The AI chat beside the Terminal's chart, stage 2: big days, a broker's trail, a test of the past, settings by their number",
+   "finding": "To check: that a big day is one that moved so many times the middle move of the 60 days before it, and that who stands beside it bought most on a day up or sold most on a day down, against sums of your own from the regular market; that the periods of a broker and of all foreigners end at the top or bottom of their running total and their average price is what was paid or got, also over a split; that a test on the chart gives the cases, returns, targets and stops of the Screener's own test on the same stock and time, and says what is not over yet; that RSI 10, a 7-day window or a broker figure by another number is that number and never the nearest, and that a list of stocks says when it takes the nearest; that days in a row are one period; that the cards cover no candle, legend or other card and stay with their candle while the chart is dragged, zoomed, on other timeframes and with several charts; that what is kept is the person's own, one step of Undo; that no broker name reaches the MCP connector.",
+   "fix_commits": [
+    "9897ff32e",
+    "be89c60be"
+   ],
+   "fix_note": "apps/screener-table/src/on-chart.ts, exact.ts, chat.ts, ask.ts, after.ts; apps/edge-bff/shared/after-rule.ts; apps/edge-bff/ai_screener/src/past.ts, beside-past.ts, beside-chart.ts; apps/edge-bff/terminal/src/app/lab/chat/",
+   "author_test": "By its author: tests/on-chart.test.ts (a test on the chart against the service's own on three stocks, big days and trails against the rows by hand, 65 settings of the catalog), tests/beside-past.test.ts, chat_labels.test.ts, tests/test_ai_screener_beside_chart.py, chat_check.mjs; INDY's real figures against a prototype made apart from it; 5 paid questions.",
+   "evidence": "EXEC.md, UD1034"
+  },
+  {
+   "run": "",
    "errors": [
     "M1704"
    ],

@@ -3,10 +3,13 @@
    where the model leaves the stock out, and says it to the model in a line before the question, so the text it always reads stays the same for both pages (and is paid for once).
 
    The days on which something held are told by the page over its whole chart, from the candles it has already ("yang cepat dan efisien"): `readOf` gives it the series and the numbers to read them by, the same the figures of the service come from. */
-import { onDays } from './after.ts';
+import { heldIn, onDays } from './after.ts';
 import type { OnDays, SeriesDef } from './calc.ts';
 import { CANDLES } from './facts.ts';
 import { settingsOf, type Shown } from './alike-now.ts';
+import FLOW from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
+import type { SaidTest } from './chat.ts';
+import { askedFor, nearestOf, numberOf, wordOf, type Exact } from './exact.ts';
 import { DAY } from './keys.ts';
 import { framed, seriesOf } from './panes.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
@@ -24,7 +27,7 @@ export function onOf(x: any, S: Screener): On | undefined {
 /** what the model is told of it, right before the question */
 export function toldOn(o: On, S: Screener): string {
   const C = CANDLES[o.tf], other = C && o.tf !== DAY;
-  return `[Asked over the chart of ${o.t} (${S.name(o.t)})${C ? `, ${C.en} candles` : ''}. Where the question names no stock and does not ask which stocks, it is about ${o.t}: write stock "${o.t}", or only ["${o.t}"], whatever stock the answers above were of. "gambar", "tarik garis" (draw) support or resistance is answer "stock", part "levels"; "tandai", "mark" the days or candles on which something held is answer "days", which here takes filters of every kind (number, line, signal) and reaches over the whole chart. The page draws both.${other ? ` A figure that has ${o.tf} is read with tf "${o.tf}" unless the question names other candles; days stay daily.` : ''}${o.from ? ` The person picked ${o.from} to ${o.to} on the chart: "di sini", "here", "periode ini", and a question that names no time, are of those days. Brokers: over "${o.from}..${o.to}"; a figure that takes dates: "${o.from}..${o.to}".` : ''} When else it was like ${o.from ? 'these days' : 'now'} ("cari kondisi serupa seperti ini", "kapan lagi begini", "pernah kayak gini nggak") is answer "days", stock "${o.t}", conditions [], like {"stock":"${o.t}","figures":[],"count":10}; only which stocks look so now ("saham apa yang sekarang seperti ini") is answer "screen" with that same like. figures stays []: the program compares by the indicators shown on the chart, never by others. Right: "figures":[]; only where the question names one of them ("serupa dari RSI-nya") that one stands in it.]\n`;
+  return `[Asked over the chart of ${o.t} (${S.name(o.t)})${C ? `, ${C.en} candles` : ''}. Where the question names no stock and does not ask which stocks, it is about ${o.t}: write stock "${o.t}", or only ["${o.t}"], whatever stock the answers above were of. "gambar", "tarik garis" (draw) support or resistance is answer "stock", part "levels"; "tandai", "mark" the days or candles on which something held is answer "days", which here takes filters of every kind (number, line, signal) and reaches over the whole chart. The page draws both.${other ? ` A figure that has ${o.tf} is read with tf "${o.tf}" unless the question names other candles; days stay daily.` : ''}${o.from ? ` The person picked ${o.from} to ${o.to} on the chart: "di sini", "here", "periode ini", and a question that names no time, are of those days. Brokers: over "${o.from}..${o.to}"; a figure that takes dates: "${o.from}..${o.to}".` : ''} When else it was like ${o.from ? 'these days' : 'now'} ("cari kondisi serupa seperti ini", "kapan lagi begini", "pernah kayak gini nggak") is answer "days", stock "${o.t}", conditions [], like {"stock":"${o.t}","figures":[],"count":10}; only which stocks look so now ("saham apa yang sekarang seperti ini") is answer "screen" with that same like. figures stays []: the program compares by the indicators shown on the chart, never by others. Right: "figures":[]; only where the question names one of them ("serupa dari RSI-nya") that one stands in it. Also found on the chart: its several big moves ("kenapa naik turun tajam", "hari-hari besarnya", not the move of one day) are answer "stock", part "why", over "4x", 4 times a usual move, or the times the question names; when over time one broker, or all foreigners, gathered or let go and at what price ("kapan AZ akumulasi, di harga berapa") is answer "stock", part "brokers", over the code "AZ", or "Foreign", "Domestic"; what came after something ("5 hari kemudian gimana", "kalau target 10% stop 5%") is answer "test", only ["${o.t}"], with filters of every kind, held the days the question names. A length the dictionary does not offer is written as asked there and in "days": RSI 10 is set ["period=10"], not the nearest.]\n`;
 }
 /** a question that asks for stocks, or names a part of the market: what stands on the chart is not what it is about */
 const MANY = /\b(?:saham|stocks?|emiten|tickers?|sektor\w*|sectors?|industri|industry|industries|market|pasar|bursa|ihsg|jci|lq45|idx\w*|indeks|index|mana (?:aja|saja)|apa (?:aja|saja)|carik?an?|cari|find|filter|screen\w*|list|daftar|semua|all|top|peringkat\w*|ranking|rank|radar|konglo\w*|grup|group|bank|banks|banking|perbankan)\b/i;
@@ -37,13 +40,19 @@ export function overChart(o: On, q: string, a: Ask, goesOn: boolean): Refused | 
 
 /** a condition as the page reads it on the candles of its chart */
 export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** within how many of its newest candles, where the question named a time */ back?: number; with?: { def: SeriesDef; br: string } }
-export interface DaysRead { /** the candles they are read on: the chart's own, or the day's where one of them has no others (what brokers did) */ tf: string; conds: ReadCond[]; logic: Ask['logic']; need: number; /** which conditions are one part: joined, they hold together */ parts: number[][]; /** the class of each broker, for the figures of a class */ classes: Record<string, string> }
+export interface DaysRead { /** the candles they are read on: the chart's own, or the day's where one of them has no others (what brokers did) */ tf: string; conds: ReadCond[]; logic: Ask['logic']; need: number; /** which conditions are one part: joined, they hold together */ parts: number[][]; /** the class of each broker, for the figures of a class */ classes: Record<string, string>; /** of a test: the days on which the price was split or changed and is not adjusted for it, and how many days the conditions look back over */ torn?: string[]; look?: number }
 /** what happens on one candle: a signal, or a figure or a line that crosses. Its day is that one; "within 20" of it says how far back to look, and is no reason to mark the nineteen after it (ERRORS M1701) */
 const event = (how: OnDays): boolean => how.kind === 'signal' || how.op[0] === 'x';
 /** the conditions of a form about days as they are asked over a chart: an event without a time is looked for on all of it, where a screen looks back so many candles */
 export const everTime = <T extends { op: string; within: number | null }>(xs: readonly T[] | undefined): T[] => (xs ?? []).map(c => c.within === null && (c.op === 'is' || c.op === 'is_not' || c.op.startsWith('crosses')) ? { ...c, within: 1 } : c);
 /** and told so: without the "today" that one candle is called in a screen */
 export const saidOver = (text: string): string => text.replace(/, (?:today|on the last candle)$/, '').replace(/: not (?:today|on the last candle)$/, ': not that day');
+/** An indicator is called over a chart what the chart's own legend calls it: "Net Ratio 1D above 10%", where the catalog's plain name for it is "Aggressive buys − sells (1 day)". Of one with a single figure; the others name the figure they are of */
+const LEGEND = new Map((FLOW as any).indicators.map((r: any) => [r.id, String(r.name).split(' · ').pop()!])) as Map<string, string>;
+export function calledHere<T extends { text: string; head: string; say?: string }>(w: T, i: { id: string; h?: string; n: string; s?: string; f: unknown[] }): T {
+  const move = /^(?:Price change \(1 day\)|1-day change|Price change today)(?:, %)? (above|below) 0%?$/i.exec(w.text); if (move) return { ...w, text: `Price ${move[1] === 'above' ? 'up' : 'down'} that day`, say: undefined }; const name = LEGEND.get(i.id), own = i.h ?? i.n; if (!name || i.f.length !== 1) return w;
+  const put = (t: string) => t.startsWith(own) ? `${name}${t.slice(own.length).replace(/^ \((\d+) days?\)/, ' $1D')}` : t; return { ...w, text: put(w.text), ...(w.say ? { say: put(w.say) } : {}), head: w.head === own || w.head === i.s ? name : w.head };
+}
 /** The conditions of an answer about days, for the page to read over its chart; null where one of them has no days on a chart (a pattern, a place among stocks, two days) */
 export function readOf(S: Screener, a: Ask, tf: string): DaysRead | null {
   const all = a.conds.map(c => S.asChange(c)), no = (c: Cond) => c.tf !== DAY || !!c.past || !!c.place || ranks(c) || !!c.avg || !!c.ref || c.after !== undefined || !!c.dates || !!c.br?.includes('+'); if (!all.length || all.some(c => no(c) || c.with && no(S.asChange(c.with.c)))) return null;
@@ -55,7 +64,7 @@ export function readOf(S: Screener, a: Ask, tf: string): DaysRead | null {
     usual length whose number stands in the conversation was named and stays; so does an indicator that stands on the chart more than once, and a pair of lines */
 export function asShown<T extends { i: string; set?: string[]; second?: string | null }>(x: T, shown: readonly Shown[], S: Screener, words: string): T {
   const own = shown.filter(y => y.id === x?.i); if (own.length !== 1 || x.second) return x; const i = S.ind(x.i), { p } = settingsOf(i, own[0].params), set = x.set ?? [], n = (t: string) => /\d+/.exec(t)?.[0] ?? '';
-  const more = i.p.filter((q: any) => p[q.k] !== undefined && p[q.k] !== q.d && q.o.every((o: any) => n(o.t) && Object.values(o.s).every(v => typeof v === 'number')) && !set.some(y => String(y).split('=')[0].trim() === q.k) && !new RegExp(`(?<![\\d.,])${n(q.o[q.d].t)}(?![\\d.,]*\\d|\\s*(?:%|persen|percent))`).test(words)).map((q: any) => `${q.k}=${q.o[p[q.k]].t}`);
+  const more = i.p.filter((q: any) => p[q.k] !== undefined && p[q.k] !== q.d && q.o.every((o: any) => n(o.t) && Object.values(o.s).every(v => typeof v === 'number')) && !set.some(y => String(y).split('=')[0].trim() === q.k) && !new RegExp(`(?<![\\d.,])${n(q.o[q.d].t)}(?![\\d.,]*\\d|\\s*(?:%|persen|percent))`).test(words)).map((q: any) => { const s = Object.keys(q.o[0].s), v = s.length === 1 ? own[0].params[s[0]] : undefined; return `${q.k}=${typeof v === 'number' && v !== numberOf(q.o[p[q.k]]) && askedFor(q, String(v)) !== null ? wordOf(q, v) /* the number it has there, also one no choice has */ : q.o[p[q.k]].t}` });
   return more.length ? { ...x, set: [...set, ...more] } : x;
 }
 
@@ -65,4 +74,30 @@ const AFTER = /(\d{1,3})\s*(?:hari|candle|bar|days?|candles?|bars?)\s*(?:kemudia
 export function likened(o: On, q: string, said: { answer: string; like?: { figures?: readonly { i?: string }[] } | null }, timed: boolean): Likened | null {
   if (!said.like || said.answer !== 'days' && said.answer !== 'screen') return null; const ids = [...new Set((said.like.figures ?? []).map(f => String(f?.i ?? '')).filter(Boolean))]; if (ids.length && said.answer === 'screen' && (!o.from || timed)) return null /* like a stock as it is today, by figures of its own */;
   const n = Number(AFTER.exec(q)?.[1]); return { of: said.answer === 'days' ? 'days' : 'stocks', ids, ...(n >= 1 && n <= 250 ? { after: n } : {}) };
+}
+
+/** What the page finds on the chart in front, by the candles and the broker rows it has (EXEC UD1034 stage 2): its days that moved so many times a usual move, the periods in which one broker or all foreigners gathered and let go, or what came after the conditions held */
+export interface Seek { big?: number; who?: string; test?: SaidTest }
+const TIMES = /^\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:x|×|times|kali)\s*$/i, WHO = /^\s*(?:broker\s+)?([a-z]{2})\s*$/i, ALL: [RegExp, string][] = [[/^\s*(?:foreign(?:ers?)?|asing)\s*$/i, 'Foreign'], [/^\s*(?:domestic|lokal|domestik)\s*$/i, 'Domestic']], LEAST_TIMES = 2, MOST_TIMES = 20;
+/** what `over` of a card asks for where it names no days: how many times a usual move, or whose trades; null where it is another thing */
+export function soughtIn(part: string, over: unknown, S: Screener): Seek | null {
+  const x = String(over ?? ''); if (part === 'why') { const m = TIMES.exec(x); if (!m) return null; const n = Number(m[1].replace(',', '.')); if (n < LEAST_TIMES || n > MOST_TIMES) throw new Refused('over', `over is ${JSON.stringify(x)}: a big move is ${LEAST_TIMES} to ${MOST_TIMES} times a usual one. Right: "4x"; wrong: "1x", which is every day.`); return { big: n } }
+  if (part !== 'brokers') return null; const all = ALL.find(([r]) => r.test(x))?.[1]; if (all) return { who: all }; const code = WHO.exec(x)?.[1].toUpperCase(); if (!code) return null; if (!(code in S.classes())) throw new Refused('over', `There is no broker ${code} here. Write the code of one broker, for example "AZ", or "Foreign" or "Domestic"; days are written as "5" or "2026-12-01..2026-12-15".`); return { who: code };
+}
+/** as an earlier answer has it, held to what it can be */
+export function seekOf(x: any, S: Screener): Seek | undefined {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return undefined; if (typeof x.big === 'number') return x.big >= LEAST_TIMES && x.big <= MOST_TIMES ? { big: x.big } : undefined; if (typeof x.who === 'string') return x.who === 'Foreign' || x.who === 'Domestic' || x.who in S.classes() ? { who: x.who } : undefined;
+  return x.test ? { test: testHere(x.test) } : undefined;
+}
+/** a test on one chart: held for one length, the one named or five candles; what the service refuses over the years is refused here in the same words */
+export function testHere(t: SaidTest): SaidTest {
+  const days = t.held?.length ? [t.held.includes(5) ? 5 : t.held[0]] : t.target ? undefined : [5], h = heldIn({ days, least: t.least, target: t.target, stop: t.stop }); for (const k of ['from', 'to'] as const) if (t[k] && !real(t[k])) throw new Refused(k, `${k} is ${JSON.stringify(t[k])?.slice(0, 30)}. Write a day, for example "2024-01-02", or leave it out for all the chart has.`);
+  return { held: [days ? days[0] : h.most], ...(t.least ? { least: t.least } : {}), ...(h.target !== null ? { target: h.target, stop: h.stop } : {}), ...(t.from ? { from: t.from } : {}), ...(t.to ? { to: t.to } : {}) };
+}
+/** the question itself says how long: "5 hari", "two weeks", "sebulan" */
+export const lasts = (q: string): boolean => /(?:\b(?:\d+|satu|dua|tiga|empat|lima|sepuluh|one|two|three|four|five|ten|a|an)\s*(?:hari|minggu|pekan|bulan|days?|weeks?|months?|candles?|bars?)|\bse(?:minggu|pekan|bulan))\b/i.test(q);
+/** Conditions whose settings are numbers no choice has: each with the nearest choice in its place, and beside it the number as it was asked for. `said`: the figure with both, for the words of an answer that has to take the nearest */
+export function numbered<T extends { i: string; set?: string[] }>(xs: readonly T[] | undefined, S: Screener): { of: T[]; x: (Exact | undefined)[]; said: { name: string; asked: string; near: string }[] } {
+  const said: { name: string; asked: string; near: string }[] = [], x: (Exact | undefined)[] = [], of = (xs ?? []).map((c, k): T => {
+    let i: any; try { i = S.ind(c.i) } catch { return c /* no such indicator: said by the reading */ } if (!i || !Array.isArray(c.set)) return c; return { ...c, set: c.set.map(y => { const [, key, word] = /^\s*([^=]+?)\s*=\s*(.*?)\s*\*?\s*$/.exec(String(y)) ?? [], q = key && i.p.find((q: any) => [q.k, q.l].some(n => String(n).toLowerCase() === key.toLowerCase())), v = q ? askedFor(q, word) : null; if (v === null) return y; const n = nearestOf(q, v); (x[k] ??= {})[q.k] = v; said.push({ name: i.s ?? i.h ?? i.n, asked: wordOf(q, v), near: q.o[n].t }); return `${q.k}=${q.o[n].t}` }) } }); return { of, x: of.map((_, k) => x[k]), said };
 }

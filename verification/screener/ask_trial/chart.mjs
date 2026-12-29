@@ -10,4 +10,10 @@ export const Q = [
   ['h5', 'asing lagi beli nggak?', 'INDY, not ADRO of the answer above', [{ q: 'ADRO support di berapa?', stock: 'ADRO' }], '', undefined, chart('INDY')],
   ['h6', 'cari kondisi serupa seperti ini', 'days INDY, alike 26 Oct to 6 Nov', undefined, '', undefined, chart('INDY', 'daily', '2026-10-26', '2026-11-06')],
   ['h7', 'saham lain yang sekarang mirip kayak gini apa aja?', 'screen, like INDY over 26 Oct to 6 Nov, by RSI 14 and the net ratio of 1 day', undefined, '', undefined, chart('INDY', 'daily', '2026-10-26', '2026-11-06')],
+  // stage 2: what the chart works out itself
+  ['h8', 'kenapa INDY naik turun tajam banget sih?', 'stock INDY, part why, over 4x: its big days', undefined, '', undefined, chart('INDY')],
+  ['h9', 'kapan AZ akumulasi, di harga berapa?', 'stock INDY, part brokers, over AZ: its trail', undefined, '', undefined, chart('INDY')],
+  ['h10', 'kalo net ratio di atas 10% tapi harganya turun, 5 hari kemudian biasanya gimana?', 'test INDY, held 5: FL58 of 1 day above 10 and the price change of the day below 0', undefined, '', undefined, chart('INDY')],
+  ['h11', 'kalau target 10% stop 5%?', 'the same, target 10 and stop 5', undefined, '', 'h10', chart('INDY')],
+  ['h12', 'tandai hari RSI 10 di bawah 30', 'days INDY: I13 of period 10, exactly, below 30', undefined, '', undefined, chart('INDY')],
 ];

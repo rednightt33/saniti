@@ -9,7 +9,7 @@ import type { BrokerRowsLike } from '../../screener/src/core/flowmetrics.ts';
 
 export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; with?: { def: SeriesDef; br: string } }
 /** what the service gives to read them by (apps/screener-table src/on-chart.ts) */
-export interface DaysRead { tf: string; conds: ReadCond[]; logic: 'all' | 'any' | 'some'; need: number; parts: number[][]; classes: Record<string, string> }
+export interface DaysRead { tf: string; conds: ReadCond[]; logic: 'all' | 'any' | 'some'; need: number; parts: number[][]; classes: Record<string, string>; /** of a test: the days of a split the prices are not adjusted for, and how far back the conditions look */ torn?: string[]; look?: number }
 /** the candles of the chart, its own broker rows on them (the Terminal's), and its trades of the day */
 export interface Candles { dates: readonly string[]; o: ArrayLike<number>; h: ArrayLike<number>; l: ArrayLike<number>; c: ArrayLike<number>; v: ArrayLike<number | null> }
 export interface ChartData extends Candles { /** IHSG's, for a gain beside it */ index?: Candles; rows?: FlowRows; trade?: readonly { d: string; bv: number; sv: number; bl: number; sl: number; bf: number | null; sf: number | null }[] }
