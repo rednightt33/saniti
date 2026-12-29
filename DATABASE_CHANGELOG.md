@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-29 — EXEC-AI-TRADER, the pilot: every signal of the AI traders is a row, taken or passed over
+
+- **The user's go (2026-12-29):** "both a", to the package of five fixes that came out of the audit of that day and its two questions (8 positions at once; only what to avoid is shared). `dev` and the beta; the live site is not in it.
+- **`20261229_140_ai_trader_signals.sql`** (sha256 `a5414aa2…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 11:07 UTC), then applied (11:09 UTC). A new table `ai_trader.signal` (written by the engine's role, read by both); `strategy.entry`; `alarm.setup` and `alarm.strategy_id`, 8 conditions (it was 6); `decision` takes `pass` with `why_not`, `signal_id`, `timeframe`, `stop_distance`, `target_distance`; the view `ended` leaves `pass` out; `account.max_open` 5 to 8 for the ten accounts and as the default.
+- **Read back:** 10 accounts at 8; 96 alarms, 45 strategy versions and 10 decisions kept; in the rehearsal the gateway's role is refused at a signal, the engine's at a delete. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/signals/migrate_*.log`. Rollback block at the end of the file.
+
 ## 2026-12-29 — EXEC-AI-TRADER: what each rule of a test made, and whether a close was asked for by the rules
 
 - **The user's go (2026-12-29):** "OK B", to the texts shown and to the results kept rule by rule. `dev` and the beta; the live site is not in it.

@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-AI-TRADER, the pilot: entry rules EDGE judges itself, every signal written down; `asset-indicator-worker` `c78eaf38`, `ai-gateway` `f2bf0894`, `ai-trader-engine` `2d6895d5` on `b4efa8b59`
+
+- **The user's go (2026-12-29):** "both a", to the package shown after the audit ("Oke, benarkan ... assign Sonnet 5,6 high 5 buah untuk audit"). `dev` alone; nothing of the page changed, the live site is not in it.
+- **Sync (11:08 UTC):** `origin/main` `0db24a4be` held whole. Migration `20261229_140` applied before the gateway and the engine (`DATABASE_CHANGELOG.md`). No variable set, no new service.
+- **1. `asset-indicator-worker` `c78eaf38`** SUCCESS 11:09 UTC (it was `adf34176`), from `b4efa8b59`: conditions over candles, against another figure, within, after a setup. **2. `ai-gateway` `f2bf0894`** (it was `08159ac7`) and **3. `ai-trader-engine` `2d6895d5`** (it was `78f27c45`), both SUCCESS 11:11 UTC, from the commit after it, which adds the migration's logs alone.
+- **4. The ten scheduled tasks** (outside Railway): the prompt, 11:14 to 11:27 UTC, each read back equal to `apps/ai-gateway/task/text.py N`; all ten on one model since 10:01 UTC (the user: "4a"). The connectors stand as they were.
+- **Read back:** the gateway's `/health` ok; the engine started with ten slots, all connected; the worker reads its 11 coins. Not seen yet by a real call: an entry rule saved, a signal, a chance left, a position with distances from its entry.
+- **Cost:** none expected (a hundred rules take 3 ms a question and 1 MB; about 1 MB of signals a day); to be measured.
+- **Rollback:** the texts of before (`verification/ai_trader/rules_before_signals/`), then `ai-gateway` `08159ac7`, `ai-trader-engine` `78f27c45`, `asset-indicator-worker` `adf34176`; alarms in the new forms are removed first. The migration may stay.
+
 ## 2026-12-29 — UD1026: the Screener's second copy of its table (DuckDB) off on the beta, and M1686; `screener-table-beta` `0366b865`
 
 - **The user's go (2026-12-29):** "no 2 oke tp peringatan tak usah", to "Usul saya dimatikan di beta, dan bisa dinyalakan lagi kapan saja. Sekalian saya pasang peringatan kalau disk mesin live mulai penuh." The alert is not made. M1686 went with it, as told in the same message ("Ini bisa ikut pemasangan berikutnya").

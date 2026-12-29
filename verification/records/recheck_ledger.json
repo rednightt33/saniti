@@ -71290,6 +71290,31 @@
    "from": "feature"
   },
   {
+   "key": "feature/ai-trader-signals",
+   "finding_id": "AI Trader signals",
+   "title": "The entry rule of a strategy is judged by EDGE at every close; each time it comes true is a signal, taken or left with its reason, photographed and followed to its end; stop and target from the price it goes in at",
+   "errors": [],
+   "finding": "To check: that a rule rings on the candle a count by hand gives, live as in the past, also with figures of a longer timeframe and of another coin; that the alarms of before ring as they did; that a signal of a coin that is held calls nobody; that a call cannot be handed over while a signal it was told of has no answer, and that one answered during a call calls nobody again; that the photograph is of the close and not of later candles; that a signal ends at its stop, target or time as the trades do; that stop and target keep their distance at another entry price; that an idea of one AI is read by no other.",
+   "fix_note": "database/migrations/20261229_140_ai_trader_signals.sql; apps/asset-indicator-worker/src/alarm.ts (judge), room.ts (check, tail); apps/ai-gateway/app/alarms.py (Entry, rule), tools.py (save_strategy, submit_decision, pass_signals, hand_over), store.py, engine/desk.py (signals, answer, levels), engine/study.py (photograph, follow, by_rule); apps/ai-gateway/task/",
+   "author_test": "130 tests of the gateway and the engine with a real PostgreSQL, 76 of the indicator service, and eight strategies replayed over 60 days (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Pilot sinyal\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "b4efa8b59"
+   ],
+   "from": "feature"
+  },
+  {
    "run": "",
    "errors": [
     "M1598"
