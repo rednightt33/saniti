@@ -21,7 +21,8 @@ Guards (checks()), read at one minute:
        active_statements  another client statement runs
        open_transaction   a client session is idle in a transaction (M443)
        job_running        a client session holds an advisory lock: a declared job, the publisher (terminal_publish_run),
-                          a loader (terminal_publish_write), a run_job.sh job (db_long_job), a backtest slot (M443)
+                          a loader (terminal_publish_write), a run_job.sh job (db_long_job), a backtest slot (M443); the
+                          class only_copy, held for life by an always-on service, is no job (M1592)
        broker_round       a Stockbit round is RUNNING with a heartbeat younger than 10 minutes (the publisher's rule, M413)
        user_runs          an EDGE job or an orc turn is running (M340); runs_unreadable when that cannot be read
        autovacuum         an autovacuum worker runs (an eviction only: it refills the cache, M660 item 7b)
@@ -40,8 +41,8 @@ A postgres-memory-cron run (--cron; cronSchedule EVICT_SCHEDULE, every 30 minute
   PG_RESTART_MODE "check" decides and reports without acting, "apply" acts.
   Telegram (telegram-monitor source Postgres_Restart): evicted, refused, failed, check; for a restart also manual,
   started and success. A scheduled run that does nothing sends nothing (its log line says why), but for one a day
-  (STUCK_TICK) when the time guards leave no tick of the next 24 hours free: refused, for the cleaning and the button would
-  stay shut and nobody would know (M1177: 30 hours).
+  (STUCK_TICK) when the time guards leave no tick of the next 24 hours free, or a session older than LONG_HOURS holds a lock:
+  refused, for the cleaning and the button would stay shut and nobody would know (M1177: 30 hours; M1592: a day).
 
 Hand use (an agent): python3 scripts/restart_postgres.py [--apply] [--force] [--margin 45] prints the verdict of a
 restart (--apply restarts when every guard passes; --force skips only the memory threshold, never a job guard);
@@ -74,6 +75,7 @@ SOURCE = 'Postgres_Restart'                         # telegram-monitor source (p
 SERVICE = 'postgres-memory-cron'
 EVICT_SCHEDULE = '15,45 * * * *'                    # every 30 minutes, off the :00/:30 ticks the other crons start on
 STUCK_TICK = (2, 15)                                # the tick (UTC, 09:15 WIB) that tells when no tick is free (M1177)
+LONG_HOURS = 12                                     # no job works this long on one connection (the broker round of 2026-12-27: 3.3 hours)
 SCHEDULE_SLACK_MINUTES = 10                         # a start this long after its own cron fired is that tick's run
 MANUAL_TELEGRAM_MINUTES = 15                        # a RESTART_POSTGRES command this recent makes the run manual
 WAIT_STEP_SECONDS = 300
@@ -183,6 +185,11 @@ def run_kind(now, telegram_manual, own_cron):
     if own_cron and any(cron_matches(own_cron, now - timedelta(minutes=k)) for k in range(SCHEDULE_SLACK_MINUTES + 1)):
         return 'scheduled'
     return 'manual-railway'
+
+
+def held_long(rows, now):
+    """Whether a lock or a transaction belongs to a session older than any job (LONG_HOURS): a service that holds one for life."""
+    return any(now - datetime.fromisoformat(r[3]) > timedelta(hours=LONG_HOURS) for r in rows or [] if r[3])
 
 
 def at_tick(now, tick):
@@ -313,23 +320,27 @@ def user_runs():
     return tuple(r['rows'][0]) if 'rows' in r else None
 
 
+# ERRORS M1592: an advisory lock says "a job is working", but for the class `only_copy`, two keys, the first hashtext('only_copy'):
+# an always-on service holds one for as long as it lives so that two copies never work at once. public.evict_file_cache() has the
+# same words (database/migrations/20261229_010_evict_leaves_out_only_copy.sql)
+JOB_LOCK = """l.locktype = 'advisory' AND l.granted AND NOT (l.objsubid = 2 AND l.classid = hashtext('only_copy')::oid)"""
 # M443: what is working now, including work that pauses between statements; read as one statement
 ACTIVITY_SQL = f"""SELECT
   (SELECT rolsuper OR pg_has_role(current_user, 'pg_read_all_stats', 'member') FROM pg_roles WHERE rolname = current_user),
   count(*) FILTER (WHERE backend_type = 'client backend' AND state = 'active' AND pid <> pg_backend_pid()),
   count(*) FILTER (WHERE backend_type = 'client backend' AND state LIKE 'idle in transaction%%'),
   (SELECT count(DISTINCT l.pid) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
-    WHERE l.locktype = 'advisory' AND l.granted AND a.backend_type = 'client backend' AND l.pid <> pg_backend_pid()),
+    WHERE {JOB_LOCK} AND a.backend_type = 'client backend' AND l.pid <> pg_backend_pid()),
   (SELECT count(*) FROM public."Monitoring_Stockbit_Update" WHERE status = 'RUNNING'
     AND started_at > now() - make_interval(hours => {ROUND_RUNNING_HOURS})
     AND updated_at > now() - make_interval(mins => {ROUND_STALE_MINUTES})),
   count(*) FILTER (WHERE backend_type = 'autovacuum worker')
 FROM pg_stat_activity"""
 # the sessions behind job_running and open_transaction, for the log (names and start times, never their queries)
-HOLDERS_SQL = """SELECT a.application_name, a.usename, a.state, a.backend_start::text, a.xact_start::text
+HOLDERS_SQL = f"""SELECT a.application_name, a.usename, a.state, a.backend_start::text, a.xact_start::text
 FROM pg_stat_activity a WHERE a.backend_type = 'client backend' AND a.pid <> pg_backend_pid()
   AND (a.state LIKE 'idle in transaction%%' OR EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = a.pid
-       AND l.locktype = 'advisory' AND l.granted)) LIMIT 10"""
+       AND {JOB_LOCK})) LIMIT 10"""
 
 
 def activity():
@@ -619,9 +630,12 @@ def cron_main():
         timed = [c for c in blocking if c in ('cron_due', 'b6_window')]
         if kind != 'scheduled':
             send('refused', dict(facts, reasons=blocking))
-        elif timed and at_tick(now, STUCK_TICK) and stuck(crons, now, args.margin, self_service, works_here(services)):
-            log(kind=kind, work='evict', action='stuck', reasons=timed)
-            send('refused', dict(facts, reasons=timed))
+        elif at_tick(now, STUCK_TICK):
+            held = [c for c in blocking if c in ('job_running', 'open_transaction')] if held_long(out.get('holders'), now) else []
+            shut = held + (timed if timed and stuck(crons, now, args.margin, self_service, works_here(services)) else [])
+            if shut:
+                log(kind=kind, work='evict', action='stuck', reasons=shut)
+                send('refused', dict(facts, reasons=shut))
         return 0
     try:
         result = evict()

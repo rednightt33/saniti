@@ -27,7 +27,8 @@ Guards (every run, `checks()`): no cron of another service that works on this Po
   a service one of whose variables holds this database's address; only that answer is kept, never a value; one that cannot be read counts; ERRORS M1177),
 outside B6 (07:00-08:45, 19:00-20:20 WIB), the database activity readable; and no running work, waited for by a Run Now
 and the button: a client statement, a session idle in a transaction, a session holding an advisory lock (the publisher,
-a loader, a backtest slot, a `run_job.sh` job declared by `scripts/onboarding/declare_job.py`), a Stockbit round RUNNING
+a loader, a backtest slot, a `run_job.sh` job declared by `scripts/onboarding/declare_job.py`; not the class `only_copy`,
+which an always-on service holds for life, ERRORS M1592), a Stockbit round RUNNING
 (heartbeat under 10 minutes), a user run (ERRORS M340), and for the cache drop an autovacuum worker.
 
 ## Switch and status

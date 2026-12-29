@@ -1,0 +1,9 @@
+Starting Container
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261229_010_evict_leaves_out_only_copy.sql sha256=5ce659d3f7056d95a28a4825300c41cd767a737a98aa212daf829bb1ceba56bb
+MIG DRYRUN_BODY_OK 20261229_010_evict_leaves_out_only_copy.sql
+OUT {"q": "leaves_out", "ms": 2, "part": 0, "rows": [[true, true, "{\"search_path=pg_catalog, pg_temp\"}", "postgres"]]}
+OUT {"q": "public_execute", "ms": 2, "part": 0, "rows": [[false]]}
+OUT {"q": "locks_now", "ms": 4, "part": 0, "rows": [["postgres", 1, 4294967295, "ShareLock", "2026-12-29 03:09:35.065614+00:00"], ["ai_trader_engine_login", 1, 0, "ExclusiveLock", "2026-12-28 17:45:18.447014+00:00"]]}
