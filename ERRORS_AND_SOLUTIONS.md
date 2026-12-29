@@ -25897,7 +25897,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1710 — Ten tests of the Screener page did not start after stage 2 of the Terminal's chat: a light file had begun to load the formulas (found 2026-12-30 by CI, run 52605234032; fixed on the branch; tested by its author only)
+### M1710 — Ten tests of the Screener page did not start after stage 2 of the Terminal's chat: a light file had begun to load the formulas (found 2026-12-30 by CI, run 52605234032; fixed in `3fb5688b0`, on the branch; tested by its author only)
 
 - **Symptom:** `tests/test_screener2_browser.py`, ten errors at setup, "the invented service did not start"; `Backend tests` red on `dc0d96b96`. No site was touched: the engine and both sites ran and answered.
 - **Verified root cause (code, the stand run by hand):** `verification/screener/new_screener/serve.mjs` packs `apps/screener-table/src/screen.ts` by itself. Since `9897ff32e` that file reads a series by name (`exact.ts`, for "RSI 10") through `build.ts`, which brings the table's builder and the lab's formulas (`@edge-lab`) with it, and those are not there. The agent had not run these tests: they need a PostgreSQL, and the local one stood still.

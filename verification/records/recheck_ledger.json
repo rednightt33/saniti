@@ -75055,6 +75055,33 @@
   {
    "run": "",
    "errors": [
+    "M1710"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Whether anything else that packs a file of the engine alone (the stands under verification/screener, the pages) brings the formulas in.",
+   "key": "agent_20261230-terminal-chat/M1710",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1710",
+   "title": "Ten tests of the Screener page did not start: a light file of the engine had begun to load the formulas",
+   "finding": "`tests/test_screener2_browser.py`, ten errors at setup, \"the invented service did not start\"; Backend tests red on `dc0d96b96` (run 52605234032).",
+   "fix_commits": [
+    "3fb5688b0"
+   ],
+   "fix_note": "apps/screener-table/src/series-at.ts, build.ts; tests/screen.test.ts",
+   "author_test": "By its author: the ten tests with a real PostgreSQL and browser, the engine's suites, the new test against the old import.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1710"
+  },
+  {
+   "run": "",
+   "errors": [
     "M1704"
    ],
    "open_row": "",
