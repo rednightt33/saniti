@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-29 — UD1011: one side of a stock, tests of the past, past days, the topics' card "B", every question in the history; `screener-table-beta` `8370dfd7` and `edge-bff` `21160a3d` on `ce874ad71`
+
+- **The user's go (2026-12-29):** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang?" (told: the beta's engine starts again for about a minute, the AI Screener's page and the connector change, the live site does not).
+- **Sync (04:33 UTC):** `origin/main` `6f614b401` held whole; nothing WAITING or BUILDING; the beta ran `5ac918889`. No migration, no variable, no figure calculated again.
+- **1. `screener-table-beta` `8370dfd7`** SUCCESS 04:35 UTC (a CLI upload of the Dockerfile's paths of `ce874ad71`; it was `162ffb64`): the table in use, the broker days and the prices read at once, no round. **2. `main` `6f614b401` to `ce874ad71`** (fast-forward): **`edge-bff` `21160a3d`** SUCCESS 04:36 UTC (it was `2e5b4c45`); `/version` `ce874ad71`, no error in its log. No other service deployed.
+- **Read back** on the beta's own engine (`verification/screener/new_screener/facts_check.py`, no model asked): the four sides of 841 stocks, 3,364 answers, none wrong; two without a chart (ANDA and BUAT, new listings); ten answers in 52 ms, 589 ms the slowest; a test of the page and one of the connector the same (8,651 signals, 1.2 s; with a target, a stop and what the ones that worked had in common 5.3 s). The bars of the ten topics for 12 stocks: 288 of 384 figures have one, all on their scale, the Sector's too (36 of 48: a rank has none). The connector: the levels of BIRD; "brokers" refused. A connector that was open before the deploy keeps its old list of fields until it is connected again.
+- **Five questions to the paid AI before it** (orc-test-runner, the key's reference taken off again): US$ 0.0041.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `screener-table` `b756a2be` is locked to `live`).
+- **Rollback:** redeploy `edge-bff` `2e5b4c45`, then `screener-table-beta` `162ffb64`. Questions of the new kinds stay in the history; the older version should tell them as ones that cannot be opened again (read in its code, not tried).
+
 ## 2026-12-29 — UD674: the daily candle check looks 45 days before the changed year (ERRORS M1593); `terminal-publisher` `6ad7aa18` on `bbef64676`
 
 - **The user's go (2026-12-29):** "Boleh", to "Boleh saya pasang juga perbaikan pengecekan candle akhir tahun itu?", asked with what the check misses today, that only the publisher changes, and no look and no figure.

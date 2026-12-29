@@ -276,7 +276,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-types-past-days` | Figures by type of broker on past days, by the types of today, and the words that say it | `3d0fec78f`, `7644f8fee` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-models-bar` | Two models more, a new default, and a bar that resizes the question box | `9d5b013c5` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-topics` | Topics: "trennya gimana" told with the figures it is read from, or picked by it | `2a5519f0e` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-side` | One side of one stock, tests of the past, past days, weekly and monthly candles, every question in the history | `891e1b634`, `79d656f64` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-side` | One side of one stock, tests of the past, past days, weekly and monthly candles, every question in the history | `891e1b634`, `79d656f64` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -301,7 +301,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 
-## Menunggu uji ulang: 1462 item
+## Menunggu uji ulang: 1463 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -629,7 +629,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 117 | 21 | 91 | 5 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 118 | 21 | 96 | 1 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -654,14 +654,14 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | Situs live setara beta | EXEC-LIVE-PARITY | 8 | 7 | 0 | 0 | 1 | 0 |
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
-| Data: harga harian | EXEC-NEW-LISTINGS | 2 | 1 | 0 | 1 | 0 | 0 |
+| Data: harga harian | EXEC-NEW-LISTINGS | 2 | 1 | 1 | 0 | 0 | 0 |
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | The Alerts: the watcher of the alert worker's health (the beta's edge-bff) | EXEC-ALERT-LINE-GAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 41 | 0 | 0 | 0 |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 8 | 0 | 8 | 0 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES | 1 | 0 | 1 | 0 | 0 | 0 |
-| Database | EXEC-PG-EVICT | 1 | 0 | 0 | 1 | 0 | 0 |
+| Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3501,7 +3501,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (117)
+### New Screener: the page (a lab tab) and its way to the figures (118)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3617,11 +3617,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261228-screener-r1/past-14` | Stock-years are told as years | `04c8eb05c` | beta | M1579 | 0 |
 | `agents_20261228-screener-r1/past-15` | "Fell in the most years" counts years without a change | `04c8eb05c` | beta | M1579 | 0 |
 | `agents_20261228-screener-mem/M1580` | The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates | `04c8eb05c` | beta | M1580 | 0 |
-| `errors/M1591` | A version put back answers a kept conversation of the newer one as something else | `b194f3944` | branch | M1591 | 0 |
-| `errors/M1594` | A question about one stock is answered with "Sebut kode sahamnya" though it names it | `170a903cd`, `79d656f64` | branch | M1594 | 0 |
-| `errors/M1588` | "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there | `891e1b634`, `79d656f64` | branch | M1588 | 0 |
-| `errors/M1595` | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | `891e1b634` | branch | M1595 | 0 |
-| `errors/M1596` | The card of a topic puts a figure at one edge and its name at the other | `891e1b634` | branch | M1596 | 0 |
+| `errors/M1591` | A version put back answers a kept conversation of the newer one as something else | `b194f3944` | beta | M1591 | 0 |
+| `errors/M1594` | A question about one stock is answered with "Sebut kode sahamnya" though it names it | `170a903cd`, `79d656f64` | beta | M1594 | 0 |
+| `errors/M1588` | "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there | `891e1b634`, `79d656f64` | beta | M1588 | 0 |
+| `errors/M1595` | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | `891e1b634` | beta | M1595 | 0 |
+| `errors/M1596` | The card of a topic puts a figure at one edge and its name at the other | `891e1b634` | beta | M1596 | 0 |
+| `errors/M1597` | The connector refuses a field by a name the caller did not write | `6ec3ca685` | branch | M1597 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3810,7 +3811,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1502` | Seventeen daily candles adjusted twice before an ex date | `d77ef649a` | live | M1502 | 0 |
-| `errors/M1593` | The daily candle check misses the last sessions of a year | `d6b87582e` | branch | M1593 | 0 |
+| `errors/M1593` | The daily candle check misses the last sessions of a year | `d6b87582e` | beta | M1593 | 0 |
 
 ### Backtest: tripwire rilis indikator (ERRORS M553) (1)
 
@@ -3899,13 +3900,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1592` | Postgres's memory is not given back while an always-on service holds a lock | `c3380fc94` | branch | M1592 | 0 |
+| `errors/M1592` | Postgres's memory is not given back while an always-on service holds a lock | `c3380fc94` | beta | M1592 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1462 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1463 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3915,7 +3916,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 275 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 123 |
-| **Total** | | **2585** |
+| **Total** | | **2586** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
