@@ -2801,7 +2801,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Pilih rentang di chart: siapa yang masuk, di harga berapa, kapan, dan sekarang untung atau rugi.",
-"info": "Futures & Spot Loaders menghitung siapa yang masuk selama rentang yang kamu pilih di chart (Alt+B atau Select on chart); tanpa pilihan, rentangnya candle yang terlihat. Long dan short: posisi futures Binance yang dibuka dalam rentang itu dan belum ditutup sampai akhirnya, diperkirakan dari open interest dan siapa yang agresif. Pembeli spot: jam-jam ketika beli agresif lebih besar dari jual agresif. Batang di kiri menunjukkan harga masuknya, batang di bawah waktunya, garis putus-putus harga masuk rata-ratanya. Persennya dihitung dari harga futures di akhir rentang. Long dan short adalah perkiraan, bukan catatan posisi tiap orang.",
+"info": "Futures & Spot Loaders menghitung siapa yang masuk selama rentang yang kamu pilih di chart (Alt+B atau Select on chart); tanpa pilihan, rentangnya candle yang terlihat. Long dan short: posisi futures Binance yang dibuka dalam rentang itu dan belum ditutup sampai akhirnya, diperkirakan dari open interest dan siapa yang agresif. Pembeli spot: jam-jam ketika beli agresif lebih besar dari jual agresif. Batang di kiri menunjukkan harga masuknya, batang di bawah waktunya, garis putus-putus harga masuk rata-ratanya. Persennya dihitung dari harga futures di akhir rentang. Long dan short adalah perkiraan, bukan catatan posisi tiap orang. Beda dengan Futures & Spot Inventory, yang menghitung semua yang dibuka dikurangi semua yang ditutup, termasuk posisi lama.",
 "display": "",
 "position": "On price"
 },
@@ -4286,8 +4286,8 @@
 "guides": [
 0.0
 ],
-"tip": "Siapa yang membangun posisi sejak titik awal: long, short, dan spot, sebagai garis waktu.",
-"info": "Futures & Spot Inventory menjumlahkan siapa yang membangun posisi sejak satu titik awal: candle pertama yang terlihat, atau periode yang dipilih di chart (Alt+B). Long: yang dibuka dikurangi yang ditutup. Short: sama, untuk short. Spot: beli agresif dikurangi jual agresif. Garis putus-putus adalah perubahan open interest, yaitu long ditambah short; garis itu tepat. Pembagian long dan short adalah perkiraan dari siapa yang agresif tiap 5 menit, bukan catatan posisi tiap orang, dan makin panjang periodenya makin tidak pasti. Garis di bawah nol berarti yang ditutup lebih banyak dari yang dibuka sejak titik awal, termasuk posisi yang sudah ada sebelumnya. Satuan USDT memakai harga tiap candle.",
+"tip": "Perubahan posisi long dan short, dan beli-jual agresif di spot, sejak satu titik awal, sebagai garis waktu.",
+"info": "Futures & Spot Inventory menjumlahkan perubahan posisi sejak satu titik awal: candle pertama yang terlihat (ikut berubah kalau chart digeser), atau periode yang dipilih di chart (Alt+B). Garis putus-putus: perubahan open interest. Long dan Short membagi perubahan itu menurut siapa yang agresif: yang dibuka dikurangi yang ditutup. Spot: beli agresif dikurangi jual agresif, bukan isi dompet siapa pun. Jumlah long dan short di pasar selalu sama, jadi garis Long di atas Short bukan berarti long lebih banyak. Pembagiannya perkiraan tiap 5 menit; kalau beli dan jual hampir seimbang, urutan kedua garis bisa terbalik. Angka hari ini sementara sampai data resmi Binance datang besoknya. Di bawah nol: yang ditutup (di spot: dijual) lebih banyak sejak titik awal, termasuk posisi lama. Dalam koin, garis open interest tepat; dalam USDT tiap koin dihitung dengan harga saat itu, jadi arahnya bisa beda dari nilai totalnya. Beda dengan Loaders, yang hanya menghitung posisi yang dibuka dalam periode dan masih terbuka.",
 "display": "",
 "position": "Separate indicator pane",
 "guideStyle": {
@@ -4368,8 +4368,8 @@
 "guides": [],
 "fill": null,
 "fillOpacity": 14,
-"tip": "Siapa yang membangun posisi sejak titik awal: long, short, dan spot, sebagai garis waktu. Di chart harga.",
-"info": "Futures & Spot Inventory menjumlahkan siapa yang membangun posisi sejak satu titik awal: candle pertama yang terlihat, atau periode yang dipilih di chart (Alt+B). Long: yang dibuka dikurangi yang ditutup. Short: sama, untuk short. Spot: beli agresif dikurangi jual agresif. Garis putus-putus adalah perubahan open interest, yaitu long ditambah short; garis itu tepat. Pembagian long dan short adalah perkiraan dari siapa yang agresif tiap 5 menit, bukan catatan posisi tiap orang, dan makin panjang periodenya makin tidak pasti. Garis di bawah nol berarti yang ditutup lebih banyak dari yang dibuka sejak titik awal, termasuk posisi yang sudah ada sebelumnya. Satuan USDT memakai harga tiap candle. Di versi ini garisnya digambar di chart harga, dengan sumbu di kanan.",
+"tip": "Perubahan posisi long dan short, dan beli-jual agresif di spot, sejak satu titik awal, sebagai garis waktu. Di chart harga.",
+"info": "Futures & Spot Inventory menjumlahkan perubahan posisi sejak satu titik awal: candle pertama yang terlihat (ikut berubah kalau chart digeser), atau periode yang dipilih di chart (Alt+B). Garis putus-putus: perubahan open interest. Long dan Short membagi perubahan itu menurut siapa yang agresif: yang dibuka dikurangi yang ditutup. Spot: beli agresif dikurangi jual agresif, bukan isi dompet siapa pun. Jumlah long dan short di pasar selalu sama, jadi garis Long di atas Short bukan berarti long lebih banyak. Pembagiannya perkiraan tiap 5 menit; kalau beli dan jual hampir seimbang, urutan kedua garis bisa terbalik. Angka hari ini sementara sampai data resmi Binance datang besoknya. Di bawah nol: yang ditutup (di spot: dijual) lebih banyak sejak titik awal, termasuk posisi lama. Dalam koin, garis open interest tepat; dalam USDT tiap koin dihitung dengan harga saat itu, jadi arahnya bisa beda dari nilai totalnya. Beda dengan Loaders, yang hanya menghitung posisi yang dibuka dalam periode dan masih terbuka. Di versi ini garisnya digambar di chart harga, dengan sumbu di kanan.",
 "display": "",
 "position": "On price"
 }

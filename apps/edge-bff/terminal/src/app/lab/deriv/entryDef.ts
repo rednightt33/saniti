@@ -7,7 +7,7 @@ import { rowSeconds, type Contract } from '../../../data/derivatives';
 import { LOAD_COLORS, SELL_COLORS } from '../../../data/loadersView';
 import { entries, type Entries, type Side } from './entries';
 import { EntryPaint, type EntryEnt } from './entryPaint';
-import { moment, PERIOD_INPUTS, periodIn, picked, spell } from './period';
+import { finest, moment, PERIOD_INPUTS, periodIn, picked, spell } from './period';
 
 const DAY = 86400, HOUR = 3600;
 export const VIEWS = { lines:'Lines', days:'Profile + days', combo:'Profile only' } as const;
@@ -34,20 +34,8 @@ const INPUTS = [
 
 /** @param rows the contract in a timeframe, listened to while the chart stands; @param coin its name; @param write an amount in figures */
 export function entryDef(r: any, base: any, api: DerivApi, contract: (tf: string) => Contract, coin: string, write: (v: number) => string, pct: (v: number) => string) {
-  const { step, starts, n, candleAt, range, pickPeriod, pickLabel, pickSpan, spanOn } = periodIn(api), days = api.keys.every(k => k.length <= 10), blank = () => new Array(n).fill(null);
-  /** the finest rows that reach back to the start of the period (or to the contract's own beginning), the same on every timeframe: the chart's own below an hour, else the hours,
-      else 4 hours, else the days. A period before the chart's own file was counted from the file's first candle under the dates picked, and a coin younger than the period was
-      read from its days (check round audit-5, F3, F7, F8; ERRORS M1524) */
-  const source = (from: number): Contract => {
-    let c: Contract | null = null, born: number | null = null;
-    for (const tf of [...(step < HOUR ? [api.tf] : []), '1h', '4h', 'D']) {
-      c = contract(tf); if (c.state !== 'ready') return c;
-      const begins = c.begins(); if (begins <= from + rowSeconds(tf)) return c;
-      if (born === null) { const all = contract('D'); if (all.state !== 'ready') return all.state === 'loading' ? all : c; born = all.begins() }
-      if (begins - begins % DAY <= born) return c;
-    }
-    return c!;
-  };
+  const { starts, n, candleAt, range, pickPeriod, pickLabel, pickSpan, spanOn } = periodIn(api), days = api.keys.every(k => k.length <= 10), blank = () => new Array(n).fill(null);
+  const source = finest(api.tf, contract);
   const value = (p: any, s: Side) => p.unit === 'Coins' ? s.coins : s.usdt, unitOf = (p: any) => p.unit === 'Coins' ? coin : 'USDT';
   const dist = (w: Who, s: Side, close: number | null) => s.avg === null || close === null ? null : 100 * (close / s.avg - 1) * (w.down ? -1 : 1);
   let memo: { key: string; E: Entries; /** the first row of the period with a spot figure */ spot: number | null } | null = null;

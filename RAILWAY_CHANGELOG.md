@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-29 — UD1041: the futures rows of coins that trade little, for the AI traders too; `asset-indicator-worker` `931360d1` from `437224252`
+
+- **The user's go (2026-12-29):** "Pasang ke AI trader", to "Mau saya pasang juga perbaikan data koin sepi ke mesin indikator AI trader sekarang?"
+- **Sync (16:04 UTC):** `origin/main` `cb5aa2008` held whole; nothing WAITING or BUILDING. No migration, no variable. Nothing of the page and of the live site.
+- **`asset-indicator-worker` `931360d1`** SUCCESS 16:05 UTC (a CLI upload; it was `c78eaf38`), after its 76 tests. It carries what the futures indicators got since `b4efa8b59`: the rows without a price candle (ERRORS M1695), and the reference lines (UD1030), which its sheets leave out.
+- **Before the upload, old against new on the same published rows:** HYPE and BTC on 5 minutes, HYPE and XMR on an hour: 3,360,000 figures, none differs, none is gone. XMR and CVX on 5 minutes, December: 58,980 of 1,104,740 and 72,571 of 967,960 differ, the running totals and what is measured from them. Eleven coins held again within the minute.
+- **Checked from inside** (`verification/ai_trader/stage1/run_check.sh`, orc-test-runner `45df42cb`): PASS, 27 of 27: 100,440 values of 67 indicators on five timeframes of BTC, HYPE and PEPE, and the contract's figures of these and of XMR, equal to the same formulas over Postgres-Assets' own rows; none differs. 229 MB of memory. The first try had stopped at a question the engine no longer answers (ERRORS M1696).
+- **Rollback:** redeploy `c78eaf38`.
+
+## 2026-12-29 — UD1040, UD1041: Futures & Spot Inventory after its audit, and the rows of coins that trade little; `edge-bff` `22521198` on `d24e2b750`
+
+- **The user's go (2026-12-29):** "Pasang & betulkan semua", to "Boleh saya pasang perbaikan Futures & Spot Inventory ke situs beta setelah uji terakhirnya lolos?", the choice that names the other futures indicators too.
+- **Sync (15:53 UTC):** `origin/main` `5844ec7e9` held whole; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **`main` `5844ec7e9` to `d24e2b750`** (fast-forward): **`edge-bff` `22521198`** SUCCESS, `/version` `d24e2b750`, `/ready` 200, after `look_check11.mjs` PASS, 2,692 unit tests, every path of `derivatives_check.mjs`, `ticker_switch_check.mjs`, the 76 tests of the AI traders' worker and the generated-file tests. Rollback: redeploy `0c35c66d`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Not uploaded: `asset-indicator-worker`**, which reads the same rows (ERRORS M1695): the AI traders' figures of XMR and CVX change a little with its next upload.
+
 ## 2026-12-29 — UD1040: Futures & Spot Inventory, in a pane and on the price chart; `edge-bff` `0c35c66d` on `cd7e4c6d3`
 
 - **The user's go (2026-12-29):** "pasang ke beta, kemudian assign 5 Sonnet 5,6 high to actually audit the indicator that you just created", to "Boleh saya pasang keduanya ke situs beta setelah uji terakhirnya lolos?"
