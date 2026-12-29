@@ -73621,7 +73621,7 @@
    "fix_commits": [
     "e974bf446"
    ],
-   "fix_note": "src/chat.ts, ask.ts",
+   "fix_note": "src/chat.ts, ask.ts (on screener-table-beta 0366b865, a CLI upload)",
    "runs_on": "branch",
    "author_test": "By its author only: tests/chat.test.ts.",
    "recheck_action": "\"foreign flow per sektor minggu ini\" while the broker data ends the week before (paid).",
