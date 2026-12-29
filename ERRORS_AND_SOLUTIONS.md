@@ -25896,7 +25896,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1706 — Days picked on the chart had no part in "mirip INDY", and nothing said so (found 2026-12-29 by the agent, trying the user's question "cari kondisi serupa seperti ini" on the engine; fixed in `27be03584`, on the session branch, not deployed; on the beta in the chat since the same day; tested by its author only)
+### M1707 — "Which stocks look so now" compared the price figures and the broker figures on different days (found 2026-12-29 by the agent, reading the first answers of the beta; fixed in `7b5f0245c`, on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** over INDY, on 29 December with broker data to the 23rd, RSI was averaged over 16 to 29 December and the net ratio over 10 to 23 December, and the answer said "dalam 10 hari terakhir (sampai 29 Des)". Six stocks came; the answer beside the chart's own periods (the same stock) was right.
+- **Verified root cause (code):** `screen.ts` `likeThen` took the newest `n` candles of each figure, counted from that figure's own newest day. The trial and the pictures were made on data that ended on one day for both, so nothing showed it.
+- **General class:** several figures told together, each counted back from its own last day. It bites where the figures are put side by side as one moment: here the days picked too (`wasOf`), and an hour's RSI beside a day's net ratio (ten hours against ten days). A list of single conditions is not concerned: each says its own day.
+- **Fixed (permanent):** the candles end on the newest day all the figures have, stock by stock (`Screener.together`), for the stocks and for the days picked; all figures are read on candles of one length, the day's where one has no others, and the note says so; the day named is the one compared on (`like.until`).
+- **Covers:** every indicator and every data source that ends on a day of its own, one to come too. **Not:** "mirip INDY" without days (each figure of its own newest day, as its card says).
+- **Verified:** `tests/on-chart.test.ts` on a market whose prices, trades and brokers end on three days, against sums made by hand.
+
+### M1706 — Days picked on the chart had no part in "mirip INDY", and nothing said so (found 2026-12-29 by the agent, trying the user's question "cari kondisi serupa seperti ini" on the engine; fixed in `27be03584`, on the beta since 2026-12-29 (`0d6d5f9cc`); tested by its author only)
 
 - **Symptom:** asked over INDY with no days picked, with 21 Oct to 17 Nov and with 29 Jul to 28 Aug, the list of stocks like INDY was the same ten, each beside INDY as it was on 23 December.
 - **Verified root cause:** "like a stock" compares the figures of one day; `on-chart.ts` told the model of the days picked, and an answer with no place for them was read and shown as if they had been used.
@@ -25905,7 +25914,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every kind of answer. **Not:** a time in the question's own words goes before the days picked, and nothing is said of them then.
 - **Verified:** `tests/on-chart.test.ts` (levels, a list, brokers), `test_days_picked_that_an_answer_leaves_out_are_said`.
 
-### M1705 — The Screener page weighed 169,995 bytes over its budget of 160,000, and CI was red from the deploy of the columns on (found 2026-12-29 by the agent in CI, `edge-bff-pages` since `19e32da3e`; fixed in `0419d00a1`, on the session branch, not deployed; tested by its author only)
+### M1705 — The Screener page weighed 169,995 bytes over its budget of 160,000, and CI was red from the deploy of the columns on (found 2026-12-29 by the agent in CI, `edge-bff-pages` since `19e32da3e`; fixed in `0419d00a1`, on the beta since 2026-12-29 (`0d6d5f9cc`); tested by its author only)
 
 - **Symptom:** `screener2/tests/bundle.test.mjs` failed on `main`; the page itself worked.
 - **Verified root cause (both commits built again):** the page stood 630 bytes under its budget (159.37 KB at `567cfd184`), and the columns (UD1031) added 10.8 KB to its one script (170.16 KB at `19e32da3e`). Why the test did not stop that work before its deploy is not verified; it reads a file that was built, so a run without a build before it says nothing of the change (suspected).
@@ -25914,7 +25923,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** the Screener and the AI Screener. **Not:** the other pages, which are under their budgets.
 - **Verified:** the build and its test, in that order; the two pages' browser tests; a panel that never stood while this was made (a file asked for the name of one it does not know) was found by them and put right.
 
-### M1704 — A length the question does not name was the Screener's usual one, not the one the chart shows (found 2026-12-29 by the agent among three paid questions on the beta; fixed in `0419d00a1`, on the session branch, not deployed; on the beta in the chat since the same day; tested by its author only)
+### M1704 — A length the question does not name was the Screener's usual one, not the one the chart shows (found 2026-12-29 by the agent among three paid questions on the beta; fixed in `0419d00a1`, on the beta since 2026-12-29 (`0d6d5f9cc`); tested by its author only)
 
 - **Symptom:** "tandai hari ketika net ratio di atas 10% tapi harganya turun" was read with the net ratio of 5 days; a chart whose pane says "Net Ratio (1D)" shows another figure.
 - **Verified root cause:** the model writes only settings that differ from the usual ones of the catalog (5 days for FL58); what the chart shows was never sent.

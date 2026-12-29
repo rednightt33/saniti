@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-29 — UD1034: "find what is like this" in the Terminal's chat, and three faults of its first evening; `screener-table-beta` `b958702b`, `edge-bff` `647db8a2` on `0d6d5f9cc`
+
+- **The user's go (2026-12-29):** "Ok", to "Boleh saya pasang "kondisi serupa" dan ketiga perbaikan itu ke mesin AI Screener beta dan situs beta sekarang?", with the pictures beside the mockup sent before it.
+- **Sync (18:14 UTC):** `origin/main` had moved twice (`25fc40ce0`, UD1043 and UD1044 of another session, on the beta at 18:09; `b2a6377fa`, the AI Trader's page, at 18:16): both merged, the tests run again on the result. Nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **1. `screener-table-beta` `b958702b`** SUCCESS 18:17 UTC (a CLI upload of `850882c33`; it was `f0bc6b8c`): the same fingerprint `c97924cbc79e5ba0`, nothing worked out again. **2. `main` `b2a6377fa` to `0d6d5f9cc`** (fast-forward): **`edge-bff` `647db8a2`** SUCCESS, `/version` `0d6d5f9cc` by 18:19:52 UTC, `/ready` 200. `telegram-monitor` SKIPPED.
+- **Read back on the beta's engine** (orc-test-runner `6849ec41`, three paid questions, US$ 0.0027): "cari kondisi serupa seperti ini" is other days of INDY; "saham lain yang sekarang mirip" six stocks by RSI 14 and the net ratio of one day; the net ratio now of the chart's one day (ERRORS M1704). 4.7, 6.2 and 24.4 s. **One fault found: M1707**, the price and the broker figures of those stocks compared on different days. Not looked at in the signed-in page by the agent.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `screener-table` was not touched).
+- **Rollback:** redeploy `edge-bff` `5dc10f45`, then `screener-table-beta` `f0bc6b8c` (the same fingerprint).
+
 ## 2026-12-29 — EXEC-AI-TRADER: a stop and a target may stand at a line, and a changed table stops nobody; `ai-trader-engine` `8f8489b5`, `ai-gateway` `56d184b9` on `90bba2030`
 
 - **The user's go (2026-12-29):** "A" (its AI chooses by strategy), then "ok", to "boleh saya pasang fitur target di garis harga di ai-trader-engine dan ai-gateway (dev), menambahkan kalimatnya ke prompt sepuluh AI, dan sekaligus membuat serta memasang perbaikan supaya mesin tidak berhenti saat tabel berubah?" The live site is not in it.
