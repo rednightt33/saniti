@@ -50,7 +50,7 @@ def create_app(settings=None, store=None, worker=None):
     s = settings or config.load()
     store, worker = store or Store(s.database_url), worker or Worker(s.worker_url, s.worker_key, longest=s.longest)
     links = Links(s.traders)
-    server = build(store, worker, s.max_risk_pct, here.get, links)
+    server = build(store, worker, s.max_risk_pct, here.get, links, s.least_reward)
     # the key is the check (app/door.py), before this is reached: a host or origin of a browser adds nothing to it
     mcp = server.streamable_http_app(stateless_http=True, json_response=True, max_request_body_size=MOST_BODY, transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
 

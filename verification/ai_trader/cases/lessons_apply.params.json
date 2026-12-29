@@ -1,0 +1,28 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261229_120_ai_trader_lessons.sql"
+ ],
+ "probes": [
+  [
+   "gateway_reads_the_rings_measured",
+   "ai_trader_runtime",
+   "SELECT count(*) FROM ai_trader.ring_after"
+  ],
+  [
+   "strategies_kept",
+   null,
+   "SELECT count(*), count(hold_hours), count(*) FILTER (WHERE trades = '{}') FROM ai_trader.strategy"
+  ],
+  [
+   "causes",
+   null,
+   "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'note_cause_check'"
+  ],
+  [
+   "rings",
+   null,
+   "SELECT count(*), min(at), max(at) FROM ai_trader.alarm_ring"
+  ]
+ ]
+}

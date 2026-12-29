@@ -23,7 +23,7 @@
 /* the ticker and its side set the column's width, the words under them take what is there */
 #tabAi .fd td.l{width:34%}#tabAi .fd .tkc small{width:0;min-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* by the width of the panel, not of the screen: the same panel is narrow beside the chart and wide under it */
-@container (max-width:620px){#tabAi .tw :is(td,th).hx{display:none}}
+@container (max-width:620px){#tabAi .tw .hx{display:none}}
 @container (max-width:520px){#tabAi .tw :is(td,th){padding:0 6px}#tabAi .tw :is(td,th):first-child{padding-left:16px}#tabAi .tw :is(td,th):last-child{padding-right:16px}#tabAi .fd #aiFt{gap:10px;padding:0 12px}#tabAi .fd #aiFt button{padding:0 2px;font-size:13px}#tabAi .fd #aiFt .cnt{display:none}}
 @container (max-width:520px){#tabAi .tw .nw{display:none}}
 @container (max-width:400px){#tabAi .tw .tkc{gap:6px}#tabAi .tw .tkc>.slg{width:18px!important;height:18px!important}#tabAi .fd .tkc small{display:none}#tabAi .fd .tkc .sd{display:block;width:max-content;font-size:10px;line-height:16px;padding:0 6px;margin-top:1px}}
@@ -107,3 +107,8 @@
 .aid .tq{display:grid;gap:0;padding-top:0}.aid .tq>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center;padding:12px 0;border-top:1px solid var(--border)}.aid .tq>div:first-child{border-top:0}.aid .tq b{font-size:13px;font-weight:600}.aid .tq p{margin:0;font-size:13px;line-height:19px;color:var(--text-2)}.aid .tq .seg{grid-row:1/3;grid-column:2}.aid .tq .one{grid-template-columns:1fr}
 .aid .tend{display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:-16px;margin:0 -20px -16px;padding:12px 20px;background:var(--surface);border-top:1px solid var(--border)}
 @media (max-width:760px){.aid .tend{margin:0 -16px -16px;padding:12px 16px}}@media (max-width:640px){.aid .ptabs{padding:0 16px}.aid .tpick,.aid .trules{grid-template-columns:1fr}.aid .tfig{grid-template-columns:1fr 1fr}.aid .tfig div:nth-child(odd){border-left:0}.aid .tfig div:nth-child(n+3){border-top:1px solid var(--border)}.aid .tq>div{grid-template-columns:1fr}.aid .tq .seg{grid-row:auto;grid-column:auto;justify-self:start;margin-top:6px}.aid .tpast .hm{display:none}.aid .lk{display:block;margin-left:auto;padding:2px 0}}
+/* the positions: the price as it moves, and the result in dollars or in percent. Where the panel is narrow the entry goes under the price */
+#tabAi .fbar .rs{margin-left:auto;flex:none}#tabAi .fbar .rs[hidden]{display:none}#tabAi .fbar .rs button{min-width:32px}#tabAi .pos_ td[data-c]{font-variant-numeric:tabular-nums}#tabAi .pos_ .lvd{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--up);margin-right:4px;vertical-align:1px}#tabAi .pos_ .on2{display:none}#tabAi .fd .pos_ .tkc small{width:max-content;min-width:0}
+@container (max-width:620px){#tabAi .pos_ .tw :is(td,th){padding-left:5px;padding-right:5px}#tabAi .pos_ .tw :is(td,th):first-child{padding-left:16px}#tabAi .pos_ .tw :is(td,th):last-child{padding-right:16px}#tabAi .pos_ td.l{width:auto}}
+@container (max-width:510px){#tabAi .pos_ .tw .en,#tabAi .pos_ .on1{display:none}#tabAi .pos_ .on2{display:inline}}
+@container (max-width:400px){#tabAi .pos_ .tw :is(td,th){padding-left:4px;padding-right:4px}#tabAi .pos_ .tw :is(td,th):first-child{padding-left:12px}#tabAi .pos_ .tw :is(td,th):last-child{padding-right:12px}#tabAi .pos_ .tw .tkc>.slg{display:none}#tabAi .fd .pos_ .tkc small{display:block}}

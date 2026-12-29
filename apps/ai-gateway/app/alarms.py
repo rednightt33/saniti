@@ -17,6 +17,9 @@ RECORD = '''WITH led AS (SELECT (SELECT q.run_id FROM ai_trader.run q WHERE q.tr
     FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE t.trader = %s AND t.status <> 'not_entered')
     SELECT alarm_id, count(*) AS rings, max(at) AS last, (array_agg(array_to_string(tickers, ',') ORDER BY ring_id DESC))[1] AS last_coins, count(*) FILTER (WHERE run_id IN (SELECT run_id FROM led)) AS trades
     FROM ai_trader.alarm_ring WHERE alarm_id = ANY(%s) GROUP BY alarm_id'''
+# the rings of an alarm, whichever version of it, that no trade came of, and what the price did in the 72 hours after (engine/study.py)
+MISSED = RECORD.split('    SELECT alarm_id')[0] + '''    SELECT a.name, r.at, x.ticker::text AS ticker, x.h24_pct, x.h72_pct, x.high_pct, x.low_pct FROM ai_trader.ring_after x JOIN ai_trader.alarm_ring r USING (ring_id) JOIN ai_trader.alarm a USING (alarm_id)
+    WHERE a.trader = %s AND a.name = ANY(%s) AND (r.run_id IS NULL OR r.run_id NOT IN (SELECT run_id FROM led WHERE run_id IS NOT NULL)) ORDER BY r.at DESC, x.ticker LIMIT 200'''
 RUNG = 'SELECT DISTINCT alarm_id FROM ai_trader.alarm_ring WHERE alarm_id = ANY(%s)'
 
 
@@ -161,8 +164,11 @@ async def in_force(ask, trader):
     """the same, each with what became of it"""
     mine = await standing(ask, trader)
     record = {r['alarm_id']: r for r in await ask(RECORD, (trader, [a['alarm_id'] for a in mine]))} if mine else {}
+    missed = {}
+    for r in await ask(MISSED, (trader, trader, [a['name'] for a in mine])) if mine else ():
+        missed.setdefault(r['name'], []).append(r)
     out = []
     for a in mine:
         r = record.get(a['alarm_id'], {})
-        out.append({**a, 'rings': r.get('rings', 0), 'trades': r.get('trades', 0), 'last': r.get('last'), 'last_coins': r['last_coins'].split(',') if r else []})
+        out.append({**a, 'rings': r.get('rings', 0), 'trades': r.get('trades', 0), 'last': r.get('last'), 'last_coins': r['last_coins'].split(',') if r else [], 'missed': missed.get(a['name'], [])})
     return out

@@ -521,10 +521,11 @@ class Desk:
 
     async def told(self, c, acc, run, reasons, call):
         """what comes with the call: why, and the account as it stands"""
-        rows = await (await c.execute("SELECT * FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open') ORDER BY trade_id", (acc['trader'],))).fetchall()
+        rows = await (await c.execute("SELECT t.*, s.hold_hours FROM ai_trader.trade t JOIN ai_trader.strategy s USING (strategy_id) WHERE t.trader = %s AND t.status IN ('entering', 'open') ORDER BY t.trade_id", (acc['trader'],))).fetchall()
         out = [f'CALL {run}, {self.now():%Y-%m-%d %H:%M} UTC. {call}', 'WHY YOU ARE CALLED', *(f'- {r}' for r in reasons), f'BALANCE {usd(await self.balance(c, acc))}', f'OPEN POSITIONS {len(rows)} of at most {acc["max_open"]}']
         for t in rows:
             out.append(f'- {t["side"]} {t["ticker"]}' + (f': in at {price(t["entry"])}, now {price(t["price"])}, stop {price(t["stop"])}, target {price(t["target"]) if t["target"] else "none"}, {usd(rules.open_value(t["side"], t["quantity"], t["entry"], t["price"], t["funding_usd"]))}'
+                                                         + (f'. ITS TIME IS OVER: its strategy holds {t["hold_hours"]} hours at most' if t['hold_hours'] and self.now() - t['entry_at'] >= timedelta(hours=t['hold_hours']) else '')
                                                          if t['status'] == 'open' else ': entered at the next 5-minute candle'))
         return '\n'.join(out)
 
