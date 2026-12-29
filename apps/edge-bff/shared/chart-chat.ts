@@ -6,9 +6,12 @@
 export interface ChatChart { /** its ticker */ t: string; name: string; /** the timeframe as the Screener names it: "daily", "1h", "weekly" ...; "5m" it does not have */ tf: string; /** and as the Terminal writes it: "1D" */ tfName: string; /** the last day of its candles, and how the last of them closed beside the one before, in % */ to: string; chg: number; /** an IDX share: what the chat is about today */ idx: boolean; /** the days picked on it (Alt+B) */ days?: { from: string; to: string } }
 /** Something to draw. `id` names it in the answer it belongs to */
 export type Shape = { id: string; tone: 'up' | 'down' | 'ink'; /** its name on the chart */ label: string; /** where it comes from: "peak of 3 Dec" */ note: string } & (
-  | { kind: 'level'; v: number; /** a zone: the peaks and bottoms that lie close to it */ lo?: number; hi?: number; /** the candle it begins at, by its key */ at?: string }
+  | { kind: 'level'; v: number; /** a zone: the peaks and bottoms that lie close to it */ lo?: number; hi?: number; /** the candle it begins at, by its key */ at?: string; /** a line that begins at a candle, not at the left edge */ from?: string }
   | { kind: 'trend'; a: { at: string; v: number }; b: { at: string; v: number }; /** where the line stands on the newest candle */ now: number }
-  | { kind: 'day'; /** the candle's key */ at: string; /** its number, the oldest 1 */ n: number }
+  | { kind: 'day'; /** the candle's key */ at: string; /** of days in a row, the last of them */ to?: string; /** its number, the oldest 1 */ n: number }
+  | { kind: 'note'; /** a candle with what it did in a small card: `label` its first line, `note` its second */ at: string; n: number; /** how much it matters beside the others: where the room is short, the greater ones have their card */ size: number }
+  | { kind: 'band'; /** a period in which somebody bought or sold, `label` how much */ from: string; to: string; n: number }
+  | { kind: 'box'; /** a trade of the past: from the candle it was bought on to the one it ended on, at these prices; `label` what it made */ from: string; to: string; buy: number; sold: number; n: number; /** the prices it was to be sold at */ goal?: number; stop?: number }
   | { kind: 'span'; /** its first and last candle */ from: string; to: string; /** its number, the closest 1 */ n: number });
 export interface Candles { dates: readonly string[]; o: ArrayLike<number>; h: ArrayLike<number>; l: ArrayLike<number>; c: ArrayLike<number>; v: ArrayLike<number | null> }
 /** all the chart has, for the days on which something held (ai_screener/src/over-days.ts) */
@@ -32,8 +35,10 @@ export interface ChatHost {
   levels(xs: readonly { id: string; label: string; v: number; tone: 'up' | 'down' }[]): Shape[];
   /** the line under the bottoms or over the peaks, as the price goes; null where there is none */
   trend(): Shape | null;
-  /** the candles of these keys (a day: the candle that holds it), numbered */
-  marks(keys: readonly string[]): Shape[];
+  /** the candles of these keys (a day: the candle that holds it), numbered; several in a row stand as one */
+  marks(keys: readonly (string | { from: string; to: string })[]): Shape[];
+  /** the first and the last candle it shows now, by their keys */
+  view(): { from: string; to: string } | null;
   /** the times that were like these days (none: the newest ten candles), and what the price did in so many candles after; `ids`: of the indicators shown these alone. null: the chart has not enough */
   alike(days: { from: string; to: string } | null, after: number, ids?: readonly string[]): Likeness | null;
   /** the indicators shown on the chart in front, as the service is told of them */
