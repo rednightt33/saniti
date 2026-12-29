@@ -1,0 +1,8 @@
+/* The AI chat's view of the right rail (EXEC UD1034): its place under the head; the chat itself is a frame over it, outside <body> (index.ts) */
+.side.right[data-view="chat"] #chatView{display:flex}
+.side.right[data-view="chat"] .side-inner > .side-head:not(.rl-head),.side.right[data-view="chat"] #rightScroll{display:none}
+#chatView .rl-more-body{flex:1;min-height:0}
+.chat-frame{position:fixed;display:block;border:0;background:var(--surface,#fff);visibility:hidden;pointer-events:none}
+.chat-frame.on{visibility:visible;pointer-events:auto}
+/* the page covers its frame while it opens (app/firstView.ts), and a full screen hides the panel under it */
+html.view-pending .chat-frame{visibility:hidden}

@@ -32,6 +32,8 @@ type Out = { k: string; label: string; r: string; vis: boolean; marker?: { shape
 type Entry = { id: string; key: string; name: string; short: string; zone: 'overlay' | 'panel' | 'volume'; outs: Out[]; guides: number[]; fill: string | null; params: { k: string; def: unknown }[] };
 const REG = new Map((IND as unknown as Entry[]).map(r => [r.id, r])), FLOWS = new Map((FLOW as any).indicators.map((r: any) => [r.id, r])) as Map<string, any>;
 let defs: Map<string, SeriesDef> | null = null; const defOf = (k: string): SeriesDef | undefined => (defs ??= new Map(readSeries().series.map(s => [s.key, s]))).get(k);
+/** the series a condition reads on the days' candles, where it is one a chart can be read by; none of a pattern, of several timeframes at once or of what a figure is against its past */
+export function seriesOf(S: Screener, c: Cond): SeriesDef | null { const def = S.ind(c.i).f.some(f => f.k === c.f) ? defOf(S.baseKey(c)) : undefined; return def && def.kind !== 'past' && (def.group === 'tech' || def.group === 'flow' || def.group === 'trade') ? def : null }
 const walk = (o: any, see: (x: any) => void): void => { if (!o || typeof o !== 'object') return; if (o.kind) see(o); Object.values(o).forEach(x => walk(x, see)) };
 export interface Read { c: Cond; ind: Ind & { h: string; s?: string; f: any[] }; def: SeriesDef; /** the registry's indicator it is a figure of */ reg?: Entry; params?: Record<string, unknown>; /** which of its outputs the figure is read from: some are not drawn in the Terminal, a last peak for example */ output?: string; volume?: number }
 
@@ -44,7 +46,7 @@ export function drawable(S: Screener, c: Cond): Read | null {
   return { c, ind, def, ...(reg ? { reg, params, output } : volume ? { volume } : {}) };
 }
 /** the series on the candles of a timeframe: a figure scaled to a year takes the candles a year of it has (calc.ts); undefined where it is not read on them */
-function framed(S: Screener, def: SeriesDef, tf: string): SeriesDef | undefined { const f = tf in LONG ? { through: '', per_year: LONG[tf].per_year, window: Infinity } : S.frames[tf]; return tf === DAY ? def : f && onFrame([def], readSeries().day, tf, f)[0] }
+export function framed(S: Screener, def: SeriesDef, tf: string): SeriesDef | undefined { const f = tf in LONG ? { through: '', per_year: LONG[tf].per_year, window: Infinity } : S.frames[tf]; return tf === DAY ? def : f && onFrame([def], readSeries().day, tf, f)[0] }
 /** the timeframe one chart of these figures is on; null where they are of more than one */
 export const frameOf = (cs: readonly Cond[]): string | null => { const tfs = new Set(cs.map(c => c.tf)); return tfs.size === 1 ? [...tfs][0] : null };
 

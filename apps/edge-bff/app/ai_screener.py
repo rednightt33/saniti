@@ -6,7 +6,7 @@ question on and keeps nothing of it.
   GET  /api/ai-screener/v1/start    whether it is on, the models with their reasoning levels and prices, the days of the data
   GET  /api/ai-screener/v1/names    what can be chosen with @ in a question: stocks, sectors, industries, indexes, groups, Radar lists, presets,
                                     indicators, patterns and brokers
-  POST /api/ai-screener/v1/ask      {q, turns, model, level, selected} -> {kind: screen | table | days | stock | ask | cannot | unread, ...}: a screen with its
+  POST /api/ai-screener/v1/ask      {q, turns, model, level, selected, on: the chart it is asked over} -> {kind: screen | table | days | stock | ask | cannot | unread, ...}: a screen with its
                                     words and stocks, a table (by sector, through time, the months of the year, what is unusual), the days of one stock, one stock through every filter, a question back with choices, or what is
                                     not in the data; `by`: the model, the time and the cost
   POST /api/ai-screener/v1/screen   a screen of an answer with a condition taken off -> the same shape; no model is asked

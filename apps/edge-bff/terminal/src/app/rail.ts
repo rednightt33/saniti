@@ -24,18 +24,21 @@ import { hasLogos, logoHtml, onLogos, store } from './context';
 import { pickTicker } from './pick';
 import { holdView } from './firstView';
 import { gridHooks } from './gridHooks';
+import { railHooks } from './railHooks';
 import { chartWith } from '../../../shared/alert-open';
 import { floatAt } from '../ui/floatPlace';
 import { eventWords } from '../data/watchlistApi';
 
-type View = 'broker' | 'watchlist' | 'alerts';
+type Own = 'broker' | 'watchlist' | 'alerts';
+/** one of the rail's own, or a further one (app/railHooks.ts) */
+type View = Own | (string & {});
 const ICON = (d: string) => `<svg class="ri" viewBox="0 0 28 28" aria-hidden="true">${d}</svg>`;
-const ICONS: Record<View, string> = {
+const ICONS: Record<Own, string> = {
   broker: ICON('<path d="M7 9h14M7 14h10M7 19h6"/>'),
   watchlist: ICON('<path d="M5 14s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="14" cy="14" r="2.5"/>'),
   alerts: ICON('<circle cx="14" cy="15" r="7"/><path d="M14 11.5V15l2.5 1.5M6.8 8.6l2.6-2.4M21.2 8.6l-2.6-2.4"/>'),
 };
-const TITLE: Record<View, string> = { broker: 'Broker activity', watchlist: 'Watchlist', alerts: 'Alerts' };
+const TITLE: Record<Own, string> = { broker: 'Broker activity', watchlist: 'Watchlist', alerts: 'Alerts' };
 const COLLAPSE = '»';
 /* the panels' icons, the mockup's own (TERMINAL_RIGHT_PANELS_MOCKUP.html sprite: 16 px, stroke 1.5, ERRORS M918) */
 const SV = (d: string, w = 16) => `<svg class="rl-ic" viewBox="0 0 16 16" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -83,10 +86,11 @@ function roomPin(): HTMLButtonElement {
 function railNav(): HTMLElement {
   const rail = document.createElement('nav'); rail.className = 'rl-rail'; rail.id = 'rpRail'; rail.setAttribute('aria-label', 'Right panels');
   rail.append(roomPin(), Object.assign(document.createElement('span'), { className:'rl-sep' }));
-  for (const v of ['broker', 'watchlist', 'alerts'] as View[]) {
+  const own = (['broker', 'watchlist', 'alerts'] as Own[]).map((v): [string, string, string] => [v, TITLE[v], ICONS[v]]);
+  for (const [v, title, icon] of [...own, ...railHooks.more.map((m): [string, string, string] => [m.key, m.title, ICON(m.icon)])]) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rb'; b.dataset.view = v;
-    b.setAttribute('aria-label', TITLE[v]); b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = ICONS[v] + (v === 'alerts' ? '<i class="badge" hidden></i>' : '') + `<span class="tip" role="tooltip">${TITLE[v]}</span>`;
+    b.setAttribute('aria-label', title); b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = icon + (v === 'alerts' ? '<i class="badge" hidden></i>' : '') + `<span class="tip" role="tooltip">${title}</span>`;
     rail.appendChild(b);
   }
   return rail;
@@ -104,7 +108,7 @@ interface Held {
   alerts: Alert[] | null; events: AlertEvent[]; logTotal: number; unread: number; tab: 'list' | 'log'; scope: 'ticker' | 'all'; aq: string; lq: string; alTop: number;
 }
 let held: Held | null = null;
-const viewOf = (v: unknown): View | null => v === 'broker' || v === 'watchlist' || v === 'alerts' ? v : null;
+const viewOf = (v: unknown): Own | null => v === 'broker' || v === 'watchlist' || v === 'alerts' ? v : null;
 
 export function initRail(ctx: Ctx): void {
   const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
@@ -118,18 +122,20 @@ export function initRail(ctx: Ctx): void {
   aside.appendChild(rail); document.dispatchEvent(new Event('edge-room-pins'));   // RF43: EDGE paints its pin
 
   // the two panels, each with its own head (Broker activity keeps its own)
-  const panel = (v: 'watchlist' | 'alerts', body: string) => {
-    const el = document.createElement('div'); el.className = 'rl-view'; el.id = v === 'watchlist' ? 'wlView' : 'alView';
-    el.innerHTML = `<div class="side-head rl-head"><div class="side-title"><strong>${TITLE[v]}</strong><span class="rl-sub"></span></div>
-      <span class="rl-acts"></span><button class="icon-btn side-toggle rl-fold" type="button" title="Collapse panel" aria-label="Collapse the ${TITLE[v]} panel">${IC.dbl}</button></div>${body}`;
+  const panel = (id: string, title: string, body: string) => {
+    const el = document.createElement('div'); el.className = 'rl-view'; el.id = id;
+    el.innerHTML = `<div class="side-head rl-head"><div class="side-title"><strong>${title}</strong><span class="rl-sub"></span></div>
+      <span class="rl-acts"></span><button class="icon-btn side-toggle rl-fold" type="button" title="Collapse panel" aria-label="Collapse the ${title} panel">${IC.dbl}</button></div>${body}`;
     (el.querySelector('.rl-fold') as HTMLElement).onclick = () => (document.getElementById('rpCollapse') as HTMLElement | null)?.click();
     inner.insertBefore(el, inner.querySelector('.side-rail'));
     return el;
   };
-  const wl = panel('watchlist', `<div class="rl-ctl wl-ctl"></div><div class="side-scroll rl-scroll wl-body"></div><div class="rl-foot wl-foot"></div>`);
-  const al = panel('alerts', `<div class="rl-tabs" role="tablist"><button type="button" role="tab" data-tab="list" aria-selected="true">Alerts <b class="al-n"></b></button><button type="button" role="tab" data-tab="log" aria-selected="false">Log <b class="al-unread"></b></button></div>
+  const wl = panel('wlView', TITLE.watchlist, `<div class="rl-ctl wl-ctl"></div><div class="side-scroll rl-scroll wl-body"></div><div class="rl-foot wl-foot"></div>`);
+  const al = panel('alView', TITLE.alerts, `<div class="rl-tabs" role="tablist"><button type="button" role="tab" data-tab="list" aria-selected="true">Alerts <b class="al-n"></b></button><button type="button" role="tab" data-tab="log" aria-selected="false">Log <b class="al-unread"></b></button></div>
     <div class="rl-ctl al-ctl"></div><div class="side-scroll rl-scroll al-pane"></div><div class="rl-foot al-foot"></div>`);
 
+  /* a further view: its panel in the same place, filled by its own module (app/railHooks.ts) */
+  const heard: (() => void)[] = [], tellMore = () => heard.forEach(f => f());
   const collapsed = () => ws.classList.contains('right-collapsed') && !ws.classList.contains('rp-drawer');
   const paintRail = () => rail.querySelectorAll<HTMLButtonElement>('.rb[data-view]').forEach(b => {   // RF43: the tabs pin is EDGE's
     const on = !collapsed() && b.dataset.view === view;
@@ -143,9 +149,16 @@ export function initRail(ctx: Ctx): void {
     if (v !== 'watchlist') stopQuotes();
     if (v === 'watchlist') holdView(loadWatchlist());     // the panel the page opens on is filled when it is first seen
     if (v === 'alerts') holdView(loadAlerts());
-    if (byUser) alertsApi.putSettings({ panel: v }).catch(() => {});      // remembered (8A); a plan without alerts keeps no memory
+    tellMore();
+    if (byUser && viewOf(v)) alertsApi.putSettings({ panel: v }).catch(() => {});      // remembered (8A); a plan without alerts keeps no memory
   }
-  new MutationObserver(() => { paintRail(); if (collapsed()) stopQuotes() }).observe(ws, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { paintRail(); tellMore(); if (collapsed()) stopQuotes() }).observe(ws, { attributes: true, attributeFilter: ['class'] });
+  for (const m of railHooks.more) {
+    const el = panel(`${m.key}View`, m.title, '<div class="rl-more-body"></div>'), q = (s: string) => el.querySelector(s) as HTMLElement;
+    const f = m.mount({ el, sub:q('.rl-sub'), acts:q('.rl-acts'), body:q('.rl-more-body'), shown:() => view === m.key && !collapsed(),
+      open:() => { if (view !== m.key || collapsed()) choose(m.key, false) }, fold:() => { if (view === m.key && !collapsed()) choose(m.key, true) } }, ctx);
+    if (f) heard.push(f);
+  }
 
   /* ---- the panels' parts (TERMINAL_RIGHT_PANELS_MOCKUP.html sections 2 and 3, ERRORS M918): a head of +, ⋯ and », a
      control row of small fields ("List Mining ▾", "Show All ▾", a search), menus placed by the Terminal's one rule
@@ -469,7 +482,7 @@ export function initRail(ctx: Ctx): void {
   holdView(loadAlerts());
   paintRail();
   /* 8A: the last panel, the account's; the first view waits for it (ERRORS M1080: it opened on Broker activity and turned) */
-  const open = (v: View) => { view = last = v; aside.dataset.view = v; if (v !== 'broker' && !collapsed()) choose(v, false); paintRail() };
+  const open = (v: View) => { view = last = v; aside.dataset.view = v; if (v !== 'broker' && !collapsed()) choose(v, false); paintRail(); tellMore() };
   if (last) open(last);
   else holdView(alertsApi.settings().then(s => { if (!last) open(viewOf((s.settings as { panel?: unknown }).panel) ?? 'broker') }, () => {}));
 }

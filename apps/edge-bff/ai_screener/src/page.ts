@@ -59,7 +59,7 @@ export function start(api: Api, S0: Start): void {
     if (k?.matches('.kx')) { k.classList.remove('fit'); k.querySelector('.kx-h')!.after(box) } else if (k && a.r.kind === 'screen') k.querySelector('.rt-w')!.after(box); else { const c = document.createElement('div'); c.className = `kx${wide() ? '' : ' sm'}`; c.innerHTML = P.head(D, logo); c.append(box); (k ?? a.e.querySelector('.by')!).before(c) }
     if (box instanceof HTMLDetailsElement) { box.open = !!a.seen; box.addEventListener('toggle', () => { a.seen = box.open }) } P.live(box, D);
   };
-  function paint(a: Answered): void { draw0(a); hang(a) }
+  function paint(a: Answered): void { draw0(a); hang(a); api.shown?.(a.e, a.r, a.q, talk[talk.length - 1] === a) }
   function draw0(a: Answered): void {
     const r = a.r, id = r.language === 'id', last = talk[talk.length - 1] === a;
     if (r.kind === 'screen') {
@@ -78,7 +78,7 @@ export function start(api: Api, S0: Start): void {
     else if (r.kind === 'cannot') a.e.innerHTML = `<div class="no0"><p><b>${id ? 'Screener belum bisa menjawab itu.' : 'The Screener cannot answer that yet.'}</b>${r.missing.length ? ` ${id ? 'Di luar yang bisa dijawab' : 'Outside what it can tell'}: ${esc(r.missing.join(', '))}.` : ''}</p>${r.note ? `<p>${esc(r.note)}</p>` : ''}${stands(r, id)}</div>${r.can ? `<p>${esc(r.can)}</p>` : ''}${by(r)}`;
     else a.e.innerHTML = `<div class="no0"><p><b>${id ? 'Pertanyaan itu belum bisa saya terjemahkan menjadi syarat.' : 'That question could not be turned into conditions.'}</b></p><p>${r.kind === 'unread' && r.long ? id ? 'Jawabannya terlalu panjang untuk sekali tanya. Coba satu atau dua syarat dulu.' : 'Its answer is too long for one question. Try one or two conditions first.' : id ? 'Coba tulis dengan kata lain, dan sebut nama indikatornya.' : 'Try it in other words, and name the indicator.'}</p></div>${by(r)}`;
   }
-  const suggest = (xs: string[]) => { thread.querySelector('.sg')?.remove(); if (S.on && xs.length) add('sg', xs.map(t => `<button type="button" data-q="${esc(t)}">${asked(t, names, logo)}</button>`).join('')) };
+  const suggest = (xs: string[]) => { thread.querySelector('.sg')?.remove(); xs = api.suggest?.(xs) ?? xs; if (S.on && xs.length) add('sg', xs.map(t => `<button type="button" data-q="${esc(t)}">${asked(t, names, logo)}</button>`).join('')) };
   /** `top`: the rows as they stand, by the heads a person clicked (M1617). A screen all of whose parts were taken off ends what came before it: nothing of it is asked again (M1618) */
   const keysOf = (a: Answered) => wide() ? a.sort : a.sort.slice(-1), turns = (): Turn[] => talk.slice(talk.findLastIndex(a => a.off.length > 0 && !leftOf(a)) + 1).flatMap((a): Turn[] => a.r.kind === 'screen' ? [{ q: a.q, ...(a.r.answer.match ? { top: topOf(a.r, { wide: wide(), logo, sort: keysOf(a) }) } : {}), ask: leftOf(a)!, ...(a.off.length ? { gone: a.off.map(x => x.text) } : {}) }] : a.r.kind === 'ask' ? [{ q: a.q, said: a.r.question }] : a.r.kind === 'table' ? [{ q: a.q, top: tables.top(a.r, { more: panes(), wide: wide(), logo, sort: keysOf(a) }), ask: a.r.ask, table: a.r.table }] : a.r.kind === 'days' ? [{ q: a.q, stock: a.r.stock, ask: a.r.ask }] : a.r.kind === 'stock' ? [{ q: a.q, stock: a.r.stock, ...(a.r.part ? { part: a.r.part, ...(a.r.over ? { over: a.r.over } : {}) } : {}) }] : a.r.kind === 'test' ? [{ q: a.q, ask: a.r.ask, test: a.r.test }] : a.r.kind === 'cannot' ? [{ q: a.q, kind: 'cannot', said: [a.r.missing.join(', '), a.r.note].filter(Boolean).join('. ') }] : []).concat(meant ? [meant] : []).slice(-TURNS);
   /** what something means, asked last: it stands beside the conversation, and the next question may go on from it (ERRORS M1595) */
@@ -173,7 +173,7 @@ export function start(api: Api, S0: Start): void {
       lay: (q, w) => stock ? allStocks(r, q, { wide: w, logo, sort: sort(w) }) : allDays(r, sort(w)), closed }) };
   }
   const clean = () => { seq++; busy = false; shut(); pick(''); closeCm(); closeAt(); hideWhy(); talk = []; meant = null; thread.innerHTML = '' };
-  function fresh(): void { clean(); chat = newChat(); hist.draw(); add('an hello', '<p><b>Tanya apa saja yang bisa disaring.</b> Harga, volume, indikator teknikal, arus asing dan broker, pola candle, pola chart, atau Radar.</p>'); suggest(FIRST); typed(); if (S.on) ta.focus({ preventScroll: true }) }
+  function fresh(): void { clean(); chat = newChat(); hist.draw(); const h = api.hello?.(); add('an hello', h?.html ?? '<p><b>Tanya apa saja yang bisa disaring.</b> Harga, volume, indikator teknikal, arus asing dan broker, pola candle, pola chart, atau Radar.</p>'); suggest(h?.next ?? FIRST); typed(); if (S.on) ta.focus({ preventScroll: true }) }
 
   /* ---- the history (UD938): a column beside the chat, over it in a narrow window; a conversation of it opened goes on as itself ---- */
   const hb = card.querySelector<HTMLElement>('[data-a="hist"]')!, he = $('hist'), over = matchMedia('(max-width:960px)');

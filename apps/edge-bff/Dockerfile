@@ -196,7 +196,17 @@ COPY pattern_scan/src/model.ts pattern_scan/src/types.ts /build/pattern_scan/src
 COPY static/model-logos /build/static/model-logos
 # UD969: a screen saved from an answer is kept as the Screener keeps it (shared/saved-screens.ts reads the filter bar's start)
 # and the line of 30 days of a column is drawn as the Screener draws it (UD1031)
-COPY screener2/src/public.json screener2/src/line.ts /build/screener2/src/
+COPY screener2/src/public.json screener2/src/line.ts screener2/src/keys.ts /build/screener2/src/
+# UD1034: the days of a chart are read in the reader's browser by the formulas the service's table is made with (shared/every-bar.ts), a file of
+# its own: the Screener's and the Backtest's cores, the Terminal's formulas and the chart pattern engine beside them, each with its tsconfig.json (ERRORS M525)
+COPY screener/src /build/screener/src
+COPY screener/tsconfig.json /build/screener/tsconfig.json
+COPY backtest/src /build/backtest/src
+COPY backtest/tsconfig.json /build/backtest/tsconfig.json
+COPY terminal/src /build/terminal/src
+COPY terminal/tsconfig.json /build/terminal/tsconfig.json
+COPY chartpatterns/src /build/chartpatterns/src
+COPY chartpatterns/tsconfig.json /build/chartpatterns/tsconfig.json
 COPY ai_screener/ ./
 RUN npm run build
 

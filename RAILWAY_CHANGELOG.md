@@ -1,6 +1,6 @@
 # Railway changelog
 
-## 2026-12-29 — EXEC-AI-TRADER: a strategy the AI launched goes in by itself; `asset-indicator-worker` `fb698274`, `ai-trader-engine` `c7930627`, `ai-gateway` `247ae925` on `962e4ed7f`
+## 2026-12-29 — EXEC-AI-TRADER: a strategy the AI launched goes in by itself; `asset-indicator-worker` `fb698274`, `ai-trader-engine` `c7930627`, `ai-gateway` `247ae925` on `962e4ed7f`, `edge-bff` `c69f4d28` on `0494be04f`
 
 - **The user's go (2026-12-29):** "Sisanya oke", to "bolehkah saya membangun yang belum jadi, lalu memasang semuanya di dev dan beta untuk sepuluh AI, termasuk prompt barunya?", with the sub-agents on another model and the open positions first. The live site is not in it.
 - **Sync:** `origin/main` `cb5aa2008` held whole; nothing WAITING or BUILDING. Migration `20261229_150` before the services, `20261229_151` after them (`DATABASE_CHANGELOG.md`). No new service.
@@ -8,9 +8,10 @@
 - **Variable:** `AI_TRADER_MAX_RISK_PCT` on `ai-gateway`, `dev`: 1 to 3, the owner's limit. It had been set in stage 2 and stood above the code's new default (ERRORS M1698). `ai-gateway` `247ae925` is the deployment that reads it; its log says 3.
 - **`ai-trader-engine` and `ai-gateway` started again** at 16:37:57 UTC, after the migration (ERRORS M1697): the engine had looked in vain from 16:36:49.
 - **4. The ten scheduled tasks** (outside Railway): the prompt, 16:39 to 16:48 UTC, each equal letter for letter to `apps/ai-gateway/task/text.py N`. The connectors stand as they were.
-- **Read back:** the gateway's `/health` ok; the engine with its ten slots, no trouble, the five open positions as before. Not seen yet by a real call when this was written: a launch, an entry by the engine, a call near a stop.
+- **5. `main` `11a145ec1` to `0494be04f`** (fast-forward): **`edge-bff` `c69f4d28`** SUCCESS 17:02 UTC, `/version` `0494be04f`, `/ready` 200; `telegram-monitor` SKIPPED. Its image stood ready at 16:55 and the container started seven minutes later, without a line in its log: the platform's side is suspected, not shown. The deployment before it went on serving. What the live site sees: nothing (`/version` `4355db7fa`).
+- **Read back:** the gateway's `/health` ok; the engine with its ten slots, no trouble, the five open positions as before. The first call on the new text (`claude-1`, 16:50 UTC) launched two strategies and left three as drafts. Not seen yet: an entry by the engine, a call near a stop.
 - **Cost:** about US$ 1 a month at most, for the bytes of tests with every indicator (told before); to be measured.
-- **Rollback:** the texts of before (`verification/ai_trader/rules_before_auto/`), the migrations' rollback blocks (151, then 150), then `ai-gateway` `f2bf0894` with the variable at 1, `ai-trader-engine` `2d6895d5`, `asset-indicator-worker` `931360d1`.
+- **Rollback:** the texts of before (`verification/ai_trader/rules_before_auto/`), the migrations' rollback blocks (151, then 150), then `ai-gateway` `f2bf0894` with the variable at 1, `ai-trader-engine` `2d6895d5`, `asset-indicator-worker` `931360d1`, and `edge-bff` `22521198`.
 
 ## 2026-12-29 — UD1041: the futures rows of coins that trade little, for the AI traders too; `asset-indicator-worker` `931360d1` from `437224252`
 
