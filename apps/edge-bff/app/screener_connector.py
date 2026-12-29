@@ -254,6 +254,7 @@ def screened(s, most, names, more):
         out.append(f'{a["match"]} of {a["total"]} stocks match' + (f' ({a["eligible"]} are left by the narrowing)' if a['eligible'] < a['total'] else '') + '.')
     if topics := a.get('topics'):
         out += [x for x in (re.sub(r'</?b>', '', topics['says']['en']), topics.get('far'), topics['tell']) if x]
+    out += s.get('under') or []
     if not a['match']:
         out += [f'Without "{x["text"]}": {x["n"]} stocks.' for x in a.get('loose') or []] + ([f'"{a["alone"]["text"]}" alone: {a["alone"]["n"]} stocks.'] if a.get('alone') else [])
     shown, lists = rows[:most], {x['id']: x['n'] for p in told['stocks'] for x in p.get('lists') or []}
@@ -340,8 +341,8 @@ def with_a_stop(w):
         return []
     out = ['', f'Sold at +{w["target"]:g}% (target) or -{w["stop"]:g}% (stop), whichever came first, else after {w["most"]} trading days: {w["n"]:,} signals.']
     if w['n']:
-        out += [table(['target first %', 'stop first %', 'neither %', 'average % (expectancy)', 'average gain %', 'average loss %', 'profit factor', 'needed at the target to break even %', 'half had ended by day'],
-                      [[number(w['hit']), number(w['stopped']), number(w['neither']), pct(w['avg']), pct(w['up']), pct(w['down']), '-' if w['factor'] is None else number(w['factor']), number(w['even']), w['half']]]),
+        out += [table(['target first %', 'stop first %', 'neither %', 'average % (expectancy)', 'average gain %', 'average loss %', 'profit factor', 'of those that reached either, at the target %', 'needed of those to break even %', 'half had ended by day'],
+                      [[number(w['hit']), number(w['stopped']), number(w['neither']), pct(w['avg']), pct(w['up']), pct(w['down']), '-' if w['factor'] is None else number(w['factor']), '-' if w.get('had') is None else number(w['had']), number(w['even']), w['half']]]),
                 f'On {number(w["both"])}% of them both were reached on one day; daily prices do not tell which came first, so those count as the stop. A day that opens past either is sold at that open.']
     return out
 
@@ -432,6 +433,7 @@ def one_stock(a, d):
 
 # the sides of one stock the AI Screener tells (screener-table src/facts.ts). Not its fifth, who bought most: the brokers of a stock are not given out here (the user 2026-12-29)
 SIDES = ('levels', 'why', 'sides')
+CANDLES = ('daily', '4h', '1h', '15m', 'weekly', 'monthly')        # those the levels can be read on (the service's facts.ts CANDLES)
 
 
 def one_side(f, d):
@@ -440,7 +442,7 @@ def one_side(f, d):
     if f['part'] == 'levels':
         out.append(table(['level', 'price Rp', 'from the last price'], [[x['n'] + (' (broken)' if x.get('broken') else ''), number(x['v']), signed(x['off'])] for x in f['levels']]))
         if f.get('range'):
-            out.append(f'Usual daily range (ATR): Rp {number(f["range"]["rp"])}, {number(f["range"]["pct"])}% of the price.')
+            out.append(f'Usual range of one of these candles (ATR): Rp {number(f["range"]["rp"])}, {number(f["range"]["pct"])}% of the price.')
     elif f['part'] == 'why':
         said = lambda x: x['n'] + (f' ({x["small"]})' if x['small'] else '')        # noqa: E731
         out += [table(['the same day', 'change %'], [[said(x), pct(x['v'])] for x in f['same']]), '', table(['its own trading', 'that day', 'reading'], [[said(x), x['text'], x['word']] for x in f['own']])]
@@ -482,7 +484,8 @@ TOOLS = {
                     {'month': {'type': 'integer', 'minimum': 1, 'maximum': 12, 'description': '1 is January'}, 'order': {'type': 'string', 'enum': ['highest', 'lowest'], 'description': 'lowest: the stocks that fell in the most years first'}, **SHOWN}, ('stocks',), (), '/v1/said/seasons'),
     'when_did_it_pass': ('Find the days', f'On which of the last trading days one stock met conditions, and what its price did since. {ONE}', {**STOCK, **SHOWN}, ('logic', 'need', 'conditions'), ('stock', 'conditions'), '/v1/ask/days'),
     'look_at_stock': ('Look at one stock', 'One stock through every filter there is: the ready-made screens and Radar lists it is in and nearly in, its chart patterns, the signals of its newest day, and the figures at which it stands at the edge of the market. Or one side of it: its support, resistance and averages; what moved with it on its newest day, for "kenapa naik/turun?"; or trend, momentum, volume, foreign flow, big brokers and price position each from weak to good, for "layak beli?".',
-                      {**STOCK, 'side': {'type': 'string', 'enum': ['all', *SIDES], 'description': 'all: every filter, when left out. levels: support, resistance, averages, 52-week high and low. why: the market, its sector and group on the same day, foreigners, volume, its usual range; no news is in the data, so no cause. sides: six sides from weak to good, no advice'}}, (), ('stock',), '/v1/ask/again'),
+                      {**STOCK, 'side': {'type': 'string', 'enum': ['all', *SIDES], 'description': 'all: every filter, when left out. levels: support, resistance, averages, 52-week high and low. why: the market, its sector and group on the same day, foreigners, volume, its usual range; no news is in the data, so no cause. sides: six sides from weak to good, no advice'},
+                                'candles': {'type': 'string', 'enum': [*CANDLES], 'description': 'with side levels: the candles they are read on, for "support BBCA di 1 jam"; daily when left out'}}, (), ('stock',), '/v1/ask/again'),
 }
 
 
@@ -609,11 +612,14 @@ class Connector:
         side = (given.pop('side', None) or 'all') if name == 'look_at_stock' else 'all'
         if side not in ('all', *SIDES):
             raise Said(f'side is {str(side)[:40]!r}. It is all, {", ".join(SIDES)}. Which brokers bought or sold a stock is not told here.')
+        candles = (given.pop('candles', None) or CANDLES[0]) if name == 'look_at_stock' else CANDLES[0]
+        if candles not in CANDLES or candles != CANDLES[0] and side != 'levels':
+            raise Said(f'candles is {str(candles)[:40]!r}. It is one of {", ".join(CANDLES)}, and goes with side levels alone: everything else about a stock is read on daily ones. For a figure on other candles use screen with tf.')
         form = await ask('POST', '/v1/said', given)
         if name == 'look_at_stock':
             if not whole:
                 raise p.refusal(AI)                         # it names every indicator there is
-            r = (await ask('POST', route, {'turns': [{'kind': 'stock', 'stock': form['stock'], **({'part': side} if side != 'all' else {})}]}))['answers'][0]
+            r = (await ask('POST', route, {'turns': [{'kind': 'stock', 'stock': form['stock'], **({'part': side} if side != 'all' else {}), **({'over': candles} if candles != CANDLES[0] else {})}]}))['answers'][0]
             if side != 'all':
                 return one_side(r['facts'], r['dates'])
             return one_stock(r['about'], r['dates'])

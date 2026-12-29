@@ -51,6 +51,11 @@ export class Made {
   read(key: string, days: number): Block | null {
     const o = this.own.get(key); if (o) return { t: Uint16Array.from(o.keys()), v: o, n: o.length, days: 1 }; const b = this.has.get(key); if (b === undefined) throw new Later(key); return b && { ...b, days: Math.min(days, b.days), v: b.v.subarray(0, Math.min(days, b.days) * b.n) };
   }
+  /** the newest value of one stock alone: a card of one stock waits for no other's (seven series on weekly candles: 7 seconds for all of them, some milliseconds for one) */
+  lone(key: string, name: string): number {
+    const had = this.has.get(key), j = this.names.indexOf(name); if (had) { const at = had.t.indexOf(j); return at < 0 ? NaN : had.v[at] } const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], day = this.bars.bars(name, this.to), x = tf ? longer(day, LONG[tf].every) : day; if (!b || !x.dates.length) return NaN;
+    const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); return out[0];
+  }
   make(key: string): Promise<void> { return alone(async () => {
     if (this.has.has(key)) return; const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
     if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }

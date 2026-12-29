@@ -9,7 +9,7 @@ import { Refused, Screener } from '../src/screen.ts';
 import { SHAPES } from '../../edge-bff/pattern_scan/src/model.ts';
 
 const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, stocks: [string, string][] = [['SIDO', 'Sido Muncul'], ['BBCA', 'Bank Central Asia']], brokers = [{ code: 'RX', name: 'Macquarie Sekuritas Indonesia', cls: 'Institutional-heavy' }];
-const S = Object.assign(new Screener({ file: { id: 't', meta: { rows: stocks.map(([ticker, name]) => ({ ticker, name, remarks: [] })), same: {}, waiting: {}, empty: [], lists: [], brokers } }, at: new Map(stocks.map((x, k) => [x[0], k])), read: () => null, width: () => 21 } as any, cat), { names: () => [], range: () => null });
+const S = Object.assign(new Screener({ file: { id: 't', meta: { rows: stocks.map(([ticker, name]) => ({ ticker, name, remarks: [] })), same: {}, waiting: {}, empty: [], lists: [], brokers } }, at: new Map(stocks.map((x, k) => [x[0], k])), read: () => null, width: () => 21, keys: () => cat.indicators.map((i: any) => `${i.id}.n1`) } as any, cat), { names: () => [], range: () => null });
 const reply = (texts: unknown): Reply => ({ text: JSON.stringify({ texts }), cut: false, ms: 1, tokens: { in: 1, cached: 0, out: 1 }, usd: 0, provider: 'P' }), ex: Example = { id: 'FL11', t: 'SIDO', figure: '53.7%', of: 'Net buying, % of value (broker RX, 5 days)' };
 
 test('an id, or a name of the lists, is the program\'s own text about it', () => {
@@ -28,4 +28,7 @@ test('refused once with the reason, then the catalog\'s own words', async () => 
   let r = await go([reply(['Selisih beli dan jual RX. SIDO 53,7%.'])]); assert.deepEqual(r, { kind: 'explain', items: [{ n: things[0].n, text: 'Selisih beli dan jual RX. SIDO 53,7%.' }], plain: false }); assert.match(seen[0][1].content, /Language: Indonesian[\s\S]*Here: Net buying, % of value \(broker RX, 5 days\)\nExample, from the result on the page: SIDO 53\.7%/);
   r = await go([reply(['Biasanya 12% sudah kuat.']), reply(['Selisih beli dan jual.'])], null); assert.equal(r.plain, false); assert.equal(seen.length, 2); assert.match(seen[1].at(-1)!.content, /has the number 12/); assert.doesNotMatch(seen[0][1].content, /Example/);
   r = await go([reply(['12%']), { ...reply([]), text: 'sorry' }]); assert.equal(r.plain, true); assert.equal(r.items[0].text, things[0].facts.join(' '));
+});
+test('an everyday word that is no id: the things that have it in their names are told, so that the second answer is one of them (M1605)', () => {
+  const told = (w: string) => { try { thingsOf([w], S, cat) } catch (e) { return (e as Error).message } return '' }; assert.match(told('akumulasi'), /These have the word: .*FL27 Silent accumulation/); assert.match(told('distribusi'), /I44 Accumulation\/Distribution Line/); assert.match(told('support'), /I64 EDGE Support\/Resistance/); assert.ok(!/These have the word/.test(told('P/E')));
 });

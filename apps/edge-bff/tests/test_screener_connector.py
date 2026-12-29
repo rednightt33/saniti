@@ -346,7 +346,7 @@ def test_a_rise_a_stop_and_what_the_ones_that_worked_had_in_common(site, engine)
     """UD1011: the same test as the AI Screener's, and package 3, which is this caller's alone."""
     engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
     held = {**OUTCOME, 'days': 20, 'ends': [35.6, 24.1, 16.2, 24.1], 'touch': {'pct': 58.2, 'day': 5}}
-    way = {'target': 10, 'stop': 5, 'most': 20, 'n': 2548, 'hit': 29.9, 'stopped': 67.3, 'neither': 2.8, 'both': 8.1, 'avg': -.24, 'up': 10.2, 'down': -5.2, 'factor': .93, 'win': 31, 'half': 1, 'even': 33.333}
+    way = {'target': 10, 'stop': 5, 'most': 20, 'n': 2548, 'hit': 29.9, 'stopped': 67.3, 'neither': 2.8, 'both': 8.1, 'avg': -.24, 'up': 10.2, 'down': -5.2, 'factor': .93, 'win': 31, 'half': 1, 'even': 33.333, 'had': 30.8}
     third = lambda a, b, r: {'from': a, 'to': b, 'n': 850, 'reached': r, 'avg': 1, 'factor': 1.2}        # noqa: E731
     trait = lambda n, u, holds: {'n': n, 'u': u, 'low': third(8, 24.5, 31), 'high': third(40, 71, 12.5), 'gap': -18.5, 'early': -20.1, 'late': -16.2 if holds else 3, 'holds': holds}        # noqa: E731
     answer = {'ask': ASK, 'words': {'conds': [told('c1', 'Hammer')], 'rank': None, 'stocks': []}, 'dates': {}, 'main': 20, 'least': 5, 'from': '2018-01-29', 'to': '2026-12-23', 'signals': 2600, 'stocks': 589, 'of': 862, 'days': 900, 'held': [held], 'years': [], 'newest': [],
@@ -356,7 +356,7 @@ def test_a_rise_a_stop_and_what_the_ones_that_worked_had_in_common(site, engine)
     assert not bad, text
     assert asked(engine, '/v1/said')[0]['body'] == {'conditions': [{'i': 'hammer'}]} and asked(engine, '/v1/said/after')[0]['body'] == {'ask': ASK, 'days': [20], 'least': 5, 'target': 10, 'stop': 5, 'goal': 10}
     assert 'A rise of 5% or more:\nheld | closed up 5% or more % | touched it on the way % | half of those by day | closed down 5% or more %\n20 days | 24.1 | 58.2 | 5 | 35.6' in text
-    assert 'Sold at +10% (target) or -5% (stop), whichever came first, else after 20 trading days: 2,548 signals.' in text and '29.9 | 67.3 | 2.8 | -0.24 | +10.20 | -5.20 | 0.93 | 33.33 | 1' in text and 'On 8.1% of them both were reached on one day' in text
+    assert 'Sold at +10% (target) or -5% (stop), whichever came first, else after 20 trading days: 2,548 signals.' in text and '29.9 | 67.3 | 2.8 | -0.24 | +10.20 | -5.20 | 0.93 | 30.8 | 33.33 | 1' in text and 'On 8.1% of them both were reached on one day' in text
     assert 'Worked: up 10% or more after 20 trading days, 21.4% of 2,548 signals.' in text and 'RSI | 8 to 24.5 | 31 | 1.2 | 40 to 71 | 12.5 | 1.2 | -18.50 | -20.10 | -16.20 | yes' in text
     assert '40 to 71\u00d7' in text and '1 of 2 traits hold' in text and 'differ by chance' in text
     engine.answers['/v1/said/after'] = (200, {**answer, 'way': None, 'apart': {**answer['apart'], 'traits': [trait('RSI', '', False)]}}, {})
@@ -485,13 +485,20 @@ def test_one_side_of_a_stock_and_never_who_bought_most(site, engine):
     facts = {'levels': {**base, 'part': 'levels', 'range': {'rp': 44, 'pct': 4.2}, 'chart': {'c': [987654]}, 'levels': [{'n': 'Support', 'v': 1080, 'off': 4.9, 'k': 'sup', 'broken': 1}, {'n': 'Last price', 'v': 1030, 'off': None, 'k': 'last'}]},
              'why': {**base, 'part': 'why', 'same': [{'n': 'IHSG', 'small': '', 'v': .1}, {'n': 'Energy', 'small': '5 of 9 fell', 'v': -.4}], 'own': [{'n': 'Foreigners', 'small': '17th day of selling', 'text': '\u2212Rp 159.9B', 'word': 'Selling', 'tone': -2}]},
              'sides': {**base, 'part': 'sides', 'sides': [{'n': 'Trend', 'at': 0, 'word': 'Down', 'tone': -2, 'text': '-2.6% vs 200-day'}, {'n': 'Foreign flow', 'at': None, 'word': 'No data', 'tone': 0, 'text': ''}]}}
-    lines = {'levels': ('Support (broken) | 1,080 | ', 'Usual daily range (ATR): Rp 44, 4.2% of the price.'), 'why': ('Energy (5 of 9 fell) | -0.40', 'Foreigners (17th day of selling) | \u2212Rp 159.9B | Selling'), 'sides': ('Trend | 1 | Down | -2.6% vs 200-day', 'Foreign flow | - | No data')}
+    lines = {'levels': ('Support (broken) | 1,080 | ', 'Usual range of one of these candles (ATR): Rp 44, 4.2% of the price.'), 'why': ('Energy (5 of 9 fell) | -0.40', 'Foreigners (17th day of selling) | \u2212Rp 159.9B | Selling'), 'sides': ('Trend | 1 | Down | -2.6% vs 200-day', 'Foreign flow | - | No data')}
     for side, f in facts.items():
         engine.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'stock', 'stock': 'BREN', 'part': side, 'facts': f, 'dates': {'price': '2026-12-23', 'broker': '2026-12-23', 'patterns': {}}}]}, {})
         bad, text = call(site, 'look_at_stock', stock='BREN', side=side)
         assert not bad and text.startswith('BREN has fallen through its support at 1,080.') and all(x in text for x in lines[side]) and 'Levels of the past.' in text and '987654' not in text, text
         assert asked(engine, '/v1/ask/again')[-1]['body'] == {'turns': [{'kind': 'stock', 'stock': 'BREN', 'part': side}]} and asked(engine, '/v1/said')[-1]['body'] == {'stock': 'BREN'}
+    # on other candles: the levels alone (M1598)
+    engine.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'stock', 'stock': 'BREN', 'part': 'levels', 'over': '1h', 'facts': facts['levels'], 'dates': {'price': '2026-12-23', 'broker': '2026-12-23', 'patterns': {}}}]}, {})
+    assert not call(site, 'look_at_stock', stock='BREN', side='levels', candles='1h')[0] and asked(engine, '/v1/ask/again')[-1]['body'] == {'turns': [{'kind': 'stock', 'stock': 'BREN', 'part': 'levels', 'over': '1h'}]} and asked(engine, '/v1/said')[-1]['body'] == {'stock': 'BREN'}
+    assert not call(site, 'look_at_stock', stock='BREN', side='levels', candles='daily')[0] and 'over' not in asked(engine, '/v1/ask/again')[-1]['body']['turns'][0]
     n = len(asked(engine, '/v1/ask/again'))
+    for extra in ({'side': 'levels', 'candles': '5m'}, {'side': 'why', 'candles': '1h'}, {'candles': '1h'}):
+        bad, text = call(site, 'look_at_stock', stock='BREN', **extra)
+        assert bad and 'It is one of daily, 4h, 1h, 15m, weekly, monthly, and goes with side levels alone' in text
     for side in ('brokers', 'gossip', ['levels']):
         bad, text = call(site, 'look_at_stock', stock='BREN', side=side)
         assert bad and 'Which brokers bought or sold a stock is not told here' in text

@@ -42,7 +42,7 @@ export const lists = (cat: any, S: Screener): { text: string } => ({ text: [...l
 /** the catalog's own text of up to three things: an indicator, a Radar list, a ready-made screen, a broker */
 export const explained = (ids: string[], cat: any, S: Screener): { things: Thing[] } => { try { return { things: thingsOf(ids, S, cat) } } catch (e) { throw e instanceof Refused ? new Refused('id', e.message.replace(/^With answer "explain" what holds/, 'Ask for').replace(/, or answer "cannot".*$/, '.')) : e } };
 /** what a field is when it is left out, read from the form: null where it may be null, an empty list, the day's candles, no change; one that has to be written has none */
-const usual = (x: any): Record<string, unknown> => Object.fromEntries(Object.entries(x.properties as Record<string, any>).flatMap(([k, t]) => k === 'v' || k === 'past' || [t.type].flat().includes('null') ? [[k, null]] : t.type === 'array' ? [[k, []]] : t.enum?.includes(DAY) ? [[k, DAY]] : t.enum?.includes(0) ? [[k, 0]] : []));
+const usual = (x: any): Record<string, unknown> => Object.fromEntries(Object.entries(x.properties as Record<string, any>).flatMap(([k, t]): [string, unknown][] => k === 'v' || k === 'past' || [t.type].flat().includes('null') ? [[k, null]] : t.type === 'array' ? [[k, []]] : t.enum?.includes(DAY) ? [[k, DAY]] : t.enum?.includes(0) ? [[k, 0]] : []));
 export const MOST_FOUND = 12, MOST_STOCKS = 100;
 const bare = (x: unknown) => String(x ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9%&]+/g, ' ').trim();
 const FEW = 5, /** words of a comparison or of any sentence: they say nothing of an indicator */ IDLE = new Set(['a', 'above', 'an', 'and', 'below', 'by', 'for', 'in', 'is', 'of', 'on', 'or', 'over', 'than', 'the', 'to', 'under', 'with']);
