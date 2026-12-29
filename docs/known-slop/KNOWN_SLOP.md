@@ -1515,6 +1515,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1683 | A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" | KS-21, KS-24 |
 | M1684 | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | KS-21, KS-24 |
 | M1685 | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | KS-44, KS-26, KS-21 |
+| M1686 | The last day of the broker data was told twice in one answer | KS-21 |
 
 ### Checker findings with no ERRORS entry
 

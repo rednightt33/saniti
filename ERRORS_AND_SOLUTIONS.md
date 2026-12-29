@@ -25836,6 +25836,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1686 — The last day of the broker data was told twice in one answer (found 2026-12-29 by the agent on the beta; fixed in `e974bf446`, on the branch)
+
+- **Symptom:** "foreign flow per sektor minggu ini": "Data broker baru sampai 23 Des, jadi untuk minggu ini belum ada." and right after it the model's own "Data broker terbaru sampai 23 Desember, jadi minggu ini dihitung 21 sampai 23 Desember."
+- **Verified root cause (code):** `behind()` is put before the note without reading it; since M1685 the model knows the days to count and says so itself.
+- **General class:** a sentence of the program beside one of the model on the same fact.
+- **Solution (permanent):** `behind()` is left out where the note names that day.
+- **Verified:** `tests/chat.test.ts`.
+- **Status:** fixed in `e974bf446`, on the branch, for the next deploy of the beta's engine; tested by its author only.
+
 ### M1685 — "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the beta since 2026-12-29 (`947bb2852`))
 
 - **Symptom:** v23 and f22, both refused once (`dates`): the broker data ended on 23 December, the week began on the 28th. v28: "siapa yang akumulasi ADMR 10 hari dan harga rata-ratanya berapa" gave the brokers without a price and no word on it. v25: "4,0% di bawah VWAP: Distance in % (This month)". p21 said the day of its broker data twice. p24: what can be asked of brokers was not among the ways on.
