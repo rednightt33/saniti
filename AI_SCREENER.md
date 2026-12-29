@@ -1,0 +1,256 @@
+# The AI Screener: how it works, how to add to it, and what goes wrong
+
+The user, 2026-12-29 (EXEC UD1035): "konsep atau tata cara pembuatan AI screener (bukan versi terminal) ini mesti dituangkan dalam satu dokumen. Loophole, hal-hal yang mesti diketahui oleh AI lain ketika they touch
+it, pending item, dan lain sebagainya [...] kalau mereka menambah fitur harus mulai dari mana, atau kalau ada bug mungkin hal-hal yang mesti diperhatikan apa saja. Error-error yang sudah pernah kamu encounter, dan
+kamu sudah tahu solusinya, dan kemudian akan berulang."
+
+Read this whole before you touch the AI Screener, its engine, its page or its connector, and update it in the same commit as a change of any of them. `scripts/tests/test_ai_screener_doc.py` fails when this file and the
+code part: the kinds of answers, the limits, the models, the topics, the checks, every file named here and every open item.
+
+This file is the map. It does not repeat what stands elsewhere:
+
+| For | Read |
+|---|---|
+| the engine: its table, its files on the disk, settings, memory, deploy | `apps/screener-table/README.md` |
+| every request and answer, field by field | `apps/screener-table/CONTRACT.md` |
+| what was tried on the paid model, with the figures | `verification/screener/ask_trial/README.md` |
+| each decision in the user's words | `EXEC.md`, EXEC-SCREENER-SIMPLE and the register (UD929 to UD1035) |
+| each defect, with its cause and fix | `ERRORS_AND_SOLUTIONS.md` (the ids below) |
+| the older Screener, another program | `SCREENER_ONBOARDING.md` |
+
+## 1. What it is
+
+A chat about Indonesian stocks (IDX). A person asks in their own words, and one of three things comes back: a list of stocks, words, or a chart (UD1032). It is on the beta for the admin alone (the tab `ai_screener`, stage lab); the
+live site has nothing of it. The stage stands in `apps/edge-bff/catalog/lab_tabs.json` and `apps/edge-bff/catalog/releases.json`; the way to the live site is `LIVE_PROMOTION.md`, after section 9 here.
+
+**The one idea everything rests on: the model reads the question, the program finds the answer.** The model gets a dictionary and fills in a form. It names no stock as a result and writes no figure. The program checks the form,
+works out the stocks and the figures, and writes the sentences. So a wrong reading is a condition the person can see and take off, never a made-up number; and a question costs a tenth of a cent, because the model reads one text
+that hardly changes and writes some 500 words.
+
+```
+the person's question
+  -> page            apps/edge-bff/ai_screener/src/page.ts      sends the question and the last 4 turns
+  -> edge-bff        apps/edge-bff/app/ai_screener.py           who may ask; passes it on; writes the history after the answer
+  -> engine          apps/screener-table/src/server.ts          POST /v1/ask, on the private network
+       ask.ts        the limits (a minute, the day's dollars), the same question again is not asked of the model twice
+       chat.ts       question(): the rules + the dictionary + the turns -> the model -> the form -> read and checked
+       model.ts      the call through OpenRouter; a second call beside a slow one
+       screen.ts, facts.ts, tables.ts, topics.ts, after.ts ...  the answer, from the engine's own table
+       beside.ts     the chart above an answer of one stock
+  -> page            view.ts, tables.ts, cards.ts, panes.ts     draws it
+```
+
+| Part | Where | On Railway |
+|---|---|---|
+| the engine | `apps/screener-table` | `screener-table-beta` for the beta, a CLI upload. **Never upload to `screener-table`: it is the live site's, locked to branch `live`** |
+| the page and the way to it | `apps/edge-bff/ai_screener`, `apps/edge-bff/app/ai_screener.py`, `apps/edge-bff/app/ai_screener_history.py` | `edge-bff`, by a push to `main` |
+| the connector of Claude (MCP) | `apps/edge-bff/app/screener_connector.py`, `apps/screener-table/src/said.ts`, `apps/screener-table/src/given.ts` | the same two services |
+| the new Screener, which uses the same engine and shared parts | `apps/edge-bff/screener2`, `apps/edge-bff/shared/screen-parts.ts`, `apps/edge-bff/shared/screen-columns.ts` | the same two services |
+
+## 2. Rules that are not broken
+
+Most stand on the user's own words (quoted). A change that breaks one is asked first.
+
+1. **"Tapi straightforward. Dan cheap."** One model call a question; a second only when the first is refused or late, or to put into words what a thing means. No agent, no chain of calls, no SQL written by the model.
+2. **No figure and no result comes from the model.** Its `note` is one sentence on what it assumed or left out; a cause or an advice of its own is not passed on.
+3. **Nothing of a question is dropped without a word** (M1555, M1510). A field that is written is used or refused; what is not in the data is said.
+4. **"Saya tidak mau data raw broker summary bisa ditarik melalui konektor."** What may be told of a broker by name is held in `given.ts` for the answer as a whole. EDGE's own page is not under it; the connector always is.
+5. **"connector ini harus berubah selaras dengan kemampuan AI kita di new screener menjawab."** The form, the rules and the lists are written once, in `chat.ts`; the connector reads them from there.
+6. **Three forms of answer, and a chart is of one stock** (UD1032): by itself above every answer of one stock about its price or indicators; after a list the person is asked which stock, in one plain sentence without buttons.
+7. **Logos always** ("ini janga lupa LOGO.. WAJIB"), one-line rows close together, one size of letters, words a beginner reads, in English on the page; the sentences of an answer in the language of the question.
+8. **A change of the look or of how it behaves is a mockup first** and is built after the user's word; built, it is held against the mockup side by side before the deploy.
+9. **At most 5 paid questions a test** unless the user gives more. Most things can be tried without the model (section 6).
+10. **What changes cost, memory, disk or speed is asked first, with measured figures.** The rules and the dictionary are paid for with every question: their length has a test (section 4).
+11. No question, answer or key is written to a log.
+
+## 3. The kinds of answers
+
+What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens. A new kind needs every step of section 5, "A new kind of answer".
+
+| `answer` | The question | What the program does | Drawn by |
+|---|---|---|---|
+| `screen` | which stocks | conditions, lists, a ranking, `like`, topics, columns -> `screen.ts` | `view.ts`, `list.ts` |
+| `test` | what prices did after something happened | `after.ts` over every stock and day since 2018; `tested.ts` writes the sentence | `cards.ts` |
+| `table` | figures by sector or investor, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`; of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
+| `days` | on which days one stock met something | `Screener.days`, the 21 days the table keeps | `view.ts` |
+| `stock` | one stock itself; `part` names the side: levels, why, sides, brokers, or all its filters | `facts.ts`, `about.ts` | `cards.ts` |
+| `explain` | what a thing means, or what the answer above used | `explain.ts`: the catalog's own text, put into words by a second, short call without reasoning | `view.ts` |
+| `ask` | the words have several readings | a question back with 2 to 4 choices | `view.ts` |
+| `cannot` | it is not in the data | says what is missing and what can be asked | `view.ts` |
+
+The program itself adds a ninth outcome, `unread`: both tries were refused. It is a defect of ours, not of the person's words: read why (section 6).
+
+**What the model is sent.** The rules (`RULES` in `chat.ts`), then the dictionary: one line for each of the 180 indicators of `catalog.json` with its filters, settings and where most stocks are today, the names of sectors, indices, groups, brokers,
+the ready-made screens, the topics, what is not in the data. Then the last 4 turns, each as the form it was read as, and the question with what the program knows beside it in square brackets (the first stocks of the answer above, what was taken off
+by hand, a name chosen with @). The text is made once for a table and stays the same to the letter, so the provider keeps it (`session_id`) and it costs a fraction.
+
+**What is checked after the model has written.** First the form itself (`form.ts`, `read`), then the slips a form cannot show. Each is asked for once more with words that name the place and the way out; none is silently put right except where only one thing can be meant.
+
+| Check in `chat.ts` | Finds |
+|---|---|
+| `lost` | a stock the question names and the form has not |
+| `slip` | an amount in the wrong unit, by thousands |
+| `unset` | a ranking that forgot the settings of its condition |
+| `either` | "atau" in the question and no choice in the form |
+| `timeless` | days the question names and the form has not |
+| `inRupiah` | a broker ranked by its share where rupiah was meant |
+| `nearby` | "near a line" without how near |
+| `otherCandles` | a timeframe named once and not on every condition |
+| `theStock` | an empty `stock` although the question or the answer above names it |
+| `chartOf` | a chart asked of several stocks, or called "cannot" |
+
+**The topics** (`topics.json`, UD1008) answer words that name a side of a stock and no figure ("trennya gimana?"): `trend`, `momentum`, `volume`, `foreign`, `brokers`, `volatility`, `position`, `sector`, `breakout`, `reversal`. The model names the topic,
+the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches them off without a deploy (README, "The way back from the topics").
+
+## 4. Limits, cost and the models
+
+| Constant | File | Value | What it holds |
+|---|---|---|---|
+| `MAX_QUESTION` | `apps/screener-table/src/chat.ts` | 600 | characters of a question |
+| `MAX_TURNS` | `apps/screener-table/src/chat.ts` | 4 | earlier questions the model sees |
+| `A_MINUTE` | `apps/screener-table/src/ask.ts` | 10 | questions a minute of one person |
+| `WHOLE_MS` | `apps/screener-table/src/ask.ts` | 60000 | milliseconds for the model in all; edge-bff waits 75 seconds |
+| `MOST_AGAIN` | `apps/screener-table/src/ask.ts` | 10 | answers of a kept conversation worked out again at once |
+| `SLOW_MS` | `apps/screener-table/src/model.ts` | 6000 | after so long the model is asked a second time, the first answer is taken |
+| `LONGEST` | `apps/screener-table/src/model.ts` | 12000 | tokens of a reply on High and Max |
+| `SOON` | `apps/screener-table/src/model.ts` | 6000 | tokens of a reply on Low |
+| `MAX_CONDITIONS` | `apps/screener-table/src/screen.ts` | 20 | conditions of a screen |
+| `MAX_FIGURES` | `apps/screener-table/src/screen.ts` | 12 | columns beside a list |
+| `DAYS_KEPT` | `apps/screener-table/src/screen.ts` | 21 | days the table holds of a figure |
+| `MAX_TOPICS` | `apps/screener-table/src/topics.ts` | 3 | topics of one question |
+| `MOST_PANES` | `apps/screener-table/src/panes.ts` | 3 | panes under the candles |
+| `MOST_BROKERS` | `apps/screener-table/src/facts.ts` | 5 | brokers of each side on the card |
+| `LEAST_DAYS` | `apps/screener-table/src/sums.ts` | 5 | the connector: a named broker in many stocks, days at least |
+| `BROKERS` | `apps/screener-table/src/given.ts` | 3 | the connector: named brokers a question |
+| `NAMES` | `apps/screener-table/src/given.ts` | 10 | the connector: stocks named by a broker's few days |
+
+- **The day's money:** `SCREENER_TABLE_ASK_USD`, US$ 2 for everybody together, kept in `asked.json` beside the table (M1632). There is no limit a day for one person yet (UD1027).
+- **A question costs** US$ 0.0004 to 0.0015; the first after a new table or new rules about 0.0014 to 0.0022, for the provider reads the whole text once; two calls or a slow provider up to 0.0034. An answer takes 1.5 to 5 s, at times 10 to 20.
+- **The text's length:** `tests/chat.test.ts` refuses rules and dictionary over 77,600 characters on its invented table (85,000 on the real one). To make room take words out first; a higher limit is told to the user with its cost.
+- **The models** (`model.ts` `MODELS`, the first is where a reader starts; changing the list needs the user's word): `deepseek/deepseek-v4.1-flash-1214`, `deepseek/deepseek-v4.1-flash-1017`, `deepseek/deepseek-v4.1-flash`, `xiaomi/mimo-v2.6-flash`. Low reads as well as High in the
+  trials and is quicker; MiMo without its reasoning reads one in five wrong. A change runs `scripts/generate_ai_models_doc.py`.
+- **The page's weight** (`apps/edge-bff/ai_screener/tests/bundle.test.mjs`): the first script under 149,000 bytes (148,430 on 2026-12-29: **nearly full**). What opens on a press goes into `press.ts`, cards into `cards.ts`, a chart into `panes.ts`, each a file of its own.
+- **Working out an answer** takes milliseconds: a list 6 to 45, a side of a stock under 1, a chart 0.9 s the first time it needs a broker file, a test of the past 0.8 to 3.4 s, a past day 0.5 to 0.9 s. If an answer is slow, it is the model.
+
+## 5. Adding something: where to start
+
+Before any of it: is it there already under another name? `GET /v1/said/find?q=` or the connector's `find_indicators` tells. Most wishes are a word the rules do not know, not a missing feature.
+
+| What | Start at | Then |
+|---|---|---|
+| **A word people use** that is read wrong or refused | the rule "What the words usually mean" in `chat.ts`; of an indicator its `desc` in `catalog.json` | say it by class, not for the one word; a right and a wrong example; the length test; the same questions before and after (section 6) |
+| **An indicator, a filter, a setting** | `catalog.json`; a new choice goes at the **end** of its list, for saved screens name it by its place (`tests/places.json`) | `node scripts/build-series.mjs`; its phrase in `say.json`; `tests/table.test.ts` holds it to the Terminal's formula. No formula is written here. **The next round works everything out again** (9 to 15 minutes, 3 to 4 GB): tell the user first |
+| **A figure another EDGE page shows** | a file like `page-pnl.ts`, an entry in `pages.ts` | the page's own functions, never a copy; a comparison over the whole published file |
+| **A topic** | `topics.json` | its readings by hand in `tests/topics.test.ts` |
+| **A column of the menu** | `apps/edge-bff/shared/screen-columns.ts` and `columnMenu` | both Screeners get it; the table moves sideways, logos stay |
+| **A model** | `MODELS` in `model.ts` | the user's word; a few questions of the trial; `AI_MODELS.md` |
+| **A look** | a mockup, then `view.ts`, `cards.ts`, `tables.ts`, `styles/page.css` | widths 360, 390, 600 to 800 (a side panel) and 1152 to 1536, both themes; `docs/known-slop/CHECKLIST.md` |
+
+**A new kind of answer** touches twelve places, and each one that was forgotten became an error (M1595, M1621, M1674):
+
+1. `SCHEMA` and `Said` in `chat.ts`: the field, and its name in `answer`.
+2. `RULES`: when it is meant, a right and a wrong example, and what is **not** it.
+3. `question()`: reading it, its refusals in the names of the form, `lost` for the stocks it names.
+4. How it stands among the turns, so that the next question knows it: `Turn`, the messages built from `turns`, `Questions.turns` in `ask.ts`.
+5. "What did that use?": `explain.ts` (`usedOf`, `usedInTable`).
+6. The answer itself, with its day and what was left out, and `ask.ts` `ask` and `again`.
+7. Whether it is of one stock and so has a chart (`beside.ts`).
+8. The page: `api.ts`, `view.ts` or a file of its own, "Show all", copying, the phone.
+9. The history: `KINDS` or `WORDS` in `ai_screener_history.py`; opened again it is worked out without the model.
+10. The connector: `ANSWERS` in `said.ts` and a tool in `TOOLS`; what of a broker by name it may tell (`given.ts`).
+11. Every stock once, by the program: a check like `verification/screener/new_screener/facts_probe.ts`.
+12. This file, `CONTRACT.md`, the tables of `CHART_INTERACTIONS.md` or `UI_TABLES_LAYOUT.md`.
+
+## 6. When something is wrong
+
+**First find which of the four it is.** Look at the chips under the question: they are what the model wrote.
+
+| What is seen | Where it is |
+|---|---|
+| the chips say something else than the question | the reading: rules, dictionary, or a check that is missing (`chat.ts`) |
+| the chips are right and the stocks or figures wrong | the engine: `screen.ts`, `calc.ts`, or the data itself |
+| "belum bisa saya terjemahkan" (`unread`) or a second call | a refusal of ours: `refused_at` in the engine's log line names the field |
+| a right figure with a wrong day, head, colour or cut text | the page, or the sentence of the program (`behind`, `twoDays`, `words.ts`) |
+
+**Try it without paying.** The model is one function that takes messages and gives a text, so any reply can be put in by hand:
+
+- `apps/screener-table/tests/chat.test.ts` does it for the reading: `question(q, turns, cat, S, async () => reply(said({ ... })), 'P')`. Write what the model wrote (the chips say it), see what the program makes of it.
+- `POST /v1/said` takes the same form over HTTP and asks no model; `POST /v1/ask/screen` works a request out. On the beta these are asked from orc-test-runner: `scripts/onboarding/run_job.sh <job.py> <params.json> <log>` with the engine's key as a Railway reference, as
+  `verification/screener/new_screener/panes_check.py` shows at its head. The checks there (`facts_check.py`, `topics_check.py`, `past_check.py`, `chain_check.py`, `candles_check.py`, `live_check.py`) are run again after a change of what they hold.
+- `apps/screener-table/tests/bench/serve.ts` runs the engine on a folder of published files. Those files are market data: they stay outside Git.
+- What a question of a person was read as stands in `edge_bff.ai_screener_history`: its words, the request, how many stocks and up to three of their codes. The engine's log holds the kind, the time, the cost and which field was refused, never the question.
+
+**Then pay for a few.** `verification/screener/ask_trial/run.sh <params.json> <log>`, at most 5 questions, the right answers written **before** any is read. Read every answer, not only the count; look at the time and the words too. Compare two versions at one
+provider only (`by` in the lines of the job), for the provider alone doubles the time (M1545).
+
+**Do not trust one try.** The model answers the same question differently now and then. One wrong answer of one is a hint; the same wrong three times of three is a cause.
+
+## 7. What comes back again and again
+
+Read before you build; each cost a deploy, a day or the user's trust at least twice.
+
+| What happens | Why | What to do, and what holds it | ERRORS |
+|---|---|---|---|
+| A part of the question is gone and nothing says so | a field is read by one reader and not by the other; a reader returns before the rest | every field is used or refused; try the field with **every** kind of answer, not with the one it was made for. `form.ts`, `lost`, `either`, `otherCandles` | M1507, M1510, M1555, M1559, M1612, M1670 |
+| "That is not in the data", and it is | the rules tell how a thing is made, not the word a person uses for it | write the person's word into the rules; `cannot` names what can be asked | M1588, M1605, M1688 |
+| A refusal where only one thing can be meant | the form is stricter than the sense, and a second call is paid for | read it as that one thing in the program (`asNumber`, `theStock`) | M1594, M1690 |
+| The next question does not know the answer above | a new kind of answer or a table was not put among the turns | section 5, steps 4 and 5 | M1585, M1617, M1621, M1674 |
+| "Today" is said of an older day | prices, broker data, trade flow and patterns each have a last day of their own | the day comes from the figure, never from the clock; `behind`, `twoDays` | M1608, M1637, M1646, M1678, M1684 |
+| A stock that stopped, came back or was split stands on top | its figures are true and of another time | `aside: 1` in every request in words, `idle.ts` says it before the figure | M1513, M1581, M1623, M1625, M1626 |
+| A limit is got round | it was held field by field, or at one door | hold it for the whole answer, in the engine, and derive it from the catalog; `given.ts` | M1583, M1658, M1671 |
+| A kept conversation or saved screen turns into another answer | a newer version wrote a field that this one does not know | `knownWhole`; a list grows at its end only | M1546, M1591, M1614 |
+| An old answer after new data | the key of something kept lacks a thing it depends on | the key holds the table, the broker sums, the prices and the day | M1633 |
+| The build or the service fails though every test was green | tests run in the whole repository, the image holds a list of files | after each new import: `apps/edge-bff/tests/test_page_image_files.py` (pages), `scripts/tests/test_image_imports.py` (services); Railway's watch paths too | M1516, M1543, M1667, M1691 |
+| The engine works everything out again: 15 minutes, 3 to 4 GB of 4 | its fingerprint changed (`engine.ts`) | compare `engineOf()` with `engine` of the running table before the upload; if it differs, ask for the hour | M1662 |
+| Answers are suddenly twice as slow and dear | OpenRouter drew another provider for the new text | not the rules' fault before it is measured at one provider; open as UD973 | M1504, M1545 |
+| Two columns under one head | what tells them apart stands elsewhere: the broker, the timeframe, the days | the head takes what differs | M1506, M1512, M1683 |
+| Logos gone, text cut, one line thicker | a table that does not fit gives something up; two borders meet | sideways under a first column that stays; the logo gives way last; look at 360 px and at a side panel | M1484, M1550, M1644, M1668, M1689 |
+| Raising a limit "to be safe" | a longer reply only lets a lost model run on | look at the longest right answer first (5,846 tokens of 6,000) | M1687 |
+
+## 8. Tests, deploy, way back
+
+```bash
+cd apps/screener-table && npm ci && npm test            # the engine; one file: node --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/chat.test.ts
+```
+```bash
+cd apps/edge-bff/ai_screener && npm ci && npx tsc --noEmit && npm run build && npx vitest run
+```
+```bash
+cd apps/edge-bff && EDGE_TEST_CHROMIUM=/opt/pw-browsers/chromium python -m pytest tests/test_ai_screener_browser.py tests/test_page_image_files.py
+```
+```bash
+cd apps/edge-bff && python -m pytest tests/test_ai_screener.py tests/test_screener_connector.py tests/test_screener2_rights.py
+```
+
+The last needs a PostgreSQL of its own (`EDGE_TEST_POSTGRES_URL`); never two such runs at once. A change of a shared file (`shared/screen-parts.ts`, `shared/screen-columns.ts`, `screener2/src/*.ts`) runs the new Screener's tests too.
+
+**Deploy** (each with the user's go, AGENTS.md "Deploys"): the **engine first**, as `apps/screener-table/README.md` "Deploy" says, to `screener-table-beta`; read `/health`; then `main` for the page. The page asks for what the new engine has, and the engine goes on
+answering the page of before. **Back:** the page first, then the engine. Before the upload compare the fingerprint (section 7). After it, read back on the beta without the model.
+
+**The checkpoint** (the user 2026-12-29: "check point"): the state to come back to, everything up to columns and the chart above an answer.
+
+| Part | Deployment | Commit |
+|---|---|---|
+| the page, `edge-bff` | `7616e940` | `19e32da3e` |
+| the engine, `screener-table-beta` | `2efe703e` | `8a5342074`, fingerprint `fa222c80c71edbc9` |
+
+Where Railway no longer keeps a deployment, the same is made from its commit.
+
+## 9. What is open
+
+**Loopholes and gaps that are known:**
+
+- **It may not go to the live site as it is** (UD1022): its answers pass no check of a plan or of the number of stocks a plan shows (M1665); one person can use the whole day's money in 4.4 hours (UD1027); the live engine's volume of 5 GB is too small for the newer
+  engine; a kept question needs the shape of the catalog it was asked with (M1614).
+- **The connector:** two allowed answers that differ by one day still tell that day of a named broker, when somebody subtracts them outside EDGE (UD1006); left so while the key is the user's alone. A named broker's average price stays open by the user's word (UD1025).
+- **Speed and cost hang on the provider** OpenRouter draws (UD973, UD945).
+- **A price day that came in part** is taken as whole (UD1017, "abaikan dulu").
+- **What moves the IHSG** is told by full market value, which is not how the IHSG is weighted (M1590).
+- **Two formulas shared with the Terminal** give odd figures with "Foreign only" (UD1021, M1664).
+- **Never tried on a real iPhone**: only in Chromium with a phone's size (M1505, M1544).
+- **Most fixes were tested by their author only**: `RECHECK.md` counts them. They are not called checked.
+
+**Not there, on purpose or not yet:** figures during the session (UD930, UD978: every figure is of the last closed day), coins (UD924), a chart of several stocks at once, a chart of the index, P/E, dividends, news, a forecast, an advice to buy, "broker paling jago". What a screen of
+conditions cannot say yet stands in UD932.
+
+**Next to it:** the chat about the ticker in the Terminal (UD1034) is another page. It takes this one's idea, the model reads and the program answers, and gets a document or a section of its own when it is built.
