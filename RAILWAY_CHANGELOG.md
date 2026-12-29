@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: tests per coin on the whole past, learning from ended trades, a theme per AI, Claude 6 to 10; `asset-indicator-worker` `adf34176`, `ai-gateway` `3da5f6f9`, `ai-trader-engine` `8f4465b4`, `edge-bff` `f8b27f25` on `fdcd4c1f5`
+
+- **The user's go (2026-12-29):** "1ya 2A / kerjakan dulu nanti saya akan sambungkan later" to the five stages A to E on dev and the beta, with at most US$ 5 a month more for the servers; "Ok, Ok tema juga" to the text of Claude 6 to 10 with four sub-agents and to the mockup of the theme (`verification/ai_trader/cases/theme_1..4.png`).
+- **Sync (04:33 to 05:22 UTC):** `origin/main` merged before each step (UD1011 of another session, deployed by it). Migrations `20261229_100` and `20261229_110` before the services that read them (DATABASE_CHANGELOG of the same day).
+- **1. Tests per coin and learning:** `asset-indicator-worker` **`adf34176`** SUCCESS 04:38 UTC (it was `9c892b72`): the whole past of a coin as a file, one at a time; `ai-gateway` `1af4f144` 04:39 (it was `f688df5a`); `ai-trader-engine` `89ebbe1c` 04:39 (it was `bceaa7a3`); `main` to `37123575e`: `edge-bff` `4e29643d` 04:40 (it was `21160a3d`).
+- **2. Theme:** `ai-gateway` **`3da5f6f9`** and `ai-trader-engine` `7bd1d2e0` SUCCESS 05:22 UTC; `main` to `fdcd4c1f5`: `edge-bff` **`f8b27f25`** SUCCESS 05:22. Another session put a newer version on the beta three minutes later (05:25), which holds this one; that session records it.
+- **3. Variables of `ai-trader-engine`** (names only): `AI_TRADER_SUB_AGENTS`, `AI_TRADER_TASK_CLAUDE_6` (05:02 UTC, `42858861`), `AI_TRADER_TASK_CLAUDE_7` to `_10` (05:26 UTC, **`8f4465b4`**). The fire tokens of 6 to 10 were set by the user (`55cbef89`, `1287a44c`); checked against their tasks, no value shown.
+- **Read back:** 22 months of 11 coins, about 470,000 values beside the sheets, none differs (`verification/ai_trader/cases/past_job.log`); ten AIs connected; Claude 6 ended its first session with a handoff and one test (49 variants, no strategy saved, no trade); Claude 7 to 10 called 05:26 UTC, each registered a test of its own theme. Their first wish for all coins at once was refused ("Too many ask for a past now") and served when asked again: the queue as built. `/version` and `/ready` of the beta right.
+- **Not known yet:** what the long tests cost the servers in a month (estimated US$ 2.5 to 3.6 for ten AIs' use, not measured).
+- **What the live site sees:** nothing.
+- **Rollback:** `AI_TRADER_TASK_CLAUDE_6` to `_10` to `empty` stops the five; redeploy `edge-bff` `21160a3d`, `ai-trader-engine` `bceaa7a3`, `ai-gateway` `f688df5a`, `asset-indicator-worker` `9c892b72`. The new tables may stay.
+
 ## 2026-12-29 — UD1011: one side of a stock, tests of the past, past days, the topics' card "B", every question in the history; `screener-table-beta` `8370dfd7` and `edge-bff` `21160a3d` on `ce874ad71`
 
 - **The user's go (2026-12-29):** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang?" (told: the beta's engine starts again for about a minute, the AI Screener's page and the connector change, the live site does not).

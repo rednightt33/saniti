@@ -25914,7 +25914,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** tests/chat.test.ts, facts.test.ts, test_screener_connector.py; 862 stocks on 1 and 4 hours against the published candles. By its author only.
 - **Status:** on the branch; goes with the deploy of UD1012.
 
-### M1597 — The connector refuses a field by a name the caller did not write (found 2026-12-29 by its author, reading the beta back after UD1011; fixed in `6ec3ca685`, on the branch)
+### M1597 — The connector refuses a field by a name the caller did not write (found 2026-12-29 by its author, reading the beta back after UD1011; fixed in `6ec3ca685`, on the beta since 2026-12-29 (`fdcd4c1f5`))
 
 - **Symptom:** `test_condition` with `worked` "10" is refused with "goal: goal is "10"". There is no `goal` among the tool's fields.
 - **Verified root cause (code, the call):** the connector sends `worked` to the engine as `goal` and passes the engine's refusal on as it came. The number had come as text, for this session's Claude still held the list of tools from before the deploy and did not know the field is a number.
@@ -25922,7 +25922,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the refusal is told by the caller's name; a number written as text is read as the number.
 - **Does not cover:** what a wrong text says ("ten") is still refused, with the way out.
 - **Verified:** `tests/test_screener_connector.py`. By its author only.
-- **Status:** on the branch; goes with the next deploy of the beta. Until then a right number works; Claude reads the new list of fields once the connector is connected again.
+- **Status:** on the beta since 2026-12-29 (`edge-bff` `f8b27f25` on `fdcd4c1f5`, carried by the AI traders' deploy). Claude reads the new list of fields once the connector is connected again.
 - **Lesson:** a field renamed between two sides is renamed in the refusals too.
 
 ### M1596 — The card of a topic puts a figure at one edge and its name at the other (found 2026-12-29 by the user; fixed in `891e1b634`, on the beta since 2026-12-29 (`ce874ad71`))
@@ -25959,7 +25959,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta since 2026-12-29 (`ce874ad71`; the engine `screener-table-beta` `8370dfd7`); tested by its author only.
 - **Lesson:** what the question itself says is read by the program before the person is asked for it.
 
-### M1591 — A version put back answers a kept conversation of the newer one as something else (found 2026-12-29 by its author, trying the way back from the topics; fixed in `b194f3944`, on the branch)
+### M1591 — A version put back answers a kept conversation of the newer one as something else (found 2026-12-29 by its author, trying the way back from the topics; fixed in `b194f3944`, on the beta since 2026-12-29 (its engine `screener-table-beta` `162ffb64`))
 
 - **Symptom:** the engine of `1c3791176`, the version before the topics, given the kept question "yang trennya naik": 271 stocks in place of 12, and no word of it. A condition with a topic beside it: 410 stocks in place of 11.
 - **Verified root cause (code, both versions run on the same figures):** `screen.ts` `ask` reads the fields it knows and says nothing of others. `ask.ts` `again` and `turns` hand it a request that a newer version wrote.

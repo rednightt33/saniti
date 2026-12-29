@@ -631,7 +631,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 126 | 21 | 96 | 9 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 126 | 21 | 97 | 8 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3624,7 +3624,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1588` | "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there | `891e1b634`, `79d656f64` | beta | M1588 | 0 |
 | `errors/M1595` | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | `891e1b634` | beta | M1595 | 0 |
 | `errors/M1596` | The card of a topic puts a figure at one edge and its name at the other | `891e1b634` | beta | M1596 | 0 |
-| `errors/M1597` | The connector refuses a field by a name the caller did not write | `6ec3ca685` | branch | M1597 | 0 |
+| `errors/M1597` | The connector refuses a field by a name the caller did not write | `6ec3ca685` | beta | M1597 | 0 |
 | `errors/M1598` | A timeframe that is named is left out in silence, and no card says which one it was read on | `ac458f012` | branch | M1598 | 0 |
 | `errors/M1599` | A question about BUAT is answered with BUKA | `ac458f012` | branch | M1599 | 0 |
 | `errors/M1600` | "Near its support" takes every stock that has long fallen through it | `ac458f012` | branch | M1600 | 0 |

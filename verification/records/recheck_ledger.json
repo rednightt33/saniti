@@ -71207,7 +71207,7 @@
     "6ec3ca685"
    ],
    "fix_note": "apps/edge-bff/app/screener_connector.py (call_tool, numbered)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_screener_connector.py.",
    "recheck_action": "Send each field of each tool wrong, as text and out of range: the refusal names the field as the tool does and says how to put it right.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1597",
