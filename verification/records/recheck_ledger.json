@@ -74946,6 +74946,86 @@
     "d24e2b750"
    ],
    "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-stage-1",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1034",
+   "title": "The AI chat beside the Terminal's chart, stage 1",
+   "finding": "To check: that a question without a stock is of the chart's, one with another stock is of that one and is never drawn on this chart; that every level, zone, trend line and marked day stands on the price and the candle the answer names, on 15 minutes to a month, after a zoom, a switch of timeframe and of ticker, and with several charts; that the days are those the figures themselves give; that what is kept is the person's own drawing, one step of Undo, and saved with it; that the chat keeps its conversation over every rebuild; that Alt+B, Esc and Ctrl+Z work from inside it; that a coin or an index says so; that the AI Screener's own page is as before.",
+   "fix_commits": [
+    "16cc8abb6",
+    "2ce51ec71"
+   ],
+   "fix_note": "apps/screener-table/src/on-chart.ts, apps/edge-bff/ai_screener/src/beside-chart.ts, over-days.ts, apps/edge-bff/terminal/src/app/lab/chat/",
+   "author_test": "By its author: tests/on-chart.test.ts, tests/beside-chart.test.ts, tests/test_ai_screener_beside_chart.py, chat_geometry.test.ts, chat_check.mjs, look_check11.mjs.",
+   "evidence": "EXEC.md, UD1034"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1697"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Ask with names read off the Terminal's own chart (Net Ratio, HAKA, Transaction Size, Buy VWAP), of the paid model.",
+   "key": "agent_20261229-terminal-chat/M1697",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1697",
+   "title": "\"Net ratio\" read as the net buying of foreigners",
+   "finding": "\"tandai hari ketika net ratio di atas 10% tapi harganya turun\" used FL11 (foreign net buying, % of value) with the note \"Net ratio dibaca sebagai net buying asing\"; the Terminal shows FL58 as \"Trade Flow · Net Ratio\".",
+   "fix_commits": [
+    "2ce51ec71"
+   ],
+   "fix_note": "ERRORS M1697, Fixed",
+   "author_test": "tests/on-chart.test.ts; the paid model not asked again",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1697"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1698"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Signals, crosses and numbers with and without a time, on 1 hour to a month, against sums of your own.",
+   "key": "agent_20261229-terminal-chat/M1698",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1698",
+   "title": "160 days marked for 8 golden crosses",
+   "finding": "\"tandai kapan golden cross MA20 sama MA50\" on INDY marked every one of the 20 days after each cross: \"160 hari sejak 26 Mar 2024\".",
+   "fix_commits": [
+    "2ce51ec71"
+   ],
+   "fix_note": "ERRORS M1698, Fixed",
+   "author_test": "tests/on-chart.test.ts; the eight days against the raw closes",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1698"
   }
  ]
 }

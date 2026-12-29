@@ -33,6 +33,8 @@ test('a list of the whole market for a question that asks for none goes back onc
 });
 test('its candles and the days picked on it are read where the question names no others', async () => {
   const D = M.days, picked = { ...on, from: D.at(-9), to: D.at(-3) }, a = await ask('siapa broker yang paling banyak akumulasi di sini?', [{ part: 'brokers' }], { on: picked }); assert.deepEqual([a.over, a.facts.brokers.from, a.facts.brokers.to, a.facts.brokers.days], [`${D.at(-9)}..${D.at(-3)}`, D.at(-9), D.at(-3), 7]); assert.match(a.first, new RegExp(`picked ${D.at(-9)} to ${D.at(-3)}`));
+  // held by the program: other days that the model wrote are not taken, where the question names none; a day or a month it names is
+  assert.equal((await ask('siapa yang borong di sini?', [{ part: 'brokers', over: `${D.at(-20)}..${D.at(-15)}` }], { on: picked })).over, a.over); for (const q of ['siapa yang borong hari ini?', 'siapa yang borong 3 Desember?', 'who bought since August?']) assert.equal((await ask(q, [{ part: 'brokers', over: '1' }], { on: picked })).over, '1', q);
   assert.equal((await ask('siapa yang akumulasi 5 hari terakhir?', [{ part: 'brokers', over: '5' }], { on: picked })).over, '5'); assert.equal((await ask('support di mana?', [{ part: 'levels' }], { on: { t: T, tf: '1h' } })).facts.candles, '1h'); assert.equal((await ask('support harian di mana? timeframe daily', [{ part: 'levels' }], { on: { t: T, tf: '1h' } })).facts.candles, 'daily');
   // candles that are not here: the day's
   assert.equal((await ask('resistance di mana?', [{ part: 'levels' }], { on: { t: T, tf: '5m' } })).facts.candles, 'daily');
