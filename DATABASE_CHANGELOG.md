@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: an entry may wait for its price
+
+- **The user's go (2026-12-30):** "Boleh.", "Usul kamu sudah oke", then "Oke, ya udah boleh.", to "saya boleh memasang halaman ke beta, membuat order menunggu di ai-trader-engine dan ai-gateway (dev), lalu memasang prompt-nya ke sepuluh AI?" The live site is not in it.
+- **`20261229_160_ai_trader_waiting.sql`** (sha256 `5848881d…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 18:25 UTC of the 29th), then applied (18:26 UTC), before the services. `ai_trader.decision` and `ai_trader.trade` have `enter_at` and `enter_until`; the stop and the target of an entry stand on their sides of the price it goes in at (`coalesce(enter_at, price)`), so a long that waits below may have its target below the price of now. No table, no index, no rows changed; the services of before ran on it.
+- **Read back:** the four columns; 4 positions alive and 35 decisions as before. Locally: a second run refuses, the rollback block takes it out, and it applies again. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/waiting/migrate_160_*.log`. Rollback: the block at the end of the file.
+
 ## 2026-12-29 — EXEC-AI-TRADER: a launched strategy goes in by itself, and the limits the owner named are the only ones
 
 - **The user's go (2026-12-29):** "Sisanya oke", to "bolehkah saya membangun yang belum jadi, lalu memasang semuanya di dev dan beta untuk sepuluh AI, termasuk prompt barunya?", with the sub-agents on another model and the open positions first. `dev` and the beta; the live site is not in it.
