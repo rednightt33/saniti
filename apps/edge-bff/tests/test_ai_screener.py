@@ -12,6 +12,7 @@ import re
 from urllib.parse import unquote_plus
 import zlib
 
+import pytest
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
@@ -57,6 +58,18 @@ def test_the_models_failures_are_told_in_the_services_words(app, service):      
     service.answers['/v1/ask'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'q', 'message': 'q must be the question.'}}, {})
     r = call(app, 'POST', '/ask', {'q': ''}, app.h)
     assert r.status_code == 400 and r.json()['error']['field'] == 'q'
+
+
+def test_every_file_of_the_page_is_served_the_one_asked_for_later_too(app):
+    """The cards (ai_screener/src/cards-load.ts) are named in the page's script, not in its document: the server gives them like the rest, and the page's policy lets them run."""
+    folder = Path(ai_screener.__file__).resolve().parents[1] / 'static/ai_screener-app/assets'
+    if not folder.is_dir():
+        pytest.skip('the page is not built (cd apps/edge-bff/ai_screener && npm run build)')
+    page, files = app.get('/ai_screener-app/'), sorted(f.name for f in folder.iterdir())
+    assert page.status_code == 200 and "script-src 'self'" in page.headers['content-security-policy'] and any(f.startswith('cards-') for f in files)
+    for f in files:
+        got = app.get(f'/ai_screener-app/assets/{f}')
+        assert got.status_code == 200 and got.content == (folder / f).read_bytes() and 'immutable' in got.headers['cache-control'], f
 
 
 def test_the_tab_is_lab_and_held_by_no_plan(settings, store, service):                      # noqa: F811

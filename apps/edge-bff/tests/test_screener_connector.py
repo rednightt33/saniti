@@ -362,6 +362,12 @@ def test_a_rise_a_stop_and_what_the_ones_that_worked_had_in_common(site, engine)
     engine.answers['/v1/said/after'] = (200, {**answer, 'way': None, 'apart': {**answer['apart'], 'traits': [trait('RSI', '', False)]}}, {})
     none = call(site, 'test_condition', conditions=[{'i': 'hammer'}], worked=10)[1]
     assert 'None of the 1 traits holds in both halves' in none and 'whichever came first' not in none
+    # an older list of the tools sends numbers as text; a refusal names the field as it is written here (ERRORS M1597)
+    call(site, 'test_condition', conditions=[{'i': 'hammer'}], worked='10', target='7.5', stop='5', **{'from': '2024-01-02'})
+    assert asked(engine, '/v1/said/after')[-1]['body'] == {'ask': ASK, 'goal': 10, 'target': 7.5, 'stop': 5, 'from': '2024-01-02'}
+    engine.answers['/v1/said/after'] = (400, {'error': {'code': 'INVALID_REQUEST', 'field': 'goal', 'message': 'goal is "x". Write the rise in %.'}}, {})
+    bad, text = call(site, 'test_condition', conditions=[{'i': 'hammer'}], worked='x')
+    assert bad and text.startswith('worked: worked is "x". Write the rise in %') and 'goal' not in text
 
 
 def test_the_months_of_the_year_are_told_with_how_many_there_were(site, engine):
