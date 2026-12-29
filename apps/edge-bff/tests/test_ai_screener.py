@@ -72,6 +72,21 @@ def test_every_file_of_the_page_is_served_the_one_asked_for_later_too(app):
         assert got.status_code == 200 and got.content == (folder / f).read_bytes() and 'immutable' in got.headers['cache-control'], f
 
 
+def test_no_file_of_the_page_goes_to_who_does_not_hold_the_tab(settings, store, service):  # noqa: F811
+    """One of its files holds the lab's formulas (over-days.ts, UD1034), and the test of the public files passes them because of this (test_3f_public_bundles.py, ERRORS M1702)."""
+    folder = Path(ai_screener.__file__).resolve().parents[1] / 'static/ai_screener-app/assets'
+    if not folder.is_dir():
+        pytest.skip('the page is not built (cd apps/edge-bff/ai_screener && npm run build)')
+    beta = dataclasses.replace(with_service(settings, service), multiuser=True, code_secret='c' * 40, mfa_key='m' * 40)
+    with TestClient(create_app(beta, store, FakeOrc())) as c:
+        make_user(store, 'free1', 'free-password')
+        for who in ('a stranger', 'a free account'):
+            if who != 'a stranger':
+                sign_in(c, 'free1', 'free-password')
+            for f in ['', *(f'assets/{x.name}' for x in folder.iterdir())]:
+                assert c.get(f'/ai_screener-app/{f}').status_code == 404, (who, f)
+
+
 def test_the_tab_is_lab_and_held_by_no_plan(settings, store, service):                      # noqa: F811
     with TestClient(create_app(with_service(live_of(settings), service), store, FakeOrc())) as c:
         make_user(store, 'adm3', 'adm-password', role='admin')
