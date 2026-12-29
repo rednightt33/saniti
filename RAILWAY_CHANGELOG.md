@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: two lanes of trades and no candle longer than four hours; `ai-gateway` `35c63e3c` on `84b7986c1`
+
+- **The user's go (2026-12-29):** "Ok, maksimal timeframe yg dipakai 4H saja ya", to two lanes proposed after "gimana agar tidak over conservative?"; "catat aturan existing untun jalur fallback". No cost of the servers.
+- **Sync (05:55 UTC):** `origin/main` `fac14db59` held whole. No migration, no variable set.
+- **1. `ai-gateway` `35c63e3c`** SUCCESS 05:56 UTC (`apps/ai-gateway/deploy.sh ai-gateway`; it was `3da5f6f9`): one list of timeframes, cut at `AI_TRADER_LONGEST_TIMEFRAME` (default `4h`), decides what every tool takes. **2. The scheduled tasks of Claude 1 to 10** have the new text (05:56 to 06:01 UTC; prompts alone, their connectors as they were), each the same letter for letter as `apps/ai-gateway/task/text.py N`.
+- **Read back:** `read_market` as Claude 4 reads it: every coin on 5m, 15m, 1h and 4h, no daily line. No alarm and no strategy in use stood on the daily candle. `ai-trader-engine` and `edge-bff` keep what they run.
+- **Not known yet:** whether the ten trade more, and better; compared after 24 hours.
+- **What the live site sees:** nothing.
+- **Rollback:** `verification/ai_trader/rules_before_two_lanes/README.md`: the texts of before, whole, back into the tasks; `AI_TRADER_LONGEST_TIMEFRAME=1D` (or redeploy `3da5f6f9`) for the daily candle. Neither needs the other.
+
 ## 2026-12-29 — EXEC-AI-TRADER: tests per coin on the whole past, learning from ended trades, a theme per AI, Claude 6 to 10; `asset-indicator-worker` `adf34176`, `ai-gateway` `3da5f6f9`, `ai-trader-engine` `8f4465b4`, `edge-bff` `f8b27f25` on `fdcd4c1f5`
 
 - **The user's go (2026-12-29):** "1ya 2A / kerjakan dulu nanti saya akan sambungkan later" to the five stages A to E on dev and the beta, with at most US$ 5 a month more for the servers; "Ok, Ok tema juga" to the text of Claude 6 to 10 with four sub-agents and to the mockup of the theme (`verification/ai_trader/cases/theme_1..4.png`).
