@@ -278,8 +278,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-topics` | Topics: "trennya gimana" told with the figures it is read from, or picked by it | `2a5519f0e` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-side` | One side of one stock, tests of the past, past days, weekly and monthly candles, every question in the history | `891e1b634`, `79d656f64` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-panes-and-figures` | A chart with at most three panes of indicators, a table of at most twelve figures, and the average price of foreigners, types of brokers and each broker | `8d385ac7a` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-columns` | Columns beside the stocks, on the Screener and the AI Screener | `b7b9ef957`, `db29f0ab3`, `77e3b233c`, `117611171` | branch |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-chart-beside` | The chart above every answer of one stock | `fb9ab9ca7`, `ffcaa1b35` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-columns` | Columns beside the stocks, on the Screener and the AI Screener | `b7b9ef957`, `db29f0ab3`, `77e3b233c`, `117611171` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-chart-beside` | The chart above every answer of one stock | `fb9ab9ca7`, `ffcaa1b35` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -638,7 +638,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 207 | 21 | 181 | 5 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 207 | 21 | 186 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3717,11 +3717,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1684` | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | `1251aaaeb` | beta | M1684 | 0 |
 | `errors/M1685` | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | `1251aaaeb` | beta | M1685 | 0 |
 | `errors/M1686` | The last day of the broker data was told twice in one answer | `e974bf446` | beta | M1686 | 0 |
-| `errors/M1687` | The AI Screener could not add a column | `b7b9ef957`, `77e3b233c` | branch | M1687 | 0 |
-| `errors/M1688` | "Keluarin chartnya bisa?" after a list was "cannot" | `fb9ab9ca7`, `ffcaa1b35` | branch | M1688 | 0 |
-| `errors/M1689` | Long heads took the logos from a list on a phone | `fb9ab9ca7` | branch | M1689 | 0 |
-| `errors/M1690` | A line asked for as a figure was refused and paid for twice | `ffcaa1b35` | branch | M1690 | 0 |
-| `errors/M1691` | A page was built from a file its image did not have | `74a6eb7a9` | branch | M1691 | 0 |
+| `errors/M1687` | The AI Screener could not add a column | `b7b9ef957`, `77e3b233c` | beta | M1687 | 0 |
+| `errors/M1688` | "Keluarin chartnya bisa?" after a list was "cannot" | `fb9ab9ca7`, `ffcaa1b35` | beta | M1688 | 0 |
+| `errors/M1689` | Long heads took the logos from a list on a phone | `fb9ab9ca7` | beta | M1689 | 0 |
+| `errors/M1690` | A line asked for as a figure was refused and paid for twice | `ffcaa1b35` | beta | M1690 | 0 |
+| `errors/M1691` | A page was built from a file its image did not have | `74a6eb7a9` | beta | M1691 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 

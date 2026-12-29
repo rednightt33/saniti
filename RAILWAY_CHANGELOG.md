@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-29 — UD1031, UD1032, UD1033: columns beside the stocks, and the chart above an answer of one stock; `screener-table-beta` `2efe703e`, `edge-bff` `7616e940` on `19e32da3e`
+
+- **The user's go (2026-12-29):** "Pasang ke beta", to "Boleh saya pasang kolom tambahan dan chart otomatis ini ke beta sekarang?", with the rules the model reads 1.3% longer (the test's limit 76,600 to 77,600 characters, under US$ 0.00001 a question) and what is not covered told in it.
+- **Sync (14:44 UTC):** `origin/main` `567cfd184` held whole; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **1. `screener-table-beta` `2efe703e`** SUCCESS 14:47 UTC (a CLI upload of `8a5342074`; it was `0366b865`): the same fingerprint, so nothing calculated again; the table of 12:07 UTC in use at once. **2. `main` `567cfd184` to `8a5342074`**: `edge-bff` `150e2d2c` **FAILED** in its build (ERRORS M1691: a file the page's stage did not copy); the beta went on with `eeec8893`. **`main` to `19e32da3e`**, the file copied and a test for the class: **`edge-bff` `7616e940`** SUCCESS 14:55 UTC, `/version` `19e32da3e`, `/ready` 200. `telegram-monitor` SKIPPED.
+- **Read back on the beta, no model asked** (orc-test-runner): the menu 6, 5, 3 and 3 columns and 132 by search; the 45 stocks of LQ45 the same and in the same order with twelve columns, no figure missing, 45 ms against 14; charts above "why" of a stock and two topics, none above its brokers, none without `charts` (the connector's way); 0.9 s the first time, for a broker file is read.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `screener-table` was not touched).
+- **Rollback:** redeploy `screener-table-beta` `0366b865` and `edge-bff` `eeec8893`, the page first.
+
 ## 2026-12-29 — UD1030: a reference line on every futures indicator it fits; `edge-bff` `eeec8893` on `a7134598a`
 
 - **The user's go (2026-12-29):** "Pasang ke beta", to "Boleh saya pasang Reference line untuk indikator futures ke situs beta sekarang?"
