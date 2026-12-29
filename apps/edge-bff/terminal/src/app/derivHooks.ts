@@ -3,6 +3,8 @@
 import type { Figures } from '../data/derivatives';
 export interface DerivApi {
   symbol: string; tf: string; live: boolean;
+  /** the coin has a spot pair whose trades are published */
+  spot: boolean;
   /** the candles' keys */
   keys: readonly string[];
   /** an indicator's own computation, with the contract's figures beside the candles (`B.D`) */

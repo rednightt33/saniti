@@ -182,7 +182,7 @@ add('dv_entry', {}, ['in_l', 'in_s', 'in_b'], (D, _p, n) => {
 
 /* the same over the chart's own candles from the first one; the chart counts from a chosen candle (inventoryDef.ts) */
 for (const key of ['dv_inventory', 'dv_inventory_price']) add(key, {}, ['inv_oi', 'inv_l', 'inv_s', 'inv_b'], (D, _p, n) => {
-  const I = inventory({ c:D.c, oi:D.oi, xl:of(D.xl, n), xs:of(D.xs, n), yl:of(D.yl, n), ys:of(D.ys, n), s:D.s, su:D.su }, 0, n - 1, true); return { inv_oi:I.oi, inv_l:I.longs, inv_s:I.shorts, inv_b:I.spot };
+  const [xl, xs, yl, ys] = [D.xl, D.xs, D.yl, D.ys].map(v => of(v, n)), I = inventory(Array.from({ length:n }, (_, t) => ({ t, c:D.c[t], oi:D.oi[t], xl:xl[t], xs:xs[t], yl:yl[t], ys:ys[t], s:D.s[t], su:D.su[t] })), 0, n, true, 1); return { inv_oi:I.oi, inv_l:I.longs, inv_s:I.shorts, inv_b:I.spot };
 });
 
 /* who hits the offer (HAKA) and who the bid (HAKI) ("siapa yang makan kanan, which is HAKA, how aggressive they are"): the buyers' part of the volume around 50 %, or both sides in USDT */

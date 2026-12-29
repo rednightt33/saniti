@@ -121,7 +121,7 @@ export class Rows {
   /** the figures on the candles that open at `starts` (ascending): a candle's own row, or on a weekly or monthly chart (`fold`) the sum of
       the days from it to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
   on(starts: readonly number[], fold: boolean): Record<Name | 'paid' | 'gap', Col> {
-    const n = starts.length, on: (Row | undefined)[] = new Array(n);
+    const n = starts.length, on: (Row | undefined)[] = new Array(n).fill(undefined);        // filled: `map` passes over a place never written, and a week before the data then read NaN (ERRORS M1693)
     if (!fold) starts.forEach((t, i) => { on[i] = this.rows.get(t) });
     else {
       const parts: Row[][] = starts.map(() => []); let i = 0;
