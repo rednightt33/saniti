@@ -1,0 +1,77 @@
+/* EXEC-INDICATOR-BOARD stage 1: what one cell of the Indicators tab says of one ticker: the figure of every candle and on which of them it is extreme. The formulas are the Terminal's
+   (calc/, app/lab/deriv/formulas.ts), and so is the rule: extreme is what the Terminal draws in its full colour and calls unusual, by the indicator's own settings ("Hijau pekat artinya
+   kondisi ekstrim"). Pure: no page and no network, so it runs in a worker. A figure at a candle reads that candle and the ones before it only. */
+import { F } from '../../../calc/indicators';
+import '../../../calc/edgeIndicators';
+import { measure, type ContractBars } from '../deriv/formulas';
+import { DISTANCES, isContract, LEVELLED, type Params, SIGNALS } from './columns';
+
+export type Col = (number | null)[];
+/** a ticker's candles in one timeframe, oldest first, the running one last; `D`: its perpetual contract on them (data/derivativeRows.ts) */
+export interface Bars { T: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; D?: ContractBars }
+/** `v`: the figure; `side`: 1 extreme on its high side, -1 on its low side, 0 not; `up`, `lo`: the limits it is read against, for the chart; `raw`: every output of the indicator */
+export interface Series { v: Col; side: Int8Array; up: Col | null; lo: Col | null; raw: Record<string, Col> }
+
+const BOARD_ONLY = new Set(['show', 'dir', 'level', 'over', 'under', 'ref', 'ref_avg', 'ref_pct', 'ref_sd', 'ref_len']);
+/** what the formula itself is given: a technical indicator does not know the settings the board adds to it */
+const asked = (p: Params): Params => Object.fromEntries(Object.entries(p).filter(([k]) => !BOARD_ONLY.has(k)));
+const run = (key: string, B: Bars, p: Params): Record<string, Col> => (F as any)[key](B, p);
+const percent = (a: number, b: number) => 100 * (a / b - 1);
+/** beyond a limit that is not Off and not an average: those say above or below, never extreme */
+const limited = (p: Params) => p.ref === 'Percentile' || p.ref === 'Standard deviation';
+const sides = (v: Col, of: (i: number, x: number) => number | null | undefined): Int8Array => Int8Array.from(v, (x, i) => x === null || x === undefined ? 0 : of(i, x) || 0);
+
+/** the futures and spot indicators: the side is read from what the formula gives the Terminal to colour by */
+function ofContract(key: string, p: Params, k: string, B: Bars): Series {
+  const raw = run(key, B, p), v = raw[k], one = (at: Col | undefined) => sides(v, (i, x) => at?.[i] === 1 && x !== 0 ? 1 : 0), tone = (at: Col) => sides(v, i => at[i] === 1 ? 1 : at[i] === 3 ? -1 : 0);
+  const out = (side: Int8Array, line = true): Series => ({ v, side, up:line ? raw.up ?? null : null, lo:line ? raw.lo ?? null : null, raw });
+  if (key === 'dv_ls_zscore') return out(tone(raw.bar));
+  if (p.ref === 'Average') return out(new Int8Array(v.length));
+  if (key === 'dv_absorption') return out(sides(v, (i, x) => raw.big[i] === 1 && (k === 'took_l' ? x > 0 : x < 0) ? 1 : 0), p.ref !== 'Off');      // a size of its own ("Large flow") where the line is off
+  if (!limited(p)) return out(new Int8Array(v.length), false);
+  const far = ({ dv_liquidations:{ short:raw.bar_s, long:raw.bar_l }, dv_trap:{ trap_l:raw.big_l, trap_s:raw.big_s }, dv_oi_flow:{ open_l:raw.far_a, close_l:raw.far_b }, dv_taker_futures:{ buy:raw.big_b, sell:raw.big_s }, dv_taker_spot:{ buy:raw.big_b, sell:raw.big_s } } as Record<string, Record<string, Col>>)[key]?.[k];
+  if (far) return out(one(far));
+  if (key === 'dv_strength') return out(sides(v, (i, x) => (x >= 0 ? raw.far_a : raw.far_b)[i] === 1 ? x >= 0 ? 1 : -1 : 0));
+  if (raw.tone) return out(tone(raw.tone));
+  if (key === 'dv_ls_top') return (k === 'all') === (p.ref_of === 'All accounts') ? out(sides(v, i => raw.st[i])) : out(new Int8Array(v.length), false);             // the line is of one of the two
+  /* a figure that is bought or sold on either side of zero is unusual on its own side only: a small sale because selling is weak is no unusual sale (formulas.ts barTone) */
+  return out(['delta', 'change', 'rate', 'paid'].includes(k) ? sides(v, (i, x) => raw.st[i] === (x >= 0 ? 1 : -1) ? raw.st[i] : 0) : sides(v, i => raw.st[i]));
+}
+
+/** Y and N: what happened on a candle. EDGE Volatile: the dot is outside its band. Price Action: a break of the chosen level. Extract: 1 the last signal was BULL, -1 BEAR */
+function ofSignal(key: string, p: Params, B: Bars): Series {
+  const q = asked(p), n = B.C.length, side = new Int8Array(n);
+  if (key === 'alpha_volatile') { const raw = run(key, B, q); return { v:raw.outside_any.map((x, i) => x === null ? null : side[i] = raw.outside_up[i] === 1 ? 1 : raw.outside_down[i] === 1 ? -1 : 0), side, up:null, lo:null, raw } }
+  if (key === 'alpha_extract') { const raw = run(key, B, q); let last: number | null = null; return { v:raw.bull.map((x, i) => { if (x === 1) side[i] = last = 1; else if (raw.bear[i] === 1) side[i] = last = -1; return last }), side, up:null, lo:null, raw } }
+  const buy = run('price_action_buy', B, q), sell = run('price_action_sell', B, { ...q, break_source:q.break_source === 'Close' ? 'Close' : 'Low (wick)' });
+  const keys = p.level === 'A or B' ? ['break_a', 'break_b'] : [{ A:'break_a', B:'break_b', 'Candle 1':'break_1' }[p.level as string]!], hit = (r: Record<string, Col>, i: number) => keys.some(k => r[k][i] === 1), known = (i: number) => buy.break_1[i] !== null;      // enough candles; a level the last ones do not have cannot be broken: N, not unknown
+  const v = B.C.map((_, i) => !known(i) ? null : side[i] = p.dir !== 'Down' && hit(buy, i) ? 1 : p.dir !== 'Up' && hit(sell, i) ? -1 : 0);
+  return { v, side, up:null, lo:null, raw:p.dir === 'Down' ? sell : buy };
+}
+
+/** every candle of one figure of an indicator with these settings */
+export function seriesOf(key: string, p: Params, figure: string, B: Bars): Series {
+  if (isContract(key)) return ofContract(key, p, figure, B);
+  if (SIGNALS.has(key)) return ofSignal(key, p, B);
+  const raw = run(key, B, asked(p));
+  if (DISTANCES.has(key)) {
+    /* how far the price has to go to a resistance (up) or fell short of a support (down), and how far it is above an average; below zero once it is past the level, or under the average */
+    const line = key === 'ema' ? raw.ema : p.show === 'Support' ? raw.swing_low : raw.swing_high, away = line.map((x, i) => x === null || x === undefined ? null : key !== 'ema' && p.show !== 'Support' ? percent(x, B.C[i]) : percent(B.C[i], x));
+    const m = measure(away, p); return { v:away, side:limited(p) ? sides(away, i => m.st[i]) : new Int8Array(away.length), up:p.ref === 'Off' ? null : m.up, lo:limited(p) ? m.lo : null, raw };
+  }
+  const v = raw[figure], [over, under] = LEVELLED.has(key) ? [+p.over, +p.under] : [+p.ob_level, +p.os_level];
+  return { v, side:sides(v, (_, x) => x > over ? 1 : x < under ? -1 : 0), up:v.map(() => over), lo:v.map(() => under), raw };
+}
+
+export type Side = 'high' | 'low' | 'both';
+/** when a column was last extreme: `ago` candles back (0: the running one) and on which side. `within`: how far back still counts ("Apakah ketika terdeteksi 1 sessions ago, 5 sessions ago ...
+    harus bisa di-configurable on column level atau on specific cell level"). Null: not in that time. `at`: as it stood that many candles ago */
+export function seen(s: Pick<Series, 'side'>, side: Side, within: number, at = 0): { ago: number; side: 1 | -1 } | null {
+  const last = s.side.length - 1 - at;
+  for (let ago = 0; ago <= within && ago <= last; ago++) { const x = s.side[last - ago]; if (x && (side === 'both' || (x > 0) === (side === 'high'))) return { ago, side:x > 0 ? 1 : -1 } }
+  return null;
+}
+/** the word of a signal's cell: Y while it was seen within the time asked, else N; Extract says its last signal, whenever it was. '–': not known yet */
+export function signalWord(key: string, s: Series, found: ReturnType<typeof seen>, at = 0): string {
+  const x = s.v[s.v.length - 1 - at]; return found ? key === 'alpha_extract' ? found.side > 0 ? 'BULL' : 'BEAR' : 'Y' : x === null || x === undefined ? '–' : key === 'alpha_extract' ? x > 0 ? 'BULL' : 'BEAR' : 'N';
+}
