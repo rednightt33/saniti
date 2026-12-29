@@ -1015,6 +1015,8 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
     world.run()
     m = world.manifest('CRYPTO:AAA')['derivatives']
     assert (m['contract'], m['spot'], m['through']) == ('AAAUSDT', True, today) and 'derivatives' not in world.manifest('CRYPTO:BBB')
+    ref = world.store.get_json('ref/assets.json.gz')                       # the list of coins says which has one (the Indicators tab's Add ticker)
+    assert dict(zip(ref['ticker'], ref['contract'])) == {'CRYPTO:AAA': 'AAAUSDT', 'CRYPTO:BBB': None}
     assert {tf: list(f) for tf, f in m['files'].items()} == {'1D': ['all'], 'board': ['all'], '5m': ['archive', 'current'], '15m': ['archive', 'current'], '30m': ['current'],
                                                             '1h': ['current'], '4h': ['current']}
     day = world.doc(m['files']['1D']['all'])

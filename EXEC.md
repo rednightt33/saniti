@@ -32353,7 +32353,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.
 
-## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", dan untuk tahap 2: "Pakai cara B"; tahap 0 diukur, tahap 1 dan 2 di branch `claude/indicator-board`, belum dipasang di mana pun)
+## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", dan untuk tahap 3: "Lanjut ke tahap 3"; tahap 0 diukur, tahap 1 sampai 3 di branch `claude/indicator-board`, belum dipasang di mana pun)
 
 ### Kata-kata user (2026-12-29)
 
@@ -32371,14 +32371,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 
 Perhitungan di browser, di Web Worker milik tab itu. Rumus, setting dan aturan "ekstrim" adalah modul Terminal yang sama, tidak disalin: `apps/edge-bff/terminal/src/app/lab/board/`
 (`columns.ts` kolom dan settingnya dari registry, `cell.ts` angka, sisi ekstrim, jendela Y, `coin.ts` satu koin dari berkas dan data live, `feed.ts` apa yang diminta dan kapan, `door.ts` jalurnya ke EDGE, `fold.ts` candle panjang dari 5 menit live). Hanya paket lab: indikator kontrak dan rumus EDGE
-Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.test.ts` gagal bila sesuatu di luar lab mengimpornya. `asset-indicator-worker` dan `strategy-worker` tidak diubah.
+Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.test.ts` gagal bila sesuatu selain `strategy_monitor/src/board/` mengimpornya. `asset-indicator-worker` dan `strategy-worker` tidak diubah.
 
 | Tahap | Isi | Status |
 |---|---|---|
 | 0 | Ukur beban dengan data asli (hanya membaca) | selesai, hasil di bawah |
 | 1 | Mesin hitung bersama Terminal, dengan tes | di branch |
 | 2 | Data: riwayat dan live, cara B | di branch, hasil di bawah; pemasangan menunggu go tersendiri |
-| 3 | Tabel, menu klik kanan, jendela setting, chart, Latest, 24h map; syarat "Only if also" | belum |
+| 3 | Tabel, menu klik kanan, jendela setting, chart, Latest, 24h map; syarat "Only if also" | di branch, hasil di bawah |
 | 4 | Kolom dan setting disimpan di akun (`/api/v1/preferences`) | belum |
 | 5 | Beta, dengan konfirmasi user untuk deploy itu | belum |
 | 6 | Saham IDX dengan 8 indikator teknikal | belum |
@@ -32439,6 +32439,36 @@ Ditawarkan: A browser menyusun dari berkas 5 menit (5 sampai 12 MB, tanpa peruba
 | Berkas dibaca ulang | tiap 12 jam bila halaman dibiarkan terbuka | sama dengan Terminal |
 | Berkas gagal diambil | dicoba lagi sesudah 4, 15 dan 60 detik | sama dengan Terminal |
 | Data live yang tersimpan | 3 hari: bila `asset-publisher` berhenti lebih lama dari itu ada lubang, `Coin.hole` mengatakannya | sudah ada |
+
+### Tahap 3 (user 2026-12-29: "Lanjut ke tahap 3")
+
+Go itu menjawab pertanyaan "Boleh saya lanjut ke tahap 3, membuat tampilannya di branch, tanpa memasang ke beta?". Kodenya di `apps/edge-bff/strategy_monitor/src/board/`; tampilannya mockup v17.
+
+- **Halaman punya dua paket**, seperti Terminal: paket umum tanpa tab ini, dan paket lab (`static/strategy_monitor-app-lab`, alias `@edge-lab-board`) yang hanya dikirim ke admin yang memegang semua item di beta. Dijaga `tests/bundle.test.mjs`,
+  `test_3f_lab_pages.py` dan `test_3f_public_bundles.py`.
+- **Worker** (`worker.ts`, `frame.ts`, `sheet.ts`) memegang koin dan menghitung; halaman menggambar dan meneruskan permintaan yang butuh sesi. Worker mulai saat tab dibuka pertama kali dan berhenti bertanya saat tab atau halaman tidak dilihat.
+- **Kata-kata, setting dan bentuk pane milik Terminal** dibaca dari definisinya sendiri: bagian `app/lab/deriv/index.ts` yang tidak meminta data dipindah apa adanya ke `look.ts`, dan `lab/board/words.ts` memakainya. Chart Terminal tidak berubah.
+- **Yang diberitahukan ke user di tab itu:** riwayat yang berakhir lebih dari 3 hari lalu (`Coin.hole`), riwayat yang gagal dibaca, harga atau angka futures yang terlambat.
+- `asset-publisher`: daftar koin (`ref/assets`) bertambah satu kolom, `contract`; dipakai jendela Add ticker untuk "Price only".
+- **Pilihan kolom, ticker dan setting belum disimpan:** hilang saat halaman dimuat ulang, sampai tahap 4.
+- **"Only if also" dengan candle lebih panjang** dibaca dari candle panjang yang memuat saat itu (sama dengan mockup). Untuk candle yang sudah lewat, itu nilai penutupannya, yang saat itu belum diketahui. Jadi Latest dan "Price since" pada kolom seperti itu bukan hasil uji.
+
+| Diukur di Chromium (11 koin, 17 kolom, data buatan, mesin sandbox) | Hasil |
+|---|---|
+| Tab terisi sejak ditekan (dua kali ukur) | 1,8 dan 2,1 detik |
+| Halaman tertahan lebih dari 50 ms selama mengisi | paling banyak 1 kali, 76 ms |
+| ... selama 6 detik harga bergerak | 1 kali, 58 sampai 70 ms |
+| Dari menekan sel sampai chartnya | 55 sampai 190 ms |
+| Paket lab dibanding paket umum, terkompresi | skrip halaman +145 KB, worker 133 KB |
+
+| Batasan baru | Nilai | Asal |
+|---|---|---|
+| Persentil tertinggi | 99,9 | rumus Terminal (`formulas.ts` `PCT_MOST`); jendela setting kini mengatakannya |
+| Disebut terlambat | harga 7 menit tanpa candle baru; futures 3 menit tanpa kabar | usulan |
+| Latest digambar ulang | paling sering sekali per detik | usulan |
+| Panel terkecil saat garis batas ditarik | tabel 170 px, bagian bawah 240 px, daftar 300 px, chart 420 px | usulan |
+
+Pemeriksaan: `strategy_monitor/tests/look/board.mjs` (7 bagian: live, cells, menus, windows, lists, states, widths; server tiruan `board-serve.mjs`, data buatan), `tests/board.test.ts`, `terminal/tests/lab/board/words.test.ts`.
 
 ### Menunggu user
 
