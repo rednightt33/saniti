@@ -1325,8 +1325,8 @@ def build_alert_worker_health_message(health: AlertWorkerHealth) -> str:
     return f"✅ Alert worker normal lagi\n{line} {where}"
 
 
-SCREENER_TABLE_ID = re.compile(r"^screener-table-(beta|live)-(failing|down|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
-SCREENER_TABLE_EVENTS = ("failing", "down", "normal")       # apps/edge-bff/app/table_health.py EVENTS
+SCREENER_TABLE_ID = re.compile(r"^screener-table-(beta|live)-(failing|down|late|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
+SCREENER_TABLE_EVENTS = ("failing", "down", "late", "normal")       # apps/edge-bff/app/table_health.py EVENTS
 SCREENER_TABLE_MAX = 10_000_000
 
 
@@ -1366,11 +1366,16 @@ def parse_screener_table_health(execution_id: str, details: object) -> ScreenerT
 
 def build_screener_table_message(health: ScreenerTableHealth) -> str:
     span = lambda m: f"{m} menit" if m < 120 else f"{round(m / 60)} jam"
-    where = f"Dicek oleh EDGE situs {health.site}, {health.at.strftime('%a %d %b %Y %H:%M')} WIB."
+    engine = "screener-table-beta" if health.site == "beta" else "screener-table"
+    where = f"Mesin untuk situs {health.site}, dicek {health.at.strftime('%a %d %b %Y %H:%M')} WIB."
     shown = f"Screener baru sekarang memakai data {health.table_day.strftime('%a %d %b %Y')}." if health.table_day else "Screener baru belum punya data."
     if health.event == "down":
         return (f"🔴 Layanan Screener baru tidak menjawab sejak sekitar {span(health.minutes)}\n"
-                f"Selama itu halaman Screener baru tidak bisa dipakai. {where} Lihat status dan log layanan screener-table di Railway.")
+                f"Selama itu halaman Screener baru tidak bisa dipakai. {where} Lihat status dan log layanan {engine} di Railway.")
+    if health.event == "late":
+        return (f"⚠️ Harga saham hari ini belum masuk ({health.at.strftime('%a %d %b %Y')})\n"
+                f"Bursa buka hari ini, tetapi sampai {health.at.strftime('%H:%M')} WIB harga hari ini belum dipakai. {shown} "
+                "Lihat pesan harian harga saham (idx-price-cron) dan status terminal-publisher: salah satunya belum selesai atau gagal. Pesan ini dikirim sekali untuk satu hari.")
     if health.event == "normal":
         return f"✅ Hitungan Screener baru normal lagi\n{shown} {where}"
     why = ([f"{health.failures} hitungan gagal berturut-turut"] if health.failures else []) + (
@@ -1378,7 +1383,7 @@ def build_screener_table_message(health: ScreenerTableHealth) -> str:
         [f"data terbit tidak terbaca sejak {span(health.unread_minutes)}"] if health.unread_minutes >= 15 else [])
     return (f"⚠️ Hitungan Screener baru bermasalah: {'; '.join(why) or 'layanannya melapor tidak sehat'}\n"
             f"{shown} Halaman tetap bisa dipakai dengan data itu, dan layanan mencoba lagi sendiri. {where} "
-            "Lihat log layanan screener-table di Railway (ROUND_FAILED, state_unavailable).")
+            f"Lihat log layanan {engine} di Railway (ROUND_FAILED, state_unavailable).")
 
 
 LOADER_NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")

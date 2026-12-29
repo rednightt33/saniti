@@ -337,7 +337,7 @@ def create_app(settings=None, store=None, orc=None):
     presets = Presets(settings, store)
     drawings = Drawings(settings, store)
     alerts = Alerts(settings, store)                     # EXEC-TERMINAL-ALERTS A4
-    table_watch = table_health.Watch(settings)          # the new Screener's daily calculation (screener-table's /health), the beta's
+    table_watches = table_health.watches(settings)      # the new Screener's daily calculation (screener-table's /health), the beta's engine and the live site's
     alert_watch = alert_health.Watch(settings)          # EXEC-ALERT-LINE-GAP step 7: the alert worker's /health, the beta's
     radar = Radar(settings)
     overview = Overview(settings)                       # EXEC-OVERVIEW O4
@@ -392,6 +392,7 @@ def create_app(settings=None, store=None, orc=None):
     # subscriber per process, started with the loops (app/live_prices.py); None while EDGE_LIVE_REDIS_URL is unset
     live = live_prices.LiveHub(settings.live_redis_url) if settings.live_redis_url else None
     alert_watch.feed = live.written if live else None     # ERRORS M1547: whether prices still come, by the price worker's own count
+    table_watches[0].market = live.market_day if live else None   # ERRORS M1659: whether today's prices should be here by the evening
     # EXEC-CRYPTO-PAGES T3: the asset door's own Redis, the same way; None while EDGE_ASSET_REDIS_URL is unset
     asset_live = live_prices.AssetHub(settings.asset_redis_url) if settings.asset_redis_url else None
 
@@ -441,8 +442,7 @@ def create_app(settings=None, store=None, orc=None):
         # the beta only (the worker serves both sites: one reader, one message per event; app/alert_health.py)
         if alert_watch.ready:
             started['tasks'].append(asyncio.create_task(alert_watch.run()))
-        if table_watch.ready:
-            started['tasks'].append(asyncio.create_task(table_watch.run()))
+        started['tasks'] += [asyncio.create_task(w.run()) for w in table_watches if w.ready]
         # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00, 15:00 and 20:30 WIB) and the port's sending
         # (none without a pattern-worker, nor where the tab is not served)
         if pattern_scan.start_loop():
@@ -558,7 +558,8 @@ def create_app(settings=None, store=None, orc=None):
         alerts.telegram.stop()
         signals.stop()
         alert_watch.stop()
-        table_watch.stop()
+        for w in table_watches:
+            w.stop()
         if pattern_scan.loop:
             pattern_scan.loop.stop()
         if strategy.loop:
@@ -591,7 +592,8 @@ def create_app(settings=None, store=None, orc=None):
         await support.aclose()
         await notices.aclose()
         await alert_watch.aclose()
-        await table_watch.aclose()
+        for w in table_watches:
+            await w.aclose()
         await alerts.telegram.aclose()
         await signals.aclose()
         await sender.aclose()
@@ -605,7 +607,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.auth = auth                                 # EXEC-MU-ACCOUNTS Phase 1 (tests add routes with need and admin)
     app.state.support = support                           # Phase 4 (tests give its Telegram client a fake transport)
     app.state.notices = notices                           # EXEC-SYNC-15DES (tests give it a fake transport and a clock)
-    app.state.table_watch = table_watch
+    app.state.table_watches = table_watches
     app.state.alert_watch = alert_watch                   # EXEC-ALERT-LINE-GAP step 7 (the same for its tests)
     app.state.alerts = alerts                             # EXEC-ALERT-TELEGRAM (tests give the bot a fake transport)
     app.state.screener2, app.state.pattern_table = screener2, pattern_table
