@@ -63,6 +63,7 @@ const CONTRACT: Record<string, Said> = {
   dv_ls_top: { all: null, top: ['Top traders\' positions, long (%), a day late', 'figure'] },
   dv_oi_flow: { xl: ['Longs opened (% of open interest)', 'figure'], xs: ['Shorts opened (% of open interest)', 'figure'], yl: ['Longs closed (% of open interest, written below zero)', 'figure'], ys: ['Shorts closed (% of open interest, written below zero)', 'figure'], open_l: null, open_s: null, close_l: null, close_s: null },
   dv_trap: { trap_l: ['Longs of 3 days now at a loss (USDT, written below zero)', 'figure'], trap_s: ['Shorts of 3 days now at a loss (USDT)', 'figure'], big_l: ['Unusually many longs at a loss', 'flag'], big_s: ['Unusually many shorts at a loss', 'flag'], in_l: ['Average entry of the longs of 3 days', 'line'], in_s: ['Average entry of the shorts of 3 days', 'line'], share: ['Longs\' part of all that is at a loss, points from half', 'figure'], ratio: null },      // the two sides against each other: said by trap_l and trap_s already
+  dv_inventory: {}, dv_inventory_price: {},                  // a running count from a candle the chart chooses
   dv_entry: {},                                              // counted over a period, not per candle: sheet.ts `entries`
   dv_taker_futures: { pct: ['Buyers\' part of the taker volume, futures (%)', 'figure'], big_b: ['Buyers unusually strong, futures', 'flag'], big_s: ['Sellers unusually strong, futures', 'flag'], share: null, buy: null, sell: null },
   dv_taker_spot: { pct: ['Buyers\' part of the taker volume, spot (%)', 'figure'], big_b: ['Buyers unusually strong, spot', 'flag'], big_s: ['Sellers unusually strong, spot', 'flag'], share: null, buy: null, sell: null },
@@ -80,7 +81,7 @@ export const MEASURED: Readonly<Record<string, string | null>> = { dv_cvd_future
 const windowFor = (key: string, p: any): Window => p.ref === undefined ? USUAL : { avg: +p.ref_avg || USUAL.avg, len: +p.ref_len || USUAL.len };
 function lineOf(key: string, p: any): Line | null { const k = MEASURED[key]; return !k ? null : p.ref === 'Standard deviation' ? { k, by: 'sd', at: +p.ref_sd } : p.ref === 'Percentile' ? { k, by: 'percentile', at: +p.ref_pct } : null }
 const PERIOD_DAYS: Record<string, number> = { Session: 1, Week: 7, Month: 30.4, Quarter: 91.3, Year: 365.25, Decade: 3652.5, Century: 36525 };
-const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles']);
+const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles', 'dv_inventory', 'dv_inventory_price']);
 
 /** the output that is the indicator's own figure: the first that is no band, signal or middle line by the registry's own word for it, else the middle line */
 const BESIDE = new Set(['boundary_line', 'signal_line', 'center_line']);

@@ -15,7 +15,7 @@ const rows = (REG as any[]).filter(r => /^dv_/.test(r.key));
 
 describe('the indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
-    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17']);
+    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17', 'DV18', 'DV19']);
     for (const r of rows) {
       expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend').map((q: any) => [q.k, q.def])));       // the legend is the pane's, no figure reads it
       const out: any = F[r.key](B, DEFAULTS[r.key]), none: any = F[r.key]({ C:D.c } as any, {});

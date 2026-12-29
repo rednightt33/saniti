@@ -2168,12 +2168,12 @@ export function initIndicators(ctx: Ctx) {
      sets its side and its lines. One undo step */
   Ind.periodPicked = (f, t, k) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t, k)) };
   /* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "ini adalah ALTB ... kita bisa menghitung range-nya"): a coin has no broker summary for Alt+B to open, so there it
-     picks the period of the coin's own Loaders (lab build, DV12), put on the chart with that period when it is not there yet */
+     picks the period of the coin's own Loaders and Inventory (lab build, DV12, DV18, DV19): of those on the chart, or of Loaders put there with it when none is */
   { const mine = derivApi.live ? DEFS.find(d => d.spanOn) : null;
     if(mine) addEventListener('keydown', (e: KeyboardEvent) => {
       if(!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyB' || e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
       e.preventDefault();
-      ctx.selectRangeOnChart((f, t, k) => { if(list.some(i => i.def === mine)) Ind.periodPicked!(f, t, k); else Ind.addPreset!(mine.id, { params:mine.pickPeriod(f, t, k) }) });
+      ctx.selectRangeOnChart((f, t, k) => { if(list.some(i => i.def.spanOn)) Ind.periodPicked!(f, t, k); else Ind.addPreset!(mine.id, { params:mine.pickPeriod(f, t, k) }) });
     }) }
   /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry

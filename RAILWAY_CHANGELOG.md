@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-29 — UD1040: Futures & Spot Inventory, in a pane and on the price chart; `edge-bff` `0c35c66d` on `cd7e4c6d3`
+
+- **The user's go (2026-12-29):** "pasang ke beta, kemudian assign 5 Sonnet 5,6 high to actually audit the indicator that you just created", to "Boleh saya pasang keduanya ke situs beta setelah uji terakhirnya lolos?"
+- **Sync (15:09 UTC):** `origin/main` `c445db49b` held whole; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **`main` `c445db49b` to `cd7e4c6d3`** (fast-forward): **`edge-bff` `0c35c66d`** SUCCESS 15:11 UTC, `/version` `cd7e4c6d3`, `/ready` 200, after `look_check11.mjs` PASS, the Terminal's unit tests, every path of `derivatives_check.mjs` and the generated-file tests. Rollback: redeploy `7616e940`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; DV18 and DV19 are lab items). `asset-indicator-worker` was not uploaded: the two are left out of its sheets on purpose (a running count from a candle the chart chooses).
+
 ## 2026-12-29 — UD1031, UD1032, UD1033: columns beside the stocks, and the chart above an answer of one stock; `screener-table-beta` `2efe703e`, `edge-bff` `7616e940` on `19e32da3e`
 
 - **The user's go (2026-12-29):** "Pasang ke beta", to "Boleh saya pasang kolom tambahan dan chart otomatis ini ke beta sekarang?", with the rules the model reads 1.3% longer (the test's limit 76,600 to 77,600 characters, under US$ 0.00001 a question) and what is not covered told in it.
