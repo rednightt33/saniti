@@ -785,6 +785,9 @@ def test_columns_are_added_beside_the_same_stocks(page):
     menu.locator('label').first.wait_for()
     box = menu.bounding_box()
     assert box['x'] >= 0 and box['x'] + box['width'] <= page.viewport_size['width'] and box['y'] >= 0 and box['y'] + box['height'] <= page.viewport_size['height'], box
+    room = menu.evaluate("e => { const l = e.querySelector('.cp-l'), b = [...document.querySelectorAll('.an [data-a=cols]')].at(-1).getBoundingClientRect(); return { seen: l.clientHeight, all: l.scrollHeight, up: b.top, down: innerHeight - b.bottom, field: getComputedStyle(e.querySelector('#cpq')).boxShadow } }")
+    assert room['all'] - room['seen'] < 2 or box['height'] > min(560, max(room['up'], room['down'])) - 60, f'as tall as the room there is: {room} {box}'
+    assert room['field'] == 'none', 'one box around the search, not two'
     assert menu.get_by_label('RSI 14').is_checked() and not menu.get_by_label('Market capitalisation').is_checked()
     menu.get_by_label('Market capitalisation').check()
     card.locator('.cl0 .uc').nth(2).wait_for()
