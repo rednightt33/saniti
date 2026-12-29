@@ -25834,7 +25834,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1592 — A question about one stock is answered with "Sebut kode sahamnya" though it names it (found 2026-12-29 by its author, asking 20 questions for UD1011; fixed on the branch)
+### M1592 — A question about one stock is answered with "Sebut kode sahamnya" though it names it (found 2026-12-29 by its author, asking 20 questions for UD1011; fixed in `170a903cd`, on the branch)
 
 - **Symptom:** "kenapa BREN turun?", "BBRI layak beli nggak?": the model answers "stock" and leaves its code empty, 8 times of 8. The same replies given to the beta's engine: 8 times "Sebut kode sahamnya, misalnya BBCA."
 - **Verified root cause (the raw replies, the code):** `chat.ts` `stockOf` took the stock from that one field alone, and an empty one was no refusal: the person was asked at once. The question, which holds the code, was not looked at.
