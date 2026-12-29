@@ -235,7 +235,7 @@ def test_a_coins_derivatives_come_with_its_bundle_for_the_unlimited_caller_only(
     limited plan is told the lock."""
     file = lambda tf, part: {'key': f'{ASSETS_PREFIX}/deriv/CRYPTO/BTC/{tf}-{part}.json.gz', 'sha256': SHA('a'), 'bytes': 9_000, 'rows': 500}
     held = {'contract': 'BTCUSDT', 'venue': 'BINANCE', 'spot': True, 'through': 1798329600,
-            'files': {'1D': {'all': file('1D', 'all')}, '1h': {'archive': file('1h', '2025-01'), 'current': file('1h', '2026-01')}}}
+            'files': {'1D': {'all': file('1D', 'all')}, 'board': {'all': file('board', 'all')}, '1h': {'archive': file('1h', '2025-01'), 'current': file('1h', '2026-01')}}}
 
     class WithContract(AssetShelf):
         def manifest(self, ticker):
@@ -250,7 +250,11 @@ def test_a_coins_derivatives_come_with_its_bundle_for_the_unlimited_caller_only(
     assert all(f['url'] and f['sha256'] for f in d['files'])
     assert [f['part'] for f in ask(ADMIN, derivatives='1D', timeframe='1h').json()['datasets']['derivatives']['files']] == ['all']
     assert 'derivatives' not in ask(ADMIN, timeframe='1h').json()['datasets'] and ask(ADMIN).status_code == ask(ADMIN, derivatives='1W').status_code == 400
-    limited = ask(owner(capabilities=caps(tickers='*', datasets=['price', 'intraday', 'assets'], history_days=None)), derivatives='1h').json()['datasets']['derivatives']
-    assert limited['locked'] is True and limited['capability'] == 'terminal.derivatives' and 'files' not in limited
+    # EXEC-INDICATOR-BOARD: the short file of the Indicators tab is asked by its name, one file, under the same lock
+    short = ask(ADMIN, derivatives='board').json()['datasets']
+    assert list(short) == ['derivatives'] and [(f['part'], bool(f['url'])) for f in short['derivatives']['files']] == [('all', True)]
+    for asked in ('1h', 'board'):
+        limited = ask(owner(capabilities=caps(tickers='*', datasets=['price', 'intraday', 'assets'], history_days=None)), derivatives=asked).json()['datasets']['derivatives']
+        assert limited['locked'] is True and limited['capability'] == 'terminal.derivatives' and 'files' not in limited
     held.clear()
     assert ask(ADMIN, derivatives='1D').json()['datasets']['derivatives'] == {'timeframe': '1D', 'contract': None, 'venue': None, 'spot': None, 'through': None, 'files': []}

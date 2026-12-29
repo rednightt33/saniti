@@ -245,8 +245,9 @@ class BundleRequest(Strict):
     algo: bool = Field(default=False, strict=True)
     # EXEC-ASSET-DERIVATIVES: a coin's perpetual contract beside its candles (manifest `derivatives`, apps/asset-publisher/
     # derivatives.py): the parts of the timeframe it names (1D: the daily file), answered beside `datasets` as `derivatives`,
-    # also alone; lab (the beta's admin only, DERIVATIVES_LOCK) until the user releases it
-    derivatives: str | None = Field(default=None, pattern=r'^(?:[0-9]{1,3}[mh]|1D)$')
+    # also alone; lab (the beta's admin only, DERIVATIVES_LOCK) until the user releases it. `board` (EXEC-INDICATOR-BOARD):
+    # the coin's one short file for the Indicators tab, the newest candles and rows of five timeframes (asset-publisher board.py)
+    derivatives: str | None = Field(default=None, pattern=r'^(?:[0-9]{1,3}[mh]|1D|board)$')
     # UD601 step 1 (user 2026-12-24, ERRORS M1081): the reference files the opening page reads beside the ticker (its
     # ticker, broker, logo and bond lists) in the same call, granted in the same transaction: five calls of one opening
     # waited for each other at the account's lock. Which names exist is the publication's (GET /reference/NAME), never a

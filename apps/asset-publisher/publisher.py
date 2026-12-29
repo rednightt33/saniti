@@ -31,7 +31,8 @@ Objects (all under assets/v1/; <sha> is the sha256 of the object's gzip bytes; a
   price/{CLASS}/{CODE}/{year}.<sha>.json.gz      daily candles of one year, columns d,o,h,l,c,v (d: the UTC day)
   pack/{CLASS}/{CODE}/price.<sha>.json.gz        every daily candle in one file (a chart's only download)
   intraday/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz   columns t (bar open, epoch seconds UTC),o,h,l,c,v of one part
-  deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz the coin's perpetual contract beside its candles (derivatives.py)
+  deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz the coin's perpetual contract beside its candles (derivatives.py); board-all: the newest
+                                                 of both in one short file, for the Indicators tab (board.py)
   manifest/{CLASS}/{CODE}.json                   as a stock's: datasets.price, packs.price, intraday, plus kind "asset" and
                                                  `instrument` (name, exchange, pairs with their switch times, units)
   ref/assets.json.gz, ref/logos.json.gz          the list of assets; their logos (fixed keys, and a content-keyed copy
@@ -68,6 +69,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import board
 import derivatives
 
 HERE = Path(__file__).resolve().parent
@@ -563,6 +565,8 @@ class Publisher:
             m.pop('intraday', None)
         if full or derivatives.due(self.conn, self.contracts.get(a['key']), m.get('derivatives'), self.clock().timestamp()):
             derivatives.publish(self, a, m, self.contracts.get(a['key']), TIMEFRAMES, parts_between, encode, iso)
+        elif any(tf in changes for tf in board.STEPS):
+            board.candles_anew(self, a, m, encode)
         m.update({'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'ticker': code, 'kind': 'asset', 'instrument': a['instrument'],
                   'signature': signature(a['instrument'], self.older), 'generated_at': self.clock().isoformat()})
         self.uploads.wait()
