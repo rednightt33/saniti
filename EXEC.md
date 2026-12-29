@@ -32274,6 +32274,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Hitungan masa lalu** mulai dari candle yang jangkauannya lengkap (ERRORS M1709).
 - **Sengaja tidak diubah:** posisi minimal 1x (aturan user; tujuh AI mengeluhkannya), data spot XMR, LIT, DATA (tidak ada di Binance).
 - **Diuji:** 177 tes gateway dan mesin, 84 tes mesin indikator, 80 tes dan semua pemeriksaan browser halaman; 140 aturan yang dipakai dinilai sama oleh kode lama dan baru.
+- **Terpasang 2026-12-30** di `dev` dan halaman di beta; claude-4 (panggilan 103) menyelesaikan sesinya dengan alat baru. **Belum terlihat:** pesan yang masuk ke sesi yang sedang bekerja, dan strategi pertama dengan tahap kedua, `or`, atau `one_at_a_time`.
 
 ### Halaman: urutan, pencarian, sorot AI (user 2026-12-30: "tabel harus bisa di-sort", "tambahin filter long atau short", "search bar yang bisa melakukan search berdasarkan keyword, ticker", "langsung ke selected state di Claude yang memanage posisi tersebut")
 

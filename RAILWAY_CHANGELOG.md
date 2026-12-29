@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: a test says on how many of how many it passed; `edge-bff` `62324698` on `f0cbdbf51`
+
+- **The user's go (2026-12-30):** "Kerjakan juga: satu sesi per AI, perbaikan nomor 1 sampai 6, dan pilihan "atau", termasuk label uji di halaman beta". The live site is not in it.
+- **`edge-bff` `abd6e516`** SUCCESS on `1b66664b2`, then **`62324698`** SUCCESS on `f0cbdbf51` (its summary shortened: it did not fit its line); `/version` `f0cbdbf51`, `/ready` 200. "Supported" is "3 of 33", with what passed means under it; green only where all passed. No migration, no variable. **Rollback:** a revert of the page's part of `ddce99364`.
+
+## 2026-12-30 — EXEC-AI-TRADER: one session of an AI at a time, and what stood in their way; `asset-indicator-worker` `74693fdc`, `ai-trader-engine` `28ccc7ce`, `ai-gateway` `ad96e668` on `1b66664b2`
+
+- **The user's go (2026-12-30):** the same.
+- **1. Migration `20261229_170`** (`DATABASE_CHANGELOG.md`). **2. `asset-indicator-worker` `74693fdc`** (it was `fb698274`) SUCCESS 19:55 UTC of the 29th: a rule of several steps, `or`, a change in percent; the past counted from where a rule can look back (ERRORS M1709). **3. `ai-trader-engine` `28ccc7ce`** (it was `85ce43b3`) SUCCESS 19:56, ten slots, all connected: what comes while a session is at work goes to it (ERRORS M1708). **4. `ai-gateway` `ad96e668`** (it was `770cc5e9`) SUCCESS 20:02, `/health` ok: every write says its call. In this order, so that nothing is asked for that the one before does not know.
+- **Read back:** the unusual at 1h with every number at its first question, seven minutes after the start (before, none until a second one). claude-4, woken 20:00 with its number, was refused twice for leaving it out (the tools it had read at its start were those of before), gave call 103, and handed over 20:04; its test reads "the four figures hold on 1 of 88". The engine's log says of a coin during the start that it is still being read.
+- **Variable, new service:** none. **Cost:** none expected. **Rollback:** `ai-gateway` `770cc5e9`, `ai-trader-engine` `85ce43b3`, `asset-indicator-worker` `fb698274` (once no strategy uses a second step, `or` or `change_pct`), then the migration's rollback block.
+
 ## 2026-12-30 — EXEC-AI-TRADER: the page lists an order that waits; `edge-bff` `b848aab9` on `0040f0a4a`
 
 - **The user's go (2026-12-30):** "Oke, ya udah boleh.", to orders that wait; without this row the page wrote of one that it goes in at the next candle. The live site is not in it.

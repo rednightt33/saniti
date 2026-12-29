@@ -309,8 +309,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-auto` | A strategy the AI launched is entered by EDGE at every signal, then the AI is called; a draft is only followed; the owner's limits are the only ones | `962e4ed7f` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-lines` | A stop and a target of an entry rule may stand at a line of an indicator; without room for 1.2 times the stop EDGE stays out | `b94806dd4`, `90bba2030` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-find` | The AI Trader page: heads that sort, long or short alone, a search over the decisions, the AI of a pressed position marked on the board | `02a264fd3` | beta |
-| AI Trader: the paper engine and its page | `feature/ai-trader-steps` | A rule of an AI trader of several steps, with a choice, a change in percent and one position at a time; what is told of the past and of a test | `ddce99364` | branch |
-| AI Trader: the paper engine and its page | `feature/ai-trader-one-session` | One session of an AI trader works at a time, and what comes meanwhile goes to it | `ddce99364` | branch |
+| AI Trader: the paper engine and its page | `feature/ai-trader-steps` | A rule of an AI trader of several steps, with a choice, a change in percent and one position at a time; what is told of the past and of a test | `ddce99364` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-one-session` | One session of an AI trader works at a time, and what comes meanwhile goes to it | `ddce99364` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-waiting` | An entry of an AI trader may wait for its price, beside the position it follows | `322447c9a` | beta |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
