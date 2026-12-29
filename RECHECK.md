@@ -300,7 +300,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 
-## Menunggu uji ulang: 1455 item
+## Menunggu uji ulang: 1456 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -628,7 +628,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 112 | 21 | 91 | 0 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 113 | 21 | 91 | 1 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3499,7 +3499,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (112)
+### New Screener: the page (a lab tab) and its way to the figures (113)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3615,6 +3615,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261228-screener-r1/past-14` | Stock-years are told as years | `04c8eb05c` | beta | M1579 | 0 |
 | `agents_20261228-screener-r1/past-15` | "Fell in the most years" counts years without a change | `04c8eb05c` | beta | M1579 | 0 |
 | `agents_20261228-screener-mem/M1580` | The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates | `04c8eb05c` | beta | M1580 | 0 |
+| `errors/M1591` | A version put back answers a kept conversation of the newer one as something else | `b194f3944` | branch | M1591 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3891,7 +3892,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1455 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1456 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3901,7 +3902,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 274 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 123 |
-| **Total** | | **2577** |
+| **Total** | | **2578** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

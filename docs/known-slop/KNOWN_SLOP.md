@@ -1416,6 +1416,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1585 | A question about the stocks of the last answer is asked back, or narrows them without a word | KS-44 |
 | M1588 | "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there | KS-24 |
 | M1589 | The Screener page's browser tests did not start: the engine in one file did not find a file it read by its place | KS-24 |
+| M1590 | What moves the IHSG is told by full market cap, which is not how the IHSG is weighted | KS-21, KS-19 |
+| M1591 | A version put back answers a kept conversation of the newer one as something else | KS-44, KS-16 |
 
 ### Checker findings with no ERRORS entry
 

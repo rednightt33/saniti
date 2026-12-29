@@ -25834,6 +25834,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1591 — A version put back answers a kept conversation of the newer one as something else (found 2026-12-29 by its author, trying the way back from the topics; fixed in `b194f3944`, on the branch)
+
+- **Symptom:** the engine of `1c3791176`, the version before the topics, given the kept question "yang trennya naik": 271 stocks in place of 12, and no word of it. A condition with a topic beside it: 410 stocks in place of 11.
+- **Verified root cause (code, both versions run on the same figures):** `screen.ts` `ask` reads the fields it knows and says nothing of others. `ask.ts` `again` and `turns` hand it a request that a newer version wrote.
+- **General class:** what a newer version kept and an older one reads: conversations, saved screens, an open tab. It comes with every field added (topics now, the test of the past in C).
+- **Solution (permanent, from this version on):** a kept request is answered only when the version knows it whole: every field of it is in the request it makes of it (`knownWhole`, derived, no list of fields). Else it is told as one that cannot be opened, and an earlier turn as one without a screen.
+- **Does not cover:** versions before this one. The way back from the topics is therefore the switch `SCREENER_TABLE_TOPICS=false` first (README.md).
+- **Verified:** `tests/topics.test.ts`; the whole service test 35. By its author only.
+- **Status:** on the branch; not deployed.
+- **Lesson:** a way back is tried with what the newer version has already written.
+
+### M1590 — What moves the IHSG is told by full market cap, which is not how the IHSG is weighted (found 2026-12-29 by its author, measuring for UD1011; open)
+
+- **Symptom:** "saham apa yang menekan IHSG" names stocks by market cap times price change (28 December, the connector: BYAN first, -0.12 points). On 23 December the same sum gives the market -0.38%, the IHSG itself rose 0.05%.
+- **Verified root cause (code, measured, the exchange's guide):** `groups.ts` `weighted` uses the whole market cap. The IHSG is weighted by free float, 9% a stock at most (IDX, "Panduan Indeks Composite"), and since 2 November 2026 81 stocks with concentrated owners are left out of it (press). Measured against the IHSG day by day: half the days within 0.06 points in 2018 and 2021, 0.14 to 0.24 since 2024, one day in ten off by 0.44 to 0.63; the direction agrees on 85 to 98 days of 100.
+- **General class:** a figure of our own told as the exchange's. "Weighted by market cap" of a sector is true as what it says, not as what the sector's index did.
+- **Solution:** not built. The free float and the list of members are not in our data. Until they are: such an answer says "by full market cap, not the IHSG's own weights" and gives no points of the IHSG (with C, UD1011).
+- **Status:** open, owner EXEC-SCREENER-SIMPLE UD1011; on the beta, the admin only.
+- **Lesson:** a figure that stands for a published one is laid beside it, over years, before it is shown.
+
 ### M1589 — The Screener page's browser tests did not start after the topics: the engine in one file did not find `topics.json` (found 2026-12-28 by CI, run 52364978341; fixed in `383855382`)
 
 - **Symptom:** "Backend tests" red on `main` `0d3800b72`, half 1 of edge-bff: 950 passed, 10 errors, all of `test_screener2_browser.py`: "the invented service did not start", `ENOENT` `/tmp/topics.json`. The site itself had no fault: the image holds the file, and the ten topics answered on the beta (`topics_check.py`).
