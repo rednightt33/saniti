@@ -90,7 +90,7 @@ def signed(v, digits=2):
     return f'{v:+.{digits}f}%'
 
 
-TRIAL, TRIAL_RISK_PCT, TRIAL_OPEN = 'PERCOBAAN', .25, 2       # how the rules of a trial begin, and what it keeps to (task/common.md): told, never refused
+TRIAL, TRIAL_RISK_PCT, TRIAL_OPEN = 'PERCOBAAN', .25, 5       # how the rules of a trial begin, and what it keeps to (task/common.md): told, never refused
 
 
 def trial(rules):

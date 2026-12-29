@@ -92,6 +92,7 @@ class Engine:
                     self.said[trader] = words
                     log('look_failed', trader=trader, error=words, sqlstate=getattr(e, 'sqlstate', None))
         await self.desk.study.once()
+        await self.desk.study.signals()
 
     async def alarms(self):
         """{trader: its alarms in force} of those that can be called, all asked about in one question. Without an answer none rings now, and everything else goes on"""

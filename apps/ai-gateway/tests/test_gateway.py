@@ -8,6 +8,7 @@ import time
 import httpx
 import httpx2
 import psycopg
+from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 import pytest
 from mcp import Client
@@ -67,7 +68,7 @@ def test_the_tools_say_what_they_do(gateway, mode):
     tools, words = asyncio.run(run())
     assert 'You remember nothing' in words
     reads = {t.name for t in tools if t.annotations.read_only_hint}
-    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account', 'read_cases'} and len(tools) == 16
+    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account', 'read_cases'} and len(tools) == 17
     for t in tools:
         assert t.title and t.description and len(t.name) <= 64 and t.annotations.destructive_hint is not True
         assert 'trader' not in t.input_schema['properties'], 'who writes comes from the key'
@@ -504,12 +505,16 @@ def test_a_trade_that_ended_becomes_a_case_and_what_follows_from_it_is_read_by_a
     said = says(gateway, 'write_note', kind='avoid', ticker='CRYPTO:HYPE', text=f'Long HYPE with RSI 1h above p95 (trade {n}).')
     first = int(said.split()[1])
     assert 'every AI trader reads it' in said and f'- {first} avoid, CRYPTO:HYPE (claude-1, ' in says(gateway, 'read_journal', trader='claude-2')
-    refuses(gateway, 'write_note', 'There is no 999999', kind='idea', replaces=999999, text='It corrects nothing.')
-    refuses(gateway, 'write_note', 'fits in 600', kind='idea', text='x' * 601)
+    refuses(gateway, 'write_note', 'There is no 999999', kind='avoid', replaces=999999, text='It corrects nothing.')
+    refuses(gateway, 'write_note', 'fits in 600', kind='avoid', text='x' * 601)
     refuses(gateway, 'write_note', 'belongs to an avoid', kind='plan', replaces=first, text='A plan corrects nothing.')
-    says(gateway, 'write_note', trader='claude-2', kind='idea', replaces=first, text='Above p95 it is fine while the shorts are trapped: test it on HYPE.')
+    says(gateway, 'write_note', trader='claude-2', kind='avoid', replaces=first, text='Above p95 it is fine while the shorts are trapped: only without them it fails, in both halves of the data.')
+    said = says(gateway, 'write_note', trader='claude-2', kind='idea', text='Long HYPE where shorts are trapped: worth a test.')
+    assert 'every AI trader' not in said and 'worth a test' in says(gateway, 'read_journal', trader='claude-2')
     seen = says(gateway, 'read_journal')
-    assert 'Above p95 it is fine' in seen and f'(trade {n}).' not in seen.split('# What the AI traders learned')[1].split('\n# ')[0]
+    assert 'worth a test' not in seen, 'an idea stays with the AI that had it (the user 2026-12-29: "both a")'
+    assert 'in both halves of the data. (JUDGED ON HALVES of the data: it may be judged again on all of it)' in seen
+    assert 'Above p95 it is fine' in seen and f'(trade {n}).' not in seen.split('# What the AI traders say to avoid')[1].split('\n# ')[0]
     every = says(gateway, 'read_cases')
     assert '- right in the end, the stop stood too near: 1 trades, -1.00 R together' in every and 'Too few to compare: it begins at 8 of each.' in every
     # with enough of both, what stood apart is named, with what chance alone would show
@@ -554,14 +559,16 @@ def test_a_trial_keeps_to_its_lane_and_a_strategy_says_how_long_it_holds(gateway
     says(gateway, 'save_strategy', **s, hold_hours=48)
     n = traded(database, t, strategy_of(database, t, 'covering'))
     account = says(gateway, 'read_account', trader=t)
-    assert 'covering v1, trial: in at 100' in account and 'open 30 h of at most 48' in account and 'Trials open: 1 of at most 2.' in account
+    assert 'covering v1, trial: in at 100' in account and 'open 30 h of at most 48' in account and 'Trials open: 1 of at most 5.' in account
     entry = dict(trader=t, action='open', side='long', strategy='covering', stop=98.0, target=106.0, reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')], ticker='CRYPTO:HYPE')
-    assert 'It is a trial (2 of at most 2 open).' in says(gateway, 'submit_decision', **entry, risk_pct=.25)
+    assert 'It is a trial (2 of at most 5 open).' in says(gateway, 'submit_decision', **entry, risk_pct=.25)
     assert 'it risks 0.5% and a trial 0.25%' in says(gateway, 'submit_decision', **entry, risk_pct=.5)
     late = traded(database, t, strategy_of(database, t, 'covering'), 'CRYPTO:PEPE', opened='50 hours')
     assert 'ITS TIME IS OVER, open 50 h and its strategy holds 48 at most' in says(gateway, 'read_account', trader=t)
     said = says(gateway, 'submit_decision', **entry, risk_pct=.5)
-    assert 'it risks 0.5% and a trial 0.25% and it is trial 3 and 2 are open at once' in said and 'is written down' in said, 'told, not refused'
+    from app import cases
+    assert 'it risks 0.5% and a trial 0.25% and it is trial 6 and 5 are open at once' in cases.lane('PERCOBAAN. Any rule.', None, 'CRYPTO:HYPE', .5, 5)
+    assert 'It is a trial, but it risks 0.5% and a trial 0.25%' in said and 'is written down' in said, 'told, not refused'
     says(gateway, 'save_strategy', **{**s, 'name': 'proven_it_says', 'rules': 'Long when shorts close and the price is above EMA 20.'})
     assert 'its rules do not begin with PERCOBAAN: at 1% it goes in as proven' in says(gateway, 'submit_decision', **{**entry, 'strategy': 'proven_it_says'}, risk_pct=1)
     with psycopg.connect(database['owner'], autocommit=True) as c:
@@ -605,3 +612,68 @@ def test_what_the_price_did_after_a_ring_nobody_traded_is_told(gateway, database
     assert 'Rings you did not trade, and the price after: BTC ' in (said := says(gateway, 'read_account', trader=t)) and '+2.1% after 24 h, -3.3% after 72 h (between -5.0% and +4.0%)' in said
     says(gateway, 'save_alarm', trader=t, **{**ALARM, 'reason': 'The same, said better.'})
     assert 'Rings you did not trade' in says(gateway, 'read_account', trader=t), 'a new version of the alarm forgets nothing'
+
+
+RULE = dict(side='short', timeframe='1h', tickers=['CRYPTO:HYPE'], stop_atr=3, target_atr=3.9, conditions=[dict(indicator='price', op='above', than=dict(indicator='price', output='high', over=dict(how='max', n=3), before=1)), dict(indicator='rsi', op='above', level=50, within=24)],
+            setup=dict(within=6, conditions=[dict(indicator='dv_liquidations', output='bar_l', op='above', level=0)]))
+
+
+def test_the_entry_rule_of_a_strategy_is_judged_answered_and_followed(gateway, database, fake):
+    """the user 2026-12-29: "kejelasan kapan AI decide untuk mengambil. Signal ini harus didokumentasikan dengan baik" """
+    t = 'claude-signal'
+    s = dict(trader=t, name='second_push', rules='PERCOBAAN. Short the second push once longs were liquidated.', reason='Shorts that were trapped have closed.')
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (t,))
+    said = says(gateway, 'save_strategy', **s)
+    assert 'without an entry rule' in said and 'NO ENTRY RULE' in says(gateway, 'read_journal', trader=t)
+    refuses(gateway, 'save_strategy', 'Risk Reward is 1.00', **s, entry={**RULE, 'target_atr': 3})
+    refuses(gateway, 'save_strategy', 'over and than compare the value', **s, entry={**RULE, 'conditions': [dict(indicator='rsi', op='above', compare='sd', level=1, over=dict(how='sum', n=3))]})
+    refuses(gateway, 'save_strategy', 'reads the candle of the setup', **s, entry={**RULE, 'setup': None, 'conditions': [dict(indicator='price', op='above', than=dict(indicator='price', output='high', setup=True))]})
+    said = says(gateway, 'save_strategy', **s, entry=RULE, hold_hours=72)
+    assert ('second_push v2 is saved, and its entry rule is judged from now on: short HYPE at the 1h close where all of this is true: Price: above Price, high, the highest of 3 candles, 1 candle before; RSI: above 50 (at one of the last 24 candles); '
+            'first, on one of the 6 candles before: Liquidations, unusually many longs liquidated: above 0. Stop 3 ATR, target 3.9 ATR from the entry.') in said and 'it would have come true 130 times, 1.4 a day' in said, said
+    assert fake.rehearsed['quiet_seconds'] == 4 * 3600 and fake.rehearsed['alarm']['setup'] == {'within': 6, 'conditions': [dict(indicator='dv_liquidations', output='bar_l', compare='value', op='above', level=0)]}
+    assert fake.rehearsed['alarm']['conditions'][0] == dict(indicator='price', output=None, compare='value', op='above', level=None, than=dict(indicator='price', output='high', over=dict(how='max', n=3), before=1))
+    assert 'NO ENTRY RULE' not in says(gateway, 'read_journal', trader=t) and '"second_push" v1 (HYPE, 1h; all of: Price: above' in says(gateway, 'read_account', trader=t)
+    refuses(gateway, 'remove_alarm', 'is the entry rule of your strategy', trader=t, name='second_push', reason='It rings too much.')
+    refuses(gateway, 'save_alarm', 'change it with save_strategy', trader=t, name='second_push', timeframe='1h', conditions=[dict(indicator='rsi', op='above', level=70)], reason='Another one.')
+    said = says(gateway, 'save_strategy', **s)
+    assert 'with the entry rule of the version before' in said, 'a version without one keeps it'
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        # what the engine writes when it comes true (tests/test_engine.py): one told in a call, one that came since
+        strategy, alarm = c.execute("SELECT s.strategy_id, a.alarm_id FROM ai_trader.strategy s JOIN ai_trader.alarm a USING (trader, strategy_id) WHERE s.trader = %s AND s.version = 3", (t,)).fetchone()
+        run = c.execute("INSERT INTO ai_trader.run (trader, reasons) VALUES (%s, '[\"x\"]') RETURNING run_id", (t,)).fetchone()[0]
+        for r, ago in ((run, '20 minutes'), (None, '1 minute')):
+            ring = c.execute(f"INSERT INTO ai_trader.alarm_ring (alarm_id, trader, at, tickers, words, run_id) VALUES (%s, %s, now() - interval '{ago}', ARRAY['CRYPTO:HYPE']::ai_trader.ticker[], 'SIGNAL', %s) RETURNING ring_id", (alarm, t, r)).fetchone()[0]
+            c.execute(f"INSERT INTO ai_trader.signal (trader, strategy_id, ring_id, ticker, side, timeframe, at) VALUES (%s, %s, %s, 'CRYPTO:HYPE', 'short', '1h', now() - interval '{ago}')", (t, strategy, ring))
+    account = says(gateway, 'read_account', trader=t)
+    assert '# Signals that wait for your answer' in account and 'short HYPE by second_push v3, the 1h close of' in account and '(new: it came during this call)' in account
+    refuses(gateway, 'hand_over', '1 signal has no answer yet: short HYPE by second_push v3', trader=t, saw='The rule came true and I say nothing of it.')
+    # taken with the plan of the rule: the distances are the engine's to lay from the price it goes in at, and the rule confirms itself
+    said = says(gateway, 'submit_decision', trader=t, action='open', ticker='CRYPTO:HYPE', strategy='second_push', risk_pct=.25, reasons=WHY)
+    assert 'open short CRYPTO:HYPE at 100' in said and 'Risk Reward 1.30' in said and 'It answers the signal of' in said and 'move with the price it goes in at' in said, said
+    with psycopg.connect(database['owner'], row_factory=dict_row) as c:
+        d = c.execute('SELECT * FROM ai_trader.decision WHERE trader = %s ORDER BY decision_id DESC LIMIT 1', (t,)).fetchone()
+        assert (d['stop'], round(d['target'], 6), d['stop_distance'], round(d['target_distance'], 6), d['timeframe']) == (106, 92.2, 6, 7.8, '1h') and d['signal_id'] and [w['indicator'] for w in d['confirmed_by']] == ['rsi']
+    # the other is left, and with it one the AI saw itself
+    refuses(gateway, 'pass_signals', 'also gives side and timeframe', trader=t, passes=[dict(ticker=BTC, why_not='ran', reasons='It had gone two ATR before I saw it.')])
+    said = says(gateway, 'pass_signals', trader=t, passes=[dict(ticker='CRYPTO:HYPE', why_not='same_bet', reasons='The first of the two is taken already.'), dict(ticker=BTC, side='long', timeframe='1h', why_not='ran', reasons='It had gone two ATR before I saw it.')])
+    assert said.startswith('2 written down as left: short HYPE (same_bet), long BTC (ran).')
+    with psycopg.connect(database['owner'], row_factory=dict_row) as c:
+        a, b = c.execute("SELECT * FROM ai_trader.decision WHERE trader = %s AND action = 'pass' ORDER BY decision_id", (t,)).fetchall()
+        assert a['signal_id'] and a['why_not'] == 'same_bet' and b['signal_id'] is None and (b['stop_distance'], b['target_distance']) == (5, 6), 'followed with the usual plan where none is named'
+    assert 'Handed over' in says(gateway, 'hand_over', trader=t, saw='One signal taken, one left.', positions='HYPE short goes in at the next candle.')
+    assert 'wait for your answer' not in says(gateway, 'read_account', trader=t) and 'same_bet' not in says(gateway, 'read_journal', trader=t), 'what was left stands in the account, not among the decisions'
+    assert 'is saved as retired' in says(gateway, 'save_strategy', **s, retired=True) and 'second_push' not in says(gateway, 'read_account', trader=t).split('# Your alarms')[1], 'its entry rule goes with it'
+
+
+def test_a_distance_in_atr_and_a_price_are_not_both_given(gateway):
+    t = 'claude-signal'
+    says(gateway, 'save_strategy', trader=t, name='by_hand', rules='Long at the swing low, by hand.', reason='Its entry is a judgement.')
+    entry = dict(trader=t, action='open', ticker=BTC, strategy='by_hand', side='long', risk_pct=.25, reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')])
+    refuses(gateway, 'submit_decision', 'each once', **entry, stop=95, stop_atr=2, target=110)
+    refuses(gateway, 'submit_decision', 'needs its timeframe', **entry, stop_atr=2, target=110)
+    refuses(gateway, 'submit_decision', 'also give: stop, target', **entry)
+    refuses(gateway, 'submit_decision', 'belong to an entry', trader=t, action='adjust', ticker=BTC, reasons=WHY, stop_atr=2)
+    said = says(gateway, 'submit_decision', **entry, stop_atr=2, target=110, timeframe='1h')
+    assert 'Risk Reward 2.50' in said and 'move with the price' not in said, 'a target at a swing stays where it is'

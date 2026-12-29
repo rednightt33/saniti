@@ -34,8 +34,8 @@ def test_each_login_reaches_what_the_migrations_gave_it(database, none_left):
         for _ in range(2):                                 # made, then rotated
             code, said[name] = provision(database, **{name: password})
             assert code == 0 and password not in said[name], said[name]
-    assert re.search(r'ai_gateway_login provisioned; on the 20 tables .* INSERT on 10, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
-    assert re.search(r'ai_trader_engine_login provisioned; on the 22 tables .* INSERT on 12, UPDATE on 7', said['AI_ENGINE_DB_PASSWORD']), said
+    assert re.search(r'ai_gateway_login provisioned; on the 21 tables .* INSERT on 10, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
+    assert re.search(r'ai_trader_engine_login provisioned; on the 23 tables .* INSERT on 13, UPDATE on 8', said['AI_ENGINE_DB_PASSWORD']), said
 
 
 def test_a_right_nobody_gave_in_a_migration_stops_it(database, none_left):
@@ -74,7 +74,7 @@ def test_the_five_texts_speak_of_tools_that_exist():
     from text import text
     from app.tools import build
     tools = set(build(None, None, 1, lambda: '', None)._tool_manager._tools)
-    given = {p for t in build(None, None, 1, lambda: '', None)._tool_manager._tools.values() for p in t.parameters['properties']}
+    given = {p for t in build(None, None, 1, lambda: '', None)._tool_manager._tools.values() for p in (*t.parameters['properties'], *(q for d in t.parameters.get('$defs', {}).values() for q in d.get('properties', {})))}
     texts = [text(n) for n in range(1, 11)]
     # the outputs of the indicator the text names, as EDGE's own list of indicators has them
     swings = {'swing_high', 'swing_low'}

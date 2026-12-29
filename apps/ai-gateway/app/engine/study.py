@@ -1,15 +1,16 @@
 """A trade that ended, measured for those who learn from it (app/cases.py): every indicator as it stood at the entry and at the exit, the way of the price between them, and in the 72 hours after. The indicator service still
 holds those candles, so nothing has to be caught at the moment itself: what cannot be read now is read later."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from psycopg.types.json import Jsonb
 
 from ..reading import value_of
 from ..worker import Unavailable
-from .rules import sign
+from .rules import FEE, result, sign, through
 
-FRAMES = ('15m', '1h', '4h', '1D')
+FRAMES = ('5m', '15m', '1h', '4h')
 AFTER, GIVE_UP, AGAIN_S = timedelta(hours=72), timedelta(days=12), 600      # the 15-minute candles held reach 46 days back
+SEEN_AFTER, FOLLOWED_EVERY, HOLD_HOURS = timedelta(minutes=4), timedelta(hours=1), 72                    # a signal is photographed when the contract's last figures of its close are there, as an AI saw them that day; a rule without a time holds three days
 # the oldest trade that ended and lacks a moment that has come
 NEXT = '''SELECT t.*, m.moment FROM ai_trader.trade t CROSS JOIN (VALUES ('exit', interval '0'), ('after', %(after)s::interval)) m (moment, wait)
     WHERE t.status = 'closed' AND t.ended_at > %(now)s::timestamptz - %(give_up)s::interval AND t.ended_at + m.wait <= %(now)s AND NOT t.trade_id || m.moment = ANY(%(later)s)
@@ -26,6 +27,27 @@ def kept(sheet):
         v, pct = value_of(f, key, k)
         return {'on': bool(v)} if kind == 'flag' else {'v': v} if pct is None else {'v': v, 'pct': pct}
     return {f['tf']: {f'{key}.{k}': one(f, key, k, r['kind']) for key, outs in f['readings'].items() for k, r in outs.items() if value_of(f, key, k)} for f in sheet['frames']}
+
+
+# a signal whose market is not photographed yet, and one whose way by the rule is not over, the one looked at longest ago
+NEW = '''SELECT g.*, g.ticker::text AS ticker, s.entry FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE g.figures IS NULL AND g.at > %(now)s::timestamptz - interval '1 day' AND g.at <= %(now)s::timestamptz - %(seen)s::interval AND NOT 'signal' || g.signal_id = ANY(%(later)s)
+    ORDER BY g.signal_id LIMIT 1'''
+WAY = '''SELECT g.*, g.ticker::text AS ticker FROM ai_trader.signal g WHERE g.ended_by IS NULL AND g.stop_distance IS NOT NULL AND g.target_distance IS NOT NULL AND coalesce(g.read_to, g.at) < %(now)s::timestamptz - %(every)s::interval AND g.at > %(now)s::timestamptz - interval '40 days'
+    AND NOT 'way' || g.signal_id = ANY(%(later)s) ORDER BY coalesce(g.read_to, g.at) LIMIT 1'''
+
+
+def by_rule(g, way, until):
+    """how a signal ends by its rule alone: in at the open of the first candle after it, out at the stop, the target or when its time is over -> what of it is known"""
+    d, entry = sign(g['side']), way[0]['open']
+    stop, target = entry - d * g['stop_distance'], entry + d * g['target_distance']
+    r = lambda price: result(g['side'], 1, entry, price, 0, abs(entry - stop) + FEE * (entry + stop))[2]      # noqa: E731
+    best = worst = entry
+    for i, c in enumerate(way):
+        best, worst = (max if d > 0 else min)(best, c['high'] if d > 0 else c['low']), (min if d > 0 else max)(worst, c['low'] if d > 0 else c['high'])
+        end = through(g['side'], stop, target, c, i == 0) or ((c['close'], 'time') if c['t'] + 300 >= until else None)
+        if end:
+            return {'entry': entry, 'exit': end[0], 'ended_by': end[1], 'ended_at': c['t'] + 300, 'result_r': r(end[0]), 'best_r': r(best), 'worst_r': r(worst)}
+    return {'entry': entry, 'best_r': r(best), 'worst_r': r(worst)}
 
 
 def close_at(h, step, t):
@@ -64,6 +86,46 @@ class Study:
         async with self.desk.pool.connection() as c, c.transaction():
             for moment, (when, figures) in moments.items():
                 await c.execute('INSERT INTO ai_trader.trade_moment (trade_id, moment, at, figures) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING', (t['trade_id'], moment, when, Jsonb(figures)))
+
+    async def signals(self):
+        """photographs one signal and follows one on its way by the rule"""
+        now = self.desk.now()
+        self.later = {k: t for k, t in self.later.items() if t > now}
+        for name, statement, what in (('signal', NEW, self.photograph), ('way', WAY, self.follow)):
+            async with self.desk.pool.connection() as c:
+                g = await (await c.execute(statement, {'now': now, 'seen': SEEN_AFTER, 'every': FOLLOWED_EVERY, 'later': list(self.later)})).fetchone()
+            if g is None:
+                continue
+            try:
+                row = await what(g, now)
+            except Exception as e:  # noqa: BLE001 - as below: later
+                self.later[f'{name}{g["signal_id"]}'] = now + timedelta(seconds=AGAIN_S)
+                self.desk.log('signal_not_measured', signal=g['signal_id'], part=name, error=f'{type(e).__name__}: {e}'[:200])
+                continue
+            async with self.desk.pool.connection() as c, c.transaction():
+                await c.execute(f'UPDATE ai_trader.signal SET {", ".join(f"{k} = %s" for k in row)} WHERE signal_id = %s', (*row.values(), g['signal_id']))
+
+    async def photograph(self, g, now):
+        """every indicator of the coin and of BTC as it stood at the close, and how far the stop and the target of the rule are"""
+        at, frames = g['at'].timestamp(), tuple(dict.fromkeys((*FRAMES, g['timeframe'])))
+        own, row = kept(await self.desk.worker.then(g['ticker'], at, frames)), {'figures_at': now}
+        btc = own if g['ticker'] == 'CRYPTO:BTC' else kept(await self.desk.worker.then('CRYPTO:BTC', at, FRAMES))
+        row['figures'] = Jsonb({'frames': own, **({} if btc is own else {'btc': btc})})
+        atr = own.get(g['timeframe'], {}).get('atr.atr', {}).get('v')
+        if g['stop_distance'] is None and g['entry'] and atr:
+            row.update(stop_distance=atr * g['entry']['stop_atr'], target_distance=atr * g['entry']['target_atr'])
+        return row
+
+    async def follow(self, g, now):
+        a = g['at'].timestamp()
+        until = a + 3600 * (g['hold_hours'] or HOLD_HOURS)
+        _, way = await self.candles(g['ticker'], a, min(until, now.timestamp()))
+        if not way:
+            raise Unavailable('no candle of it yet')
+        got = by_rule(g, way, until)
+        if 'ended_at' in got:
+            got['ended_at'] = datetime.fromtimestamp(got['ended_at'], timezone.utc)
+        return {**got, 'read_to': now}
 
     async def ring(self, now):
         """what the price did after an alarm rang, whether a trade came of it or not: an alarm that is always left is learned from as well"""

@@ -5,7 +5,7 @@ import json
 import httpx
 
 T = 1_798_400_100
-OUTS = {'rsi': [{'k': 'rsi', 'label': 'RSI', 'kind': 'figure', 'note': ''}], 'sma': [{'k': 'sma', 'label': 'SMA', 'kind': 'line', 'note': ''}],
+OUTS = {'atr': [{'k': 'atr', 'label': 'ATR', 'kind': 'figure', 'note': ''}], 'rsi': [{'k': 'rsi', 'label': 'RSI', 'kind': 'figure', 'note': ''}], 'sma': [{'k': 'sma', 'label': 'SMA', 'kind': 'line', 'note': ''}],
         'macd': [{'k': 'macd', 'label': 'MACD', 'kind': 'figure', 'note': ''}, {'k': 'signal', 'label': 'Signal', 'kind': 'figure', 'note': ''}],
         'supertrend': [{'k': 'direction', 'label': 'Direction', 'kind': 'state', 'note': '1 up trend, -1 down trend'}], 'dv_bubbles': [], 'dv_ls_top': [{'k': 'top', 'label': 'Top traders\' positions, long (%), a day late', 'kind': 'figure', 'note': '', 'late': True}],
         'dv_cvd_futures': [{'k': 'cvd', 'label': 'CVD, futures (coins)', 'kind': 'running', 'note': ''}, {'k': 'delta', 'label': 'Taker buy minus sell, futures (coins)', 'kind': 'figure', 'note': ''}],
@@ -49,7 +49,7 @@ class FakeWorker:
         if path == '/v1/sheet':
             if q.get('as') == 'text':
                 return httpx.Response(200, text='x' * 60_000 if self.long else f'# BTC\n## {q["tf"]}')
-            readings = {'rsi': {'rsi': {'kind': 'figure', 'v': 55, 'prev': 54, 'pct': 60, 'run': 1}}, 'macd': {'macd': {'kind': 'figure', 'v': 2, 'pct': 50, 'run': 1}, 'signal': {'kind': 'figure', 'v': 1, 'pct': 50, 'run': 1}}}
+            readings = {'atr': {'atr': {'kind': 'figure', 'v': 2.0, 'prev': 2.1, 'pct': 40, 'run': -1}}, 'rsi': {'rsi': {'kind': 'figure', 'v': 55, 'prev': 54, 'pct': 60, 'run': 1}}, 'macd': {'macd': {'kind': 'figure', 'v': 2, 'pct': 50, 'run': 1}, 'signal': {'kind': 'figure', 'v': 1, 'pct': 50, 'run': 1}}}
             return httpx.Response(200, json={'price': self.price, 'frames': [{'tf': tf, 'fresh': self.fresh, 'closed_at': T, 'candle': {'close': self.price}, 'readings': readings} for tf in q['tf'].split(',')]})
         if path == '/v1/past':
             keys = [k for k in q.get('keys', '').split(',') if k]

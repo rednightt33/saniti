@@ -7,6 +7,12 @@ FEE_PCT = .1                                               # per side, fees and 
 PRICE = 'price'
 
 
+# why a chance was left, in the words that can be counted
+WHY_NOT = {'condition': 'a condition that matters was not true, or not any more', 'ran': 'the price had run already', 'late': 'seen too long after it came', 'against': 'evidence against it weighed more', 'unsure': 'waiting for one more confirmation',
+           'same_bet': 'another position is the same bet', 'limit': 'a limit of the account or of its risk', 'other': 'the reasons say it'}
+PLAN_ATR = 2.5, 3.0                                       # stop and target a chance is followed with where nobody named any
+
+
 class Refused(Exception):
     pass
 

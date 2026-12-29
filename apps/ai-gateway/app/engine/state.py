@@ -36,8 +36,8 @@ def trade_out(t, names, why):
 def measured(c, v, catalog):
     """what a condition reads, for a page that writes it for a person: the figure's short name, its kind and unit, all by the catalog, so an indicator that joins needs nothing here. None: the catalog does not know it, the words stand"""
     item, out = alarms.out_of(c, catalog)
-    if not out and c['indicator'] != alarms.PRICE:
-        return None
+    if not out and c['indicator'] != alarms.PRICE or any(c.get(k) for k in ('over', 'than', 'within', 'output' if c['indicator'] == alarms.PRICE else 'than')):
+        return None                                         # a rule over candles or against another figure: its words say it
     name, kind, unit, below = 'Price', 'price', '', False
     if out:
         name, _, bracket = out['label'].partition(' (')
@@ -61,7 +61,8 @@ def alarm_out(a, desk, catalog):
     k = max(coins, key=lambda x: sum(x['each']), default=None)
     return {**{q: a[q] for q in ('name', 'version', 'timeframe', 'match', 'quiet_minutes', 'once', 'reason', 'past', 'rings', 'trades', 'last_coins')}, 'coins': a['coins'], 'at': secs(a['created_at']), 'last': secs(a['last']),
             'error': seen.get('error'), 'coin': k and k['ticker'], 'met': sum(1 for x in coins if x['met']),
-            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'coin': q.get('ticker'), 'now': alarms.number(q, k['now'][i], catalog) if k else None, 'is': measured(q, k and k['now'][i], catalog)} for i, q in enumerate(a['conditions'])]}
+            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'coin': q.get('ticker'), 'now': alarms.number(q, k['now'][i], catalog) if k else None, 'is': measured(q, k and k['now'][i], catalog)} for i, q in enumerate(a['conditions'])]
+            + ([{'words': alarms.first_said(a['setup'], catalog), 'met': bool(k and k['each'][-1]), 'coin': None, 'now': None, 'is': None}] if a.get('setup') else [])}
 
 
 def figures(ws, catalog):
@@ -119,7 +120,7 @@ async def of(c, trader, desk, late, catalog=None):
     alive = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open') ORDER BY trade_id DESC", trader)
     closed = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status = 'closed' ORDER BY ended_at DESC, trade_id DESC", trader)
     decisions = await rows(c, f'''SELECT d.*, h.done, coalesce('Not entered: ' || t.not_entered || '.', h.words) AS words, t.status AS became, r.run_id, r.reasons AS woke, r.session_url FROM ai_trader.decision d LEFT JOIN ai_trader.handled h USING (decision_id)
-        LEFT JOIN ai_trader.trade t USING (decision_id) {WOKE} WHERE d.trader = %s ORDER BY d.decision_id DESC LIMIT %s''', trader, DECISIONS)
+        LEFT JOIN ai_trader.trade t USING (decision_id) {WOKE} WHERE d.trader = %s AND d.action <> 'pass' ORDER BY d.decision_id DESC LIMIT %s''', trader, DECISIONS)
     # a handoff stands among them under a number of its own, below zero
     decisions += [{**h, **dict.fromkeys(('ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'done', 'words', 'became', 'strategy_id')), 'decision_id': -h['handoff_id'], 'action': 'handoff', 'reasons': handed(h, catalog)}
                   for h in await rows(c, f'SELECT d.*, r.run_id, r.reasons AS woke, r.session_url FROM ai_trader.handoff d {WOKE} WHERE d.trader = %s ORDER BY d.handoff_id DESC LIMIT %s', trader, DECISIONS)]
