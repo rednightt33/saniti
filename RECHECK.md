@@ -307,7 +307,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-themes` | The theme of each AI trader, set on the page and read in its journal; the Leaderboard by theme; five AI traders that divide their research among sub-agents | `09c20066a` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-signals` | The entry rule of a strategy is judged by EDGE at every close; each time it comes true is a signal, taken or left with its reason, photographed and followed to its end; stop and target from the price it goes in at | `b4efa8b59` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-auto` | A strategy the AI launched is entered by EDGE at every signal, then the AI is called; a draft is only followed; the owner's limits are the only ones | `962e4ed7f` | beta |
-| AI Trader: the paper engine and its page | `feature/ai-trader-lines` | A stop and a target of an entry rule may stand at a line of an indicator; without room for 1.2 times the stop EDGE stays out | `b94806dd4`, `90bba2030` | branch |
+| AI Trader: the paper engine and its page | `feature/ai-trader-lines` | A stop and a target of an entry rule may stand at a line of an indicator; without room for 1.2 times the stop EDGE stays out | `b94806dd4`, `90bba2030` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-find` | The AI Trader page: heads that sort, long or short alone, a search over the decisions, the AI of a pressed position marked on the board | `02a264fd3` | branch |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
@@ -315,7 +315,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-1` | The AI chat beside the Terminal's chart, stage 1 | `16cc8abb6`, `2ce51ec71` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-alike` | "Find what is like this" beside the Terminal's chart | `27be03584`, `d756cb704`, `6c562646a`, `0419d00a1` | branch |
 
-## Menunggu uji ulang: 1597 item
+## Menunggu uji ulang: 1599 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -680,6 +680,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
 | The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 5 | 0 | 3 | 2 | 0 | 0 |
 | The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4074,11 +4076,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `agent_20261229-terminal-chat/M1705` | The Screener page over its budget | `0419d00a1` | branch | M1705 | 0 |
 
+### Terminal: harga live di bawah kursor (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `session_20261229-freeze/UD1044` | The chart stands still under the pointer at every live price of a coin | `25fc40ce0` | beta | M1703 | 0 |
+
+### Tes otomatis (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `session_20261229-freeze/UD1043` | Five tests red on main: lists not told of new files, a shared test database, a page over its budget | `25fc40ce0` | beta | M1702 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1597 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1599 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4088,7 +4102,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 289 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2736** |
+| **Total** | | **2738** |
 
 Dari 170 baris `open`, 103 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
