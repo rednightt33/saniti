@@ -1,0 +1,33 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261229_110_ai_trader_themes.sql"
+ ],
+ "probes": [
+  [
+   "themes",
+   null,
+   "SELECT trader, created_at::text, name, length(words) FROM ai_trader.theme ORDER BY theme_id"
+  ],
+  [
+   "the_gateway_changes_no_theme",
+   "ai_trader_runtime",
+   "INSERT INTO ai_trader.theme (trader, name, words) VALUES ('claude-1', 'Mine', 'this must be refused')"
+  ],
+  [
+   "the_gateway_retires_nothing",
+   "ai_trader_runtime",
+   "SELECT ai_trader.retire_all('claude-1', 'this must be refused at once')"
+  ],
+  [
+   "the_engine_writes_no_strategy",
+   "ai_trader_engine",
+   "INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason) VALUES ('claude-1', 'nope', 1, 'active', 'this must be refused', 'this must be refused')"
+  ],
+  [
+   "the_engine_retires_of_nobody",
+   "ai_trader_engine",
+   "SELECT ai_trader.retire_all('claude-99', 'a trader that is not there')"
+  ]
+ ]
+}

@@ -65,6 +65,10 @@ def write(path, database):
     st.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'Short yang dipaksa tutup membuat harga naik terlalu jauh, lalu turun lagi.', 'Short di open berikutnya sesudah dua candle likuidasi; keluar sesudah 12 candle.', '{CRYPTO:PUMP,CRYPTO:HYPE}', '1h', '{dv_liquidations}')", st.trader)
     st.sql("INSERT INTO ai_trader.experiment_result SELECT experiment_id, trader, now(), 'rejected', 41, 43.9, -0.12, 'Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.' FROM ai_trader.experiment WHERE trader = %s", st.trader)
     st.sql("INSERT INTO ai_trader.owner_call (trader, due_at, days, message) VALUES ('claude-1', to_timestamp(%s), '{1,2,3,4,5,6,7}', 'Ringkas pasar semalam, lalu cek posisi'), ('claude-1', to_timestamp(%s), NULL, 'Nilai ulang PUMP')", m.now // 86400 * 86400 + 86400, m.now + 100_000)
+    # its theme now, and one before that ended in the middle of its trades
+    st.sql('DELETE FROM ai_trader.theme WHERE trader = %s', st.trader)
+    for name, words, at in (('Free', 'Bebas: Anda memilih sendiri apa yang dicari.', m.now - 3 * 86400), ('Crowded side', 'Cari kerumunan yang sudah terlalu ramai di satu sisi: Long/Short Z-Score, Accounts Short, dan funding. Yang dicari adalah saat dorongannya habis.', m.now - 86400)):
+        st.sql('INSERT INTO ai_trader.theme (trader, created_at, name, words) VALUES (%s, to_timestamp(%s), %s, %s)', st.trader, at, name, words)
     st.start()
     st.look()
     with TestClient(M.create_app(st.s, engine=st.e, loop=False)) as c:

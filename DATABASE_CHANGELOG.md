@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: the theme of each AI trader is its owner's to change
+
+- **The user's go (2026-12-29):** "Ok, Ok tema juga", to the mockup of the page and the five new AIs. `dev` and the beta; the live site is not in it.
+- **`20261229_110_ai_trader_themes.sql`** (sha256 `4b5c12e6…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 05:18 UTC), then applied (05:23 UTC). One new table, `ai_trader.theme` (written by the engine's role, read by both), with the ten themes as the scheduled tasks had them; the function `ai_trader.retire_all` (the engine's alone).
+- **Read back:** in the rehearsal the gateway's role is refused at a theme and at the function, the engine's at a strategy. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/theme_*.log`. Rollback: the block at the end of the file.
+
 ## 2026-12-29 — EXEC-AI-TRADER: a test written down coin by coin, and every trade that ended as a case
 
 - **The user's go (2026-12-29):** "data uji OK pakai tahap B", "kerjakan dulu nanti saya akan sambungkan later" and "1ya" (at most $5 a month more), to the plan in five stages for `dev` and the beta. The live site is not in it.

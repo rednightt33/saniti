@@ -368,6 +368,35 @@
      ]
     }
    ],
+   "themes": [
+    {
+     "name": "Crowded side",
+     "words": "Cari kerumunan yang sudah terlalu ramai di satu sisi: Long/Short Z-Score, Accounts Short, dan funding. Yang dicari adalah saat dorongannya habis.",
+     "at": 1798599605,
+     "end": null,
+     "record": {
+      "trades": 5,
+      "won": 2,
+      "average_r": 0.16582797863088972,
+      "profit_factor": 1.7679383517944738,
+      "usd": 79.48503245471599
+     }
+    },
+    {
+     "name": "Free",
+     "words": "Bebas: Anda memilih sendiri apa yang dicari.",
+     "at": 1798426805,
+     "end": 1798599605,
+     "record": {
+      "trades": 15,
+      "won": 6,
+      "average_r": -0.18853747614300667,
+      "profit_factor": 0.6857708730949889,
+      "usd": -286.61537758819054
+     }
+    }
+   ],
+   "sub_agents": false,
    "owner_calls": [
     {
      "id": 1,
@@ -2472,7 +2501,7 @@
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
      "experiments": [],
-     "at": 1798479179
+     "at": 1798520912
     }
    ],
    "experiments": [
@@ -2489,9 +2518,51 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798479202
+     "at": 1798520928
     }
    ]
+  }
+ ],
+ "themes": [
+  {
+   "name": "Momentum",
+   "words": "Cari harga yang sedang memaksa lawannya keluar: short terjebak dan harga terus naik sehingga mereka harus membeli, atau long terjebak dan harga terus turun sehingga mereka harus menjual. Ikuti dorongannya selama masih ada yang terpaksa keluar, dan keluar saat dorongan itu habis."
+  },
+  {
+   "name": "Crowded side",
+   "words": "Cari kerumunan yang sudah terlalu ramai di satu sisi: Long/Short Z-Score, Accounts Short, dan funding. Yang dicari adalah saat dorongannya habis."
+  },
+  {
+   "name": "The trapped give up",
+   "words": "Long terjebak ekstrem: cari long, karena yang terpaksa menjual hampir habis. Short terjebak ekstrem: cari short. Ukur ekstremnya dari dua hal: tanda \"unusually many at a loss\" (bar pekat di chart: 5% terbesar dari 300 candle terakhir) dan seberapa dalam nilainya dibanding sebelumnya. Nilai long ditulis di bawah nol, jadi percentile mendekati 0 berarti jebakan long yang paling dalam. Likuidasi yang tidak biasa adalah penguat, bukan syarat.\nTugas riset pertama: uji di data lama apa yang terjadi 1 sampai 3 hari sesudah long atau short terjebak ekstrem. Bandingkan beberapa tingkat kedalaman, berapa lama kondisi ekstrem bertahan sebelum harga berbalik, dan indikator teknikal mana yang paling baik menandai saat masuk. Catat juga yang gagal."
+  },
+  {
+   "name": "Absorption",
+   "words": "Cari aliran besar yang tidak diikuti harga: seseorang menampungnya. Jualan besar yang diserap di bawah: cari long. Belian besar yang diserap di atas: cari short. Letaknya penting: absorption di tengah rentang berarti sedikit. Masuk sesudah price action atau divergence menunjukkan harga mulai berbalik."
+  },
+  {
+   "name": "Short covering",
+   "words": "Titik awal: short yang menutup posisinya saat harga naik (Shorts closed di Open Interest Flow). Di 11 koin, candle 1 jam, data sampai 22 bulan, harga sesudahnya naik 0,29% lebih banyak dari biasanya dalam 24 jam dan 0,54% dalam 72 jam, sebelum biaya; dalam 24 jam di 9 dari 11 koin. Mulai dari long, lalu cari kelanjutannya: kapan dorongan itu habis, dan apakah sesudahnya layak dibalik menjadi short. Rata-ratanya masih naik sampai 72 jam, jadi titik baliknya harus Anda cari di tiap koin."
+  },
+  {
+   "name": "Trapped extremes",
+   "words": "Titik awal: long atau short yang terjebak ekstrem (tanda \"unusually many at a loss\" di Long/Short Trap). Di 11 koin, candle 1 jam, data sampai 22 bulan, sesudah long terjebak ekstrem harga justru turun lagi 0,36% lebih banyak dari biasanya dalam 24 jam, sebelum biaya, di hampir semua koin. Sesudah short terjebak ekstrem belum terlihat arah yang jelas. Mulai dari mengikuti arah harganya, lalu cari kapan tekanannya habis dan arahnya berbalik, dan apa yang menandainya."
+  },
+  {
+   "name": "Shorts crowded, then liquidated",
+   "words": "Titik awal: akun short yang ramai (Long/Short Z-Score di bawah -2) lalu short yang dilikuidasi tidak biasa. Di 11 koin, candle 1 jam, harga sesudahnya turun 0,83% lebih banyak dari biasanya dalam 24 jam, sebelum biaya, tetapi baru 129 kejadian dan tidak di semua koin. Mulai dari short sesudah dorongan naiknya habis, lalu cari apa yang membedakan yang berbalik turun dari yang terus naik, dan apakah kenaikan sebelum itu layak diikuti dengan long."
+  },
+  {
+   "name": "Longs crowded, liquidation spikes",
+   "words": "Titik awal: akun long yang ramai (Long/Short Z-Score di atas 2) lalu long yang dilikuidasi tidak biasa, dan lonjakan likuidasi pada umumnya. Di 11 koin, candle 1 jam, belum terlihat arah yang jelas: sesudahnya rata-rata turun 0,24% lebih banyak dari biasanya dalam 24 jam (296 kejadian), dan lonjakan likuidasi saja hampir tidak berarti. Riset dulu: kapan ia berlanjut turun, kapan memantul, dan apa yang membedakannya. Tanpa jawaban itu, jangan terburu-buru membuka posisi."
+  },
+  {
+   "name": "Absorption and what follows",
+   "words": "Titik awal: aliran besar yang tidak diikuti harga, karena seseorang menampungnya. Di 11 koin, candle 1 jam, sesudah jualan besar diserap harga naik 0,44% lebih banyak dari biasanya dalam 72 jam, sebelum biaya: lemah, dan berbeda-beda di tiap koin. Sesudah belian besar diserap belum terlihat apa-apa. Letaknya mungkin yang menentukan: di bawah atau di atas rentang, bukan di tengah. Mulai dari long sesudah jualan diserap di bawah, lalu cari letak, konfirmasi, dan kelanjutannya."
+  },
+  {
+   "name": "Free",
+   "words": "Bebas: Anda memilih sendiri apa yang dicari."
   }
  ],
  "slots": 1

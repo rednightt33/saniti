@@ -152,7 +152,7 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
     j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
     way = {'hours': 71.5, 'best_r': 1., 'worst_r': -1., 'coin_pct': 1., 'others_pct': 1., 'btc_pct': 1.}
     coins = [f'CRYPTO:COIN{i}' for i in range(20)]
-    j.update(tested={i: [{'ticker': c, 'verdict': 'supported', 'trades': 10, 'average_net_pct': 1.} for c in coins] for i in range(300)}, traded={f'idea_{i}': [{'ticker': c, 'trades': 9, 'average_r': 1.} for c in coins] for i in range(300)},
+    j.update(themes=[{'created_at': t, 'name': 'n' * 40, 'words': 'w' * 2000, 'retired': True}] * 2, tested={i: [{'ticker': c, 'verdict': 'supported', 'trades': 10, 'average_net_pct': 1.} for c in coins] for i in range(300)}, traded={f'idea_{i}': [{'ticker': c, 'trades': 9, 'average_r': 1.} for c in coins] for i in range(300)},
              shared=[{'note_id': 10_000, 'created_at': t, 'trader': 'claude-10', 'kind': 'avoid', 'ticker': 'CRYPTO:COIN1', 'text': 'a' * 600}] * 60,
              to_judge=[{'trade_id': 1000, 'side': 'long', 'ticker': 'CRYPTO:COIN1', 'ended_by': 'gap', 'result_r': -1., 'moments': {'exit': {'way': way}, 'after': {'h24': 1., 'h48': 1., 'h72': 1., 'best_r': 1., 'worst_r': 1., 'target_hours': 9.}}}] * 5)
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)

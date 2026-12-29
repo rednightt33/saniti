@@ -225,7 +225,7 @@ def test_an_alarm_is_tried_on_the_past_set_changed_and_removed(gateway, database
 
 def test_what_a_call_hands_over_is_the_first_the_next_one_reads(gateway, database, fake):
     """the user 2026-12-28: "informasi apa yang ada yang akan di-hand off ke sesi selanjutnya" """
-    assert says(gateway, 'read_journal', trader='claude-2').startswith('# What your last call handed over\nNothing')
+    assert says(gateway, 'read_journal', trader='claude-2').split('\n\n')[1].startswith('# What your last call handed over\nNothing')
     watch = [dict(ticker='CRYPTO:HYPE', indicator='rsi', timeframe='1h'), dict(ticker=BTC, indicator='price', timeframe='4h'), dict(ticker=BTC, indicator='sma', timeframe='1D')]
     refuses(gateway, 'hand_over', 'not a coin', saw='Nothing stands out.  Really.', watch=[{**watch[0], 'ticker': 'CRYPTO:NO'}])
     refuses(gateway, 'hand_over', 'has several outputs', saw='Nothing stands out.  Really.', watch=[{**watch[0], 'indicator': 'macd'}])
@@ -237,7 +237,7 @@ def test_what_a_call_hands_over_is_the_first_the_next_one_reads(gateway, databas
         mine = says(gateway, 'read_journal', trader='claude-2')
     finally:
         fake.price = 100.0
-    assert mine.startswith('# What your last call handed over, 20') and 'What it saw: HYPE fell 4% on no volume.\nWaiting for: Longs that give up on HYPE.\nLooked at and ruled out: BTC: nothing moves.\n' in mine
+    assert '# What your last call handed over, 20' in mine and 'What it saw: HYPE fell 4% on no volume.\nWaiting for: Longs that give up on HYPE.\nLooked at and ruled out: BTC: nothing moves.\n' in mine
     assert 'figure,then,p then,now,p now\n"RSI of HYPE on 1h",55,p60,55,p60\n"Price of BTC on 4h",100,,90,\n"SMA of BTC on 1D, the price\'s distance from it",,,,' in mine
     before = mine[mine.index('# The calls before it'):].splitlines()[1]
     assert len(before) < 500 and before.endswith('… Waiting for: HYPE under 90.') and 'HYPE fell' not in says(gateway, 'read_journal')
