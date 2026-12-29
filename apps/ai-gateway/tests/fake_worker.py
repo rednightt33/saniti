@@ -1,4 +1,5 @@
 """asset-indicator-worker's answers in the form its own tests hold (apps/asset-indicator-worker/tests/service.test.ts), with made-up figures."""
+import gzip
 import json
 
 import httpx
@@ -17,10 +18,15 @@ CATALOG = {'timeframes': ['5m', '15m', '1h', '4h', '1D'],
 PAST = {'days': 93, 'calls': 130, 'per_day': 1.4, 'coins': [{'ticker': 'CRYPTO:HYPE', 'rings': 90}, {'ticker': 'CRYPTO:BTC', 'rings': 45}], 'without': [], 'now': ['CRYPTO:HYPE']}
 
 
+async def parts(body):
+    for i in range(0, len(body), 40):
+        yield body[i:i + 40]
+
+
 class FakeWorker:
     def __init__(self):
         self.fresh, self.down, self.long, self.price, self.asked = True, False, False, 100.0, []
-        self.past = PAST
+        self.past, self.busy = PAST, False
         self.transport = httpx.MockTransport(self.answer)
 
     def answer(self, r):
@@ -45,6 +51,10 @@ class FakeWorker:
                 return httpx.Response(200, text='x' * 60_000 if self.long else f'# BTC\n## {q["tf"]}')
             readings = {'rsi': {'rsi': {'kind': 'figure', 'v': 55, 'prev': 54, 'pct': 60, 'run': 1}}, 'macd': {'macd': {'kind': 'figure', 'v': 2, 'pct': 50, 'run': 1}, 'signal': {'kind': 'figure', 'v': 1, 'pct': 50, 'run': 1}}}
             return httpx.Response(200, json={'price': self.price, 'frames': [{'tf': tf, 'fresh': self.fresh, 'closed_at': T, 'candle': {'close': self.price}, 'readings': readings} for tf in q['tf'].split(',')]})
+        if path == '/v1/past':
+            keys = [k for k in q.get('keys', '').split(',') if k]
+            text = '\n'.join([','.join(['time,open,high,low,close,volume', *(f'{k}.{o["k"]}' for k in keys for o in OUTS[k] if not o.get('late'))]), '2026-12-27T19:35:00Z,1,3,0.5,2,10' + ',' * (len(keys) + 1), '2026-12-27T19:40:00Z,2,4,1,3,0' + ',5.5' * (len(keys) + 1)]) + '\n'
+            return httpx.Response(503, json={'error': {'code': 'BUSY', 'message': 'Too many ask for a past now. Try again in a minute.'}}) if self.busy else httpx.Response(200, content=parts(gzip.compress(text.encode())), headers={'content-type': 'text/csv', 'content-encoding': 'gzip'})
         if path == '/v1/history':
             keys = [k for k in q.get('keys', '').split(',') if k]
             return httpx.Response(200, content=json.dumps({'t': [T, T + 300], 'open': [1, 2], 'high': [3, 4], 'low': [.5, 1], 'close': [2, 3], 'volume': [10, 0], 'columns': {f'{k}.{o["k"]}': [None, 5.5] for k in keys for o in OUTS[k] if not o.get('late')}}),

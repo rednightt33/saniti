@@ -1,9 +1,10 @@
 /* The asset indicator worker's private HTTP API (README.md "Routes"). Every route except /health needs x-indicator-worker-key = INDICATOR_WORKER_KEY, else 401.
    It reads and computes; it stores nothing, places no order and calls no model. Logs are JSON lines without secrets. */
 import '@edge-lab';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import http from 'node:http';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Redis } from '../../alert-worker/src/redis.ts';
 import { alarmOf, MOST_ALARMS } from './alarm.ts';
 import type { Alarm } from './alarm.ts';
@@ -20,23 +21,51 @@ const HANG_MS = 300_000, MOST_KEYS = 12, MOST_BODY = 400_000;
 export const log = (level: 'info' | 'warn' | 'error', event: string, fields: Record<string, unknown> = {}) => { process.stdout.write(JSON.stringify({ ts: new Date().toISOString(), level, event, ...fields }) + '\n') };
 class Refusal extends Error { status: number; code: string; constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code } }
 
+const one = (q: URLSearchParams, k: string) => { const v = q.get(k); if (!v) throw new Refusal(422, 'INVALID_INPUT', `${k} is missing.`); return v };
+const tfOf = (v: string) => { if (!TIMEFRAMES.includes(v)) throw new Refusal(422, 'INVALID_INPUT', `${v} is not a timeframe of the sheet: ${TIMEFRAMES.join(', ')}.`); return v };
+function keysOf(q: URLSearchParams): string[] {
+  const keys = [...new Set((q.get('keys') ?? '').split(',').filter(Boolean))], wrong = keys.filter(k => !itemOf(k)); if (wrong.length) throw new Refusal(422, 'INVALID_INPUT', `Not an indicator of the catalog (/v1/catalog): ${wrong.join(', ')}.`);
+  if (keys.length > MOST_KEYS) throw new Refusal(422, 'INVALID_INPUT', `At most ${MOST_KEYS} indicators at once.`); return keys;
+}
 const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}), beside: x.last.at(-1) }]))])) })) });
 export function answer(room: Room, url: URL): { json?: unknown; text?: string } {
-  const q = url.searchParams, text = q.get('as') === 'text', one = (k: string) => { const v = q.get(k); if (!v) throw new Refusal(422, 'INVALID_INPUT', `${k} is missing.`); return v };
-  const tf = (v: string) => { if (!TIMEFRAMES.includes(v)) throw new Refusal(422, 'INVALID_INPUT', `${v} is not a timeframe of the sheet: ${TIMEFRAMES.join(', ')}.`); return v };
+  const q = url.searchParams, text = q.get('as') === 'text';
   if (url.pathname === '/v1/catalog') return { json: { timeframes: TIMEFRAMES, indicators: ITEMS.map(({ settings: _s, mtf: _m, req: _r, ...x }) => x) } };
   if (url.pathname === '/v1/map') { const m = room.map(); return text ? { text: mapText(m) } : { json: { coins: m.map(s => 'frames' in s ? { ...s, frames: s.frames.map(({ readings: _, ...f }) => f) } : s) } } }
   if (url.pathname === '/v1/sheet') {
-    const ticker = one('ticker'), s = room.sheet(ticker, q.get('tf') ? q.get('tf')!.split(',').map(tf) : TIMEFRAMES);
+    const ticker = one(q, 'ticker'), s = room.sheet(ticker, q.get('tf') ? q.get('tf')!.split(',').map(tfOf) : TIMEFRAMES);
     if (!s) throw new Refusal(404, 'NO_SHEET', `${ticker} has no sheet. Held: ${[...room.coins.keys()].join(', ') || 'none yet'}.`); return text ? { text: sheetText(s) } : { json: plain(s) };
   }
   if (url.pathname === '/v1/history') {
-    const keys = [...new Set((q.get('keys') ?? '').split(',').filter(Boolean))], wrong = keys.filter(k => !itemOf(k)); if (wrong.length) throw new Refusal(422, 'INVALID_INPUT', `Not an indicator of the catalog (/v1/catalog): ${wrong.join(', ')}.`);
-    if (keys.length > MOST_KEYS) throw new Refusal(422, 'INVALID_INPUT', `At most ${MOST_KEYS} indicators at once.`);
-    const n = q.get('candles') === null ? Infinity : Number(q.get('candles')); if (n !== Infinity && !(Number.isSafeInteger(n) && n > 0)) throw new Refusal(422, 'INVALID_INPUT', 'candles is a whole number above 0.');
-    const h = room.history(one('ticker'), tf(one('tf')), keys, n); if (!h) throw new Refusal(404, 'NO_HISTORY', 'No candles are held for this ticker and timeframe.'); return { json: h };
+    const keys = keysOf(q), n = q.get('candles') === null ? Infinity : Number(q.get('candles')); if (n !== Infinity && !(Number.isSafeInteger(n) && n > 0)) throw new Refusal(422, 'INVALID_INPUT', 'candles is a whole number above 0.');
+    const h = room.history(one(q, 'ticker'), tfOf(one(q, 'tf')), keys, n); if (!h) throw new Refusal(404, 'NO_HISTORY', 'No candles are held for this ticker and timeframe.'); return { json: h };
   }
   throw new Refusal(404, 'NOT_FOUND', 'No such route.');
+}
+/** the sheet of a moment of the past (room.ts `then`), without what each reading stood beside */
+async function then(room: Room, q: URLSearchParams): Promise<unknown> {
+  const at = Number(one(q, 'at')); if (!Number.isFinite(at)) throw new Refusal(422, 'INVALID_INPUT', 'at is a time in seconds.');
+  const s = await room.then(one(q, 'ticker'), at, one(q, 'tf').split(',').map(tfOf)); if (!s) throw new Refusal(404, 'NO_SHEET', 'No candles are held for this ticker.');
+  return { ...s, frames: s.frames.map(f => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r }]))])) })) };
+}
+/** the whole published past as CSV (past.ts): one process at a time, a question waits for the one before it. `args`: what node is started with, by default as this process was */
+const PAST_MS = 120_000, MOST_WAITING = 12;
+export function askPast(args: readonly string[] = [...process.execArgv, fileURLToPath(new URL('./past.ts', import.meta.url))], env = process.env) {
+  let waiting = 0, turn: Promise<unknown> = Promise.resolve();
+  const run = (ask: readonly string[], res: http.ServerResponse) => new Promise<string | null>(ok => {
+    if (res.destroyed) return ok(null);
+    const p = spawn(process.execPath, [...args, ...ask], { env, stdio: ['ignore', 'pipe', 'pipe'], timeout: PAST_MS, killSignal: 'SIGKILL' }); let said = '';
+    const gone = () => p.kill('SIGKILL'); res.on('close', gone); p.stderr.on('data', d => { said = (said + d).slice(-500) }); p.on('error', e => { said = e.message });
+    p.stdout.once('data', d => { res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-encoding': 'gzip', 'cache-control': 'no-store' }); res.write(d); p.stdout.pipe(res, { end: false }) });
+    // one that ends in the middle breaks the connection: half a past must not pass for a whole one
+    p.on('close', code => { res.off('close', gone); if (code === 0 && res.headersSent) { res.end(); return ok(null) } if (res.headersSent) res.destroy(); ok(said || `ended with ${code}`) });
+  });
+  return async (room: Room, q: URLSearchParams, res: http.ServerResponse): Promise<void> => {
+    const ticker = one(q, 'ticker'), ask = [ticker, tfOf(one(q, 'tf')), keysOf(q).join()]; if (!room.coins.has(ticker)) throw new Refusal(404, 'NO_HISTORY', `${ticker} is not read.`);
+    if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.');
+    waiting++; const mine = turn.then(() => run(ask, res)); turn = mine; const wrong = await mine.finally(() => { waiting-- });
+    if (wrong && !res.destroyed) throw new Error(`the past of ${ask.join(' ')}: ${wrong}`); if (wrong) log('warn', 'past_cut_off', { ask: ask.join(' '), message: wrong });
+  };
 }
 /** the questions that carry alarms */
 export async function asked(room: Room, path: string, body: any): Promise<unknown> {
@@ -51,7 +80,7 @@ async function bodyOf(req: http.IncomingMessage): Promise<unknown> {
   let s = ''; for await (const part of req) { s += part; if (s.length > MOST_BODY) throw new Refusal(413, 'TOO_LARGE', 'The request is too large.') }
   try { return JSON.parse(s) } catch { throw new Refusal(422, 'INVALID_INPUT', 'The request is not JSON.') }
 }
-export function makeServer(workerKey: string, room: Room): http.Server {
+export function makeServer(workerKey: string, room: Room, past = askPast()): http.Server {
   const key = Buffer.from(workerKey), known = (got: unknown) => { if (typeof got !== 'string') return false; const g = Buffer.from(got); return g.length === key.length && crypto.timingSafeEqual(g, key) };
   const send = (res: http.ServerResponse, status: number, body: unknown, type = 'application/json') => { const s = typeof body === 'string' ? body : JSON.stringify(body); res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(s), 'cache-control': 'no-store' }); res.end(s) };
   return http.createServer(async (req, res) => {
@@ -61,6 +90,8 @@ export function makeServer(workerKey: string, room: Room): http.Server {
       if (url.pathname === '/health' && req.method === 'GET') return send(res, 200, room.health());
       if (!known(req.headers[KEY_HEADER])) throw new Refusal(401, 'UNAUTHORIZED', 'The key is missing or wrong.');
       if (req.method === 'POST') return send(res, 200, await asked(room, url.pathname, await bodyOf(req)));
+      if (url.pathname === '/v1/then') return send(res, 200, await then(room, url.searchParams));
+      if (url.pathname === '/v1/past') return await past(room, url.searchParams, res);
       const a = answer(room, url); return a.text !== undefined ? send(res, 200, a.text, 'text/plain; charset=utf-8') : send(res, 200, a.json);
     } catch (e) {
       if (e instanceof Refusal && e.status === 413) res.setHeader('connection', 'close');         // the rest of it is not read

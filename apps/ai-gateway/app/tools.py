@@ -12,7 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import alarms
+from . import alarms, cases
 from .checks import FEE_PCT, HANDED, PRICE, Refused, known, trade
 from .door import trader_of_request
 from .engine.rules import open_value, past, sign
@@ -43,7 +43,10 @@ list_indicators explains them; with family "Contract" it says what every futures
 
 A tested idea is worth more than a guess, though a saved strategy may trade untested, and its trades are marked so: register_experiment writes an idea down and gives you the address of past candles with the indicators you named, for your own code. keep_file keeps a script, a table or a picture for your next calls. A value stands at its candle's
 close, so a test goes in at the next candle's open. Count {FEE_PCT:g}% per side for fees and slippage. Report every test with finish_experiment, the failed ones too: of 20 ideas without any value, one looks good.
-A strategy may change at any time: save_strategy keeps every version with its reason."""
+Every coin has habits of its own: a test is judged and written down coin by coin, and a strategy may stand on one coin alone. A strategy may change at any time: save_strategy keeps every version with its reason.
+
+Every trade that ended is a case. read_cases shows those of all AI traders, why they ended so and what stood apart at the entry between winners and losers. Of your own say why with write_note (lesson, trade, cause), once more when its three days after are known.
+What should be avoided, or is worth testing, goes to all of them: write_note avoid or idea."""
 
 Ticker = Annotated[str, Field(description='The coin as read_market names it, for example CRYPTO:BTC')]
 Timeframe = Annotated[str, Field(description='For example 5m, 15m, 1h, 4h or 1D')]
@@ -98,7 +101,7 @@ def number(v):
 
 
 # what a journal may take of an answer, so that it can be read whatever was written into it: nothing in it can ever be deleted
-RULES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN = 16_000, 8_000, 2_500, 12, 20
+RULES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN = 13_000, 8_000, 2_500, 12, 20
 
 
 def cut(text, most, rest=''):
@@ -145,17 +148,23 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
     if before:
         out.append('# The calls before it\n' + '\n'.join(f'- {when(h["created_at"])}: {cut(h["saw"], 300)}' + (f' Waiting for: {cut(h["waiting_for"], 150)}' if h['waiting_for'] else '') for h in before))
     if j['owner']:
-        out.append('# What your owner told you, newest first\n' + section([f'- {when(o["at"])}: {o["text"]}' for o in j['owner']], 4_000))
+        out.append('# What your owner told you, newest first\n' + section([f'- {when(o["at"])}: {o["text"]}' for o in j['owner']], 3_000))
     if j['files']:
-        out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 4_000))
+        out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000))
     active, retired = [s for s in j['strategies'] if s['status'] == 'active'], [s for s in j['strategies'] if s['status'] != 'active']
     share, more = RULES_CHARS // max(1, min(ACTIVE_SHOWN, len(active))), lambda s: f' (all of it: read_journal with strategy "{s["name"]}")'
-    out.append('# Strategies, the newest version of each\n' + ('\n'.join(f'- {s["name"]} v{s["version"]} (active, {when(s["created_at"])}): {cut(s["rules"], share * 3 // 4, more(s))}\n  Why this version: {cut(s["reason"], max(200, share // 4))}' for s in active[:ACTIVE_SHOWN]) or 'None in use.')
+    out.append('# Strategies, the newest version of each\n' + ('\n'.join(f'- {s["name"]} v{s["version"]} (active, {when(s["created_at"])}): {cut(s["rules"], share * 3 // 4, more(s))}\n  Why this version: {cut(s["reason"], max(200, share // 4))}\n  {cut(cases.per_coin(j["tested"].get(s["strategy_id"], []), j["traded"].get(s["name"], [])), max(160, share // 5))}' for s in active[:ACTIVE_SHOWN]) or 'None in use.')
                + (cut(f'\n{len(active) - ACTIVE_SHOWN} more are active, retire what you do not use: {", ".join(s["name"] for s in active[ACTIVE_SHOWN:])}', 1000) if len(active) > ACTIVE_SHOWN else ''))
     if retired:
         retired.sort(key=lambda s: s['created_at'], reverse=True)
         out.append('# Retired strategies, newest first\n' + '\n'.join(f'- {s["name"]} v{s["version"]} ({when(s["created_at"])}): {cut(s["reason"], 160)}' for s in retired[:RETIRED_SHOWN])
                    + (f'\n({len(retired) - RETIRED_SHOWN} older ones are left out.)' if len(retired) > RETIRED_SHOWN else ''))
+    if j['to_judge']:
+        out.append('# Trades to judge now that their three days after are known: say with write_note, kind lesson, trade and cause, why each ended so (read_cases shows one whole)\n'
+                   + '\n'.join(f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]}, {ENDS[t["ended_by"]]}, {t["result_r"]:+.2f} R. {cases.way_text(t, t["moments"])}' for t in j['to_judge']))
+    if j['shared']:
+        out.append('# What the AI traders learned, read by all of them. It is what one of them saw: test it before you lean on it; one that is wrong is corrected by a note that replaces it\n'
+                   + section([f'- {n["note_id"]} {n["kind"]}{", " + n["ticker"] if n["ticker"] else ""} ({n["trader"]}, {when(n["created_at"])}): {n["text"]}' for n in j['shared']], 4_500, 700))
     room = min(SECTION_CHARS, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 3)         # what these three may take of what is left
     out.append(f'# Experiments: {c["all"]} registered, {c["finished"]} finished, {c["supported"]} supported\nWithout any value in them, about {c["finished"] / 20:.1f} of {c["finished"]} would look good by chance.')
     tests = []
@@ -220,6 +229,7 @@ def account_text(a, now=None, catalog=None):
     return '\n\n'.join(out)
 
 
+PRICES = ('open', 'high', 'low', 'close')                   # a stop and a target are met by the high and the low, not by the close
 ENDS = {'stop': 'stop', 'target': 'target', 'ai': 'closed by you', 'gap': 'opened past the stop'}
 
 
@@ -312,13 +322,13 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         return catalog_text(await worker.catalog(), indicator, family)
 
     @tool('Read recent candles', READS)
-    async def read_recent(trader, ticker: Ticker, timeframe: Timeframe, indicators: Annotated[list[str], Field(max_length=6, description='Keys from list_indicators, at most 6; none: the close alone')] = [],
+    async def read_recent(trader, ticker: Ticker, timeframe: Timeframe, indicators: Annotated[list[str], Field(max_length=6, description='Keys from list_indicators, at most 6; none: the prices alone')] = [],
                           candles: Annotated[int, Field(ge=2, le=MOST_RECENT)] = 50) -> str:
-        """The last candles of a coin with a few indicators beside the close, to see how they got here. For a test of an idea on the past use register_experiment."""
+        """The last candles of a coin with a few indicators beside their prices, to see how they got here. For a test of an idea on the past use register_experiment."""
         [tf], keys = await frames([timeframe]), await items(indicators)
         h = await worker.history(ticker, tf, keys, candles)
-        rows = [','.join(['time UTC', 'close', *h['columns']])]
-        rows += [','.join([datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%d %H:%M'), plain(h['close'][i], 10), *(number(v[i]) for v in h['columns'].values())]) for i, t in enumerate(h['t'])]
+        rows = [','.join(['time UTC', *PRICES, *h['columns']])]
+        rows += [','.join([datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%d %H:%M'), *(plain(h[k][i], 10) for k in PRICES), *(number(v[i]) for v in h['columns'].values())]) for i, t in enumerate(h['t'])]
         return f'{ticker} {tf}, the open of each candle and the values at its close{await late(keys)}\n' + '\n'.join(rows)
 
     @tool('Read your journal', READS)
@@ -343,6 +353,21 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         except Unavailable:                                 # the account is there without the indicators' names
             catalog = None
         return account_text(a, catalog=catalog)
+
+    @tool('Learn from trades that ended', READS)
+    async def read_cases(trader, trade: Annotated[int | None, Field(description='The number of one trade, to have it whole: why it was opened, the way of the price, what was unusual at the entry, what changed until the exit')] = None) -> str:
+        """The trades of every AI trader that ended, as cases: why they ended so, what stood apart at the entry between those that won and those that lost, and what the price did in the 72 hours after. Look here before a new idea."""
+        rows = await store.cases(trade_id=trade)
+        try:
+            catalog = await worker.catalog()
+        except Unavailable:
+            catalog = None
+        if trade is not None:
+            if not rows:
+                raise Refused(f'There is no trade {trade} that has ended. read_cases without a number lists them.')
+            return cases.case_text(rows[0], rows[0]['moments'], await store.lessons(trade), catalog, ENDS)
+        at_entry = await store.entries([r['trade_id'] for r in rows])
+        return cases.cases_text([{**r, 'frames': at_entry.get(r['trade_id'])} for r in rows], catalog, 24_000)
 
     # ---- the alarms
     @tool('Set an alarm', WRITES)
@@ -394,18 +419,34 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
 
     # ---- writing
     @tool('Write a note', WRITES)
-    async def write_note(trader, kind: Literal['lesson', 'observation', 'plan'], text: Annotated[str, Field(min_length=5, max_length=4000)], ticker: Annotated[str | None, Field(description='The coin it is about')] = None) -> str:
-        """Keep something for your next call. A note cannot be changed or taken back."""
+    async def write_note(trader, kind: Annotated[Literal['lesson', 'observation', 'plan', 'avoid', 'idea'], Field(description='avoid and idea are read by every AI trader: a case where a kind of trade fails, or a trade worth testing that came out of the cases')],
+                         text: Annotated[str, Field(min_length=5, max_length=4000, description='Of avoid and idea with the coin, the figures and the trades or tests it stands on, in at most 600 characters')], ticker: Annotated[str | None, Field(description='The coin it is about')] = None,
+                         trade: Annotated[int | None, Field(description='With lesson: the number of your trade it is about')] = None,
+                         cause: Annotated[Literal[tuple(cases.CAUSES)] | None, Field(description='With trade, why it ended as it did: ' + '; '.join(f'{k}: {v}' for k, v in cases.CAUSES.items()))] = None,
+                         replaces: Annotated[int | None, Field(description='With avoid or idea: the number of the one this corrects, which is then shown no more')] = None) -> str:
+        """Keep something for your next call, or for every AI trader. A note cannot be changed or taken back."""
+        shared = kind in ('avoid', 'idea')
         if ticker is not None:
             known(ticker, await worker.coins(), 'coin that is read')
-        return f'Note {await store.add_note(trader, kind, ticker, text)} is kept.'
+        if (trade is None) != (cause is None) or trade is not None and kind != 'lesson':
+            raise Refused('A lesson about a trade gives both: trade, its number, and cause. Any other note gives neither.')
+        if trade is not None:
+            [t] = await store.cases(1, trade) or [None]
+            if t is None or t['trader'] != trader:
+                raise Refused(f'You have no trade {trade} that has ended. read_cases lists them.')
+            ticker = t['ticker']
+        if shared and len(text) > 600:
+            raise Refused(f'{len(text)} characters: what every AI trader reads fits in 600.')
+        if replaces is not None and (not shared or await store.shared(replaces) is None):
+            raise Refused(f'replaces names an avoid or an idea of read_journal, and belongs to one. There is no {replaces}.' if shared else 'replaces belongs to an avoid or an idea.')
+        return f'Note {await store.add_note(trader, kind, ticker, text, trade, cause, replaces)} is kept{", and every AI trader reads it" if shared else ""}.'
 
     @tool('Register an experiment', WRITES)
     async def register_experiment(trader, hypothesis: Annotated[str, Field(min_length=20, max_length=2000, description='What you expect and why it should be so')],
                                   rules: Annotated[str, Field(min_length=20, max_length=4000, description='When it goes in, when it goes out, how it is judged: exact enough for another to repeat it')],
                                   tickers: Annotated[list[str], Field(min_length=1, max_length=50)], timeframe: Timeframe,
                                   indicators: Annotated[list[str], Field(max_length=MOST_INDICATORS, description=f'The keys the rules read, at most {MOST_INDICATORS}')] = []) -> str:
-        """Write an idea down before testing it, and get the address of the past data for it: every candle held with the indicators you name. One coin per file. Without an open experiment there is no past data."""
+        """Write an idea down before testing it, and get the address of the past data for it: the whole published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, 4h and 1D as far as there is data; the last day is not in it yet. Without an open experiment there is no past data."""
         coins, [tf], keys = await worker.coins(), await frames([timeframe]), await items(indicators)
         for t in tickers:
             known(t, coins, 'coin that is read')
@@ -413,19 +454,19 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         n = await store.add_experiment(trader, hypothesis, rules, tickers, tf, keys)
         held, step = await worker.past(tickers, tf), seconds_of(tf)
         files = '\n'.join(links.make(public_url(), trader, 'GET', '/data/history.csv', 60 * FILE_HOURS, experiment=n, ticker=t) + (f' ({held[t]:,} candles, {held[t] * step / 86400:.0f} days)' if t in held else '') for t in tickers)
-        return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS -o FILE \'ADDRESS\'):\n{files}\n'
-                f'A value stands at the close of its candle: go in at the next open. Costs {FEE_PCT:g}% per side{await late(keys)}. '
-                'Finish it with finish_experiment, whatever comes out.')
+        return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'):\n{files}\n'
+                f'A value stands at the close of its candle: go in at the next open. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
+                'Judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out.')
 
     @tool('Finish an experiment', WRITES)
-    async def finish_experiment(trader, experiment_id: int, verdict: Literal['supported', 'rejected', 'unclear'], trades: Annotated[int, Field(ge=0)],
-                                note: Annotated[str, Field(min_length=20, max_length=4000, description='What was seen, and what speaks against it')],
-                                win_rate_pct: Annotated[float | None, Field(ge=0, le=100)] = None, average_net_pct: Annotated[float | None, Field(ge=-100, le=1000, description='Percent per trade after costs')] = None) -> str:
-        """Write down how an experiment ended, once. A rejected idea is worth as much as a supported one: it is not tested again."""
+    async def finish_experiment(trader, experiment_id: int, verdict: Annotated[Literal['supported', 'rejected', 'unclear'], Field(description='For the idea as a whole; supported when it holds on at least one coin you would trade it on')],
+                                coins: Annotated[list[cases.CoinResult], Field(min_length=1, max_length=50, description='Every coin of the experiment by itself')],
+                                note: Annotated[str, Field(min_length=20, max_length=4000, description='What was seen, and what speaks against it')]) -> str:
+        """Write down how an experiment ended, coin by coin, once. A rejected idea is worth as much as a supported one: it is not tested again."""
         e = await store.experiment(trader, experiment_id)
         if e is None:
             raise Refused(f'You have no experiment {experiment_id}.')
-        if not await store.finish_experiment(trader, experiment_id, verdict, trades, win_rate_pct, average_net_pct, note):
+        if not await store.finish_experiment(trader, experiment_id, verdict, cases.checked(coins, e['tickers']), note):
             raise Refused(f'Experiment {experiment_id} has a result already. A new test is a new experiment.')
         return f'Experiment {experiment_id} is finished: {verdict}.'
 
@@ -493,8 +534,9 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                     raise Refused(f'The price is {plain(price, 8)}: that stop or target is passed already. To get out, decide "close".')
         n = await store.add_decision(trader, {'action': action, 'ticker': ticker, 'side': side, 'strategy_id': chosen and chosen['strategy_id'], 'price': price, 'candle_closed_at': closed, 'stop': stop, 'target': target,
                                               'risk_pct': risk_pct, 'reasons': reasons, 'confirmed_by': stood})
+        told = cases.advice(next((r for r in (await store.tested(trader)).get(chosen['strategy_id'], []) if r['ticker'] == ticker), None), ticker) if action == 'open' else ''
         after = 'It is carried out at the open of the next 5-minute candle; read_account shows it.' if acc and acc['running'] else 'The engine does not run now, so nothing is traded on it yet.'
-        return f'Decision {n} is written down: {action}{" " + side if side else ""} {ticker} at {plain(price, 10)}. {after} End this call with hand_over.'
+        return f'Decision {n} is written down: {action}{" " + side if side else ""} {ticker} at {plain(price, 10)}. {after}{told} End this call with hand_over.'
 
     async def confirmed(given, ticker, catalog, must):
         """the technical indicators an entry stands on, as EDGE reads them at this moment"""
@@ -542,12 +584,3 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                 'It is kept once the answer says so. The oldest files make room when yours are more than 100 MB.')
 
     return server
-
-
-def history_csv(h):
-    """a history of the worker as CSV: one row per candle, the time of its open in UTC, the indicators at its close"""
-    names = list(h['columns'])
-    yield ','.join(['time', 'open', 'high', 'low', 'close', 'volume', *names]) + '\n'
-    columns = [h['columns'][n] for n in names]
-    for i, t in enumerate(h['t']):
-        yield ','.join([datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), *(repr(h[k][i]) for k in ('open', 'high', 'low', 'close', 'volume')), *('' if c[i] is None else repr(c[i]) for c in columns)]) + '\n'
