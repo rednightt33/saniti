@@ -248,7 +248,9 @@ def screened(s, most, names, more):
     # a condition on the very figure the ranking goes by is not a column of its own beside it
     same = lambda c: [c.get(k) for k in ('i', 'f', 'p', 'br', 'dates', 'tf', 'sh', 'place', 'past', 'with')]        # noqa: E731
     twice = {c['id'] for c in s['ask']['conds'] if (s['ask'].get('rank') or {}).get('c') and same(c) == same(s['ask']['rank']['c']) and not any(c.get(k) for k in ('w', 'times', 'avg', 'ref'))}
-    columns = [w for w in columns if w['id'] not in twice]
+    # a named broker's few days: the figure is left out by the rule on it, not because there is none (ERRORS M1671)
+    held = set((s.get('brief') or {}).get('of') or [])
+    columns = [w for w in columns if w['id'] not in twice | held]
     then = s['ask'].get('as_of')
     out = [f'Screen{f" as it was on {then}" if then else ""}: {asked(s["ask"], told)}', dated(s['dates'], [w['tf'] for w in told['conds'] if w['kind'] == 'pattern'])]
     if then:
@@ -277,6 +279,8 @@ def screened(s, most, names, more):
             out.append(WHY_NONE)
         # what the figures count, said once: a stock's days are those it traded on, and broker figures are of one market (ERRORS M1629, M1639)
         out.append('Days are the days a stock itself traded.' + (' Broker and foreign figures are of the regular market, where a setting does not say another.' if s['dates'].get('flow') else ''))
+        if s['dates'].get('flow') and (s['dates'].get('broker') or '') < s['dates']['price']:
+            out.append(f'Broker figures end on {s["dates"]["broker"]}, and a gap to a broker\'s price is measured at the close of that day, not at the price shown.')
         if s.get('brief'):                          # the service left them out (screener-table src/given.ts): said, or an empty cell reads as no figure
             out.append(f'One broker over fewer than {s["brief"]["days"]} days: the names of at most {s["brief"]["names"]} stocks are told here, without the figure. With a window of {s["brief"]["days"]} days or more, or for one stock, the figure is told too.')
         if (a.get('rank') or {}).get('tied'):

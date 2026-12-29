@@ -4,7 +4,7 @@ import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
 import { clock } from '../src/clock.ts';
 import { titleOf } from '../src/words.ts';
-import { WhichStock, behind, inRupiah, stockOf, MAX_TURNS, SCHEMA, dictionary, listsOf, plainly, question, read, systemPrompt, either, lost, slip, tell, timeless, unset, type Said } from '../src/chat.ts';
+import { WhichStock, behind, clientsIn, inRupiah, stockOf, MAX_TURNS, SCHEMA, dictionary, listsOf, plainly, question, read, systemPrompt, either, lost, slip, tell, timeless, unset, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
@@ -192,7 +192,7 @@ test('a week or a month a person names is told as dates, from the calendar; a sc
   const a = (c: object) => read(said({ conditions: [C(c)] }), cat, X).ask, q = 'kalau minggu lalu saham apa aja yang masuk?', no = timeless(q, a({}), X)!; assert.match(no.message, /"minggu lalu", 2026-12-14 to 2026-12-18, .* write "dates":"2026-12-14\.\.2026-12-18"; any other takes "within":8, which reaches back to 2026-12-14/); assert.equal(timeless(q, a({ within: 8 }), X), null); assert.equal(timeless('RSI di bawah 30', a({}), X), null); assert.match(timeless('which fell last month?', a({}), X)!.message, /2026-11-01 to 2026-11-30.*"within":20/);
   // the week is the one the person is in: on a Monday morning, with prices to Friday, last week is the one that just ended, and this one has no data yet (M1636, M1637)
   clock.now = () => Date.parse('2026-12-28T08:00:00+07:00'); const Y = at('2026-12-25'), mon = listsOf(cat, Y).at(-1)!; for (const w of ['(now 2026-12-28)', '"minggu ini" has no data yet', '"minggu lalu" 2026-12-21..2026-12-25', '"bulan ini" 2026-12-01..2026-12-25']) assert.ok(mon.includes(w), w); assert.match(timeless(q, a({}), Y)!.message, /2026-12-21 to 2026-12-25/);
-  assert.equal(behind('siapa yang ngumpulin BBCA minggu ini?', Y, 'id'), 'Data broker baru sampai 25 Des, jadi untuk minggu ini belum ada.'); assert.equal(behind('what did foreigners buy today?', Y, 'en'), 'Broker data goes to 25 Dec only, so there is none for today yet.'); assert.equal(behind('asing beli apa bulan ini?', Y, 'id'), ''); assert.equal(behind('asing beli apa?', Y, 'id'), ''); } finally { clock.now = real }
+  assert.equal(behind('siapa yang ngumpulin BBCA minggu ini?', Y, 'id'), 'Data broker baru sampai 25 Des, jadi untuk minggu ini belum ada.'); assert.equal(behind('what did foreigners buy today?', Y, 'en'), 'Broker data goes to 25 Dec only, so there is none for today yet.'); assert.equal(behind('asing beli apa bulan ini?', Y, 'id'), ''); assert.equal(behind('asing beli apa?', Y, 'id'), ''); for (const q of ['asing jualan BBCA lewat broker apa 10 hari ini', 'asing beli apa beberapa hari ini']) assert.equal(behind(q, Y, 'id'), '', 'the last ten days are not today (ERRORS M1678)'); } finally { clock.now = real }
 });
 test('"yang paling atas" is a stock of the answer above: its codes go with the question; without any the person is asked, no call is paid for twice', async () => {
   const seen: Message[][] = [], go = (xs: Reply[], turns: any[]) => question('yang paling atas muncul di filter apa?', turns, cat, S, async m => { seen.push([...m]); return xs.shift()! }, 'P'), blank = said({ answer: 'stock', stock: null }), t = { q: 'x', ask: get({ conditions: [C({})] }) };
@@ -271,3 +271,7 @@ test('a stretch of time counted on other candles is refused with the way out: 52
 test('what one broker buys or sells most is ranked in rupiah: a percent of each stock goes back once, with the way to write it (M1640)', () => {
   const a = (i: string) => ({ rank: { c: { i, br: 'CC' }, dir: 'low', n: 10 } }) as any, no = inRupiah('CC lagi jual apa?', a('FL11'))!; assert.equal(no.field, 'rank.i'); assert.match(no.message, /For what CC buys or sells most write FL23/); assert.equal(inRupiah('CC lagi jual apa?', a('FL23')), null); assert.equal(inRupiah('saham yang porsi jual CC paling besar, dalam persen', a('FL11')), null); assert.equal(inRupiah('asing beli apa?', { rank: { c: { i: 'FL11', br: '' } } } as any), null);
 });
+
+/* ---- the audit of 2026-12-29 ---- */
+test('whose trades a question about brokers is of: foreigners and domestic clients, and "broker asing" is a kind of broker (ERRORS M1670)', () => {
+  for (const [q, w] of [['asing jualan BBCA lewat broker apa 10 hari ini', 'Foreign'], ['which brokers did foreigners buy BBCA through?', 'Foreign'], ['investor domestik beli BBRI lewat siapa', 'Domestic'], ['broker asing apa yang beli BBCA?', undefined], ['siapa yang ngumpulin BREN?', undefined], ['asing dan domestik beli lewat broker apa', undefined], ['which foreign brokers bought it?', undefined]] as const) assert.equal(clientsIn(q), w, q) });

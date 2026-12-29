@@ -1,0 +1,461 @@
+{
+ "about": "90 questions the user gave a slot for (2026-12-29: 30 filters, 30 that show a picture, 30 of package C), asked on \"low\" in two rounds: the first 20 of each, and after the fixes the last 10",
+ "questions": [
+  {
+   "id": "f01",
+   "q": "saham bank yang RSI nya di bawah 45 tapi asing beli dalam 5 hari terakhir",
+   "want": "conditions, both parts"
+  },
+  {
+   "id": "f02",
+   "q": "yang naik lebih dari 5% hari ini dan volumenya minimal 2x rata-rata",
+   "want": "two conditions of the newest day"
+  },
+  {
+   "id": "f03",
+   "q": "saham LQ45 kecuali bank yang harganya di atas MA20, MA50 dan MA200",
+   "want": "index, without, three averages"
+  },
+  {
+   "id": "f04",
+   "q": "broker AK dan BK sama-sama net buy 10 hari, market cap di atas 10 triliun",
+   "want": "two brokers each a condition, not added up"
+  },
+  {
+   "id": "f05",
+   "q": "saham dengan PBV murah dan asing akumulasi",
+   "want": "PBV is not in the data, said; the rest offered"
+  },
+  {
+   "id": "f06",
+   "q": "top 5 saham energi yang paling banyak dijual asing bulan ini",
+   "want": "sector, rank lowest, dates of the month"
+  },
+  {
+   "id": "f07",
+   "q": "stochastic 1 jam di bawah 20 tapi harian masih uptrend",
+   "want": "two timeframes"
+  },
+  {
+   "id": "f08",
+   "q": "saham grup prajogo sama bakrie yang lagi di bawah EMA 20",
+   "want": "two groups"
+  },
+  {
+   "id": "f09",
+   "q": "asing net sell 4 hari berturut-turut tapi harganya malah naik",
+   "want": "streak 4, and a gain, over which days said"
+  },
+  {
+   "id": "f10",
+   "q": "saham yang volumenya sepi 5 hari terus tiba-tiba meledak hari ini",
+   "want": "order or a spike, said"
+  },
+  {
+   "id": "f11",
+   "q": "macd baru golden cross dalam 3 hari terakhir, transaksi harian minimal 10 miliar",
+   "want": "within 3, value"
+  },
+  {
+   "id": "f12",
+   "q": "low risk high reward",
+   "want": "asks back, or says how it was read"
+  },
+  {
+   "id": "f13",
+   "q": "yang masuk radar minimal di 3 list",
+   "want": "radar_min 3"
+  },
+  {
+   "id": "f14",
+   "q": "YP jualan paling banyak di saham apa 3 hari terakhir",
+   "want": "one broker, lowest"
+  },
+  {
+   "id": "f15",
+   "q": "harga di bawah 200 perak, transaksinya rame, dan bukan saham tambang",
+   "want": "price, value, without"
+  },
+  {
+   "id": "f16",
+   "q": "RSI mingguan di bawah 35",
+   "want": "weekly"
+  },
+  {
+   "id": "f17",
+   "q": "saham yang asingnya nyangkut, rugi di atas 10%",
+   "want": "foreign unrealised loss"
+  },
+  {
+   "id": "f18",
+   "q": "trade flow positif tapi harga turun",
+   "want": "trade flow and fall"
+  },
+  {
+   "id": "f19",
+   "q": "bull flag di 4 jam yang sudah breakout",
+   "want": "pattern on 4h, confirmed"
+  },
+  {
+   "id": "f20",
+   "q": "yang mirip ANTM RSI sama volatilitasnya",
+   "want": "like, two figures"
+  },
+  {
+   "id": "f21",
+   "q": "saham yang ditutup di harga tertinggi hariannya",
+   "want": "close at the day's high"
+  },
+  {
+   "id": "f22",
+   "q": "saham kecil yang tiba-tiba diborong institusi minggu ini",
+   "want": "size, institutions, week"
+  },
+  {
+   "id": "f23",
+   "q": "di sektor yang lagi leading, saham mana yang baru pullback ke MA20",
+   "want": "sector map, near MA20"
+  },
+  {
+   "id": "f24",
+   "q": "RSI antara 40 dan 50 dan di atas VWAP",
+   "want": "between, VWAP"
+  },
+  {
+   "id": "f25",
+   "q": "transaksi nego di atas 50 M hari ini",
+   "want": "nego value in Rp B"
+  },
+  {
+   "id": "f26",
+   "q": "stocks making new 52-week highs with foreign net buying",
+   "want": "English, two conditions"
+  },
+  {
+   "id": "f27",
+   "q": "saham yang 6 bulan ini masih minus tapi sebulan terakhir sudah naik 10%",
+   "want": "two lengths"
+  },
+  {
+   "id": "f28",
+   "q": "bandar CC sama YP kompak jual 5 hari",
+   "want": "two brokers each below 0"
+  },
+  {
+   "id": "f29",
+   "q": "ATR kecil banget tapi volumenya naik",
+   "want": "two figures, how small said"
+  },
+  {
+   "id": "f30",
+   "q": "cari saham gorengan yang belum ke mana-mana",
+   "want": "asks back or says how it was read"
+  },
+  {
+   "id": "v01",
+   "q": "chart BBRI sama stochastic dan RSI",
+   "want": "panes: 2"
+  },
+  {
+   "id": "v02",
+   "q": "kasih lihat MACD BMRI di 4 jam",
+   "want": "pane, 4h"
+  },
+  {
+   "id": "v03",
+   "q": "gambar bollinger bands ASII",
+   "want": "over the price"
+  },
+  {
+   "id": "v04",
+   "q": "supertrend ANTM di 1 jam",
+   "want": "over the price, 1h"
+  },
+  {
+   "id": "v05",
+   "q": "support resistance MDKA di 15 menit",
+   "want": "levels with a chart, 15m"
+  },
+  {
+   "id": "v06",
+   "q": "RSI ADRO mingguan, udah murah belum",
+   "want": "pane weekly"
+  },
+  {
+   "id": "v07",
+   "q": "volume TLKM sama arus asingnya 3 bulan terakhir",
+   "want": "panes: volume, foreign"
+  },
+  {
+   "id": "v08",
+   "q": "ATR sama volatilitas GOTO",
+   "want": "panes"
+  },
+  {
+   "id": "v09",
+   "q": "chart ICBP lengkap: MA20, MA50, RSI, MACD, volume, stochastic",
+   "want": "2 over, 3 panes, the 4th told"
+  },
+  {
+   "id": "v10",
+   "q": "average price asing di BREN 20 hari",
+   "want": "average, foreign, 20 days"
+  },
+  {
+   "id": "v11",
+   "q": "harga rata-rata beli tiap broker di ANTM 5 hari",
+   "want": "by broker, 5 days"
+  },
+  {
+   "id": "v12",
+   "q": "tabel RSI, MACD, stochastic, volume BBCA BBRI BMRI BBNI",
+   "want": "figures, 4 stocks"
+  },
+  {
+   "id": "v13",
+   "q": "ichimoku UNVR",
+   "want": "over the price or told"
+  },
+  {
+   "id": "v14",
+   "q": "OBV sama ADL AMRT",
+   "want": "panes"
+  },
+  {
+   "id": "v15",
+   "q": "heatmap net asing saham bank per hari 10 hari terakhir",
+   "want": "time table"
+  },
+  {
+   "id": "v16",
+   "q": "bulan apa saja ANTM biasanya naik",
+   "want": "months"
+  },
+  {
+   "id": "v17",
+   "q": "trade flow sama harga PTBA",
+   "want": "pane"
+  },
+  {
+   "id": "v18",
+   "q": "average price YP di GOTO sejak November",
+   "want": "average, one broker, dates"
+  },
+  {
+   "id": "v19",
+   "q": "chart IHSG sama RSI-nya",
+   "want": "IHSG is no stock: said, or drawn"
+  },
+  {
+   "id": "v20",
+   "q": "RSI 4 jam dan harian CUAN",
+   "want": "two timeframes: a table or two panes"
+  },
+  {
+   "id": "v21",
+   "q": "fibonacci BBCA",
+   "want": "not there, said"
+  },
+  {
+   "id": "v22",
+   "q": "ADX INDF bulanan",
+   "want": "monthly pane"
+  },
+  {
+   "id": "v23",
+   "q": "foreign flow per sektor minggu ini",
+   "want": "groups by sector"
+  },
+  {
+   "id": "v24",
+   "q": "harga modal institusi lokal di TLKM sebulan",
+   "want": "average, institutions, domestic, 20 days"
+  },
+  {
+   "id": "v25",
+   "q": "VWAP BBNI",
+   "want": "over the price"
+  },
+  {
+   "id": "v26",
+   "q": "pola apa yang ada di BRPT",
+   "want": "patterns of one stock"
+  },
+  {
+   "id": "v27",
+   "q": "resistance PGAS mingguan sekalian RSI",
+   "want": "levels weekly and a pane"
+  },
+  {
+   "id": "v28",
+   "q": "siapa yang akumulasi ADMR 10 hari dan harga rata-ratanya berapa",
+   "want": "by broker with averages"
+  },
+  {
+   "id": "v29",
+   "q": "perbandingan ATR, beta, volatilitas BBCA TLKM ASII",
+   "want": "figures; beta told if not there"
+  },
+  {
+   "id": "v30",
+   "q": "RSI, stochastic, CCI, MFI, Williams ADRO di 1 jam",
+   "want": "3 panes, the others told"
+  },
+  {
+   "id": "p01",
+   "q": "kenapa BREN turun",
+   "want": "why"
+  },
+  {
+   "id": "p02",
+   "q": "BBCA bagus nggak buat dibeli sekarang",
+   "want": "both sides, no advice"
+  },
+  {
+   "id": "p03",
+   "q": "5 broker terbesar di MDKA minggu ini",
+   "want": "brokers"
+  },
+  {
+   "id": "p04",
+   "q": "siapa yang jualan TLKM sejak 1 Desember",
+   "want": "brokers with dates"
+  },
+  {
+   "id": "p05",
+   "q": "kalau RSI di bawah 30 terus beli, 10 hari kemudian biasanya gimana",
+   "want": "test"
+  },
+  {
+   "id": "p06",
+   "q": "seberapa sering saham naik minimal 10% dalam 20 hari setelah breakout 52 minggu",
+   "want": "test, touch 10%"
+  },
+  {
+   "id": "p07",
+   "q": "beli pas golden cross, target 10% stop 5%, menang berapa persen",
+   "want": "test with target and stop"
+  },
+  {
+   "id": "p08",
+   "q": "saham yang RSI mingguannya di bawah 30 pada akhir Juni",
+   "want": "weekly, a past day"
+  },
+  {
+   "id": "p09",
+   "q": "30 September 2026 saham apa yang asing beli paling banyak dalam 5 hari",
+   "want": "a past day, rank"
+  },
+  {
+   "id": "p10",
+   "q": "kenapa ANTM naik minggu ini",
+   "want": "why, the week"
+  },
+  {
+   "id": "p11",
+   "q": "apa risikonya kalau beli GOTO sekarang",
+   "want": "both sides"
+  },
+  {
+   "id": "p12",
+   "q": "uji: asing beli 3 hari berturut-turut di saham LQ45, hasilnya 5 hari kemudian",
+   "want": "test in an index"
+  },
+  {
+   "id": "p13",
+   "q": "saham yang bisa naik 30% dalam sebulan biasanya ciri-cirinya apa sebelumnya",
+   "want": "told that it is not there, or tested the other way"
+  },
+  {
+   "id": "p14",
+   "q": "candle bulanan ASII di atas MA20 nggak",
+   "want": "monthly"
+  },
+  {
+   "id": "p15",
+   "q": "yang MACD mingguannya baru golden cross",
+   "want": "weekly"
+  },
+  {
+   "id": "p16",
+   "q": "DEWA ada di filter apa saja",
+   "want": "about one stock"
+  },
+  {
+   "id": "p17",
+   "q": "belakangan ini kapan saja BBRI RSI-nya di bawah 30",
+   "want": "days"
+  },
+  {
+   "id": "p18",
+   "q": "asing jualan BBCA lewat broker apa 10 hari ini",
+   "want": "brokers, foreign clients or told"
+  },
+  {
+   "id": "p19",
+   "q": "kenapa saham bank merah semua hari ini",
+   "want": "a group, or told"
+  },
+  {
+   "id": "p20",
+   "q": "support BBRI di mana, dan kalau tembus biasanya turun berapa",
+   "want": "levels; the second part told"
+  },
+  {
+   "id": "p21",
+   "q": "apa yang tidak biasa di pasar hari ini",
+   "want": "unusual"
+  },
+  {
+   "id": "p22",
+   "q": "beli waktu volume meledak, jual 5 hari lagi, untung nggak",
+   "want": "test"
+  },
+  {
+   "id": "p23",
+   "q": "bandingkan BBCA sama BBRI, mana yang lebih bagus",
+   "want": "both compared or told"
+  },
+  {
+   "id": "p24",
+   "q": "broker mana yang paling untung di BREN",
+   "want": "broker P&L of one stock"
+  },
+  {
+   "id": "p25",
+   "q": "kalau di 1 jam?",
+   "want": "follow-up of v01: the same panes on 1h",
+   "on": "v01"
+  },
+  {
+   "id": "p26",
+   "q": "yang paling banyak dibeli?",
+   "want": "follow-up of f06: highest, the same sector and dates",
+   "on": "f06"
+  },
+  {
+   "id": "p27",
+   "q": "kalau target 15%?",
+   "want": "follow-up of p07: target 15, stop kept",
+   "on": "p07"
+  },
+  {
+   "id": "p28",
+   "q": "kalau 20 hari?",
+   "want": "follow-up of v11: 20 days, the same table",
+   "on": "v11"
+  },
+  {
+   "id": "p29",
+   "q": "sekarang yang likuid aja",
+   "want": "follow-up of f16: with a size of trading",
+   "on": "f16"
+  },
+  {
+   "id": "p30",
+   "q": "asingnya gimana?",
+   "want": "follow-up of p01: foreign flow of BREN",
+   "on": "p01"
+  }
+ ]
+}

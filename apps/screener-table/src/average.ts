@@ -12,15 +12,16 @@ import { Refused, type Screener } from './screen.ts';
 export const AVERAGE = 'avg_price';
 const CLASS: Record<string, string> = { Institutions: 'Institutional-heavy', Retail: 'Retail-heavy', Mixed: 'Mixed', Niche: 'Niche' };
 /** whose average price: the clients of every broker, a type of broker, or one */
-export const WHO = ['Foreign', 'Domestic', ...Object.keys(CLASS), 'One broker'] as const;
+export const EACH = 'Every broker', WHO = ['Foreign', 'Domestic', ...Object.keys(CLASS), 'One broker', EACH] as const /* the last one is of a table by broker alone */;
 /** the days without a word on them, the most there are, and stocks told at once (each has a file of its own) */
 export const USUAL = 10, MOST = 250, MOST_STOCKS = 12;
 export interface Average { who: (typeof WHO)[number]; /** of a type of broker or of one: whose clients */ clients?: 'Foreign' | 'Domestic'; br?: string; days?: number; dates?: { from: string; to: string } }
 
 const show = (x: unknown) => JSON.stringify(x)?.slice(0, 60) ?? 'nothing', same = (a: unknown, b: string) => String(a).trim().toLowerCase() === b.toLowerCase();
 /** checked as it comes from the model, a page or a history. `at`: the field a refusal names */
-export function averageOf(x: any, S: Screener, at: string): Average {
-  const no = (f: string, m: string): never => { throw new Refused(at + f, m) }, who = WHO.find(w => same(x?.who ?? 'Foreign', w)) ?? no('who', `who is ${show(x?.who)}. Whose average price: ${WHO.join(', ')}.`) as never, out: Average = { who }, whole = who === 'Foreign' || who === 'Domestic';
+export function averageOf(x: any, S: Screener, at: string, /** of a table by broker */ by = false): Average {
+  const no = (f: string, m: string): never => { throw new Refused(at + f, m) }, who = WHO.find(w => same(x?.who ?? 'Foreign', w)) ?? no('who', `who is ${show(x?.who)}. Whose average price: ${WHO.filter(w => w !== EACH).join(', ')}.`) as never, out: Average = { who }, whole = who === 'Foreign' || who === 'Domestic';
+  if (who === EACH && !by) no('who', `The average price of every broker is told of one stock, with by "broker". Of all of them together write ${WHO.slice(0, 2).join(' or ')}.`);
   if (x.clients != null) { const c = (['Foreign', 'Domestic'] as const).find(y => String(x.clients).trim().toLowerCase().startsWith(y.toLowerCase())); if (!c && !/^all/i.test(String(x.clients))) no('clients', `clients is ${show(x.clients)}. Send "Foreign" or "Domestic", or leave it out for all of them.`); if (c && whole) { if (c !== who) no('clients', `${who} are the clients already. Leave clients out.`) } else if (c) out.clients = c }
   if (who === 'One broker') { const br = String(x.br ?? '').trim().toUpperCase(); if (!((S.table.file.meta as any).brokers ?? []).some((b: any) => b.code === br)) no('broker', `broker is ${show(x.br)}. One broker needs its two letters, for example "YP".`); out.br = br }
   if (x.dates != null) { rangeOf({ who, dates: x.dates }, S, at); out.dates = { from: x.dates.from, to: x.dates.to } } else { const n = x.days ?? USUAL; if (!Number.isInteger(n) || n < 1 || n > MOST) no('days', `The average price is told over 1 to ${MOST} trading days, and ${show(n)} are asked for.`); out.days = n } return out;
@@ -47,7 +48,7 @@ function byBroker(R: BrokerColumns, r: { from: string; to: string }, clients?: s
 const sum = (xs: Iterable<Float64Array>): Float64Array => { const t = new Float64Array(4); for (const x of xs) x.forEach((y, k) => { t[k] += y }); return t };
 export const averaged = (R: BrokerColumns, a: Average, r: { from: string; to: string }, classes: Record<string, string>): Paid => { const whole = a.who === 'Foreign' || a.who === 'Domestic', m = byBroker(R, r, whole ? a.who : a.clients); return paid(sum([...m].filter(([b]) => whole || (a.br ? b === a.br : classes[b] === CLASS[a.who])).map(x => x[1]))) };
 /** every broker of a stock, those that bought most on balance first */
-export const everyBroker = (R: BrokerColumns, r: { from: string; to: string }, clients?: string): { code: string; p: Paid; share: number }[] => { const m = byBroker(R, r, clients), all = sum(m.values())[0] + sum(m.values())[1]; return [...m].map(([code, s]) => ({ code, p: paid(s), share: all ? 100 * (s[0] + s[1]) / all : 0 })).sort((a, b) => b.p.bought - b.p.sold - (a.p.bought - a.p.sold) || (a.code < b.code ? -1 : 1)) };
+export const everyBroker = (R: BrokerColumns, r: { from: string; to: string }, clients?: string, /** of one type alone, by its name in WHO */ type?: { who: string; classes: Record<string, string> }): { code: string; p: Paid; share: number }[] => { const m = byBroker(R, r, clients), all = sum(m.values())[0] + sum(m.values())[1]; return [...m].filter(([b]) => !type || !(type.who in CLASS) || type.classes[b] === CLASS[type.who]).map(([code, s]) => ({ code, p: paid(s), share: all ? 100 * (s[0] + s[1]) / all : 0 })).sort((a, b) => b.p.bought - b.p.sold - (a.p.bought - a.p.sold) || (a.code < b.code ? -1 : 1)) };
 
 /* ---- its words ---- */
 /** "Foreign", "Foreign via institutional brokers", "Broker YP" */

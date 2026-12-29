@@ -53,7 +53,7 @@ function condOf(S: Screener, id: string, f: string, set: Record<string, string> 
   return { id: '', i: id, f, op: 'gt', v: 0, v2: null, n: 1, p, sh: 0, br: '', two: 0, pick: '', tf } as Cond;
 }
 /** of one stock, in the unit the catalog names (rupiah in billions); NaN where the table or the stock has none */
-const figure = (S: Screener, k: number, id: string, f: string, set?: Record<string, string>, tf = DAY): number => { if (!S.has(id)) return NaN; try { return S.column(condOf(S, id, f, set, tf)).v[k] } catch (e) { if (!(e instanceof Later) || !S.made) throw e; return S.made.lone(e.key, S.stock(k).ticker) } };
+const figure = (S: Screener, k: number, id: string, f: string, set?: Record<string, string>, tf = DAY): number => { if (!S.has(id)) return NaN; try { return S.column(condOf(S, id, f, set, tf)).v[k] } catch (e) { if (!(e instanceof Later) || !S.made) throw e; return S.alone(e.key, S.stock(k).ticker) } };
 const settings = (S: Screener, c: Cond): Record<string, unknown> => Object.assign({}, ...(S.ind(c.i) as Ind).p.map(q => q.o[c.p[q.k]].s));
 
 /* ---- words ---- */
@@ -72,7 +72,9 @@ export function oneOf(S: Screener, t: string): One {
   const k = S.at(t), r = S.stock(k) as any, M = S.table.file.meta as any, now = (M.price ?? null) as string | null, on = (r.last_bar ?? now) as string | null, idle = on && now && on < now ? now : null;
   const flow = (S.flows?.last ?? M.broker ?? null) as string | null; return { k, t, name: r.name, last: r.last, chg: r.chg_1d_pct, day: on, idle, now: now ?? '', flow: idle && flow && flow > on! ? on : flow, torn: tornOf(S, k), gap: S.gap(k) };
 }
-const head = (x: One) => ({ t: x.t, name: x.name, last: x.last, chg: x.chg, day: x.day, ...(x.idle ? { idle: x.idle } : {}) }), old = (x: One, id: boolean) => (x.idle ? stopped(x.t, x.day, x.now, id) : '') + tornT(x.t, x.torn, x.now, id) + gapT(x.t, x.gap, x.now, id);
+const head = (x: One) => ({ t: x.t, name: x.name, last: x.last, chg: x.chg, day: x.day, ...(x.idle ? { idle: x.idle } : {}) });
+/** what is wrong with a stock's own prices, in a sentence that stands before what is told of it: it stopped trading, a split is not carried, it was long away */
+export const old = (x: One, id: boolean) => (x.idle ? stopped(x.t, x.day, x.now, id) : '') + tornT(x.t, x.torn, x.now, id) + gapT(x.t, x.gap, x.now, id);
 /** the broker data is of an earlier day than the price */
 const later = (x: One): string => x.flow && x.day && x.flow < x.day ? ` Broker data to ${dayT(x.flow, false, x.now)}.` : '';
 
@@ -149,7 +151,7 @@ function why(S: Screener, x: One): Facts {
       grp && way && grp.with >= .7 * grp.n ? id ? `${grp.with} dari ${grp.n} saham grupnya ikut ${down ? 'turun' : 'naik'}` : `${grp.with} of ${grp.n} stocks of its group ${verb} too` : '', wide ? id ? 'geraknya lebih besar daripada biasanya' : 'it moved more than on a usual day' : ''].filter(Boolean).slice(0, 3);
     const what = !way ? '' : stood.length ? id ? ` Yang menonjol hari itu: ${run(stood, id)}.` : ` What stood out that day: ${run(stood, id)}.` : id ? ' Tidak ada yang menonjol di data hari itu.' : ' Nothing stood out in the data of that day.', wait = late ? id ? ` Data broker baru sampai ${dayT(x.flow!, id, x.now)}.` : ` Broker data goes to ${dayT(x.flow!, false, x.now)} only.` : '';
     return first + idle + what + wait + (id ? ' Beritanya tidak ada di data EDGE, jadi penyebabnya tidak bisa dipastikan.' : ' News is not in EDGE’s data, so the cause cannot be told.') };
-  const sells = Number.isFinite(row) && row <= -5, buys = row >= 5; return { part: 'why', ...head(x), flow: x.flow, says: { id: say(true), en: say(false) }, same, own: mine, note: `${same.length > 2 ? 'Sector and group: the middle stock’s change. ' : ''}What moved on the same day, not why it moved.`, next: { id: [`Trennya gimana di ${x.t}?`, `Siapa yang paling banyak beli dan jual ${x.t}?`, ...(sells ? ['Saham lain yang dijual asing 5 hari berturut-turut'] : buys ? ['Saham lain yang dibeli asing 5 hari berturut-turut'] : [])], en: [`How is the trend of ${x.t}?`, `Who bought and sold ${x.t} most?`, ...(sells ? ['Other stocks foreigners sold 5 days in a row'] : buys ? ['Other stocks foreigners bought 5 days in a row'] : [])] } };
+  const sells = Number.isFinite(row) && row <= -5, buys = row >= 5; return { part: 'why', ...head(x), flow: x.flow, says: { id: say(true), en: say(false) }, same, own: mine, note: `${same.length > 2 ? 'Sector and group: the middle stock’s change' : ''}${same.some(y => y.n === me.sector) ? ', of the sector’s stocks trading Rp 1B a day or more. ' : same.length > 2 ? '. ' : ''}What moved on the same day, not why it moved.`, next: { id: [`Trennya gimana di ${x.t}?`, `Siapa yang paling banyak beli dan jual ${x.t}?`, ...(sells ? ['Saham lain yang dijual asing 5 hari berturut-turut'] : buys ? ['Saham lain yang dibeli asing 5 hari berturut-turut'] : [])], en: [`How is the trend of ${x.t}?`, `Who bought and sold ${x.t} most?`, ...(sells ? ['Other stocks foreigners sold 5 days in a row'] : buys ? ['Other stocks foreigners bought 5 days in a row'] : [])] } };
 }
 
 /* ---- six sides on one scale ---- */

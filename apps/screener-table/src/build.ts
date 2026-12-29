@@ -12,12 +12,13 @@ import { SCREENER_REGISTRY_VERSION } from '../../edge-bff/screener/src/core/regi
 import { returnRankAll } from '../../edge-bff/screener/src/core/xsection.ts';
 import { log } from '../../screener-worker/src/log.ts';
 import { buildSnapshot, flowContextOf, materialize, tradeDaysOf, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
-import { bare, codeOf } from './engine.ts';
+import { bare, codeOf, loadedBy, meaning } from './engine.ts';
+import { REPO_ROOT } from '../../screener-worker/src/version.ts';
 import { FrameView, type FrameDesc } from '../../screener-worker/src/intraday.ts';
 import { KEEP, bindAll, onFrame, type Bound, type SeriesDef } from './calc.ts';
 import type { StockDone } from './calc-thread.ts';
 import { DAY, seriesKey, type Catalog, type FrameInfo } from './keys.ts';
-import { DAY_ONLY, FORMULAS, PAGES, pageInds, pageSeries } from './pages.ts';
+import { DAY_ONLY, PAGES, pageInds, pageSeries } from './pages.ts';
 import { pastSeries } from './past.ts';
 import { withPast } from './with-past.ts';
 import type { Docs, RadarDocs } from './publication.ts';
@@ -38,12 +39,13 @@ export const BASE_DAYS = 121;
 export function newest(desc: SnapshotDesc, n: number): SnapshotDesc { const w = desc.data.broker_window, D = desc.broker?.dates ?? []; return !w || D.length <= n ? desc : { ...desc, data: { ...desc.data, broker_window: { ...w, first: D[D.length - n], sessions: n } } } }
 /** what a kept figure was computed with: the formulas, the list of series and how they are read (engine.ts), and what this file hands them */
 export const engineOf = (code = codeOf()): string => sha([code, String(FORMAT), String(BASE_DAYS), ...[newest, contextOf, bindFrames].map(f => bare(String(f)) ?? String(f)), JSON.stringify(readPast().map(d => [d.key, d.past]))].join()).slice(0, 16);
-/** what a stock's own row holds beside the figures, and how other pages' figures are taken from their files; another form makes the table again from the kept figures, without calculating them */
-export const ROWS = `6.${sha([...FORMULAS.map(f => sha(fs.readFileSync(path.join(HERE, f)))), JSON.stringify(pageInds(readCatalog()))].join()).slice(0, 8)}`;
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc), brokerClasses: desc.brokerClasses }) as any;
 
 export const infoOf = (f: FrameDesc): FrameInfo => ({ through: f.dates[f.dates.length - 1]?.slice(0, 10) ?? '', per_year: f.bars_per_year ?? NaN, window: f.window_bars });
+/** What a stock's own row holds beside the figures, and how other pages' figures are taken from their files: another name makes the table again from the kept figures, without calculating them. It is of every module those are read with and of
+    what this file does itself; of eight files named by hand, a change of the others left the old rows in use until the next publication (ERRORS M1675) */
+export const ROWS = `7.${sha([...[...new Set(['apps/screener-table/src/pages.ts', 'apps/edge-bff/screener2/src/line.ts'].flatMap(f => [...loadedBy(f)]))].sort().map(f => sha(meaning(f, fs.readFileSync(path.join(REPO_ROOT, f), 'utf8')))), ...[calendarOf, ownFigures, infoOf].map(f => bare(String(f)) ?? String(f)), JSON.stringify(pageInds(readCatalog()))].join()).slice(0, 8)}`;
 /** the price series of each shorter timeframe of the catalog that is published, bound to its candles (IHSG's too), the same in the job and in every thread */
 export function bindFrames(desc: SnapshotDesc, frames: readonly FrameDesc[], base: string): { tf: string; view: FrameView; bound: Bound[]; refused: Record<string, string> }[] {
   const { series, day } = readSeries(); return readCatalog().timeframes.filter(tf => tf !== DAY).flatMap(tf => { const f = frames.find(x => x.timeframe === tf); if (!f) return []; const view = new FrameView(f, base); return [{ tf, view, ...bindAll(onFrame(series, day, tf, infoOf(f)), { ...contextOf(desc), index: view.index } as BindContext) }] });

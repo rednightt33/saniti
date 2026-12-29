@@ -78,6 +78,8 @@ async function write(dir: string, want: readonly DayRef[], classes: Record<strin
 /** room for the brokers and stocks of a day, or of the file before where that had more, with some to spare */
 const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 2 * (3 + 2 * new Set(Object.values(classes)).size), old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
 
+/** by the place of a stock in the sums: 1 for each broker day it was traded on */
+export type OwnDays = Map<number, Uint8Array>;
 export interface Range { /** the first and last broker day in it */ from: string; to: string; sessions: number }
 /** the days `days` (the earliest first) of a stretch by their week (from Monday) or month, the newest first */
 export function periodsIn(days: readonly string[], r: Pick<Range, 'from' | 'to'>, every: 'week' | 'month'): Range[] {
@@ -106,10 +108,19 @@ export class Flows {
   ending(d: number, n: number): Range | null { const from = this.day(d + n - 1), to = this.day(d); return from && to ? { from, to, sessions: n } : null }
   /** the broker days of a stretch by their week or month, the newest first */
   periods(r: Pick<Range, 'from' | 'to'>, every: 'week' | 'month'): Range[] { return periodsIn(this.k.days.map(d => d.date), r, every) }
-  /** the same over the `n` broker days that end on each day: [day][stock], NaN where there are not as many before it */
-  every(rows: readonly string[], n: number): { days: string[]; at: Map<string, number>; v: Float64Array } {
+  /** the broker days on which a stock was traded, by what `traded` says of each: of those stocks alone that missed one since their first */
+  own(traded: (ticker: string, days: readonly string[]) => Uint8Array | null): OwnDays { const D = this.k.days.map(d => d.date), out: OwnDays = new Map(); this.stocks.forEach((t, s) => { const x = traded(t, D); if (x && x.includes(0)) out.set(s, x) }); return out }
+  /** the rupiah of some rows added together over each stock's last `n` days before its newest `d`: its own days where it was not traded on every one, as the figures the table keeps are, and any chart. NaN where it has not as many */
+  over(rows: readonly string[], d: number, n: number, own: OwnDays): Float64Array | null {
+    const r = this.ending(d, n); if (!r) return null; const out = this.sum(rows, r), D = this.k.days.length, end = D - d, kept = new Map<number, Float64Array>(), ks = rows.flatMap(x => this.row.get(x) ?? []);
+    const upTo = (k: number): Float64Array | null => { if (k < 0) return null; let x = kept.get(k); if (!x) { x = new Float64Array(this.k.room.stocks); for (const row of ks) { const y = this.at(k, row); for (let s = 0; s < x.length; s++) x[s] += y[s] } kept.set(k, x) } return x };
+    for (const [s, on] of own) { let skip = d, left = n, v = 0, whole = true; const mine: number[] = []; for (let k = D - 1; k >= 0 && left; k--) { if (!on[k]) continue; if (skip) { skip--; continue } mine.push(k); left-- } if (left) { out[s] = NaN; continue } mine.forEach((k, j) => { whole &&= k === end - 1 - j }); if (whole) continue; for (const k of mine) v += upTo(k)![s] - (upTo(k - 1)?.[s] ?? 0); out[s] = v } return out;
+  }
+  /** the same over the `n` broker days that end on each day: [day][stock], NaN where there are not as many before it; of a stock that missed days over its own */
+  every(rows: readonly string[], n: number, own?: OwnDays): { days: string[]; at: Map<string, number>; v: Float64Array } {
     const D = this.k.days, S = this.k.stocks.length, cum = new Float64Array(D.length * S), v = new Float64Array(D.length * S).fill(NaN); for (const name of rows) { const k = this.row.get(name); if (k !== undefined) for (let d = 0; d < D.length; d++) { const x = this.at(d, k); for (let s = 0; s < S; s++) cum[d * S + s] += x[s] } }
-    for (let d = n - 1; d < D.length; d++) for (let s = 0; s < S; s++) v[d * S + s] = cum[d * S + s] - (d >= n ? cum[(d - n) * S + s] : 0); const days = D.map(d => d.date); return { days, at: new Map(days.map((d, k) => [d, k])), v };
+    for (let d = n - 1; d < D.length; d++) for (let s = 0; s < S; s++) v[d * S + s] = cum[d * S + s] - (d >= n ? cum[(d - n) * S + s] : 0);
+    for (const [s, on] of own ?? []) { const run: number[] = [0]; for (let d = 0; d < D.length; d++) { v[d * S + s] = NaN; if (!on[d]) continue; run.push(run.at(-1)! + cum[d * S + s] - (d ? cum[(d - 1) * S + s] : 0)); if (run.length > n) v[d * S + s] = run.at(-1)! - run[run.length - 1 - n] } } const days = D.map(d => d.date); return { days, at: new Map(days.map((d, k) => [d, k])), v };
   }
   private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
   private one(day: number, row: number, stock: number): number { const x = new Float64Array(1); readAll(this.fd, x, this.k.days[day].slot * this.size + (row * this.k.room.stocks + stock) * 8); return x[0] }

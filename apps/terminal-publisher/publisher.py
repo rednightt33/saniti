@@ -622,6 +622,15 @@ INTRADAY_CHANGES_SQL = ('SELECT ticker, timeframe, changed_from, changed_at FROM
                         'WHERE changed_at > %(seen)s OR (changed_at > %(from)s AND (%(snapshot)s::text IS NULL OR NOT '
                         'pg_visible_in_snapshot((now.n - ((now.n - intraday_publish_change.xmin::text::bigint) & 4294967295))::text::xid8, '
                         '%(snapshot)s::text::pg_snapshot)))')
+# ERRORS M1675: the record keeps the first changed bar of PUBLISH_MERGE_DAYS and is written every trading day, so it never moves forward
+# (893 of 907 series of 15 minutes pointed at months before, 2026-12-29): every load day the archive of each series, its whole history,
+# was read and encoded again, and so was the scale check over it. Of a series that was published with a snapshot, the first bar whose row
+# that snapshot could not see is where it really changed; from the recorded bar on alone, for nothing before it was written.
+INTRADAY_FIRST_SQL = ('SELECT q.ticker, q.timeframe, (SELECT min(i.bar_time) FROM public.price_stock_idx_intraday i '
+                      'WHERE i.ticker = q.ticker AND i.timeframe = q.timeframe AND i.bar_time >= q.since AND NOT '
+                      'pg_visible_in_snapshot((now.n - ((now.n - i.xmin::text::bigint) & 4294967295))::text::xid8, now.snapshot)) '
+                      'FROM unnest(%(tickers)s::text[], %(timeframes)s::text[], %(since)s::timestamptz[]) q(ticker, timeframe, since), '
+                      '(SELECT pg_snapshot_xmax(pg_current_snapshot())::text::bigint AS n, %(snapshot)s::text::pg_snapshot AS snapshot) now')
 DB_NOW_SQL = 'SELECT statement_timestamp(), pg_current_snapshot()::text'
 # ERRORS M1477 (UD669, the user 2026-12-27: "Pasang semua saran"): TradingView adjusts the intraday bars of a session or two
 # beside a split or rights issue once too often or too few, so a session stands on another scale than its daily candle.
@@ -2167,11 +2176,27 @@ class Publisher:
             rows = self.conn.execute(INTRADAY_CHANGES_SQL, {'seen': previous, 'from': previous - INTRADAY_CHANGE_OVERLAP,
                                                             'snapshot': state.get('intraday_change_snapshot')}).fetchall()
             self.intraday_snapshot = snapshot
-            todo = sorted((t, tf, changed) for t, tf, changed, _ in rows if t in kind and tf in timeframes)
+            todo = self.first_changed(sorted((t, tf, changed) for t, tf, changed, _ in rows if t in kind and tf in timeframes), state.get('intraday_change_snapshot'))
             seen = max([previous] + [at for *_, at in rows])
         log('planning', step='intraday', series=len(todo), full=full, timeframes=timeframes,
             without_bars_per_year=unknown, seen_before=previous.isoformat() if previous else None)
         return todo, timeframes, seen
+
+    def first_changed(self, todo, snapshot):
+        """The series with the bar each really changed from since the last run (INTRADAY_FIRST_SQL); as recorded where that run left no
+        snapshot, where no bar is found, or when it cannot be asked."""
+        if not snapshot or not todo:
+            return todo
+        try:
+            first = {(t, tf): at for t, tf, at in self.conn.execute(INTRADAY_FIRST_SQL, {
+                'tickers': [t for t, *_ in todo], 'timeframes': [tf for _, tf, _ in todo], 'since': [at for *_, at in todo],
+                'snapshot': snapshot}).fetchall()}
+        except psycopg.Error as e:
+            log('intraday_first_skipped', error=type(e).__name__)
+            return todo
+        out = [(t, tf, first.get((t, tf)) or at) for t, tf, at in todo]
+        log('intraday_first', series=len(out), moved=sum(a[2] != b[2] for a, b in zip(out, todo)))
+        return out
 
     def daily_scale(self, changed, listed):
         """ERRORS M1502: the daily candles that carry an action twice, of the stocks whose price files change this run (`changed`:

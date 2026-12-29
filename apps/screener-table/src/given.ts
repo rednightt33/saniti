@@ -3,11 +3,13 @@
 
    - in many stocks a named broker's figure is told over LEAST_DAYS trading days or more;
    - of fewer days the names of at most NAMES stocks are told, without the figure: "YP beli apa hari ini?" has its answer, and the day's table is not given out;
-   - of one stock at most BROKERS named brokers are told in one question: its days one by one are, its whole list of brokers is not.
+   - at most BROKERS named brokers are told in one question: of one stock its days one by one are, its whole list of brokers is not. A second stock beside it changes nothing (12 brokers of two stocks went out; ERRORS M1671).
+
+   They hold for the answer as a whole (M1671): two stretches of one broker that differ by one day tell that day, so in many stocks no two of their ends stand nearer than LEAST_DAYS; and a table of groups names no stocks by a broker's few days.
 
    They are kept where the connector's form is read (said.ts readForm) and where its list is made (server.ts POST /v1/said/screen), not in what it is told to do. The AI Screener, which is EDGE's own page, is not under them. */
 import { Refused, type Cond, type Screener } from './screen.ts';
-import { LEAST_DAYS, lengthOf } from './sums.ts';
+import { LEAST_DAYS, codesOf, lengthOf } from './sums.ts';
 import { unitOf } from './keys.ts';
 
 export const NAMES = 10, BROKERS = 3;
@@ -20,15 +22,26 @@ export function daysTold(S: Screener, c: Cond): number {
 const short = (S: Screener, c: Cond): boolean => daysTold(S, c) < LEAST_DAYS;
 const REST = `Take a window of ${LEAST_DAYS} days or more, or ask of one stock alone.`;
 /** a form as it is read: refused where it asks for more than is given out */
-export function mayAsk(S: Screener, form: { ask: Asked; stock?: string; figures?: readonly Cond[] }): void {
-  const a = form.ask, alone = !!form.stock || a.uni.only.length === 1, figures = form.figures ?? []; if (alone) { const all = [...a.conds, ...(a.rank ? [a.rank.c] : []), ...(a.like?.of ?? []), ...figures], names = new Set(all.flatMap(c => [c.br, c.with?.c.br ?? '']).filter(Boolean)); if (names.size > BROKERS) throw new Refused(figures.length ? 'figures' : 'conditions', `${names.size} brokers are named, and of one stock at most ${BROKERS} are told in one question. Take the ${BROKERS} asked about first; all the brokers of a stock are not given out here. For whose buying it is take a type of broker: "who=Institutions".`); return }
+export function mayAsk(S: Screener, form: { ask: Asked; stock?: string; figures?: readonly Cond[]; /** a table of groups: its rows name their stocks */ by?: readonly string[] }): void {
+  const a = form.ask, alone = !!form.stock || a.uni.only.length === 1, figures = form.figures ?? [], all: [Cond, string][] = [...a.conds.map((c, k) => [c, `conditions[${k}]`] as [Cond, string]), ...(a.rank ? [[a.rank.c, 'rank'] as [Cond, string]] : []), ...(a.like?.of ?? []).map((c, k) => [c, `like.figures[${k}]`] as [Cond, string]), ...figures.map((c, k) => [c, `figures[${k}]`] as [Cond, string])];
+  const names = new Set(all.flatMap(([c]) => [c.br, c.with?.c.br ?? '']).filter(Boolean)); if (names.size > BROKERS) throw new Refused(figures.length ? 'figures' : 'conditions', `${names.size} brokers are named, and at most ${BROKERS} are told in one question. Take the ${BROKERS} asked about first, or several added up as one ("AK+BK+RX"); all the brokers of a stock are not given out here. For whose buying it is take a type of broker: "who=Institutions".`); if (alone) return;
   const at = (c: Cond, field: string, what: string): void => { if (short(S, c)) { const n = daysTold(S, c); throw new Refused(field, `${what} broker ${c.br || c.with?.c.br} on ${n} trading ${n === 1 ? 'day' : 'days'} in many stocks is told by the names of up to ${NAMES} stocks alone, without the figure: write it as a condition or a rank. For the figure: ${REST}`) } };
-  figures.forEach((c, k) => at(c, `figures[${k}]`, 'What')); (a.like?.of ?? []).forEach((c, k) => at(c, `like.figures[${k}]`, 'What'));
+  figures.forEach((c, k) => at(c, `figures[${k}]`, 'What')); (a.like?.of ?? []).forEach((c, k) => at(c, `like.figures[${k}]`, 'What')); between(S, all, !!form.by?.length);
+  if (form.by?.length) a.conds.forEach((c, k) => { if (short(S, c)) throw new Refused(`conditions[${k}]`, `A table of groups names the stocks of each, and of a named broker that is told over ${LEAST_DAYS} trading days or more. ${REST} "What does broker ${c.br || c.with?.c.br} buy today?" is a screen: it names up to ${NAMES} stocks.`) });
+}
+/** The days two stretches of one broker do not share are told by the two together: the ends of all its stretches cut the days into parts, and each part that one of them holds has to be LEAST_DAYS long. Its weeks or months one by one are
+    such stretches too, and so is each broker of several added up as one */
+function between(S: Screener, all: readonly [Cond, string][], /** a table of groups tells the whole beside its weeks */ whole: boolean): void {
+  const W = S.flows, by = new Map<string, { field: string; xs: [number, number][] }>(); if (!W) return;
+  for (const [c, field] of all) for (const x of [c, ...(c.with ? [c.with.c as Cond] : [])]) { if (!x.br) continue; const n = daysTold(S, { ...x, with: undefined }), r = x.dates ?? (Number.isFinite(n) && n >= LEAST_DAYS ? W.ending(0, n) : null), every = (c as { every?: 'week' | 'month' }).every; if (!r) continue;
+    const xs = [...(every && x.dates && !whole ? [] : [r]), ...(every && x.dates ? W.periods(x.dates, every).filter(y => y.sessions >= LEAST_DAYS) : [])].map((y): [number, number] => { const ps = W.places(y); return [ps[0], ps.at(-1)! + 1] }); for (const code of codesOf(x.br)) { const mine = by.get(code) ?? { field, xs: [] }; mine.field = field; mine.xs.push(...xs); by.set(code, mine) } }
+  for (const [code, { field, xs }] of by) { const ends = [...new Set(xs.flat())].sort((a, b) => a - b); for (let k = 1; k < ends.length; k++) { const [a, b] = [ends[k - 1], ends[k]], n = b - a; if (n >= LEAST_DAYS || !xs.some(([p, q]) => p <= a && q >= b)) continue;
+    throw new Refused(field, `Broker ${code} is asked for over stretches of days whose ends are ${n} trading ${n === 1 ? 'day' : 'days'} apart, and together they tell what it did on ${n === 1 ? 'that day' : 'those days'}. In many stocks take stretches whose ends are the same or ${LEAST_DAYS} days or more apart, for example the last 5, 10 and 20 days, or ask of one stock alone.`) } }
 }
 /** The list as the connector gets it: a named broker of few days in many stocks leaves names alone, at most so many, and none of its figures stands anywhere in the answer */
-export function cutOut<T extends { ask: Asked; answer: { rows: { t: string; adv?: number | null; cells: Record<string, any> }[]; rank?: any; ref?: any; avg?: any; [k: string]: any } }>(S: Screener, r: T): T & { brief?: { names: number; days: number } } {
+export function cutOut<T extends { ask: Asked; answer: { rows: { t: string; adv?: number | null; cells: Record<string, any> }[]; rank?: any; ref?: any; avg?: any; [k: string]: any } }>(S: Screener, r: T): T & { brief?: { names: number; days: number; /** the conditions whose figures are left out */ of: string[] } } {
   const a = r.ask; if (a.uni.only.length === 1) return r; const hide = [...a.conds.filter(c => short(S, c)).map(c => c.id), ...(a.rank && short(S, a.rank.c) ? ['rank'] : [])]; if (!hide.length) return r; const ranked = hide.includes('rank') || !!a.rank;
   const bare = (x: Record<string, any> | undefined) => x && Object.fromEntries(Object.entries(x).filter(([k]) => !hide.includes(k))), rows = ranked ? r.answer.rows : [...r.answer.rows].sort((x, y) => (y.adv ?? 0) - (x.adv ?? 0));
   const cells = (x: Record<string, any>) => Object.fromEntries(Object.entries(x).map(([k, c]) => [k, hide.includes(k) ? { ok: c.ok, v: null, ago: null, na: 1 } : c])); const { rank, ref, avg, ...rest } = r.answer;
-  return { ...r, answer: { ...rest, ...(rank && !hide.includes('rank') ? { rank } : {}), ...(ref ? { ref: bare(ref) } : {}), ...(avg ? { avg: bare(avg) } : {}), rows: rows.slice(0, NAMES).map(x => ({ ...x, cells: cells(x.cells) })) }, brief: { names: NAMES, days: LEAST_DAYS } };
+  return { ...r, answer: { ...rest, ...(rank && !hide.includes('rank') ? { rank } : {}), ...(ref ? { ref: bare(ref) } : {}), ...(avg ? { avg: bare(avg) } : {}), rows: rows.slice(0, NAMES).map(x => ({ ...x, cells: cells(x.cells) })) }, brief: { names: NAMES, days: LEAST_DAYS, of: hide } };
 }

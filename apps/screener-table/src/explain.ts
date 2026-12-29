@@ -7,6 +7,9 @@ import { isPattern, lookOf } from './patterns.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
 import { figureOf, tellWords, titleOf, type Told } from './words.ts';
 import type { Message, Reply } from './model.ts';
+import { CANDLES } from './facts.ts';
+import { dayT } from './idle.ts';
+import type { TableAsk } from './chat.ts';
 
 /** in `what`: the screen above itself, what it used and with which settings ("standard deviation yang dipakai apa?") */
 export const ABOVE = 'screen';
@@ -42,8 +45,16 @@ export function thingsOf(ids: unknown, S: Screener, cat: any): Thing[] {
 /** the settings of a screen's figures, those left as they are included: the program's own words, so what was not used is never said to be */
 export function usedOf(a: Ask, words: Told, things: Thing[], cat: any): Used {
   const cs: Cond[] = [...a.conds, ...(a.rank ? [{ ...a.rank.c, id: 'rank' } as Cond] : []), ...(a.like?.of ?? [])], by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i]));
-  const how = cs.map(c => { const i = by.get(c.i), set = i.p.filter((q: any) => !q.sum || c.p[q.k]).map((q: any) => { const o = q.o[c.p[q.k]]; return `${q.l}: ${o.t}${o.b && c.br ? ` (${c.br})` : ''}` }); return { n: i.n, text: [...set, ...(isPattern(i.id) || set.length || c.tf !== 'daily' ? [`Timeframe: ${c.tf === 'daily' ? '1D' : c.tf}`] : []), ...(i.fix ? [i.fix] : [])].join(' · ') } });
+  const how = cs.map(c => settingsT(c, by.get(c.i)));
   return { ask: a, words, how: how.filter((x, k) => x.text && how.findIndex(y => y.n === x.n && y.text === x.text) === k), not: things.filter(x => !cs.some(c => c.i === x.id)).map(x => x.n) };
+}
+/** a figure with the settings it is read with, and its candles */
+const settingsT = (c: Cond, i: any): { n: string; text: string } => { const set = i.p.filter((q: any) => !q.sum || c.p[q.k]).map((q: any) => { const o = q.o[c.p[q.k]]; return `${q.l}: ${o.t}${o.b && c.br ? ` (${c.br})` : ''}` }); return { n: i.n, text: [...set, ...(isPattern(i.id) || set.length || c.tf !== 'daily' ? [`Timeframe: ${c.tf === 'daily' ? '1D' : c.tf}`] : []), ...(i.fix ? [i.fix] : [])].join(' · ') } };
+/** What the table or the chart above used, asked about ("itu timeframe berapa?"): its own figures, candles and days. The screen before it was told in its place, and with none before it nothing was (ERRORS M1674) */
+export function usedInTable(S: Screener, a: Ask, t: TableAsk, words: Told, cat: any, id: boolean): { n: string; text: string }[] {
+  const by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), M = S.table.file.meta as any, tfs = [...new Set(t.figures.map(c => c.tf))], candles = (tf: string) => CANDLES[tf]?.[id ? 'id' : 'en'] ?? tf, and = (xs: string[]) => xs.join(id ? ' dan ' : ' and '), flow = !!t.averages || t.figures.some(c => by.get(c.i)?.g === 'Flow'), only = a.uni.only, conds = words.conds.map(w => w.text);
+  const days = [...(tfs.length || !flow ? [id ? `harga sampai ${dayT(M.price, true)}` : `prices to ${dayT(M.price)}`] : []), ...(flow ? [id ? `data broker sampai ${dayT(S.flows?.last ?? M.broker, true)}` : `broker data to ${dayT(S.flows?.last ?? M.broker)}`] : [])].join(', ');
+  return [{ n: only.length === 1 ? only[0] : id ? 'Jawaban di atas' : 'The answer above', text: id ? `${tfs.length ? `Dibaca dari candle ${and(tfs.map(candles))}; ` : ''}${days}. ${conds.length ? `Syarat yang dipakai: ${conds.join('; ')}.` : 'Tidak ada syarat yang menyaring sahamnya.'}` : `${tfs.length ? `Read on ${and(tfs.map(candles))} candles; ` : ''}${days}. ${conds.length ? `Its conditions: ${conds.join('; ')}.` : 'No condition narrows its stocks.'}` }, ...t.figures.map(c => settingsT(c, by.get(c.i))).filter((x, k, xs) => x.text && xs.findIndex(y => y.n === x.n && y.text === x.text) === k)];
 }
 /** a figure of the screen above as the example: of the stock the question names, else the first of the answer; none where the screen holds no such figure */
 export function exampleOf(S: Screener, a: Ask | null | undefined, things: Thing[], cat: any, heard: string): Example | null {

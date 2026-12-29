@@ -67,3 +67,22 @@ def test_the_row_s_number_is_put_on_the_snapshot_s_count(two):
     whole = re.search(r'\((now\.n - .+?)\)::text::xid8', pub.INTRADAY_CHANGES_SQL).group(1).replace('intraday_publish_change.xmin::text::bigint', 'x').replace('now.n', 'n')
     for now, row, full in ((1000, 990, 990), (2 ** 32 + 10, 5, 2 ** 32 + 5), (2 ** 32 + 10, 2 ** 32 - 6, 2 ** 32 - 6), (3 * 2 ** 32 + 7, 7, 3 * 2 ** 32 + 7)):
         assert two[0].execute(f'SELECT {whole} FROM (SELECT %s::bigint AS n, %s::bigint AS x) q', (now, row)).fetchone()[0] == full
+
+
+def test_a_series_is_published_from_the_bar_that_really_changed_since_the_last_run(two):
+    """ERRORS M1675: the record's first bar never moves forward, so every load day read and encoded the whole history of every series again."""
+    publisher, loader = two
+    publisher.execute('CREATE TABLE public.price_stock_idx_intraday (ticker text, timeframe text, bar_time timestamptz, close numeric, PRIMARY KEY (ticker, timeframe, bar_time))')
+    bars = lambda conn, ticker, *hours: [conn.execute('INSERT INTO public.price_stock_idx_intraday VALUES (%s, %s, %s, 1) ON CONFLICT (ticker, timeframe, bar_time) DO UPDATE SET close = price_stock_idx_intraday.close + 1',
+                                                      (ticker, '5m', BAR + dt.timedelta(hours=h))) for h in hours]
+    bars(publisher, 'A', *range(300)), bars(publisher, 'B', *range(300)), bars(loader, 'LATE', 5)
+    _, snap = publisher.execute(pub.DB_NOW_SQL).fetchone()
+    bars(publisher, 'A', 300, 301), bars(publisher, 'B', 120, 300), loader.commit()
+    p = pub.Publisher.__new__(pub.Publisher)
+    p.conn = publisher
+    todo = [(t, '5m', BAR) for t in ('A', 'B', 'LATE', 'NONE')]
+    hour = lambda h: BAR + dt.timedelta(hours=h)
+    # a new bar, an old bar that was corrected, one whose transaction ended after the last run looked, and nothing new: as recorded
+    assert p.first_changed(todo, snap) == [('A', '5m', hour(300)), ('B', '5m', hour(120)), ('LATE', '5m', hour(5)), ('NONE', '5m', BAR)]
+    assert p.first_changed(todo, None) == todo, 'the last run left no snapshot'
+    assert p.first_changed(todo, 'not a snapshot') == todo, 'it cannot be asked: every bar since the recorded one, as before'

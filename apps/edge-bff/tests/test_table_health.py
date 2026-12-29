@@ -123,3 +123,38 @@ def test_prices_of_the_day_that_did_not_come_are_told_once_after_eight_in_the_ev
     for answer, day in ((old, 23), (new, 28), (old, None)):
         assert play([answer] * 12, start=at(28, 20), market=market(day))[1] == []
     assert play([old] * 12, start=at(28, 20))[1] == [] and play([{**WELL, 'table': None}] * 12, start=at(28, 20), market=market(28))[1] == []
+
+
+def test_an_evening_nobody_read_is_made_good_the_next_morning_and_old_prices_are_told_once():
+    """ERRORS M1675: edge-bff away from 20:00 to midnight left a day's missing prices untold for ever, and a live feed that died with the price load made every day look like a holiday."""
+    tm, at = monitor(), lambda day, hour: datetime(2026, 12, day, hour - 7, 0, tzinfo=timezone.utc).timestamp()
+
+    def market(day):
+        async def read():
+            return day and date(2026, 12, day)
+        return read
+    old = {**WELL, 'table': '2026-12-23-ae9ef50f5d1e'}
+    _, posts = play([old] * 6, start=at(29, 8), market=market(28))
+    assert [(p['details']['event'], p['details']['at'][11:16]) for p in posts] == [('late', '08:00')]
+    # the day of today is not judged before the evening, nor a day whose prices are there
+    assert play([old] * 6, start=at(28, 15), market=market(28))[1] == [] and play([WELL] * 6, start=at(29, 8), market=market(28))[1] == []
+    # a week without a newer day, from either source: told once, and it says that a holiday looks the same
+    for day in (23, None):
+        _, posts = play([old] * 12, start=at(30, 20), market=market(day))
+        assert [p['details']['event'] for p in posts] == ['old']
+        text = tm.build_screener_table_message(tm.parse_screener_table_health(posts[0]['execution_id'], posts[0]['details']))
+        assert '7 hari tidak bertambah' in text and 'libur panjang' in text
+
+
+def test_what_is_missing_is_named_with_the_log_that_says_why():
+    """ERRORS M1675: the broker sums or the daily prices missing read "layanannya melapor tidak sehat", with the names of another failure's log lines."""
+    tm = monitor()
+    _, posts = play([{**WELL, 'ok': False, 'missing': ['prices', 'files', 'something else']}] * 3)
+    text = tm.build_screener_table_message(tm.parse_screener_table_health(posts[0]['execution_id'], posts[0]['details']))
+    assert posts[0]['details']['missing'] == ['prices', 'files'] and 'harga harian sejak 2018' in text and 'PRICES_FAILED' in text and 'ROUND_FAILED' not in text
+    for bad in ('prices', ['another'], [1]):
+        try:
+            tm.parse_screener_table_health(posts[0]['execution_id'], {**posts[0]['details'], 'missing': bad})
+        except ValueError:
+            continue
+        raise AssertionError(bad)

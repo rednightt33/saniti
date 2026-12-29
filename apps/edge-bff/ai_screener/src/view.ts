@@ -5,6 +5,7 @@ import { cls, int, num, pct, price, rp } from '../../shared/fmt.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { markOf, partsOf as joined } from '../../shared/screen-parts.ts';
 import { PBY, STAGES, glyph } from '../../pattern_scan/src/model.ts';
+import { rupiah } from './table-words.ts';
 import { follow } from './tables.ts';
 import type { Aside, About, Ask, Cell, Cond, Dates, Days, Model, Off, Part, Pattern, RefFigure, Told, Reply, Row, Screen, Topics, Words } from './api.ts';
 
@@ -23,7 +24,7 @@ export function figure(w: Words, c: Cell | undefined): string {
   // the figure of the day it held, where that is not the newest one: "in the last 5 days" (ERRORS M1555)
   // how far apart two lines are is known of the newest candle alone: said, where they stood on the side asked some candles ago (ERRORS M1584)
   if (c.ago) return `${figure(w, { ...c, ago: null })}${w.kind === 'line' ? ' now' : ''} (${c.ago}${step} ago)`;
-  if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return a >= 100 || Number.isInteger(v) ? price(v) : num(v, 2); if (w.whole || /^(days|brokers|lots|shares)$/.test(u)) return int(v);
+  if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return rupiah(v); if (w.whole || /^(days|brokers|lots|shares)$/.test(u)) return int(v);
   return u === '%' ? `${num(v, d)}%` : u === 'pts' ? num(v, d) : u === '×' ? `${num(v, 2)}×` : num(v, a < 1 ? 3 : a >= 1000 ? 0 : a >= 10 ? 1 : 2);
 }
 /** whether a figure takes the colours of up and down: money and percent that can be on either side of nothing */
@@ -279,7 +280,7 @@ export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI d
 /** what a person is likely to ask next of this answer */
 export function next(r: Reply): string[] {
   if (r.kind === 'table') return follow({ ...r });
-  if (r.kind === 'ask') return []; if (r.kind === 'test') return r.next[r.language]; if (r.kind === 'stock') return r.facts ? r.facts.next[r.language] : [`Saham yang trade flow-nya mirip ${r.stock}`, `Kapan frekuensi ${r.stock} melonjak?`]; if (r.kind === 'days') return [`${r.stock} muncul di filter mana saja?`]; if (r.kind !== 'screen') return FIRST.slice(0, 3); if (!r.answer.match) return []; if (r.answer.topics) return r.answer.topics.next[r.language]; const id = r.language === 'id', one = r.ask.uni.only ?? []; if (one.length === 1) return id ? [`Trennya gimana di ${one[0]}?`, `Support ${one[0]} di mana?`] : [`How is the trend of ${one[0]}?`, `Where is the support of ${one[0]}?`]; /* of one stock there is nothing to narrow */ const cs = r.ask.conds, pat = cs.find(c => c.i.startsWith('cp_')), out: string[] = [];
+  if (r.kind === 'ask') return []; if ('next' in r && r.next) return r.next[r.language]; if (r.kind === 'stock') return r.facts ? r.facts.next[r.language] : [`Saham yang trade flow-nya mirip ${r.stock}`, `Kapan frekuensi ${r.stock} melonjak?`]; if (r.kind === 'days') return [`${r.stock} muncul di filter mana saja?`]; if (r.kind !== 'screen') return FIRST.slice(0, 3); if (!r.answer.match) return []; if (r.answer.topics) return r.answer.topics.next[r.language]; const id = r.language === 'id', one = r.ask.uni.only ?? []; if (one.length === 1) return id ? [`Trennya gimana di ${one[0]}?`, `Support ${one[0]} di mana?`] : [`How is the trend of ${one[0]}?`, `Where is the support of ${one[0]}?`]; /* of one stock there is nothing to narrow */ const cs = r.ask.conds, pat = cs.find(c => c.i.startsWith('cp_')), out: string[] = [];
   if (pat) { if (pat.pick !== 'confirmed') out.push(id ? 'Yang sudah breakout saja' : 'Only those that broke out'); if (pat.pick !== 'awaiting') out.push(id ? 'Yang hampir breakout saja' : 'Only those near a breakout'); out.push(pat.tf === 'daily' ? id ? 'Kalau di 4 jam?' : 'And on 4 hours?' : id ? 'Kalau di harian?' : 'And on daily?') } if (!cs.some(c => ['FL26', 'fnet', 'FL11'].includes(c.i))) out.push(id ? 'Yang asing juga beli 3 hari berturut-turut' : 'That foreigners also bought 3 days in a row'); if (!r.ask.uni.ind.length && !r.ask.uni.sec.length) out.push(id ? 'Yang bank saja' : 'Banks only'); if (r.ask.uni.adv === null) out.push(id ? 'Yang likuid saja' : 'Liquid ones only'); return out.slice(0, 4);
 }
 export const levelName = (l: string) => l[0].toUpperCase() + l.slice(1), usdPrice = (m: Model, k: 'in' | 'out') => m.price ? `$${m.price[k].toFixed(3)}` : '—', clockOf = (iso: string | null) => iso ? `Prices updated ${clock(iso)} WIB` : 'Prices not read';

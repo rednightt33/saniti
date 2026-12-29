@@ -543,6 +543,7 @@ def test_the_history_holds_every_question_and_the_next_one_goes_on_from_it(page)
     page.wait_for_function('document.querySelectorAll(".an .by").length === 3')
     page.locator('.kx-c').wait_for()
     assert page.locator('.me').all_inner_texts() == HISTORY and 'belum bisa menjawab' in page.locator('.an').nth(0).inner_text()
+    assert page.evaluate("document.activeElement.matches('.cp textarea')"), 'the row that was pressed is gone, and the focus is not lost with it (ERRORS M1681)'
     SENT.clear()
     ask(page, 'lalu?')
     assert [t['q'] for t in SENT[0]['turns']] == HISTORY
@@ -663,14 +664,17 @@ def test_one_stock_is_drawn_with_its_panes_under_one_pointer(page, q):
     assert card.locator('.kx-h .fc img').count() == 1 and card.locator('.kx-nm').count() == 3 and card.locator('.kx-nm .tf').all_text_contents() == [tf] * 3
     # nothing is cut, no two words of it lie on one another
     assert card.evaluate("""e => { const K = e.getBoundingClientRect(), t = [...e.querySelectorAll('.kx-c text, .kx-nm > *')].map(x => [x.getBoundingClientRect(), x.textContent]).filter(x => x[0].width); return t.flatMap(([a, w], i) => [...(a.right > K.right + .5 || a.left < K.left ? [w] : []), ...t.slice(0, i).filter(([b]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3).map(x => `${w} on ${x[1]}`)]) }""") == []
+    # two lines on one pane are told apart: each by its name, with the colour it is drawn in (ERRORS M1681)
+    named = card.locator('.kx-nm').nth(1).evaluate("e => [...e.querySelectorAll('.ln')].map(x => [x.textContent, x.querySelector('.sq') && getComputedStyle(x.querySelector('.sq')).backgroundColor])")
+    assert len(named) == 2 and all(t for t, _ in named) and len({c for _, c in named if c}) == len([c for _, c in named if c]), named
     newest, b = line.inner_text(), chart.bounding_box()
-    assert not mark.is_visible() and card.locator('.pv').all_text_contents() == ['', '', '']
+    assert not mark.is_visible() and card.locator('.pv').all_text_contents() == [''] * 4
     page.mouse.move(b['x'] + 3, b['y'] + b['height'] - 40)                    # over the lowest pane: the line goes through all of them, and each says its figure of that candle
     r = mark.locator('line').bounding_box()
-    assert mark.is_visible() and r['height'] > b['height'] - 25 and card.locator('.pv').all_text_contents() == ['30.0', '−4.0  −2.0', '1.0M'], card.locator('.pv').all_text_contents()
+    assert mark.is_visible() and r['height'] > b['height'] - 25 and card.locator('.pv').all_text_contents() == ['30.0', '−4.0', '−2.0', '1.0M'], card.locator('.pv').all_text_contents()
     assert mark.locator('text').text_content() == ('1 Dec 09:00' if tf == '1H' else '1 Nov') and line.inner_text().startswith('1 ')
     page.mouse.move(b['x'] + b['width'] - 5, b['y'] + 60)
-    assert not mark.is_visible() and line.inner_text() == newest and card.locator('.pv').all_text_contents() == ['', '', '']
+    assert not mark.is_visible() and line.inner_text() == newest and card.locator('.pv').all_text_contents() == [''] * 4
 
 
 def test_the_words_stand_when_the_file_of_the_chart_does_not_come(page):
@@ -703,3 +707,18 @@ def test_the_brokers_of_a_stock_stand_under_its_logo_one_line_each(page):
                ends: heads.slice(1).flatMap((h, i) => rows.map(r => Math.abs(text(h).right - text(r.cells[i + 1]).right))), head: e.querySelector('.kx-h').offsetHeight } }""")
     assert len(got['tall']) == 4 and max(got['tall']) <= 35 and got['lines'] == 1 and all(got['one']), got
     assert max(got['ends']) < 1.5 and got['head'] < 42, got
+
+
+def test_a_far_column_sorted_stays_in_view_and_no_head_is_cut(page):
+    """ERRORS M1681: a press on a head at the right of a wide table drew it anew from the left; a long head ended in dots, with its timeframe."""
+    page.add_init_script(LOGOS)
+    page.reload()
+    page.set_viewport_size({'width': 800, 'height': 844})
+    ask(page, 'semua angka')
+    box = page.locator('.rt').last.locator('.rt-w')
+    at = box.evaluate('e => { e.scrollLeft = 9999; return e.scrollLeft }')
+    page.locator('.rt').last.locator('thead .hs').last.evaluate('e => e.click()')
+    page.wait_for_timeout(100)
+    assert at > 100 and abs(page.locator('.rt').last.locator('.rt-w').evaluate('e => e.scrollLeft') - at) < 2
+    cut = page.locator('.rt').last.evaluate("e => [...e.querySelectorAll('thead .fg1')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent)")
+    assert cut == []

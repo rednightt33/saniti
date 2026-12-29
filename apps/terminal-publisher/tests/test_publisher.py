@@ -208,6 +208,8 @@ class FakeConn:
             asked = dict(zip(zip(params['tickers'], params['timeframes']), params['since']))
             self.scale_asked.append(asked)
             return [x for x in self.off_scale if (x[0], x[1]) in asked and x[2] >= asked[x[0], x[1]].date().isoformat()]
+        if sql == pub.INTRADAY_FIRST_SQL:                    # M1675: here every series changed from the bar its record names
+            return list(zip(params['tickers'], params['timeframes'], params['since']))
         if sql == pub.INTRADAY_CHANGES_SQL:
             # a change with a fifth field committed only when that snapshot was taken (tests/test_intraday_changes_sql.py: the statement itself)
             late = lambda c: params['snapshot'] is None or len(c) > 4 and c[4] > params['snapshot']        # noqa: E731
