@@ -23,7 +23,7 @@ import { followTab, symbolNow } from '../tab';
 import { applyState, snapshotOf } from '../layouts';
 import type { Ctx } from '../context';
 import type { LayoutGrid } from '../../data/layoutsApi';
-import type { LayoutGridHook } from '../gridHooks';
+import { gridHooks, type LayoutGridHook } from '../gridHooks';
 import { gridOf, openGrid } from './layoutGrid';
 import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragShares, icon, type Arrangement, type Cell, type Sizes } from './arrange';
 import { CELL_SPACE, dropTabSpaces, handOver, openNow, seedCell, takeCopies, takeOffered } from './cell';
@@ -275,7 +275,7 @@ export function startGrid() {
   go();
 
   /* a pop-up of a chart frame stands above the whole page, the grid's lines under it */
-  let rested = false;
+  let rested = false, front: Ctx | null = null;
   const tick = () => { let up = false;
     if (!pageSeen() && rested) { setTimeout(tick, 250); return }
     rested = !pageSeen();
@@ -283,6 +283,7 @@ export function startGrid() {
       try { if (popupOpen(fr.f.contentDocument!)) { up = true; break } } catch { /* loading */ } }
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);
     readRights(); if (S.active) mirror(); labels(); watch(); hook(); align(); layoutTick();
+    const f = ctxOf(S.active); if (f !== front) { front = f; gridHooks.onFront?.() }
     setTimeout(tick, 250) };
   setTimeout(tick, 250);
   /* EXEC-REFINE-17DEC RF26: a chart's floating dialog (ui/floatDialog.ts: a settings or alert dialog with no grey layer, so its
@@ -605,6 +606,7 @@ export function startGrid() {
     watch:fn => { heard = fn; held = null },
   };
 
+  gridHooks.front = () => ctxOf(S.active);                    // the chart a view of the right rail is about (app/railHooks.ts)
   return {
     /** after every build of the main page: its chart, its toolbar button, its label */
     life(ctx: Ctx) { S.main = ctx; readRights(); ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook();

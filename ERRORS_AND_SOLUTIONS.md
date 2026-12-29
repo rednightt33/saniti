@@ -25878,6 +25878,32 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
+### M1699 — "Reading the chart…" stayed for good where no day of those picked fits (found 2026-12-29 by the agent while it drew a mockup on the built page; fixed in `26c4c6be0`, on the session branch, before it was ever deployed; tested by its author only)
+
+- **Symptom:** with days picked with Alt+B and a condition none of them met, the sentence said so and the line "Reading the chart…" went on under it.
+- **Verified root cause:** `beside-chart.ts` `dress` puts the new table in place of what stands there and does nothing when there is no table; the line that waits was then never taken away.
+- **General class:** a place holder that only a result replaces. Every answer without rows had it here: days picked that hold none, a condition a stock never met.
+- **Fixed:** an answer about days without rows takes its card away. **Covers:** both. **Not:** nothing known.
+- **Verified:** `test_days_picked_that_hold_none_say_so_and_nothing_is_waited_for`.
+
+### M1701 — "Mark when the golden cross was" marked 160 days for 8 crosses (found 2026-12-29 by the agent with the model's own answer on INDY's real chart; fixed in `2ce51ec71`, on the session branch, before it was ever deployed; tested by its author only)
+
+- **Symptom:** the Terminal's chat marked every one of the 20 days after each cross of SMA 20 and 50, "160 hari sejak 26 Mar 2024".
+- **Verified root cause:** `within` says of a screen on how many of the newest candles something may have been so, 20 where nobody says; `on-chart.ts` `readOf` gave it to the page as it was, and `holdsOn` then holds on every candle that has the event within the 20 before it. The service's own days (`Screener.days`) use it only to say how far back to look.
+- **General class:** one field that means "how far back" for a list of stocks and is read as "holds for so long" where the days themselves are the answer. A number with a time ("RSI di atas 70 dalam sebulan ini") had the same fault, over the whole chart.
+- **Fixed:** over a chart an event is looked for on its own candle (`everTime`), and a time the question names becomes `back`, the newest candles that are looked at (`over-days.ts`); "15 of 20 days" stays what it is. The chip no longer says "in the last 20 days" where the whole chart is meant.
+- **Covers:** every signal, cross and number with a time, on every timeframe. **Not:** a kept conversation of the AI Screener opened in the Terminal keeps its 20 days, as its chip says.
+- **Verified:** the eight days against a sum of the raw closes made apart from it; `tests/on-chart.test.ts` against its own averages.
+
+### M1700 — "Net ratio", as the Terminal calls it, was read as the net buying of foreigners (found 2026-12-29 by the agent among five paid questions; fixed in `2ce51ec71`, on the session branch, not deployed; the AI Screener on the beta has it too; tested by its author only, the paid model not asked again)
+
+- **Symptom:** "tandai hari ketika net ratio di atas 10% tapi harganya turun" used FL11 with the note "Net ratio dibaca sebagai net buying asing persen dari nilai transaksi"; the Terminal shows FL58 as "Trade Flow · Net Ratio".
+- **Verified root cause:** the dictionary the model reads holds our plain name of an indicator ("Aggressive buys − sells") and not the names EDGE shows on its charts: 339 of the catalog's 814 names stand nowhere in it. Only the connector's search and the names after an @ knew them.
+- **General class:** a name that stands on EDGE's own screen and that the reader was never told. More likely in the Terminal, where the person reads the name off the chart; any indicator, those to come too.
+- **Fixed:** the dictionary is paid for with every question and stays as it is. A name the question holds is told beside it from the catalog (`names.ts` `shownIn`: "net ratio" is FL58), and an answer that says itself that it took it for something else, or that it is not in the data, goes back once (`misnamed`).
+- **Covers:** every name written with a capital in the catalog, of two words or in capitals (HAKA: one of FL58 to FL62). **Not:** words to search by in small letters ("net sell" is rupiah or percent, as the rules say); a wrong reading without a word in the note, which the chips show.
+- **Verified:** 4 of the 1,253 questions of the trials get such a line, and rightly; `tests/on-chart.test.ts`. The reading of the paid model with it is not measured: the five questions of this stage were spent.
+
 ### M1693 — Weekly and monthly charts of a coin whose prices are older than its futures data: "Open interest 0", "Long open NaN%", and a tick on the right axis that read as a minus (found 2026-12-29 by an auditor in the browser; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** HYPE, W: the inventory's open interest 0 and without a line (it is +210M), a false "not known in 19%"; Open Interest Flow "Long open NaN%" on those weeks. On the price chart "– 47.20M" for +47.20M.
