@@ -635,6 +635,8 @@ def test_figures_side_by_side_keep_every_column_and_every_logo(page):
         page.set_viewport_size({'width': width, 'height': 844})
         ask(page, 'semua angka')
         table = page.locator('.rt').last
+        # the pictures come after the rows: they are counted once each has come (or has not, which fails here)
+        page.wait_for_function("[...document.querySelectorAll('.rt .fc img')].every(i => i.complete && i.naturalWidth)", timeout=5000)
         got = table.evaluate("""e => { const t = e.querySelector('table'), w = e.querySelector('.rt-w'), r = t.tBodies[0].rows, box = w.getBoundingClientRect(), text = c => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect() }, laid = [...t.tHead.rows, ...r].flatMap(x => { const b = [...x.cells].map(text).filter(y => y.width); return b.slice(1).flatMap((y, k) => y.left < b[k].right - .5 ? [k] : []) });
           const before = r[0].cells[0].getBoundingClientRect().left; w.scrollLeft = 9999; const at = w.scrollLeft, after = r[0].cells[0].getBoundingClientRect().left, end = [...r[0].cells].at(-1).getBoundingClientRect().right; w.scrollLeft = 0;
           return { cols: [...t.tHead.rows[0].cells].filter(c => c.offsetWidth).length, logos: [...r].filter(x => x.dataset.t).map(x => x.querySelector('.fc img')).filter(i => i && i.naturalWidth && i.getBoundingClientRect().width > 15).length, laid, moved: at, stays: Math.abs(after - before), end: end - box.right, badges: [...t.querySelectorAll('thead .tf')].map(x => x.textContent), out: e.getBoundingClientRect().right - document.querySelector('.ai-t').getBoundingClientRect().right } }""")
