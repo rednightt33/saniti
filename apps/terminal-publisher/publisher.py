@@ -2166,7 +2166,7 @@ class Publisher:
         their ticker-years) and of `listed`, the last run's result (price_scale.py). A check that cannot run keeps what was listed."""
         since = {}
         for ticker, year in [*changed, *((x['ticker'], int(x['date'][:4])) for x in listed)]:
-            since[ticker] = min(f'{year}-01-01', since.get(ticker, f'{year}-01-01'))
+            since[ticker] = min(price_scale.first_day(year), since.get(ticker, '9999'))
         try:
             if not since or not self.conn.execute(trade_flow.PROBE_SQL).fetchone()[0]:
                 return listed if since else []

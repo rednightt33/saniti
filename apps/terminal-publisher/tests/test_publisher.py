@@ -2583,7 +2583,7 @@ def test_a_daily_run_lists_the_intraday_sessions_off_the_daily_scale_until_they_
 
 
 def test_a_daily_run_lists_the_daily_candles_adjusted_twice_until_they_are_right(monkeypatch):
-    """ERRORS M1502 (UD672, the user 2026-12-27): the stocks whose price files change are looked at from the first changed year on; a
+    """ERRORS M1502 (UD672, the user 2026-12-27): the stocks whose price files change are looked at from 45 days before the first changed year on; a
     candle that is off is looked at again on every run until it is right, and its intraday bars, the right ones, are not listed."""
     monkeypatch.setattr(pub, 'wait', lambda s: None)
     conn = FakeConn(PRICES, BROKERS, UNIVERSE)
@@ -2594,11 +2594,11 @@ def test_a_daily_run_lists_the_daily_candles_adjusted_twice_until_they_are_right
     off = [{'ticker': 'BBCA', 'date': '2026-01-08', 'factor': 2.0}]
     assert p.daily_off == off == bucket.get_json('state.json')['daily_off']
     first = min(y for t, y, *_ in ((r[0], r[1][:4]) for r in PRICES) if t == 'BBCA')
-    assert conn.lots_asked[0]['BBCA'] == f'{first}-01-01'
+    assert conn.lots_asked[0]['BBCA'] == pub.price_scale.first_day(int(first)) < f'{first}-01-01'
     conn.lots = None                                                               # nothing changed, and the check cannot run
     assert run('daily', conn=conn, bucket=bucket)[0].daily_off == off
     conn.lots = []
-    assert run('daily', conn=conn, bucket=bucket)[0].daily_off == [] and conn.lots_asked[-1] == {'BBCA': '2026-01-01'}
+    assert run('daily', conn=conn, bucket=bucket)[0].daily_off == [] and conn.lots_asked[-1] == {'BBCA': '2025-11-17'}
     asked = len(conn.lots_asked)
     assert run('daily', conn=conn, bucket=bucket)[0].daily_off == [] and len(conn.lots_asked) == asked      # nothing to look at
     sent = []

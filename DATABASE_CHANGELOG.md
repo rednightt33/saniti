@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-29 — UD675: the cache drop leaves out the lock of an always-on service (ERRORS M1592)
+
+- **The user's go (2026-12-29):** "Perbaiki pembersihnya", to "Boleh saya buat dan pasang perbaikan pembersih memori Postgres ini?", asked with the cause, the three parts and that the AI traders' engine starts again.
+- **`20261229_010_evict_leaves_out_only_copy.sql`** (sha256 `5ce659d3…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back) 03:10 UTC, applied 03:11 UTC. One condition of `public.evict_file_cache()`: an advisory lock of the class `only_copy` is no job. No table, no row, no grant; owner, SECURITY DEFINER, search_path and the revoked EXECUTE read back as before.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (no table, no column). **Logs:** `verification/pg_evict/only_copy/`.
+
 ## 2026-12-28 — EXEC-AI-TRADER, five AIs: what a call hands over to the next, files, the confirmation of an entry, five positions
 
 - **The user's go (2026-12-28):** "go, mulai bangun kelima AI sekarang", to a list of what had been decided and seven proposals (the handoff with figures the system fills in, files within limits, the reason kept with its position, entries refused without a technical indicator, the sentences that kept the AIs from being called, closing early, the order of starting). The live site is not in it.

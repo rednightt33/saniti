@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-29 — UD675: Postgres's memory is given back again (ERRORS M1592); `postgres-memory-cron` `09c483bb`, `ai-trader-engine` `bceaa7a3` on `9056b8599`
+
+- **The user's go (2026-12-29):** "Perbaiki pembersihnya" (DATABASE_CHANGELOG of the same day).
+- **Sync (03:11 UTC):** `origin/main` `ecc2f7456` held whole; nothing WAITING or BUILDING.
+- **1.** The migration `20261229_010`. **2. `postgres-memory-cron` `09c483bb`** (`apps/postgres-memory-cron/deploy.sh`; it was `75a5e462`) SUCCESS. **3. `main` `ecc2f7456` to `9056b8599`** (fast-forward): no service deploys from it (`edge-bff` SKIPPED). **4. `ai-trader-engine` `bceaa7a3`** (`apps/ai-gateway/deploy.sh ai-trader-engine`; it was `035467d5`) SUCCESS 03:12 UTC, five AIs connected.
+- **Read back:** the first tick with it (03:15 UTC) logs `evicted`, 2.6 s, with no refusal: 0.71 GB when it decided, 0.31 GB after. The memory had been 1.08 GB two minutes before the tick; what took the first part of the fall is not known. It is the first cache drop since 28 December 04:20 UTC.
+- **What the live site sees:** nothing. A read right after a cache drop comes from the disk, as before 28 December.
+- **Rollback:** redeploy `035467d5` and `75a5e462`; the function may stay.
+
 ## 2026-12-29 — UD1011: the way back from the topics on the beta's engine; `screener-table-beta` `162ffb64`
 
 The user, 2026-12-29: "saklar fallback Ok". Only the engine the beta alone uses; no push of `main`, `edge-bff` and the live site as they were.
@@ -558,6 +567,16 @@ The user, 2026-12-29: "saklar fallback Ok". Only the engine the beta alone uses;
 - **`screener-table-beta` `6a0e0104`** SUCCESS (CLI upload of the paths its Dockerfile copies; it was `57354dc0`). No variable, no migration, no push of `main`, no other service. Rollback: `57354dc0`.
 - **Not in it:** the explanations (UD939), the field's letters (M1505).
 - **What the live site sees:** nothing (`screener-table` `ba903dae` is not touched, and the live site has no AI Screener).
+
+## 2026-12-27 — UD673: the daily candle check, and Net Flow Streak's forms on intraday charts (ERRORS M1500, M1502, M1503); the beta (`edge-bff` `04b0bf80`) on `bc140bce9`, `telegram-monitor` `a479f75b`, `terminal-publisher` `b91ee81c`
+
+- **The user's word (2026-12-27):** "Ok", to "Boleh saya pasang perbaikan Net Flow Streak ke beta dan pengecekan candle harian ke layanan penerbit data dan Telegram sekarang?", asked with what moves, that both services serve the live site too, that its look does not change, and the red Backtest test of another session on `main`.
+- **Sync (14:29 to 14:31 UTC):** `origin/main` `3507338e1` held whole by the branch; the beta ran `204d350bf` (`edge-bff` `1e023aa8`), the live site `5827ebeaf`; nothing WAITING or BUILDING.
+- **1. `main` `3507338e1` → `bc140bce9`** (fast-forward, 14:31 UTC): **`edge-bff` `04b0bf80`** SUCCESS (`/version` `bc140bce9`), **`telegram-monitor` `a479f75b`** SUCCESS.
+- **2. terminal-publisher `b91ee81c`** (CLI upload of `bc140bce9`; it was `a09bcefb`) SUCCESS. Run Now 14:33 to 14:38 UTC on it: done, no failed family, no file to write (no price changed since the run of 14:00), 48 intraday series on their daily scale. The daily check itself works on stocks whose price files change: its first run is that of Monday 28 December, 19:00 WIB (a reading is set for 20:25 WIB).
+- **Read back:** the Terminal's script and style the beta serves are byte for byte the build that was tested; `strip_intraday_check.mjs` passes on them (1H, 4H, D; every form). Not read back: the page as the signed-in admin.
+- **What the live site sees:** its data as before; Net Flow Streak as Strip, Cells or Blocks stays wrong there on 5M to 4H until `live` moves.
+- **Rollback:** redeploy `1e023aa8` (edge-bff) and `a09bcefb` (terminal-publisher); the newer telegram-monitor also reads the older message.
 
 ## 2026-12-27 — EXEC-LIVE-PARITY stage 5: the live site as the beta (`edge-bff-live` `f16c9be9`, `terminal-api-live` `c1ca3298`) on `5827ebeaf`; alert-worker `b403bd72`, broker-pnl-worker `5f8eb033`
 
