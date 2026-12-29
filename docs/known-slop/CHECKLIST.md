@@ -104,8 +104,10 @@ probe's output, the command and its result, file:line). A fail found here and fi
   rule 3).
 - [ ] **[KS-13]** What runs by a stream, a clock or a poll draws and asks nothing in an EDGE tab that is not shown, with several tabs
   open and the stream running, and is on the newest values when shown again (M1171; `shared/seen.ts`).
-- [ ] **[KS-13]** A chart that follows live figures, with six of its indicators on and the pointer going to and fro: no frame over 100 ms (M1703; `derivatives_check.mjs` "a moving price under the pointer"); a
-  change of one point gives the series one point.
+- [ ] **[KS-13]** A page whose figures move while it is open (a chart, a table, a board): the pointer going to and fro while an update comes every second,
+  with six indicators or parts on and data of the real size: no frame over 100 ms (`verification/page_load/moving_figures.mjs`; M1703). One changed
+  figure gives the chart one point and writes one cell; what does not read it is left alone; the page ends as one opened new shows it
+  (PAGE_PERFORMANCE.md rule 13).
 - [ ] **[KS-13]** What was open a moment ago comes back from what the page holds (A, B, A, B: the second A waits for nothing), is asked
   again beside it, and what is held has a limit in size, not only in number (M1173).
 - [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:
