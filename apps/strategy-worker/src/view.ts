@@ -6,7 +6,7 @@ import type { Bars } from './bars.ts';
 import { expiry, read } from './engine.ts';
 import type { Compiled, Group, Reading, Signal, Step } from './engine.ts';
 import type { Cond, Nn } from './kinds.ts';
-import { num } from './kinds.ts';
+import { num, official } from './kinds.ts';
 import { near, scoreAt, scores, slotNear, slotPart } from './nearness.ts';
 import type { Part } from './nearness.ts';
 import { atrAt, plan } from './trades.ts';
@@ -14,7 +14,7 @@ import type { Plan } from './trades.ts';
 
 /** `n`: the number it has on the page: the triggers from 1 in their order, then the active ones */
 export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: number | null;
-  /** the indicator it reads, a shorter name, three letters; what it waits for there, on which candles */ ind: string; ind_s?: string; ind_a: string; ev: string; tf: string;
+  /** the indicator it reads, a shorter name, three letters; what it waits for there, on which candles */ ind: string; ind_s?: string; ind_a: string; /** its whole name in the Terminal's list, where `ind` is shorter */ ind_f?: string; ev: string; tf: string;
   /** it holds at this candle, read by itself: a condition whose turn has not come may hold and still count for nothing */ holds: boolean;
   /** no trigger: it must hold on the signal's own candle (UD991) */ active?: true;
   /** a condition of several parts (two dots, a chain of steps): how many are done, and how near the next one is */ part?: Part }
@@ -29,7 +29,7 @@ export interface Seg { n: number; a: number; b: number; v: number }
 
 const own = (s: Step) => s.cond;
 const numberOf = (c: Compiled, q: number): number => { const k = c.chain.indexOf(q); return k >= 0 ? k + 1 : c.chain.length + c.active.indexOf(q) + 1 };
-const says = (c: Cond, i: number) => ({ ind: c.ind[0], ...(c.ind[2] ? { ind_s: c.ind[2] } : {}), ind_a: c.ind[1], ev: c.ev, tf: c.spec.tf, holds: c.met(i) });
+const says = (c: Cond, i: number) => ({ ind: c.ind[0], ...(c.ind[2] ? { ind_s: c.ind[2] } : {}), ind_a: c.ind[1], ...(c.reads ? { ind_f: official(c.reads) } : {}), ev: c.ev, tf: c.spec.tf, holds: c.met(i) });
 /** the step of condition `k` that the next candle is measured against: of its chains the nearest */
 function nextStep(c: Compiled, k: number, i: number, ptr: readonly number[] | null): Cond {
   const { chains } = c.slots[k]; let best = own(chains[0][Math.min(ptr?.[0] ?? 0, chains[0].length - 1)]), v = -1;
@@ -95,7 +95,7 @@ export function barsOut(b: Bars, a: number, z: number) {
   const skip: [number, number][] = []; for (let i = a + 1; i <= z; i++) { const m = (b.t[i] - b.t[i - 1]) / STEP - 1; if (m > 0) skip.push([i - a, m]) }
   const s = (v: number[]) => v.slice(a, z + 1); return { t0: b.t[a], step: STEP, n: z - a + 1, skip, o: s(b.o), h: s(b.h), l: s(b.l), c: s(b.c) };
 }
-export interface ChartPane { n: number; active?: true; /** an active one: does it hold at the last candle? */ on?: boolean; name: string; kind: 'dots' | 'line'; tf_s: number; now: string; decimals: number; below: boolean; ref: number | null; t: number[]; v: Nn[]; band: Nn[] | null; hot: (0 | 1)[] | null; met: [number, number][] }
+export interface ChartPane { n: number; active?: true; /** an active one: does it hold at the last candle? */ on?: boolean; name: string; /** the condition's indicator, as the table names it */ short: string; kind: 'dots' | 'line'; tf_s: number; now: string; decimals: number; below: boolean; ref: number | null; t: number[]; v: Nn[]; band: Nn[] | null; hot: (0 | 1)[] | null; met: [number, number][] }
 export function chart(c: Compiled, r: Reading, a: number, z: number) {
   const { x, slots, setup } = c, b = x.b, from = b.t[a], to = b.t[z] + STEP, panes: ChartPane[] = [], lines: { name: string; tf_s: number; t: number[]; v: Nn[] }[] = [];
   slots.forEach((s, q) => { const cond = s.chains[0][0].cond, p = cond.pane?.(z);
@@ -104,7 +104,7 @@ export function chart(c: Compiled, r: Reading, a: number, z: number) {
     const d = p.decimals === 0 ? 1 : x.dec + 2, own = x.of(cond.spec.tf), closed = own.at(z); let j0 = 0; while (j0 < p.t.length && p.t[j0] + p.tf_s <= from) j0++;
     const j1 = closed + 1, met: [number, number][] = [];
     for (let j = j0; j < j1; j++) { const on = p.hot ? p.hot[j] === 1 : p.v[j] !== null && (p.below ? (p.v[j] as number) < (p.ref as number) : (p.v[j] as number) > (p.ref as number)); if (!on) continue; const e = met[met.length - 1]; if (e && e[1] === p.t[j]) e[1] += p.tf_s; else met.push([p.t[j], p.t[j] + p.tf_s]) }
-    panes.push({ n: numberOf(c, q), ...(c.active.includes(q) ? { active: true, on: cond.met(z) } : {}), name: p.name, kind: p.kind, tf_s: p.tf_s, now: p.now, decimals: p.decimals === 0 ? 0 : x.dec, below: p.below, ref: p.ref ?? null, t: p.tf_s === STEP ? [] : p.t.slice(j0, j1), v: p.v.slice(j0, j1).map(v => cut(v, d)),
+    panes.push({ n: numberOf(c, q), ...(c.active.includes(q) ? { active: true, on: cond.met(z) } : {}), name: p.name, short: cond.ind[0], kind: p.kind, tf_s: p.tf_s, now: p.now, decimals: p.decimals === 0 ? 0 : x.dec, below: p.below, ref: p.ref ?? null, t: p.tf_s === STEP ? [] : p.t.slice(j0, j1), v: p.v.slice(j0, j1).map(v => cut(v, d)),
       band: p.band ? p.band.slice(j0, j1).map(v => cut(v, d)) : null, hot: p.hot ? p.hot.slice(j0, j1) : null, met: met.filter(m => m[0] < to) }) });
   // the level the next candle has to cross: of the trigger in turn (the second one while no standby is open), and of the active conditions that do not hold
   panes.sort((p, q) => p.n - q.n);

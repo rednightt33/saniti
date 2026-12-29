@@ -44,7 +44,7 @@ class FakeWorker:
             if q.get('as') == 'text':
                 return httpx.Response(200, text='x' * 60_000 if self.long else f'# BTC\n## {q["tf"]}')
             readings = {'rsi': {'rsi': {'kind': 'figure', 'v': 55, 'prev': 54, 'pct': 60, 'run': 1}}, 'macd': {'macd': {'kind': 'figure', 'v': 2, 'pct': 50, 'run': 1}, 'signal': {'kind': 'figure', 'v': 1, 'pct': 50, 'run': 1}}}
-            return httpx.Response(200, json={'price': self.price, 'frames': [{'tf': q['tf'], 'fresh': self.fresh, 'closed_at': T, 'candle': {'close': self.price}, 'readings': readings}]})
+            return httpx.Response(200, json={'price': self.price, 'frames': [{'tf': tf, 'fresh': self.fresh, 'closed_at': T, 'candle': {'close': self.price}, 'readings': readings} for tf in q['tf'].split(',')]})
         if path == '/v1/history':
             keys = [k for k in q.get('keys', '').split(',') if k]
             return httpx.Response(200, content=json.dumps({'t': [T, T + 300], 'open': [1, 2], 'high': [3, 4], 'low': [.5, 1], 'close': [2, 3], 'volume': [10, 0], 'columns': {f'{k}.{o["k"]}': [None, 5.5] for k in keys for o in OUTS[k] if not o.get('late')}}),

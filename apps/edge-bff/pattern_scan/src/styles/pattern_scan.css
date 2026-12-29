@@ -121,6 +121,8 @@ html.spl-drag,html.spl-drag *{user-select:none!important}html.spl-vd,html.spl-vd
 .lgw .nt{color:var(--text-3)}
 .ohlc{display:flex;flex-wrap:wrap;gap:2px 12px;padding:4px 16px 0;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;min-height:22px}.ohlc b{color:var(--text);font-weight:500}
 .ohlc .up{color:var(--green)}.ohlc .dn{color:var(--red)}
+/* the readings keep one height whatever the pointer is on (ERRORS M1570): one line, the count of a joined candle last, or the date over the prices where the longest does not fit one; the note beside them gives way, whole */
+.ohw{flex-wrap:wrap;align-content:flex-start;overflow:hidden}.ohw .ohlc{flex:0 0 auto;max-width:100%;box-sizing:border-box}.ohlc .ln{display:contents}.ohlc .as1{order:1}.ohlc.two{display:grid}.ohlc.two .ln{display:flex;flex-wrap:wrap;gap:2px 12px}
 :is(#cvw,.cvw){flex:1;min-height:0;position:relative;cursor:crosshair;touch-action:pan-y}
 :is(#cvw,.cvw)>svg{position:absolute;inset:0;display:block;user-select:none}
 :is(#cvw,.cvw):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
@@ -176,7 +178,7 @@ html.spl-drag,html.spl-drag *{user-select:none!important}html.spl-vd,html.spl-vd
 /* on one line; a narrow card leaves out when it was first seen, a narrower one breaks between two steps */
 .chartc .steps{padding:7px 16px;font-size:11.5px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.chartc .steps .s+.s::before{margin:0 7px}
 @container (max-width:830px){.chartc .steps .seen:not(:only-child){display:none}.chartc .steps .seen+.s::before{content:none}}
-@container (max-width:430px){.ohlc{min-height:42px;align-content:flex-start}.ohlc>:first-child{flex-basis:100%}}   /* a phone: always its two lines, so the card keeps its height as the candles come */
+@container (max-width:430px){.ohlc{min-height:42px;align-content:flex-start}.ohlc>:first-child{flex-basis:100%}} @container (max-width:430px){.ohlc .unit{display:none}}   /* a phone: always its two lines, so the card keeps its height as the candles come */
 @container (max-width:575px){.chartc .lo,.ohw .n{display:none}.chartc .lgw .xlg>*:nth-child(n+3){display:none}.chartc .steps{flex-wrap:wrap;white-space:normal;gap:2px 0}}
 .steps .s.w{color:var(--text-3)}.steps b{font-weight:600;color:var(--text)}
 .up{color:var(--green)}.dn{color:var(--red)}.mut{color:var(--text-3)}

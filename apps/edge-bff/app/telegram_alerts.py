@@ -128,6 +128,11 @@ def _foot(*parts):
     return ' · '.join(html.escape(p, False) for p in parts if p)
 
 
+def _said(i, whole=True):
+    """A message's text; `parts` ([a name, its lines], ...) stand under it, each name in bold, and after them `more`: the same, left out where several messages have no room for it."""
+    return html.escape(i.get('text') or '', False) + ''.join(f'\n\n<b>{html.escape(h, False)}</b>\n{html.escape(t, False)}' for h, t in [*(i.get('parts') or []), *(i.get('more') or [] if whole else [])])
+
+
 def compose(items, origin):
     """One message of the firings `items` (payloads, oldest first): (text as Telegram's HTML, the button's words, its link)."""
     delayed = lambda i: DELAYED if i.get('delayed') else ''
@@ -135,15 +140,17 @@ def compose(items, origin):
     there = lambda i: (i['open']['words'], origin + i['open']['path'])
     if len(items) == 1:
         i = items[0]
-        text = '\n'.join(x for x in (f'<b>{html.escape(i["ticker"], False)} · {html.escape(i["name"], False)}</b>', html.escape(i.get('text') or '', False),
+        text = '\n'.join(x for x in (f'<b>{html.escape(i["ticker"], False)} · {html.escape(i["name"], False)}</b>', _said(i),
                                      _foot(reading(i), i.get('data'), delayed(i))) if x)
         return (text, *there(i)) if i.get('open') else (text, 'Open chart', f'{origin}/terminal?s={i["ticker"]}')
     same = len({i.get('data') for i in items}) == 1
     strategies = all(i.get('open') for i in items)
     lines, used = [f'<b>{len(items)} {"messages" if strategies else "alerts"}</b>'], 0
     foot = _foot(items[0].get('data') if same else '', DELAYED if any(i.get('delayed') for i in items) else '')
+    told = lambda i, whole: f'\n<b>{html.escape(i["ticker"], False)}</b> {html.escape(i["name"], False)}\n{_said(i, whole) if i.get("open") else _foot(reading(i), "" if same else i.get("data"))}'.rstrip()
+    whole = sum(len(told(i, True)) + 1 for i in items[:LISTED]) + len(lines[0]) + len(foot) <= TEXT_MAX       # what happened is never left out for the reasons of another
     for i in items[:LISTED]:
-        line = f'\n<b>{html.escape(i["ticker"], False)}</b> {html.escape(i["name"], False)}\n{html.escape(i["text"], False) if i.get("open") else _foot(reading(i), "" if same else i.get("data"))}'.rstrip()
+        line = told(i, whole)
         if sum(map(len, lines)) + len(line) + len(foot) > TEXT_MAX:
             break
         lines.append(line)

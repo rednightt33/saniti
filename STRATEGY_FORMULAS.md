@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=29412da502c576ae4016aa3418e9f10a, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=61bfa8b47324ca7d263ade332cdbbdfb -->
+<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=6f63e9a89f15f6325f6c7678bdd96099 -->
 
 ## 1. Dari mana angkanya datang
 
@@ -25,7 +25,7 @@ Tiap strategi punya 2 sampai 10 kondisi. Ada dua jenis (keputusan user 2026-12-2
 **Sinyal** muncul di candle pertama saat semua trigger sudah terpenuhi dan semua yang harus aktif benar bersamaan. Kalau trigger-nya sudah selesai tetapi ada yang belum aktif, sinyalnya **ditunggu** paling lama `wait_hours` jam sejak trigger terakhir.
 Halaman menulis sampai jam berapa ("waits until 08:25"). Lewat dari itu rantainya mulai dari awal. Selama ditunggu, batas masa siap diganti oleh batas menunggu ini. Strategi yang hanya punya satu trigger menghitungnya dari kejadian terakhir trigger itu, misalnya titik merah yang paling baru.
 
-**Contoh** (bukan strategi yang dipakai): A = EMA 100, B = Volatile, C = Stochastic, D = Funding; B lalu C berurutan, A dan D harus aktif. B terpicu 19:00, C terpicu 02:25, D belum aktif: belum ada sinyal, ditunggu sampai 08:25 (6 jam). D aktif jam 04:10 dan A juga aktif: sinyal di candle 04:10.
+**Contoh** (bukan strategi yang dipakai): A = EMA 100, B = Volatile, C = EDGE Stochastic, D = Funding; B lalu C berurutan, A dan D harus aktif. B terpicu 19:00, C terpicu 02:25, D belum aktif: belum ada sinyal, ditunggu sampai 08:25 (6 jam). D aktif jam 04:10 dan A juga aktif: sinyal di candle 04:10.
 
 Merah A, C, D dan E tidak punya kondisi yang harus aktif. Keempatnya terpicu berurutan:
 
@@ -33,11 +33,16 @@ Merah A, C, D dan E tidak punya kondisi yang harus aktif. Keempatnya terpicu ber
    masa siap (**Standby**, latar kuning di grafik, mulai saat titik yang mencukupi tutup), dan masa itu berakhir sekian jam sesudah titik merah terakhir ("Time left"). Candle sinyalnya harus mulai sebelum masa itu berakhir; belinya di candle
    berikutnya, paling lambat tepat saat masa itu berakhir. Backtest di dokumen strategi dihitung dengan cara yang sama.
 2. **Breakout 5m.** Candle 5 menit tutup di atas puncak (swing high) terakhir. Merah D punya jalan kedua: bull divergence, lalu Buy A.
-3. **Oversold 5m.** Garis EDGE Stochastic turun di bawah batasnya.
+3. **Oversold 5m.** Garis WT1 dari **EDGE Stochastic** turun di bawah batasnya. Ini bukan Stochastic RSI dan bukan Stochastic Oscillator: kedua indikator itu bergerak dari 0 sampai 100, sedangkan garis WT1 bisa minus, dan batasnya di sini −40 atau −50.
 4. **Engulfing 5m.** Candle hijau yang menutup candle merah sebelumnya. Boleh terjadi di candle yang sama dengan nomor 3.
 
 Trigger yang belum gilirannya ditulis abu-abu. Ia bisa saja sedang "benar" menurut chart, tetapi belum dihitung ("Waits for 2" di daftar). Karena itu **strip hijau** di bawah tiap indikator berarti "syarat ini terpenuhi kalau dibaca sendiri", sedangkan **hijau dengan centang** di tabel
-berarti "terpenuhi pada gilirannya". Kotak bergaris hitam adalah trigger yang sedang ditunggu. Di layar sempit centang dan titiknya hilang dan namanya disingkat (Stoch atau STO = Stochastic, E100 = EMA 100); warnanya tetap. Kalau tiga huruf pun tidak muat, misalnya 10 kondisi di laptop, trigger ditulis dengan nomornya dan yang aktif dengan titiknya, sama seperti di daftar bawah. Dua syarat dari indikator yang sama diberi timeframe-nya. Satu gerombolan titik merah hanya memberi satu sinyal. Titik merah lain dari gerombolan yang sudah memberi sinyal ditulis "signal already given" dan kedekatannya 0%: gerombolan berikutnya belum bisa diukur.
+berarti "terpenuhi pada gilirannya". Kotak bergaris hitam adalah trigger yang sedang ditunggu.
+
+Setiap kotak punya dua baris: nama indikatornya, dan di bawahnya **timeframe** candle yang dibaca (1h atau 5m) dengan centang atau titiknya. Di layar sempit namanya disingkat (EDGE Stoch atau STO = EDGE Stochastic, STR = Price Structure, E100 = EMA 100); nama lengkapnya ada di kartu yang muncul saat kursor di atas kotak, misalnya
+"EDGE Bullish Price Structure". Kalau tiga huruf pun tidak muat, misalnya 10 kondisi di laptop, trigger ditulis dengan nomornya dan yang aktif dengan titiknya, sama seperti di daftar bawah; kalau timeframe pun tidak muat, hanya baris pertama yang tersisa. Di daftar bawah, timeframe punya kolom sendiri.
+
+Satu gerombolan titik merah hanya memberi satu sinyal. Titik merah lain dari gerombolan yang sudah memberi sinyal ditulis "signal already given" dan kedekatannya 0%: gerombolan berikutnya belum bisa diukur.
 Kalau dua gerombolan memberi sinyal di candle yang sama, sinyalnya satu dan memakai stop yang lebih jauh; tabel, grafik, dan trade-nya memakai gerombolan yang sama.
 
 **Contoh** (candle contoh dari mockup): Merah A punya 14 titik merah dan breakout di 74,06, jadi dua dari empat kondisi terpenuhi. EDGE Stochastic masih 36, harus di bawah −50. Strip di bawah EDGE Stochastic punya empat potongan hijau di jam-jam
@@ -82,8 +87,10 @@ hitam di bawah 30, merah 30 sampai 50, kuning 50 sampai 75, hijau dari 75.
   20 / (0,01 x 1,75) = **$1.143**, atau 1,1x. Kalau leverage menahan ukurannya, risk yang ditulis ikut turun: ukuran $1.000 dengan stop 1% berisiko 1.000 x 0,01 x 1,75 = $17,50, bukan angka dari setelan.
 - **Leverage ("1.1x")** sebuah trade adalah ukuran dibagi saldo saat trade itu dibuka. Mengubah saldo sesudahnya tidak mengubah angka trade lama.
 - **Result** = perubahan harga dikurangi biaya 0,2% (0,1% saat beli, 0,1% saat jual). **In R** = result dibagi jarak stop. **Contoh:** beli 100, stop 99, target 106 tersentuh: 6% − 0,2% = +5,8%, atau +5,8R, atau $66 untuk ukuran $1.143.
-- **Tidak dibeli** kalau, diperiksa berurutan: stop terlalu jauh, terbaca lebih dari 10 menit sesudah candle-nya, strategi disetel "Signals only", dijeda, strategi itu masih punya trade di koin yang sama, jumlah trade terbuka penuh, atau rugi hari itu (WIB)
+- **Tidak dibeli** kalau, diperiksa berurutan: stop terlalu jauh, terbaca lebih dari 10 menit sesudah candle-nya, sakelar "Trade" barisnya mati (atau strateginya disetel "Signals only" di Trading settings; itu hal yang sama), arah strateginya dijeda, strategi itu masih punya trade di koin yang sama, jumlah trade terbuka penuh, atau rugi hari itu (WIB)
   sudah mencapai batas. Jarak stop diperiksa lagi di harga belinya; kalau di situ lebih dari 2%, trade juga tidak diambil. Strategi yang dicabut sebelum sempat dibeli ditulis "setup taken off". Alasannya tersimpan dan terlihat lewat "Show skipped".
+- **Sakelar.** Kolom "Trade" mematikan satu baris; "Pause trades" di kanan atas mematikan semua strategi long, semua strategi short, atau keduanya. Selama mati, sinyalnya tetap dihitung, disimpan dan dikirim ke Telegram, tetapi tidak ada trade yang dibuka, dan sinyal yang terlewat tidak dibeli belakangan: yang diambil adalah sinyal berikutnya sesudah
+  dinyalakan lagi. Trade yang sudah terbuka tetap memakai stop, target dan batas waktunya. Sinyal yang sudah diambil beberapa detik sebelum sakelarnya dimatikan tetap dibeli. Kalau sebuah strategi dipantau di beberapa koin, sakelarnya berlaku untuk koin di baris itu saja.
 - **If all stops hit** menjumlah risk semua trade yang terbuka: rugi yang biasa terjadi saat stop kena (1,75 x jarak stop, karena stop menunggu candle 1 jam ditutup), bukan jarak ke garis stop. Merah A, C dan E sering membeli di candle yang sama, jadi angka ini bisa beberapa kali risk satu trade.
 - **Belum dihitung:** biaya pendanaan (funding) dan selisih harga saat order terisi.
 
@@ -96,6 +103,9 @@ total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya le
 
 - TradingView kadang memperbaiki candle lama. Sinyal yang sudah tersimpan **tidak ditulis ulang**: barisnya tetap, trade-nya tetap diikuti dari harganya sendiri, dan selisihnya ditandai.
 - Candle terakhir lebih tua dari 15 menit: halaman menulis "Stopped" dan Telegram diberi tahu sekali, lalu sekali lagi saat mesin jalan kembali. Umur candle dibaca dari database, jadi tetap diberi tahu walau EDGE atau mesinnya baru dinyalakan ulang.
+- **Pesan sinyal.** Setiap sinyal jadi satu pesan, dikirim beberapa detik sesudah candle-nya tutup, begitu harga buka candle berikutnya ada. Isinya apa yang dilakukan Paper: harga beli, stop, target, ukuran, risiko dan batas waktunya, atau alasan tidak membeli
+  (misalnya "Paper did not buy at 74.30: the stop at 72.64 is 2.2% away, over the 2% limit."). Strategi yang memberi sinyal di candle yang sama digabung dalam satu pesan. Kalau satu menit kemudian harganya belum ada, sinyalnya diberitahukan dulu, dan pesan dengan harganya menyusul.
+  Sinyal yang stopnya sudah terlalu jauh saat candle sinyal tutup, atau baru terbaca 10 menit sesudahnya, disimpan tanpa pesan.
 - Pesan Telegram dikirim ke satu chat: chat yang disambungkan dari Trading settings halaman ini. Kalau belum ada chat yang tersambung, atau botnya diblokir, halaman menampilkan "Link Telegram" di bagian atas. Pesan yang lahir selama itu tidak dikirim belakangan; sinyalnya sendiri tetap tersimpan dan terlihat di halaman.
 - Mesin atau sumber candle langsung tidak menjawab, tetapi candle terakhir belum setua itu: halaman menulis "Waiting", bukan "Live".
 - Candle yang sudah dibaca tidak pernah mundur. Kalau sumber candle langsung mati, mesin memakai candle dari berkas terbit begitu ada yang lebih baru.
@@ -149,8 +159,8 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `strategy-worker/src` | `29412da502c576ae4016aa3418e9f10a` |
+| `strategy-worker/src` | `021acbbf8ca694628a647266437b8d94` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `61bfa8b47324ca7d263ade332cdbbdfb` |
+| `app/strategy.py` | `6f63e9a89f15f6325f6c7678bdd96099` |
 
 <!-- strategy-live:end -->

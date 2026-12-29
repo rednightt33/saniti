@@ -1,0 +1,74 @@
+/* Price figures of another time than the table's: as they were on a past day, and on weekly and monthly candles (UD989 C, the user 2026-12-28: "Kita kerjakan A sampai C"). None of them is kept. A stock's bars since 2018 are on the disk (prices.ts)
+   and one figure over the whole market takes a third of a second, by the table's own code (calc.ts): on the newest day they are the table's own, to the last digit (tests/history.test.ts).
+
+   A Screener asks its table for a series; one that is made when it is asked for is not there the first time, so the question stops (`Later`), the series is made, a few stocks at a time so that others are answered in between, and the
+   question is asked again (`ready`). The Screener of a past day (`onDay`) is the same Screener over a table that has nothing but such series: every way to ask works on it unchanged. Its bars end on that day, so nothing of a later one is read.
+
+   Of a past day there are prices, what is worked out from them, and net buying since the broker sums begin (flows.ts). Which stocks are listed, their sector, their indices and the types of brokers are those of today. */
+import { universeAttributes, tickerCalc, type TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
+import { readSeries } from './build.ts';
+import { KEEP, bindAll, compute, onFrame, reader, widthOf, type Bound, type SeriesDef } from './calc.ts';
+import { periodOf } from './flows.ts';
+import type { Ind } from './keys.ts';
+import { INDEX, type Bars } from './prices.ts';
+import { Screener } from './screen.ts';
+import { LONG, sumsOf } from './sums.ts';
+import type { Table } from './table.ts';
+
+export interface Block { t: Uint16Array; v: Float32Array; n: number; days: number }
+/** a series that has to be made before the question can be answered */
+export class Later extends Error { readonly key: string; constructor(key: string) { super(`${key} is not made yet`); this.key = key } }
+const MOST = 80, SLICE_MS = 12, DAYS = 260;
+let turn: Promise<unknown> = Promise.resolve();
+/** one at a time, whoever asks: a series is work for one core */
+export const alone = <T,>(work: () => Promise<T>): Promise<T> => { const x = turn.then(work, work); turn = x.catch(() => undefined); return x };
+/** gives others their turn when a slice of work is over */
+export const pause = () => { let t = performance.now(); return async (): Promise<void> => { if (performance.now() - t > SLICE_MS) { await new Promise(next => setImmediate(next)); t = performance.now() } } };
+
+let known: Map<string, SeriesDef> | null = null; const tech = (): Map<string, SeriesDef> => known ??= new Map(readSeries().series.filter(s => s.group === 'tech').map(s => [s.key, s]));
+/** whether a series is one of the day's prices */
+export const isPrice = (key: string): boolean => tech().has(key);
+/** the figures of a stock's prices, as the formulas are given them */
+export const priceInput = (bars: TickerBars) => ({ bars, rows: () => undefined, flow: { first: null, last: null, classification: {} } }) as any;
+/** a stock's bars as candles of a week or a month */
+export function longer(b: TickerBars, every: 'week' | 'month'): TickerBars {
+  const { O, H, L, C, V } = b.bars as any, T: string[] = [], out: Record<string, (number | null)[]> = { O: [], H: [], L: [], C: [], V: [] }; let was = '';
+  b.dates.forEach((d, i) => { const k = periodOf(d, every), j = T.length - 1; if (k !== was) { was = k; T.push(d); out.O.push(O[i]); out.H.push(H[i]); out.L.push(L[i]); out.C.push(C[i]); out.V.push(V[i]); return } T[j] = d; out.H[j] = Math.max(out.H[j]!, H[i]); out.L[j] = Math.min(out.L[j]!, L[i]); out.C[j] = C[i]; if (V[i] !== null) out.V[j] = (out.V[j] ?? 0) + V[i] });
+  return { ticker: b.ticker, dates: T, bars: { T, ...out } } as unknown as TickerBars;
+}
+/** series bound to the bars up to a market day, of a day or of a longer candle */
+export function boundTo(keys: readonly string[], bars: Bars, to: number, tf?: string): Bound[] {
+  const defs = keys.flatMap(k => tech().get(k) ?? []), idx = bars.bars(INDEX, to), long = tf ? LONG[tf] : null; return bindAll(long ? onFrame(defs, readSeries().day, tf!, { through: '', per_year: long.per_year, window: Infinity }) : defs, { capBudgetMs: 1e9, index: long ? longer(idx, long.every) : idx, withinMax: 130 } as any).bound;
+}
+
+/** The series that are made when they are asked for, of one Screener */
+export class Made {
+  private has = new Map<string, Block | null>(); private bars: Bars; private to: number; private names: readonly string[]; /** the day's own figures too, not the longer candles' alone */ private all: boolean; private own: ReadonlyMap<string, Float32Array>;
+  constructor(bars: Bars, to: number, names: readonly string[], own?: ReadonlyMap<string, Float32Array>) { this.bars = bars; this.to = to; this.names = names; this.all = !!own; this.own = own ?? new Map() }
+  /** over how many days a series is made here; 0: it is not */
+  width(key: string): number { const [k, tf] = key.split('^'); if (tf ? !(tf in LONG) || k in readSeries().day : !this.all) return 0; const d = tech().get(k); return d ? widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
+  keys(): string[] { return this.all ? [...tech().keys(), ...this.own.keys()] : [] }
+  read(key: string, days: number): Block | null {
+    const o = this.own.get(key); if (o) return { t: Uint16Array.from(o.keys()), v: o, n: o.length, days: 1 }; const b = this.has.get(key); if (b === undefined) throw new Later(key); return b && { ...b, days: Math.min(days, b.days), v: b.v.subarray(0, Math.min(days, b.days) * b.n) };
+  }
+  make(key: string): Promise<void> { return alone(async () => {
+    if (this.has.has(key)) return; const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
+    if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
+    const m = all.length, v = new Float32Array(m * (b?.width ?? 0)); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(key, m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: b.width } : null) }) }
+}
+/** answers a question, making what it lacks: it is asked again for each series that was not there */
+export async function ready<T>(S: Screener, work: () => T | Promise<T>): Promise<T> { for (let n = 0; ; n++) try { return await work() } catch (e) { if (!(e instanceof Later) || !S.made || n > 60) throw e; await S.made.make(e.key) } }
+
+/** the indicators whose figures are sums of net buying: what else than prices is known of a past day */
+const summedUp = (cat: { indicators: Ind[] }): string[] => cat.indicators.filter(i => { const start = Object.fromEntries(i.p.map(q => [q.k, q.d])), who = i.p.find(q => q.k === 'who' || q.k === 'group'); return i.f.some(f => (who?.o ?? [null]).some((_, k) => sumsOf(i.id, f.k, Object.assign({}, ...i.p.map(q => q.o[q === who ? k : start[q.k]].s))))) }).map(i => i.id);
+/** The Screener as it stood on a market day (`to`, its place among the days of the bars) */
+export async function onDay(now: Screener, bars: Bars, to: number, cat: any): Promise<Screener> {
+  const M = now.table.file.meta, day = bars.days[to], days = bars.days.slice(Math.max(0, to + 1 - DAYS), to + 1).reverse(), place = new Map(days.map((d, k) => [d, k])), rest = pause(), flows = now.flows?.until(day) ?? null, own = KEEP + 25;
+  // a stock that had not traded by then was no stock of that day: it is in no count and no share of one
+  const rows: any[] = [], later: string[] = []; for (const r of M.rows as any[]) { const b = bars.bars(r.ticker, to), at = b.dates.length - 1; if (at < 0) { later.push(r.ticker); await rest(); continue } const u = universeAttributes(tickerCalc(b), day), pos = b.dates.slice(-own).reverse().map(d => place.get(d) ?? -1);
+    rows.push({ ticker: r.ticker, name: r.name, sector: r.sector, industry: r.industry, indices: r.indices, groups: r.groups, remarks: r.remarks.filter((x: any) => x.code === 'PRICE_BREAK' && x.ex_date <= day), last: u?.last ?? null, chg_1d_pct: u?.chg_1d_pct ?? null, adv20_idr: u?.adv20_idr ?? null, /* the shares of today at the price of that day */ cap: u?.last && r.cap && r.last ? r.cap / r.last * u.last : null, first_bar: u?.first_bar ?? null, last_bar: u?.last_bar ?? null, bars: u?.bars ?? 0, stale: !!u?.stale, line: '', d30: null, cal: pos.length === own && pos.every((p, k) => p === k) ? {} : { pos }, now: r.last }); await rest() }
+  const figures = new Map(['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap'].map(k => [`${k}.n1`, Float32Array.from(rows, r => r[k] ?? NaN)])), made = new Made(bars, to, rows.map(r => r.ticker), figures), flow = summedUp(cat), last = flows ? days.findIndex(d => d <= flows.last) : 0;
+  const meta = { ...M, price: day, broker: flows?.last ?? null, broker_first: flows?.first ?? null, broker_days: 0, past_days: 0, trade: null, evaluation_date: day, days, last: { flow: Math.max(0, last), trade: 0 }, rows, frames: {}, basis: {}, radar: null, waiting: {}, empty: [], later, flows_from: now.flows?.first ?? null };
+  const table = { file: { id: `${now.table.file.id} on ${day}`, made_at: '', tickers: rows.map(r => r.ticker), index: {}, meta }, at: new Map(rows.map((r, k) => [r.ticker, k])), stocks: rows.length, has: () => false, width: () => 0, read: () => null, keys: () => [...made.keys(), ...(flows ? flow.map(i => `${i}.`) : [])], close: () => undefined } as unknown as Table;
+  const S = new Screener(table, cat); S.made = made; S.flows = flows; S.bars = bars; S.on = day; return S;
+}

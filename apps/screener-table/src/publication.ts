@@ -20,6 +20,7 @@ import { readCatalog } from './build.ts';
 import { PAST_DAYS } from './past.ts';
 import type { SeriesDef } from './calc.ts';
 import type { Config } from './config.ts';
+import type { PriceDoc } from './prices.ts';
 import type { DayRef } from './flows.ts';
 import type { Page } from './page.ts';
 import { PAGES, pageInds, type PageDocs } from './pages.ts';
@@ -51,6 +52,9 @@ export class Publication {
     const index = st.xsection ?? {}; for (let k = 0; k < days.length; k += 16) { const names = days.slice(k, k + 16).map(d => `broker-${d.date}`), g = await this.pages.grant('xsection', names, n => index[n] as any), docs = await Promise.all(names.map(n => this.client.file({ url: g.get(n)?.url ?? '', sha256: index[n].sha256, bytes: index[n].bytes }, `The ${n} file`, n)));
       for (const [j, n] of names.entries()) yield decodeBrokerDay(docs[j].doc, n, index[n].sha256) }
   }
+  /** the file of every daily bar (prices.ts), by what it holds */
+  priceSha(st: PublicationState): string | null { return st.xsection?.price?.sha256 ?? null }
+  async readPrices(st: PublicationState): Promise<PriceDoc> { const index = st.xsection as any, g = await this.pages.grant('xsection', ['price'], n => index[n]); return (await this.client.file({ url: g.get('price')?.url ?? '', sha256: index.price.sha256, bytes: index.price.bytes }, 'The price file', 'price')).doc as unknown as PriceDoc }
   /** what a publication may lack: null when it is not there or not this service's to read (404, 403) or, in a lenient round, not to be had */
   private async maybe<T>(name: string, get: () => Promise<T>): Promise<T | null> {
     try { return await get() } catch (e) { const d = e as DataError & { details?: { status?: number; upstream?: string } }; log('warn', 'file_left_out', { name, ...errorFields(e) }); if (d.code === 'DATA_UNAVAILABLE' && !(d.details?.status === 403 && d.details.upstream) && !this.lenient) throw e; return null }

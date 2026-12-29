@@ -181,6 +181,9 @@ def checked(p, cat, ask, counting=False):
         if p.can(EDIT):
             return ask                                              # not a question: the service says how one looks
         raise p.refusal(EDIT)
+    # a topic reads figures of its own choice, originals among them: only a reader who gets those asks one (screener2.py `allowed` lets them through)
+    if ask.get('topics'):
+        raise Unknown('topics')
     # a ready-made screen is known by what it asks; the reader may open it whatever its number of conditions. Counting without a condition is how
     # many stocks a screen's filters leave: a ready-made screen's filters are part of it
     bare = counting and not ask['conds']

@@ -15,7 +15,7 @@ publication and kept in a plain file; a question reads the lines it needs from t
    file named by everything they were computed from. The next round uses a file again when nothing it read has changed: new
    prices leave the broker figures alone, one corrected stock is computed alone, a job that was stopped goes on.
 4. The files of the stocks are turned into one table, series after series, checked, and put in place by a rename.
-5. After that the broker sums between any two days are brought to the days there are (`src/flows.ts`, below), and the same figures as the table's are written as a DuckDB file for the AI. If either fails, the Screener is not touched.
+5. After that every daily bar since 2018 (`src/prices.ts`, below) and the broker sums between any two days (`src/flows.ts`, below) are brought to the days there are, and the same figures as the table's are written as a DuckDB file for the AI. If either fails, the Screener is not touched.
 6. The job ends, and its memory with it. The pages the system kept of the files it wrote are dropped (Railway bills them).
 
 Anything that fails in 1 to 4 leaves the old table answering and is tried again after 1, 2, 4 ... 16 minutes.
@@ -36,6 +36,11 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/sums.ts` | which of those rows a figure of the catalog is with its settings, and the settings only they have (whose clients; the market of FL56), put into the catalog when it is read |
 | `src/groups.ts` | stocks put together: how many of each sector, index, owner's group or size match, and figures of them; net buying by type of broker and client |
 | `src/unusual.ts` | what is out of the ordinary on the newest day, over the whole market, without a condition |
+| `src/prices.ts` | every daily bar since 2018 on the disk |
+| `src/history.ts` | price figures worked out when they are asked for: weekly and monthly candles, the Screener of a past day |
+| `src/after.ts` | what prices did after conditions came true, over every stock and day |
+| `src/seasons.ts` | what prices did in each month of the year |
+| `src/tables.ts` | the AI Screener's tables: figures by sector or investor, through time, the months, what is unusual; worked out by the files above, as for the connector |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
 | `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |
@@ -72,6 +77,26 @@ current Screener: its figure is one that page shows already, in a file the publi
 Of Broker P&L's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"); and of net buying over months the 1 month, which the 20 days of net buying are. Of the Leaderboard only what the Screener had not: the top brokers' score, institutions against retail, the concentration, the days in a row and the share of Nego were there. One more page: a file like the three, an entry of `PAGES`, its entries in the catalog, and a comparison with the page's own
 functions as `tests/pages.test.ts` makes it (`PNL_DIR=<folder of published files>` runs that on real ones).
 
+**Topics** (UD1008, the user 2026-12-29: "kalau ada pertanyaan ambigu fallback ke sini [...] Barulah dikeluarin semua value yang relevan"). A word that names a side of a stock and no figure ("trennya gimana?", "yang lagi rame") is read from the same few figures each time. `topics.json` holds the ten: trend, momentum, volume, foreign, brokers, volatility,
+position, sector, breakout, reversal; `src/topics.ts` works them out, 5 to 25 ms for every stock. The AI Screener and the connector read this one file; the model names the topic, never its figures.
+
+| Part of a topic | What |
+|---|---|
+| `figs` | the figures shown, each by its indicator, filter and settings as `catalog.json` has them; a name that is not there ends the start |
+| `rule` | `count`: each sign is for or against (Up: all three; Mostly up: most of them); `first`: the first reading whose limits hold; `tally`: how many signs there are |
+| `levels`, `good` | the readings, the best first, in both languages, with their colour; how many of them "bagus" means |
+| `order` | what the stocks of one reading are ordered by; `turn`: the other way for readings of the lower half ("yang sepi") |
+| `words`, `say`, `tell` | what people call it (the prompt's dictionary); how it is said; what the readings mean, under every answer |
+
+A stock without one of the figures has no reading, and the answer says how many. A topic shows (every stock asked about stays) or picks (`is`); up to three at once, beside conditions, a ranking and lists of stocks. A new topic: an entry in the file, and its readings by hand in `tests/topics.test.ts`, which fails without them.
+
+**The way back from the topics** (the user 2026-12-29: "siapkan jalur fallback sebelum kita menerapkan semantic layer"):
+
+1. `SCREENER_TABLE_TOPICS=false` on `screener-table-beta` (a variable, so the service starts again, about a minute; no code). The model's rules, its form and its dictionary, the connector's form and its lists tell nothing of topics; "tren" and "bandar" are read as they were before; a request that holds a topic is refused with the way out. A kept
+   conversation with one says that it cannot be opened, the others go on. `true`, or no variable, brings them back. `tests/topics.test.ts` holds it.
+2. The whole version before them: `edge-bff` deployment `e99079be` (commit `1c3791176`), and `screener-table-beta` uploaded from that commit as "Deploy" says. Only when the first is not enough: that version does not know topics, leaves them out of a kept conversation without a word and shows other stocks as its answer (271 in place of 12, ERRORS M1591). From
+   this version on a kept request that is not known whole is told as one that cannot be opened (`ask.ts` `knownWhole`), whichever version is put back.
+
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 
 **The places of the choices.** A saved screen names a choice by its place, so a list grows at its end only: `tests/places.json` holds the places and `tests/service.test.ts` fails when one moves.
@@ -79,6 +104,10 @@ A choice of a broker indicator says whose trades it counts; `scripts/series.ts` 
 
 **When a round fails** (ERRORS M1257). The table in use stays. A failed round is tried again after 1, 2, 4, 8, then every 16 minutes; from the third time on without the files that may be missing, which are asked for
 again every ten minutes. A file cut short, a stock's or the table's, is made again. With under 1.6 GB free the stocks' files are cleared first (they are only what a round can reuse; the next one takes 9 minutes).
+**The past** (UD989 B and C, UD999, the user 2026-12-28: "Bangun B dan C"). `prices/bars-<n>.bin` holds every daily bar of every stock since 2018-01-02 (82 MB), written again when the price file is another one: 1.2 s and 570 MB in the round's own process, which ends. Nothing else is worked out each day. What is asked of the past is worked out then, by `calc.ts` on those bars, a few
+milliseconds at a time so that others are answered in between (they waited 66 ms at most): a price change between two days 0.01 s, a screen of a past day 0.5 to 0.9 s the first time, weekly or monthly candles 1.5 to 3 s the first time, a test over the whole market 0.8 to 3.4 s. Tests stand in line, one at a time. Memory, with the server's own limits and 472 broker days: 12 to 41 MB more for one
+test, 55 MB at most after ten in a row, some 30 MB a while later. Every price figure of every day kept instead would be about 4 GB (estimated).
+
 **Net buying between two days** (UD987, the user 2026-12-28: "bangun cara disk"; "update data daily ... dan update data intraday nantinya"). `flows/sums-<n>.bin` holds, for each broker day since 2025-01-02, what every broker's foreign and domestic clients, each class of brokers (its foreign and its domestic clients apart), foreigners and domestic investors had bought minus sold in every
 stock up to that day; two days apart give any stretch, read from the disk (0.2 ms a figure), nothing in memory. An update compares the fingerprints of the published day files with those the sums were made from:
 
@@ -98,7 +127,7 @@ A publication with under 90% of the stocks in use is refused. `/health` says whe
 
 Required: `SCREENER_TABLE_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (this service's own key at terminal-api),
 `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR` (the volume). With a value of their own: `PORT` 8080,
-`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_FLOWS` true (the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
+`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_TOPICS` true (false: as it was before the topics), `SCREENER_TABLE_FLOWS` true (what is kept for the past: every daily bar, and the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
 For the AI Screener: `OPENROUTER_API_KEY` (a reference to market-ai-orc's; without it only its questions are off), `SCREENER_TABLE_ASK_USD` 2 (what the questions of a day may cost), `OPENROUTER_BASE_URL`.
 
 ## For the AI
@@ -158,6 +187,7 @@ The table on the volume goes on answering after a restart. A change of the formu
 - `screen.test.ts`: conditions joined in part, what is left out and a signal that did not appear, against the same worked out by hand from each condition alone (200 invented stocks, half a second).
 - `chat.test.ts`: what the model writes becomes the request the page sends, refusals by the names it wrote, one retry, the call and its failures (no model, no table, one second).
 - `groups.test.ts`: stocks put together, a figure's place among stocks, two figures together, days counted and in order, and what is unusual, against the same worked out by hand.
+- `history.test.ts`: price figures worked out when asked against the table's own, on the newest day; no figure says something else of a day once later days are there; a day of a test over the years against the Screener of that day; the outcomes and the months against a market of three stocks worked out by hand.
 - `flows.test.ts`: the broker sums against the days added up one by one, and what each kind of update reads and writes.
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
   file that cannot be fetched, the refusals, fifty people at once.

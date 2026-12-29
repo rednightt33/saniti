@@ -163,7 +163,7 @@ def test_a_screen_goes_out_as_it_was_written_and_comes_back_as_a_table(site, eng
         'Screen: RSI 14 below 40 and SMA golden cross, in the last 5 days; Index: LQ45', 'Prices to 2026-12-23, broker data to 2026-12-22.', '3 of 862 stocks match (45 are left by the narrowing).', '',
         'stock | company | sector | price Rp | 1 day | RSI 14 | SMA golden cross, in the last 5 days | Price change (21 days), %',
         # the lowest first, as in the AI Screener's table; a stock without the figure last
-        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | 21.5 | newest candle | -1.25', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | 35.12 | 2 candles ago | 4.2', 'CCCC | PT CCCC | Energy | 1,250 | +1.50% |  | 1 candle ago | ']
+        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | 21.5 | newest candle | -1.25', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | 35.12 | 2 candles ago | 4.2', 'CCCC | PT CCCC | Energy | 1,250 | +1.50% | n/a | 1 candle ago | n/a', connector.WHY_NONE]
     assert asked(engine, '/v1/figures')[0]['body'] == {'stocks': ['BBBB', 'AAAA', 'CCCC'], 'of': [FIGURE]}
     few = call(site, 'screen', rows=1, **given)[1]
     assert 'AAAA' not in few and '2 more are not shown here; ask again with rows up to 100' in few and 'rows' not in asked(engine, '/v1/said')[-1]['body']
@@ -175,6 +175,23 @@ def test_conditions_joined_by_or_and_a_screen_without_a_stock_are_told(site, eng
         'match': 0, 'eligible': 862, 'total': 862, 'need': 2, 'pass': {}, 'rows': [], 'loose': [{'k': 'cond', 'v': 'c1', 'text': 'A', 'n': 7}], 'alone': {'k': 'cond', 'v': 'c1', 'text': 'A', 'n': 9}}}, {})
     text = call(site, 'screen', conditions=[{}])[1]
     assert text.split('\n') == ['Screen: A and (B or C)', 'Prices to 2026-12-23, broker data to 2026-12-22, chart patterns on 1D to 2026-12-23.', '0 of 862 stocks match.', 'Without "A": 7 stocks.', '"A" alone: 9 stocks.']
+
+
+def test_a_topic_comes_with_its_figures_its_sentence_and_what_it_means(site, engine):
+    """UD1008: "trennya gimana" without a figure named. The stocks keep the service's order, a cell is its figure with its word, and a chip that only shows is told as well."""
+    cells = lambda word, v, by: [[word, '2 of 3 up', 1, by], [v, '', 1, 1], ['n/a', '', 0, None]]        # noqa: E731
+    cols = [{'h': 'Trend', 's': '', 'r': 1}, {'h': 'Price vs', 's': '50-day average'}, {'h': 'Strength', 's': 'ADX'}]
+    says = {'id': 'x', 'en': '<b>2 stocks</b>: trend up, of 45 looked through.'}
+    rows = [{**row('BBBB', None, 1e12), 'cells': {}, 'adv': 1, 'topics': cells('Up', '+7.4%', 5)}, {**row('AAAA', None, 3e12), 'cells': {}, 'topics': cells('Mostly up', '−0.02%', 4)}]
+    screen = {'ask': {**ASK, 'conds': [], 'topics': [{'t': 'trend', 'is': ['Up']}]}, 'words': {'conds': [], 'rank': None, 'stocks': [], 'topics': [{'k': 'topic', 'v': 'trend', 'text': 'Topic: Trend is up'}]}, 'dates': DATES,
+              'answer': {**SCREEN['answer'], 'match': 2, 'rows': rows, 'topics': {'cols': cols, 'tell': 'Trend is read from 3 signs.', 'far': 'BBBB is far up.', 'says': says, 'next': {}, 'of': 45}}}
+    engine.answers['/v1/ask/screen'] = (200, screen, {})
+    bad, text = call(site, 'screen', something_new='x')
+    assert not bad and text.split('\n') == [
+        'Screen: Topic: Trend is up', 'Prices to 2026-12-23, broker data to 2026-12-22.', '2 of 862 stocks match (45 are left by the narrowing).', '2 stocks: trend up, of 45 looked through.', 'BBBB is far up.', 'Trend is read from 3 signs.', '',
+        'stock | company | sector | price Rp | 1 day | Trend | Price vs 50-day average | Strength ADX',
+        'BBBB | PT BBBB | Energy | 1,250 | +1.50% | Up (2 of 3 up) | +7.4% | n/a', 'AAAA | PT AAAA | Energy | 1,250 | +1.50% | Mostly up (2 of 3 up) | -0.02% | n/a', connector.WHY_NONE]
+    assert connector.KINDS['topics'] == 'Topics' and "'## Topics" in (SOURCE / 'chat.ts').read_text()
 
 
 def test_the_days_of_a_stock_and_one_stock_through_every_filter(site, engine):
@@ -223,7 +240,7 @@ def test_a_figure_of_an_earlier_candle_says_so_and_a_figure_by_the_day_names_the
                                            'rows': {'AAAA': [[31.25, None, -4], [12, 14], 55], 'BBBB': [[1, 2, 3], [4, 5], 6], 'CCCC': [[None, None, None], [None, None], None]}}, {})
     text = call(site, 'screen', conditions=[{}])[1]
     assert 'Net buying (Institutions, 1 day): each day, the newest first: 2026-12-23, 12-22, 12-21.\nStochastic on 1h: the last 2 candles, the newest first (of 2026-12-23).\n\nstock |' in text
-    assert '21.5 (3 candles ago) |' in text and text.split('\n')[-2].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
+    assert '21.5 (3 candles ago) |' in text and text.split('\n')[-3].endswith('| 31.25, -, -4 | 12, 14 | 55') and asked(engine, '/v1/figures')[0]['body']['of'][0]['last'] == 3
 
 
 def groups(**more):
@@ -261,7 +278,9 @@ def test_weeks_counted_days_and_what_a_stock_adds_are_told(site, engine):
     engine.answers['/v1/figures'] = (200, {'of': [{'text': 'Position (broker AK, 1 to 23 Dec 2026)', 'unit': 'Rp B', 'every': 'week', 'last': 2, 'days': ['21 Dec to 23 Dec', '14 Dec to 18 Dec'], 'few': 1}], 'rows': {'AAAA': [[None, 41.2]]}}, {})
     text = call(site, 'screen', conditions=[{}])[1]
     assert f'Position (broker AK, 1 to 23 Dec 2026): each week, the newest first: 21 Dec to 23 Dec, 14 Dec to 18 Dec. {connector.FEW}' in text and '| -, 41.2' in text
-    assert connector.cell({'ok': True, 'v': 55.21, 'ago': None, 'held': 17}, told('c1', 'RSI'), {}) == '55.21 (held on 17)'
+    assert connector.cell({'ok': True, 'v': 55.21, 'ago': None, 'held': 17}, {**told('c1', 'RSI'), 'of': 20}, {}) == '17 of 20'
+    # how far apart two lines are is today's figure, whenever they stood on the side asked for (ERRORS M1584)
+    assert connector.cell({'ok': True, 'v': -0.63, 'ago': 3}, {**told('c1', 'SMA'), 'kind': 'line'}, {}) == '-0.63 (now; it held 3 candles ago)'
     # one grouping with the weeks as columns; the first stocks by what they add
     engine.answers['/v1/said/groups'] = groups(by=['sector'], of={'text': 'Foreign net buying, each month', 'unit': 'Rp B'}, cols=[{'text': 'Dec 2026', 'unit': ''}, {'text': 'Nov 2026', 'unit': ''}], rows=[{'name': 'Energy', 'of': 78, 'stocks': 11, 'v': [5, -2]}])
     text = call(site, 'compare_groups', by=['sector'])[1]
@@ -280,6 +299,85 @@ def test_what_is_unusual_is_asked_of_every_stock_that_is_left(site, engine):
     assert text.startswith('Out of the ordinary among Value a day Rp 1B or more (the usual limits') and '71 of 271 stocks have a figure 3 standard deviations' in text
     assert 'SIDO | PT Sido | Healthcare | 510 | +2.41% | Broker concentration (1 day) 0.7135 (+14.1 SD); Net buying (1 day), % -89.2 (-5.1 SD); 1 more\n70 more are not shown here' in text and text.endswith('- Three Black Crows, today: AMMN, PCAR and 12 more')
     assert 'It takes rows, stocks' in call(site, 'whats_unusual', conditions=[{}])[1]
+
+
+PAST = {**ASK, 'as_of': '2026-06-30'}
+
+
+def test_a_past_day_is_named_and_what_each_price_did_since(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': PAST, 'figures': [FIGURE]}, {})
+    kept = engine.answers['/v1/ask/screen'][1]
+    then = {**kept, 'ask': PAST, 'dates': {**kept['dates'], 'price': '2026-06-30', 'broker': None}, 'answer': {**kept['answer'], 'rows': [{**r, 'since': -33.0357} for r in kept['answer']['rows']]}}
+    engine.answers['/v1/ask/screen'] = (200, then, {})
+    engine.answers['/v1/figures'] = (200, {'of': [{'text': 'Price change (1 to 30 Jun 2026)', 'unit': '%'}], 'rows': {}}, {})
+    bad, text = call(site, 'screen', as_of='2026-06-30', conditions=[{'i': 'I13'}], figures=[{'i': 'I17'}])
+    assert not bad and text.startswith('Screen as it was on 2026-06-30: ') and 'Prices to 2026-06-30, broker data to no day: it starts later.' in text
+    assert 'price Rp (adjusted for later splits) | 1 day | price since then | ' in text and connector.THEN in text and ' | -33.04% | ' in text
+    # the day goes with every question of it
+    assert asked(engine, '/v1/ask/screen')[0]['body']['as_of'] == '2026-06-30' and asked(engine, '/v1/figures')[0]['body']['as_of'] == '2026-06-30'
+    engine.answers['/v1/said'] = (200, {'ask': PAST, 'by': ['all']}, {})
+    engine.answers['/v1/said/groups'] = groups(ask=PAST, by=['all'], cols=[], rows=[{'name': 'Every stock', 'of': 9, 'stocks': 2, 'v': []}])
+    assert call(site, 'compare_groups', by=['all'], as_of='2026-06-30')[1].startswith('As it was on 2026-06-30. All together: ')
+
+
+OUTCOME = {'days': 5, 'n': 7510, 'win': 45.806, 'flat': 5.2, 'avg': -0.32349, 'median': 0, 'up': 6.982, 'down': -6.4982, 'factor': 0.90814, 'best': 123.44, 'worst': -69.274, 'ihsg': 0.11633, 'any': {'avg': -0.1247, 'win': 41.334}}
+
+
+def test_a_test_tells_the_rules_the_outcomes_and_when_there_are_too_few(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
+    words = {'conds': [told('c1', 'RSI 14 below 30')], 'rank': None, 'stocks': []}
+    answer = {'ask': ASK, 'words': words, 'dates': {}, 'usual': 1, 'main': 5, 'from': '2018-01-29', 'to': '2026-12-23', 'signals': 7533, 'stocks': 659, 'of': 862, 'days': 1701, 'held': [OUTCOME, {**OUTCOME, 'days': 20, 'n': 0}],
+              'years': [{'year': '2025', 'n': 675, 'win': 53.9, 'avg': 1.1567, 'ihsg': None}, {'year': '2026', 'n': 1553, 'win': 48.4, 'avg': 0.5, 'ihsg': 0.52}], 'newest': [{'t': 'AAAA', 'day': '2026-12-23', 'ret': [None, None]}]}
+    engine.answers['/v1/said/after'] = (200, answer, {})
+    bad, text = call(site, 'test_condition', conditions=[{'i': 'I13'}], days=[5, 20], **{'from': '2018-01-01'})
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'conditions': [{'i': 'I13'}]} and asked(engine, '/v1/said/after')[0]['body'] == {'ask': ASK, 'days': [5, 20], 'from': '2018-01-01'}
+    assert '2018-01-29 to 2026-12-23: 7,533 signals in 659 of 862 stocks, on 1,701 trading days.' in text and 'before costs' in text and 'left the exchange' in text and 'too few' not in text
+    assert '5 days | 7,510 | 45.81 | 5.2 | -0.32 | +0.00 | +6.98 | -6.50 | 0.9081 | +123.44 | -69.27 | +0.12 | -0.12 (rose 41.33)' in text and '20 days | 0' not in text
+    assert 'By year, held 5 days:\nyear | signals | rose % | average % | IHSG %\n2025 | 675 | 53.9 | +1.16 | -' in text and text.endswith('stock | day | after 5 days % | after 20 days %\nAAAA | 2026-12-23 | - | -')
+    engine.answers['/v1/said/after'] = (200, {**answer, 'held': [{**OUTCOME, 'n': 29}], 'years': answer['years'][:1]}, {})
+    few = call(site, 'test_condition', conditions=[{'i': 'I13'}])[1]
+    assert 'Fewer than 30 signals: too few to conclude anything from.' in few and 'By year' not in few
+    engine.answers['/v1/said/after'] = (200, {**answer, 'signals': 0}, {})
+    assert 'held |' not in call(site, 'test_condition', conditions=[{'i': 'I13'}])[1]
+    assert 'conditions is missing' in call(site, 'test_condition')[1]
+
+
+def test_the_months_of_the_year_are_told_with_how_many_there_were(site, engine):
+    engine.answers['/v1/said'] = (200, {'ask': {**ASK, 'conds': []}, 'by': ['all']}, {})
+    words, season = {'conds': [], 'rank': None, 'stocks': []}, {'n': 8, 'up': 3, 'down': 4, 'avg': -0.719, 'median': -0.528, 'best': [5.4641, '2019'], 'worst': [-5.7066, '2020']}
+    base = {'ask': {**ASK, 'conds': []}, 'words': words, 'from': '2018-02', 'to': '2026-11', 'of': 271}
+    engine.answers['/v1/said/seasons'] = (200, {**base, 'month': 1, 'ihsg': season, 'count': 196, 'stocks': [{'t': 'MEDC', 'name': 'PT Medco', 'sector': 'Energy', 'last': 1110, **season, 'up': 6}]}, {})
+    bad, text = call(site, 'seasonality', month=1, order='lowest', rows=1, stocks={'sectors': ['Energy']})
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'by': ['all'], 'stocks': {'sectors': ['Energy']}} and asked(engine, '/v1/said/seasons')[0]['body'] == {'ask': {**ASK, 'conds': []}, 'rows': 1, 'month': 1, 'order': 'lowest'}
+    assert text.startswith('January: every stock') and 'IHSG | the index |  | 3 of 8 | 4 of 8 | -0.72 | -0.53 | +5.46 (2019) | -5.71 (2020)\nMEDC | PT Medco | Energy | 6 of 8 | 4 of 8 | ' in text and '195 more are not shown here' in text
+    engine.answers['/v1/said/seasons'] = (200, {**base, 'names': ['ASII', 'BBCA'], 'months': [{'month': 1, 'ihsg': season, 'each': [season, None]}]}, {})
+    assert call(site, 'seasonality', stocks={'only': ['BBCA', 'ASII']})[1].endswith('month | IHSG | ASII | BBCA\nJanuary | 3 of 8, -0.72 | 3 of 8, -0.72 | -')
+    engine.answers['/v1/said/seasons'] = (200, {**base, 'months': [{'month': 1, 'ihsg': None, 'all': {'n': 299, 'up': 121, 'down': 170, 'avg': 2.5}}]}, {})
+    assert call(site, 'seasonality')[1].endswith('month | IHSG | the 271 stocks, every year of each\nJanuary | - | 121 of 299, +2.50')
+
+
+def test_what_makes_an_answer_untrue_is_left_out_and_named(site, engine):
+    """The check of 2026-12-28 (ERRORS M1576 to M1584): a stock without a trade, a price with a split in it, a day that is not there, a shared last place, the type of a broker taken for the kind of an investor."""
+    r = json.loads(json.dumps(SCREEN))
+    r['answer'] |= {'aside': [{'t': 'GAMA', 'why': 'trade', 'day': '2023-06-27'}, {'t': 'PRDA', 'why': 'price', 'day': '2026-12-18'}], 'rank': {'v': 90, 'of': 23, 'tied': 18}}
+    r['answer']['rows'][0]['note'] = 'Last traded 2026-12-22'
+    r['dates']['candles'] = {'monthly': {'from': '2026-12-01', 'to': '2026-12-23', 'sessions': 17}}
+    engine.answers['/v1/said'], engine.answers['/v1/ask/screen'] = (200, {'ask': ASK}, {}), (200, r, {})
+    text = call(site, 'screen', conditions=[{}], as_of='2027-01-05')[1]
+    assert text.startswith('There is no 2027-01-05 here yet: the newest day is 2026-12-23, and this is of that day.\nScreen: ') and 'The newest monthly candle holds 17 trading days, 2026-12-01 to 2026-12-23.' in text
+    assert text.endswith('Left out, though the figure they have would match: no trade on 2026-12-23: GAMA (last 2023-06-27); the price is not adjusted for a split, bonus or rights issue: PRDA (2026-12-18).')
+    assert '18 stocks have the very figure of the last one' in text and '| note\n' in text and '| Last traded 2026-12-22' in text
+    # of groups all that are left out are counted, the first few named
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'by': ['investor']}, {})
+    engine.answers['/v1/said/groups'] = groups(by=['investor'], cols=[{'text': 'Net buying', 'unit': 'Rp B'}], rows=[{'name': 'Foreign via retail brokers', 'of': 1, 'stocks': 1, 'v': [890.9]}], aside=[{'t': f'S{k:03}', 'why': 'trade', 'day': '2026-12-22'} for k in range(9)])
+    text = call(site, 'compare_groups', by=['investor'])[1]
+    assert 'Investors are told by the type of broker they trade through' in text and text.endswith('Left out: no trade on 2026-12-23: S000 (last 2026-12-22), S001 (last 2026-12-22), S002 (last 2026-12-22), S003 (last 2026-12-22) and 5 more.')
+    # IHSG is no stock of the form: its months are asked for by themselves
+    s = {'n': 9, 'up': 2, 'down': 6, 'avg': -2.4, 'median': -2, 'best': [3, '2019'], 'worst': [-9, '2020']}
+    engine.answers['/v1/said/seasons'] = (200, {'index': 1, 'ask': {**ASK, 'conds': []}, 'words': {'conds': [], 'rank': None, 'stocks': []}, 'from': '2018-02', 'to': '2026-11', 'of': 0, 'months': [{'month': 9, 'ihsg': s}]}, {})
+    text = call(site, 'seasonality', stocks={'only': ['IHSG']})[1]
+    assert asked(engine, '/v1/said')[-1]['body'] == {'by': ['all']} and asked(engine, '/v1/said/seasons')[-1]['body']['index'] is True
+    assert text.startswith('The months of the year: IHSG') and text.endswith('September | 2 of 9 | 6 of 9 | -2.40 | -2.00 | +3.00 (2019) | -9.00 (2020)')
 
 
 def test_a_refusal_says_where_and_how_to_go_on(site, engine):
@@ -344,6 +442,12 @@ def test_an_account_that_is_not_the_admin_is_held_to_its_plan(settings, engine, 
     assert e.value.error['field'] == 'figures[0]'
     with pytest.raises(Refusal, match='CAPABILITY_REQUIRED'):
         runner.run(use('look_at_stock', stock='AAAA'))
+    # what looks at the whole market, or is work for the engine, is nobody's but the admin's until a plan says how much
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'by': ['all']}, {})
+    for name, given in (('test_condition', {'conditions': [{}]}), ('seasonality', {}), ('whats_unusual', {}), ('compare_groups', {'by': ['all']})):
+        with pytest.raises(Refusal, match='CAPABILITY_REQUIRED'):
+            runner.run(use(name, **given))
+    assert not asked(engine, '/v1/said/after') and not asked(engine, '/v1/said/seasons')
 
 
 def test_what_the_ai_screener_can_answer_the_connector_can(settings):
@@ -352,7 +456,12 @@ def test_what_the_ai_screener_can_answer_the_connector_can(settings):
     answers = re.search(r'export const ANSWERS[^=]*= \{(.+?)\};', said).group(1)
     routes = set(re.findall(r"'(/v1/[a-z/]+)'", answers))
     used = {t[5] for t in connector.TOOLS.values()}
-    assert len(routes) == 4 and routes <= used and all(f"{path}'" in server for path in used)
+    assert len(routes) == 5 and routes <= used and all(f"{path}'" in server for path in used)
+    # an answer that is a table (UD989 phase 2): each of its shapes is a tool's answer too; a new shape is added here with its tool
+    shapes = re.findall(r"'(\w+)'", re.search(r'export const SHAPES = \[(.+?)\]', (SOURCE / 'chat.ts').read_text()).group(1))
+    of = {'groups': '/v1/said/groups', 'time': '/v1/figures', 'months': '/v1/said/seasons', 'unusual': '/v1/said/unusual'}
+    source = Path(connector.__file__).read_text()                 # `screen` asks for the figures of days, weeks and months beside its own route
+    assert set(shapes) == set(of) and all(f"'{path}'" in source and f"{path}'" in server for path in of.values())
     assert connector.MOST_ROWS == int(re.search(r'MOST_STOCKS = (\d+)', said).group(1))
 
 

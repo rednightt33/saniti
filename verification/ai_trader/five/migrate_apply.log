@@ -1,0 +1,15 @@
+JOB_DECLARED db_long_job
+MIG APPLY 20261228_130_ai_trader_handoff.sql sha256=3a797c01aa60e04b61dfd69783894146189d28e442400d8adf70e78a735f196c
+OUT {"q": "tables", "ms": 2, "part": 0, "rows": [["account", true, false, false, true, true, true, false, false], ["alarm", true, true, false, true, false, false, false, false], ["alarm_ring", true, false, false, true, true, true, false, false], ["alarm_state", true, false, false, true, true, true, false, false], ["call", true, true, false, true, false, false, false, false], ["decision", true, true, false, true, false, false, false, false]]}
+OUT {"q": "tables", "ms": 2, "part": 1, "rows": [["engine", true, false, false, true, true, true, false, false], ["equity", false, false, false, true, true, false, false, false], ["experiment", true, true, false, true, false, false, false, false], ["experiment_result", true, true, false, true, false, false, false, false], ["file", true, true, false, false, false, false, false, false], ["handled", true, false, false, true, true, false, false, false]]}
+OUT {"q": "tables", "ms": 2, "part": 2, "rows": [["handoff", true, true, false, true, false, false, false, false], ["note", true, true, false, true, false, false, false, false], ["owner_call", false, false, false, true, true, true, false, false], ["run", true, false, false, true, true, true, false, false], ["strategy", true, true, false, true, false, false, false, false], ["trade", true, false, false, true, true, true, false, false]]}
+OUT {"q": "the_accounts", "ms": 2, "part": 0, "rows": [["claude-1", 5, 120, false, 24, false]]}
+OUT {"q": "what_ended_the_last_calls", "ms": 4, "part": 0, "rows": [["claude-1", "2026-12-28 15:06:33.350215+00:00", 720], ["claude-1", "2026-12-28 07:04:27.246158+00:00", 480], ["claude-1", "2026-12-28 03:37:19.598185+00:00", 60]]}
+ERR {"q": "the_engine_writes_no_handoff", "error": "ReadOnlySqlTransaction: cannot execute INSERT in a read-only transaction"}
+ERR {"q": "the_gateway_drops_no_file", "error": "InsufficientPrivilege: permission denied for function make_room"}
+ERR {"q": "the_engine_makes_room", "error": "ReadOnlySqlTransaction: cannot execute SELECT in a read-only transaction\nCONTEXT:  SQL function \"make_room\" statement 1"}
+ERR {"q": "the_engine_reads_no_file", "error": "InsufficientPrivilege: permission denied for table file"}
+ERR {"q": "the_gateway_changes_no_handoff", "error": "ReadOnlySqlTransaction: cannot execute UPDATE in a read-only transaction"}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+Starting Container

@@ -1,0 +1,200 @@
+{"q": "asing hari ini net buy atau net sell?", "want": "Today's market-wide foreign net flow"}
+{"q": "saham apa yang lagi diborong asing?", "want": "Stocks with largest recent foreign net buying"}
+{"q": "top 10 net sell asing minggu ini", "want": "Weekly top ten foreign net sold stocks"}
+{"q": "IHSG hari ini kenapa merah?", "want": "Reasons for today's index fall"}
+{"q": "saham apa yang bikin IHSG naik hari ini?", "want": "Top positive contributors to the index today"}
+{"q": "sektor apa yang paling banyak duit masuk hari ini", "want": "Sector with largest money inflow today"}
+{"q": "ritel lagi ngumpul di saham apa sih", "want": "Stocks retail investors are buying most"}
+{"q": "institusi lagi beli apa akhir-akhir ini?", "want": "Recent institutional net buy stocks"}
+{"q": "total net foreign sepanjang 2026 berapa?", "want": "Year-to-date market foreign net flow"}
+{"q": "ada crossing gede ga hari ini", "want": "Large crossing deals today"}
+{"q": "transaksi nego paling jumbo hari ini saham apa?", "want": "Largest negotiated market trade today"}
+{"q": "hari ini ada yang aneh ga di market?", "want": "Unusual things in today's market"}
+{"q": "Which sector had the biggest foreign outflow this month?", "want": "Sector with largest monthly foreign net selling"}
+{"q": "asing lagi masuk bank atau keluar?", "want": "Foreign flow direction in bank stocks"}
+{"q": "BBCA asingnya masih jualan?", "want": "Whether foreigners still sell BBCA"}
+{"q": "net buy domestik hari ini brp", "want": "Domestic net buy value today"}
+{"q": "saham paling agresif dibeli hari ini apa", "want": "Stocks with strongest aggressive buying today"}
+{"q": "HAKI gede hari ini di saham apa aja", "want": "Stocks with heavy buying at offer today"}
+{"q": "yang lagi diguyur HAKA kanan apa ya, eh maksudnya hajar kiri", "want": "Stocks under heavy aggressive selling"}
+{"q": "nilai transaksi bursa hari ini berapa, rame ga?", "want": "Market turnover today and how busy"}
+{"q": "market breadth hari ini gimana, banyakan hijau apa merah", "want": "Count of advancers versus decliners today"}
+{"q": "grup Bakrie lagi ada duit masuk ga?", "want": "Money flow into Bakrie group stocks"}
+{"q": "konglomerat mana yang sahamnya paling rame dibeli minggu ini", "want": "Conglomerate group with most buying this week"}
+{"q": "saham bluechip lagi ditinggal ya?", "want": "Whether large caps are seeing outflows"}
+{"q": "second liner yang lagi banyak duit masuk", "want": "Mid caps with strong recent inflow"}
+{"q": "ada saham gorengan yang lagi dimasukin duit gede?", "want": "Small caps with sudden large inflow"}
+{"q": "LQ45 net foreign minggu ini", "want": "Weekly foreign flow of LQ45 members"}
+{"q": "IDX30 vs IHSG mana yang lebih kuat bulan ini", "want": "Compare IDX30 and index monthly performance"}
+{"q": "sektor energy lagi panas ga?", "want": "Current activity and flow in energy sector"}
+{"q": "asing beli TLKM brapa hari berturut2?", "want": "Consecutive foreign buying days in TLKM"}
+{"q": "foreign flow ANTM today?", "want": "Today's foreign net flow in ANTM"}
+{"q": "saham apa yg baru pertama kali diborong asing setelah lama dijual", "want": "Stocks where foreigners just flipped to buying"}
+{"q": "duit gede lagi lari ke mana?", "want": "Where large money is moving now"}
+{"q": "show me IHSG's biggest drag stocks this week", "want": "Stocks that pulled the index down most"}
+{"q": "asing akumulasi saham apa sebulan terakhir", "want": "Stocks foreigners accumulated over last month"}
+{"q": "BUMN karya gimana flownya?", "want": "Money flow of state construction stocks"}
+{"q": "Danantara-related SOEs, is money flowing in?", "want": "Flow into state-owned enterprise stocks"}
+{"q": "industri nikel lagi diakumulasi ga", "want": "Accumulation status of nickel industry stocks"}
+{"q": "saham batubara asing keluar semua?", "want": "Foreign flow across coal stocks"}
+{"q": "volume IHSG hari ini lebih gede dari biasanya?", "want": "Today's market volume versus usual"}
+{"q": "asing jual brp triliun hari ini", "want": "Today's foreign selling value in rupiah"}
+{"q": "persentase transaksi asing hari ini berapa persen dari total", "want": "Foreign share of today's turnover"}
+{"q": "saham properti ada yang lagi dikumpulin?", "want": "Property stocks showing accumulation"}
+{"q": "pasar nego hari ini total berapa", "want": "Total negotiated market value today"}
+{"q": "saham mana yg hari ini sektornya turun tapi dia naik sendiri", "want": "Stocks rising against their falling sector"}
+{"q": "who is buying while the index is falling today", "want": "Buyer types during today's decline"}
+{"q": "health care sector flow this week?", "want": "Weekly money flow in healthcare sector"}
+{"q": "sektor apa yang paling sepi sekarang", "want": "Least traded sector currently"}
+{"q": "asing paling banyak pegang flow di saham apa YTD", "want": "Top year-to-date foreign net buy stocks"}
+{"q": "saham telko lagi dilirik institusi?", "want": "Institutional interest in telecom stocks"}
+{"q": "ada tanda2 window dressing ga akhir tahun ini?", "want": "Signs of year-end window dressing flow"}
+{"q": "ritel lagi panik jual apa", "want": "Stocks retail is dumping"}
+{"q": "top gainer hari ini yang didorong duit gede, bukan ritel", "want": "Gainers driven by institutional buying"}
+{"q": "saham market cap di atas 100T yang paling banyak dibeli minggu ini", "want": "Most bought mega caps this week"}
+{"q": "IHSG minggu ini naik atau turun berapa persen dan asingnya gimana", "want": "Weekly index change with foreign flow"}
+{"q": "grup Prajogo hari ini kompak naik ga", "want": "Whether Prajogo group stocks rose together"}
+{"q": "sektor finansial net sell berapa hari ini", "want": "Today's financial sector net selling"}
+{"q": "saham transportasi ada flow masuk?", "want": "Inflow into transportation stocks"}
+{"q": "what's the most crowded buy in IDX right now?", "want": "Most heavily bought stock currently"}
+{"q": "asing hari ini beli di reguler atau cuma nego?", "want": "Foreign buying split by market board"}
+{"q": "net foreign hari ini, pisahin pasar reguler sama nego dong", "want": "Today's foreign flow split regular and negotiated"}
+{"q": "asing net sell 2T hari ini tapi itu gara2 satu saham doang ga?", "want": "Whether one stock distorts today's foreign selling"}
+{"q": "kalau BBCA BMRI BBRI BBNI dikeluarin, asing sebenernya net buy atau sell minggu ini?", "want": "Foreign flow excluding big four banks"}
+{"q": "ranking sektor berdasarkan net foreign 5 hari, sama perubahan harganya", "want": "Sector ranking by 5-day foreign flow and return"}
+{"q": "sektor mana yang asing beli tapi domestik jual bulan ini", "want": "Sectors where foreign and domestic disagree"}
+{"q": "saham yang asing dan institusi lokal sama2 beli 3 hari ini", "want": "Stocks bought by both foreign and local institutions"}
+{"q": "cari saham yang ritel jualan tapi asing nampung, min 20 miliar seminggu", "want": "Foreign absorbs retail selling above 20 billion"}
+{"q": "kebalikannya, saham yang asing buang ke ritel minggu ini apa aja", "want": "Stocks foreigners distributed to retail this week"}
+{"q": "rotasi dari bank ke komoditas udah kejadian belum? cek 1 bulan", "want": "Whether money rotated from banks to commodities"}
+{"q": "duit keluar dari big cap itu pindahnya ke mana?", "want": "Destination of money leaving large caps"}
+{"q": "bandingin flow big cap, mid cap, small cap bulan Desember", "want": "Compare December flow across size groups"}
+{"q": "grup mana yang paling banyak net buy asing di Q4, sebutin saham penyumbangnya", "want": "Top conglomerate by Q4 foreign buying with contributors"}
+{"q": "IHSG turun 1,5% hari ini, 5 saham pemberat terbesar siapa dan asing jual ga di situ", "want": "Five biggest index drags with foreign flow"}
+{"q": "berapa poin IHSG disumbang BREN dan TPIA hari ini", "want": "Index points contributed by BREN and TPIA"}
+{"q": "kalau tanpa saham Prajogo dan DCII, IHSG ytd berapa persen?", "want": "Year-to-date index return excluding specific stocks"}
+{"q": "asing beli tapi harga malah turun, saham apa aja hari ini", "want": "Foreign buying with falling price today"}
+{"q": "harga naik terus tapi asing keluar pelan2, ada yang kayak gitu?", "want": "Price rising while foreigners quietly exit"}
+{"q": "saham sideways 2 minggu tapi flow asing positif tiap hari", "want": "Flat price with daily foreign buying"}
+{"q": "net foreign dibanding market cap paling gede minggu ini saham apa", "want": "Largest foreign buying relative to market cap"}
+{"q": "AMMN net sell asing 500M itu gede ga dibanding biasanya?", "want": "Whether AMMN selling is large versus history"}
+{"q": "asing jualan hari ini termasuk paling parah tahun ini ga?", "want": "Rank of today's foreign selling within year"}
+{"q": "kapan terakhir kali asing net buy market 5 hari beruntun?", "want": "Last five-day foreign buying streak in market"}
+{"q": "sektor properti hari ini rame, volumenya berapa kali rata2 20 hari", "want": "Property sector volume versus 20-day average"}
+{"q": "ada sektor yang flownya baru balik dari minus ke plus minggu ini?", "want": "Sectors whose flow turned positive this week"}
+{"q": "industri sawit: saham mana yang paling banyak diborong dan harganya udah naik berapa", "want": "Palm oil stocks by buying and price gain"}
+{"q": "di sektor bank, mana yang asing beli dan mana yang dijual hari ini", "want": "Foreign buy and sell split within banks"}
+{"q": "grup Astra flow 30 hari terakhir per saham", "want": "Per-stock 30-day flow for Astra group"}
+{"q": "Salim vs Sinarmas mana yang lebih banyak duit masuk sejak Oktober", "want": "Compare two groups' inflow since October"}
+{"q": "IDXENERGY vs IDXBASIC performa sama flow asingnya 3 bulan", "want": "Compare energy and basic sectors over 3 months"}
+{"q": "saham LQ45 yang paling banyak dijual asing tapi harganya tahan", "want": "Resilient LQ45 stocks despite foreign selling"}
+{"q": "ritel vs institusi porsinya berapa di transaksi hari ini", "want": "Retail and institution share of turnover"}
+{"q": "porsi transaksi asing sekarang turun ga dibanding awal 2026?", "want": "Trend of foreign participation across 2026"}
+{"q": "siapa yang nopang IHSG hari ini, asing atau lokal?", "want": "Which investor group supported the index today"}
+{"q": "ada crossing di saham apa hari ini, harganya di atas atau bawah harga reguler", "want": "Crossing price premium or discount to market"}
+{"q": "saham yang sering ada transaksi nego gede 2 minggu ini", "want": "Stocks with repeated large negotiated deals"}
+{"q": "nego di BUMI kemarin itu siapa brokernya dan harganya berapa", "want": "Broker and price of BUMI negotiated deal"}
+{"q": "crossing asing ke asing gede, saham apa hari ini?", "want": "Foreign-to-foreign crossings today"}
+{"q": "net foreign YTD kalau transaksi nego jumbo dibuang berapa", "want": "Year-to-date foreign flow excluding negotiated deals"}
+{"q": "aggressive buy ratio di atas 65% dan nilai transaksi >50 M, saham apa hari ini", "want": "Screen aggressive buy ratio with minimum turnover"}
+{"q": "HAKA dominan tapi harga ga naik, ada saham gitu?", "want": "Heavy aggressive buying without price rise"}
+{"q": "saham yang sell agresifnya gede tapi harga kuat (diserap)", "want": "Stocks absorbing aggressive selling"}
+{"q": "sektor mana yang pembelian agresifnya paling tinggi sesi 2 tadi", "want": "Sector with most aggressive buying in session two"}
+{"q": "pagi tadi banyak yang hajar kanan di mana, terus sorenya dibuang ga?", "want": "Morning aggressive buys and afternoon reversal"}
+{"q": "apakah IHSG rebound tadi sesi 2 didorong asing?", "want": "Whether foreigners drove the afternoon rebound"}
+{"q": "menjelang closing tadi asing borong apa aja", "want": "Foreign buying near the close today"}
+{"q": "average ukuran transaksi naik signifikan di saham apa hari ini (ada whale)", "want": "Stocks with unusually large average trade size"}
+{"q": "frekuensi melonjak tapi value kecil, ritel doang kah? list dong", "want": "High frequency low value stocks today"}
+{"q": "Which conglomerate stocks saw the heaviest foreign selling in November and have they recovered?", "want": "November group selling and price recovery"}
+{"q": "saham yang masuk rebalancing MSCI kemarin, flow asingnya gimana sesudahnya", "want": "Foreign flow after MSCI rebalancing"}
+{"q": "efek rebalancing FTSE Desember ke DSSA ada ga, liat flow-nya", "want": "DSSA flow around December FTSE rebalancing"}
+{"q": "saham penghuni baru IDX30, ada duit masuk sebelum tanggal efektif?", "want": "Flow into new IDX30 entrants before effective date"}
+{"q": "bandingin net asing minggu ini sama minggu lalu per sektor", "want": "Week over week foreign flow by sector"}
+{"q": "sektor yang 3 bulan dibuang asing tapi 1 minggu ini mulai dibeli", "want": "Sectors with early foreign flow reversal"}
+{"q": "kompas100 yang flow asingnya paling konsisten positif sebulan", "want": "Most consistent foreign buying in Kompas100"}
+{"q": "saham syariah (JII) yang lagi diakumulasi institusi", "want": "Accumulated sharia index stocks"}
+{"q": "asing beli lewat broker apa aja hari ini, top 5 by value", "want": "Top brokers used by foreign investors"}
+{"q": "domestik lewat AK banyak ga? AK kan biasanya asing", "want": "Domestic-client share through broker AK"}
+{"q": "emiten market cap di bawah 1T yang tiba2 flow-nya 10x biasanya", "want": "Tiny caps with tenfold usual flow"}
+{"q": "industri rumah sakit 6 bulan terakhir asing masuk terus atau enggak", "want": "Six-month foreign trend in hospital stocks"}
+{"q": "IHSG naik tapi kok saham gue semua merah, breadth sektoralnya gimana", "want": "Sector breadth on a narrow index rally"}
+{"q": "seberapa terkonsentrasi nilai transaksi hari ini, 10 saham teratas berapa persen?", "want": "Turnover concentration in top ten stocks"}
+{"q": "sektor apa yang naik paling tinggi hari ini tanpa dukungan asing", "want": "Rising sectors without foreign support"}
+{"q": "saham tambang emas, pas harga emas naik minggu ini duitnya masuk ga", "want": "Flow into gold miners this week"}
+{"q": "grup Lippo lagi ada pergerakan ga biasa?", "want": "Unusual activity in Lippo group stocks"}
+{"q": "grup Happy Hapsoro flow hari ini plus volume vs rata2", "want": "Group flow and relative volume today"}
+{"q": "sektor teknologi: GOTO dikeluarin, sisanya ada duit masuk ga", "want": "Tech sector flow excluding GOTO"}
+{"q": "asing sm ritel lagi berantem di saham mana? (beda arah paling lebar)", "want": "Widest foreign versus retail divergence"}
+{"q": "list saham yg net buy asing >100M hari ini tapi belum naik lebih dari 1%", "want": "Large foreign buying with muted price"}
+{"q": "bulanan net foreign IHSG Januari sampai Desember 2026, bikin tabel", "want": "Monthly market foreign flow table for 2026"}
+{"q": "dividend season kemarin, asing keluar setelah cum date dari bank2 ga?", "want": "Bank foreign flow after dividend cum date"}
+{"q": "saham defensif (consumer staples) lagi jadi tempat ngumpet duit ya?", "want": "Whether defensive stocks attract money"}
+{"q": "Is the money coming into IDX this month mostly foreign or domestic, and into which three sectors?", "want": "Source and destination of monthly inflow"}
+{"q": "saham yang hari ini volumenya meledak dan sektornya juga lagi dapet inflow", "want": "Volume spike within inflow sectors"}
+{"q": "asing net buy tapi jumlah broker asing yang beli dikit, satu broker doang?", "want": "Whether foreign buying is concentrated in one broker"}
+{"q": "pemberat IHSG bulan ini siapa aja dan berapa poin masing2", "want": "Monthly index drags with point contributions"}
+{"q": "value nego vs reguler di saham BRPT sebulan ini", "want": "BRPT negotiated versus regular value"}
+{"q": "ada saham yang tiba2 nego triliunan padahal biasanya sepi?", "want": "Unusual huge negotiated deal in quiet stock"}
+{"q": "institusi lokal (dapen/reksadana) lagi masuk sektor apa", "want": "Sectors local institutions are entering"}
+{"q": "industri farmasi sama rumah sakit, mana yang lebih diminati institusi kuartal ini", "want": "Compare institutional flow of two industries"}
+{"q": "saham yang asingnya net buy di nego tapi net sell di reguler bulan ini", "want": "Conflicting foreign flow between market boards"}
+{"q": "tiap kali asing net sell market di atas 2 triliun sehari, IHSG 5 hari kemudian rata2 gimana?", "want": "Index performance after very large foreign selling"}
+{"q": "kalau asing net buy 10 hari beruntun di bank besar, biasanya 1 bulan kemudian untung berapa persen, seberapa sering?", "want": "Hit rate after long bank buying streaks"}
+{"q": "urutan kejadiannya gimana di ADRO: asing masuk dulu baru harga naik, atau kebalik?", "want": "Lead-lag between foreign flow and price in ADRO"}
+{"q": "sektor mana yang harganya paling ngikutin flow asing selama 2026, mana yang ga ngaruh", "want": "Flow-price correlation ranked by sector"}
+{"q": "bandingin perilaku asing waktu crash Maret 2026 vs Agustus 2026, sektor apa dijual duluan", "want": "Compare foreign selling across two selloffs"}
+{"q": "setiap IHSG jatuh lebih dari 3%, siapa yang biasanya nampung, ritel atau institusi?", "want": "Who buys on large index drop days"}
+{"q": "rotasi sektor 6 bulan terakhir per bulan, mana yang masuk dan keluar", "want": "Monthly sector rotation map for six months"}
+{"q": "kapan biasanya duit pindah dari big cap ke small cap, sekarang udah ada tandanya?", "want": "Conditions and signs of size rotation"}
+{"q": "saham apa yang asing akumulasi 3 bulan, harga turun >15%, dan sekarang mulai HAKA", "want": "Accumulated laggards now showing aggressive buying"}
+{"q": "dari semua saham yang pernah ada crossing >500 M di harga diskon >10%, berapa yang naik dalam 20 hari?", "want": "Outcome after large discounted crossings"}
+{"q": "asing net buy setara lebih dari 1% market cap dalam sebulan, saham apa aja dan hasilnya kalau historis", "want": "Heavy buying relative to cap and outcomes"}
+{"q": "flow asing hari ini z-score-nya berapa dibanding 1 tahun, per sektor", "want": "Sector flow z-scores against one year"}
+{"q": "apakah window dressing beneran ada? liat flow institusi dan return minggu terakhir Des 2021-2025", "want": "Historical evidence for December window dressing"}
+{"q": "January effect: tiap awal tahun asing masuk ke mana 3 tahun terakhir", "want": "Early January foreign flow pattern by year"}
+{"q": "sektor yang outperform IHSG 3 bulan tapi asingnya net sell — siapa yang beli?", "want": "Buyers behind outperforming sector foreigners sold"}
+{"q": "grup mana yang geraknya paling ngaruh ke IHSG tahun ini, hitung poinnya", "want": "Index points by conglomerate year to date"}
+{"q": "korelasi antara net foreign harian sama return IHSG 2026 kuat ga sih", "want": "Daily foreign flow and index correlation"}
+{"q": "asing lebih pinter dari ritel ga? bandingin hasil saham yg paling dibeli masing2 tiap bulan", "want": "Performance of foreign versus retail top picks"}
+{"q": "Which sectors did foreigners buy consistently for at least 8 of the last 12 weeks while price still lagged the index?", "want": "Persistent foreign buying in lagging sectors"}
+{"q": "kasih 5 saham yang hari ini agresif buy, asing masuk, sektornya juga inflow, dan belum naik >3% seminggu", "want": "Five stocks meeting layered flow conditions"}
+{"q": "pola distribusi: harga bikin high baru tapi net asing turun 2 minggu, siapa aja di LQ45", "want": "Bearish flow divergence in LQ45"}
+{"q": "sejak IHSG bikin ATH terakhir, sektor mana yang udah ditinggal duit", "want": "Sector outflows since last index peak"}
+{"q": "dari low IHSG tahun ini, duit siapa yang paling awal masuk dan ke saham apa", "want": "Earliest buyers and targets after yearly low"}
+{"q": "BREN turun ARB kemarin, ada efek nular ke flow saham konglo lain ga?", "want": "Contagion into other conglomerate stocks"}
+{"q": "kalau bank besar dijual asing, biasanya duitnya muter ke sektor apa dalam 2 minggu?", "want": "Where money goes after bank selloffs"}
+{"q": "saham yang crossing-nya sering sebelum harga lari, ada polanya? contohin 2026", "want": "Crossings preceding rallies, with examples"}
+{"q": "asing beli RAJA lewat nego vs reguler 3 bulan, yang reguler sebenernya akumulasi ga?", "want": "Separate true accumulation from negotiated deals"}
+{"q": "efek nego jumbo ke net foreign: sektor mana yang angka inflownya palsu bulan ini", "want": "Sectors whose inflow is negotiated distortion"}
+{"q": "flow domestik ritel di saham IPO 2026 dibanding institusi, siapa yang nyangkut", "want": "Retail versus institutional flow in new listings"}
+{"q": "untuk industri coal, saham mana yang share flownya naik tajam dibanding peers bulan ini", "want": "Rising flow share within coal industry"}
+{"q": "breadth akumulasi: berapa persen saham IHSG yang net foreign positif 20 hari, trennya gimana", "want": "Share of stocks with positive foreign flow"}
+{"q": "berapa sering IHSG naik padahal mayoritas saham turun tahun ini, dan hari ini termasuk?", "want": "Frequency of narrow-breadth up days"}
+{"q": "sektor dengan aggressive buy tertinggi hari ini itu biasanya lanjut besoknya ga?", "want": "Next-day follow-through after top aggressive buying"}
+{"q": "asing udah balik atau cuma dead cat bounce? bandingin besaran beli sekarang vs jualan sejak Oktober", "want": "Recovery size of foreign buying versus prior selling"}
+{"q": "perkiraan harga rata2 beli asing di BBRI sejak awal tahun, sekarang mereka untung apa rugi", "want": "Foreigners' average price and profit in BBRI"}
+{"q": "kalau institusi beli 5 hari tapi ritel juga beli, siapa yang jualan? cek di ASII", "want": "Identify the seller when two groups buy"}
+{"q": "screening saham: flow asing 5d positif, 20d positif, 60d negatif, value >20M sehari", "want": "Screen for multi-window flow turnaround"}
+{"q": "grup konglomerasi mana yang inflow hari ini paling ga biasa dibanding 60 hari terakhirnya", "want": "Most abnormal group inflow today"}
+{"q": "Rank IDX industries by foreign flow to market cap over 1, 3 and 6 months, and flag the ones accelerating", "want": "Industry ranking of relative flow with acceleration"}
+{"q": "saham second liner yang pertama kali masuk top 20 value bursa minggu ini, didorong siapa", "want": "New entrants in top turnover and drivers"}
+{"q": "setelah saham masuk UMA/suspensi karena lonjakan, duit gedenya keluar berapa hari sebelumnya?", "want": "Timing of big money exit before suspensions"}
+{"q": "IHSG target 9000, sektor mana yang harus naik dan sekarang ada flow ke situ ga", "want": "Sector weights needed and their current flow"}
+{"q": "sejak BI rate turun, apakah perbankan dan properti dapat inflow lebih dari biasanya?", "want": "Flow into rate-sensitive sectors after cut"}
+{"q": "pas rupiah melemah tembus level tertinggi, asing jual apa aja biasanya", "want": "Foreign selling pattern during rupiah weakness"}
+{"q": "dari 10 saham penggerak IHSG, mana yang naiknya disertai flow beneran dan mana yang cuma didorong volume tipis", "want": "Quality of rallies among index movers"}
+{"q": "ada saham yang asingnya keluar semua tapi lokal institusi nampung lebih dari 50% dari jualannya?", "want": "Local institutions absorbing most foreign exit"}
+{"q": "perbandingan intensitas flow (net/value) antar sektor, jangan yang nominal doang", "want": "Sector net flow relative to turnover"}
+{"q": "kalau sektor dapet net buy 3 minggu berturut, seberapa besar peluang lanjut minggu ke-4? data 2 tahun", "want": "Persistence probability of weekly sector inflow"}
+{"q": "how does this year's foreign outflow compare with 2020 and 2025, and which stocks account for most of it?", "want": "Historical outflow comparison with main contributors"}
+{"q": "minggu libur panjang akhir tahun, historisnya volume dan asing turun berapa persen", "want": "Holiday week drop in volume and foreigners"}
+{"q": "saham mana yang hari ini anomali: volume, flow asing, dan HAKA semuanya ekstrem bersamaan", "want": "Stocks with simultaneous extreme readings"}
+{"q": "kalau sebuah saham tiba2 crossing >10% dari market cap, biasanya ada aksi korporasi apa sesudahnya?", "want": "Events following very large crossings"}
+{"q": "asing jual 3 bulan tapi broker lokal tertentu nampung terus, di bank mana itu kejadian dan siapa brokernya", "want": "Banks where one local broker absorbs foreigners"}
+{"q": "sektor mana yang flownya lead IHSG, maksudnya inflow di situ duluan baru index naik?", "want": "Sectors whose flow leads the index"}
+{"q": "rasio HAKA/HAKI seluruh market hari ini vs rata2 3 bulan, seberapa ekstrem", "want": "Market-wide aggressive ratio versus its history"}
+{"q": "tiap IHSG tembus level psikologis (8000, 9000), asing ikut beli atau malah jualan?", "want": "Foreign behaviour around index round levels"}
+{"q": "grup konglo yang naik kencang 2026: naiknya karena asing, institusi lokal, atau ritel? pecah per semester", "want": "Flow drivers of rallying groups by semester"}
+{"q": "ada ga saham yang hari ini polanya persis kayak BRMS sebelum lari: asing diam2 beli, volume kecil, harga flat", "want": "Stocks resembling a quiet accumulation before rally"}
+{"q": "kalau MSCI freeze/review lanjut di 2027, saham mana yang paling rentan diliat dari porsi flow asingnya", "want": "Stocks most dependent on foreign flow"}
+{"q": "bandingin net asing 5 hari terakhir tiap bulan Desember selama 5 tahun, tahun ini beda ga", "want": "Year-end foreign flow across five years"}

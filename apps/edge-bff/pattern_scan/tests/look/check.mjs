@@ -382,6 +382,20 @@ await step('C1 hover: two dashed lines and the two axis chips; nothing stays whe
   await page.mouse.move(p.left + 5, p.top - 60); await page.waitForTimeout(80);
   must(await page.evaluate(() => document.querySelectorAll('#cvw .axh line').length) === 0, 'the crosshair stayed');
 });
+await step('C1b neither the pointer nor the zoom moves the chart: the readings over it keep the height of their longest line, two dates and a count with them (ERRORS M1570; an intraday and a daily pattern, 9 widths)', async () => {
+  const moved = [], cut = [], joined = []; await open(1440); await page.emulateMedia({ reducedMotion: 'reduce' });
+  const read = () => page.evaluate(() => { const c = document.querySelector('#cvw').getBoundingClientRect(), k = document.querySelector('#cvw').closest('.chartc').getBoundingClientRect(), o = document.querySelector('#ohlc'), r = o.parentElement.getBoundingClientRect(); return { top: Math.round((c.top - k.top) * 10) / 10, h: Math.round(c.height), cut: o.getBoundingClientRect().bottom > r.bottom + .5 || o.scrollWidth > o.clientWidth + 1, text: o.innerText.replace(/\s+/g, ' ') } });
+  for (const tf of ['15m', '1D']) {
+    await page.setViewportSize({ width: tf === '1D' ? 390 : 1384, height: 900 });   // chosen on a phone's width too, then wider await page.locator('#t tbody tr[data-k]').filter({ hasText: tf }).first().click(); await chartReady();
+    for (const w of [360, 390, 768, 1096, 1224, 1288, 1310, 1384, 1664]) {
+      await page.setViewportSize({ width: w, height: 900 }); await page.locator('#cvw').scrollIntoViewIfNeeded(); await page.waitForTimeout(120); await page.keyboard.press('Alt+r'); await page.waitForTimeout(60);
+      const seen = new Map(), p = await plot(), y = p.top + (p.T + p.B) / 2, look = async () => { const s = await read(); seen.set(`${s.top}/${s.h}`, s.text); if (s.cut) cut.push([w, tf, s.text]); if (/as one/.test(s.text)) joined.push(w) };
+      for (const zoomed of [false, true]) { if (zoomed) for (let k = 0; k < 14; k++) await page.mouse.wheel(0, 400); await page.waitForTimeout(80); for (let k = 1; k < 7; k++) { await page.mouse.move(p.left + p.L + (p.R - p.L) * k / 7, y); await page.waitForTimeout(20); await look() } }
+      await page.mouse.move(2, 2); await page.waitForTimeout(40); await look(); if (seen.size > 1) moved.push([w, tf, [...seen]]);
+    }
+  }
+  must(!moved.length, `the chart moved: ${JSON.stringify(moved).slice(0, 600)}`); must(!cut.length, `readings cut: ${JSON.stringify(cut).slice(0, 400)}`); must(new Set(joined).size >= 7, `joined candles were read at ${new Set(joined).size} widths only: the step proves little`);
+});
 await step('C2 the wheel zooms the dates at the pointer; Alt+R glides back to the default view (C5, PS-R4)', async () => {
   await open(1440); await chartReady();
   const p = await plot(), v0 = await viewR(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2);

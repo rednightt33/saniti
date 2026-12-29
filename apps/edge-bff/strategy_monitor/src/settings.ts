@@ -9,7 +9,7 @@ import type { Settings, Setup } from './types.ts';
 const X = '<svg class="ic ic-sm" aria-hidden="true"><use href="#i-x"/></svg>';
 /** the same limits as app/strategy.py LIMITS */
 const LIM: Record<string, [number, number, string]> = { risk_pct: [.1, 10, 'Enter a risk from 0.1 to 10%.'], max_leverage: [1, 20, 'Enter a leverage from 1 to 20.'], balance: [10, 1e7, 'Enter a balance from $10 to $10,000,000.'], max_open: [1, 20, 'Enter 1 to 20 open trades.'], day_loss_pct: [.5, 50, 'Enter a daily loss from 0.5 to 50%.'] };
-const TG: [keyof Settings['telegram'], string][] = [['signal', 'Buy signal'], ['closed', 'Trade closed'], ['stopped', 'Engine stopped']];
+const TG: [keyof Settings['telegram'], string][] = [['signal', 'Signal'], ['closed', 'Trade closed'], ['stopped', 'Engine stopped']];
 export function openSettings(m: HTMLElement, setups: readonly Setup[], now: Settings, save: (s: Settings) => Promise<void>, closed: () => void, telegram: (at: HTMLElement) => void) {
   const s: Settings = JSON.parse(JSON.stringify(now)), $ = <T extends HTMLElement>(q: string, r: ParentNode = m) => r.querySelector(q) as T; let busy = false;
   const shown = (name: string, v: number) => name === 'balance' ? num(v, v % 1 ? 2 : 0) : String(v), field = (name: string, value: number, label: string, id = '') => `<input class="inp sm" inputmode="${name === 'max_open' ? 'numeric' : 'decimal'}" data-i="${name}" ${id ? `data-top="1" ` : ''}aria-label="${esc(label)}" value="${shown(name, value)}">`;

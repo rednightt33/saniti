@@ -13,7 +13,7 @@ const GUIDE = [
   ['what', 'Every indicator figure of the Screener for every listed Indonesian stock, one publication. Read-only; made again after each publication.'],
   ['how', 'Find the series in `series` (indicator, filter, settings, broker), then join `numbers`, `lines` or `signals` by series_id and `stocks` by stock_id.'],
   ['numbers', `d0 is the newest day, d1 the day before it, to d${KEEP - 1}. NULL: no figure (too little history or no data). Change over 5 days: d0 - d5.`],
-  ['lines', 'gap: how far the first side is above (positive) or below (negative) the second, today; side: 1 above, 2 below, 3 both (a band read on the day before for "above"), 0 neither. crossed_above and crossed_below: trading days ago of the last crossing within 20 days (0 = today), NULL: none.'],
+  ['lines', 'gap: how far the first side is above (positive) or below (negative) the second, today; side: 1 above, 2 below, 3 both (a band read on the day before for "above"), 0 neither. last_above and last_below: trading days ago it last stood there, NULL if not within 20 days. crossed_above and crossed_below: trading days ago of the last crossing within 20 days (0 = today), NULL: none.'],
   ['signals', 'on_ago: trading days ago the state was last true (0 = true today); event_ago: trading days ago the event last happened; within 20 days, NULL: not seen.'],
   ['timeframe', "series.timeframe is 'daily' for the day's candles, else 4h, 1h or 15m: then d0 is the newest candle of that length, d1 the one before it, and every 'day' of a setting, a description or an *_ago column is one such candle. A key of one ends in ^4h, ^1h or ^15m."],
   ['one broker', "A series of one broker has a row only for the stocks it traded in the window. For the others take the same series with broker 'nobody': its figure there, often 0."],
@@ -29,7 +29,7 @@ export async function writeDuck(dir: string, id: string): Promise<Record<string,
       CREATE TABLE brokers(code TEXT, name TEXT, class TEXT); CREATE TABLE radar(result_day DATE, list TEXT, level TEXT, liquid_only BOOLEAN, stock_id SMALLINT, near_miss BOOLEAN, days_in_a_row INTEGER);
       CREATE TABLE series(series_id INTEGER, key TEXT, kind TEXT, indicator_id TEXT, indicator TEXT, "group" TEXT, filter TEXT, first_side TEXT, second_side TEXT, unit TEXT, settings TEXT, timeframe TEXT, broker TEXT, description TEXT);
       CREATE TABLE numbers(series_id INTEGER, stock_id SMALLINT, ${Array.from({ length: KEEP }, (_, d) => `d${d} FLOAT`).join(', ')});
-      CREATE TABLE lines(series_id INTEGER, stock_id SMALLINT, gap FLOAT, side FLOAT, crossed_above FLOAT, crossed_below FLOAT); CREATE TABLE signals(series_id INTEGER, stock_id SMALLINT, on_ago FLOAT, event_ago FLOAT)`);
+      CREATE TABLE lines(series_id INTEGER, stock_id SMALLINT, gap FLOAT, side FLOAT, crossed_above FLOAT, crossed_below FLOAT, last_above FLOAT, last_below FLOAT); CREATE TABLE signals(series_id INTEGER, stock_id SMALLINT, on_ago FLOAT, event_ago FLOAT)`);
     const json = async (table: string, rows: unknown[], cols: string) => { if (!rows.length) return; const f = `${tmp}.${table}.json`; fs.writeFileSync(f, JSON.stringify(rows)); try { await c.run(`INSERT INTO "${table}" SELECT ${cols} FROM read_json('${f.replace(/'/g, "''")}', maximum_object_size = 100000000, format = 'array', columns = {${Object.entries(typesOf(rows)).map(([k, t]) => `"${k}": '${t}'`).join(', ')}})`) } finally { fs.rmSync(f, { force: true }) } };
     await json('guide', GUIDE.map(([a, b]) => ({ a, b })), 'a, b');
     await json('dates', [['prices', M.price], ['broker_data', M.broker], ['broker_data_from', M.broker_first], ['trade_flow', M.trade], ['radar', M.radar?.date], ...Object.entries(M.frames ?? {}).map(([tf, f]: any) => [`prices_${tf}`, f.through]), ['published_at', M.published_at], ['made_at', T.file.made_at]].map(([a, b]) => ({ a, b: b ?? null })), 'a, b');
@@ -43,7 +43,7 @@ export async function writeDuck(dir: string, id: string): Promise<Record<string,
     const alias = new Map<string, string[]>(); for (const [k, v] of Object.entries(same)) alias.set(v, [...(alias.get(v) ?? []), k]); let id0 = 0;
     for (const key of T.keys()) { const [full, code] = key.split('@'), [k, tf = DAY] = full.split('^'), br = code === NOBODY ? 'nobody' : code; number.set(key, ++id0); for (const q of [k, ...(alias.get(k) ?? [])]) { const x = name.get(q); if (x) list.push({ id: id0, key: br ? `${q}@${br}` : atTf(q, tf), ...x, tf, br: br ?? null }) } }
     await json('series', list, "id, key, kind, i, n, g, l, a, b, u, s, tf, br, d");
-    let rows = 0; for (const [table, w] of [['numbers', KEEP], ['lines', 4], ['signals', 2]] as const) rows += await fill(c, table, w, T, number);
+    let rows = 0; for (const [table, w] of [['numbers', KEEP], ['lines', 6], ['signals', 2]] as const) rows += await fill(c, table, w, T, number);
     await c.run('CHECKPOINT'); const n = Number((await (await c.runAndReadAll('SELECT (SELECT count(*) FROM numbers) + (SELECT count(*) FROM lines) + (SELECT count(*) FROM signals)')).getRowsJson())[0][0]); if (n !== rows) throw new Error(`the DuckDB file holds ${n} rows of ${rows}`);
     c.closeSync(); db.closeSync(); fs.renameSync(tmp, file); for (const f of fs.readdirSync(out)) if (f !== duckName(id)) fs.rmSync(path.join(out, f), { force: true });
     return { file: duckName(id), mb: Math.round(fs.statSync(file).size / 1e6), series: list.length, rows, seconds: Math.round((performance.now() - t0) / 100) / 10 };
@@ -51,7 +51,7 @@ export async function writeDuck(dir: string, id: string): Promise<Record<string,
 }
 /** the columns of a list of rows, by the first value that is there */
 function typesOf(rows: any[]): Record<string, string> { return Object.fromEntries(Object.keys(rows[0]).map(k => { const v = rows.map(r => r[k]).find(x => x !== null && x !== undefined); return [k, Array.isArray(v) ? 'VARCHAR[]' : typeof v === 'number' ? 'DOUBLE' : typeof v === 'boolean' ? 'BOOLEAN' : 'VARCHAR'] })) }
-/** the series of `width` days (numbers 21, lines 4, signals 2) and the stock's own figures of one day, a chunk of rows at a time; -1 (not seen) is NULL */
+/** the series of `width` days (numbers 21, lines 6, signals 2) and the stock's own figures of one day, a chunk of rows at a time; -1 (not seen) is NULL */
 async function fill(c: DuckDBConnection, table: string, width: number, T: Table, number: Map<string, number>): Promise<number> {
   const size = 2048, types: DuckDBType[] = [INTEGER, SMALLINT, ...Array<DuckDBType>(width).fill(FLOAT)], app = await c.createAppender(table), chunk = DuckDBDataChunk.create(types); let cols: (number | null)[][] = types.map(() => []), rows = 0;
   const flush = () => { const n = cols[0].length; if (!n) return; chunk.reset(); chunk.rowCount = n; cols.forEach((x, k) => chunk.setColumnValues(k, x)); app.appendDataChunk(chunk); rows += n; cols = types.map(() => []) };

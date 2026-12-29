@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2026-12-28 — EXEC-AI-TRADER, five AIs: what a call hands over to the next, files, the confirmation of an entry, five positions
+
+- **The user's go (2026-12-28):** "go, mulai bangun kelima AI sekarang", to a list of what had been decided and seven proposals (the handoff with figures the system fills in, files within limits, the reason kept with its position, entries refused without a technical indicator, the sentences that kept the AIs from being called, closing early, the order of starting). The live site is not in it.
+- **`20261228_130_ai_trader_handoff.sql`** (sha256 `3a797c01…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied, 15:27 to 15:29 UTC. Two new tables (handoff, file), the view `ended`, the function `make_room` (the engine's alone: no role of the AI traders may delete), new columns `account.must_confirm` and `decision.confirmed_by`;
+  defaults and the one account changed: `max_open` 3 to 5, `rest_minutes` 240 to 120, `must_confirm` false for `claude-1` ("Claude 1 bebas").
+- **Read back:** the gateway's role is refused at `make_room` and at changing a handoff, the engine's at reading a file and at writing a handoff. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/five/`. Rollback: the block at the end of the file.
+
 ## 2026-12-28 — EXEC-AI-TRADER stage 4: the AI traders' own alarms, their owner's calls, a limit a day
 
 - **The user's go (2026-12-28):** "Oke, pasang", to "Setuju dengan tambahan instruksi AI itu?" and "Boleh saya pasang kelima langkah?" (the tables; the three services; the keys of slots 2 to 10; the page on the beta; the AI's instructions). The live site is not in it.

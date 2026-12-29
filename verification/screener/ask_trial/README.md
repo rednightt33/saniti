@@ -8,6 +8,7 @@ Model kita mulai dari DeepSeek atau Xiaomi saja."
 | `questions.mjs` | the questions, and for each every right answer: a screen, "ask" or "cannot" |
 | `names.ts` | writes `names.json` (not in Git): the names of sectors, indices, groups and brokers from a table on this machine; no stock, no figure |
 | `run.sh <params.json> <log>` | runs `trial.ts` on orc-test-runner; `{"runs": ["deepseek-low", "xiaomi-off", "deepseek-high", "xiaomi-on"], "ids": []}`. The key is a Railway reference to market-ai-orc's `OPENROUTER_API_KEY`, set for the run only |
+| `thousand/` | a thousand questions five agents wrote as users (28 December 2026; brokers, flow, technical, the past, ten kinds of people), the group of each (`codes.json`) and `build.py`, which says what each group can be asked of now and writes the sheet. Read by hand once, no model asked: for choosing what to build (EXEC UD1011) |
 | `grade.ts <folder> [log ...]` | on a table of this machine: how many are right, the seconds, the cost, and each wrong answer in full. Without a log: that every right answer can be asked |
 
 An answer is right when it is one of the right screens or finds exactly the same stocks. Change the prompt, run it again, and write the figures here.
@@ -157,3 +158,14 @@ Twenty questions: a part that is not in the data ("di luar std band", "ex divide
 | 3, with seven names alone ("golden cross", "bolinger squeze") | 27 of 27 | 26 of 27 |
 
 The one on high asks which trade flow is meant, without the word that no band is there.
+
+## Tables, 28 December 2026 (UD989 phase 2, `tables.mjs`; params `"set": "tables"`)
+
+Five questions, no more (the user: "maksimal nanya 5 pertanyaan"), their right readings written before any answer was read: three tables (by sector with the stocks behind it, the days institutions bought banks above 10%, the months of two stocks), a screen of two periods with days counted, and a plain screen.
+DeepSeek High: 5 of 5, none refused, 1.7 to 9.1 s (one provider, Wafer). US$ 0.0042 for all: 0.0014 for the first, which fills the provider's memory, 0.0005 to 0.0009 for each after it.
+What every question carries: 82,470 characters of dictionary and rules here with the lists of names, some 26,900 tokens, of them 26,816 read from the provider's memory from the second question on. The rules and the form are 7.6% longer than before phase 2 (+5,854 characters).
+
+## V4.1 Flash 1214 and 1017, 29 December 2026 (UD1007)
+
+Five questions, no measure of how well they read: is the form taken, and at what cost. Runs are named `deepseek-1214-low`, `deepseek-1017-high`; `deepseek-low` stays V4.1 Flash. 1214 Low, three questions: 4.0 s, 3.6 s and 19.9 s (one refused and put right), US$ 0.0022 for the first (nothing in the
+provider's cache), then 0.0004 and 0.0016. 1017 High, two questions: 4.8 and 4.1 s, US$ 0.0022 and 0.0006. Right: 3 of 5. "Bullish engulfing dan piercing line" became both on one candle, which nearly no stock has; "trendnya gimana" after it narrowed the list to stocks above their 50-day average (ERRORS M1585).

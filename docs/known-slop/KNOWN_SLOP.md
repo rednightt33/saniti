@@ -242,7 +242,7 @@ names what to measure.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
 - **Detect (a control row).** Put the row in every state a person can (each filter chosen, cleared, counts of one and three digits) at every laptop width and compare each control's place with the first state: `verification/screener/new_screener/gates.cjs still` (M1241: 1,206 moves, then 0).
-- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer); ledger `check/C1207/C1207-J03`.
+- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer), M1570 (the readings over the candles took a second line on an older candle, or on one that joins several bars: the chart 20 px lower on two pages); ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -415,7 +415,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -796,7 +796,7 @@ names what to measure.
                                                                                                     a sticky head: 0 1px 0 surface, 0 2px 0 border */
   ```
 - **Picture.** ![KS-43: a last row's line on the line of the bar under it; right: one line](screenshots/ks43-two-lines-as-one.png)
-- **Examples.** M1550 (the AI Screener's answers and its window of all stocks; Corporate Actions, Pattern Scan on a phone and the Leaderboard found by the probe the same day).
+- **Examples.** M1550 (the AI Screener's answers and its window of all stocks; Corporate Actions, Pattern Scan on a phone and the Leaderboard found by the probe the same day); M1572 (a row nobody sees, `visibility:collapse`, draws its line all the same where borders collapse: give its cells `border:0`).
 
 ### KS-44 A part of what was asked is dropped, or read narrower, and the answer does not say so
 
@@ -1397,6 +1397,27 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
 | M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
 | M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
+| M1568 | A hover raised one series over another and hid its colour: opened shorts read as opened longs (the user, 2026-12-28) | KS-08 |
+| M1569 | "Stochastic" can be read as Stochastic RSI; the figure is EDGE Stochastic's | KS-21 |
+| M1570 | The chart moved 20 px as the pointer went over its candles: the Strategy Monitor's at 1040 to 1280 px, Pattern Scan's zoomed out at every width | KS-09 |
+| M1571 | "Above a line in the last N days" counts a day on which the two were equal | KS-44 |
+| M1572 | A line of two pixels above "Show all": a hidden row of the table still drew its line, after M1550 | KS-43 |
+| M1574 | A message said that paper buys, and nothing told that it did not | KS-21 |
+| M1575 | "Buy signal" for signals that may sell short (the user, 2026-12-28) | KS-21 |
+| M1576 | "How many days in three months" is answered with months | KS-44 |
+| M1577 | The sentence above a table says the opposite of its figures | KS-21, KS-16 |
+| M1578 | "From the last answer" is said of a screen that finds other stocks | KS-21 |
+| M1579 | A test of net buying is set beside other years, and a past day answers of stocks and figures it did not have | KS-18, KS-16, KS-14 |
+| M1580 | The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates | KS-39 |
+| M1581 | A stock that has not traded for months, or whose price holds a split, stands in the answers as today's | KS-21, KS-14 |
+| M1582 | Words of a question read as other days, another ratio or data that is not there | KS-44, KS-21 |
+| M1583 | One broker's single day in every stock could be had by taking one stretch from another | KS-24 |
+| M1584 | A line that held some days ago is told with today's distance | KS-21 |
+| M1585 | A question about the stocks of the last answer is asked back, or narrows them without a word | KS-44 |
+| M1588 | "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there | KS-24 |
+| M1589 | The Screener page's browser tests did not start: the engine in one file did not find a file it read by its place | KS-24 |
+| M1590 | What moves the IHSG is told by full market cap, which is not how the IHSG is weighted | KS-21, KS-19 |
+| M1591 | A version put back answers a kept conversation of the newer one as something else | KS-44, KS-16 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1432,3 +1453,4 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-29**: `live-site/wf_b98c2b6c-166/data:D1`, `live-site/wf_b98c2b6c-166/switchon:S1`, `3f/SERVE-5`, `3f/SERVE-6`, `3f/L4`, `3f/L11`, `3f/B2`, `3f/B6`, `3f/B8`, `3f/TR-3`, `3f/TR-4`, `3f/TR-5`, `3f/TR-6`, `3f/TR-7`, `3f/TR-8`, `3f/TR-12`, `3f/BUN2-1`, `3f/BUN2-2`, `3f/BUN2-3`, `3f/BUN2-5`, `3f/CS-2`, `3f/TRC2-2`, `3f/TRC2-3`, `3f/TRC2-6`, `3f/TRC2-7`, `3f/TRC2-10`, `3f/CRIT-2`, `example-mode/wf_33a88511-3e1/tests-ci-4`, `example-mode/wf_33a88511-3e1/tests-ci-5`, `example-mode/wf_33a88511-3e1/records-promotion-2`, `example-mode/wf_ce647f0d-9a8/guest-exposure-5`, `example-mode/wf_ce647f0d-9a8/tests-records-4`, `example-mode/wf_ce647f0d-9a8/tests-records-7`, `phase4/wf_9a01b336-48e/actions-5`, `phase4/wf_9a01b336-48e/deploy-1`, `phase4/wf_9a01b336-48e/page-tests-records-1`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/view-layer-shell-storage-order-test-misses-reexport`, `agents_20261215-beta/B1-02`, `agents_20261215-beta/B3-04`
 - **KS-30**: `live-site/wf_b98c2b6c-166/switchon:S2`, `live-site/wf_b98c2b6c-166/switchon:S5`, `live-site/wf_0799ce99-16e/ops:F1`, `live-site/wf_0799ce99-16e/ops:F5`, `3f/TR-11`, `3f/W3`, `3f/BUN2-6`, `3f/TRC2-8`, `3f/CRIT-3`, `phase4/wf_9a01b336-48e/page-tests-records-5`, `wf_c72ae04c-a73/3f:TRC2-8`, `check/C1207/C1207-A02`, `check/C1207/C1207-B03`, `check/C1207/C1207-C05`, `check/C1207/C1207-F08`, `agents_20261215-beta/B5-08`
 - **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`
+- **KS-44**: `agents_20261228-screener-r1/dialogue-9`

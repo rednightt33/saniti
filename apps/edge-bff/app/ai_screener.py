@@ -6,8 +6,8 @@ question on and keeps nothing of it.
   GET  /api/ai-screener/v1/start    whether it is on, the models with their reasoning levels and prices, the days of the data
   GET  /api/ai-screener/v1/names    what can be chosen with @ in a question: stocks, sectors, industries, indexes, groups, Radar lists, presets,
                                     indicators, patterns and brokers
-  POST /api/ai-screener/v1/ask      {q, turns, model, level, selected} -> {kind: screen | days | stock | ask | cannot | unread, ...}: a screen with its
-                                    words and stocks, the days of one stock, one stock through every filter, a question back with choices, or what is
+  POST /api/ai-screener/v1/ask      {q, turns, model, level, selected} -> {kind: screen | table | days | stock | ask | cannot | unread, ...}: a screen with its
+                                    words and stocks, a table (by sector, through time, the months of the year, what is unusual), the days of one stock, one stock through every filter, a question back with choices, or what is
                                     not in the data; `by`: the model, the time and the cost
   POST /api/ai-screener/v1/screen   a screen of an answer with a condition taken off -> the same shape; no model is asked
   GET  /api/ai-screener/v1/patterns ?p=1h,INDY,resistance_breakout,confirmed,3010&p=...: the patterns an answer shows, up to 60 at once, as charts (UD957):
@@ -101,7 +101,7 @@ def routes(app, auth, screener2, store, candles):
     @app.get(BASE + '/history/{history_id}')
     async def ai_screener_history_open(history_id: str, request: Request, p: Principal = Depends(reader)):
         turns = await run_in_threadpool(history.turns, p.owner_key, history_id)
-        again = [{k: t.get(k) for k in ('kind', 'ask', 'stock')} for t in turns]
+        again = [{k: t.get(k) for k in ('kind', 'ask', 'stock', 'table')} for t in turns]
         answers = said(await screener2.ask(request, p, 'POST', '/v1/ask/again', {'turns': again}))['answers']
         return {'id': history_id, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
                                             for t, a in zip(turns, answers)]}

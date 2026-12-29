@@ -52,9 +52,9 @@ export interface BuildOptions { dir: string; threads: number; engine?: string; t
 export interface Built { id: string; file: string; /** files that could not be had this time */ left_out: number; seconds: Record<string, number>; series: number; figures: number; bytes: number }
 export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   const engine = o.engine ?? engineOf(), seconds: Record<string, number> = {}; let t0 = performance.now(); const lap = (k: string) => { seconds[k] = Math.round((performance.now() - t0) / 100) / 10; t0 = performance.now() };
-  const { series, same, day } = readSeries(), { price, actions, mcap, tradeflow, ref, state, unreadable } = docs;
-  const { desc, stats } = await buildSnapshot({ price, actions, mcap, tradeflow, ref, state, unreadable, fileShas: docs.files, engine: { screener_engine: engine, registry: REGISTRY_VERSION, screener_registry: SCREENER_REGISTRY_VERSION }, tailLength: 1, capBudgetMs: 1e9, withinMax: 130, presets: [], barsOnly: true, broker: { days: docs.broker, carry: null, missing: 0 } });
-  // the documents are let go before the threads start: they are several times the size of the arrays made from them
+  const { series, same, day } = readSeries(), { ref, state } = docs;
+  const { desc, stats } = await buildSnapshot({ price: docs.price, actions: docs.actions, mcap: docs.mcap, tradeflow: docs.tradeflow, ref, state, unreadable: docs.unreadable, fileShas: docs.files, engine: { screener_engine: engine, registry: REGISTRY_VERSION, screener_registry: SCREENER_REGISTRY_VERSION }, tailLength: 1, capBudgetMs: 1e9, withinMax: 130, presets: [], barsOnly: true, broker: { days: docs.broker, carry: null, missing: 0 } });
+  // the documents are let go before the threads start: they are several times the size of the arrays made from them. None of them has a name of its own here: that kept them, 150 MB, until the round's end (measured 2026-12-28, ERRORS M1580)
   Object.assign(docs, { price: null, actions: null, mcap: null, tradeflow: null, broker: [] });
   const E = desc.data.evaluation_date, frames = await docs.frames(new Set(desc.tickers), E), rows = desc.rows, tickers = rows.map(r => r.ticker), at = new Map(desc.tickers.map((t, j) => [t, j])); if (!rows.length) throw new Error('the publication lists no stock');
   const before = readCurrent(o.dir)?.stocks ?? 0; if (rows.length < .9 * before) throw new Error(`the publication lists ${rows.length} stocks, the table in use ${before}: a part of the market is not taken for all of it`);

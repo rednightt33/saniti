@@ -79,23 +79,38 @@ async function write(dir: string, want: readonly DayRef[], classes: Record<strin
 const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 2 * (3 + 2 * new Set(Object.values(classes)).size), old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
 
 export interface Range { /** the first and last broker day in it */ from: string; to: string; sessions: number }
+/** the days `days` (the earliest first) of a stretch by their week (from Monday) or month, the newest first */
+export function periodsIn(days: readonly string[], r: Pick<Range, 'from' | 'to'>, every: 'week' | 'month'): Range[] {
+  const m = new Map<string, string[]>(); for (const d of days) { if (d < r.from || d > r.to) continue; const k = periodOf(d, every), xs = m.get(k); if (xs) xs.push(d); else m.set(k, [d]) } return [...m.values()].reverse().map(xs => ({ from: xs[0], to: xs.at(-1)!, sessions: xs.length }));
+}
+/** the week, by its Monday, or the month a day is in */
+export const periodOf = (d: string, every: 'week' | 'month'): string => { if (every === 'month') return d.slice(0, 7); const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10) };
 /** The kept sums as they are read: two rows a figure, straight from the disk. */
 export class Flows {
   private k: Kept; private fd: number; private size: number; private row: Map<string, number>; readonly stocks: readonly string[];
   constructor(dir: string) { const k = readKept(dir); if (!k?.days.length) throw new Error('there are no broker sums'); this.k = k; this.fd = fs.openSync(path.join(dir, k.file), 'r'); this.size = k.room.rows * k.room.stocks * 8; this.row = new Map(k.rows.map((r, n) => [r, n])); this.stocks = k.stocks }
   close(): void { fs.closeSync(this.fd) }
+  /** the same sums as they stood on a day: nothing after it is there; null before the first */
+  until(day: string): Flows | null { const days = this.k.days.filter(d => d.date <= day); if (!days.length) return null; const x = Object.create(Flows.prototype) as Flows; return Object.assign(x, this, { k: { ...this.k, days } }) }
   get first(): string { return this.k.days[0].date }
   get last(): string { return this.k.days.at(-1)!.date }
   get id(): string { return `${this.k.file} ${this.k.days.length} ${this.k.days.at(-1)!.sha256}` }
   /** the broker days between two days, both in it; null where there is none */
   range(from: string, to: string): Range | null { const D = this.k.days, a = D.findIndex(d => d.date >= from), z = D.findLastIndex(d => d.date <= to); return a < 0 || z < a ? null : { from: D[a].date, to: D[z].date, sessions: z - a + 1 } }
+  /** the places of a stretch's days among the broker days */
+  places(r: Pick<Range, 'from' | 'to'>): number[] { return this.k.days.flatMap((d, k) => d.date >= r.from && d.date <= r.to ? [k] : []) }
   /** the day so many broker days before the last of a range began */
   back(to: string, n: number): string { const D = this.k.days, z = D.findLastIndex(d => d.date <= to); return D[Math.max(0, z - n + 1)].date }
   /** the broker day `d` before the newest, and the `n` days that end on it; null where there are not as many */
   day(d: number): string | null { return this.k.days.at(-1 - d)?.date ?? null }
   ending(d: number, n: number): Range | null { const from = this.day(d + n - 1), to = this.day(d); return from && to ? { from, to, sessions: n } : null }
-  /** the broker days of a stretch by their week (from Monday) or month, the newest first */
-  periods(r: Pick<Range, 'from' | 'to'>, every: 'week' | 'month'): Range[] { const D = this.k.days.filter(d => d.date >= r.from && d.date <= r.to).map(d => d.date), of = (d: string) => { if (every === 'month') return d.slice(0, 7); const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10) }, m = new Map<string, string[]>(); for (const d of D) { const k = of(d), xs = m.get(k); if (xs) xs.push(d); else m.set(k, [d]) } return [...m.values()].reverse().map(xs => ({ from: xs[0], to: xs.at(-1)!, sessions: xs.length })) }
+  /** the broker days of a stretch by their week or month, the newest first */
+  periods(r: Pick<Range, 'from' | 'to'>, every: 'week' | 'month'): Range[] { return periodsIn(this.k.days.map(d => d.date), r, every) }
+  /** the same over the `n` broker days that end on each day: [day][stock], NaN where there are not as many before it */
+  every(rows: readonly string[], n: number): { days: string[]; at: Map<string, number>; v: Float64Array } {
+    const D = this.k.days, S = this.k.stocks.length, cum = new Float64Array(D.length * S), v = new Float64Array(D.length * S).fill(NaN); for (const name of rows) { const k = this.row.get(name); if (k !== undefined) for (let d = 0; d < D.length; d++) { const x = this.at(d, k); for (let s = 0; s < S; s++) cum[d * S + s] += x[s] } }
+    for (let d = n - 1; d < D.length; d++) for (let s = 0; s < S; s++) v[d * S + s] = cum[d * S + s] - (d >= n ? cum[(d - n) * S + s] : 0); const days = D.map(d => d.date); return { days, at: new Map(days.map((d, k) => [d, k])), v };
+  }
   private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
   /** the rupiah of some rows added together between two broker days, by the place of a stock in `stocks`; NaN never: a broker that did not trade a stock is 0 */
   sum(rows: readonly string[], r: Pick<Range, 'from' | 'to'>): Float64Array {

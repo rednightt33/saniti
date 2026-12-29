@@ -7,7 +7,8 @@ import { compile, read } from '../src/engine.ts';
 import { near, scoreAt } from '../src/nearness.ts';
 import { isActive, readBook } from '../src/setups.ts';
 import { atrAt, plan } from '../src/trades.ts';
-import { KIND_SPECS, KINDS } from '../src/kinds.ts';
+import { KIND_SPECS, KINDS, official } from '../src/kinds.ts';
+import registry from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
 import { chart, row, signalOut } from '../src/view.ts';
 import { book, EXTRA, reference, series, slice, T0, walk, without } from './made-up.ts';
 
@@ -157,6 +158,18 @@ test('Now proves the state: beside Needs it is met where the condition holds, an
     if (m) { const side = m[1] ?? m[4], v = num(m[2] ?? m[3]), now = num(w.now), ok = m[1] ? (side === 'over' ? now > v : now < v) : (side === 'over' ? now >= v : now <= v); if (on) assert.ok(ok, `${s.kind} ${s.tf} at ${i}: ${JSON.stringify(w)} though it holds`); else if (s.kind !== 'candle_pattern' && s.kind !== 'cross_swing') assert.ok(!ok, `${s.kind} at ${i}: ${JSON.stringify(w)} though it does not hold`) }
     else if (on) assert.ok(/^\d+ dots?$/.test(w.needs) && w.now === '1 dot', `${s.kind}: ${JSON.stringify(w)}`); assert.ok(!/more candles|no data/.test(w.needs + w.val), `${s.kind}: ${JSON.stringify(w)}`) } });
   assert.equal(seen.size, 2 * K.length, 'every kind both ways');
+});
+test('a condition is named so that no reader takes its indicator for another of EDGE\'s, and gives the whole name of the one it computes (UD993)', () => {
+  const x = series(walk(42, 60 * DAY)), asked: string[] = [], f = x.f.bind(x), list = registry as { key: string; name: string; short: string }[], C = { kind: 'candle_pattern', tf: '5m', pattern: 'bull_engulfing' }; x.f = (k, tf, p) => { asked.push(k); return f(k, tf, p) };
+  const K = [DOTS, { ...DOTS, side: 'above' }, { kind: 'cross_swing', tf: '5m', side: 'above' }, STO, { ...STO, side: 'above', level: 30 }, C, { kind: 'divergence', tf: '5m', event: 'bull' }, EMA, { kind: 'candle_a', tf: '1h', side: 'above' }, { kind: 'candle_a', tf: '1h', side: 'below' }], of = new Map<string, string>();
+  assert.deepEqual([...new Set(K.map(s => s.kind))].sort(), Object.keys(KINDS).sort(), 'every kind is asked');
+  for (const s of K) {
+    asked.length = 0; const q = KINDS[s.kind](x, s); assert.deepEqual([...new Set(asked)], q.reads ? [q.reads] : [], `${s.kind}: the indicator it names is the one it computes`);
+    for (const n of [q.ind[0], q.ind[2]]) if (n) for (const r of list) if (r.key !== q.reads) for (const o of [r.name, r.short]) assert.ok(!`${o} `.toLowerCase().startsWith(`${n} `.toLowerCase()), `${s.kind}: "${n}" can be read as ${r.name}`);
+    for (const n of q.ind) if (n) { assert.ok((of.get(n) ?? s.kind) === s.kind, `"${n}" names two kinds`); of.set(n, s.kind) }
+  }
+  const s = book.setups[0], c = compile(s, series(x.b)), r = read(c), w = row(c, r, 'T:X'); assert.deepEqual(w.conditions.map(q => [q.ind, q.ind_f, q.tf]), [['Volatile', 'EDGE Volatile', '1h'], ['Price Structure', 'EDGE Bullish Price Structure', '5m'], ['EDGE Stochastic', 'EDGE Stochastic', '5m'], ['Candles', undefined, '5m']]);
+  assert.deepEqual(chart(c, r, x.b.t.length - 300, x.b.t.length - 1).panes.map(p => [p.short, p.name]), [['Volatile', 'EDGE Volatile · 1h'], ['EDGE Stochastic', 'EDGE Stochastic · 5m']]); assert.throws(() => official('moon'), /moon is not in/);
 });
 test('a trigger comes after the one before it by its own candle; same_candle holds for the second one too (A5, A6)', () => {
   const x = series(walk(11, 60 * DAY)), H = x.of('1h'); let n = 0;
