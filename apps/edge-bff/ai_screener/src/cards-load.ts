@@ -13,7 +13,8 @@ let drawn: typeof Panes | null = null, drawing: Promise<typeof Panes> | null = n
 /** the chart of one stock with its indicators (panes.ts) */
 export const panes = (): typeof Panes | null => drawn;
 export const loadPanes = (): Promise<typeof Panes> => drawing ??= file<typeof Panes>(__PANES__, 'aiPanes').then(x => drawn = x).catch(e => { drawing = null; throw e });
-let pressed: Promise<typeof Press> | null = null;
-/** what a press opens: the Columns menu and the box that saves a screen (press.ts) */
-export const loadPress = (): Promise<typeof Press> => pressed ??= file<typeof Press>(__PRESS__, 'aiPress').catch(e => { pressed = null; throw e });
+let opened: typeof Press | null = null, pressed: Promise<typeof Press> | null = null;
+export const press = (): typeof Press | null => opened;
+/** what a press opens (press.ts): asked for once the page stands, and by the first press that needs it */
+export const loadPress = (): Promise<typeof Press> => pressed ??= file<typeof Press>(__PRESS__, 'aiPress').then(x => opened = x).catch(e => { pressed = null; throw e });
 export const loadTips = (): Promise<typeof Tips> => file<typeof Tips>(__TIPS__, 'aiTips');

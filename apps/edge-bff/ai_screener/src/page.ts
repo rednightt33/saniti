@@ -3,9 +3,8 @@
    while it is open and sends the last few turns with a question; what was asked is kept by the server for the person's own history (history.ts). */
 import { issuerLogoSrc } from '../../shared/issuer-logos.ts';
 import deepseek from '../../static/model-logos/deepseek-color.svg?raw';
-import xiaomi from '../../static/model-logos/xiaomimimo.svg?raw';
 import { history, told } from './history.ts';
-import { cards, loadCards, loadPanes, loadPress, loadTips, panes } from './cards-load.ts';
+import { cards, loadCards, loadPanes, loadPress, press, loadTips, panes } from './cards-load.ts';
 import type { ColMenu } from './cols.ts';
 import { hideWhy, whyTips } from '../../shared/why-tip.ts';
 import { Said, type Again, type Api, type Ask, type Model, type Off, type Reply, type Screen, type Start, type Turn } from './api.ts';
@@ -16,12 +15,13 @@ import * as tables from './tables.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
 import { edge } from '../../shared/edge-session.ts';
 import { changed, usual } from './view.ts';
-import { apart, below, narrower, stands, topOf, FIRST, SPIKE, acts, allDays, allStocks, asked, chips, clockOf, counted, dates, day, daysSentence, daysTable, dressed, esc, explained, face, forScreener, gone, holds, leftOut, levelName, logosCame, nameOf, nameRow, next, partsOf, pictures, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting, why } from './view.ts';
+import { apart, below, narrower, stands, topOf, FIRST, SPIKE, acts, allDays, allStocks, asked, chips, counted, dates, day, daysSentence, daysTable, dressed, esc, explained, face, gone, holds, leftOut, levelName, logosCame, nameOf, nameRow, next, partsOf, pictures, same, sentence, shown, sortBy, svg, table, usd, waiting, why } from './view.ts';
 
 const store = { get: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist') => { try { return localStorage.getItem(k) } catch { return null } }, set: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist', v: string) => { try { localStorage.setItem(k, v) } catch { /* storage off: for this page only */ } } };
 /** what another page of this window opens: read by it at once and taken away (the Screener's `scrn.open`, Pattern Scan's `pscan.open`) */
 const hand = (k: 'scrn.open' | 'pscan.open', v: unknown) => { try { sessionStorage.setItem(k, JSON.stringify({ ...v as object, at: Date.now() })) } catch { /* storage off: the page opens as it was */ } };
-const MARK: Record<string, string> = { deepseek, xiaomi }, SYMBOL = 'ml.symbol', TURNS = 4;
+/** the makers' marks: that of the model a page starts with is in the script, another is fetched where it is first shown (app/main.py, /model-logos/); `mono`: drawn in the ink of the page */
+const MARK: Record<string, { src: string; mono?: true }> = { deepseek: { src: 'data:image/svg+xml;base64,' + btoa(deepseek) }, xiaomi: { src: '/model-logos/xiaomimimo.svg', mono: true } }, SYMBOL = 'ml.symbol', TURNS = 4;
 /** `r`: the screen as it ran last; `first`: as the question gave it; `off`: the parts taken off now, `ran`: those that were off when it ran last */
 interface Answered { e: HTMLElement; q: string; r: Reply; note: string; more: boolean; first?: Screen; off: Off[]; ran: Off[]; goneAll?: boolean; /** `off` is what the question left out of the screen before, not what was taken off by hand */ left?: boolean; /** `first` with those back in was never screened: its answer is not to be shown as theirs */ unread?: boolean; /** the heads clicked, in their order */ sort: SortKey[]; /** the screen it was saved as; another once a part was taken off */ kept?: { id: string; name: string } }
 const keyOf = (x: Off) => `${x.k}|${x.v}`;
@@ -33,7 +33,7 @@ export function start(api: Api, S0: Start): void {
   let names: Name[] | null = null, model: Model, level: string, menu = false, big = store.get('aiscrn.big') === '1', busy = false, seq = 0, talk: Answered[] = [], logos: Record<string, string> = {}, S = S0, chat = newChat(); const bad = new Set<string>();
   /* what was chosen last, kept beside the default of that day: who had the default has the new one when it changes, at the reasoning they chose (UD1007); a choice kept before that says no default, which was V4.1 Flash */
   { const [id, l, first = 'deepseek/deepseek-v4.1-flash'] = (store.get('aiscrn.model') ?? '').split('|'); model = (id !== first && S.models.find(x => x.id === id)) || S.models[0]; level = model.levels.includes(l) ? l : model.level }
-  const logo = (t: string) => logos[t] && !bad.has(t) ? issuerLogoSrc(t, logos[t]) : null, mark = (m: Model) => { const x = MARK[m.id.split('/')[0]]; if (!x) return ''; const src = 'data:image/svg+xml;base64,' + btoa(x); return x.includes('currentColor') ? `<span class="ml mono" style="--logo:url(&quot;${src}&quot;)" aria-hidden="true"></span>` : `<img class="ml" src="${src}" alt="">` };
+  const logo = (t: string) => logos[t] && !bad.has(t) ? issuerLogoSrc(t, logos[t]) : null, mark = (m: Model) => { const x = MARK[m.id.split('/')[0]]; return !x ? '' : x.mono ? `<span class="ml mono" style="--logo:url(&quot;${x.src}&quot;)" aria-hidden="true"></span>` : `<img class="ml" src="${x.src}" alt="">` };
   pictures(logo);
 
   /* ---- the card ---- */
@@ -184,14 +184,14 @@ export function start(api: Api, S0: Start): void {
   const sized = () => { card.classList.toggle('big', big); xp.innerHTML = big ? svg('M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5L14 2M6.5 9.5L2 14') : svg('M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9'); xp.title = big ? 'Smaller' : 'Larger'; xp.setAttribute('aria-label', big ? 'Make the chat smaller' : 'Make the chat larger') };
   let was = 0; const fit = () => { $('app').style.setProperty('--aih', Math.max(440, innerHeight - card.getBoundingClientRect().top - scrollY - 20) + 'px'); if (menu) drawM(); if (thread.clientWidth !== was) { was = thread.clientWidth; talk.forEach(paint) } hist.fit() };
   const trig = () => { mt.innerHTML = `${mark(model)}<span class="mn0">${esc(model.name)}</span><span class="ml0">${levelName(level)}</span>${svg('M4.5 6.5L8 10l3.5-3.5')}`; mt.setAttribute('aria-expanded', String(menu)); mt.setAttribute('aria-label', `Model: ${model.name}, reasoning ${level}`) };
-  function drawM(): void { const y = mm.querySelector('.mo0')?.scrollTop ?? 0; mm.innerHTML = `<div class="mh0"><strong>AI model</strong><small>Price per 1M tokens · ${clockOf(S.prices_at)}</small></div><div class="mo0">${S.models.map((m, k) => `<div class="mc0${m === model ? ' chosen' : ''}"><button type="button" class="mb0" data-m="${k}" aria-pressed="${m === model}"><span class="br0">${mark(m)}<span><small>${esc(m.id.split('/')[0])}</small><strong>${esc(m.name)}</strong></span></span><span class="st0"><span><small>Input</small><b>${usdPrice(m, 'in')}</b></span><span><small>Output</small><b>${usdPrice(m, 'out')}</b></span></span><span class="id0">${esc(m.id)}</span></button>${m === model ? `<div class="lv0" role="radiogroup" aria-label="Reasoning"><small>Reasoning</small>${m.levels.map(l => `<button type="button" role="radio" aria-checked="${l === level}" data-l="${l}">${levelName(l)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>`;
+  function drawM(): void { const y = mm.querySelector('.mo0')?.scrollTop ?? 0; const P = press(); if (!P) return void loadPress().then(() => { if (menu) drawM() }, () => toast('The models could not be loaded. Try again.')); mm.innerHTML = P.modelList(S.models, model, level, S.prices_at, mark);
     const c = cp.getBoundingClientRect(), w = Math.min(420, innerWidth - 24), o = mm.querySelector<HTMLElement>('.mo0')!; o.scrollTop = y; mm.style.width = w + 'px'; mm.style.left = Math.max(12, Math.min(c.left, innerWidth - 12 - w)) + 'px'; mm.style.bottom = innerHeight - c.top + 10 + 'px'; o.style.maxHeight = Math.max(180, Math.min(560, c.top - 90)) + 'px' }
   function shut(): void { if (!menu) return; menu = false; mm.hidden = true; trig() }
   const choose = () => { store.set('aiscrn.model', `${model.id}|${level}|${S.models[0].id}`); drawM(); trig() };
   let tT = 0; const toast = (t: string, undo?: () => void) => { const e = $('toast'); e.innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button">Undo</button>' : ''}`; e.hidden = false; const b = e.querySelector('button'); if (b) b.onclick = () => { e.hidden = true; undo!() }; clearTimeout(tT); tT = window.setTimeout(() => { e.hidden = true }, undo ? 8000 : 3200) };
 
   /* ---- to the other pages ---- */
-  const open = (a: Answered) => { if (a.r.kind !== 'screen') return; hand('scrn.open', { ...forScreener(a.r), ...(a.kept ? { mine: a.kept.id } : {}) }); api.go('screener2') };
+  const open = (a: Answered) => { if (a.r.kind !== 'screen') return; const r = a.r; void loadPress().then(m => { hand('scrn.open', { ...m.forScreener(r), ...(a.kept ? { mine: a.kept.id } : {}) }); api.go('screener2') }, () => toast('This could not be opened. Try again.')) };
   /* saved from the conversation or from the window of all its rows: both say it from then on, and the focus stands on the way to it */
   const save = (a: Answered) => { const s = a.r; if (s.kind !== 'screen') return; void loadPress().then(m => m.askSave(s, edge, x => { if (a.r.kind !== 'screen' || a.r.ask !== s.ask) return; a.kept = { id: x.id, name: x.name }; const on = list?.a === a ? document.querySelector('.lw .act') : null; for (const e of [a.e.querySelector('.act'), on]) if (e) e.outerHTML = acts(x.name, e === on ? innerWidth > 700 : wide()); ((on ? document.querySelector('.lw') : a.e)!).querySelector<HTMLElement>('[data-a="open"]')?.focus({ preventScroll: true }) }), () => toast('This could not be opened. Try again.')) };
   /** the stocks of a sector that was pressed: a screen of the same conditions, no model is asked */
@@ -222,7 +222,7 @@ export function start(api: Api, S0: Start): void {
     gr.addEventListener('keydown', e => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); grown(seen() + (e.key === 'ArrowUp' ? 24 : -24)) }) }
   let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = window.setTimeout(fit, 80) });
   over.addEventListener('change', () => side(!over.matches && store.get('aiscrn.hist') !== '0'));
-  whyTips(); sized(); trig(); fresh(); side(!over.matches && store.get('aiscrn.hist') !== '0'); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1'; setTimeout(() => { void loadCards().catch(() => { /* asked for again by the first answer that needs it */ }); void loadTips().then(x => x.patternTips(ps => api.patterns(ps), p => `${face(p.t, logo(p.t))}<div><p><b>${esc(p.t)}</b> <span>${esc(p.n)}</span></p><em>Potential ${esc(nameOf(p))}</em></div><i>${p.tf === 'daily' ? '1D' : esc(p.tf)}</i>`), () => { /* the patterns stand without their charts */ }) }, 400);
+  whyTips(); sized(); trig(); fresh(); side(!over.matches && store.get('aiscrn.hist') !== '0'); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1'; setTimeout(() => { void loadCards().catch(() => { /* asked for again by the first answer that needs it */ }); void loadPress().catch(() => { /* asked for again by the first press that needs it */ }); void loadTips().then(x => x.patternTips(ps => api.patterns(ps), p => `${face(p.t, logo(p.t))}<div><p><b>${esc(p.t)}</b> <span>${esc(p.n)}</span></p><em>Potential ${esc(nameOf(p))}</em></div><i>${p.tf === 'daily' ? '1D' : esc(p.tf)}</i>`), () => { /* the patterns stand without their charts */ }) }, 400);
   // the prices of the models may come a moment after the page (the service reads them from OpenRouter)
   if (!S.prices_at) void wait(4000).then(() => api.start()).then(s => { S = { ...S, prices_at: s.prices_at, models: S.models.map(m => Object.assign(m, { price: s.models.find(x => x.id === m.id)?.price ?? null })) }; if (menu) drawM() }).catch(() => {});
 }
