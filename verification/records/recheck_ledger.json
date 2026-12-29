@@ -71306,7 +71306,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
@@ -73647,7 +73647,7 @@
     "e974bf446"
    ],
    "fix_note": "src/chat.ts, ask.ts (on screener-table-beta 0366b865, a CLI upload)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts.",
    "recheck_action": "\"foreign flow per sektor minggu ini\" while the broker data ends the week before (paid).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1686",

@@ -303,7 +303,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-rule-results` | A test keeps what each of its rules made over all of its data, a strategy follows one of them, and a close says whether the rules asked for it | `8c7659006` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-lessons` | A target at least 1.2 times as far as the stop, what the AI traders are reminded of, the flow of a call, and the positions at the price of the moment | `a34b30b2c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-themes` | The theme of each AI trader, set on the page and read in its journal; the Leaderboard by theme; five AI traders that divide their research among sub-agents | `09c20066a` | beta |
-| AI Trader: the paper engine and its page | `feature/ai-trader-signals` | The entry rule of a strategy is judged by EDGE at every close; each time it comes true is a signal, taken or left with its reason, photographed and followed to its end; stop and target from the price it goes in at | `b4efa8b59` | branch |
+| AI Trader: the paper engine and its page | `feature/ai-trader-signals` | The entry rule of a strategy is judged by EDGE at every close; each time it comes true is a signal, taken or left with its reason, photographed and followed to its end; stop and target from the price it goes in at | `b4efa8b59` | beta |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 | Terminal: indikator futures koin | `feature/futures-reference-line` | The Reference line on every futures indicator it fits | `a7134598a` | beta |
@@ -636,7 +636,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 202 | 21 | 180 | 1 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 202 | 21 | 181 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3714,7 +3714,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1683` | A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" | `1251aaaeb` | beta | M1683 | 0 |
 | `errors/M1684` | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | `1251aaaeb` | beta | M1684 | 0 |
 | `errors/M1685` | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | `1251aaaeb` | beta | M1685 | 0 |
-| `errors/M1686` | The last day of the broker data was told twice in one answer | `e974bf446` | branch | M1686 | 0 |
+| `errors/M1686` | The last day of the broker data was told twice in one answer | `e974bf446` | beta | M1686 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
