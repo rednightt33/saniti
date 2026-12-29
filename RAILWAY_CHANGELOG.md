@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-29 — UD1029, second part: M1683 to M1685; `screener-table-beta` `28feea0c`, `edge-bff` `f19f1ef9` on `947bb2852`
+
+- **The user's go (2026-12-29):** "ok", to "Boleh saya pasang tiga perbaikan ini ke beta sekarang?".
+- **Sync (10:34 UTC):** `origin/main` `d604d22ba` held whole; nothing WAITING or BUILDING. No migration, no variable. The same fingerprint and the same table (`7.60a16be3`): nothing calculated, nothing made again.
+- **1. `screener-table-beta` `28feea0c`** SUCCESS 10:35 UTC (a CLI upload of the Dockerfile's paths of `947bb2852`; it was `a1564e0b`). **2. `edge-bff` `f19f1ef9`** SUCCESS 10:36 UTC (it was `7d8c922c`).
+- **What the live site sees:** nothing.
+- **Read back:** by the connector: VOKS' broker signals say "on 10 Dec", its older last day stands under the figures, the ranked column says "(YP)", the calendar names the days of the newest week with broker data. Four paid questions (US$ 0.0038), each right at the first try; two took 15 and 22 seconds, for the prompt was new and in nobody's cache yet (`cached=0`), and the model wrote more than usual.
+- **Rollback:** redeploy `screener-table-beta` `a1564e0b`, `edge-bff` `7d8c922c`.
+
 ## 2026-12-29 — UD1029: the audit's fixes (M1670 to M1682); `screener-table-beta` `a1564e0b`, `terminal-publisher` `0df73cc2`, `edge-bff` `7d8c922c` and `telegram-monitor` `72d8b534` on `d604d22ba`
 
 - **The user's go (2026-12-29):** "Ok, pasang sekarang", to the question that named the beta (AI Screener, connector, its engine), the Telegram sender and the publisher (the data of both sites).

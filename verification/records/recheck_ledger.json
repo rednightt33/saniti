@@ -73541,7 +73541,7 @@
     "1251aaaeb"
    ],
    "fix_note": "src/words.ts; edge-bff/app/screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/service.test.ts` (brokers, candles, the same figure, another one).",
    "recheck_action": "rank by one broker with a condition on another, on the page and by the connector.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1683",
@@ -73568,7 +73568,7 @@
     "1251aaaeb"
    ],
    "fix_note": "src/screen.ts, about.ts, said.ts; edge-bff/app/screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/figures.test.ts`, `tests/test_screener_connector.py`.",
    "recheck_action": "look_at_stock VOKS; figures of FL11 of VOKS and BBCA.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1684",
@@ -73595,7 +73595,7 @@
     "1251aaaeb"
    ],
    "fix_note": "src/chat.ts, ask.ts, panes.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/figures.test.ts`, `tests/service.test.ts`; two of them as paid questions after the deploy.",
    "recheck_action": "v23, f22, v28, v25 asked again (paid).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1685",

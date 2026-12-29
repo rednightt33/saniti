@@ -25836,32 +25836,32 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1685 — "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the branch)
+### M1685 — "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the beta since 2026-12-29 (`947bb2852`))
 
 - **Symptom:** v23 and f22, both refused once (`dates`): the broker data ended on 23 December, the week began on the 28th. v28: "siapa yang akumulasi ADMR 10 hari dan harga rata-ratanya berapa" gave the brokers without a price and no word on it. v25: "4,0% di bawah VWAP: Distance in % (This month)". p21 said the day of its broker data twice. p24: what can be asked of brokers was not among the ways on.
 - **Verified root cause (code):** the calendar in the prompt said "of this week there is no broker data yet" and not which days to write, and days without data are refused; the card of the brokers has no prices; `plainOf` did not know a name with a setting in brackets behind it.
 - **General class:** words of time counted from today, over data that ends before today; it would have been so on the first days of every month ("bulan ini").
 - **Solution (permanent):** the calendar names the days to take; `nearest()` puts the newest week or month that has broker data in place of days that have none, the note says which days were counted and why; not for a price, nor where two weeks are set against each other. Brokers with an average price asked are the table by broker. A line is named with its setting (Supertrend, SMA Band, Bollinger too). Not covered: "tahun ini" in the first days of January is still told as not there.
-- **Verified:** `tests/figures.test.ts`, `tests/service.test.ts`; two of them as paid questions after the deploy.
-- **Status:** fixed in `1251aaaeb`, on the branch; tested by its author only.
+- **Verified:** `tests/figures.test.ts`, `tests/service.test.ts`; v23, f22, v25 and v28 asked again on the beta: each right at the first try, "minggu ini" 21 to 23 December, by sector and of institutions.
+- **Status:** fixed in `1251aaaeb`, on the beta since 2026-12-29 (`947bb2852`); tested by its author only.
 
-### M1684 — A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the branch)
+### M1684 — A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the beta since 2026-12-29 (`947bb2852`))
 
 - **Symptom:** VOKS, traded on 10 December and again on the 28th: "Big-trade day, today" was of the 10th; for every stock such a signal was of the 23rd. With broker figures as columns alone the line "Broker figures end on" was missing.
 - **Verified root cause (code):** `about.ts` words every signal as of today; the row's note on a stock's own last broker day was made for conditions alone, not for a ranking, a likeness or the columns asked beside a screen.
 - **General class:** data that comes later than the prices, told with the prices' day.
 - **Solution (permanent):** `screen.ts` `brokerDay`: the day a broker figure of a stock is of; a signal says it ("on 10 Dec") unless it is the newest day of the prices; the note stands for rankings and likenesses too, and the connector names the stocks with an older last day.
 - **Verified:** `tests/figures.test.ts`, `tests/test_screener_connector.py`.
-- **Status:** fixed in `1251aaaeb`, on the branch; tested by its author only.
+- **Status:** fixed in `1251aaaeb`, on the beta since 2026-12-29 (`947bb2852`); tested by its author only.
 
-### M1683 — A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the branch)
+### M1683 — A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the beta since 2026-12-29 (`947bb2852`))
 
 - **Symptom:** the connector tried on the beta: YP and CC above 0, ranked by YP: the head of the ranked column did not say whose.
 - **Verified root cause (code):** `words.ts` `apart()` told columns of one head apart among the conditions alone; the figure ranked by is worded on its own.
 - **General class:** a rule for columns that leaves out one that is made elsewhere: another setting ("RSI 14" and "RSI 7"), days or candles, on the page and in the connector.
 - **Solution (permanent):** the ranked figure is told apart together with the conditions; by the very figure of a condition it has that one's head. "1 stocks" is "1 stock".
 - **Verified:** `tests/service.test.ts` (brokers, candles, the same figure, another one).
-- **Status:** fixed in `1251aaaeb`, on the branch; tested by its author only.
+- **Status:** fixed in `1251aaaeb`, on the beta since 2026-12-29 (`947bb2852`); tested by its author only.
 
 ### M1682 — `edge-bff-pages` red once on main: one test read a file another test had planted in `terminal/src` and taken away (found 2026-12-29 by the CI of `47ad19bf4`; fixed in `1777b7c68`, on the beta since 2026-12-29 (`d604d22ba`))
 

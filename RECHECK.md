@@ -634,7 +634,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 201 | 21 | 177 | 3 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 201 | 21 | 180 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3709,9 +3709,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1680` | The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of | `32f779cd0` | beta | M1680 | 0 |
 | `errors/M1681` | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | `32f779cd0`, `ec67926d3` | beta | M1681 | 0 |
 | `errors/M1682` | edge-bff-pages red once on main: one test read a file another test had planted in terminal/src and taken away | `1777b7c68` | beta | M1682 | 0 |
-| `errors/M1683` | A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" | `1251aaaeb` | branch | M1683 | 0 |
-| `errors/M1684` | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | `1251aaaeb` | branch | M1684 | 0 |
-| `errors/M1685` | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | `1251aaaeb` | branch | M1685 | 0 |
+| `errors/M1683` | A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" | `1251aaaeb` | beta | M1683 | 0 |
+| `errors/M1684` | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | `1251aaaeb` | beta | M1684 | 0 |
+| `errors/M1685` | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | `1251aaaeb` | beta | M1685 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
