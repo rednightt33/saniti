@@ -73700,7 +73700,7 @@
     "77e3b233c"
    ],
    "fix_note": "apps/screener-table/src/screen.ts, chat.ts, ask.ts; apps/edge-bff/ai_screener",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/columns.test.ts, tests/test_ai_screener_browser.py test_columns_*, two paid questions.",
    "recheck_action": "The conversation of the finding again (4 paid questions); a column on a ranking, on a topic and on a table; one taken away.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1687",
@@ -73728,7 +73728,7 @@
     "ffcaa1b35"
    ],
    "fix_note": "apps/screener-table/src/chat.ts chartOf, told1",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts, three paid questions.",
    "recheck_action": "After lists of several kinds: \"chartnya\", \"grafiknya dong\", then a code, a code with other candles, \"yang paling atas\" (paid).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1688",
@@ -73755,7 +73755,7 @@
     "fb9ab9ca7"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/list.ts even",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_no_table_leaves_its_logos_out.",
    "recheck_action": "Every kind of table at 390 and 360 px with the longest heads and figures: a logo in each row, no text on another.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1689",
@@ -73782,7 +73782,7 @@
     "ffcaa1b35"
    ],
    "fix_note": "apps/screener-table/src/chat.ts asNumber",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts, tests/figures.test.ts.",
    "recheck_action": "Charts asked with averages, a MACD, peaks and an OBV: one call each (paid).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1690",
@@ -73810,7 +73810,7 @@
     "117611171"
    ],
    "fix_note": "apps/edge-bff/shared/screen-columns.ts, apps/screener-table/src/screen.ts, apps/edge-bff/screener2, apps/edge-bff/ai_screener",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author: tests/columns.test.ts, cols.test.ts, the browser tests of both pages.",
    "recheck_action": "",
    "evidence": "EXEC.md, UD1031",
@@ -73836,7 +73836,7 @@
     "ffcaa1b35"
    ],
    "fix_note": "apps/screener-table/src/beside.ts, apps/edge-bff/ai_screener/src/page.ts hang",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author: tests/figures.test.ts, test_an_answer_of_one_stock_has_its_chart_above_the_details.",
    "recheck_action": "",
    "evidence": "EXEC.md, UD1032",
@@ -73863,7 +73863,7 @@
     "74a6eb7a9"
    ],
    "fix_note": "apps/edge-bff/Dockerfile; tests/test_page_image_files.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the test, and both pages built from the files of their stages.",
    "recheck_action": "Take one COPY out of three stages, one at a time: the test names the file.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1691",

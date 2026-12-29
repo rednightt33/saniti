@@ -25836,32 +25836,32 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1691 — The beta's deploy of the columns failed: the AI Screener's page is built with a file of the Screener that its image did not copy (found 2026-12-29 by the deploy `150e2d2c`; fixed in `74a6eb7a9`, on the branch, not deployed)
+### M1691 — The beta's deploy of the columns failed: the AI Screener's page is built with a file of the Screener that its image did not copy (found 2026-12-29 by the deploy `150e2d2c`; fixed in `74a6eb7a9`, on the beta since 2026-12-29 (`19e32da3e`))
 
 - **Symptom:** edge-bff `8a5342074` FAILED: "src/view.ts(8,26): Cannot find module '../../screener2/src/line.ts'". The beta went on with the version before; the new engine, up a minute earlier, answers it as before.
 - **Verified root cause:** the page's stage of `apps/edge-bff/Dockerfile` lists the files of other pages one by one; `line.ts` (the 30-day line of a column) was imported and not added. Every build and test here ran in the whole repository, where it is there.
 - **General class:** a page built from more than its image holds; the service's image had the same twice (M1667). The image build of CI finds it, after the push.
 - **Fixed:** the file is copied; `apps/edge-bff/tests/test_page_image_files.py` follows every import of every page and fails on one its stage does not copy, read from the Dockerfile, before any push.
 - **Not covered:** a file read by a page's `vite.config.ts` by its path and not by an import.
-- **Status:** fixed; tested by its author only: both pages were built from exactly the files their stages copy.
+- **Status:** on the beta; tested by its author only: both pages were built from exactly the files their stages copy.
 
-### M1690 — A figure asked for as "Price vs SMA" was refused, and the chart was paid for twice (found 2026-12-29 by the agent's trial; fixed in `ffcaa1b35`, on the branch, not deployed)
+### M1690 — A figure asked for as "Price vs SMA" was refused, and the chart was paid for twice (found 2026-12-29 by the agent's trial; fixed in `ffcaa1b35`, on the beta since 2026-12-29 (`19e32da3e`))
 
 - **Symptom:** "chart ARCI 4 jam dong" and "BREN tapi yang harian" took two calls each (8.9 and 16.9 s): "Price vs SMA is not a figure: choose a filter of the kind number."
 - **Verified root cause:** the rules tell the model to take a line "where there is no number"; it took the line of an indicator that has numbers, whose drawing is the same.
 - **General class:** a refusal where only one thing can be meant.
 - **Fixed:** a line of an indicator that has numbers is read as the number in the same place (`chat.ts` `asNumber`); one of two lengths is still refused, one of an indicator without a number (OBV) is drawn as the line it is.
-- **Not covered:** the connector's own figures, refused as before with the way out. **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Not covered:** the connector's own figures, refused as before with the way out. **Status:** on the beta; tested by its author only.
 
-### M1689 — On a phone two long heads took the logo from every row of a list (found 2026-12-29 by the agent beside the mockup; fixed in `fb9ab9ca7` and its follow-up, on the branch, not deployed)
+### M1689 — On a phone two long heads took the logo from every row of a list (found 2026-12-29 by the agent beside the mockup; fixed in `fb9ab9ca7` and its follow-up, on the beta since 2026-12-29 (`19e32da3e`))
 
 - **Symptom:** at 390 px a list with "Peaks and bottoms" and "Stochastic" showed codes alone; the user had said "ini janga lupa LOGO.. WAJIB" and "jangan kau lupa logo".
 - **Verified root cause:** `list.ts` `even` left the logos out (`nl`) before it tried anything else for a table that did not fit; only tables of figures were spared.
 - **General class:** a rule of the user's kept on the tables it was said about and not on the others (KS-24).
 - **Fixed:** closer together, then a long head in two lines, then sideways under a first column that stays; the logo gives way nowhere but in the window of all rows, last of all. The first try laid "AMMN" on "17 candles ago" at 360 px (the known-slop probe's picture): the table is now as wide as its words.
-- **Status:** fixed on the branch, not deployed; tested by its author only (`test_no_table_leaves_its_logos_out`).
+- **Status:** on the beta; tested by its author only (`test_no_table_leaves_its_logos_out`).
 
-### M1688 — "keluarin chartnya bisa?" after a list was answered with "Di luar yang bisa dijawab: grafik atau chart", though one stock can be drawn (found 2026-12-29 by the user, with a screenshot of the beta; fixed in `fb9ab9ca7` and `ffcaa1b35`, on the branch, not deployed)
+### M1688 — "keluarin chartnya bisa?" after a list was answered with "Di luar yang bisa dijawab: grafik atau chart", though one stock can be drawn (found 2026-12-29 by the user, with a screenshot of the beta; fixed in `fb9ab9ca7` and `ffcaa1b35`, on the beta since 2026-12-29 (`19e32da3e`))
 
 - **Symptom:** a list of 27 stocks (higher high on 1 hour, stochastic below 40), then "keluarin chartnya bisa?": "Screener belum bisa menjawab itu. Di luar yang bisa dijawab: grafik atau chart."
 - **Verified root causes (code):** the rules the model reads never say "chart" or "grafik", only that the figures of one stock "are drawn" (`chat.ts` TABLES); the sentence of what can be screened (`ask.ts` CAN) does not name the chart; nothing asks which stock is meant.
@@ -25869,9 +25869,9 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Fixed (UD1032):** after a list the person is asked "Mau chart saham yang mana?", in one sentence and without buttons, whoever wrote the question (`chat.ts` `chartOf`, `WHICH`); the code they answer with is drawn on the candles and with the figures of the screen above, and no model is asked (`told1`); an answer of one stock has its chart above the details by itself (`beside.ts`), folded behind "See the chart" on a phone; the sentence of what can be screened names the chart.
 - **Would also be covered:** "grafiknya" after a card of one stock, "chart BBCA dan BBRI", a table of figures written by the model where a chart was asked. **Not covered:** a chart of several stocks at once; the index.
 - **Verified:** `tests/chat.test.ts`, `tests/figures.test.ts`, `tests/test_ai_screener_browser.py` (1440, 390, 360 px); three paid questions, after which the model's own question with four buttons was replaced too.
-- **Status:** fixed on the branch, not deployed; tested by its author only. A first fix, four buttons, was turned down by the user the same day.
+- **Status:** on the beta; tested by its author only. A first fix, four buttons, was turned down by the user the same day.
 
-### M1687 — The AI Screener cannot add a column: "tambahkan 5 days change" became a condition, "saham2 tsb" 5 of 10 stocks, and "tambahkan kolom 5 days change" was not read at all (found 2026-12-29 by the user; fixed in `b7b9ef957` and `77e3b233c`, on the branch, not deployed)
+### M1687 — The AI Screener cannot add a column: "tambahkan 5 days change" became a condition, "saham2 tsb" 5 of 10 stocks, and "tambahkan kolom 5 days change" was not read at all (found 2026-12-29 by the user; fixed in `b7b9ef957` and `77e3b233c`, on the beta since 2026-12-29 (`19e32da3e`))
 
 - **Symptom (the user's conversation on the beta, 12:28 to 12:32 UTC, with a screenshot: "catat masalah pada SS - root causenya apa?"):** ten stocks like BBCA in trade flow; "yang asing juga beli 3 hari"; "tambahkan 5 days change" gave ten other stocks, those that rose in 5 days; "maksudnya saya mau tau perubahan harga 5 hari saham2 tsb" gave 5 of the 10, ranked by it, with the change in two columns; "tambahkan kolom 5 days change" ended in "Pertanyaan itu belum bisa saya terjemahkan menjadi syarat. Coba tulis lebih singkat". Two of the five questions took 33 and 42 s and US$ 0.0031 and 0.0034, ten times the usual.
 - **Verified root causes:**
@@ -25886,7 +25886,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Found on the way:** `ask_trial/run.sh` staged a list of files of its own and missed two; it now reads the service's Dockerfile (the class of M1667).
 - **Fixed (UD1031, UD1033, approved the same day, "Bangun dengan menu A"):** `cols` of a request (`screen.ts`): figures beside the stocks that pick none, for the model (form field `columns`), the page's chips and menu, the Screener and the history alike; a follow-up that only changes columns keeps the request above whole (`chat.ts` `again`, `from`); a table that names no stock, or copies the five codes told, is of all of them (`ofThose`); one column for one figure (`shared/screen-columns.ts` `ownOf`); a reply on Low ends at 6,000 tokens (12,000 on High and Max); "write it shorter" is said only where every reply was cut off.
 - **Verified:** the user's conversation again on the figures of 23 December: the same ten stocks in the same order as columns, as a table without stocks and with five codes copied; every indicator with a number (135) as a column; two paid questions ("tambahkan kolom 5 days change", "tambahin RSI sama net beli asing 5 hari") read right in one call each, 3.4 and 2.6 s.
-- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Status:** on the beta; tested by its author only.
 
 ### M1686 — The last day of the broker data was told twice in one answer (found 2026-12-29 by the agent asking the last questions again; fixed in `e974bf446`, on `screener-table-beta` since 2026-12-29 (deployment `0366b865`))
 
