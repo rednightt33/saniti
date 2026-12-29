@@ -16,7 +16,7 @@ READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdi
          'SELECT verdict FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0',
          'SELECT hold_hours, trades FROM ai_trader.strategy LIMIT 0', 'SELECT high_pct FROM ai_trader.ring_after LIMIT 0',
          'SELECT rule FROM ai_trader.experiment_coin LIMIT 0', 'SELECT experiment_rules FROM ai_trader.strategy LIMIT 0', 'SELECT by_rule FROM ai_trader.decision LIMIT 0', 'SELECT by_rule FROM ai_trader.trade LIMIT 0',
-         'SELECT entry FROM ai_trader.strategy LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
+         'SELECT entry, launched FROM ai_trader.strategy LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id, near_stop_pct FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
 # its trades that ended and that it said nothing of: once they are over, and once more when their three days after are known
 TO_JUDGE = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker, t.result_r, t.entry, t.exit, t.ended_by, t.by_rule, coalesce(jsonb_object_agg(m.moment, m.figures - 'frames') FILTER (WHERE m.moment IS NOT NULL), '{}') AS moments
     FROM ai_trader.trade t LEFT JOIN ai_trader.trade_moment m USING (trade_id) WHERE t.trader = %s AND t.status = 'closed'
@@ -29,19 +29,19 @@ MILESTONES = '''WITH v AS (SELECT s.strategy_id, s.name, s.version, s.created_at
         FROM v JOIN ai_trader.trade t USING (strategy_id) WHERE v.version = v.newest AND v.status = 'active' AND t.status = 'closed' GROUP BY v.name, v.version HAVING count(*) >= 10)
     SELECT * FROM made WHERE NOT EXISTS (SELECT 1 FROM ai_trader.note n WHERE n.trader = %(t)s AND n.created_at > made.since AND position(made.name IN n.text) > 0) ORDER BY since LIMIT 5'''
 # the newest version of each name
-STRATEGIES = 'SELECT DISTINCT ON (name) strategy_id, name, version, status, rules, reason, experiments, experiment_rules, trades, hold_hours, entry, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY name, version DESC'
+STRATEGIES = 'SELECT DISTINCT ON (name) strategy_id, name, version, status, rules, reason, experiments, experiment_rules, trades, hold_hours, entry, launched, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY name, version DESC'
 
-# a rule of a test on a coin that EDGE goes in for by no strategy: none with an entry rule stands on that test and names the coin
-NOT_TRADED = f'''NOT EXISTS (SELECT 1 FROM ({STRATEGIES.replace('%s', '%(t)s')}) s WHERE s.status = 'active' AND s.entry IS NOT NULL AND x.experiment_id = ANY(s.experiments) AND (coalesce(jsonb_typeof(s.entry->'coins'), 'null') <> 'array' OR s.entry->'coins' ? x.ticker::text))'''
+# a rule of a test on a coin that EDGE goes in for by no strategy: none that is launched stands on that test and names the coin
+NOT_TRADED = f'''NOT EXISTS (SELECT 1 FROM ({STRATEGIES.replace('%s', '%(t)s')}) s WHERE s.status = 'active' AND s.launched AND x.experiment_id = ANY(s.experiments) AND (coalesce(jsonb_typeof(s.entry->'coins'), 'null') <> 'array' OR s.entry->'coins' ? x.ticker::text))'''
 OF_TESTS = '''SELECT DISTINCT ON (x.experiment_id, x.ticker) x.*, x.ticker::text AS ticker, e.timeframe FROM ai_trader.experiment_coin x JOIN ai_trader.experiment e USING (experiment_id) WHERE x.trader = %(t)s AND '''
-# what holds by the owner's four conditions and is not traded, the best rule of each test on each coin; and what lacks one of the four
+# what holds by the owner's four conditions and is not launched, the best rule of each test on each coin; and what lacks one of the four. Told, no more: what is launched is the AI's to decide
 HOLDS = f"SELECT * FROM ({OF_TESTS} x.verdict = 'supported' AND {NOT_TRADED} ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY average_net_pct DESC LIMIT 20"
 ALMOST = f'''SELECT * FROM ({OF_TESTS} x.rule <> '' AND x.verdict <> 'supported' AND (x.trades >= 30)::int + (x.average_net_pct > 0)::int + (x.average_net_pct > x.without_signal_pct)::int + (x.without_best_pct > 0)::int = 3 AND {NOT_TRADED}
     ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY trades >= 30 DESC, trades DESC LIMIT 10'''
 # what the entry rule of each strategy made, whatever its AI did with it
 SIGNALS_MADE = '''SELECT s.name, s.version, count(*) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed') AS passed, count(g.ended_by) AS ended, avg(g.result_r) AS average_r,
     avg(g.result_r) FILTER (WHERE g.answer = 'taken') AS taken_r, avg(g.result_r) FILTER (WHERE g.answer = 'passed') AS passed_r FROM ai_trader.signal g JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s GROUP BY 1, 2 ORDER BY max(g.signal_id) DESC LIMIT 12'''
-PASSED = '''SELECT g.signal_id, g.ticker::text AS ticker, g.side, g.at, g.why_not, g.ended_by, g.result_r, s.name FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s AND g.answer = 'passed' AND g.ended_by IS NOT NULL ORDER BY g.ended_at DESC LIMIT 8'''
+PASSED = '''SELECT g.signal_id, g.ticker::text AS ticker, g.side, g.at, g.why_not, g.ended_by, g.result_r, s.name FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s AND g.answer = 'passed' AND g.why_not <> 'not_launched' AND g.ended_by IS NOT NULL ORDER BY g.ended_at DESC LIMIT 8'''
 
 
 class Store:
@@ -124,12 +124,12 @@ class Store:
     async def versions(self, trader, name):
         return await self._all('SELECT name, version, status, rules, reason, trades, hold_hours, created_at FROM ai_trader.strategy WHERE trader = %s AND name = %s ORDER BY version DESC', (trader, name))
 
-    async def add_strategy(self, trader, name, status, rules, reason, experiments, trades=(), hold_hours=None, entry=None, alarm=None):      # experiments: {number: the rule it uses there}
+    async def add_strategy(self, trader, name, status, rules, reason, experiments, trades=(), hold_hours=None, entry=None, alarm=None, launched=False):      # experiments: {number: the rule it uses there}
         """the next version of `name`, and with it the alarm that is its entry rule: (that alarm, its state, how often it rang in the past). Two calls at the same moment cannot take one number (UNIQUE), the second fails and is told to try again"""
         async with self.pool.connection() as c, c.transaction():
-            s = await (await c.execute('INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, experiments, experiment_rules, trades, hold_hours, entry) SELECT %(t)s::text, %(n)s::text, coalesce(max(version), 0) + 1, %(s)s::text, %(r)s::text, %(w)s::text, %(e)s::bigint[], %(q)s::text[], '
-                                       '%(c)s::bigint[], %(h)s::smallint, %(y)s::jsonb FROM ai_trader.strategy WHERE trader = %(t)s AND name = %(n)s RETURNING strategy_id, version',
-                                       {'t': trader, 'n': name, 's': status, 'r': rules, 'w': reason, 'e': list(experiments), 'q': list(experiments.values()), 'c': list(trades), 'h': hold_hours, 'y': entry and Jsonb(entry)})).fetchone()
+            s = await (await c.execute('INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, experiments, experiment_rules, trades, hold_hours, entry, launched) SELECT %(t)s::text, %(n)s::text, coalesce(max(version), 0) + 1, %(s)s::text, %(r)s::text, %(w)s::text, %(e)s::bigint[], %(q)s::text[], '
+                                       '%(c)s::bigint[], %(h)s::smallint, %(y)s::jsonb, %(l)s::boolean FROM ai_trader.strategy WHERE trader = %(t)s AND name = %(n)s RETURNING strategy_id, version',
+                                       {'t': trader, 'n': name, 's': status, 'r': rules, 'w': reason, 'e': list(experiments), 'q': list(experiments.values()), 'c': list(trades), 'h': hold_hours, 'y': entry and Jsonb(entry), 'l': launched})).fetchone()
             if alarm:
                 a, state, past = alarm
                 await self._alarm(c, trader, {**a, 'strategy_id': s['strategy_id']}, state, past)
@@ -150,7 +150,7 @@ class Store:
                                        {'t': trader, 'n': a['name'], 's': status, 'c': a['coins'], 'f': a['timeframe'], 'm': a['match'], 'q': Jsonb(a['conditions']), 'z': a.get('setup') and Jsonb(a['setup']), 'y': a.get('strategy_id'), 'w': a['quiet_minutes'], 'o': a['once'],
                                         'r': a['reason'], 'p': Jsonb(past)})).fetchone())['version']
 
-    DECISION = ('action', 'ticker', 'side', 'strategy_id', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'by_rule', 'trade_id', 'why_not', 'timeframe', 'stop_distance', 'target_distance')
+    DECISION = ('action', 'ticker', 'side', 'strategy_id', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'by_rule', 'trade_id', 'why_not', 'timeframe', 'stop_distance', 'target_distance', 'near_stop_pct', 'near_target_pct')
 
     async def add_decision(self, trader, d):
         return (await self._one(f'INSERT INTO ai_trader.decision (trader, candle_closed_at, confirmed_by, {", ".join(self.DECISION)}) VALUES (%s, to_timestamp(%s), %s, {", ".join(["%s"] * len(self.DECISION))}) RETURNING decision_id',

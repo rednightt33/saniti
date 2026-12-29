@@ -13,7 +13,7 @@ PRICES = ('close', 'open', 'high', 'low', 'volume')
 SIDES = {'above': 'above', 'below': 'below', 'crosses_above': 'crosses above', 'crosses_below': 'crosses below'}
 
 # the newest version of each name
-NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
+NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins, (SELECT launched FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS launched FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
 # a ring led to a trade when the call it was told in did: the decision came after that call and before the next one
 RECORD = '''WITH led AS (SELECT (SELECT q.run_id FROM ai_trader.run q WHERE q.trader = t.trader AND q.state <> 'refused' AND q.called_at <= d.created_at ORDER BY q.called_at DESC LIMIT 1) AS run_id
     FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE t.trader = %s AND t.status <> 'not_entered' AND NOT d.by_edge)
@@ -72,7 +72,7 @@ class Setup(BaseModel):
 
 
 class Entry(BaseModel):
-    """When a strategy goes in, as conditions EDGE judges itself at every close. The moment all of it is true EDGE goes in."""
+    """When a strategy goes in, as conditions EDGE judges itself at every close. The moment all of it is true EDGE goes in, once you have launched the strategy."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
     side: Literal['long', 'short']
     timeframe: str = Field(description='At whose closes it is judged: the shortest of its conditions')
@@ -82,6 +82,8 @@ class Entry(BaseModel):
     stop_atr: float = Field(gt=0, le=50, description='The stop, in ATR(14) of this timeframe from the price it goes in at. Where yours stands at a swing: its usual distance; the trade itself may have another')
     target_atr: float = Field(gt=0, le=200, description='The target, the same way')
     risk_pct: float | None = Field(None, gt=0, description='What a trade loses at its stop, percent of the balance: yours to choose by how strong its figures are. A position worth less than the least one (read_account) is raised to it. None: the least one')
+    near_stop_pct: float | None = Field(None, ge=0, le=50, description='Call me when the price of a trade is so many % from its stop, wherever I move it to: yours to choose. None or 0: do not')
+    near_target_pct: float | None = Field(None, ge=0, le=50, description='The same of its target')
     risks: dict[str, float] = Field({}, max_length=100, description='Another risk_pct for single coins, by ticker')
 
 
@@ -134,7 +136,7 @@ def entry(e: Entry, catalog, coins, least_reward, max_risk_pct):
         raise Refused(f'A trade may lose at most {max_risk_pct:g}% of the balance at its stop.')
     conditions, setup = rule(e.conditions, e.setup, catalog, tf, coins)
     return {'side': e.side, 'timeframe': tf, 'coins': list(dict.fromkeys(e.tickers)) or None, 'conditions': conditions, **({'setup': setup} if setup else {}), 'stop_atr': e.stop_atr, 'target_atr': e.target_atr,
-            **({'risk_pct': e.risk_pct} if e.risk_pct else {}), **({'risks': e.risks} if e.risks else {})}
+            **({'risk_pct': e.risk_pct} if e.risk_pct else {}), **({'risks': e.risks} if e.risks else {}), **{k: v for k in ('near_stop_pct', 'near_target_pct') if (v := getattr(e, k))}}
 
 
 def alarm_of(name, e):

@@ -4,11 +4,13 @@ Salinan utuh teks tugas kesepuluh AI yang berlaku sejak 2026-12-29 18:27 WIB sam
 
 | Yang diatur | Di folder ini | Sesudahnya |
 |---|---|---|
+| Peluncuran strategi | setiap strategi yang disimpan membunyikan sinyal | AI yang menyetujui (`launch`); yang belum hanya dicatat |
 | Saat syarat masuk benar | AI dipanggil, lalu memilih masuk atau melewatkan | EDGE masuk sendiri, lalu AI dipanggil |
+| Stop sesudah masuk | hanya mendekati harga | ke mana saja, rugi di stop paling banyak 3% saldo |
 | Risiko per trade | 0,25% percobaan, 1% terbukti | sampai 3%, AI yang menentukan; posisi minimal 1x |
 | Jumlah posisi | 8, percobaan 5, satu per koin | tanpa batas, bersama-sama 25x |
 | Lama posisi | saran 3 hari, AI yang menutup | paling lama 48 jam, EDGE yang menutup |
-| Lolos uji | AI yang memberi vonis | EDGE yang menghitung dari empat angka pemilik |
+| Empat angka pemilik | AI yang memberi vonis | EDGE yang menghitung; meluncurkan tetap keputusan AI |
 | Rugi harian, panggilan per jam, jumlah alarm, masa diam | ada | tidak ada |
 
 ## Cara kembali

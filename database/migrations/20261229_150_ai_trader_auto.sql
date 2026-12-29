@@ -2,9 +2,10 @@
 -- it. What was a limit and is not on the user's list is none any more.
 --
 --   ai_trader.account          risk at most 3 % a trade, each trade at least 1x and all together at most 25x the balance, 30 calls a day; a trade is closed after 48 hours
+--   ai_trader.strategy         + launched: its AI agreed, and the engine goes in by it (the user: "strategi itu harus AI yang menentukan boleh diluncurkan atau tidak. Tapi once strategi AI sudah setuju ... otomatis applied"). None is at first
 --   ai_trader.ended            an entry of the engine is no answer of the AI: it ends no call and sets no next check
---   ai_trader.trade            several of a coin; hold_hours, when the engine closes it itself (null: never, those of before); ended_by 'time'
---   ai_trader.decision         + by_edge, an entry the engine made for a signal; + trade_id, which of several positions a close or an adjust means
+--   ai_trader.trade            several of a coin; hold_hours, when the engine closes it itself (null: never, those of before);  ended_by 'time'; + near_stop_pct, near_target_pct, how near the price comes before its AI is called, with whether it was
+--   ai_trader.decision         + by_edge, an entry the engine made for a signal; + trade_id, which of several positions a close or an adjust means; + near_stop_pct, near_target_pct
 --   ai_trader.experiment_coin  verdict by the user's four conditions, counted from the figures (cases.judged); what the AI had said itself stays in `said`
 --   ai_trader.experiment_result the same of the test as a whole
 --
@@ -36,7 +37,16 @@ ALTER TABLE ai_trader.trade
     DROP CONSTRAINT trade_ended_by_check, ADD CONSTRAINT trade_ended_by_check CHECK (ended_by IN ('stop', 'target', 'ai', 'gap', 'time'));
 COMMENT ON COLUMN ai_trader.trade.hold_hours IS 'The engine closes it so long after its entry. None: a trade from before 2026-12-29 22:00 WIB, which its AI closes.';
 
+ALTER TABLE ai_trader.trade
+    ADD COLUMN near_stop_pct double precision CHECK (near_stop_pct BETWEEN 0 AND 50), ADD COLUMN near_target_pct double precision CHECK (near_target_pct BETWEEN 0 AND 50),
+    ADD COLUMN near_stop_told boolean NOT NULL DEFAULT false, ADD COLUMN near_target_told boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN ai_trader.trade.near_stop_pct IS 'Its AI is called when the price comes so near to the stop, percent of the price: the AI''s to choose. None or 0: not called. near_stop_told: it was, and the price has not been farther since.';
+ALTER TABLE ai_trader.strategy ADD COLUMN launched boolean NOT NULL DEFAULT false, ADD CONSTRAINT strategy_launched CHECK (NOT launched OR status = 'active' AND entry IS NOT NULL);
+COMMENT ON COLUMN ai_trader.strategy.launched IS 'Its AI agreed: the engine goes in whenever the entry rule comes true. False: its signals are written down and followed, nothing is traded.';
+
 ALTER TABLE ai_trader.decision
+    ADD COLUMN near_stop_pct double precision CHECK (near_stop_pct BETWEEN 0 AND 50), ADD COLUMN near_target_pct double precision CHECK (near_target_pct BETWEEN 0 AND 50),
+    ADD CONSTRAINT decision_near CHECK (near_stop_pct IS NULL AND near_target_pct IS NULL OR action IN ('open', 'adjust')),
     ADD COLUMN by_edge boolean NOT NULL DEFAULT false,
     ADD COLUMN trade_id bigint REFERENCES ai_trader.trade,
     ADD CONSTRAINT decision_by_edge CHECK (NOT by_edge OR action = 'open' AND signal_id IS NOT NULL),
@@ -82,8 +92,8 @@ COMMIT;
 -- UPDATE ai_trader.experiment_coin SET verdict = coalesce(said, verdict); UPDATE ai_trader.experiment_result SET verdict = coalesce(said, verdict);
 -- DROP INDEX ai_trader.experiment_coin_passed; ALTER TABLE ai_trader.experiment_coin DROP COLUMN said; ALTER TABLE ai_trader.experiment_result DROP COLUMN said;
 -- CREATE OR REPLACE VIEW ai_trader.ended AS SELECT trader, created_at, next_check_minutes FROM ai_trader.decision WHERE action <> 'pass' UNION ALL SELECT trader, created_at, next_check_minutes FROM ai_trader.handoff;
--- REVOKE INSERT ON ai_trader.decision FROM ai_trader_engine; ALTER TABLE ai_trader.decision DROP COLUMN by_edge, DROP COLUMN trade_id;
--- UPDATE ai_trader.trade SET ended_by = 'ai' WHERE ended_by = 'time'; ALTER TABLE ai_trader.trade DROP COLUMN hold_hours, DROP CONSTRAINT trade_ended_by_check, ADD CONSTRAINT trade_ended_by_check CHECK (ended_by IN ('stop', 'target', 'ai', 'gap'));
+-- REVOKE INSERT ON ai_trader.decision FROM ai_trader_engine; ALTER TABLE ai_trader.decision DROP COLUMN by_edge, DROP COLUMN trade_id, DROP COLUMN near_stop_pct, DROP COLUMN near_target_pct; ALTER TABLE ai_trader.strategy DROP COLUMN launched;
+-- UPDATE ai_trader.trade SET ended_by = 'ai' WHERE ended_by = 'time'; ALTER TABLE ai_trader.trade DROP COLUMN near_stop_pct, DROP COLUMN near_target_pct, DROP COLUMN near_stop_told, DROP COLUMN near_target_told, DROP COLUMN hold_hours, DROP CONSTRAINT trade_ended_by_check, ADD CONSTRAINT trade_ended_by_check CHECK (ended_by IN ('stop', 'target', 'ai', 'gap'));
 -- DROP INDEX ai_trader.trade_alive; CREATE UNIQUE INDEX trade_one_a_coin ON ai_trader.trade (trader, ticker) WHERE status IN ('entering', 'open');
 -- UPDATE ai_trader.account SET risk_pct = 1, max_leverage = 5, calls_per_day = 24;
 -- ALTER TABLE ai_trader.account DROP COLUMN least_leverage, DROP COLUMN hold_hours, ALTER COLUMN risk_pct SET DEFAULT 1, ALTER COLUMN max_leverage SET DEFAULT 5, ALTER COLUMN calls_per_day SET DEFAULT 24;

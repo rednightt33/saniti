@@ -212,8 +212,8 @@ class Desk:
             WHERE s.strategy_id = %s AND x.ticker = %s ORDER BY x.experiment_id DESC LIMIT 1''', d['strategy_id'], d['ticker'])
         s = await self.one(c, 'SELECT hold_hours FROM ai_trader.strategy WHERE strategy_id = %s', d['strategy_id'])
         hours = min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours'])
-        await c.execute('''INSERT INTO ai_trader.trade (trader, decision_id, created_at, ticker, side, strategy_id, tested, status, risk_pct, stop, first_stop, target, hold_hours) VALUES (%s, %s, %s, %s, %s, %s, %s, 'entering', %s, %s, %s, %s, %s)''',
-                        (acc['trader'], d['decision_id'], d['created_at'], d['ticker'], d['side'], d['strategy_id'], test is not None and test['verdict'] == 'supported', min(d['risk_pct'], acc['risk_pct']), d['stop'], d['stop'], d['target'], hours))
+        await c.execute('''INSERT INTO ai_trader.trade (trader, decision_id, created_at, ticker, side, strategy_id, tested, status, risk_pct, stop, first_stop, target, hold_hours, near_stop_pct, near_target_pct) VALUES (%s, %s, %s, %s, %s, %s, %s, 'entering', %s, %s, %s, %s, %s, %s, %s)''',
+                        (acc['trader'], d['decision_id'], d['created_at'], d['ticker'], d['side'], d['strategy_id'], test is not None and test['verdict'] == 'supported', min(d['risk_pct'], acc['risk_pct']), d['stop'], d['stop'], d['target'], hours, d['near_stop_pct'], d['near_target_pct']))
         return f'Goes in at the open of the next 5-minute candle; closed after {hours} hours at the latest.'
 
     async def close(self, c, acc, d):
@@ -227,12 +227,14 @@ class Desk:
     async def adjust(self, c, acc, d):
         t = await self.trade_of(c, d)
         stop, target, now = d['stop'] or t['stop'], d['target'] or t['target'], d['price']
-        if rules.sign(t['side']) * (stop - t['stop']) < 0:
-            raise rules.NotOpened(f'a stop may only move towards the price: {price(stop)} would risk more than {price(t["stop"])}')
-        if rules.past(t['side'], now, stop, target):
+        most = rules.moved_too_far(t['side'], t['quantity'], t['entry'], t['stop'], stop, await self.balance(c, acc) * acc['risk_pct'] / 100) if t['status'] == 'open' else None        # before it goes in its size follows from the stop
+        if most:
+            raise rules.NotOpened(f'at a stop of {price(stop)} it would lose more than {acc["risk_pct"]:g}% of the balance; the farthest is {price(most)}')
+        if (d['stop'] or d['target']) and rules.past(t['side'], now, stop, target):
             raise rules.NotOpened(f'at a price of {price(now)} that stop or target is passed already')
-        await c.execute('UPDATE ai_trader.trade SET stop = %s, target = %s WHERE trade_id = %s', (stop, target, t['trade_id']))
-        return f'Stop {price(stop)}' + (f', target {price(target)}' if target else ', no target') + ', from the open of the next 5-minute candle.'
+        near = [t[k] if d[k] is None else d[k] for k in ('near_stop_pct', 'near_target_pct')]
+        await c.execute('UPDATE ai_trader.trade SET stop = %s, target = %s, near_stop_pct = %s, near_target_pct = %s WHERE trade_id = %s', (stop, target, *near, t['trade_id']))
+        return f'Stop {price(stop)}' + (f', target {price(target)}' if target else ', no target') + ', from the open of the next 5-minute candle.' + ''.join(f' You are called when the price is {v:g}% from its {w}.' for w, v in zip(('stop', 'target'), near) if v)
 
     async def levels(self, c, trades):
         """{trade: [(from which candle, stop, target)]}: a moved stop or target holds from the first candle that opens after the decision, never for prices from before it. Read from the decisions themselves"""
@@ -344,11 +346,24 @@ class Desk:
         if end is None:
             t['funding_usd'] += rules.funding(t['side'], t['quantity'], k['close'], k['rate'])
             t['read_to'] = k['at'] + STEP
-            await c.execute('UPDATE ai_trader.trade SET funding_usd = %s, price = %s, read_to = %s WHERE trade_id = %s', (t['funding_usd'], k['close'], t['read_to'], t['trade_id']))
+            self.near(t, k['close'], why)
+            await c.execute('UPDATE ai_trader.trade SET funding_usd = %s, price = %s, read_to = %s, near_stop_told = %s, near_target_told = %s WHERE trade_id = %s', (t['funding_usd'], k['close'], t['read_to'], t['near_stop_told'], t['near_target_told'], t['trade_id']))
             return False
         out, by = end
         await self.end(c, t, out, by, k['at'] if by in ('ai', 'gap', 'time') or out == k['open'] else k['at'] + STEP, k['at'] + STEP, why)
         return True
+
+    @staticmethod
+    def near(t, now, why):
+        """its AI is called when the price has come as near to the stop or the target as it asked for: once, and again when the price had gone farther in between. Where the level was moved to is what counts"""
+        for kind in ('stop', 'target'):
+            level, pct = t[kind], t[f'near_{kind}_pct']
+            far = 100 * abs(now - level) / now if level else None
+            there = bool(pct) and far is not None and far <= pct
+            if there and not t[f'near_{kind}_told']:
+                r = rules.open_value(t['side'], t['quantity'], t['entry'], now, t['funding_usd']) / t['risk_usd']
+                why.append(f'Trade {t["trade_id"]}, your {t["side"]} in {t["ticker"]}, is {far:.2f}% from its {kind} at {price(level)} (you asked to be called at {pct:g}%): the price is {price(now)}, {r:+.2f} R now')
+            t[f'near_{kind}_told'] = there
 
     async def end(self, c, t, out, by, ended, read_to, why):
         fees, dollars, r = rules.result(t['side'], t['quantity'], t['entry'], out, t['funding_usd'], t['risk_usd'])
@@ -371,7 +386,7 @@ class Desk:
 
     async def ring(self, c, acc, mine):
         """An alarm rings for a coin at the close where it became true, and then keeps quiet there. Every close is judged once, in turn. What was true when it was set is not new.
-        The entry rule of a strategy keeps no quiet, and what is true already when the strategy is saved counts (the user 2026-12-29). Only where the version before was true there too it is the same signal, not another
+        The entry rule of a strategy keeps no quiet, and what is true already when the strategy is saved counts (the user 2026-12-29). Only where the version before was true there too, and the engine went in by it, it is the same signal, not another
         -> {(alarm, coin): the close it was judged at}"""
         fresh = []
         for a in mine:
@@ -382,8 +397,9 @@ class Desk:
             return {}
         held = {(s['alarm_id'], s['ticker']): s for s in await (await c.execute('SELECT * FROM ai_trader.alarm_state WHERE alarm_id = ANY(%s)', ([a['alarm_id'] for a, _ in fresh],))).fetchall()}
         rang, new = {}, [a['alarm_id'] for a, k in fresh if a['strategy_id'] and (a['alarm_id'], k['ticker']) not in held]
-        followed = {(r['alarm_id'], r['ticker']) for r in await (await c.execute('''SELECT a.alarm_id, s.ticker::text AS ticker FROM ai_trader.alarm a JOIN LATERAL (SELECT b.alarm_id, b.status FROM ai_trader.alarm b WHERE b.trader = a.trader AND b.name = a.name AND b.version < a.version
-            ORDER BY b.version DESC LIMIT 1) b ON b.status = 'active' JOIN ai_trader.alarm_state s ON s.alarm_id = b.alarm_id WHERE a.alarm_id = ANY(%s) AND s.met''', (new,))).fetchall()} if new else set()
+        followed = {(r['alarm_id'], r['ticker']) for r in await (await c.execute('''SELECT a.alarm_id, s.ticker::text AS ticker FROM ai_trader.alarm a JOIN LATERAL (SELECT b.alarm_id, b.status, b.strategy_id FROM ai_trader.alarm b WHERE b.trader = a.trader AND b.name = a.name AND b.version < a.version
+            ORDER BY b.version DESC LIMIT 1) b ON b.status = 'active' JOIN ai_trader.alarm_state s ON s.alarm_id = b.alarm_id
+            JOIN ai_trader.strategy new ON new.strategy_id = a.strategy_id LEFT JOIN ai_trader.strategy old ON old.strategy_id = b.strategy_id WHERE a.alarm_id = ANY(%s) AND s.met AND (old.launched OR NOT new.launched)''', (new,))).fetchall()} if new else set()
         for a, k in fresh:
             s = held.get((a['alarm_id'], k['ticker']))
             met, changed, last = (s['met'], s['at'], s['rang_at']) if s else (None, None, None)
@@ -418,7 +434,8 @@ class Desk:
         return {(a['alarm_id'], k['ticker']): k['closes'][-1]['at'] for a, k in fresh}
 
     async def signals(self, c, acc, a, closed, coins, catalog):
-        """the entry rule of a strategy came true: one signal a coin, with the figures it was judged on, and the engine's own decision to go in, which the next look carries out as it does the AI's (`open`)"""
+        """the entry rule of a strategy came true: one signal a coin, with the figures it was judged on, and the engine's own decision to go in, which the next look carries out as it does the AI's (`open`).
+        One its AI has not launched is written down and followed to its end (study.py), and nothing is traded or told: what the AI decides the launch by"""
         s = await self.one(c, 'SELECT * FROM ai_trader.strategy WHERE strategy_id = %s', a['strategy_id'])
         e, words, d = s['entry'], alarms.rule_said(a, catalog), rules.sign(s['entry']['side'])
         rows = []
@@ -433,14 +450,17 @@ class Desk:
             far = [atr * e['stop_atr'] * wide, atr * e['target_atr'] * wide] if atr else [None, None]
             signal = (await self.one(c, '''INSERT INTO ai_trader.signal (trader, strategy_id, ring_id, ticker, side, timeframe, at, checks, hold_hours, stop_distance, target_distance) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING signal_id''',
                                      a['trader'], s['strategy_id'], ring, t, e['side'], a['timeframe'], closed, Jsonb(checks), min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours']), *far))['signal_id']
+            if not s['launched']:
+                await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = 'not_launched', answered_at = %s WHERE signal_id = %s", (self.now(), signal))
+                continue
             if not atr:                                     # the ring stays untold, so its AI is called for it
                 self.log('signal_without_atr', trader=a['trader'], ticker=t, timeframe=a['timeframe'])
                 continue
             stop, target, asked = max(now - d * far[0], now * 1e-6), max(now + d * far[1], now * 1e-6), e.get('risks', {}).get(t) or e.get('risk_pct')
             risk = min(acc['risk_pct'], max(asked or 0, rules.risk_at(acc['least_leverage'], now, stop)))
             figures = '; '.join(f'{k["words"]}' + (f' ({plain(k["now"], 5)}{"" if k["beside"] is None else f" beside {plain(k["beside"], 5)}"})' if k['now'] is not None else '') for k in checks)
-            n = (await self.one(c, '''INSERT INTO ai_trader.decision (trader, created_at, action, by_edge, signal_id, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, timeframe, stop_distance, target_distance, reasons)
-                VALUES (%s, %s, 'open', true, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING decision_id''', a['trader'], self.now(), signal, t, e['side'], s['strategy_id'], now, closed, stop, target, risk, a['timeframe'], *far,
+            n = (await self.one(c, '''INSERT INTO ai_trader.decision (trader, created_at, action, by_edge, signal_id, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, timeframe, stop_distance, target_distance, near_stop_pct, near_target_pct, reasons)
+                VALUES (%s, %s, 'open', true, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING decision_id''', a['trader'], self.now(), signal, t, e['side'], s['strategy_id'], now, closed, stop, target, risk, a['timeframe'], *far, e.get('near_stop_pct'), e.get('near_target_pct'),
                                 f'EDGE went in by itself: every condition of {s["name"]} v{s["version"]} was true at the {a["timeframe"]} close of {closed.astimezone(WIB):%d %b %H:%M} WIB. {figures}.'[:4000]))['decision_id']
             await c.execute("UPDATE ai_trader.signal SET answer = 'taken', decision_id = %s, answered_at = %s WHERE signal_id = %s", (n, self.now(), signal))
 

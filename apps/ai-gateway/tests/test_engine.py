@@ -145,13 +145,13 @@ class Stand:
                 self.e.pool = self.e.desk.pool = type(self.e.pool)(self.s.database_url, min_size=0, max_size=4, open=False, kwargs={'row_factory': dict_row})
         return asyncio.run(run())
 
-    def decide(self, action, ticker=A, side=None, stop=None, target=None, risk=1.0, check=None, ago=0, by_rule=None, trade=None):
+    def decide(self, action, ticker=A, side=None, stop=None, target=None, risk=1.0, check=None, ago=0, by_rule=None, trade=None, near=(None, None)):
         """as the gateway writes one: a close or an adjust names its trade, the newest of the coin where the test names none"""
         price = self.m.bars[ticker][-1][4]
         alive = action != 'open' and self.rows("SELECT trade_id FROM ai_trader.trade WHERE trader = %s AND ticker = %s AND status IN ('entering', 'open') ORDER BY trade_id DESC LIMIT 1", self.trader, ticker)
-        self.sql('INSERT INTO ai_trader.decision (trade_id, trader, created_at, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons, next_check_minutes, by_rule) VALUES (%s, %s, to_timestamp(%s), %s, %s, %s, %s, %s, '
-                 'to_timestamp(%s), %s, %s, %s, %s, %s, %s)', trade or (alive[0]['trade_id'] if alive else None), self.trader, self.m.now + 1 - ago, action, ticker, side, self.strategy if action == 'open' else None, price, self.m.now, stop, target, risk if action == 'open' else None,
-                 'reasons of twenty letters', check, by_rule)
+        self.sql('INSERT INTO ai_trader.decision (trade_id, trader, created_at, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons, next_check_minutes, by_rule, near_stop_pct, near_target_pct) VALUES (%s, %s, to_timestamp(%s), %s, %s, %s, %s, %s, '
+                 'to_timestamp(%s), %s, %s, %s, %s, %s, %s, %s, %s)', trade or (alive[0]['trade_id'] if alive else None), self.trader, self.m.now + 1 - ago, action, ticker, side, self.strategy if action == 'open' else None, price, self.m.now, stop, target, risk if action == 'open' else None,
+                 'reasons of twenty letters', check, by_rule, *near)
         self.m.now += 2
 
     def hand(self, check=None, saw='Nothing stands out on any coin.', watch=()):
@@ -701,6 +701,33 @@ def test_nothing_but_the_owners_list_stops_an_entry(stand):
     assert stand.trade['not_entered'] == 'the open positions use the whole leverage of 25x already'
 
 
+def test_its_ai_is_called_when_the_price_comes_as_near_as_it_asked_for(stand):
+    """the user 2026-12-29: "dapat alertnya kalau seandainya harga sudah mendekati stop / TP by X%"; it follows a stop that is moved"""
+    stand.decide('open', side='long', stop=97., target=110., near=(1., 2.), check=10_000)
+    stand.taken()
+    assert stand.step(100, 100, 100, 100) is None
+    said = stand.step(100, 100, 97.5, 97.9)
+    assert len(said) == 1 and said[0].startswith(f'Trade {stand.trade["trade_id"]}, your long in CRYPTO:BTC, is 0.92% from its stop at 97 (you asked to be called at 1%): the price is 97.9, -0.'), said
+    stand.hand(check=10_000)
+    assert stand.step(98, 98, 97.2, 97.8) is None, 'once, while it stays there'
+    stand.step(99, 99, 99, 99)
+    assert 'from its stop at 97' in stand.step(98, 98, 97.6, 97.6)[0], 'and again when it comes back'
+    stand.hand(check=10_000)
+    stand.step(100, 100, 100, 100)
+    stand.decide('adjust', stop=98.5, check=10_000)
+    stand.look()
+    assert 'You are called when the price is 1% from its stop. You are called when the price is 2% from its target.' in stand.words
+    assert stand.step(100, 100, 100, 100) is None          # the candle that ran while it was moved
+    assert 'from its stop at 98.5' in stand.step(100, 100, 99, 99.2)[0], 'where the stop was moved to'
+    stand.hand(check=10_000)
+    stand.decide('adjust', near=(0., None), check=10_000)
+    stand.look()
+    assert (stand.trade['stop'], stand.trade['near_stop_pct'], stand.trade['near_target_pct']) == (98.5, 0, 2)
+    stand.step(101, 101, 101, 101)
+    assert stand.step(99, 99, 99, 99) is None, 'it does not want to be called any more'
+    assert 'from its target at 110' in stand.step(104, 108, 104, 108)[0]
+
+
 def test_a_close_or_a_move_is_of_the_trade_it_names(stand):
     for stop in (90., 95.):
         stand.decide('open', side='long', stop=stop, target=120., check=10_000)
@@ -751,13 +778,21 @@ def test_a_strategy_that_was_tested_marks_its_trades(stand):
     assert stand.trade['tested'] is True
 
 
-def test_the_ai_closes_and_moves_a_stop_only_towards_the_price(stand):
+def test_the_ai_closes_and_moves_stop_and_target(stand):
     stand.decide('open', side='long', stop=98., target=110., check=10_000)
     stand.taken()
     stand.step(100, 104, 100, 104)
+    # 1x with a stop 2 % away is 2.2 % at risk; it may stand farther away until 3 % would be lost (the user 2026-12-29: "tetap berlaku 3%")
     stand.decide('adjust', stop=97., check=10_000)
     stand.look()
-    assert 'only move towards' in stand.words and stand.trade['stop'] == 98
+    assert stand.words == 'Not done: at a stop of 97 it would lose more than 3% of the balance; the farthest is 97.1972.' and stand.trade['stop'] == 98
+    stand.decide('adjust', stop=97.2, target=150., check=10_000)
+    stand.look()
+    assert stand.words == 'Stop 97.2, target 150, from the open of the next 5-minute candle.' and (stand.trade['stop'], stand.trade['target']) == (97.2, 150)
+    stand.set(start_balance=5_000)                         # a balance that fell since: towards the price it still moves
+    stand.decide('adjust', stop=97.5, check=10_000)
+    stand.look()
+    assert stand.trade['stop'] == 97.5
     stand.decide('adjust', stop=101., target=108., check=10_000)
     stand.look()
     assert (stand.trade['stop'], stand.trade['target'], stand.trade['first_stop']) == (101, 108, 98)
@@ -1420,10 +1455,10 @@ def test_a_long_research_is_no_silence_and_its_answer_counts(stand):
 PLAN = {'side': 'long', 'timeframe': '5m', 'coins': [A, B], 'stop_atr': 2, 'target_atr': 3, 'conditions': [{'indicator': 'price', 'output': None, 'compare': 'value', 'op': 'above', 'level': 105}]}
 
 
-def armed(stand, hold=1, **more):
-    """a strategy whose entry rule EDGE judges, as the gateway saves one"""
+def armed(stand, hold=1, launched=True, **more):
+    """a strategy whose entry rule EDGE judges and its AI launched, as the gateway saves one"""
     stand.m.readings = {t: {'atr': {'atr': {'kind': 'figure', 'v': 2.0, 'pct': 50.0}}} for t in (A, B)}
-    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, hold_hours, entry) VALUES (%s, 'push', 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s, %s)", stand.trader, hold, Jsonb({**PLAN, **more}))
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, hold_hours, entry, launched) VALUES (%s, 'push', 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s, %s, %s)", stand.trader, hold, Jsonb({**PLAN, **more}), launched)
     stand.alarm(name='push', coins=(A, B))
     stand.sql("UPDATE ai_trader.alarm a SET strategy_id = s.strategy_id FROM ai_trader.strategy s WHERE s.trader = a.trader AND s.name = 'push' AND a.name = 'push' AND a.trader = %s", stand.trader)
 
@@ -1458,6 +1493,24 @@ def test_the_engine_goes_in_by_itself_when_the_entry_rule_comes_true(stand):
     assert stand.trade['status'] == 'open', 'the target judged at, 112, is not the one that holds'
 
 
+def test_a_strategy_its_ai_has_not_launched_is_followed_and_never_traded(stand):
+    """the user 2026-12-29: "strategi itu harus AI yang menentukan boleh diluncurkan atau tidak ... Kalau kondisinya masih ragu ya jangan dijalankan" """
+    armed(stand, launched=False)
+    stand.step(100, 100, 100, 100)
+    stand.claude.calls.clear()
+    stand.step(100, 106, 100, 106)
+    stand.step(106, 106, 106, 106)
+    [g] = signals(stand)
+    assert (g['answer'], g['why_not'], g['decision_id'], g['stop_distance']) == ('passed', 'not_launched', None, 4) and not stand.claude.calls
+    assert not stand.rows('SELECT 1 FROM ai_trader.decision WHERE trader = %s AND action = %s', stand.trader, 'open')
+    # its AI agrees while the rule is true: nobody went in by it before, so the engine does now
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry, launched) SELECT trader, name, 2, status, rules, reason, entry, true FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader)
+    stand.alarm(name='push', coins=(A, B))
+    stand.sql("UPDATE ai_trader.alarm a SET strategy_id = s.strategy_id FROM ai_trader.strategy s WHERE s.trader = a.trader AND s.name = 'push' AND s.version = 2 AND a.version = 2 AND a.name = 'push' AND a.trader = %s", stand.trader)
+    stand.step(106, 106, 106, 106)
+    assert [g['answer'] for g in signals(stand)] == ['passed', 'taken']
+
+
 def test_an_entry_of_the_engine_is_no_answer_of_the_ai(stand):
     armed(stand)
     stand.step(100, 100, 100, 100)
@@ -1474,14 +1527,14 @@ def test_an_entry_of_the_engine_is_no_answer_of_the_ai(stand):
 
 def test_the_same_rule_goes_in_again_and_the_risk_is_the_rules(stand):
     """no quiet between two signals and a second position of the coin; 0.5 % for one coin, 2 % for the others, and a stop nearer than the costs is laid at them"""
-    armed(stand, hold=9, risk_pct=2., risks={B: .5}, stop_atr=.05, target_atr=.1)
+    armed(stand, hold=9, risk_pct=2., risks={B: .5}, stop_atr=.05, target_atr=.1, near_stop_pct=.1)
     stand.step(100, 100, 100, 100)
     stand.step(100, 106, 100, 106)
     stand.step(106, 106, 104, 104)
     stand.step(104, 106, 104, 106)
     assert [(g['ticker'], g['answer']) for g in signals(stand)] == [(A, 'taken')] * 2
     d = stand.rows('SELECT * FROM ai_trader.decision WHERE trader = %s AND by_edge ORDER BY decision_id', stand.trader)
-    assert [x['risk_pct'] for x in d] == [2, 2] and [(round(x['stop_distance'], 6), round(x['target_distance'], 6)) for x in d] == [(.212, .424)] * 2, '0.05 ATR is 0.1, and going in and out costs 0.2 % of 106'
+    assert [x['risk_pct'] for x in d] == [2, 2] and d[0]['near_stop_pct'] == .1 and [(round(x['stop_distance'], 6), round(x['target_distance'], 6)) for x in d] == [(.212, .424)] * 2, '0.05 ATR is 0.1, and going in and out costs 0.2 % of 106'
     stand.m.bars[B][-1] = (*stand.m.bars[B][-1][:4], 107.)
     stand.step(ticker=B, o=107, h=107, l=107, c=107)
     [x] = stand.rows('SELECT * FROM ai_trader.decision WHERE trader = %s AND by_edge AND ticker = %s', stand.trader, B)

@@ -155,7 +155,7 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
 
     from app.tools import MOST_CHARACTERS, journal_text
     t = datetime(2026, 12, 28, tzinfo=timezone.utc)
-    s = lambda i, status: {'strategy_id': i, 'name': f'idea_{i}', 'version': 1, 'status': status, 'rules': 'r' * 6000, 'reason': 'w' * 2000, 'created_at': t, 'trades': list(range(20)), 'hold_hours': 48, 'entry': None}      # noqa: E731
+    s = lambda i, status: {'strategy_id': i, 'name': f'idea_{i}', 'version': 1, 'status': status, 'rules': 'r' * 6000, 'reason': 'w' * 2000, 'created_at': t, 'trades': list(range(20)), 'hold_hours': 48, 'entry': None, 'launched': False}      # noqa: E731
     d = {'decision_id': 1, 'created_at': t, 'action': 'open', 'side': 'long', 'ticker': 'CRYPTO:BTC', 'name': 'idea_1', 'version': 1, 'price': 100., 'stop': 95., 'target': None, 'risk_pct': 1., 'reasons': 'x' * 4000, 'words': 'Goes in at the open.', 'by_rule': None, 'ended_by_rule': None,
          'status': 'closed', 'entry': 100., 'entry_at': t, 'exit': 95., 'ended_by': 'stop', 'result_usd': -101.5, 'result_r': -1.015}
     e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000, 'by_name': [{'rule': 'x' * 40, 'trades': 9999, 'average': -10.55}] * 12}
@@ -206,6 +206,6 @@ def test_what_the_task_says_is_what_the_gateway_does():
     comma = lambda v: f'{v:g}'.replace('.', ',')  # noqa: E731
     from app.checks import FEE_PCT
     for words in (f'Risk Reward minimal {comma(s.least_reward)}:', f'sekurangnya {comma(s.least_reward)} kali jarak stop', f'Risiko paling banyak {comma(s.max_risk_pct)}% dari saldo per trade', f'Stop minimal {comma(2 * FEE_PCT)}% dari harga', f'Candle paling panjang {s.longest[:-1]} jam',
-                  f'sekurangnya {cases.PROVEN_TRADES} trade, untung sesudah biaya', f'tanpa {cases.BEST_PCT}% trade terbaiknya', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'HOLDS AND IS NOT TRADED', '(ALMOST)', 'catat dengan pass_signals',
+                  f'sekurangnya {cases.PROVEN_TRADES} trade, untung sesudah biaya', f'tanpa {cases.BEST_PCT}% trade terbaiknya', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
                   'Kendala sistem', f'bersama-sama {comma(2 * FEE_PCT)}%'):
         assert words in said, words
