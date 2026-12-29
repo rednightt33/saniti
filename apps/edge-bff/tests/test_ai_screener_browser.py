@@ -89,7 +89,7 @@ def of_one(q):
     else:
         close = [1000 + 6 * k for k in range(n)]
         facts.update(part='levels', says={'id': 'AAXX <b>sudah turun menembus support</b> 1.080.', 'en': 'x'}, range={'rp': 44, 'pct': 4.2},
-                     levels=[{'n': 'Resistance', 'v': 1365, 'off': 32.5, 'k': 'res'}, {'n': 'Support', 'v': 1080, 'off': 4.9, 'k': 'sup', 'broken': 1}, {'n': 'Last price', 'v': 1030, 'off': None, 'k': 'last'}, {'n': '52-week low', 'v': 1015, 'off': -1.5, 'k': 'edge'}],
+                     levels=[{'n': 'Resistance', 'v': 1365, 'off': 32.5, 'k': 'res'}, {'n': 'Support', 'v': 1080, 'off': 4.9, 'k': 'sup', 'broken': 1}, {'n': 'Last price', 'v': 1030, 'off': None, 'k': 'last'}, *([] if 'few' in q else [{'n': '200-day average', 'v': 1025, 'off': -.5, 'k': 's200'}, {'n': '50-day average', 'v': 1022, 'off': -.8, 'k': 's50'}, {'n': '20-day average', 'v': 1020, 'off': -1, 'k': 's20'}]), {'n': '52-week low', 'v': 1015, 'off': -1.5, 'k': 'edge'}],
                      chart={'d': DAYS, 'o': [c - 3 for c in close], 'h': [c + 9 for c in close], 'l': [c - 9 for c in close], 'c': close, 's20': close, 's50': [None] * 9 + close[9:], 's200': close, 'f': [None if k > n - 3 else (k % 7 - 3) * 1.5 for k in range(n)]})
     return {**base, 'kind': 'stock', 'stock': 'AAXX', 'part': facts['part'], 'facts': facts}
 
@@ -476,7 +476,7 @@ def test_the_pointer_reads_a_day_of_the_chart_and_leaves_nothing_behind(page):
     assert newest.startswith(f'{int(DAYS[-1][8:])} Dec') and 'no broker data yet' in newest and not mark.is_visible(), newest
     b = chart.bounding_box()
     page.mouse.move(b['x'] + 3, b['y'] + 60)
-    assert mark.is_visible() and line.inner_text().startswith('1 Nov') and 'foreign −4.5B' in line.inner_text(), line.inner_text()
+    assert mark.is_visible() and line.inner_text().startswith('1 Nov') and 'foreign −Rp 4.5B' in line.inner_text(), line.inner_text()
     # the day stands on the axis, whole, at either end
     assert mark.locator('text').text_content() == '1 Nov' and mark.locator('rect').bounding_box()['x'] >= b['x'] - .5
     page.mouse.move(b['x'] + b['width'] - 5, b['y'] + 60)                      # over the prices of the axis
@@ -534,3 +534,71 @@ def test_the_cards_run_under_the_policy_the_site_sends(page):
         assert page.locator('.kx-lv tbody tr').count() == 4
     finally:
         POLICY.clear()
+
+
+# ---- the audit of 2026-12-29: what the next question is told of the answer above, and cards in every width
+def test_the_next_question_goes_on_from_what_stands_on_the_page(page):
+    """The first rows as they were put by a head (M1617); parts taken off and not screened yet are screened before the question goes (M1619); with all of them off nothing of the screen is asked again (M1618)."""
+    ask(page, 'rsi')
+    first = lambda: page.locator('.an').nth(-1).locator('tbody tr').first.get_attribute('data-t')        # noqa: E731
+    was = first()
+    page.locator('.an').nth(-1).locator('[data-s="t"]').click()
+    if first() == was:
+        page.locator('.an').nth(-1).locator('[data-s="t"]').click()
+    top = first()
+    assert top != was
+    ask(page, 'yang paling atas?')
+    assert SENT[-1]['turns'][-1]['top'][0] == top
+    chips = lambda: page.locator('.an').nth(-1).locator('.un:not(.gn) .uc button')        # noqa: E731
+    if chips().count() > 1:
+        chips().first.click()
+        asked = len(SCREENS)
+        ask(page, 'lalu apa')
+        assert len(SCREENS) == asked + 1 and SENT[-1]['turns'][-1].get('gone'), 'the screen that is left is worked out before the question goes'
+    while chips().count():
+        chips().first.click()
+    asked = len(SCREENS)
+    ask(page, 'yang bank saja')
+    assert SENT[-1]['turns'] == [] and len(SCREENS) == asked
+
+
+def test_a_question_that_failed_is_asked_again_with_its_context(page):
+    ask(page, 'rsi')
+    page.unroute('**/*')
+    state = {'down': True}
+
+    def flaky(route):
+        if state['down'] and route.request.url.endswith('/ask'):
+            return route.fulfill(status=503, json={'error': {'code': 'MODEL_BUSY', 'message': 'The AI is busy.'}})
+        return serve(route)
+    page.route('**/*', flaky)
+    page.locator('tr[data-t]').first.click(button='right')
+    page.locator('.cm [data-a="pick"]').click()
+    page.fill('.cp textarea', 'gimana kabarnya')
+    page.keyboard.press('Enter')
+    again = page.locator('.an').nth(-1).locator('button', has_text='Ask again')
+    again.wait_for()
+    state['down'] = False
+    n = page.locator('.an .by').count()
+    again.click()
+    page.wait_for_function('n => document.querySelectorAll(".an .by").length > n', arg=n)
+    assert SENT[-1]['q'] == 'gimana kabarnya' and SENT[-1]['selected']
+
+
+def test_no_card_is_cut_at_any_width_of_the_panel(page):
+    """At 740 to 1,040 pixels "-0.5%" read "-0" (M1644): whatever the width, every figure of a card stands inside it."""
+    if page.viewport_size['width'] < 760:
+        return
+    page.locator('.xp').click()
+    page.wait_for_function("document.querySelector('.ai-t').clientWidth > 700")
+    for width in (1040, 900, 820, 780, 1180, 1440):
+        page.set_viewport_size({'width': width, 'height': 900})
+        for q in ('support AAXX', 'support few AAXX', 'broker AAXX', 'uji AAXX', 'tren BBCA'):
+            ask(page, q)
+            last = page.locator('.an').nth(-1)
+            last.locator('.kx').wait_for()
+            cut = last.evaluate("""e => { const k = e.querySelector('.kx'), r = k.getBoundingClientRect().right + .6, g = document.createRange(), out = [];
+              for (const c of k.querySelectorAll('td, th, .kx-h > *')) { g.selectNodeContents(c); const b = g.getBoundingClientRect(); if (b.width && b.right > r) out.push([c.textContent.slice(0, 20), Math.round(b.right - r)]) } return out }""")
+            assert cut == [], (width, q, cut)
+            if 'support' in q:
+                assert last.locator('.kx-c').bounding_box()['height'] >= 200, (width, q)

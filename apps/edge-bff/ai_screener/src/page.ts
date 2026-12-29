@@ -5,9 +5,8 @@ import { issuerLogoSrc } from '../../shared/issuer-logos.ts';
 import deepseek from '../../static/model-logos/deepseek-color.svg?raw';
 import xiaomi from '../../static/model-logos/xiaomimimo.svg?raw';
 import { history, told } from './history.ts';
-import { cards, loadCards } from './cards-load.ts';
+import { cards, loadCards, loadTips } from './cards-load.ts';
 import { hideWhy, whyTips } from '../../shared/why-tip.ts';
-import { patternTips } from './pat-tip.ts';
 import { Said, type Again, type Api, type Ask, type Model, type Off, type Reply, type Screen, type Start, type Turn } from './api.ts';
 import { coded, matching, mention, named, type Name } from './names.ts';
 import { without } from './without.ts';
@@ -15,7 +14,7 @@ import { align, even, openList, titleOf, type Whole } from './list.ts';
 import * as tables from './tables.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
 import { askSave } from './save.ts';
-import { apart, below, narrower, stands, topOf, FIRST, SPIKE, acts, allDays, allStocks, asked, chips, clockOf, counted, dates, day, daysSentence, daysTable, dressed, esc, explained, face, forScreener, gone, holds, leftOut, levelName, logosCame, nameRow, next, partsOf, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting, why } from './view.ts';
+import { apart, below, narrower, stands, topOf, FIRST, SPIKE, acts, allDays, allStocks, asked, chips, clockOf, counted, dates, day, daysSentence, daysTable, dressed, esc, explained, face, forScreener, gone, holds, leftOut, levelName, logosCame, nameOf, nameRow, next, partsOf, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting, why } from './view.ts';
 
 const store = { get: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist') => { try { return localStorage.getItem(k) } catch { return null } }, set: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist', v: string) => { try { localStorage.setItem(k, v) } catch { /* storage off: for this page only */ } } };
 /** what another page of this window opens: read by it at once and taken away (the Screener's `scrn.open`, Pattern Scan's `pscan.open`) */
@@ -48,20 +47,20 @@ export function start(api: Api, S0: Start): void {
   /* a table goes from narrow to wide with its card: one key is left of several in a narrow one */
   const by = (r: Reply) => { if (!r.by) return `<div class="by"><span>${r.kind === 'screen' && r.pressed ? 'From the table above' : 'From your history'} · no AI was asked, no cost</span></div>`; const m =  S.models.find(x => x.id === r.by.model); return `<div class="by">${m ? mark(m) : ''}<span>${esc(r.by.name)} · ${levelName(r.by.level)} · ${r.by.tries ? `${(r.by.ms / 1000).toFixed(1)} s · ${usd(r.by.usd)}${r.by.tries > 1 ? ' · asked twice' : ''}` : 'read before, no cost'}</span></div>` };
   /** a card is drawn by a file of its own (cards-load.ts): the words of the answer stand at once, its card when that is there */
-  const COMING = '<span class="wt" role="status"><i></i><span>Drawing…</span></span>', later = (a: Answered) => void loadCards().then(() => { if (talk.includes(a)) { paint(a); if (talk[talk.length - 1] === a) down() } }, () => { const w = a.e.querySelector('.wt'); if (w) w.outerHTML = '<div class="dt0 wn">The table could not be loaded. Ask again, or open the page again.</div>' });
+  const COMING = '<span class="wt" role="status"><i></i><span>Drawing…</span></span>', later = (a: Answered) => void loadCards().then(() => { /* those that failed before it too */ for (const b of talk) if (b === a || b.e.querySelector('.nf0')) paint(b); if (talk[talk.length - 1] === a) down() }, () => { const w = a.e.querySelector('.wt'), r = a.r, more = r.kind === 'test' ? [r.warn, r.foot] : r.kind === 'stock' ? [r.facts?.note] : []; if (w) w.outerHTML = `<div class="dt0 wn nf0">The table could not be loaded. Ask again, or open the page again.</div>${more.map(t => t ? `<div class="dt0">${esc(t)}</div>` : '').join('')}` });
   function paint(a: Answered): void {
     const r = a.r, id = r.language === 'id', last = talk[talk.length - 1] === a;
     if (r.kind === 'screen') {
       const w = a.first!.words, wait = pending(a), on = (k: string, v: string) => !a.off.some(x => x.k === k && x.v === v), hue = (c: string) => w.conds.findIndex(x => x.id === c), left = wait ? leftOf(a) : null;
       // while a change waits the chips are those left, and what is under them is the result of before
       const said = wait ? { ask: left ?? a.first!.ask, words: { groups: w.groups, stocks: w.stocks.filter(p => on(p.k, p.v)), conds: w.conds.filter(c => on('cond', c.id)), topics: w.topics?.filter(p => on(p.k, p.v)), rank: w.rank && on('rank', '') ? w.rank : null, like: w.like && on('like', '') ? w.like : null } } : r, n = counted(said), one = !!r.answer.topics?.card, found = one ? cards()?.topicCard(r, { logo, wide: wide() }) ?? COMING : table(r, { last: last && !wait, wide: wide(), logo, id, kept: a.kept?.name, sort: wide() ? a.sort : a.sort.slice(-1) }), d = dates(r);
-      a.e.innerHTML = `<p${wait ? ' class="was"' : ''}>${r.note ? esc(r.note) + ' ' : ''}${sentence(r, id, a.more, a.ran.length > 0 && !a.left, SPIKE.test(a.q))}${a.sort.length ? '' : apart(r, id)}${d.why}</p>${n ? chips(said, !last, hue, !wide()) : ''}${gone(a.off, !!a.goneAll, last, wide(), a.left ? 'Left out' : 'Taken off')}${wait ? `${last ? waiting(left ? n : 0, id) : ''}<div class="old" inert>${r.answer.match ? found : ''}</div>` : found + below(r)}${d.late}${by(r)}`; one ? cards() || later(a) : even(a.e, wide());
+      a.e.innerHTML = `<p${wait ? ' class="was"' : ''}>${r.note ? esc(r.note) + ' ' : ''}${sentence(r, id, a.more, a.ran.length > 0 && !a.left, SPIKE.test(a.q))}${a.sort.length ? '' : apart(r, id)}${d.why}</p>${n ? chips(said, !last, hue, !wide()) : ''}${gone(a.off, !!a.goneAll, last, wide(), a.left ? 'Left out' : 'Taken off')}${wait ? `${last ? waiting(left ? n : 0, id) : ''}<div class="old" inert>${r.answer.match ? found : ''}</div>` : found + below(r)}${d.late}${by(r)}`; if (!one) even(a.e, wide()); else if (!cards()) later(a); else if (wide() && !cards()!.fits(a.e)) a.e.querySelector('.kx')!.outerHTML = cards()!.topicCard(r, { logo, wide: false });
     }
     else if (r.kind === 'days') { const d = dates(r); a.e.innerHTML = `<p>${r.note ? esc(r.note) + ' ' : ''}${daysSentence(r, id, SPIKE.test(a.q))}${d.why}</p>${chips({ ask: r.ask, words: { ...r.words, stocks: [{ k: '', v: '', text: r.stock }] } }, true, undefined, !wide())}${daysTable(r, { wide: wide(), sort: keysOf(a) })}${d.late}${by(r)}`; even(a.e, wide()) }
     else if (r.kind === 'table') { const w = wide(); a.e.innerHTML = `<p>${r.note ? esc(r.note) + ' ' : ''}${r.says?.[r.language] ?? ''}${why(r.dates, !!r.dates.flow)}</p>${tables.understood(r, !w)}${tables.table(r, { wide: w, logo, sort: keysOf(a) })}${tables.under(r)}${by(r)}`; even(a.e, w); if (r.data.shape === 'unusual') align(a.e) }
     else if (r.kind === 'stock' || r.kind === 'test') {
-      const c = cards(), x = c?.answer(r, { logo, id, wide: wide(), w: a.e.clientWidth }), say = x?.say ?? (r.kind === 'test' ? r.says[r.language] : r.facts?.says[r.language] ?? '');
-      a.e.innerHTML = `<p>${r.note ? esc(r.note) + ' ' : ''}${say}${why(r.dates, r.kind === 'stock' || !!r.dates.flow)}</p>${x?.html ?? COMING}${by(r)}`; c ? c.stand(a.e, r) : later(a);
+      const c = cards(), draw = (wide: boolean): void => { const x = c?.answer(r, { logo, id, wide, w: a.e.clientWidth, q: a.q }), say = x?.say ?? (r.kind === 'test' ? r.says[r.language] : r.facts?.says[r.language] ?? '');
+      a.e.innerHTML = `<p>${r.note ? esc(r.note) + ' ' : ''}${say}${why(r.dates, r.kind === 'stock' || !!r.dates.flow)}</p>${x?.html ?? COMING}${by(r)}`; c ? c.stand(a.e, r) : later(a); if (wide && c && !c.fits(a.e)) draw(false) }; draw(wide());
     }
     else if (r.kind === 'ask') a.e.innerHTML = `<p>${esc(r.question)}</p><div class="cho">${r.choices.map(c => `<button type="button" data-q="${esc(c.title)}"${last ? '' : ' disabled'}><b>${esc(c.title)}</b><small>${esc(c.detail)}</small></button>`).join('')}</div>${by(r)}`;
     else if (r.kind === 'cannot') a.e.innerHTML = `<div class="no0"><p><b>${id ? 'Screener belum bisa menjawab itu.' : 'The Screener cannot answer that yet.'}</b>${r.missing.length ? ` ${id ? 'Di luar yang bisa dijawab' : 'Outside what it can tell'}: ${esc(r.missing.join(', '))}.` : ''}</p>${r.note ? `<p>${esc(r.note)}</p>` : ''}${stands(r, id)}</div><p>${id ? 'Yang bisa disaring sekarang: harga, volume, indikator teknikal, arus asing dan broker, pola candle, pola chart, dan Radar.' : 'What can be screened now: prices, volume, technical indicators, foreign and broker flow, candle and chart patterns, and the Radar.'}</p>${by(r)}`;
@@ -213,7 +212,7 @@ export function start(api: Api, S0: Start): void {
     gr.addEventListener('keydown', e => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); grown(seen() + (e.key === 'ArrowUp' ? 24 : -24)) }) }
   let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = window.setTimeout(fit, 80) });
   over.addEventListener('change', () => side(!over.matches && store.get('aiscrn.hist') !== '0'));
-  whyTips(); patternTips(ps => api.patterns(ps), t => logo(t)); sized(); trig(); fresh(); side(!over.matches && store.get('aiscrn.hist') !== '0'); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1'; setTimeout(() => void loadCards().catch(() => { /* asked for again by the first answer that needs it */ }), 400);
+  whyTips(); sized(); trig(); fresh(); side(!over.matches && store.get('aiscrn.hist') !== '0'); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1'; setTimeout(() => { void loadCards().catch(() => { /* asked for again by the first answer that needs it */ }); void loadTips().then(x => x.patternTips(ps => api.patterns(ps), p => `${face(p.t, logo(p.t))}<div><p><b>${esc(p.t)}</b> <span>${esc(p.n)}</span></p><em>Potential ${esc(nameOf(p))}</em></div><i>${p.tf === 'daily' ? '1D' : esc(p.tf)}</i>`), () => { /* the patterns stand without their charts */ }) }, 400);
   // the prices of the models may come a moment after the page (the service reads them from OpenRouter)
   if (!S.prices_at) void wait(4000).then(() => api.start()).then(s => { S = { ...S, prices_at: s.prices_at, models: S.models.map(m => Object.assign(m, { price: s.models.find(x => x.id === m.id)?.price ?? null })) }; if (menu) drawM() }).catch(() => {});
 }

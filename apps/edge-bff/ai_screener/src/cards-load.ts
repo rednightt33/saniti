@@ -1,8 +1,10 @@
-/* The file of cards.ts, asked for once: when the page stands, or by the first answer that needs it. Its name holds its content (vite.config.ts), so it is kept for good. */
+/* The page's files beside its one script, asked for once each: the cards (cards.ts) when the page stands or by the first answer that needs them, the chart of a pattern beside the pointer (pat-tip.ts) when it stands. The name of
+   each holds its content (vite.config.ts), so it is kept for good. */
 import type * as Cards from './cards.ts';
-declare const __CARDS__: string;
+import type * as Tips from './pat-tip.ts';
+declare const __CARDS__: string, __TIPS__: string;
 let have: typeof Cards | null = null, coming: Promise<typeof Cards> | null = null;
+const file = <T,>(name: string, as: string): Promise<T> => new Promise<T>((ok, no) => { const s = document.createElement('script'); s.src = new URL(`assets/${name}`, document.baseURI).href; s.onload = () => { const x = (globalThis as unknown as Record<string, T | undefined>)[as]; x ? ok(x) : no(new Error(as)) }; s.onerror = () => { s.remove(); no(new Error(as)) }; document.head.append(s) });
 export const cards = (): typeof Cards | null => have;
-export function loadCards(): Promise<typeof Cards> {
-  return coming ??= new Promise<typeof Cards>((ok, no) => { const s = document.createElement('script'); s.src = new URL(`assets/${__CARDS__}`, document.baseURI).href; s.onload = () => { have = (globalThis as unknown as { aiCards?: typeof Cards }).aiCards ?? null; have ? ok(have) : no(new Error('cards')) }; s.onerror = () => { s.remove(); no(new Error('cards')) }; document.head.append(s) }).catch(e => { coming = null /* asked for again by the next answer */; throw e });
-}
+export const loadCards = (): Promise<typeof Cards> => coming ??= file<typeof Cards>(__CARDS__, 'aiCards').then(x => have = x).catch(e => { coming = null /* asked for again by the next answer */; throw e });
+export const loadTips = (): Promise<typeof Tips> => file<typeof Tips>(__TIPS__, 'aiTips');
