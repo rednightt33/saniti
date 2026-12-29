@@ -73869,6 +73869,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1691",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/futures-inventory",
+   "finding_id": "UD1040",
+   "title": "Futures & Spot Inventory, in a pane and on the price chart",
+   "errors": [],
+   "finding": "To check: that each line is what was opened less closed since the first candle named, on every timeframe and unit, and longs with shorts the change of open interest; that a missing candle keeps the line and is told; that the count follows the view, a picked period and Alt+B in both; that the box, the eyes, the highlight and the names at the lines' ends agree with the lines; that Loaders and the stocks' Broker Inventory did not move.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/inventory.ts, inventoryDef.ts, period.ts (the period's rules, taken out of entryDef.ts); src/app/indicators.ts (Alt+B)",
+   "author_test": "By its author: inventory.test.ts (8 tests, each line counted another way), the browser path \"what built up since a candle\" (17 checks), pictures of real HYPE hours beside the mockup.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md, UD1040",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "cd7e4c6d3"
+   ],
+   "from": "feature"
   }
  ]
 }
