@@ -1,0 +1,10 @@
+import '@edge-lab';
+const R = '/tmp/claude-0/s/462163595906/scratchpad/lean/apps/asset-indicator-worker/';
+const { stand, mkt, A, B, T, closers } = await import(R + 'tests/stand.ts'); const { STEP } = await import(R + 'src/bars.ts');
+const s = await stand([mkt(A), mkt(B)], T + 100); await s.look();
+const P = (o: string | null) => ({ indicator: 'price', output: o }), c = (i: string, o: string | null, op: string, level: number | null, m: any = {}) => ({ indicator: i, output: o, compare: 'value', op, level, ...m }), over = (how: string, n: number) => ({ how, n });
+const rule = (id: string, tf: string) => ({ id, tickers: null, timeframe: tf, match: 'all', conditions: [c('price', null, 'above', null, { than: { ...P('high'), over: over('max', 18), before: 1 } }), c('dv_open_interest', 'oi', 'above', 0, { over: over('change', 24) }), c('dv_cvd_futures', 'delta', 'above', 0, { over: over('sum', 6) }), { ...c('rsi', 'rsi', 'below', 30), compare: 'percentile', within: 24 }], setup: { within: 12, conditions: [c('dv_liquidations', 'bar_s', 'above', 0, { within: 24 }), c('price', 'low', 'below', null, { than: { indicator: 'ema', output: 'ema' } })] } });
+const gc = () => (globalThis as any).gc(); const list = Array.from({ length: 100 }, (_, i) => rule('a' + i, ['5m', '15m', '1h', '4h'][i % 4])) as any[], mb = () => { gc(); return Math.round(process.memoryUsage().heapUsed / 1048576) };
+(globalThis as any).gc?.(); const m0 = mb(); for (const n of [1, 2, 3, 4]) { const t = performance.now(); const r = s.room.check(list, T + 100); console.log(n, Math.round(performance.now() - t), 'ms for', list.length, 'rules on', r[0].coins.length, 'coins; heap', m0, '->', mb()) }
+s.set(T + STEP + 80, 12, { readingsLate: 70 }); let t = performance.now(); await s.look(); console.log('a new candle laid in', Math.round(performance.now() - t), 'ms'); t = performance.now(); s.room.check(list, T + STEP + 80); console.log('checked in', Math.round(performance.now() - t), 'ms');
+for (const x of closers) await x(); process.exit(0);

@@ -10,7 +10,7 @@ import type { Bars } from './bars.ts';
 import { itemOf, ITEMS } from './catalog.ts';
 import type { Item } from './catalog.ts';
 import { all, judge, MOST_OVER, MOST_WITHIN, ofContract, placeOf, PRICE as CLOSE, priceOf, rings } from './alarm.ts';
-import type { Alarm, Past, Track } from './alarm.ts';
+import type { Alarm, Past, Seen, Track } from './alarm.ts';
 import { compute, computing, yearBarsOf } from './compute.ts';
 import type { Input } from './compute.ts';
 import { NotSupported } from './files.ts';
@@ -58,6 +58,8 @@ export class Room {
   readonly coins = new Map<string, Coin>(); readonly gates = { list: new SourceGate('list'), files: new SourceGate('files'), live: new SourceGate('live') };
   /** 'rsi.rsi': the outputs whose tails are kept, for an alarm asked for them; it asks at every close */
   private readonly wanted = new Set<string>();
+  /** what every alarm gave at a candle, until a figure of any coin is computed anew: it is asked every few seconds, and a candle closes every five minutes */
+  private readonly judged = new Map<string, Map<number, Seen>>(); private figures: object = {}; private judgedOn: object | null = null;
   lastTickAt: number | null = null; /** coins there is no room for */ leftOut: string[] = [];
   private readonly src: Sources; private readonly refreshMs: number; private readonly log: Log; private busy: Promise<void> | null = null; private listedAt = 0;
   constructor(src: Sources, refreshMs: number, log: Log = () => {}) { this.src = src; this.refreshMs = refreshMs; this.log = log }
@@ -119,6 +121,7 @@ export class Room {
           if (tf === '1h') c.loaders = f.at ? [7, 30].map(d => loaders(f.rows, f.at!, d)).filter((x): x is Loaders => !!x) : [];
         }
       }
+      if (price !== was?.price || contract !== was?.contract || j.gap !== was?.gap) this.figures = {};
       c.frames.set(tf, { tf, bars, gap: j.gap, forming: j.forming, price, contract, contractAt });
     }
   }
@@ -157,11 +160,12 @@ export class Room {
   /** every alarm at the closes of each of its coins since `after` (the newest alone without it, and always), oldest first. A coin whose candles have a hole is left out until it is filled. `waits`: a close has passed that cannot be
       judged yet, for a candle or the contract of one of its conditions is not there. Per close: at; met, was: whether it is true, and was a candle before; each, now, beside: every condition (alarm.ts Seen) */
   check(alarms: readonly (Alarm & { after?: number | null })[], now = Date.now() / 1000) {
+    if (this.judgedOn !== this.figures) { this.judged.clear(); this.judgedOn = this.figures }
     return alarms.map(a => {
-      const gone = this.coins.size ? all(a).find(c => c.ticker !== undefined && !this.coins.has(c.ticker)) : undefined; if (gone) return { id: a.id, coins: [], error: `${gone.ticker} is not read any more.` };
+      const rule = JSON.stringify([a.timeframe, a.match, a.conditions, a.setup]), gone = this.coins.size ? all(a).find(c => c.ticker !== undefined && !this.coins.has(c.ticker)) : undefined; if (gone) return { id: a.id, coins: [], error: `${gone.ticker} is not read any more.` };
       return { id: a.id, coins: (a.tickers ?? [...this.coins.keys()]).flatMap(ticker => {
         const f = this.coins.get(ticker)?.frames.get(a.timeframe); if (!f?.bars.t.length || f.gap) return []; const s = TF_S[a.timeframe], b = f.bars, n = b.t.length - 1, of = all(a).map(c => this.source(a, c, ticker, b)); if (of.some(q => q === null)) return [];
-        const { at } = judge(a, of as Track[]), close = (j: number) => b.t[j] + s;
+        let held = this.judged.get(rule + ticker); if (!held) this.judged.set(rule + ticker, held = new Map()); const { at: now_ } = judge(a, of as Track[]), at = (j: number): Seen => { let x = held!.get(j); if (!x) held!.set(j, x = now_(j)); return x }, close = (j: number) => b.t[j] + s;
         const some = Array.from({ length: Math.min(CLOSES, n + 1) }, (_, k) => n - k).reverse().filter(j => of.every(q => q!.there(close(j), now))), top = some.at(-1) ?? -1;
         return [{ ticker, waits: top < n, closes: some.filter(j => j === top || a.after != null && close(j) > a.after).map(j => ({ at: close(j), ...at(j), was: at(j - 1).met })) }].filter(x => x.closes.length);
       }) };
@@ -239,8 +243,8 @@ async function side(mark: string, items: readonly Item[], q: Input, end = q.bars
   const readings: Readings = new Map(), tails = new Map<string, Col>(), steps = computing(q, items, (x, v) => { const got = readOne(x, v, q.bars, q.tf, end); if (got.length) readings.set(x.key, got); for (const o of x.outs) if (wanted.has(`${x.key}.${o.k}`)) tails.set(`${x.key}.${o.k}`, tailOf(v[o.k], end)) });
   for (let t = performance.now(); ;) { const x = steps.next(); if (x.done) return { mark, tails, readings, failed: x.value.failed, ms: Object.values(x.value.ms).reduce((a, b) => a + b, 0) }; if (performance.now() - t > HOLD_MS) { await pause(); t = performance.now() } }
 }
-/** the last TAIL values up to candle `end` */
-const tailOf = (v: Col | undefined, end: number): Col => (v ?? []).slice(Math.max(0, end + 1 - TAIL), end + 1);
+/** the last TAIL values up to candle `end`, as bare numbers (NaN: none): a third of the memory of a list with holes */
+const tailOf = (v: Col | undefined, end: number): Col => Float64Array.from((v ?? []).slice(Math.max(0, end + 1 - TAIL), end + 1), x => x ?? NaN) as unknown as Col;
 /** what a reading of the candles depends on: the publication and every live candle */
 function markOf(stamp: string, b: Bars, live: number): string { const n = b.t.length; let s = `${stamp}|${n}|${b.t[n - 1]}`; for (let i = n - live; i < n; i++) s += `|${b.o[i]},${b.h[i]},${b.l[i]},${b.c[i]},${b.v[i]}`; return s }
 /** the candles whose last 5 minutes of the contract are there */
