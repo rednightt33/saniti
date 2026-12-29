@@ -227,7 +227,7 @@ export function stockOf(x: unknown, S: Screener, heard = ''): string {
   const w = String(x ?? '').trim().toUpperCase(), late = S.none(w); if (late) throw new Refused('stock', late); if (S.at(w) < 0) { const xs = S.guess(w), own = xs.filter(([, n]) => w.length > 2 && initials(n).startsWith(w)); if (own.length === 1) return own[0][0]; throw new WhichStock(w.slice(0, 40), xs) }
   const words = new Set(heard.toUpperCase().match(/[A-Z]{2,6}/g) ?? []); if (heard && !words.has(w)) for (const y of words) if (S.at(y) < 0 && nearly(y, w) && !initials(S.name(w)).startsWith(y)) { const xs = S.guess(y); throw new WhichStock(y, xs.some(z => z[0] === w) ? xs : [[w, S.name(w)] as [string, string], ...xs].slice(0, 4)) } return w;
 }
-/** The stock an answer is about. Where the model left it empty ("BBRI layak beli?" with stock null, 8 times of 8 at one provider: ERRORS M1592) the one code the question writes in capitals is it. Anything less plain goes back to
+/** The stock an answer is about. Where the model left it empty ("BBRI layak beli?" with stock null, 8 times of 8 at one provider: ERRORS M1594) the one code the question writes in capitals is it. Anything less plain goes back to
     the model once and then to the person, never to a guess: "naik", "beli" and "aman" are codes as well, and "kalau bca?" after an answer about BBRI is another stock */
 function theStock(x: unknown, q: string, turns: readonly Turn[], again: boolean, S: Screener, heard: string): string {
   if (String(x ?? '').trim()) return stockOf(x, S, heard);

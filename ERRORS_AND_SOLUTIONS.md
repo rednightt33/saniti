@@ -25834,7 +25834,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1593 — A question the AI Screener could not answer is gone: not in the history, and unknown to the next question (found 2026-12-29 by the user; open)
+### M1595 — A question the AI Screener could not answer is gone: not in the history, and unknown to the next question (found 2026-12-29 by the user; open)
 
 - **Symptom:** the user asked "siapa yang ngumpulin barang di bren" on a phone (03:30 UTC), came back two minutes later and opened the history: the question was not there ("sepettinya history chat ga link fast enough").
 - **Verified root cause (code, the beta's log):** not speed: the list came in 14 to 33 ms, a conversation in 30 to 53 ms. `ai_screener_history.py` `KINDS` writes down answers of the kinds screen, table, days and stock alone; "cannot", "ask" and "explain" are left out on purpose ("found nothing to come back to"). `page.ts` `turns` sends nothing of a "cannot" or an "explain" with the next question either, so "kalau 5 hari?" after it stands alone.
@@ -25843,7 +25843,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** open, owner EXEC-SCREENER-SIMPLE UD1011.
 - **Lesson:** what a person wrote is theirs to find again, answered or not.
 
-### M1592 — A question about one stock is answered with "Sebut kode sahamnya" though it names it (found 2026-12-29 by its author, asking 20 questions for UD1011; fixed in `170a903cd`, on the branch)
+### M1594 — A question about one stock is answered with "Sebut kode sahamnya" though it names it (found 2026-12-29 by its author, asking 20 questions for UD1011; fixed in `170a903cd`, on the branch)
 
 - **Symptom:** "kenapa BREN turun?", "BBRI layak beli nggak?": the model answers "stock" and leaves its code empty, 8 times of 8. The same replies given to the beta's engine: 8 times "Sebut kode sahamnya, misalnya BBCA."
 - **Verified root cause (the raw replies, the code):** `chat.ts` `stockOf` took the stock from that one field alone, and an empty one was no refusal: the person was asked at once. The question, which holds the code, was not looked at.

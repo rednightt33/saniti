@@ -194,7 +194,7 @@ test('"yang paling atas" is a stock of the answer above: its codes go with the q
   const a = await go([reply(said({ answer: 'stock', stock: 'AAAA' }))], [{ ...t, top: ['AAAA', 'BBBB'] }]); assert.deepEqual(a.result, { kind: 'stock', stock: 'AAAA', note: '' }); assert.match(seen[0].at(-1)!.content, /\[The answer above lists, from the top: AAAA, BBBB\]\nyang/);
   const b = await go([reply(blank)], [{ ...t, top: ['AAAA', 'BBBB'] }]); assert.equal(b.calls.length, 1); assert.deepEqual((b.result as any).choices.map((x: any) => x.title), ['yang paling atas muncul di filter apa? (AAAA)', 'yang paling atas muncul di filter apa? (BBBB)']); const c = await go([reply(blank)], []); assert.deepEqual(c.result, { kind: 'cannot', missing: [], note: 'Sebut kode sahamnya, misalnya BBCA.' });
 });
-test('an answer about one stock with the stock left empty: the one code in capitals is it, else the model is asked once more and then the person (M1592)', async () => {
+test('an answer about one stock with the stock left empty: the one code in capitals is it, else the model is asked once more and then the person (M1594)', async () => {
   const blank = reply(said({ answer: 'stock', stock: null })), go = async (q: string, xs: Reply[], turns: any[] = []) => { const seen: Message[][] = [], a = await question(q, turns, cat, S, async m => { seen.push([...m]); return xs.shift()! }, 'P'); return { r: a.result as any, n: a.calls.length, told: seen.at(-1)!.at(-1)!.content } };
   const a = await go('AAAA layak beli nggak?', [blank]); assert.deepEqual([a.r, a.n], [{ kind: 'stock', stock: 'AAAA', note: '' }, 1]);
   // written small it may be an everyday word, and two are two: never taken by the program itself

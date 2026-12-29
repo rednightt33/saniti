@@ -3616,7 +3616,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261228-screener-r1/past-15` | "Fell in the most years" counts years without a change | `04c8eb05c` | beta | M1579 | 0 |
 | `agents_20261228-screener-mem/M1580` | The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates | `04c8eb05c` | beta | M1580 | 0 |
 | `errors/M1591` | A version put back answers a kept conversation of the newer one as something else | `b194f3944` | branch | M1591 | 0 |
-| `errors/M1592` | A question about one stock is answered with "Sebut kode sahamnya" though it names it | `170a903cd` | branch | M1592 | 0 |
+| `errors/M1594` | A question about one stock is answered with "Sebut kode sahamnya" though it names it | `170a903cd` | branch | M1594 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
