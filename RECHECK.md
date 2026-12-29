@@ -678,7 +678,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
-| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 6 | 0 | 5 | 1 | 0 | 0 |
+| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 6 | 0 | 6 | 0 | 0 | 0 |
 | The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -4065,7 +4065,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agent_20261229-terminal-chat/M1704` | A length that is not named was not the chart's | `0419d00a1` | beta | M1704 | 0 |
-| `agent_20261229-terminal-chat/M1707` | Price and broker figures compared on different days | `7b5f0245c` | branch | M1707 | 0 |
+| `agent_20261229-terminal-chat/M1707` | Price and broker figures compared on different days | `7b5f0245c` | beta | M1707 | 0 |
 | `agent_20261229-terminal-chat/M1706` | Days picked that an answer does not use | `27be03584` | beta | M1706 | 0 |
 | `agent_20261229-terminal-chat/M1700` | "Net ratio" read as the net buying of foreigners | `2ce51ec71` | beta | M1700 | 0 |
 | `agent_20261229-terminal-chat/M1701` | 160 days marked for 8 golden crosses | `2ce51ec71` | beta | M1701 | 0 |
