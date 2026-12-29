@@ -19,9 +19,12 @@ export interface Block { t: Uint16Array; v: Float32Array; n: number; days: numbe
 /** a series that has to be made before the question can be answered */
 export class Later extends Error { readonly key: string; constructor(key: string) { super(`${key} is not made yet`); this.key = key } }
 const MOST = 80, SLICE_MS = 12, DAYS = 260;
-let turn: Promise<unknown> = Promise.resolve();
-/** one at a time, whoever asks: a series is work for one core */
-export const alone = <T,>(work: () => Promise<T>): Promise<T> => { const x = turn.then(work, work); turn = x.catch(() => undefined); return x };
+/** too much is asked for at once: the caller may ask again in a moment */
+export class Busy extends Error { readonly retryS = 10; constructor() { super('Several tests of the past are being worked out here. Ask again in 10 seconds.') } }
+const queue: { go: () => Promise<void>; long: boolean }[] = []; let busy = false; /** tests that may wait for their turn; more are told to ask again (ERRORS M1631: 30 of them, their callers gone, held a weekly figure up for 18 seconds) */ const MOST_WAITING = 6;
+const next1 = async (): Promise<void> => { if (busy) return; busy = true; for (let x; (x = queue.shift());) await x.go(); busy = false };
+/** one at a time, whoever asks: a series is work for one core. A `long` one, a test of the past, waits behind the series asked for after it: those take a moment and a page stands waiting for them */
+export const alone = <T,>(work: () => Promise<T>, long = false): Promise<T> => { if (long && queue.filter(x => x.long).length >= MOST_WAITING) return Promise.reject(new Busy()); return new Promise<T>((ok, no) => { const x = { long, go: () => work().then(ok, no) }, at = long ? -1 : queue.findIndex(y => y.long); if (at < 0) queue.push(x); else queue.splice(at, 0, x); void next1() }) };
 /** gives others their turn when a slice of work is over */
 export const pause = () => { let t = performance.now(); return async (): Promise<void> => { if (performance.now() - t > SLICE_MS) { await new Promise(next => setImmediate(next)); t = performance.now() } } };
 
@@ -51,9 +54,14 @@ export class Made {
   read(key: string, days: number): Block | null {
     const o = this.own.get(key); if (o) return { t: Uint16Array.from(o.keys()), v: o, n: o.length, days: 1 }; const b = this.has.get(key); if (b === undefined) throw new Later(key); return b && { ...b, days: Math.min(days, b.days), v: b.v.subarray(0, Math.min(days, b.days) * b.n) };
   }
+  /** the newest value of one stock alone: a card of one stock waits for no other's (seven series on weekly candles: 7 seconds for all of them, some milliseconds for one) */
+  lone(key: string, name: string): number {
+    const had = this.has.get(key), j = this.names.indexOf(name); if (had) { const at = had.t.indexOf(j); return at < 0 ? NaN : had.v[at] } const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], day = this.bars.bars(name, this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (!b || !x.dates.length) return NaN;
+    const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); return out[0];
+  }
   make(key: string): Promise<void> { return alone(async () => {
     if (this.has.has(key)) return; const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
-    if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
+    if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
     const m = all.length, v = new Float32Array(m * (b?.width ?? 0)); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(key, m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: b.width } : null) }) }
 }
 /** answers a question, making what it lacks: it is asked again for each series that was not there */

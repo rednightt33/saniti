@@ -1325,8 +1325,12 @@ def build_alert_worker_health_message(health: AlertWorkerHealth) -> str:
     return f"✅ Alert worker normal lagi\n{line} {where}"
 
 
-SCREENER_TABLE_ID = re.compile(r"^screener-table-(beta|live)-(failing|down|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
-SCREENER_TABLE_EVENTS = ("failing", "down", "normal")       # apps/edge-bff/app/table_health.py EVENTS
+SCREENER_TABLE_ID = re.compile(r"^screener-table-(beta|live)-(failing|down|late|old|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
+SCREENER_TABLE_EVENTS = ("failing", "down", "late", "old", "normal")       # apps/edge-bff/app/table_health.py EVENTS
+# what the service may say is not there (its MISSING), in words, with the lines of its log that say why
+SCREENER_TABLE_MISSING = {"sums": ("jumlah beli-jual broker antara dua tanggal tidak ada atau tertinggal", "FLOWS_FAILED, FLOWS_UNREADABLE"),
+                          "prices": ("harga harian sejak 2018 tidak ada atau tertinggal, jadi pertanyaan hari lampau dan uji masa lalu belum bisa dijawab", "PRICES_FAILED, PRICES_UNREADABLE"),
+                          "files": ("sebagian file data terbit tidak terbaca sesudah dicoba berulang kali, jadi sebagian angka kosong", "file_left_out")}
 SCREENER_TABLE_MAX = 10_000_000
 
 
@@ -1341,6 +1345,7 @@ class ScreenerTableHealth:
     behind_minutes: int                 # how long a newer publication has been waiting
     unread_minutes: int                 # since when the publication cannot be read
     minutes: int | None                 # how long the service itself has not answered
+    missing: tuple = ()                 # of SCREENER_TABLE_MISSING
 
 
 def parse_screener_table_health(execution_id: str, details: object) -> ScreenerTableHealth:
@@ -1348,8 +1353,11 @@ def parse_screener_table_health(execution_id: str, details: object) -> ScreenerT
     else is a ValueError (400). The id names the site, the event and the time (WIB) the details carry."""
     match = SCREENER_TABLE_ID.fullmatch(execution_id)
     keys = ("event", "site", "at", "table_day", "failures", "behind_minutes", "unread_minutes", "minutes")
-    if not match or not isinstance(details, dict) or set(details) != set(keys):
+    missing = details.get("missing", []) if isinstance(details, dict) else None       # sent only where there is something
+    if not match or not isinstance(details, dict) or set(details) - {"missing"} != set(keys):
         raise ValueError("invalid screener table health")
+    if not isinstance(missing, list) or any(not isinstance(m, str) or m not in SCREENER_TABLE_MISSING for m in missing):
+        raise ValueError("invalid screener table health detail")
     event, site, at, day, failures, behind, unread, minutes = (details[k] for k in keys)
     if (site, event) != match.group(1, 2) or not isinstance(at, str) or at != f"{match.group(3)} {match.group(4)[:2]}:{match.group(4)[2:4]}:{match.group(4)[4:]}":
         raise ValueError("invalid screener table health")
@@ -1361,24 +1369,34 @@ def parse_screener_table_health(execution_id: str, details: object) -> ScreenerT
     whole = lambda v: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= SCREENER_TABLE_MAX
     if not (whole(failures) and whole(behind) and whole(unread) and (minutes is None or whole(minutes))) or (event == "down") != (minutes is not None):
         raise ValueError("invalid screener table health detail")
-    return ScreenerTableHealth(execution_id, site, event, when, table_day, failures, behind, unread, minutes)
+    return ScreenerTableHealth(execution_id, site, event, when, table_day, failures, behind, unread, minutes, tuple(missing))
 
 
 def build_screener_table_message(health: ScreenerTableHealth) -> str:
     span = lambda m: f"{m} menit" if m < 120 else f"{round(m / 60)} jam"
-    where = f"Dicek oleh EDGE situs {health.site}, {health.at.strftime('%a %d %b %Y %H:%M')} WIB."
+    engine = "screener-table-beta" if health.site == "beta" else "screener-table"
+    where = f"Mesin untuk situs {health.site}, dicek {health.at.strftime('%a %d %b %Y %H:%M')} WIB."
     shown = f"Screener baru sekarang memakai data {health.table_day.strftime('%a %d %b %Y')}." if health.table_day else "Screener baru belum punya data."
     if health.event == "down":
         return (f"🔴 Layanan Screener baru tidak menjawab sejak sekitar {span(health.minutes)}\n"
-                f"Selama itu halaman Screener baru tidak bisa dipakai. {where} Lihat status dan log layanan screener-table di Railway.")
+                f"Selama itu halaman Screener baru tidak bisa dipakai. {where} Lihat status dan log layanan {engine} di Railway.")
+    if health.event == "late":
+        return (f"⚠️ Harga saham hari ini belum masuk ({health.at.strftime('%a %d %b %Y')})\n"
+                f"Bursa buka hari ini, tetapi sampai {health.at.strftime('%H:%M')} WIB harga hari ini belum dipakai. {shown} "
+                "Lihat pesan harian harga saham (idx-price-cron) dan status terminal-publisher: salah satunya belum selesai atau gagal. Pesan ini dikirim sekali untuk satu hari.")
+    if health.event == "old":
+        return (f"⚠️ Harga saham sudah {(health.at.date() - health.table_day).days} hari tidak bertambah\n"
+                f"{shown} Harga langsung juga tidak punya hari yang lebih baru. Kalau bursa memang libur panjang, abaikan pesan ini. "
+                "Kalau tidak, lihat idx-price-cron, terminal-publisher, dan pembaca harga langsung (Redis). Pesan ini dikirim sekali.")
     if health.event == "normal":
         return f"✅ Hitungan Screener baru normal lagi\n{shown} {where}"
     why = ([f"{health.failures} hitungan gagal berturut-turut"] if health.failures else []) + (
         [f"data terbit yang lebih baru sudah menunggu {span(health.behind_minutes)}"] if health.behind_minutes else []) + (
-        [f"data terbit tidak terbaca sejak {span(health.unread_minutes)}"] if health.unread_minutes >= 15 else [])
+        [f"data terbit tidak terbaca sejak {span(health.unread_minutes)}"] if health.unread_minutes >= 15 else []) + [SCREENER_TABLE_MISSING[m][0] for m in health.missing]
+    logs = ", ".join((["ROUND_FAILED, state_unavailable"] if health.failures or health.behind_minutes or health.unread_minutes >= 15 or not health.missing else []) + [SCREENER_TABLE_MISSING[m][1] for m in health.missing])
     return (f"⚠️ Hitungan Screener baru bermasalah: {'; '.join(why) or 'layanannya melapor tidak sehat'}\n"
             f"{shown} Halaman tetap bisa dipakai dengan data itu, dan layanan mencoba lagi sendiri. {where} "
-            "Lihat log layanan screener-table di Railway (ROUND_FAILED, state_unavailable).")
+            f"Lihat log layanan {engine} di Railway ({logs}).")
 
 
 LOADER_NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")

@@ -6,11 +6,15 @@ INDICATOR_WORKER_KEY      its key, as a reference
 AI_TRADER_KEY_<NAME>      one per AI trader: its key (at least 43 characters, as `openssl rand -base64 32` or longer gives). The name after the prefix, lower case with '-' for '_', is the trader:
                           every row it writes carries it, so one AI can neither read nor write as another
 AI_TRADER_MAX_RISK_PCT    the most of the paper balance one trade may lose at its stop (default 1)
+AI_TRADER_LEAST_REWARD    how far the target of an entry stands at least, in times the distance of its stop (default 1.2, the user 2026-12-29: "RR minimal 1.2 deh kau set"); there is no most
+AI_TRADER_LONGEST_TIMEFRAME  the longest candle an AI trader reads, tests and sets an alarm on (default 4h, the user 2026-12-29: "maksimal timeframe yg dipakai 4H saja ya"; 1D gives the daily candle back)
 """
 import os
 import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
+
+from .reading import seconds_of
 
 KEY_PREFIX = 'AI_TRADER_KEY_'
 TRADER = re.compile(r'^[a-z0-9][a-z0-9-]{0,30}$')          # as the domain ai_trader.trader_name
@@ -25,6 +29,8 @@ class Settings:
     worker_key: str
     traders: tuple[tuple[str, str], ...]                   # (trader, key)
     max_risk_pct: float = 1.0
+    least_reward: float = 1.2                              # the target's distance over the stop's, at least
+    longest: str = '4h'                                    # the longest timeframe the AI traders are given
 
     def __repr__(self):
         return f'Settings(traders={[t for t, _ in self.traders]}, max_risk_pct={self.max_risk_pct})'
@@ -80,7 +86,18 @@ def load(environ=os.environ) -> Settings:
         risk = 0
     if not 0 < risk <= 5:
         raise ValueError('AI_TRADER_MAX_RISK_PCT must be above 0 and at most 5 (percent of the balance)')
-    return Settings(database_url, url, worker_key, tuple(traders), risk)
+    try:
+        reward = float(environ.get('AI_TRADER_LEAST_REWARD', '').strip() or '1.2')
+    except ValueError:
+        reward = 0
+    if not 1 <= reward <= 10:
+        raise ValueError('AI_TRADER_LEAST_REWARD must be from 1 to 10: a target nearer than its stop loses more than it can win')
+    longest = environ.get('AI_TRADER_LONGEST_TIMEFRAME', '').strip() or '4h'
+    try:
+        seconds_of(longest)
+    except AttributeError:
+        raise ValueError('AI_TRADER_LONGEST_TIMEFRAME must be a timeframe, for example 4h or 1D') from None
+    return Settings(database_url, url, worker_key, tuple(traders), risk, reward, longest)
 
 
 @dataclass(frozen=True)
@@ -91,6 +108,7 @@ class EngineSettings:
     key: str
     traders: tuple[str, ...]
     tasks: dict[str, tuple[str, str]]                      # {trader: (its scheduled task, the token that may call it)}
+    sub_agents: tuple[str, ...] = ()                       # those whose scheduled task has them divide their research among sub-agents (task/subagents.md); told on the page
     unready: tuple[str, ...] = ()                          # variables of a slot that is filled in part: that AI is not called, the others are
 
     def __repr__(self):
@@ -122,4 +140,4 @@ def load_engine(environ=os.environ) -> EngineSettings:
             unready += wrong
         else:
             tasks[t] = (task, token)
-    return EngineSettings(database_of(environ, 'AI_ENGINE_DATABASE_URL'), url, worker_key, key, traders, tasks, tuple(unready))
+    return EngineSettings(database_of(environ, 'AI_ENGINE_DATABASE_URL'), url, worker_key, key, traders, tasks, tuple(t for t in traders if t in environ.get('AI_TRADER_SUB_AGENTS', '').replace(' ', '').split(',')), tuple(unready))

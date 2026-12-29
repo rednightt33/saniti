@@ -172,6 +172,10 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'aiscrn.model', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the model and its reasoning chosen' },
   { key:'aiscrn.big', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the larger size of the chat' },
   { key:'aiscrn.hist', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the search history beside the chat, folded or not' },
+  { key:'aitr.sort', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the order of its list' },
+  { key:'aitr.folded', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the parts of its lists that are folded' },
+  { key:'aitr.result', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'whether its results are in dollars or in percent' },
+  { key:'aitr.text', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the text size of its reading window' },
 ]);
 
 /** the registry entry of a key, or null when the key is not classed (a defect: tests/test_storage_registry.py) */

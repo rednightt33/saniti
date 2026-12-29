@@ -14,7 +14,7 @@ from contextvars import ContextVar
 
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -23,7 +23,7 @@ from .checks import Refused
 from .door import Door, trader_of_request
 from .links import Links
 from .store import Store
-from .tools import FILE_PATH, MOST_FILE, MOST_FILES, build, history_csv
+from .tools import FILE_PATH, MOST_FILE, MOST_FILES, build
 from .worker import Unavailable, Worker
 
 here: ContextVar[str] = ContextVar('here', default='')
@@ -48,9 +48,9 @@ class Here:
 
 def create_app(settings=None, store=None, worker=None):
     s = settings or config.load()
-    store, worker = store or Store(s.database_url), worker or Worker(s.worker_url, s.worker_key)
+    store, worker = store or Store(s.database_url), worker or Worker(s.worker_url, s.worker_key, longest=s.longest)
     links = Links(s.traders)
-    server = build(store, worker, s.max_risk_pct, here.get, links)
+    server = build(store, worker, s.max_risk_pct, here.get, links, s.least_reward)
     # the key is the check (app/door.py), before this is reached: a host or origin of a browser adds nothing to it
     mcp = server.streamable_http_app(stateless_http=True, json_response=True, max_request_body_size=MOST_BODY, transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
 
@@ -85,7 +85,8 @@ def create_app(settings=None, store=None, worker=None):
                 log('request_failed', path=f'/data/{name}', error=type(e).__name__)
                 return JSONResponse({'error': {'code': 'INTERNAL_ERROR'}}, 500)
             finally:
-                await store.note_call(trader, name, {k: q[k][:60] for k in ('experiment', 'ticker', 'id', 'name') if k in q}, refused is None, refused, round(1000 * (time.monotonic() - began)), size)
+                if size is not None:                        # None: what goes out in parts is written down when it has gone
+                    await store.note_call(trader, name, {k: q[k][:60] for k in ('experiment', 'ticker', 'id', 'name') if k in q}, refused is None, refused, round(1000 * (time.monotonic() - began)), size)
         return run
 
     def one(q, key, what):
@@ -93,7 +94,7 @@ def create_app(settings=None, store=None, worker=None):
             raise Refused(what)
         return int(q[key])
 
-    async def history(trader, _, q):
+    async def history(trader, request, q):
         e = await store.experiment(trader, one(q, 'experiment', 'Which experiment? Its number is in the address register_experiment gave.'))
         if e is None:
             raise Refused('You have no such experiment. Register it first.')
@@ -101,8 +102,20 @@ def create_app(settings=None, store=None, worker=None):
             raise Refused('This experiment is finished. A new test is a new experiment.')
         if q.get('ticker') not in e['tickers']:
             raise Refused(f'This experiment is about {", ".join(e["tickers"])}.')
-        body = ''.join(history_csv(await worker.history(q['ticker'], e['timeframe'], e['indicators'])))
-        return Response(body, media_type='text/csv', headers={'cache-control': 'no-store'}), len(body)
+        past, packed = await worker.past_csv(q['ticker'], e['timeframe'], e['indicators']), 'gzip' in request.headers.get('accept-encoding', '')
+        began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker']}
+
+        async def parts():
+            size, wrong = 0, 'cut off'
+            try:                                            # as it comes, compressed for one that can read it so: years of a coin are megabytes
+                async for part in past.aiter_raw() if packed else past.aiter_bytes():
+                    size += len(part)
+                    yield part
+                wrong = None
+            finally:
+                await past.aclose()
+                await store.note_call(trader, 'history.csv', asked, wrong is None, wrong, round(1000 * (time.monotonic() - began)), size)
+        return StreamingResponse(parts(), media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), None
 
     async def file(trader, request, q):
         if 'sig' not in q:                                  # its name and what it is were checked when the address was made

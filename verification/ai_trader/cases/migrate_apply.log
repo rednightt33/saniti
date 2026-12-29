@@ -1,0 +1,15 @@
+Starting Container
+OUT {"q": "tables", "ms": 2, "part": 3, "rows": [["trade", true, false, false, true, true, true, false, false], ["trade_moment", true, false, false, true, true, false, false, false]]}
+OUT {"q": "notes_and_tests_stand", "ms": 2, "part": 0, "rows": [[20, 0, 28, 1]]}
+JOB_DECLARED db_long_job
+MIG APPLY 20261229_100_ai_trader_cases.sql sha256=69583150da6d16791d0c8e8f42fbc364fe4e0ab2ffc6ac0bfc51b5296428655d
+OUT {"q": "tables", "ms": 2, "part": 0, "rows": [["account", true, false, false, true, true, true, false, false], ["alarm", true, true, false, true, false, false, false, false], ["alarm_ring", true, false, false, true, true, true, false, false], ["alarm_state", true, false, false, true, true, true, false, false], ["call", true, true, false, true, false, false, false, false], ["decision", true, true, false, true, false, false, false, false]]}
+OUT {"q": "tables", "ms": 2, "part": 1, "rows": [["engine", true, false, false, true, true, true, false, false], ["equity", false, false, false, true, true, false, false, false], ["experiment", true, true, false, true, false, false, false, false], ["experiment_coin", true, true, false, true, false, false, false, false], ["experiment_result", true, true, false, true, false, false, false, false], ["file", true, true, false, false, false, false, false, false]]}
+OUT {"q": "tables", "ms": 2, "part": 2, "rows": [["handled", true, false, false, true, true, false, false, false], ["handoff", true, true, false, true, false, false, false, false], ["note", true, true, false, true, false, false, false, false], ["owner_call", false, false, false, true, true, true, false, false], ["run", true, false, false, true, true, true, false, false], ["strategy", true, true, false, true, false, false, false, false]]}
+OUT {"q": "the_engine_reads_a_trade_to_measure", "ms": 2, "part": 0, "rows": [[1, "CRYPTO:CVX", "2026-12-29 03:45:00+00:00"]]}
+ERR {"q": "the_gateway_writes_no_moment", "error": "ReadOnlySqlTransaction: cannot execute INSERT in a read-only transaction"}
+ERR {"q": "the_engine_writes_no_test", "error": "ReadOnlySqlTransaction: cannot execute INSERT in a read-only transaction"}
+ERR {"q": "a_moment_is_not_changed", "error": "ReadOnlySqlTransaction: cannot execute UPDATE in a read-only transaction"}
+ERR {"q": "a_cause_without_a_trade", "error": "ReadOnlySqlTransaction: cannot execute INSERT in a read-only transaction"}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

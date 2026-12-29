@@ -12,8 +12,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-MIGRATIONS = [Path(__file__).resolve().parents[3] / 'database' / 'migrations' / f'20261228_{m}.sql' for m in ('100_ai_trader_journal', '110_ai_trader_engine', '120_ai_trader_alarms', '130_ai_trader_handoff')]
-KEYS = {'claude-1': secrets.token_urlsafe(40), 'claude-2': secrets.token_urlsafe(40)}
+MIGRATIONS = sorted((Path(__file__).resolve().parents[3] / 'database' / 'migrations').glob('*_ai_trader_*.sql'))
+KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal')}
 
 
 @pytest.fixture(scope='session')
@@ -74,7 +74,7 @@ def gateway(database, fake):
     # the whole file asks as one trader within seconds; the pace itself is tested in test_checks.py
     with pytest.MonkeyPatch.context() as m:
         m.setattr(door, 'CALLS', 100_000)
-        app = create_app(Settings(database['url'], 'http://127.0.0.1:1', 'w' * 32, tuple(KEYS.items())), worker=Worker('http://worker', 'w' * 32, transport=fake.transport))
+        app = create_app(Settings(database['url'], 'http://127.0.0.1:1', 'w' * 32, tuple(KEYS.items())), worker=Worker('http://worker', 'w' * 32, transport=fake.transport, longest='4h'))
     url, stop = serve(app)
     yield url
     stop()

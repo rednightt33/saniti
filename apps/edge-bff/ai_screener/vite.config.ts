@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { build as bundle } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
 import { releaseFilter } from '../shared/release-filter.mjs';
 import { slimSession } from '../shared/slim-session.mjs';
@@ -9,9 +11,16 @@ function classicScriptAtEnd(): Plugin {
     const m = html.match(/\s*<script type="module" crossorigin src="([^"]+)"><\/script>/); if (!m) throw new Error('ai_screener build: entry script tag not found');
     return html.replace(m[0], '').replace('</body>', `  <script src="${m[1]}"></script>\n</body>`) } } };
 }
+/** the files beside the page's one script, each named by its content; the page asks for them once it stands (src/cards-load.ts): the cards of the answers, and the chart of a pattern beside the pointer */
+const APART = [['src/cards.ts', 'cards', 'aiCards', '__CARDS__'], ['src/pat-tip.ts', 'tips', 'aiTips', '__TIPS__'], ['src/panes.ts', 'panes', 'aiPanes', '__PANES__']] as const;
+function filesApart(): Plugin {
+  let made: { name: string; code: string }[] = []; return { name: 'ai_screener-files-apart',
+    async config() { made = await Promise.all(APART.map(async ([entry, name, globalName]) => { const code = (await bundle({ entryPoints: [entry], bundle: true, format: 'iife', globalName, minify: true, target: 'es2022', charset: 'utf8', write: false, legalComments: 'none' })).outputFiles[0].text; return { name: `${name}-${createHash('sha256').update(code).digest('hex').slice(0, 8)}.js`, code } })); return { define: Object.fromEntries(APART.map((x, k) => [x[3], JSON.stringify(made[k].name)])) } },
+    generateBundle() { for (const x of made) this.emitFile({ type: 'asset', fileName: `assets/${x.name}`, source: x.code }) } };
+}
 export default defineConfig(() => ({
   base: '/ai_screener-app/',
-  plugins: [slimSession(), releaseFilter({ lab: false }), classicScriptAtEnd()],
+  plugins: [filesApart(), slimSession(), releaseFilter({ lab: false }), classicScriptAtEnd()],
   worker: { plugins: () => [releaseFilter({ lab: false })] },
   build: { outDir: '../static/ai_screener-app', emptyOutDir: true, assetsDir: 'assets', sourcemap: false, target: 'es2022', cssTarget: ['chrome111', 'safari16.4', 'firefox113'],
            cssCodeSplit: false, rollupOptions: { output: { format: 'iife', inlineDynamicImports: true } } },

@@ -12,6 +12,7 @@ import re
 from urllib.parse import unquote_plus
 import zlib
 
+import pytest
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
@@ -57,6 +58,18 @@ def test_the_models_failures_are_told_in_the_services_words(app, service):      
     service.answers['/v1/ask'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'q', 'message': 'q must be the question.'}}, {})
     r = call(app, 'POST', '/ask', {'q': ''}, app.h)
     assert r.status_code == 400 and r.json()['error']['field'] == 'q'
+
+
+def test_every_file_of_the_page_is_served_the_one_asked_for_later_too(app):
+    """The cards (ai_screener/src/cards-load.ts) are named in the page's script, not in its document: the server gives them like the rest, and the page's policy lets them run."""
+    folder = Path(ai_screener.__file__).resolve().parents[1] / 'static/ai_screener-app/assets'
+    if not folder.is_dir():
+        pytest.skip('the page is not built (cd apps/edge-bff/ai_screener && npm run build)')
+    page, files = app.get('/ai_screener-app/'), sorted(f.name for f in folder.iterdir())
+    assert page.status_code == 200 and "script-src 'self'" in page.headers['content-security-policy'] and any(f.startswith('cards-') for f in files)
+    for f in files:
+        got = app.get(f'/ai_screener-app/assets/{f}')
+        assert got.status_code == 200 and got.content == (folder / f).read_bytes() and 'immutable' in got.headers['cache-control'], f
 
 
 def test_the_tab_is_lab_and_held_by_no_plan(settings, store, service):                      # noqa: F811
@@ -222,7 +235,7 @@ def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, serv
     service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'screen', 'ask': ASK}, {'kind': 'gone'}]}, {})
     again = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()
     assert service.calls[-1]['path'] == '/v1/ask/again' and service.calls[-1]['body'] == {
-        'turns': [{'kind': 'screen', 'ask': ASK, 'stock': None, 'table': None}] * 2}
+        'turns': [{'kind': 'screen', 'ask': ASK}] * 2}
     assert [(t['q'], t['n'], t['answer']['kind'], t['answer']['language']) for t in again['turns']] == [('RSI di bawah 30', 4, 'screen', 'id'), ('yang mirip BBCA', 2, 'gone', 'id')]
 
 
@@ -242,13 +255,38 @@ def test_a_table_is_kept_by_what_was_asked_and_asked_again_whole(app, service, s
     assert '1.5' not in json.dumps(kept['turns']), 'no figure is kept'
     got, = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns']
     assert got['answer']['kind'] == 'table' and got['n'] is None
-    assert service.calls[-1]['body'] == {'turns': [{'kind': 'table', 'ask': ASK, 'stock': None, 'table': table}]}
+    assert service.calls[-1]['body'] == {'turns': [{'kind': 'table', 'ask': ASK, 'table': table}]}
 
 
-def test_what_found_nothing_to_come_back_to_is_not_kept(app, service, store):                    # noqa: F811
-    for kind in ('ask', 'cannot', 'unread', 'explain'):
-        service.answers['/v1/ask'] = (200, {'kind': kind, 'language': 'id'}, {})
-        assert call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h).status_code == 200
+def test_every_question_of_a_conversation_is_kept_and_stands_in_its_order(app, service, store):     # noqa: F811
+    """ERRORS M1595: a question that found nothing, one asked back and one about a word were in no history; only answers with a request were."""
+    used = {'ask': {'conds': [{'id': 'c1', 'br': ['AK']}]}, 'words': {'conds': [{'id': 'c1', 'text': 'RSI 14 below 30'}]}, 'how': [], 'not': []}
+    told = [('cannot', {'missing': ['P/E'], 'note': 'x' * 400}), ('stock', {'stock': 'BREN', 'part': 'brokers', 'over': '5', 'facts': {'brokers': {'buy': [{'c': 'NI', 'v': 958.4}]}}}),
+            ('ask', {'question': 'Saham apa?', 'choices': [{'title': 'BBCA', 'detail': 'BCA'}]}), ('explain', {'items': [{'n': 'RSI', 'text': 'y' * 900}], 'plain': False, 'used': used}),
+            ('test', {'ask': {**ASK, 'uni': {'only': ['BBCA']}}, 'test': {'least': 5}, 'found': {'signals': 8640}}), ('unread', {})]
+    for kind, x in told:
+        service.answers['/v1/ask'] = (200, {'kind': kind, 'language': 'id', **x}, {})
+        assert call(app, 'POST', '/ask', {**QUESTION, 'q': f'q {kind}', 'chat': CHAT}, app.h).status_code == 200
+    kept, = rows(store)
+    assert '958.4' not in json.dumps(kept['turns']) and '8640' not in json.dumps(kept['turns']), 'no figure is kept'
+    line, = app.get(ai_screener.BASE + '/history').json()['items']
+    assert (line['q'], line['top'], line['n']) == ('q cannot', [], None)
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'stock', 'stock': 'BREN'}, {'kind': 'test'}]}, {})
+    got = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns']
+    # the service works out those with a request; the others stand between them as they were said
+    assert service.calls[-1]['body'] == {'turns': [{'kind': 'stock', 'stock': 'BREN', 'part': 'brokers', 'over': '5'}, {'kind': 'test', 'ask': {**ASK, 'uni': {'only': ['BBCA']}}, 'test': {'least': 5}}]}
+    assert [(t['q'], t['answer']['kind']) for t in got] == [(f'q {kind}', kind) for kind, _ in told]
+    cannot, _, back, word, _, unread = (t['answer'] for t in got)
+    assert cannot == {'kind': 'cannot', 'missing': ['P/E'], 'note': 'x' * 300, 'language': 'id'} and unread == {'kind': 'unread', 'language': 'id', 'note': ''}
+    assert (back['question'], back['choices']) == ('Saham apa?', [{'title': 'BBCA', 'detail': 'BCA'}]) and len(word['items'][0]['text']) == 600 and word['used'] == used
+    # a conversation of words alone asks the service nothing
+    service.answers['/v1/ask'] = (200, {'kind': 'cannot', 'language': 'en', 'missing': [], 'note': ''}, {})
+    call(app, 'POST', '/ask', {**QUESTION, 'chat': OTHER}, app.h)
+    n = len(service.calls)
+    assert [t['answer']['kind'] for t in app.get(f'{ai_screener.BASE}/history/{OTHER}').json()['turns']] == ['cannot'] and len(service.calls) == n
+
+
+def test_what_is_no_answer_and_what_has_no_conversation_is_not_kept(app, service, store):         # noqa: F811
     service.answers['/v1/ask'] = (429, {'error': {'code': 'RATE_LIMITED', 'message': 'Later.'}}, {})
     call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h)
     service.answers['/v1/ask'] = screen(1, ('AAAA', 5))

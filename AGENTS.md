@@ -555,6 +555,10 @@ selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03
 - A long job declares itself: every `scripts/onboarding/run_job.sh` job runs through `declare_job.py`, which holds the
   shared advisory lock `db_long_job` for the job's life. A long job started any other way holds an advisory lock of its
   own (or `db_long_job`, shared) on one connection while it works.
+- An always-on service that must be the only copy of itself never takes a plain advisory lock on this database: it reads as a job
+  that never ends, and no cache drop and no restart happens while the service lives (ERRORS M1592). It takes the class `only_copy`:
+  `pg_try_advisory_lock(hashtext('only_copy'), hashtext('<its name>'))` (the model: `apps/ai-gateway/app/engine/main.py`), which the
+  guard and `evict_file_cache()` leave out. A lock held for more than 12 hours is told in Telegram once a day (09:15 WIB).
 - The code is uploaded with `apps/postgres-memory-cron/deploy.sh` (not GitHub-connected); its token is the variable
   `RAILWAY_RESTART_TOKEN` (a project token of its own; revoke it in Project Settings → Tokens to stop everything).
 - Details: `apps/postgres-memory-cron/README.md`.

@@ -7,6 +7,12 @@ FEE_PCT = .1                                               # per side, fees and 
 PRICE = 'price'
 
 
+# why a chance was left, in the words that can be counted
+WHY_NOT = {'condition': 'a condition that matters was not true, or not any more', 'ran': 'the price had run already', 'late': 'seen too long after it came', 'against': 'evidence against it weighed more', 'unsure': 'waiting for one more confirmation',
+           'same_bet': 'another position is the same bet', 'limit': 'a limit of the account or of its risk', 'other': 'the reasons say it'}
+PLAN_ATR = 2.5, 3.0                                       # stop and target a chance is followed with where nobody named any
+
+
 class Refused(Exception):
     pass
 
@@ -17,13 +23,18 @@ def known(name, choices, what):
     return name
 
 
-def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk_pct):
+def reward(price, stop, target):
+    """Risk Reward: how many times as far as the stop the target stands"""
+    return abs(target - price) / abs(price - stop)
+
+
+def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk_pct, least_reward=1.2):
     """An `open` that could be carried out as it stands. The size, the open positions and the day's loss are the engine's to judge (stage 3)."""
     if action != 'open':
         return
     if not fresh:
         raise Refused('The newest candles of this coin are late, so its price is not known. Nothing can be opened now.')
-    missing = [n for n, v in (('side', side), ('strategy', strategy), ('stop', stop), ('risk_pct', risk_pct)) if v is None]
+    missing = [n for n, v in (('side', side), ('strategy', strategy), ('stop', stop), ('target', target), ('risk_pct', risk_pct)) if v is None]
     if missing:
         raise Refused(f'To open a trade, also give: {", ".join(missing)}. A trade belongs to a strategy that is written down (save_strategy).')
     if strategy['status'] != 'active':
@@ -31,10 +42,13 @@ def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk
     long = side == 'long'
     if (stop < price) != long or stop == price:
         raise Refused(f'The price is {price}: the stop of a {side} is {"below" if long else "above"} it, not {stop}.')
-    if target is not None and ((target > price) != long or target == price):
+    if (target > price) != long or target == price:
         raise Refused(f'The price is {price}: the target of a {side} is {"above" if long else "below"} it, not {target}.')
     if risk_pct > max_risk_pct:
         raise Refused(f'One trade may lose at most {max_risk_pct:g}% of the balance at its stop, not {risk_pct:g}%.')
     distance = 100 * abs(price - stop) / price
     if distance < 2 * FEE_PCT:
         raise Refused(f'The stop is {distance:.2f}% away and going in and out costs about {2 * FEE_PCT:g}%: the cost alone is more than the risk. Give it more room.')
+    if round(reward(price, stop, target), 2) < least_reward:
+        raise Refused(f'Risk Reward is {reward(price, stop, target):.2f}: at {price} the target is {100 * abs(target - price) / price:.2f}% away and the stop {distance:.2f}%. It is at least {least_reward:g}; there is no most. '
+                      'If the price has run already, leave the trade; do not pull the stop closer for the sum.')

@@ -783,10 +783,25 @@ def check_short_window(page, where, h):
     return scrolls
 
 
+def check_menu_spacing(page, where):
+    """UD1024 A (the user 2026-12-29: "jaraknya dempet2 tidak seperti nomor 2"): from one icon to the next 40 px, among the pages as in the group
+    under them, whatever the window's height; every icon and the account's circle on one line; the logo and the group stay while the pages scroll"""
+    m = page.evaluate("""() => { const n = document.querySelector(".side-nav"), mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.height] };
+      const steps = l => l.slice(1).map((v, i) => +(v[1] - l[i][1]).toFixed(1)), pages = [...n.querySelectorAll(":scope > button[class*=nav-]")].map(mid), low = [...n.querySelectorAll(".side-actions > button")].map(mid);
+      const held = () => [".side-brand .brand-mark", ".side-actions"].map(s => Math.round(n.querySelector(s).getBoundingClientRect().top)), at = n.scrollTop, a = held(); n.scrollTop = 9999; const b = held(); n.scrollTop = at;
+      return { pages: steps(pages), low: steps(low), h: [...new Set([...pages, ...low].map(v => v[2]))], x: [...pages, ...low, mid(n.querySelector(".side-account .avatar")), mid(n.querySelector(".brand-mark"))].map(v => v[0]), a, b } }""")
+    assert set(m['pages']) == set(m['low']) == {40} and m['h'] == [36], (where, m)
+    assert max(m['x']) - min(m['x']) <= .5, (where, m['x'])
+    assert m['a'] == m['b'], (where, m)
+    # at the top, before any scroll or pointer: the shadow over the group's line while more pages lie under it, none under the logo
+    page.mouse.move(700, 400)
+    page.wait_for_function('() => { const n = document.querySelector(".side-nav"), o = (s, p) => getComputedStyle(n.querySelector(s), p).opacity, more = n.scrollHeight > n.clientHeight + 1; return n.scrollTop > 1 || (o(".side-brand", "::after") === "0" && o(".side-actions", "::before") === (more ? "1" : "0")) }')
+
+
 def test_the_menu_scrolls_on_a_short_window(beta):
     """UD490 A (the user 2026-12-19: "A menu bisa digulir"; ERRORS M969): on a window too short for the menu, on every page,
     the menu scrolls inside itself (no system scrollbar: a thin bar under the pointer, a soft shadow at the side where more
-    lies) once its page buttons are down to their icon (as before), its tooltips and the account menu show whole outside
+    lies), its tooltips and the account menu show whole outside
     it; a tall window: nothing scrolls. Measured at 1366 x 657 (the Monitor, the Terminal shown), 1152 x 720 (the Screener, the Terminal pinned), and
     1920 x 1080"""
     playwright = pytest.importorskip('playwright.sync_api')
@@ -801,10 +816,8 @@ def test_the_menu_scrolls_on_a_short_window(beta):
                     errors = []
                     page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))
                     sign_in_beta(page, beta.origin)
-                    # as before, a short window narrows the page buttons down to their 22 px icon, never below; what still
-                    # does not fit scrolls
-                    heights = page.evaluate('() => [...document.querySelectorAll(".side-nav > button[class*=nav-]")].map(b => b.getBoundingClientRect().height)')
-                    assert min(heights) >= 22, heights
+                    # UD1024 A: no window squeezes a button (they went down to 22 px before); what does not fit scrolls
+                    check_menu_spacing(page, f'monitor {w}x{h} {theme}')
                     # ERRORS M969 as measured: the beta admin's menu ran past 657 px on every page, past 720 px on the
                     # Terminal (its pin and its Statistics): those scroll now
                     # Since the AI Screener (UD929) the beta's menu has one lab tab more and runs past 720 px on the Monitor too: at
@@ -817,6 +830,7 @@ def test_the_menu_scrolls_on_a_short_window(beta):
                     open_terminal_tab(page)
                     wait_state(page, 'hidden', 'hidden')
                     reveal(page)
+                    check_menu_spacing(page, f'terminal shown {w}x{h} {theme}')
                     assert check_short_window(page, f'terminal shown {w}x{h} {theme}', h)
                     assert state(page)[0] == 'shown'                              # it stayed while scrolled and used
                     page.locator('.side-nav .side-pin').click()
@@ -833,6 +847,27 @@ def test_the_menu_scrolls_on_a_short_window(beta):
             page.wait_for_timeout(250)
             m = scroll_measure(page)
             assert m['sh'] == m['ch'] and m['bar'] == 0 and m['sysbar'] == 0, m
+            check_menu_spacing(page, 'monitor 1920x1080')
+            # the open page's button is in view after a reload and after the window shrinks, between the logo and the lower group
+            last = page.locator('.side-nav > button[class*=nav-]').last
+            last.click()
+            page.wait_for_function('() => document.querySelector(".side-nav > button[class*=nav-]:nth-last-child(1 of button[class*=nav-])").getAttribute("aria-current") === "page"')
+            for again in (lambda: page.set_viewport_size({'width': 1366, 'height': 657}), page.reload):
+                again()
+                page.wait_for_function('() => { const n = document.querySelector(".side-nav"), g = n?.querySelector(".side-actions"), p = n?.querySelector(":scope > [aria-current=page]"); if (!g || !p) return false; const a = p.getBoundingClientRect(); return n.scrollTop > 0 && a.bottom <= g.getBoundingClientRect().top && a.top >= n.querySelector(".side-brand").getBoundingClientRect().bottom }')
+            page.wait_for_function('() => { const n = document.querySelector(".side-nav"); return getComputedStyle(n.querySelector(".side-brand"), "::after").opacity === "1" && getComputedStyle(n.querySelector(".side-actions"), "::before").opacity === "0" }')
+            # the keyboard: a button it reaches is not left under the logo or the lower group
+            page.locator('.side-nav > button.side-brand').focus()
+            for _ in range(page.locator('.side-nav > button[class*=nav-]').count()):
+                page.keyboard.press('Tab')
+                hit = page.evaluate('() => { const a = document.activeElement, r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 3)) && a.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 3)) }')
+                assert hit, page.evaluate('() => document.activeElement.getAttribute("aria-label")')
+            page.wait_for_function('() => { const t = document.querySelector(".side-tip"), a = document.activeElement, r = a.getBoundingClientRect(), b = t?.getBoundingClientRect(); return t && !t.hidden && t.textContent === a.dataset.tip && Math.abs(b.top + b.height / 2 - r.top - r.height / 2) <= 1 }')      # its words beside it, the scroll of the focus included
+            # a window too low for the logo and the group beside the pages: the whole menu scrolls
+            page.set_viewport_size({'width': 1366, 'height': 500})
+            page.mouse.move(28, 200)
+            page.mouse.wheel(0, 3000)
+            page.wait_for_function('() => { const n = document.querySelector(".side-nav"); return n.scrollTop > 0 && n.scrollTop >= n.scrollHeight - n.clientHeight - 1 && n.querySelector(".side-brand").getBoundingClientRect().bottom < 0 }')
             ctx.close()
         finally:
             browser.close()

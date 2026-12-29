@@ -716,6 +716,10 @@ names what to measure.
   mockup redrew two windows that exist, from memory, instead of mounting the page's own code; the user: "tidak 1:1"); M1142 (two of five
   indicator panes drawn in the engine's cycle colours: the build was compared with the mockup for its numbers and settings, not pane by pane for its colours).
 
+- 2026-12-29, the user, twice about one table ("ini janga lupa LOGO.. WAJIB", then "jangan kau lupa logo"; "untuk broker saya lebih suka pakai versi yang kiri"): the table of a stock's brokers was built with rows of two lines and
+  centred heads where the mockup had one line and heads at the right, and its stock had no logo anywhere, for its rows are brokers. The comparison was made by eye for the kind of table, not row by row for each. **Check:** each mockup beside its own
+  build at one width: height of a row, the edge a head stands on, every line's weight; and of every answer that names a stock, one logo of it at least (`tests/test_ai_screener_browser.py` `one_line_each`).
+
 ### KS-39 A cost or resource setting trusted without a measurement of its outcome
 
 - **Looks like.** A service set to sleep when idle that never sleeps; the application's log shows no request, so it looks
@@ -751,7 +755,8 @@ names what to measure.
 - **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
 - **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
   perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
-  tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1067 (the Screener mockup's results
+  tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1669 (a column of icons: the left menu's
+  pages 34 px apart, the group under them 40, on a window too short for both); M1067 (the Screener mockup's results
   table left `width:100%` with automatic layout: a wide strip after Stock).
 
 ### KS-41 A window opened from an object that forgets the object
@@ -1414,6 +1419,103 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1583 | One broker's single day in every stock could be had by taking one stretch from another | KS-24 |
 | M1584 | A line that held some days ago is told with today's distance | KS-21 |
 | M1585 | A question about the stocks of the last answer is asked back, or narrows them without a word | KS-44 |
+| M1588 | "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there | KS-24 |
+| M1589 | The Screener page's browser tests did not start: the engine in one file did not find a file it read by its place | KS-24 |
+| M1590 | What moves the IHSG is told by full market cap, which is not how the IHSG is weighted | KS-21, KS-19 |
+| M1591 | A version put back answers a kept conversation of the newer one as something else | KS-44, KS-16 |
+| M1594 | A question about one stock is answered with "Sebut kode sahamnya" though it names it | KS-14, KS-26 |
+| M1595 | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | KS-44, KS-10 |
+| M1596 | The card of a topic puts a figure at one edge and its name at the other | KS-02, KS-40 |
+| M1597 | The connector refuses a field by a name the caller did not write | KS-26 |
+| M1598 | A timeframe that is named is left out in silence, and no card says which one it was read on | KS-44, KS-21 |
+| M1599 | A question about BUAT is answered with BUKA | KS-14, KS-41 |
+| M1600 | "Near its support" takes every stock that has long fallen through it | KS-21, KS-44 |
+| M1601 | A table by the day adds up fewer days than its note says | KS-21, KS-16 |
+| M1602 | The break-even share of a target and a stop is held against the wrong share | KS-21 |
+| M1603 | A test of the past in the stocks of LQ45 does not say that the list is today's | KS-18, KS-21 |
+| M1604 | What a card does not have is asked of it, and the same card comes back without a word | KS-44 |
+| M1605 | An everyday word of the market ("akumulasi") is answered with "not there" | KS-26 |
+| M1606 | A part of the bar of a target and a stop cut in its middle, and another share than the sentence says | KS-01, KS-15 |
+| M1607 | Patterns are told by the hour of their scan, not by the day of the prices they read | KS-19, KS-21 |
+| M1608 | Aggressive buying and selling has a day of its own, and no answer says it | KS-19, KS-21 |
+| M1609 | What worked and what did not: a trait a signal has no figure for counts as 0 | KS-14 |
+| M1610 | Days on which a condition could not yet be known count as days without it | KS-14, KS-18 |
+| M1611 | A test between two days is told as "since" the first, and the length told is one nothing was held for | KS-21 |
+| M1612 | A field written in another kind than it takes is dropped in silence, and another question is answered | KS-44, KS-22 |
+| M1613 | What nobody foresaw reaches the caller as "Internal server error"; no call has an end; the tools have no fields while the engine is away | KS-26, KS-22 |
+| M1614 | A reopened conversation leaves things out without a word: conditions past the tenth, keys of a request, questions before the sixth | KS-12, KS-21 |
+| M1615 | A conversation that was deleted comes back when an answer to it was still on its way | KS-12 |
+| M1616 | The proof that a public bundle holds no lab item fails on the file of the cards | KS-29 |
+| M1617 | After a table is sorted by a head, "yang paling atas" is the first row of before | KS-11, KS-44 |
+| M1618 | With every condition taken off, the next question brings them back | KS-11, KS-44 |
+| M1619 | Conditions taken off and not yet screened: the next question speaks of stocks that were never shown | KS-11 |
+| M1620 | Of conditions "one after the other" the first cannot be taken off | KS-26 |
+| M1621 | After "RSI itu apa?" the next question has lost the screen above | KS-11, KS-44 |
+| M1622 | The first sector of a table is not known to the next question | KS-44 |
+| M1623 | A stock that has not traded for months or years is read as today's | KS-19, KS-21 |
+| M1624 | "Rp 0, None" where foreigners did trade | KS-15 |
+| M1625 | A stock back from a suspension: its age is counted from its return, and its weekly, monthly and past figures over the gap | KS-24, KS-16 |
+| M1626 | A split the prices do not carry is not told: PRDA reads as a fall of 84% | KS-19 |
+| M1627 | The average others are held against counts stocks that have stopped or whose price is torn | KS-24 |
+| M1628 | "52 weeks", "1 year" and "1 month" on other candles count that many candles | KS-21, KS-16 |
+| M1629 | "+374.9% in 21 days" of a stock that did not trade for months | KS-21 |
+| M1630 | Stocks too young for a figure leave a screen without a word | KS-44 |
+| M1631 | Tests of the past wait in one line without an end, and a weekly or past-day question waits behind them | KS-13, KS-39 |
+| M1632 | The dollars set for a day do not hold | KS-39 |
+| M1633 | A question asked between a table and its broker sums leaves the dictionary a day short | KS-20 |
+| M1634 | A past-day question answers 500 when the broker sums are replaced under it | KS-13 |
+| M1635 | `/health` says ok while the broker sums or the daily prices are not there or not brought up to date | KS-27, KS-26 |
+| M1636 | "Minggu lalu" is counted from the newest prices, not from the day the person asks | KS-16 |
+| M1637 | "Minggu ini" is answered with last week's broker data and nothing says so | KS-44, KS-21 |
+| M1638 | Figures as computers write them: -9.32e-14, None, "True on 0 of the 0 trading days" | KS-15, KS-26, KS-35 |
+| M1639 | Foreign and broker figures do not say that they are of the regular market | KS-21 |
+| M1640 | A pointed question about one stock gets the general card | KS-44 |
+| M1641 | A stock with no trade at all is "the lowest" or "bought most" with 0 | KS-14 |
+| M1642 | A price chart 38 pixels high beside two levels | KS-09, KS-04 |
+| M1643 | "MA200 BBCA di berapa?" is told its support and resistance | KS-44 |
+| M1644 | Cards cut at their right edge at common widths: "-0.5%" reads "-0" | KS-01, KS-36, KS-05 |
+| M1645 | In a small panel the day of the broker figures is hidden: those of 23 December stand under "That day" of the 28th | KS-01, KS-21 |
+| M1646 | "Today" is said of broker figures of an earlier day and of a past day | KS-21 |
+| M1647 | Refusals name fields the caller does not have: "Send sh 0" | KS-26, KS-35 |
+| M1648 | 21 days beside one another at 800 pixels: "+323+283+251" | KS-01 |
+| M1649 | Wrong kinds answer 500, weekly counts answer 500, and one long word holds the service for 2.7 seconds | KS-22, KS-24 |
+| M1650 | A round killed for memory says "code null" and leaves its files in billed memory | KS-26, KS-39 |
+| M1651 | Small words of the answers: the average alone, days without a year, English commas, "the first 1 stocks", two bases of a distance | KS-21, KS-23 |
+| M1652 | Small readings of the chart: no year on a chart of years, "foreign -0.0B", names on one another, nothing on a tap, half rupiah on the axis, the support's candle not in the picture | KS-08, KS-21, KS-15 |
+| M1653 | When the file of the cards does not come, what stands under the card is lost too, and earlier answers stay broken | KS-24 |
+| M1654 | "Ask again" after a failure asks without the chosen context | KS-11, KS-44 |
+| M1655 | Suggestions that drop the stock or change the language, and a focus lost with the button pressed | KS-26, KS-10 |
+| M1656 | Names people use are refused: "RSI" in explain, IHSG beside stocks, the average "of IHSG", a stock of a company's name | KS-26, KS-21 |
+| M1657 | "Saham gocap" finds nothing while about a hundred stocks trade under Rp 50 | KS-26 |
+| M1658 | One broker's single day in a hundred stocks, and a table of a stock's brokers, can be pulled through the connector | KS-31, KS-24 |
+| M1659 | The live site's engine is watched by nobody since the beta has its own, and prices that stop coming raise no alarm | KS-27 |
+| M1660 | A price day with a part of the market is taken as whole; the rest is said not to have traded | KS-19 |
+| M1661 | The publisher reads all 3,484 intraday series again on every run after the day's load: about 6 of its 8 minutes, nothing written | KS-13 |
+| M1662 | A line that decides no figure makes the whole table be calculated again: 15 minutes, 3.2 GB of 4 | KS-20, KS-39 |
+| M1663 | On the live engine's 5 GB volume the newer engine would throw away every stock's file at each round | KS-27, KS-39 |
+| M1664 | "Foreign only" of Nego and Cash share counts buying alone, and of top buyers minus sellers divides by foreign buying | KS-17 |
+| M1665 | The AI Screener's answers go out without the check of a plan or its number of stocks, and the stocks left out of a screen pass that number | KS-24 |
+| M1666 | Support and resistance on 1-hour, 4-hour and 15-minute candles came without a chart, and one or a few figures of a stock stood in a bare table | KS-44 |
+| M1667 | The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list | KS-24 |
+| M1668 | The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup | KS-38 |
+| M1669 | The left menu's page icons 34 px apart, the icons under them 40, on a window too short for both (the user, 2026-12-29) | KS-40 |
+| M1670 | Who bought was read narrower than asked: "tiap broker" refused twice, "asing lewat broker apa" told of every client, a broker or a condition beside it dropped; OBV and the like could not be drawn | KS-44, KS-26 |
+| M1671 | The connector's rule on a named broker could be got round: two stretches a day apart, a second stock beside twelve brokers, a table of groups naming 104 stocks | KS-24, KS-22 |
+| M1672 | Two periods under one label: "10 days" by clients, of several brokers, by investor or on a past day were the market's, all others the stock's own | KS-21, KS-23 |
+| M1673 | From January a longer question about a stock would be answered from the few days a shorter one had read | KS-20 |
+| M1674 | After a chart or a table "itu timeframe berapa?" was answered with the screen before it, and what cannot be answered ended there | KS-11, KS-26 |
+| M1675 | What fails or goes missing behind the Screener was not told, or with another failure's reason; and the publisher read every series' whole history again each load day | KS-26, KS-13, KS-20 |
+| M1676 | A test of the past counted days on which nobody could buy, and "any day" from before a signal could exist | KS-18, KS-21 |
+| M1677 | The month a stock rose most often was one of two equals, and only one was named | KS-21 |
+| M1678 | A note named days the figures are not of, and broker data of one day was joined with prices of another without a word | KS-21, KS-44 |
+| M1679 | Supertrend "2,807% below": a line under nothing taken for a price | KS-14 |
+| M1680 | The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of | KS-24, KS-21 |
+| M1681 | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | KS-08, KS-15, KS-01, KS-10, KS-42 |
+| M1682 | `edge-bff-pages` red once on main: one test read a file another test had planted in `terminal/src` and taken away | KS-29 |
+| M1683 | A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" | KS-21, KS-24 |
+| M1684 | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | KS-21, KS-24 |
+| M1685 | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | KS-44, KS-26, KS-21 |
+| M1686 | The last day of the broker data was told twice in one answer | KS-21 |
 
 ### Checker findings with no ERRORS entry
 

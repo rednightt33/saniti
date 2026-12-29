@@ -1,0 +1,105 @@
+{
+ "note": "The topics (UD1008): what a word such as \"trend\" is read from when no figure is named. The AI Screener and the connector read this one file (src/topics.ts; README.md \"Topics\"). figs: the figures shown, each by its indicator, filter and settings as catalog.json has them; up and down: from where a figure is a sign for or against; levels: the readings, the best first; good: how many of them \"bagus\" means. tests/topics.test.ts holds every name here against the catalog.",
+ "trend": {
+  "n": "Trend", "id": "Tren", "words": "tren, uptrend, downtrend, arah harga", "rule": "count", "is": 1,
+  "levels": [["Up", "naik", 2], ["Mostly up", "cenderung naik", 1], ["Mixed", "campuran", 0], ["Mostly down", "cenderung turun", -1], ["Down", "turun", -2]], "good": 1, "sides": ["up", "naik", "down", "turun"], "say": "trennya {l}", "lead": ["the price is", "harganya"], "order": [3, "high"],
+  "figs": [
+   { "h": "Price vs", "s": "50-day average", "i": "I01", "f": "n1", "set": { "period": "50" }, "u": "%", "up": 0, "down": 0, "small": 1, "card": ["Price vs its 50-day average", "The medium trend"], "tell": [["{v} above its 50-day average", "{v} below its 50-day average"], ["{v} di atas rata-rata 50 hari", "{v} di bawah rata-rata 50 hari"]], "far": [100, "more than 100% above {their} 50-day average: {they have} already risen a lot"] },
+   { "h": "Price vs", "s": "200-day average", "i": "I01", "f": "n1", "set": { "period": "200" }, "u": "%", "up": 0, "down": 0, "card": ["Price vs its 200-day average", "The long trend"], "tell": [["{v} above its 200-day average", "{v} below its 200-day average"], ["{v} di atas rata-rata 200 hari", "{v} di bawah rata-rata 200 hari"]] },
+   { "h": "Peaks and", "s": "bottoms", "i": "I61", "f": "s6", "states": { "bullish": ["Rising", 1], "mixed": ["Mixed", 0], "bearish": ["Falling", -1] }, "card": ["Peaks and bottoms", "Whether the last ones are higher or lower"], "tell": [["peaks and bottoms rising", "peaks and bottoms falling"], ["puncak dan dasarnya naik", "puncak dan dasarnya turun"]] },
+   { "h": "Strength", "s": "ADX", "i": "I07", "f": "n1", "d": 0, "words": [[25, "Strong"], [20, "Medium"], [null, "Weak"]], "small": 1, "card": ["Strength (ADX)", "Below 20 is weak, 25 or more is strong"] }
+  ],
+  "tell": "Trend is read from 3 signs: the price vs its 50-day average, vs its 200-day average, and whether its peaks and bottoms rise. ADX is how strong the trend is, up or down: 25 or more is strong."
+ },
+ "momentum": {
+  "n": "Momentum", "id": "Momentum", "words": "momentum, lagi kencang, tenaga naik", "rule": "count", "is": 1,
+  "levels": [["Strong", "kuat", 2], ["Mostly strong", "cenderung kuat", 1], ["Mixed", "campuran", 0], ["Mostly weak", "cenderung lemah", -1], ["Weak", "lemah", -2]], "good": 1, "sides": ["strong", "kuat", "weak", "lemah"], "say": "momentumnya {l}", "order": [0, "high"],
+  "figs": [
+   { "h": "RSI", "s": "14 days", "i": "I13", "f": "n1", "set": { "period": "14" }, "d": 0, "up": 50, "down": 50, "words": [[70, "Overbought"], [30, ""], [null, "Oversold"]], "small": 1, "card": ["RSI (14 days)", "50 or more strong, 70 overbought, 30 oversold"], "tell": [["RSI {v}", "RSI {v}"], ["RSI {v}", "RSI {v}"]] },
+   { "h": "Price change", "s": "21 days", "i": "I17", "f": "n1", "set": { "period": "21" }, "u": "%", "up": 0, "down": 0, "small": 1, "card": ["Price change, 21 days", "About one month"], "tell": [["up {v} in 21 days", "down {v} in 21 days"], ["naik {v} dalam 21 hari", "turun {v} dalam 21 hari"]] },
+   { "h": "MACD", "s": "vs its signal", "i": "I06", "f": "l1", "sides": ["Above", "Below"], "card": ["MACD vs its signal line", "Above it, the price gains speed"], "tell": [["MACD above its signal line", "MACD below its signal line"], ["MACD di atas garis sinyalnya", "MACD di bawah garis sinyalnya"]] },
+   { "h": "Gain vs IHSG", "s": "3 months", "i": "rs", "f": "n1", "set": { "period": "3 months" }, "u": " pts", "tone": 1, "card": ["Gain vs IHSG, 3 months", "Above 0 it did better than the index"] }
+  ],
+  "tell": "Momentum is read from 3 signs: RSI above 50, the price change over 21 days above 0, and MACD above its signal line. The gain vs IHSG is told beside them."
+ },
+ "volume": {
+  "n": "Volume", "id": "Volume", "words": "ramai, rame, sepi, volumenya gimana", "rule": "first", "is": 1,
+  "levels": [["Busy", "ramai", 0, [[0, ">", 1.5], [1, ">", 1.5]]], ["Usual", "biasa", 0], ["Quiet", "sepi", 0, [[0, "<", 0.7], [1, "<", 0.7]]]], "good": 1, "say": "transaksinya {l}", "order": [0, "high", "turn"],
+  "figs": [
+   { "h": "Volume", "s": "vs 20 days", "i": "vol_ratio", "f": "n1", "u": "×", "small": 1, "card": ["Volume today", "Against its average of 20 days"], "tell": [["volume {v} its average of 20 days"], ["volumenya {v} rata-rata 20 hari"]] },
+   { "h": "Trades", "s": "vs 20 days", "i": "FL32", "f": "n1", "set": { "measure": "Trades" }, "u": "×", "small": 1, "card": ["Number of trades today", "Against its average of 20 days"], "tell": [["trades {v}"], ["jumlah transaksinya {v}"]] },
+   { "h": "Value", "s": "a day", "i": "adv20_idr", "f": "n1", "u": "Rp B", "card": ["Value a day", "Average of 20 days"] }
+  ],
+  "tell": "Busy: today's volume and number of trades are both above 1.5 times their average of 20 days. Quiet: both below 0.7 times."
+ },
+ "foreign": {
+  "n": "Foreign flow", "id": "Arus asing", "words": "asing masuk, asing keluar, asing gimana", "rule": "count", "is": 1,
+  "levels": [["Buying", "membeli", 2], ["Mostly buying", "cenderung membeli", 1], ["Mixed", "campuran", 0], ["Mostly selling", "cenderung menjual", -1], ["Selling", "menjual", -2]], "good": 1, "sides": ["buying", "membeli", "selling", "menjual"], "say": "asingnya {l}", "order": [0, "high"], "under": 2,
+  "figs": [
+   { "h": "Foreign net", "s": "5 days", "i": "fnet", "f": "n1", "set": { "window": "5 days" }, "u": "Rp B", "up": 0, "down": 0, "small": 1, "card": ["Foreign net, 5 days", "About one week"], "tell": [["{v} bought in 5 days", "{v} sold in 5 days"], ["beli bersih {v} dalam 5 hari", "jual bersih {v} dalam 5 hari"]] },
+   { "h": "Foreign net", "s": "20 days", "i": "fnet", "f": "n1", "set": { "window": "20 days" }, "u": "Rp B", "up": 0, "down": 0, "small": 1, "card": ["Foreign net, 20 days", "About one month"], "tell": [["{v} bought in 20 days", "{v} sold in 20 days"], ["beli bersih {v} dalam 20 hari", "jual bersih {v} dalam 20 hari"]] },
+   { "h": "In a row", "s": "days", "i": "FL26", "f": "n1", "set": { "who": "Foreign" }, "u": "days", "up": 0, "down": 0, "card": ["Days in a row", "On which foreigners bought, or sold, more"], "tell": [["{v} of buying in a row", "{v} of selling in a row"], ["beli {v} berturut-turut", "jual {v} berturut-turut"]] }
+  ],
+  "tell": "Foreign flow is read from 3 signs: net buying over 5 days, over 20 days, and the days in a row up to the newest."
+ },
+ "brokers": {
+  "n": "Big brokers", "id": "Broker besar", "words": "bandar, akumulasi, distribusi", "rule": "first",
+  "levels": [["Accumulation", "akumulasi", 2, [[0, ">", 6]]], ["Balanced", "seimbang", 0], ["Distribution", "distribusi", -2, [[0, "<", -6]]]], "good": 1, "say": "broker besarnya {l}", "order": [0, "high", "turn"],
+  "ends": ["Sellers", "Buyers"], "figs": [
+   { "h": "Top 3 buyers − sellers", "s": "10 days", "i": "FL24", "f": "n1", "set": { "top": "Top 3", "window": "10 days" }, "u": "%", "tone": 1, "small": 1, "card": ["Top 3 buyers minus sellers, 10 days", "In % of the value traded; ±6% is the limit"], "up": 0, "down": 0, "tell": [["over 10 days the top 3 buyers lead by {v} of the value traded", "over 10 days the top 3 sellers lead by {v} of the value traded"], ["dalam 10 hari 3 pembeli terbesar unggul {v} dari nilai transaksi", "dalam 10 hari 3 penjual terbesar unggul {v} dari nilai transaksi"]] },
+   { "h": "Top 3 buyers − sellers", "s": "5 days", "i": "FL24", "f": "n1", "set": { "top": "Top 3", "window": "5 days" }, "u": "%", "tone": 1, "small": 1, "card": ["Top 3 buyers minus sellers, 5 days", "In % of the value traded"] },
+   { "h": "Price vs", "s": "their buy price", "i": "FL39", "f": "n1", "set": { "who": "Top 3 buyers", "window": "10 days" }, "u": "%", "tone": 1, "card": ["Price vs what the top 3 buyers paid", "Their average price over 10 days"] }
+  ],
+  "tell": "Accumulation: over 10 days the 3 biggest net buyers lead the 3 biggest net sellers by more than 6% of the value traded. Distribution: the sellers lead by more than 6%."
+ },
+ "volatility": {
+  "n": "Volatility", "id": "Gerak harga", "words": "liar, tenang, stabil, volatil", "rule": "first", "is": 1,
+  "levels": [["Calm", "tenang", 0, [[0, ">", 70]]], ["Normal", "normal", 0], ["Wild", "liar", 0, [[0, "<", 30]]]], "good": 1, "say": "geraknya {l}", "order": [0, "high", "turn"],
+  "figs": [
+   { "h": "Calm or wild", "s": "0 to 100", "i": "I66", "f": "n1", "d": 0, "small": 1, "card": ["Calm or wild score", "How many of its last 100 days were wilder"], "tell": [["{v} of its last 100 days were wilder than today"], ["{v} dari 100 hari terakhirnya lebih liar dari sekarang"]] },
+   { "h": "Daily move", "s": "ATR %", "i": "I31", "f": "n1", "u": "%", "plain": 1, "small": 1, "card": ["Usual daily move", "ATR, in % of the price"], "tell": [["it usually moves {v} a day"], ["biasanya bergerak {v} sehari"]] },
+   { "h": "Volatility", "s": "20 days", "i": "I33", "f": "n1", "set": { "period": "20" }, "u": "%", "plain": 1, "card": ["Volatility, 20 days", "In % a year"] }
+  ],
+  "tell": "Each stock is compared with its own last 100 days. Calm: more than 70 of them were wilder than today. Wild: fewer than 30."
+ },
+ "position": {
+  "n": "Price position", "id": "Posisi harga", "words": "dekat puncak, sudah tinggi, di dasar", "rule": "first",
+  "levels": [["Near its high", "dekat puncak 52 minggu", 0, [[0, ">", -10]]], ["In between", "di tengah", 0], ["Near its low", "dekat titik terendah 52 minggu", 0, [[1, "<", 10]]]], "good": 1, "say": "harganya {l}", "lead": ["the price is", "harganya"], "order": [0, "high", "turn"],
+  "ends": ["Below", "Above"], "figs": [
+   { "h": "From its high", "s": "52 weeks", "i": "hi52", "f": "n1", "set": { "period": "52 weeks" }, "u": "%", "small": 1, "card": ["From its 52-week high", "The highest price of one year"], "tell": [["{v} below its highest price of 52 weeks"], ["{v} di bawah harga tertinggi 52 minggu"]] },
+   { "h": "From its low", "s": "52 weeks", "i": "lo52", "f": "n1", "set": { "period": "52 weeks" }, "u": "%", "small": 1, "card": ["From its 52-week low", "The lowest price of one year"], "tell": [["{v} above its lowest"], ["{v} di atas harga terendahnya"]] }
+  ],
+  "tell": "Near its high: at most 10% below the highest price of 52 weeks. Near its low: at most 10% above the lowest."
+ },
+ "sector": {
+  "n": "Sector", "id": "Sektor", "words": "sektornya gimana", "rule": "first",
+  "levels": [["Leading", "Leading", 2, [[0, "=", "Leading"]]], ["Improving", "Improving", 1, [[0, "=", "Improving"]]], ["Weakening", "Weakening", -1, [[0, "=", "Weakening"]]], ["Lagging", "Lagging", -2, [[0, "=", "Lagging"]]]], "good": 1, "say": "sektornya {l}", "order": [2, "high"],
+  "ends": ["Weaker", "Stronger"], "figs": [
+   { "h": "Rotation", "s": "its sector", "i": "sec_map", "f": "s1", "states": { "Leading": ["Leading", 1], "Improving": ["Improving", 1], "Weakening": ["Weakening", -1], "Lagging": ["Lagging", -1] }, "hide": 1, "card": ["Where its sector stands", "On the Sector Rotation map"] },
+   { "h": "Sector vs IHSG", "s": "1 month", "i": "sec_gain", "f": "n1", "set": { "period": "1 month" }, "u": " pts", "tone": 1, "small": 1, "card": ["Its sector vs IHSG, 1 month", "Above 0 it did better than the index"], "up": 0, "down": 0, "tell": [["over 1 month its sector did {v} better than IHSG", "over 1 month its sector did {v} worse than IHSG"], ["dalam 1 bulan sektornya {v} lebih baik dari IHSG", "dalam 1 bulan sektornya {v} lebih buruk dari IHSG"]] },
+   { "h": "Stock vs sector", "s": "1 month", "i": "vs_sector", "f": "n1", "set": { "period": "1 month" }, "u": " pts", "tone": 1, "small": 1, "card": ["The stock vs its sector, 1 month", "Above 0 it did better than its sector"], "up": 0, "down": 0, "tell": [["the stock {v} better than its sector", "the stock {v} worse than its sector"], ["sahamnya {v} lebih baik dari sektornya", "sahamnya {v} lebih buruk dari sektornya"]] },
+   { "h": "Sector rank", "s": "1 is best", "i": "sec_rank", "f": "n1", "set": { "period": "1 month" }, "d": 0, "card": ["Its sector's rank, 1 month", "Of 11 sectors; 1 is the strongest"] }
+  ],
+  "tell": "The reading is where the stock's sector stands on the Sector Rotation map: Leading and Improving gain on IHSG, Weakening and Lagging lose to it."
+ },
+ "breakout": {
+  "n": "Breakout", "id": "Breakout", "words": "hampir breakout, mau tembus, breakoutnya gimana", "rule": "first",
+  "levels": [["Broke out", "baru breakout", 0, [[0, "="]]], ["Close to it", "hampir breakout", 0, [[1, ">", -3]]], ["Not yet", "belum breakout", 0]], "good": 1, "say": "harganya {l}", "order": [2, "high"],
+  "ends": ["Below", "Above"], "figs": [
+   { "h": "Broke out", "s": "20-day high", "i": "breakout", "f": "s1", "set": { "period": "20 days" }, "within": 5, "small": 1, "card": ["Broke its 20-day high", "In the last 5 days"] },
+   { "h": "From its high", "s": "20 days", "i": "hi52", "f": "n1", "set": { "period": "20 days" }, "u": "%", "small": 1, "card": ["From its 20-day high", "The highest price of 20 days"], "tell": [["the price is {v} below its highest of 20 days"], ["harganya {v} di bawah titik tertinggi 20 hari"]] },
+   { "h": "Volume", "s": "vs 20 days", "i": "vol_ratio", "f": "n1", "u": "×", "card": ["Volume today", "Against its average of 20 days"] }
+  ],
+  "tell": "Broke out: the price closed above its highest of 20 days, in the last 5 days. Close to it: at most 3% below that high."
+ },
+ "reversal": {
+  "n": "Reversal", "id": "Tanda pembalikan", "words": "mantul, rebound, pembalikan arah", "rule": "tally",
+  "levels": [["3 signs", "3 tanda pembalikan", 0], ["2 signs", "2 tanda pembalikan", 0], ["1 sign", "1 tanda pembalikan", 0], ["No sign", "tanpa tanda", 0]], "good": 2, "say": "punya {l}", "order": [0, "low"],
+  "figs": [
+   { "h": "RSI", "s": "below 30", "i": "I13", "f": "n1", "set": { "period": "14" }, "d": 0, "on": ["<", 30], "within": 5, "small": 1, "card": ["RSI (14 days)", "Below 30 in the last 5 days: sold a lot"], "tell": [["RSI fell below 30"], ["RSI sempat di bawah 30"]] },
+   { "h": "Fall", "s": "loses force", "i": "I60", "f": "s1", "within": 5, "card": ["The fall loses force", "A new low its strength does not follow"], "tell": [["its fall loses force"], ["penurunannya kehilangan tenaga"]] },
+   { "h": "Candle", "s": "turning up", "any": ["Candlestick patterns", "turn up"], "within": 5, "small": 1, "card": ["A candle that may turn it up", "In the last 5 days"], "tell": [["a candle that may turn it up"], ["ada candle pembalikan"]] }
+  ],
+  "tell": "Counts 3 signs of the last 5 days that a fall may end: RSI below 30, a fall that loses force (EDGE Divergence), and a candle that may turn it up. No sign is a promise that it does."
+ }
+}

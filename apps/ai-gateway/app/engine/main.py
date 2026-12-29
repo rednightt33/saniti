@@ -39,6 +39,12 @@ BARS = {'5m': (300, 8064), '1h': (3600, 2160)}             # what the page's cha
 PRICES_LATE_S = 900                                        # a coin without a newly closed 5-minute candle for this long has no price
 
 
+# "I am the only copy" is held for as long as the service lives. It has a class of its own, `only_copy`: a plain advisory lock on this database says "a job is working", and Postgres's memory
+# is not given back while one is held (ERRORS M1592; scripts/restart_postgres.py, public.evict_file_cache). The plain lock is asked for within the statement alone: a copy of the version before,
+# which holds it for life, is waited for.
+ALONE_SQL = "SELECT CASE WHEN pg_try_advisory_xact_lock(hashtext(%s)) THEN pg_try_advisory_lock(hashtext('only_copy'), hashtext(%s)) ELSE false END"
+
+
 def log(event, **fields):
     print(json.dumps({'event': event, **fields}, default=str), flush=True)
 
@@ -50,6 +56,7 @@ class Engine:
                                         kwargs={'row_factory': dict_row, 'connect_timeout': 5, 'options': '-c statement_timeout=10000 -c lock_timeout=5000 -c idle_in_transaction_session_timeout=90000'})
         self.worker, self.caller = worker or Worker(s.worker_url, s.worker_key, seconds=20), caller or Caller(s.tasks)
         self.desk = Desk(self.pool, self.worker, self.caller, clock, log)
+        self.desk.sub_agents = s.sub_agents
         self.began, self.looked, self.said, self.lock = clock(), {}, {}, None
         self.coins, self.closed, self.asked_at = [], {}, 0      # closed: {coin: when its newest 5-minute candle closed}
 
@@ -62,7 +69,7 @@ class Engine:
         except psycopg.Error:
             self.lock = None
         c = await psycopg.AsyncConnection.connect(self.s.database_url, autocommit=True, connect_timeout=5)
-        if (await (await c.execute('SELECT pg_try_advisory_lock(hashtext(%s))', (LOCK,))).fetchone())[0]:
+        if (await (await c.execute(ALONE_SQL, (LOCK, LOCK))).fetchone())[0]:
             self.lock = c
             return True
         await c.close()
@@ -84,6 +91,8 @@ class Engine:
                 if self.said.get(trader) != words:
                     self.said[trader] = words
                     log('look_failed', trader=trader, error=words, sqlstate=getattr(e, 'sqlstate', None))
+        await self.desk.study.once()
+        await self.desk.study.signals()
 
     async def alarms(self):
         """{trader: its alarms in force} of those that can be called, all asked about in one question. Without an answer none rings now, and everything else goes on"""
@@ -198,7 +207,8 @@ def create_app(settings=None, engine=None, loop=True):
         async with e.pool.connection() as c:
             coins, catalog = await e.prices(), await e.desk.names()
             traders = [x for x in [await state.of(c, t, e.desk, e.late, catalog) for t in s.traders] if x]
-        return State({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
+            themes = await state.known_themes(c)
+        return State({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders, 'themes': themes, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
 
     async def get_bars(request):
         q = request.query_params
@@ -253,6 +263,21 @@ def create_app(settings=None, engine=None, loop=True):
         gone = isinstance(n, int) and not isinstance(n, bool) and await e.desk.one(c, "UPDATE ai_trader.owner_call SET status = 'removed' WHERE trader = %s AND owner_call_id = %s AND status = 'active' RETURNING owner_call_id", trader, n)
         return {'id': n} if gone else bad('It is not planned any more.', 404, 'NOT_PLANNED')
 
+    async def theme(c, trader, b):
+        name, words, retire = b.get('name'), b.get('words'), b.get('retire', False)
+        if not isinstance(name, str) or not 2 <= len(name := ' '.join(name.split())) <= 40:
+            return bad('A theme has a name of 2 to 40 characters.')
+        if not isinstance(words, str) or not 10 <= len(words := words.strip()) <= 2000:
+            return bad('Say in 10 to 2,000 characters what it looks for.')
+        if not isinstance(retire, bool):
+            return bad('retire is true or false.')
+        now = await e.desk.one(c, 'SELECT name, words FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT 1', trader)
+        if now and (now['name'], now['words']) == (name, words):
+            return bad('That is its theme already.', 409, 'SAME_THEME')
+        await c.execute('INSERT INTO ai_trader.theme (trader, created_at, name, words, retired) VALUES (%s, %s, %s, %s, %s)', (trader, e.desk.now(), name, words, retire))
+        away = (await e.desk.one(c, 'SELECT ai_trader.retire_all(%s, %s) AS n', trader, f'Put away by the owner with the theme "{now["name"] if now else "none"}" when it became "{name}".'))['n'] if retire else 0
+        return {'name': name, 'retired': away}
+
     @contextlib.asynccontextmanager
     async def lifespan(_):
         await e.pool.open()
@@ -268,4 +293,4 @@ def create_app(settings=None, engine=None, loop=True):
         await e.caller.close()
 
     return Starlette(routes=[Route('/health', health), Route('/v1/state', private(get_state)), Route('/v1/bars', private(get_bars)),
-                             *(Route(f'/v1/{n}', of_a_trader(h), methods=['POST']) for n, h in (('pause', pause), ('limit', limit), ('call', call), ('uncall', uncall)))], lifespan=lifespan)
+                             *(Route(f'/v1/{n}', of_a_trader(h), methods=['POST']) for n, h in (('pause', pause), ('limit', limit), ('call', call), ('uncall', uncall), ('theme', theme)))], lifespan=lifespan)

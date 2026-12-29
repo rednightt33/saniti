@@ -7,6 +7,9 @@ import { isPattern, lookOf } from './patterns.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
 import { figureOf, tellWords, titleOf, type Told } from './words.ts';
 import type { Message, Reply } from './model.ts';
+import { CANDLES } from './facts.ts';
+import { dayT } from './idle.ts';
+import type { TableAsk } from './chat.ts';
 
 /** in `what`: the screen above itself, what it used and with which settings ("standard deviation yang dipakai apa?") */
 export const ABOVE = 'screen';
@@ -28,20 +31,30 @@ export function thingsOf(ids: unknown, S: Screener, cat: any): Thing[] {
   const xs = [...new Set((Array.isArray(ids) ? ids : []).map(x => String(x).trim()).filter(Boolean))]; if (!xs.length || xs.length > MOST) throw new Refused('what', `With answer "explain" what holds 1 to ${MOST} ids: of an indicator (I13), a Radar list (S1), a preset by its name, a broker by its code (YP). It holds ${xs.length}.`);
   const own = ownNames(S, cat), M = S.meta(false) as any, inds = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   return xs.map(x => {
-    const id = inds.has(x) || cat.radar.some((r: any) => r.id === x) ? x : own.get(x.replace(/^@/, '').toLowerCase()) ?? x, i = inds.get(id) ?? cat.indicators.find((y: any) => same(y.id, id) || same(y.n, id));
+    const id = inds.has(x) || cat.radar.some((r: any) => r.id === x) ? x : own.get(x.replace(/^@/, '').toLowerCase()) ?? x, i = inds.get(id) ?? cat.indicators.find((y: any) => same(y.id, id) || same(y.n, id)) ?? ((ys: any[]) => ys.length === 1 ? ys[0] : undefined)(cat.indicators.filter((y: any) => S.has(y.id) && [y.h, y.s].some(t => t && same(t, id)))) /* its short name, where one alone has it: "RSI" */;
     if (i && isPattern(i.id)) return { id: i.id, n: i.n, facts: [...lookOf(i.id) ?? [i.desc], i.how.split(' Active is ')[0]] };
     if (i) { const who = i.p.find((p: any) => p.k === 'who')?.o.map((o: any) => o.t); return { id: i.id, n: i.n, facts: [i.desc, meaning(i.how), ...(who ? [`It can be of: ${who.join(', ')}.`] : []), ...(i.fix ? [`Worked out with: ${i.fix}.`] : [])] } }
     const r = cat.radar.find((y: any) => same(y.id, id) || same(y.n, id)); if (r) return { id: r.id, n: `Radar: ${r.n}`, facts: [r.why, `Levels: ${r.lv.map((l: any) => `${l[0]}, ${l[1]}`).join('; ')}.`] };
     const p = cat.presets.find((y: any) => same(y.id, id) || same(y.n, id)); if (p) return { id: p.id, n: p.n, facts: [p.why, `Its conditions together: ${tellWords(presetAsk(p, S, cat), inds, M.lists ?? [], cat.radar).conds.map(w => w.text).join('; ')}.`] };
     const b = M.brokers.find((y: any) => same(y.code, id)); if (b) return { id: b.code, n: `Broker ${b.code}`, facts: [`${b.code} is the broker ${b.name}.`, ...(b.cls ? [`Its clients, as EDGE classes them: ${b.cls}.`] : [])] };
-    throw new Refused('what', `There is no ${JSON.stringify(x.slice(0, 40))} in the dictionary. Write the id at the start of a line of the dictionary (FL11), a Radar list's (S1), a broker's code (YP), or answer "cannot" when the dictionary does not have it.`);
+    // an everyday word ("akumulasi") is no id, and stands in the names of several things: they are named, so that the second answer is no guess and no "cannot"
+    const w = x.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(), stem = w.length > 5 ? w.slice(0, w.length - 2).replace(/k(?=u)/, '') : w, all = (z: string) => { const has = (...t: string[]) => z.length > 2 && t.some(y => y.toLowerCase().includes(z)); return [...cat.presets.filter((p: any) => has(p.n)).map((p: any) => `${p.n} (a preset)`), ...cat.radar.filter((r: any) => has(r.n)).map((r: any) => `${r.id} ${r.n}`), ...cat.indicators.filter((y: any) => S.has(y.id) && has(y.n, y.h ?? '', ...(y.y ?? []))).map((y: any) => `${y.id} ${y.n}`)].slice(0, 5) }, own1 = all(w), near = own1.length ? own1 : all(stem);
+    throw new Refused('what', `There is no ${JSON.stringify(x.slice(0, 40))} in the dictionary.${near.length ? ` These have the word: ${near.join(', ')}.` : ''} Write the id at the start of a line of the dictionary (FL11), the id of the indicator an everyday word is read as, a Radar list's (S1), a preset's name, a broker's code (YP), or answer "cannot" when the dictionary does not have it.`);
   });
 }
 /** the settings of a screen's figures, those left as they are included: the program's own words, so what was not used is never said to be */
 export function usedOf(a: Ask, words: Told, things: Thing[], cat: any): Used {
   const cs: Cond[] = [...a.conds, ...(a.rank ? [{ ...a.rank.c, id: 'rank' } as Cond] : []), ...(a.like?.of ?? [])], by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i]));
-  const how = cs.map(c => { const i = by.get(c.i), set = i.p.filter((q: any) => !q.sum || c.p[q.k]).map((q: any) => { const o = q.o[c.p[q.k]]; return `${q.l}: ${o.t}${o.b && c.br ? ` (${c.br})` : ''}` }); return { n: i.n, text: [...set, ...(isPattern(i.id) || set.length || c.tf !== 'daily' ? [`Timeframe: ${c.tf === 'daily' ? '1D' : c.tf}`] : []), ...(i.fix ? [i.fix] : [])].join(' · ') } });
+  const how = cs.map(c => settingsT(c, by.get(c.i)));
   return { ask: a, words, how: how.filter((x, k) => x.text && how.findIndex(y => y.n === x.n && y.text === x.text) === k), not: things.filter(x => !cs.some(c => c.i === x.id)).map(x => x.n) };
+}
+/** a figure with the settings it is read with, and its candles */
+const settingsT = (c: Cond, i: any): { n: string; text: string } => { const set = i.p.filter((q: any) => !q.sum || c.p[q.k]).map((q: any) => { const o = q.o[c.p[q.k]]; return `${q.l}: ${o.t}${o.b && c.br ? ` (${c.br})` : ''}` }); return { n: i.n, text: [...set, ...(isPattern(i.id) || set.length || c.tf !== 'daily' ? [`Timeframe: ${c.tf === 'daily' ? '1D' : c.tf}`] : []), ...(i.fix ? [i.fix] : [])].join(' · ') } };
+/** What the table or the chart above used, asked about ("itu timeframe berapa?"): its own figures, candles and days. The screen before it was told in its place, and with none before it nothing was (ERRORS M1674) */
+export function usedInTable(S: Screener, a: Ask, t: TableAsk, words: Told, cat: any, id: boolean): { n: string; text: string }[] {
+  const by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), M = S.table.file.meta as any, tfs = [...new Set(t.figures.map(c => c.tf))], candles = (tf: string) => CANDLES[tf]?.[id ? 'id' : 'en'] ?? tf, and = (xs: string[]) => xs.join(id ? ' dan ' : ' and '), flow = !!t.averages || t.figures.some(c => by.get(c.i)?.g === 'Flow'), only = a.uni.only, conds = words.conds.map(w => w.text);
+  const days = [...(tfs.length || !flow ? [id ? `harga sampai ${dayT(M.price, true)}` : `prices to ${dayT(M.price)}`] : []), ...(flow ? [id ? `data broker sampai ${dayT(S.flows?.last ?? M.broker, true)}` : `broker data to ${dayT(S.flows?.last ?? M.broker)}`] : [])].join(', ');
+  return [{ n: only.length === 1 ? only[0] : id ? 'Jawaban di atas' : 'The answer above', text: id ? `${tfs.length ? `Dibaca dari candle ${and(tfs.map(candles))}; ` : ''}${days}. ${conds.length ? `Syarat yang dipakai: ${conds.join('; ')}.` : 'Tidak ada syarat yang menyaring sahamnya.'}` : `${tfs.length ? `Read on ${and(tfs.map(candles))} candles; ` : ''}${days}. ${conds.length ? `Its conditions: ${conds.join('; ')}.` : 'No condition narrows its stocks.'}` }, ...t.figures.map(c => settingsT(c, by.get(c.i))).filter((x, k, xs) => x.text && xs.findIndex(y => y.n === x.n && y.text === x.text) === k)];
 }
 /** a figure of the screen above as the example: of the stock the question names, else the first of the answer; none where the screen holds no such figure */
 export function exampleOf(S: Screener, a: Ask | null | undefined, things: Thing[], cat: any, heard: string): Example | null {

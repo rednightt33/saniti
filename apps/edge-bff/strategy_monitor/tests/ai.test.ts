@@ -5,6 +5,7 @@ import { ideaText, strategyText } from '../src/ai-copy.ts';
 import { called, plain } from '../src/ai-words.ts';
 import { at, btcOf, curves, held, stack, versus, type Price } from '../src/ai-curve.ts';
 import { dateOf, daysOf, moment, often } from '../src/ai-panel.ts';
+import { byTheme, choices, rules, winRate } from '../src/ai-theme.ts';
 import type { AiDecision, AiMeasure, AiOne, AiState } from '../src/ai-types.ts';
 import { add, aiView, shownDecision, shownTrade } from '../src/ai-view.ts';
 import SAID from './look/ai_state.json';
@@ -74,6 +75,7 @@ describe('words and figures', () => {
     const e = { experiment_id: 5, hypothesis: 'Short terjebak.', tickers: ['CRYPTO:BTC', 'CRYPTO:ETH'], timeframe: '1h', verdict: 'unclear' as const, trades: 81, win_rate_pct: 44.4, average_net_pct: .381, note: 'Paruh 1 rugi.', at: 0 }, s = { name: 'x', version: 2, status: 'active' as const, rules: 'Masuk bila A.\nKeluar bila B.', reason: 'Lebih baik dari v1.', experiments: [5], at: S.now };
     const a = strategyText('Claude 1', 'Short terjebak', s, [e, { ...e, experiment_id: 6, hypothesis: 'Lain.' }]); expect(a).toContain('Trading strategy: Short terjebak\nBy Claude 1'); expect(a).toContain('RULES\nMasuk bila A.\nKeluar bila B.'); expect(a).toContain('Lebih baik dari v1.'); expect(a).toContain('81 trades, 44% won, +0.38% a trade after costs'); expect(a).not.toContain('Lain.');
     expect(ideaText('Claude 1', e)).toContain('Tested on: BTC, ETH, 1h candles.\nWhat came out: Paruh 1 rugi.'); expect(ideaText('Claude 1', { ...e, verdict: null, trades: null, note: null })).toContain('the test has not ended yet');
+    const own = strategyText('Claude 1', 'Short terjebak', { ...s, own: [{ experiment_id: 5, rule: 'B', trades: 22, win_rate_pct: 50, average_net_pct: 1.284 }] }, [e]); expect(own).toContain('The rule it uses, "B": 22 trades, 50% won, +1.28% a trade after costs.'); expect(own).not.toContain('81 trades');
   });
   it('an AI\'s names without their underscores, a coin and an indicator in capitals', () => expect(['btc_eth_rebut_ema_1h', 'btc_turun_lewat_sma50_4h', 'long_crush'].map(n => called(n, ['BTC', 'ETH']))).toEqual(['BTC ETH rebut EMA 1h', 'BTC turun lewat SMA 50 4h', 'Long crush']));
   it('the deepest fall from a high', () => { expect(drop([100, 120, 90, 130, 117])).toBeCloseTo(-25, 9); expect(drop([1, 2, 3])).toBe(0) });
@@ -81,4 +83,13 @@ describe('words and figures', () => {
   it('the small line fills its box, and a flat or a missing day breaks nothing', () => { expect(spark([1, 3, 2])).toBe('0.0,24.0 32.0,2.0 64.0,13.0'); expect(spark([5, 5])).toBe('0.0,13.0 64.0,13.0'); expect(spark([5])).toBe('') });
   it('a moment of the engine in the page\'s clock', () => expect([wib('rang at the 1h close of 30 Dec 18:00 UTC: x', Date.UTC(2026, 11, 31) / 1000), wib('31 Dec 23:30 UTC', Date.UTC(2027, 0, 1) / 1000), wib('5 minutes', 0)]).toEqual(['rang at the 1h close of 31 Dec 01:00 WIB: x', '1 Jan 06:30 WIB', '5 minutes']));
   it('names, and only the AI\'s own sessions are linked', () => { expect(nice('claude-1')).toBe('Claude 1'); expect([isSession('https://claude.ai/code/session_1'), isSession('http://claude.ai/x'), isSession('https://claude.ai.evil.com/x'), isSession('javascript:alert(1)'), isSession(null)]).toEqual([true, false, false, false, false]) });
+});
+
+describe('the themes', () => {
+  const rec = (trades: number, won: number, average_r: number | null, usd: number) => ({ trades, won, average_r, usd, profit_factor: null }), who = (trader: string, sub_agents: boolean, ...themes: AiOne['themes']): AiOne => ({ ...T, trader, sub_agents, themes }), th = (name: string, r = rec(0, 0, null, 0), end: number | null = null) => ({ name, words: name + ' in words', at: 1, end, record: r });
+  const all = [who('claude-1', false, th('Free', rec(1, 1, 2, 20)), th('Momentum', rec(3, 0, -1, -30), 5)), who('claude-6', true, th('Momentum', rec(1, 1, 3, 30))), who('claude-7', true, th('New'))];
+  it('a theme on the board is what every AI made under it, now and before, each trade counted once', () => { const [a, b, c] = byTheme(all); expect([a.name, a.trades, a.usd, a.average_r]).toEqual(['Free', 1, 20, 2]); expect([b.name, b.trades, b.won, b.usd, b.average_r]).toEqual(['Momentum', 4, 1, 0, 0]); expect(c.name).toBe('New'); expect(c.average_r).toBe(null) });
+  it('who has it now stands beside it, not who had it once', () => { const b = byTheme(all).find(r => r.name === 'Momentum')!; expect([b.alone.length, b.helped.map(t => t.trader)]).toEqual([0, ['claude-6']]) });
+  it('a new theme is chosen from every one there was, with who has it', () => { expect(choices([{ name: 'Free', words: '' }, { name: 'Momentum', words: '' }, { name: 'Old', words: '' }], all, all[0], nice).map(c => c.who)).toEqual(['Its theme now', 'Claude 6', 'Nobody has it now']) });
+  it('what no theme changes comes from the limits of the account', () => { expect(rules({ ...T.limits, risk_pct: .5, max_open: 1 }).slice(0, 2)).toEqual(['At most 0.5% at risk in a trade', 'At most 1 position at once']); expect(winRate({ trades: 0, won: 0 })).toBe('—') });
 });

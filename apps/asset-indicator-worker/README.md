@@ -40,6 +40,10 @@ GET but the two of the alarms; every route except `/health` needs `x-indicator-w
 | `POST /v1/check` `{alarms}` | at most 200 alarms at the newest close of each of their coins that can be judged, and at those since `after`: true or not, which conditions, the numbers they compare; `waits`: a later close is on its way (`ai-trader-engine`, every 10 seconds) |
 | `POST /v1/rehearse` `{alarm, quiet_seconds}` | how often it would have rung in the candles held, by coin and by day (`ai-gateway`); one at a time |
 | `/v1/history?ticker=&tf=&keys=[&candles=]` | every candle held with up to 12 indicators at their close, as columns, for a test of an idea on the past (the `ai-gateway`). Where older candles than those held exist the first 1,500 are left out: a formula that began there does not have the chart's value yet. An output known only a day later (the top traders) is not in it |
+| `/v1/past?ticker=&tf=[&keys=]` | the whole published past as compressed CSV, for a test of an idea (the `ai-gateway`): the files of a chart, 15m of months, 1h of up to two years, 4h and 1D of all there is, until the last published day. `src/past.ts` runs as a process of its own, one at a time: what it takes is given back, and the sheets and alarms do not wait. 17,500 candles with 12 indicators: 0.8 s of processor, 235 MB at its peak, 2 MB (a sandbox, 2026-12-29). `/health` says per timeframe how many candles it gives (`past`) |
+| `/v1/then?ticker=&at=&tf=` | every reading of a coin as it stood at a moment of the weeks held, from the candles before it alone (the `ai-trader-engine`, of trades that ended) |
+
+**What a condition of an alarm can say** (`src/alarm.ts`; since 2026-12-29 the entry rule of an AI trader's strategy is such an alarm). A figure now, against a level, its average, its deviations or its percentile. Or as it stands: over its last candles (`over`: change, sum, mean, min, max, place), against another figure (`than`: some candles `before`, or at the candle of the setup), true at any or at several of the last candles (`within`, `times`). `setup` holds what had to be true first, all of it at one candle, on one of those before. One judge reads them for the close that just came and for every close of the past, so what a rehearsal counts is what rings. The last 800 values of the outputs an alarm reads stay in memory beside the sheet, and an answer is kept until a figure changes: a hundred rules on two coins take 3 ms a question and 1 MB. Replayed over 60 days (`verification/ai_trader/signals/`), 232 of 232 entries of eight strategies in use rang at their own candle; the alarms the AIs had set by hand rang on time for 82 of 236.
 
 ## Configuration
 
@@ -52,7 +56,7 @@ sums and indexes that count from the first candle (OBV, PVT, ADL, CVD, NVI, PVI)
 
 ## Tests
 
-`npm test` (57): the catalog against the registries, the readings, the independence of the history and of the price's unit, the joins, and the service end to end on made-up terminal-api, bucket and Redis (a late contract, a corrected candle, Redis
+`npm test` (72): the catalog against the registries, the readings, the independence of the history and of the price's unit, the joins, and the service end to end on made-up terminal-api, bucket and Redis (a late contract, a corrected candle, Redis
 gone or refusing, files gone or damaged, a coin that joins later, the key, wrong questions).
 
 Outside them, 2026-12-28, by the author: 17 values (RSI, EMA, SMA, MACD, ATR, Bollinger, Stochastic, CCI, ADX, MFI, CMF, Williams %R, Historical Volatility, open interest, net taker volume, long accounts) against an own calculation in Python on real candles of three coins,

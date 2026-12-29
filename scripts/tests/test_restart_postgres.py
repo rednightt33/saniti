@@ -3,7 +3,7 @@ manual setelah that JOB besar selesai") and EXEC-PG-RESTART-CRON: the decisions 
 No Railway, database or Telegram call is made here: every outside call is replaced."""
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -132,6 +132,28 @@ def test_a_day_without_a_free_tick_is_told_once(cron, monkeypatch, at, free, tol
     cron['checks'] = [guards(reasons=['cron_due'])]
     assert rp.cron_main() == 0 and cron['evicted'] == 0
     assert [e for e, _ in cron['sent']] == ['refused'] * told
+
+
+@pytest.mark.parametrize('at, hours, told', [((2, 16), 30, 1), ((2, 16), 3, 0), ((5, 16), 30, 0)])
+def test_a_lock_held_for_life_is_told_once_a_day(cron, monkeypatch, at, hours, told):
+    """M1592: an always-on service held a lock and every cleaning was refused for a day; only the log said so."""
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return utc(*at)
+    monkeypatch.setattr(rp, 'datetime', Now)
+    monkeypatch.setattr(rp, 'stuck', lambda *a: False)
+    since = (utc(*at) - timedelta(hours=hours)).strftime('%Y-%m-%d %H:%M:%S.447014+00')              # as Postgres writes it
+    cron['checks'] = [dict(guards(reasons=['job_running']), holders=[['', 'a_service_login', 'idle', since, None]])]
+    assert rp.cron_main() == 0 and cron['evicted'] == 0
+    assert [(e, d['reasons']) for e, d in cron['sent']] == [('refused', ['job_running'])] * told
+
+
+def test_the_guard_and_the_function_leave_out_the_same_locks():
+    """M1592: two readers of one rule; the newest migration of the function holds the guard's words."""
+    newest = [p for p in sorted((ROOT / 'database/migrations').glob('*.sql')) if 'FUNCTION public.evict_file_cache()' in p.read_text() and 'AS $fn$' in p.read_text()][-1]
+    assert ' '.join(rp.JOB_LOCK.split()) in ' '.join(newest.read_text().split())
+    assert rp.JOB_LOCK in rp.ACTIVITY_SQL and rp.JOB_LOCK in rp.HOLDERS_SQL
 
 
 # --- the guards (M443): what is working is read from the database ------------------------------------------------------

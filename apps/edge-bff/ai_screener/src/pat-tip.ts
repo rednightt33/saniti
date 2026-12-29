@@ -3,7 +3,6 @@
 import { openCandles, type CandlePack } from '../../shared/candle-pack.ts';
 import { price } from '../../shared/fmt.ts';
 import type { Pattern } from './api.ts';
-import { esc, face, nameOf } from './view.ts';
 
 export interface Drawn { shape: { from: string; broke: string | null; lines: [string, string, number, string, number][] }; candles: CandlePack | null }
 /** `n`: the company's name, as the table has it */
@@ -20,26 +19,26 @@ export function chart({ shape, candles }: Drawn, p: Shown): string {
   if (shape.broke) { const x = X(broke), y = p.d === 1 ? Y(l[broke]) + 8 : Y(h[broke]) - 8, k = p.d === 1 ? 7 : -7; s += `<path class="${dir} ar" d="M${n1(x)} ${n1(y)}l-4 ${k}h8z"/>` }
   const badge = (v: number, k: string) => `<g class="bd ${k}"><rect x="${R + 1}" y="${n1(Y(v) - 8)}" width="${AXIS - 1}" height="16" rx="4"/><text x="${R + AXIS / 2 + .5}" y="${n1(Y(v) + 4)}">${price(v)}</text></g>`;
   if (p.g !== null) s += `<path class="${dir} go" d="M${n1(X(broke))} ${n1(Y(p.g))}H${R}"/>` + badge(p.g, dir); if (p.b !== null && (p.g === null || Math.abs(Y(p.b) - Y(p.g)) > 17)) s += badge(p.b, 'i');
-  let last = -99; for (const i of [Math.min(i0 + 4, n - 1), a, n - 1]) { const x = X(i); if (x - last < 44) continue; last = x; s += `<text x="${n1(Math.max(18, x))}" y="${H - 4}">${day(t[i])}</text>` }
+  const hours = /^\d+[mh]$/.test(p.tf) && t[0].length > 10; let last = -99; for (const i of [Math.min(i0 + 4, n - 1), a, n - 1]) { const x = X(i); if (x - last < (hours ? 76 : 44)) continue; last = x; s += `<text x="${n1(Math.max(hours ? 34 : 18, x))}" y="${H - 4}">${day(t[i])}${hours ? ` ${t[i].slice(11, 16)}` : ''}</text>` }
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart of the pattern">${s}</svg>`;
 }
 const N = (n: number) => `${n} candle${n === 1 ? '' : 's'} ago`;
 const foot = (p: Shown, broke: string | null) => [p.b === null ? '' : `<span>Breakout <b>${price(p.b)}</b></span>`, p.g === null ? '' : `<span>Target <b>${price(p.g)}</b></span>`, p.st === 'reached' ? '<span><b>Target reached</b></span>' : broke ? `<span>Broke out <b>${p.age ? N(p.age) : 'on the last candle'}</b></span>` : p.to === null ? '' : `<span>To breakout <b>${p.to > 0 ? '+' : p.to < 0 ? '−' : ''}${Math.abs(p.to).toFixed(1)}%</b></span>`].join('');
 
-/** `ask`: the lines and candles of patterns; `logo`: a company's own, as beside its name in the table. The patterns of a table are asked for together as soon as it stands (AHEAD at most, those further down when the list draws them), so the card
+/** `ask`: the lines and candles of patterns. The patterns of a table are asked for together as soon as it stands (AHEAD at most, those further down when the list draws them), so the card
     is there with the pointer: one by one each was a way to the server and back, 0.27 s from Indonesia. The card follows the pointer from pattern to pattern and goes with it, with a scroll and with a key */
 const AHEAD = 60, REST = 60, SOON = 150;
-export function patternTips(ask: (ps: Shown[]) => Promise<(Drawn | null)[]>, logo: (t: string) => string | null): void {
+export function patternTips(ask: (ps: Shown[]) => Promise<(Drawn | null)[]>, /** the head of its card, from the page: the logos, the names of the patterns and what draws them are there already */ head: (p: Shown) => string): void {
   const box = Object.assign(document.createElement('div'), { className: 'pt', hidden: true }), had = new Map<string, Promise<Drawn | null>>(); box.setAttribute('role', 'tooltip'); document.body.append(box); let on: HTMLElement | null = null, wait = 0, due = 0;
   const need = (keys: string[]) => { const xs = keys.filter(k => !had.has(k)).slice(0, AHEAD); if (!xs.length) return; const all = ask(xs.map(k => JSON.parse(k) as Shown)); xs.forEach((k, j) => { const one = all.then(a => a[j] ?? null); had.set(k, one); one.then(d => { if (!d?.candles) had.delete(k) /* its candles are not there yet, or it is of an older scan: asked again when it is pointed at */ }, () => had.delete(k)) }) };
   const away = () => { clearTimeout(wait); on?.closest('tr')?.classList.remove('pton'); on = null; box.hidden = true };
   const show = async (el: HTMLElement) => {
     const key = el.dataset.pt!, p = JSON.parse(key) as Shown; let d: Drawn | null; need([key]); try { d = await had.get(key)! } catch { return } if (on !== el || !el.isConnected) return; const svg = d && chart(d, p); if (!d || !svg) return;
-    box.innerHTML = `<header>${face(p.t, logo(p.t))}<div><p><b>${esc(p.t)}</b> <span>${esc(p.n)}</span></p><em>Potential ${esc(nameOf(p))}</em></div><i>${p.tf === 'daily' ? '1D' : esc(p.tf)}</i></header>${svg}<footer>${foot(p, d.shape.broke)}</footer>`; box.hidden = false; el.closest('tr')?.classList.add('pton');
+    box.innerHTML = `<header>${head(p)}</header>${svg}<footer>${foot(p, d.shape.broke)}</footer>`; box.hidden = false; el.closest('tr')?.classList.add('pton');
     const r = el.getBoundingClientRect(), h = box.offsetHeight, w = box.offsetWidth, down = r.bottom + 8 + h <= innerHeight - 8 || r.top < h + 16; box.style.left = Math.round(Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + 20))) + 'px'; box.style.top = Math.round(down ? Math.min(r.bottom + 8, innerHeight - h - 8) : r.top - 8 - h) + 'px';
   };
   document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = (e.target instanceof Element ? e.target.closest('td') : null)?.querySelector<HTMLElement>('[data-pt]') ?? null; if (el === on) return; away(); if (el) { on = el; need([el.dataset.pt!]); wait = window.setTimeout(() => void show(el), REST) } });
   document.addEventListener('pointerleave', away); document.addEventListener('scroll', away, true); document.addEventListener('keydown', away); document.addEventListener('pointerdown', away);
   // a screen without a mouse shows no card and asks for nothing
-  if (matchMedia('(hover: hover)').matches) new MutationObserver(() => { clearTimeout(due); due = window.setTimeout(() => need([...document.querySelectorAll<HTMLElement>('[data-pt]')].map(x => x.dataset.pt!)), SOON) }).observe(document.body, { childList: true, subtree: true });
+  const all = () => need([...document.querySelectorAll<HTMLElement>('[data-pt]')].map(x => x.dataset.pt!)); if (matchMedia('(hover: hover)').matches) { all() /* those that stood before this file came */; new MutationObserver(() => { clearTimeout(due); due = window.setTimeout(all, SOON) }).observe(document.body, { childList: true, subtree: true }) }
 }

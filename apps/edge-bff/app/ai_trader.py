@@ -10,6 +10,7 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; the w
   POST /api/strategy/v1/ai/limit   {trader, calls_per_day}: the most calls in a day (WIB) for its own reasons
   POST /api/strategy/v1/ai/call    {trader, message?}: call it now; with at (UTC seconds) then, and with days (1 Monday to 7 Sunday, WIB) again at that time
   POST /api/strategy/v1/ai/uncall  {trader, id}: take a planned call back
+  POST /api/strategy/v1/ai/theme   {trader, name, words, retire}: what it begins from, read at its next call; retire: its strategies and alarms are put away
 Errors as /api/strategy/v1: 503 AI_TRADER_NOT_READY while the engine does not answer (or is not set up on this server)."""
 import asyncio
 import gzip
@@ -30,12 +31,12 @@ from .strategy import BASE, TAB, VIEW, money, signed
 
 logger = logging.getLogger('edge_bff.ai_trader')
 KEY_HEADER = 'x-ai-engine-key'
-CHANGES = {'pause': ('paused',), 'limit': ('calls_per_day',), 'call': ('message', 'at', 'days'), 'uncall': ('id',)}
+CHANGES = {'pause': ('paused',), 'limit': ('calls_per_day',), 'call': ('message', 'at', 'days'), 'uncall': ('id',), 'theme': ('name', 'words', 'retire')}
 BARS_SECONDS, MOST_BARS = 20, 40            # a chart's candles serve everybody who asks this long; so many are kept
 KEEP_SECONDS, LOOK_SECONDS = 3, 15          # an answer serves everybody who asks this long; the messages are looked for this often
 TELL_WITHIN = 24 * 3600                     # what happened longer ago is not told any more. Counted from its candle, and a stop may be found hours later, when the engine or the prices were away; each is sent once
 SILENT_SECONDS = 900                        # an engine that has not looked at a trader, or has not answered, for this long stands still
-WHY_MOST = 600                              # characters of a reason in a message; the whole of it is on the page
+WHY_MOST = 1500                             # characters of a reason in a message; the whole of it is on the page
 ENDS = {'stop': 'the stop', 'target': 'the target', 'ai': 'closed by the AI', 'gap': 'opened past the stop'}
 
 

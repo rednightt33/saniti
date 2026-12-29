@@ -8,6 +8,8 @@ import time
 import httpx
 import httpx2
 import psycopg
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 import pytest
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
@@ -16,6 +18,14 @@ from conftest import KEYS
 
 BTC = 'CRYPTO:BTC'
 IDEA = dict(hypothesis='A crowd of longs at a loss sells into weakness.', rules='Go short at the next open when rsi closes below 40; out after 12 candles.', tickers=[BTC], timeframe='1h', indicators=['rsi', 'macd'])
+def one(ticker, verdict='supported', trades=5, won=60, net=.3, **more):
+    return dict(ticker=ticker, verdict=verdict, trades=trades, **(dict(win_rate_pct=won, average_net_pct=net) if trades else {}), **more)
+
+
+def results(*coins, rule='A'):
+    return [dict(rule=rule, coins=list(coins))]
+
+
 WHY = 'Selling pressure is fading while funding is negative; wrong if 98 breaks.'
 
 
@@ -58,7 +68,7 @@ def test_the_tools_say_what_they_do(gateway, mode):
     tools, words = asyncio.run(run())
     assert 'You remember nothing' in words
     reads = {t.name for t in tools if t.annotations.read_only_hint}
-    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account'} and len(tools) == 15
+    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account', 'read_cases'} and len(tools) == 17
     for t in tools:
         assert t.title and t.description and len(t.name) <= 64 and t.annotations.destructive_hint is not True
         assert 'trader' not in t.input_schema['properties'], 'who writes comes from the key'
@@ -92,9 +102,9 @@ def test_reading(gateway, fake, mode):
     assert '- futures taker flow: Absorption Bubbles, CVD Futures' in futures and 'one piece of evidence' in futures and 'SUPERTREND' not in futures
     assert 'macd (MACD): macd, signal' in all_ and 'dv_bubbles' not in all_ and 'direction: Direction (state). 1 up trend' in one
     text = says(gateway, 'read_recent', ticker=BTC, timeframe='5m', indicators=['rsi', 'macd'], candles=3, mode=mode).splitlines()
-    assert text[1] == 'time UTC,close,rsi.rsi,macd.macd,macd.signal' and len(text) == 4 and text[2].endswith(',2,,,') and text[3].endswith(',3,5.5,5.5,5.5')
+    assert text[1] == 'time UTC,open,high,low,close,rsi.rsi,macd.macd,macd.signal' and len(text) == 4 and text[2].endswith(',1,3,0.5,2,,,') and text[3].endswith(',2,4,1,3,5.5,5.5,5.5'), 'a stop and a target are met by the high and the low'
     assert 'dv_ls_top.top is not in it' in says(gateway, 'read_recent', ticker=BTC, timeframe='1h', indicators=['dv_ls_top'], mode=mode).splitlines()[0]
-    assert len(says(gateway, 'read_recent', ticker=BTC, timeframe='5m', candles=2, mode=mode).splitlines()[1].split(',')) == 2
+    assert len(says(gateway, 'read_recent', ticker=BTC, timeframe='5m', candles=2, mode=mode).splitlines()[1].split(',')) == 5
 
 
 def test_a_wrong_question_is_answered_with_what_is_right(gateway, fake):
@@ -125,7 +135,7 @@ def data(url, n, ticker=BTC, trader='claude-1'):
     return httpx.get(f'{url}/data/history.csv', params={'experiment': n, 'ticker': ticker}, headers={'Authorization': f'Bearer {KEYS[trader]}'})
 
 
-def test_past_data_only_for_an_open_experiment_of_ones_own(gateway, database):
+def test_past_data_only_for_an_open_experiment_of_ones_own(gateway, database, fake):
     text = says(gateway, 'register_experiment', **IDEA)
     n = int(text.split()[1])
     assert f', {BTC}, 1h)' in says(gateway, 'read_journal')
@@ -136,41 +146,52 @@ def test_past_data_only_for_an_open_experiment_of_ones_own(gateway, database):
     link = fetch(text)
     assert r.status_code == 200 and r.headers['content-type'].startswith('text/csv')
     assert r.text.splitlines() == ['time,open,high,low,close,volume,rsi.rsi,macd.macd,macd.signal', '2026-12-27T19:35:00Z,1,3,0.5,2,10,,,', '2026-12-27T19:40:00Z,2,4,1,3,0,5.5,5.5,5.5']
+    packed = httpx.get(link, headers={'accept-encoding': 'identity'})
+    assert r.headers['content-encoding'] == 'gzip' and 'content-encoding' not in packed.headers and packed.text == r.text, 'compressed for one that reads it, plain for one that does not'
+    fake.busy = True
+    try:
+        assert data(gateway, n).status_code == 503 and 'Try again in a minute' in data(gateway, n).text
+    finally:
+        fake.busy = False
     # a coin is one of the list, not a piece of its text (found by eye, 2026-12-28: the list came as one string)
     assert data(gateway, n, 'CRYPTO:BT').status_code == 422 and data(gateway, n, 'CRYPTO:HYPE').status_code == 422 and data(gateway, n, trader='claude-2').status_code == 422 and data(gateway, n + 1000).status_code == 422 and data(gateway, "1' or 1=1").status_code == 422
-    refuses(gateway, 'finish_experiment', 'no experiment', trader='claude-2', experiment_id=n, verdict='supported', trades=5, note='It is not mine at all to finish.')
-    end = dict(experiment_id=n, verdict='rejected', trades=41, win_rate_pct=43.9, average_net_pct=-.12, note='No better than going in at random hours.')
+    refuses(gateway, 'finish_experiment', 'no experiment', trader='claude-2', experiment_id=n, verdict='supported', results=results(one(BTC)), note='It is not mine at all to finish.')
+    end = dict(experiment_id=n, verdict='rejected', results=results(one(BTC, 'rejected', 41, 43.9, -.12)), note='No better than going in at random hours.')
     says(gateway, 'finish_experiment', **end)
     refuses(gateway, 'finish_experiment', 'has a result already', **{**end, 'verdict': 'supported'})
     assert data(gateway, n).status_code == 422 and httpx.get(link).status_code == 422
     asked = rows(database, "SELECT ok, characters > 0 FROM ai_trader.call WHERE name = 'history.csv' AND trader LIKE 'claude-%' ORDER BY call_id")
-    assert asked == [(True, True)] * 3 + [(False, False)] * 7
+    assert asked == [(True, True)] * 4 + [(False, False)] * 9
 
 
 def test_a_strategy_changes_by_a_new_version_and_a_trade_stands_on_one(gateway, database, fake):
     text = says(gateway, 'register_experiment', **IDEA)
     n = int(text.split()[1])
     s = dict(name='fading_sellers', rules='Long at the next open when rsi crosses above 40 on 1h.', reason='The first version, from the test.')
-    refuses(gateway, 'save_strategy', 'no result yet', **s, experiments=[n])
-    says(gateway, 'finish_experiment', experiment_id=n, verdict='supported', trades=60, win_rate_pct=51, average_net_pct=.2, note='Better than chance, though in one month only.')
-    assert 'v1' in says(gateway, 'save_strategy', **s, experiments=[n])
+    refuses(gateway, 'save_strategy', 'no result yet', **s, experiments=[dict(experiment=n)])
+    says(gateway, 'finish_experiment', experiment_id=n, verdict='supported', results=results(one(BTC, 'supported', 60, 51, .2, without_signal_pct=-.1, without_best_pct=.05)), note='Better than chance, though in one month only.')
+    assert 'v1' in says(gateway, 'save_strategy', **s, experiments=[dict(experiment=n)]), 'one rule needs no name'
     trade = dict(action='open', ticker=BTC, side='long', strategy='fading_sellers', stop=98.0, target=106.0, risk_pct=1.0, reasons=WHY)
     refuses(gateway, 'submit_decision', 'You have no strategy', trader='claude-2', **trade)
     refuses(gateway, 'submit_decision', 'below it', **{**trade, 'stop': 101.0})
+    refuses(gateway, 'submit_decision', 'Risk Reward is 1.00', **{**trade, 'target': 102.0})
+    refuses(gateway, 'submit_decision', 'give: target', **{k: v for k, v in trade.items() if k != 'target'})
     refuses(gateway, 'submit_decision', 'ticker', **{k: v for k, v in trade.items() if k != 'ticker'})
     fake.fresh = False
     try:
         refuses(gateway, 'submit_decision', 'late', **trade)
     finally:
         fake.fresh = True
-    refuses(gateway, 'submit_decision', 'no open position in CRYPTO:HYPE', action='close', ticker='CRYPTO:HYPE', reasons=WHY)
+    refuses(gateway, 'submit_decision', 'no open position in CRYPTO:HYPE', action='close', ticker='CRYPTO:HYPE', reasons=WHY, by_rule=False)
+    refuses(gateway, 'submit_decision', 'also give by_rule', action='close', ticker='CRYPTO:HYPE', reasons=WHY)
+    refuses(gateway, 'submit_decision', 'by_rule belongs to a close', **trade, by_rule=True)
     refuses(gateway, 'submit_decision', 'at least one technical indicator that confirms the entry', **trade)
     refuses(gateway, 'submit_decision', 'CVD_FUTURES is a futures or spot figure'.lower().replace('cvd_futures is', 'dv_cvd_futures is'), **trade, confirmed_by=[dict(indicator='dv_cvd_futures', output='delta', timeframe='1h')])
     refuses(gateway, 'submit_decision', 'SMA on 4h, the price\'s distance from it has no reading now', **trade, confirmed_by=[dict(indicator='sma', timeframe='4h')])
     refuses(gateway, 'submit_decision', 'not a timeframe', **trade, confirmed_by=[dict(indicator='rsi', timeframe='2h')])
     refuses(gateway, 'submit_decision', 'belongs to an entry', action='close', ticker=BTC, reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')])
     text = says(gateway, 'submit_decision', **trade, confirmed_by=[dict(indicator='rsi', timeframe='1h'), dict(indicator='macd', output='signal', timeframe='4h')])
-    assert 'nothing is traded on it yet' in text and 'at 100' in text and 'End this call with hand_over' in text
+    assert 'nothing is traded on it yet' in text and 'at 100' in text and 'End this call with hand_over' in text and 'Risk Reward 3.00.' in text and 'as proven' not in text, 'its test held on this coin'
     [(stood,)] = rows(database, "SELECT confirmed_by FROM ai_trader.decision WHERE trader = 'claude-1' AND action = 'open'")
     assert stood == [{'ticker': BTC, 'timeframe': '1h', 'indicator': 'rsi', 'output': 'rsi', 'v': 55, 'pct': 60}, {'ticker': BTC, 'timeframe': '4h', 'indicator': 'macd', 'output': 'signal', 'v': 1, 'pct': 50}], 'EDGE reads the values, the AI names the indicator'
     assert 'v2 is saved as retired' in says(gateway, 'save_strategy', **{**s, 'reason': 'It stopped working in the last weeks.'}, retired=True)
@@ -211,10 +232,24 @@ def test_an_alarm_is_tried_on_the_past_set_changed_and_removed(gateway, database
     assert other == mine
 
 
+def test_no_ai_trader_is_given_a_candle_longer_than_four_hours(gateway):
+    """the user 2026-12-29: "maksimal timeframe yg dipakai 4H saja ya". One list decides it (worker.py catalog), so every way in refuses it"""
+    market = says(gateway, 'read_market')
+    assert '4h: nothing unusual' in market and '1D: ' not in market and 'Timeframes: 5m, 15m, 1h, 4h. ' in says(gateway, 'list_indicators')
+    said = '5m, 15m, 1h, 4h'
+    refuses(gateway, 'read_sheet', said, ticker=BTC, timeframes=['4h', '1D'])
+    refuses(gateway, 'read_recent', said, ticker=BTC, timeframe='1D', indicators=['rsi'])
+    refuses(gateway, 'register_experiment', said, hypothesis='The daily trend decides.', rules='Long above the SMA of the day.', tickers=[BTC], timeframe='1D', indicators=['sma'])
+    refuses(gateway, 'hand_over', said, saw='Nothing stands out.  Really.', watch=[dict(ticker=BTC, indicator='rsi', timeframe='1D')])
+    alarm = dict(name='day', timeframe='1D', conditions=[dict(indicator='rsi', op='above', level=70)], reason='A daily close decides it.', try_only=True)
+    refuses(gateway, 'save_alarm', said, **alarm)
+    refuses(gateway, 'save_alarm', said, **{**alarm, 'timeframe': '1h', 'conditions': [dict(indicator='rsi', op='above', level=70, timeframe='1D')]})
+
+
 def test_what_a_call_hands_over_is_the_first_the_next_one_reads(gateway, database, fake):
     """the user 2026-12-28: "informasi apa yang ada yang akan di-hand off ke sesi selanjutnya" """
-    assert says(gateway, 'read_journal', trader='claude-2').startswith('# What your last call handed over\nNothing')
-    watch = [dict(ticker='CRYPTO:HYPE', indicator='rsi', timeframe='1h'), dict(ticker=BTC, indicator='price', timeframe='4h'), dict(ticker=BTC, indicator='sma', timeframe='1D')]
+    assert says(gateway, 'read_journal', trader='claude-2').split('\n\n')[1].startswith('# What your last call handed over\nNothing')
+    watch = [dict(ticker='CRYPTO:HYPE', indicator='rsi', timeframe='1h'), dict(ticker=BTC, indicator='price', timeframe='4h'), dict(ticker=BTC, indicator='sma', timeframe='15m')]
     refuses(gateway, 'hand_over', 'not a coin', saw='Nothing stands out.  Really.', watch=[{**watch[0], 'ticker': 'CRYPTO:NO'}])
     refuses(gateway, 'hand_over', 'has several outputs', saw='Nothing stands out.  Really.', watch=[{**watch[0], 'indicator': 'macd'}])
     assert 'by 0 alarms' in says(gateway, 'hand_over', trader='claude-2', saw='The first look: nothing.  ' * 40, waiting_for='HYPE under 90.')
@@ -225,8 +260,8 @@ def test_what_a_call_hands_over_is_the_first_the_next_one_reads(gateway, databas
         mine = says(gateway, 'read_journal', trader='claude-2')
     finally:
         fake.price = 100.0
-    assert mine.startswith('# What your last call handed over, 20') and 'What it saw: HYPE fell 4% on no volume.\nWaiting for: Longs that give up on HYPE.\nLooked at and ruled out: BTC: nothing moves.\n' in mine
-    assert 'figure,then,p then,now,p now\n"RSI of HYPE on 1h",55,p60,55,p60\n"Price of BTC on 4h",100,,90,\n"SMA of BTC on 1D, the price\'s distance from it",,,,' in mine
+    assert '# What your last call handed over, 20' in mine and 'What it saw: HYPE fell 4% on no volume.\nWaiting for: Longs that give up on HYPE.\nLooked at and ruled out: BTC: nothing moves.\n' in mine
+    assert 'figure,then,p then,now,p now\n"RSI of HYPE on 1h",55,p60,55,p60\n"Price of BTC on 4h",100,,90,\n"SMA of BTC on 15m, the price\'s distance from it",,,,' in mine
     before = mine[mine.index('# The calls before it'):].splitlines()[1]
     assert len(before) < 500 and before.endswith('… Waiting for: HYPE under 90.') and 'HYPE fell' not in says(gateway, 'read_journal')
     fake.down = True                                       # what it was told is there though nothing can be read now
@@ -333,7 +368,7 @@ def test_a_position_whose_coin_left_the_list_can_be_closed(gateway, database):
     refuses(gateway, 'hand_over', 'You hold GONE: say in positions', trader='claude-2', saw='The coin is gone from the list.')
     refuses(gateway, 'hand_over', 'You hold GONE', trader='claude-2', saw='The coin is gone from the list.', positions='All is well with it.')
     says(gateway, 'hand_over', trader='claude-2', saw='The coin is gone from the list.', positions='GONE: nothing can be read of it, close it.')
-    assert 'close CRYPTO:GONE at 102' in says(gateway, 'submit_decision', trader='claude-2', action='close', ticker='CRYPTO:GONE', reasons=WHY)
+    assert 'close CRYPTO:GONE at 102' in says(gateway, 'submit_decision', trader='claude-2', action='close', ticker='CRYPTO:GONE', reasons=WHY, by_rule=False)
     refuses(gateway, 'submit_decision', 'not a coin that is read', trader='claude-2', action='adjust', ticker='CRYPTO:GONE', stop=101.0, reasons=WHY)
 
 
@@ -364,3 +399,281 @@ def test_a_failure_inside_says_nothing_of_the_inside(gateway, monkeypatch, datab
             c.execute('ALTER TABLE ai_trader.note_gone RENAME TO note')
     time.sleep(5.1)
     assert httpx.get(f'{gateway}/health').status_code == 200
+
+
+def test_a_test_is_written_down_coin_by_coin_and_told_where_the_strategy_is_used(gateway, database):
+    """the user 2026-12-29: "backtest on PER coin instead of ALL coin ... Setiap coin ada strateginya masing2"; a coin it lost on is told, not refused: "sifatnya advice" """
+    both = {**IDEA, 'tickers': [BTC, 'CRYPTO:HYPE']}
+    n = int(says(gateway, 'register_experiment', trader='claude-2', **both).split()[1])
+    end = dict(trader='claude-2', experiment_id=n, verdict='supported', note='It holds on one of the two coins only.')
+    refuses(gateway, 'finish_experiment', 'Missing: CRYPTO:HYPE', **end, results=results(one(BTC)))
+    refuses(gateway, 'finish_experiment', 'Not in it: CRYPTO:PEPE', **end, results=results(one(BTC), one('CRYPTO:HYPE'), one('CRYPTO:PEPE')))
+    refuses(gateway, 'finish_experiment', 'one result for each coin', **end, results=results(one(BTC), one(BTC), one('CRYPTO:HYPE')))
+    refuses(gateway, 'finish_experiment', 'with trades it needs win_rate_pct', **end, results=results(one(BTC), dict(ticker='CRYPTO:HYPE', verdict='unclear', trades=3)))
+    refuses(gateway, 'finish_experiment', 'trades', **end, results=results(one(BTC), one('CRYPTO:HYPE')), trades=9)
+    refuses(gateway, 'finish_experiment', 'first_half_pct', **end, results=results(one(BTC, first_half_pct=.5), one('CRYPTO:HYPE')))
+    assert rows(database, f'SELECT count(*) FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(0,)]
+    assert 'not passed' not in says(gateway, 'finish_experiment', **end, results=results(one(BTC, 'supported', 30, 60, .4, without_signal_pct=-.1, without_best_pct=.2), one('CRYPTO:HYPE', 'rejected', 10, 20, -.8)))
+    assert rows(database, f'SELECT trades, win_rate_pct, round(average_net_pct::numeric, 3)::text FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(40, 50.0, '0.100')], 'the whole is counted from the coins'
+    says(gateway, 'save_strategy', trader='claude-2', name='only_btc', rules='Long at the next open when rsi crosses above 40 on 1h.', reason='It held on BTC in the test.', experiments=[dict(experiment=n, rule='A')])
+    assert 'Tested coin by coin as A: held on BTC +0.40% a trade in 30; lost on HYPE -0.80% a trade in 10.' in says(gateway, 'read_journal', trader='claude-2')
+    trade = dict(trader='claude-2', action='open', side='long', strategy='only_btc', stop=98.0, target=106.0, risk_pct=1.0, reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')])
+    assert 'lost on HYPE -0.80% a trade in 10' in says(gateway, 'submit_decision', **trade, ticker='CRYPTO:HYPE') and 'own test' not in says(gateway, 'submit_decision', **trade, ticker=BTC)
+    says(gateway, 'save_strategy', trader='claude-2', name='only_btc', rules='Long at the next open when rsi crosses above 41 on 1h.', reason='A second version without a test of its own.')
+    assert 'Never tested coin by coin.' in says(gateway, 'read_journal', trader='claude-2') and 'never tested on BTC by itself' in says(gateway, 'submit_decision', **trade, ticker=BTC)
+
+
+def test_each_rule_of_a_test_keeps_its_own_figures_and_a_strategy_follows_one(gateway, database):
+    """Two strategies from one test both showed the figures of its first rule: "lost on BTC" stood at a long that had won there (found 2026-12-29 on claude-7 and claude-8; the user: "OK B")"""
+    t, coins = 'claude-rules', [BTC, 'CRYPTO:HYPE']
+    n = int(says(gateway, 'register_experiment', trader=t, **{**IDEA, 'tickers': coins}).split()[1])
+    end = dict(trader=t, experiment_id=n, verdict='unclear', note='The long holds, the short does not.')
+    short, long = results(one(BTC, 'rejected', 24, 40, -.7), one('CRYPTO:HYPE', 'unclear', 34, 55, 1.5), rule='A short'), results(one(BTC, 'supported', 40, 60, 3.8, without_signal_pct=-.2, without_best_pct=1.1), one('CRYPTO:HYPE', 'supported', 8, 60, 1.9, without_signal_pct=2), rule='B long')
+    refuses(gateway, 'finish_experiment', 'a name of its own', **end, results=short + short)
+    said = says(gateway, 'finish_experiment', **end, results=short + long)
+    assert 'Called supported, but not passed: B long on HYPE (8 trades, fewer than 30; no better than without the signal; without_best_pct is not given). An idea that has not passed risks 0.25%.' in said and 'on BTC' not in said
+    assert rows(database, f'SELECT trades FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(58,)], 'the whole is its first rule\'s, not a sum of them all'
+    s = dict(trader=t, rules='Long at the next open when rsi crosses above 40 on 1h.', reason='The long half of the test.')
+    refuses(gateway, 'save_strategy', 'tested A short, B long: say in rule which', **s, name='the_long', experiments=[dict(experiment=n)])
+    refuses(gateway, 'save_strategy', 'tested A short, B long: say in rule which', **s, name='the_long', experiments=[dict(experiment=n, rule='C')])
+    says(gateway, 'save_strategy', **s, name='the_long', experiments=[dict(experiment=n, rule='B long')])
+    says(gateway, 'save_strategy', **s, name='the_short', experiments=[dict(experiment=n, rule='A short')])
+    journal = says(gateway, 'read_journal', trader=t)
+    assert 'Tested coin by coin as B long: held on BTC +3.80% a trade in 40, HYPE +1.90% a trade in 8.' in journal and 'Tested coin by coin as A short: lost on BTC -0.70% a trade in 24; unclear on HYPE' in journal
+    assert 'By rule: A short 58 trades +0.59%, B long 48 trades +3.48%. The long holds' in journal and 'before rules had names' not in journal
+    entry = dict(trader=t, action='open', side='long', stop=98.0, target=106.0, reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')])
+    assert 'own test' not in (told := says(gateway, 'submit_decision', **entry, strategy='the_long', ticker=BTC, risk_pct=1)) and 'supported, but' not in told, 'it passed: the lane of 1% is open to it at once'
+    assert 'Its own test lost on BTC -0.70% a trade in 24' in says(gateway, 'submit_decision', **entry, strategy='the_short', ticker=BTC, risk_pct=.25)
+    assert 'Its test on HYPE is called supported, but: 8 trades, fewer than 30' in says(gateway, 'submit_decision', **entry, strategy='the_long', ticker='CRYPTO:HYPE', risk_pct=1), 'told, not refused'
+    # a test from before rules had names says so wherever its figures are shown
+    old = int(says(gateway, 'register_experiment', trader=t, **IDEA).split()[1])
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute("INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, note) VALUES (%s, %s, 'rejected', 9, 'a note of twenty letters')", (old, t))
+        c.execute("INSERT INTO ai_trader.experiment_coin (experiment_id, trader, ticker, verdict, trades, win_rate_pct, average_net_pct) VALUES (%s, %s, %s, 'rejected', 9, 40, -1)", (old, t, BTC))
+    refuses(gateway, 'save_strategy', 'before rules had names: leave rule out', **s, name='of_old', experiments=[dict(experiment=old, rule='A')])
+    says(gateway, 'save_strategy', **s, name='of_old', experiments=[dict(experiment=old)])
+    assert "Tested coin by coin: lost on BTC -1.00% a trade in 9. (That test is from before rules had names" in says(gateway, 'read_journal', trader=t)
+    assert "a trade in 9: if you want to try something there, say what in your notes, else close it. (That test is from before" in says(gateway, 'submit_decision', **entry, strategy='of_old', ticker=BTC, risk_pct=.25)
+
+
+def test_a_close_says_whether_the_strategy_asked_for_it(gateway, database):
+    """the first trade an AI closed itself followed no rule it had written down, so what the strategy makes could not be read from its trades (trade 2, 2026-12-29)"""
+    t = 'claude-close'
+    says(gateway, 'save_strategy', trader=t, name='leaving', rules='PERCOBAAN. Long when shorts close; out after 48 hours.', reason='An idea that was never tested so far.')
+    traded(database, t, strategy_of(database, t, 'leaving'))
+    refuses(gateway, 'submit_decision', 'also give by_rule', trader=t, action='close', ticker=BTC, reasons=WHY)
+    says(gateway, 'submit_decision', trader=t, action='close', ticker=BTC, reasons=WHY, by_rule=False)
+    assert 'close CRYPTO:BTC, outside its rules' in says(gateway, 'read_journal', trader=t) and rows(database, f"SELECT by_rule FROM ai_trader.decision WHERE trader = '{t}' AND action = 'close'") == [(False,)]
+    with psycopg.connect(database['owner'], autocommit=True) as c:         # as the engine does it (tests/test_engine.py)
+        c.execute("UPDATE ai_trader.trade SET status = 'closed', ended_at = now(), exit = 99, ended_by = 'ai', by_rule = false, result_usd = -12, result_r = -0.5, fees_usd = 0 WHERE trader = %s", (t,))
+    account = says(gateway, 'read_account', trader=t)
+    assert 'closed by you, outside its rules, -$12.00' in account and '1 trades, 0 won, -0.50 R a trade, -$12.00, 1 closed outside its rules' in account
+
+
+def case(database, trader, r, frames, after=True, ticker='CRYPTO:HYPE'):
+    """a trade that ended and what the engine measured of it (tests/test_engine.py measures one)"""
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        s = c.execute("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason) SELECT %(t)s::text, 'cases', coalesce(max(version), 0) + 1, 'active', repeat('r', 20), repeat('r', 20) FROM ai_trader.strategy WHERE trader = %(t)s AND name = 'cases' RETURNING strategy_id", {'t': trader}).fetchone()[0]
+        d = c.execute("INSERT INTO ai_trader.decision (trader, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons) VALUES (%s, 'open', %s, 'long', %s, 100, now(), 98, 106, 1, 'Shorts were trapped below the price.') RETURNING decision_id", (trader, ticker, s)).fetchone()[0]
+        n = c.execute("INSERT INTO ai_trader.trade (trader, decision_id, ticker, side, strategy_id, tested, status, risk_pct, stop, target, first_stop, entry_at, entry, quantity, risk_usd, leverage, price, ended_at, exit, ended_by, result_usd, result_r, fees_usd, read_to) "
+                      "VALUES (%s, %s, %s, 'long', %s, false, 'closed', 1, 98, 106, 98, now() - interval '5 days', 100, 1, 2, 0.1, 100, now() - interval '4 days', %s, %s, %s, %s, 0, now()) RETURNING trade_id", (trader, d, ticker, s, 106 if r > 0 else 98, 'target' if r > 0 else 'stop', r * 2, r)).fetchone()[0]
+        way = {'hours': 24.0, 'best_r': 1.2, 'worst_r': -1.0, 'coin_pct': -2.0, 'others_pct': -1.9, 'btc_pct': -1.5}
+        for moment, f in (('entry', {'frames': frames}), ('exit', {'frames': frames, 'way': way}), *((('after', {'h24': 1.0, 'h48': 2.5, 'h72': 6.5, 'best_r': 3.4, 'worst_r': -1.1, 'target_hours': 61.0}),) if after else ())):
+            c.execute('INSERT INTO ai_trader.trade_moment (trade_id, moment, at, figures) VALUES (%s, %s, now(), %s)', (n, moment, Jsonb(f)))
+    return n
+
+
+def test_a_trade_that_ended_becomes_a_case_and_what_follows_from_it_is_read_by_all(gateway, database):
+    """the user 2026-12-29: "yang gagal itu dijadikan case study, trading ideas" """
+    n = case(database, 'claude-1', -1.0, {'1h': {'rsi.rsi': {'v': 81.5, 'pct': 99.0}, 'macd.macd': {'v': 1.0, 'pct': 50.0}}})
+    early = case(database, 'claude-1', -1.0, {}, after=False)
+    mine = says(gateway, 'read_journal')
+    assert f'Trade {n}: long CRYPTO:HYPE, stop, -1.00 R. Between entry and exit, 24.0 hours: at best +1.20 R, at worst -1.00 R. HYPE moved -2.0%, the middle of the other coins -1.9%, BTC -1.5%.' in mine and 'The target was reached 61 hours after the exit.' in mine
+    assert f'- Its three days after are known. Trade {n}: ' in mine and f'- Trade {early}: ' in mine and 'Trades to judge' not in says(gateway, 'read_journal', trader='claude-2'), 'one that ended just now waits for a word as well, and only its own'
+    says(gateway, 'write_note', kind='lesson', trade=early, cause='target_too_far', text='It was half way there and turned.')
+    assert f'Trade {early}: ' not in says(gateway, 'read_journal'), 'said once, it is asked again only when its three days after are known'
+    whole = says(gateway, 'read_cases', trader='claude-2', trade=n)
+    assert 'Why it was opened: Shorts were trapped below the price.' in whole and '- RSI on 1h: 81.5 (p99)' in whole and 'MACD' not in whole
+    refuses(gateway, 'read_cases', 'no trade 999999', trade=999999)
+    refuses(gateway, 'write_note', 'You have no trade', trader='claude-2', kind='lesson', trade=n, cause='market', text='Not mine to judge.')
+    for wrong in (dict(kind='lesson', trade=n), dict(kind='lesson', cause='market'), dict(kind='plan', trade=n, cause='market')):
+        refuses(gateway, 'write_note', 'gives both', text='Half of it is missing.', **wrong)
+    refuses(gateway, 'write_note', 'cause', kind='lesson', trade=n, cause='bad luck', text='No such cause.')
+    says(gateway, 'write_note', kind='lesson', trade=n, cause='stop_too_near', text='Two ATR would have held; the target came 61 hours later.')
+    assert 'Trades to judge' not in says(gateway, 'read_journal') and 'right in the end, the stop stood too near. Two ATR would have held' in says(gateway, 'read_cases', trade=n)
+    # what follows from it is every AI trader's, until a later one corrects it
+    said = says(gateway, 'write_note', kind='avoid', ticker='CRYPTO:HYPE', text=f'Long HYPE with RSI 1h above p95 (trade {n}).')
+    first = int(said.split()[1])
+    assert 'every AI trader reads it' in said and f'- {first} avoid, CRYPTO:HYPE (claude-1, ' in says(gateway, 'read_journal', trader='claude-2')
+    refuses(gateway, 'write_note', 'There is no 999999', kind='avoid', replaces=999999, text='It corrects nothing.')
+    refuses(gateway, 'write_note', 'fits in 600', kind='avoid', text='x' * 601)
+    refuses(gateway, 'write_note', 'belongs to an avoid', kind='plan', replaces=first, text='A plan corrects nothing.')
+    says(gateway, 'write_note', trader='claude-2', kind='avoid', replaces=first, text='Above p95 it is fine while the shorts are trapped: only without them it fails, in both halves of the data.')
+    said = says(gateway, 'write_note', trader='claude-2', kind='idea', text='Long HYPE where shorts are trapped: worth a test.')
+    assert 'every AI trader' not in said and 'worth a test' in says(gateway, 'read_journal', trader='claude-2')
+    seen = says(gateway, 'read_journal')
+    assert 'worth a test' not in seen, 'an idea stays with the AI that had it (the user 2026-12-29: "both a")'
+    assert 'in both halves of the data. (JUDGED ON HALVES of the data: it may be judged again on all of it)' in seen
+    assert 'Above p95 it is fine' in seen and f'(trade {n}).' not in seen.split('# What the AI traders say to avoid')[1].split('\n# ')[0]
+    every = says(gateway, 'read_cases')
+    assert '- right in the end, the stop stood too near: 1 trades, -1.00 R together' in every and 'Too few to compare: it begins at 8 of each.' in every
+    # with enough of both, what stood apart is named, with what chance alone would show
+    for i in range(9):
+        case(database, 'claude-2', 1.5, {'1h': {'rsi.rsi': {'v': 30.0 + i, 'pct': 10.0 + i}, 'macd.macd': {'v': 1.0, 'pct': 40.0 + 5 * i}}, '1D': {'rsi.rsi': {'v': 30.0 + i, 'pct': 10.0 + i}}})
+        case(database, 'claude-2', -1.0, {'1h': {'rsi.rsi': {'v': 70.0 + i, 'pct': 90.0 + i}, 'macd.macd': {'v': 1.0, 'pct': 42.0 + 5 * i}}, '1D': {'rsi.rsi': {'v': 70.0 + i, 'pct': 90.0 + i}}})  # what was kept of the daily candle is not compared
+    every = says(gateway, 'read_cases')
+    assert 'the longs of all AI traders: 9 won, 10 lost' in every and 'the shorts of all AI traders: 0 won, 0 lost' in every
+    assert '- RSI on 1h: middle of the winners p14, of the losers p94' in every and '- MACD' not in every and '2 readings were compared; about 0 would differ this much by chance alone, and 1 do.' in every
+
+
+def test_longs_and_shorts_are_never_compared_together():
+    """a high RSI that carried the longs hurt the shorts: mixed, nothing would stand out, or the wrong thing"""
+    from app import cases
+    made = [{'side': side, 'result_r': 1. if won else -1., 'frames': {'1h': {'rsi.rsi': {'v': 50., 'pct': (80. if won == (side == 'long') else 20.) + i}}}} for side in ('long', 'short') for won in (True, False) for i in range(9)]
+    said = cases.compared_text(made, None).split('\n\n')
+    assert len(said) == 2 and 'the longs' in said[0] and 'middle of the winners p84, of the losers p24' in said[0] and 'the shorts' in said[1] and 'middle of the winners p24, of the losers p84' in said[1]
+
+
+def strategy_of(database, trader, name):
+    [(s,)] = rows(database, f"SELECT strategy_id FROM ai_trader.strategy WHERE trader = '{trader}' AND name = '{name}' ORDER BY version DESC LIMIT 1")
+    return s
+
+
+def traded(database, trader, strategy, ticker='CRYPTO:BTC', opened='30 hours', ended=None, r=-.5):
+    """a position, or one that ended so long ago"""
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (trader,))
+        d = c.execute("INSERT INTO ai_trader.decision (trader, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons) VALUES (%s, 'open', %s, 'long', %s, 100, now(), 98, 106, 0.25, 'Shorts were trapped below the price.') RETURNING decision_id",
+                      (trader, ticker, strategy)).fetchone()[0]
+        over = (f"now() - interval '{ended}'", '99', "'stop'", str(25 * r), str(r), '0') if ended else ('NULL',) * 6
+        return c.execute(f"""INSERT INTO ai_trader.trade (trader, decision_id, ticker, side, strategy_id, tested, status, risk_pct, stop, target, first_stop, entry_at, entry, quantity, risk_usd, leverage, price, ended_at, exit, ended_by, result_usd, result_r, fees_usd, read_to)
+            VALUES (%s, %s, %s, 'long', %s, false, '{'closed' if ended else 'open'}', 0.25, 98, 106, 98, now() - interval '{opened}', 100, 1, 25, 0.1, 100, {', '.join(over)}, now()) RETURNING trade_id""", (trader, d, ticker, strategy)).fetchone()[0]
+
+
+def test_a_trial_keeps_to_its_lane_and_a_strategy_says_how_long_it_holds(gateway, database):
+    """the user 2026-12-29: "audit lagi, ada celah apa saja": both were left to the AI's memory. They are told, nothing is refused"""
+    t = 'claude-lane'
+    s = dict(trader=t, name='covering', rules='PERCOBAAN. Long when shorts close and the price is above EMA 20.', reason='An idea that was never tested so far.')
+    refuses(gateway, 'save_strategy', 'hold_hours', **s, hold_hours=0)
+    refuses(gateway, 'save_strategy', 'no trade 999999 that has ended', **s, trades=[999999])
+    says(gateway, 'save_strategy', **s, hold_hours=48)
+    n = traded(database, t, strategy_of(database, t, 'covering'))
+    account = says(gateway, 'read_account', trader=t)
+    assert 'covering v1, trial: in at 100' in account and 'open 30 h of at most 48' in account and 'Trials open: 1 of at most 5.' in account
+    entry = dict(trader=t, action='open', side='long', strategy='covering', stop=98.0, target=106.0, reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')], ticker='CRYPTO:HYPE')
+    assert 'It is a trial (2 of at most 5 open).' in says(gateway, 'submit_decision', **entry, risk_pct=.25)
+    assert 'it risks 0.5% and a trial 0.25%' in says(gateway, 'submit_decision', **entry, risk_pct=.5)
+    late = traded(database, t, strategy_of(database, t, 'covering'), 'CRYPTO:PEPE', opened='50 hours')
+    assert 'ITS TIME IS OVER, open 50 h and its strategy holds 48 at most' in says(gateway, 'read_account', trader=t)
+    said = says(gateway, 'submit_decision', **entry, risk_pct=.5)
+    from app import cases
+    assert 'it risks 0.5% and a trial 0.25% and it is trial 6 and 5 are open at once' in cases.lane('PERCOBAAN. Any rule.', None, 'CRYPTO:HYPE', .5, 5)
+    assert 'It is a trial, but it risks 0.5% and a trial 0.25%' in said and 'is written down' in said, 'told, not refused'
+    says(gateway, 'save_strategy', **{**s, 'name': 'proven_it_says', 'rules': 'Long when shorts close and the price is above EMA 20.'})
+    assert 'its rules do not begin with PERCOBAAN: at 1% it goes in as proven' in says(gateway, 'submit_decision', **{**entry, 'strategy': 'proven_it_says'}, risk_pct=1)
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute("UPDATE ai_trader.trade SET status = 'closed', ended_at = now(), exit = 98, ended_by = 'stop', result_usd = -25, result_r = -1, fees_usd = 0 WHERE trade_id = ANY(%s)", ([n, late],))
+    says(gateway, 'save_strategy', **{**s, 'reason': 'Both were stopped while BTC fell.'}, trades=[n, late], hold_hours=24)
+    assert f'Why this version (after trade {n}, {late}): Both were stopped' in says(gateway, 'read_journal', trader=t) and 'v2 (active' in says(gateway, 'read_journal', trader=t, strategy='covering') and 'holds 24 h at most' in says(gateway, 'read_journal', trader=t, strategy='covering')
+    account = says(gateway, 'read_account', trader=t)
+    assert '- covering v1 (untested): 2 trades' in account and 'covering v2' not in account, 'what an earlier version made is not the new one\'s'
+
+
+def test_a_strategy_is_judged_after_ten_trades_and_after_twenty(gateway, database):
+    t = 'claude-ten'
+    says(gateway, 'save_strategy', trader=t, name='often', rules='PERCOBAAN. Long when shorts close and the price is above EMA 20.', reason='An idea that was never tested so far.')
+    s = strategy_of(database, t, 'often')
+    for i in range(9):
+        traded(database, t, s, opened='90 hours', ended=f'{60 - i} hours')
+    judge = lambda: 'Strategies to judge' in says(gateway, 'read_journal', trader=t)  # noqa: E731
+    assert not judge()
+    traded(database, t, s, opened='90 hours', ended='20 hours')
+    assert '- often v1: 10 trades, 0 won, -0.50 R a trade, -$125.00' in says(gateway, 'read_journal', trader=t)
+    says(gateway, 'write_note', trader=t, kind='observation', text='The market is quiet.')
+    assert judge(), 'a note about something else settles nothing'
+    says(gateway, 'write_note', trader=t, kind='lesson', text='often after 10 trades: it goes in too late.')
+    assert not judge()
+    for i in range(10):
+        traded(database, t, s, opened='90 hours', ended='0 seconds')
+    assert judge(), 'the twentieth asks again'
+    says(gateway, 'save_strategy', trader=t, name='often', rules='PERCOBAAN. Long when shorts close, two candles earlier.', reason='Twenty trades lost: it goes in earlier.')
+    assert not judge(), 'a new version begins its own count'
+
+
+def test_what_the_price_did_after_a_ring_nobody_traded_is_told(gateway, database):
+    t = 'claude-rung'
+    says(gateway, 'save_alarm', trader=t, **ALARM)
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (t,))
+        a = c.execute('SELECT alarm_id FROM ai_trader.alarm WHERE trader = %s', (t,)).fetchone()[0]
+        for ticker in ('CRYPTO:HYPE', 'CRYPTO:BTC'):
+            r = c.execute("INSERT INTO ai_trader.alarm_ring (alarm_id, trader, at, tickers, words, run_id) VALUES (%s, %s, now() - interval '4 days', ARRAY[%s]::text[]::ai_trader.ticker[], 'x', NULL) RETURNING ring_id", (a, t, ticker)).fetchone()[0]
+            c.execute('INSERT INTO ai_trader.ring_after (ring_id, ticker, h24_pct, h48_pct, h72_pct, high_pct, low_pct) VALUES (%s, %s, 2.14, NULL, -3.3, 4, -5)', (r, ticker))
+    assert 'Rings you did not trade, and the price after: BTC ' in (said := says(gateway, 'read_account', trader=t)) and '+2.1% after 24 h, -3.3% after 72 h (between -5.0% and +4.0%)' in said
+    says(gateway, 'save_alarm', trader=t, **{**ALARM, 'reason': 'The same, said better.'})
+    assert 'Rings you did not trade' in says(gateway, 'read_account', trader=t), 'a new version of the alarm forgets nothing'
+
+
+RULE = dict(side='short', timeframe='1h', tickers=['CRYPTO:HYPE'], stop_atr=3, target_atr=3.9, conditions=[dict(indicator='price', op='above', than=dict(indicator='price', output='high', over=dict(how='max', n=3), before=1)), dict(indicator='rsi', op='above', level=50, within=24)],
+            setup=dict(within=6, conditions=[dict(indicator='dv_liquidations', output='bar_l', op='above', level=0)]))
+
+
+def test_the_entry_rule_of_a_strategy_is_judged_answered_and_followed(gateway, database, fake):
+    """the user 2026-12-29: "kejelasan kapan AI decide untuk mengambil. Signal ini harus didokumentasikan dengan baik" """
+    t = 'claude-signal'
+    s = dict(trader=t, name='second_push', rules='PERCOBAAN. Short the second push once longs were liquidated.', reason='Shorts that were trapped have closed.')
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (t,))
+    said = says(gateway, 'save_strategy', **s)
+    assert 'without an entry rule' in said and 'NO ENTRY RULE' in says(gateway, 'read_journal', trader=t)
+    refuses(gateway, 'save_strategy', 'Risk Reward is 1.00', **s, entry={**RULE, 'target_atr': 3})
+    refuses(gateway, 'save_strategy', 'over and than compare the value', **s, entry={**RULE, 'conditions': [dict(indicator='rsi', op='above', compare='sd', level=1, over=dict(how='sum', n=3))]})
+    refuses(gateway, 'save_strategy', 'reads the candle of the setup', **s, entry={**RULE, 'setup': None, 'conditions': [dict(indicator='price', op='above', than=dict(indicator='price', output='high', setup=True))]})
+    said = says(gateway, 'save_strategy', **s, entry=RULE, hold_hours=72)
+    assert ('second_push v2 is saved, and its entry rule is judged from now on: short HYPE at the 1h close where all of this is true: Price: above Price, high, the highest of 3 candles, 1 candle before; RSI: above 50 (at one of the last 24 candles); '
+            'first, on one of the 6 candles before: Liquidations, unusually many longs liquidated: above 0. Stop 3 ATR, target 3.9 ATR from the entry.') in said and 'it would have come true 130 times, 1.4 a day' in said, said
+    assert fake.rehearsed['quiet_seconds'] == 4 * 3600 and fake.rehearsed['alarm']['setup'] == {'within': 6, 'conditions': [dict(indicator='dv_liquidations', output='bar_l', compare='value', op='above', level=0)]}
+    assert fake.rehearsed['alarm']['conditions'][0] == dict(indicator='price', output=None, compare='value', op='above', level=None, than=dict(indicator='price', output='high', over=dict(how='max', n=3), before=1))
+    assert 'NO ENTRY RULE' not in says(gateway, 'read_journal', trader=t) and '"second_push" v1 (HYPE, 1h; all of: Price: above' in says(gateway, 'read_account', trader=t)
+    refuses(gateway, 'remove_alarm', 'is the entry rule of your strategy', trader=t, name='second_push', reason='It rings too much.')
+    refuses(gateway, 'save_alarm', 'change it with save_strategy', trader=t, name='second_push', timeframe='1h', conditions=[dict(indicator='rsi', op='above', level=70)], reason='Another one.')
+    said = says(gateway, 'save_strategy', **s)
+    assert 'with the entry rule of the version before' in said, 'a version without one keeps it'
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        # what the engine writes when it comes true (tests/test_engine.py): one told in a call, one that came since
+        strategy, alarm = c.execute("SELECT s.strategy_id, a.alarm_id FROM ai_trader.strategy s JOIN ai_trader.alarm a USING (trader, strategy_id) WHERE s.trader = %s AND s.version = 3", (t,)).fetchone()
+        run = c.execute("INSERT INTO ai_trader.run (trader, reasons) VALUES (%s, '[\"x\"]') RETURNING run_id", (t,)).fetchone()[0]
+        for r, ago in ((run, '20 minutes'), (None, '1 minute')):
+            ring = c.execute(f"INSERT INTO ai_trader.alarm_ring (alarm_id, trader, at, tickers, words, run_id) VALUES (%s, %s, now() - interval '{ago}', ARRAY['CRYPTO:HYPE']::ai_trader.ticker[], 'SIGNAL', %s) RETURNING ring_id", (alarm, t, r)).fetchone()[0]
+            c.execute(f"INSERT INTO ai_trader.signal (trader, strategy_id, ring_id, ticker, side, timeframe, at) VALUES (%s, %s, %s, 'CRYPTO:HYPE', 'short', '1h', now() - interval '{ago}')", (t, strategy, ring))
+    account = says(gateway, 'read_account', trader=t)
+    assert '# Signals that wait for your answer' in account and 'short HYPE by second_push v3, the 1h close of' in account and '(new: it came during this call)' in account
+    refuses(gateway, 'hand_over', '1 signal has no answer yet: short HYPE by second_push v3', trader=t, saw='The rule came true and I say nothing of it.')
+    # taken with the plan of the rule: the distances are the engine's to lay from the price it goes in at, and the rule confirms itself
+    said = says(gateway, 'submit_decision', trader=t, action='open', ticker='CRYPTO:HYPE', strategy='second_push', risk_pct=.25, reasons=WHY)
+    assert 'open short CRYPTO:HYPE at 100' in said and 'Risk Reward 1.30' in said and 'It answers the signal of' in said and 'move with the price it goes in at' in said, said
+    with psycopg.connect(database['owner'], row_factory=dict_row) as c:
+        d = c.execute('SELECT * FROM ai_trader.decision WHERE trader = %s ORDER BY decision_id DESC LIMIT 1', (t,)).fetchone()
+        assert (d['stop'], round(d['target'], 6), d['stop_distance'], round(d['target_distance'], 6), d['timeframe']) == (106, 92.2, 6, 7.8, '1h') and d['signal_id'] and [w['indicator'] for w in d['confirmed_by']] == ['rsi']
+    # the other is left, and with it one the AI saw itself
+    refuses(gateway, 'pass_signals', 'also gives side and timeframe', trader=t, passes=[dict(ticker=BTC, why_not='ran', reasons='It had gone two ATR before I saw it.')])
+    said = says(gateway, 'pass_signals', trader=t, passes=[dict(ticker='CRYPTO:HYPE', why_not='same_bet', reasons='The first of the two is taken already.'), dict(ticker=BTC, side='long', timeframe='1h', why_not='ran', reasons='It had gone two ATR before I saw it.')])
+    assert said.startswith('2 written down as left: short HYPE (same_bet), long BTC (ran).')
+    with psycopg.connect(database['owner'], row_factory=dict_row) as c:
+        a, b = c.execute("SELECT * FROM ai_trader.decision WHERE trader = %s AND action = 'pass' ORDER BY decision_id", (t,)).fetchall()
+        assert a['signal_id'] and a['why_not'] == 'same_bet' and b['signal_id'] is None and (b['stop_distance'], b['target_distance']) == (5, 6), 'followed with the usual plan where none is named'
+    assert 'Handed over' in says(gateway, 'hand_over', trader=t, saw='One signal taken, one left.', positions='HYPE short goes in at the next candle.')
+    assert 'wait for your answer' not in says(gateway, 'read_account', trader=t) and 'same_bet' not in says(gateway, 'read_journal', trader=t), 'what was left stands in the account, not among the decisions'
+    assert 'is saved as retired' in says(gateway, 'save_strategy', **s, retired=True) and 'second_push' not in says(gateway, 'read_account', trader=t).split('# Your alarms')[1], 'its entry rule goes with it'
+
+
+def test_a_distance_in_atr_and_a_price_are_not_both_given(gateway):
+    t = 'claude-signal'
+    says(gateway, 'save_strategy', trader=t, name='by_hand', rules='Long at the swing low, by hand.', reason='Its entry is a judgement.')
+    entry = dict(trader=t, action='open', ticker=BTC, strategy='by_hand', side='long', risk_pct=.25, reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')])
+    refuses(gateway, 'submit_decision', 'each once', **entry, stop=95, stop_atr=2, target=110)
+    refuses(gateway, 'submit_decision', 'needs its timeframe', **entry, stop_atr=2, target=110)
+    refuses(gateway, 'submit_decision', 'also give: stop, target', **entry)
+    refuses(gateway, 'submit_decision', 'belong to an entry', trader=t, action='adjust', ticker=BTC, reasons=WHY, stop_atr=2)
+    said = says(gateway, 'submit_decision', **entry, stop_atr=2, target=110, timeframe='1h')
+    assert 'Risk Reward 2.50' in said and 'move with the price' not in said, 'a target at a swing stays where it is'

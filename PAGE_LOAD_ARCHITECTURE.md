@@ -44,6 +44,7 @@ added to every request (`verification/page_load/README.md`).
 | 1 | The shell's document (`static/index.html`, 388 KB, 68 KB sent) | the address | edge-bff | yes, checked every time (ETag, a 304 when unchanged) |
 | 2 | The shell's seven scripts, `/edge-*.js?v=<hash>` | the document | edge-bff | for good: the name carries the content |
 | 2 | The session and the configuration (`/api/v1/auth/session`, `/api/v1/auth/config`) | a hint in the document, so with step 2, not after the scripts ran | edge-bff | no |
+| 2a | AI Screener: `cards-*.js`, the drawing of its answers about one stock and of its tests (29 KB, `ai_screener/src/cards-load.ts`); `tips-*.js`, the chart of a pattern beside the pointer (6 KB), a file of its own since 2026-12-29: the page's one script went from 150 to 147 KB; `panes-*.js`, one stock's candles with its indicators under them and the figures side by side (12 KB, UD1014) | the page itself, 0.4 s after it stands or with the first answer that needs it; the sentence of an answer never waits for it | edge-bff | for good (a hashed name) |
 | 2 | The page's script and style (`/<page>-app/assets/*`) | a hint in the document | edge-bff | for good (a hashed name) |
 | 3 | The frame's document (`/<page>-app/`) | the shell, once the session answered (the Terminal of a workspace tab: with step 2, held, below) | edge-bff | checked every time |
 | 4 | The page's index (`/api/v1/<page>/index`) | a hint in the frame's document, so with it | edge-bff, from terminal-api | no: it says what is published now |

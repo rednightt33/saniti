@@ -25,6 +25,7 @@ export const api: Api & AiApi = {
   aiLimit: (trader, calls_per_day) => send('POST', '/ai/limit', { trader, calls_per_day }),
   aiCall: (trader, o) => send('POST', '/ai/call', { trader, ...o }),
   aiUncall: (trader, id) => send('POST', '/ai/uncall', { trader, id }),
+  aiTheme: (trader, o) => send('POST', '/ai/theme', { trader, ...o }),
   state: () => get<State>('/state'),
   past: () => get<Past>('/trades'),
   bars: (ticker, trade) => get<BarsAnswer>('/bars' + q(trade === null ? { ticker } : { trade })),

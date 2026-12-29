@@ -1,0 +1,47 @@
+/* The past of a coin: the whole published one as CSV from a process of its own, and the sheet of a moment. */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type http from 'node:http';
+import type net from 'node:net';
+import { slice, STEP } from '../src/bars.ts';
+import { itemOf } from '../src/catalog.ts';
+import { framesFor } from '../src/past.ts';
+import { KEY_HEADER, makeServer, askPast } from '../src/server.ts';
+import { fold, KEY, START } from './fakes.ts';
+import { A, closers, DAY, end, five, made, mkt, stand, T } from './stand.ts';
+
+after(async () => { for (const c of closers) await c() });
+const s = await stand([mkt(A, { whole: true })], T + 90); await s.look();
+const env = { ...process.env, INDICATOR_WORKER_KEY: KEY, TERMINAL_URL: s.up.url, TERMINAL_PROXY_KEY: KEY, INDICATOR_FILE_ORIGIN: s.up.url, ASSET_REDIS_URL: 'redis://127.0.0.1:1' };
+const serve = async (past: ReturnType<typeof askPast>) => { const server: http.Server = makeServer(KEY, s.room, past); await new Promise<void>(ok => server.listen(0, '127.0.0.1', ok)); closers.push(() => { server.closeAllConnections(); return new Promise(ok => server.close(ok)) }); return `http://127.0.0.1:${(server.address() as net.AddressInfo).port}` };
+const base = await serve(askPast(undefined, env)), get = (path: string, at = base) => fetch(at + path, { headers: { [KEY_HEADER]: KEY } });
+const table = (text: string) => { const [head, ...rows] = text.trimEnd().split('\n').map(l => l.split(',')); return { head, rows, at: (r: string[], k: string) => r[head.indexOf(k)] } };
+
+test('the published past is every candle of the files with the values of a sheet at their close', async () => {
+  const r = await get(`/v1/past?ticker=${A}&tf=5m&keys=rsi,dv_cvd_futures,dv_trap,dv_ls_top`), t = table(await r.text()); assert.equal(r.status, 200); assert.match(r.headers.get('content-type')!, /csv/);
+  assert.equal(t.rows.length, (end - START) / STEP); assert.equal(s.room.health().coins[0].frames[0].past, t.rows.length, 'as many as was said'); assert.equal(t.rows[0][0], new Date(START * 1000).toISOString().slice(0, 19) + 'Z'); assert.ok(t.head.includes('dv_trap.share') && !t.head.includes('dv_ls_top.top'), 'what is known a day later is not in it');
+  const i = t.rows.length - 1, last = t.rows[i], then = (await s.room.then(A, end, ['5m']))!.frames[0]; assert.equal(then.closed_at, end); assert.equal(+t.at(last, 'close'), five.c[i]);
+  for (const [k, o] of [['rsi', 'rsi'], ['dv_cvd_futures', 'delta'], ['dv_trap', 'share']]) assert.equal(+t.at(last, `${k}.${o}`), (then.readings.get(k)!.find(x => x.k === o)!.r as any).v, k);
+  assert.ok(Math.abs(+t.at(last, 'dv_cvd_futures.delta') / made[i][2]! - 1) < 1e-5);
+});
+test('the share of the trap is the longs\' part of both, in points from half', async () => {
+  const r = (await s.room.then(A, end, ['1h']))!.frames[0].readings.get('dv_trap')!, v = (k: string) => (r.find(x => x.k === k)!.r as any).v, l = -v('trap_l'), h = v('trap_s'); assert.ok(l > 0 && h > 0); assert.ok(Math.abs(v('share') - (100 * l / (l + h) - 50)) < .01); assert.ok(!itemOf('dv_trap')!.outs.some(o => o.k === 'ratio'), 'the same once more');
+});
+test('a moment of the past reads what a sheet read then, and nothing of what came after', async () => {
+  const at = T - 5 * DAY, was = await stand([mkt(A, { whole: true, published: end - 5 * DAY })], at + 90); await was.look();
+  const now = (await s.room.then(A, at, ['15m', '1h']))!, old = was.room.sheet(A, ['15m', '1h'])!; assert.deepEqual(now.frames.map(f => f.closed_at), [at, at]); const wrong: string[] = []; let seen = 0;
+  // sums since the first candle and the ratios of the 30 days before the files begin where each publication begins: their level is not compared
+  now.frames.forEach((f, i) => { for (const [k, list] of old.frames[i].readings) for (const x of list) { const y = f.readings.get(k)?.find(q => q.k === x.k); if ((x.kind !== 'figure' && x.kind !== 'line') || k === 'dv_ls_zscore' || k === 'dv_ls_top') continue; seen++; const a = (x.r as any).v, b = (y?.r as any)?.v; if (!(Math.abs(a - b) <= 1e-4 * Math.abs(a))) wrong.push(`${f.tf} ${k}.${x.k} ${a} ${b}`) } });
+  assert.ok(seen > 100, `${seen}`); assert.deepEqual(wrong, []);
+  assert.equal((await s.room.then(A, START + DAY, ['1h']))!.frames.length, 0, 'before the candles held'); assert.equal(await s.room.then('CRYPTO:NO', at, ['1h']), null);
+  const r = await get(`/v1/then?ticker=${A}&at=${at}&tf=1h`), j: any = await r.json(); assert.equal(j.frames[0].readings.rsi.rsi.kind, 'figure'); assert.equal((await get(`/v1/then?ticker=${A}&at=x&tf=1h`)).status, 422);
+});
+test('wrong questions are refused, a process that fails is an error and not half a file', async () => {
+  for (const [q, code] of [[`ticker=${A}&tf=2h`, 422], [`ticker=${A}&tf=1h&keys=nope`, 422], ['ticker=CRYPTO:NO&tf=1h', 404]] as const) assert.equal((await get(`/v1/past?${q}`)).status, code, q);
+  const says = async (js: string) => get(`/v1/past?ticker=${A}&tf=1h`, await serve(askPast(['-e', js], env)));
+  assert.equal((await says('process.stderr.write("no files"); process.exit(1)')).status, 500); assert.equal((await says('')).status, 500, 'nothing was written');
+  const cut = await says('process.stdout.write(require("zlib").gzipSync("time,open").subarray(0, 12), () => setTimeout(() => process.exit(1), 200))'); assert.equal(cut.status, 200); await assert.rejects(cut.text());
+  assert.equal((await get(`/v1/past?ticker=${A}&tf=1D`)).status, 200, 'the next one is answered');
+});
+test('questions at once are answered one after another', async () => { const all = await Promise.all(['1h', '4h', '1D'].map(tf => get(`/v1/past?ticker=${A}&tf=${tf}&keys=rsi`).then(async r => table(await r.text()).rows.length))); assert.deepEqual(all, ['1h', '4h', '1D'].map(tf => fold(slice(five, 0, (end - START) / STEP), tf).t.length)) });
+test('the timeframes an indicator reads beside its own are read with it', () => { assert.deepEqual(framesFor('1h', ['rsi']), ['1h', '1D']); assert.ok(framesFor('5m', ['alpha_smi_mtf']).length > 2) });

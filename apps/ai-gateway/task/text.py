@@ -1,15 +1,17 @@
-"""The text of one AI's scheduled task: python3 apps/ai-gateway/task/text.py 3 (the user agreed the parts on 2026-12-28). A change is made here and in the task itself."""
-import json
+"""The text of one AI's scheduled task: python3 apps/ai-gateway/task/text.py 3 (the user agreed the parts on 2026-12-28). A change is made here and in the task itself. What each AI begins from is its theme, which
+the owner sets on the page (ai_trader.theme) and the AI reads in its journal."""
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ALONE = 5                                                  # 1 to 5 work alone; 6 to 10 must divide their research among sub-agents (the user 2026-12-29)
 
 
 def text(n):
-    focus = json.loads((HERE / 'focus.json').read_text())[str(n)]
-    own = 'FOKUS ANDA\nBebas: Anda memilih sendiri apa yang dicari.' if focus is None else (HERE / 'market_maker.md').read_text().strip().replace('{title}', focus[0]).replace('{focus}', focus[1])
-    return (HERE / 'common.md').read_text().strip().replace('{focus}', own).replace('{n}', str(n)).replace('{connector}', '' if n == 1 else f' {n}')
+    part = lambda name: (HERE / f'{name}.md').read_text().strip()  # noqa: E731
+    return (part('common').replace('{thinking}', '' if n == 1 else f'\n{part("market_maker")}\n').replace('{n}', str(n)).replace('{connector}', '' if n == 1 else f' {n}')
+            .replace('{helpers}', 'Sub-agent wajib dipakai untuk riset; aturannya di bagian SUB-AGENT.' if n > ALONE else 'Sub-agent boleh dipakai bila memang perlu. Tidak wajib.')
+            .replace('{roles}', part('subagents') + '\n\n' if n > ALONE else ''))
 
 
 if __name__ == '__main__':

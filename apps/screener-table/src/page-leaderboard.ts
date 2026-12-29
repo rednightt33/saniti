@@ -14,7 +14,7 @@ interface Day { t: string[]; [k: string]: (number | string | null)[] }
 /** the deals as the page's own functions take them */
 function dealsOf(x: any): NonReg {
   const { rows } = columnsOf(DEALS, x, ROW), at = (b: 'nego' | 'cash') => new Map(Object.entries(x.daily[b] as Record<string, [number, number][]>).map(([t, xs]) => { const a = x.sessions.map(() => 0) as number[]; for (const [i, v] of xs) a[i] = v; return [t, a] }));
-  return { sessions: x.sessions, from: x.from, notes: [], market: null, daily: { nego: at('nego'), cash: at('cash') }, rows: rows.map(([d, t, board, v, px, close, prem, fb, fs]): NRRow => ({ d: d as string, t: t as string, board: board as 'nego' | 'cash', v: num(v) ?? 0, px: num(px), close: num(close), prem: num(prem), fb: num(fb), fs: num(fs), buyers: [], sellers: [] })) };
+  return { sessions: x.sessions, from: x.from, notes: [], market: null, daily: { nego: at('nego'), cash: at('cash') }, rows: rows.map(([d, t, board, v, px, close, prem, fb, fs]): NRRow => ({ single: null, d: d as string, t: t as string, board: board as 'nego' | 'cash', v: num(v) ?? 0, px: num(px), close: num(close), prem: num(prem), fb: num(fb), fs: num(fs), buyers: [], sellers: [] })) };
 }
 export const leaderboard: Page = {
   day: 'broker', kind: 'broker',

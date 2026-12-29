@@ -39,6 +39,7 @@ import json
 import logging
 import math
 import time
+from datetime import date
 
 from fastapi import Depends, Query
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -94,6 +95,7 @@ LIMIT_RETRY_SECONDS = 30     # LIVE_STREAMS_LIMIT's Retry-After: a closed tab fr
 PING_SECONDS = 15
 RECHECK_SECONDS = 60         # the session is read again this often, never on every bar
 WORKER_EVERY_SECONDS = 10    # the worker's heartbeat is read once for every stream
+MARKET = 'IHSG'              # the index of the whole exchange, as the worker names it
 SNAPSHOT_BARS = 400          # a ticker's newest bars in a snapshot (2 days of 5m bars are about 200)
 # Redis-Assets (apps/asset-redis-worker/worker.py): the page's timeframe -> the worker's name of it and its length. A market
 # that never closes has 288 5m bars a day and the worker keeps three days and an hour of them: all of them go out, since
@@ -414,6 +416,12 @@ class LiveHub:
         no heartbeat (it is gone). Raises when Redis cannot be read. For the alerts' watch (app/alert_health.py `look`)."""
         count = (await self._client().hgetall(self.heartbeat)).get('changes')
         return None if count is None else int(count)
+
+    async def market_day(self):
+        """The last day the market traded (a date): the day of the newest daily bar of the index, which has one for every day the exchange was open
+        and none for a holiday. None while Redis holds none. Raises when Redis cannot be read. For the Screener's watch (app/table_health.py)."""
+        opens = await self._client().zrevrangebyscore(index_key('D', MARKET), '+inf', '-inf', start=0, num=1)
+        return date.fromisoformat(wib_day(int(float(opens[0])))) if opens else None
 
     async def snapshot(self, tf, tickers, since):
         """The bars Redis holds for the tickers from `since` on, newest SNAPSHOT_BARS a ticker, and each ticker's feed

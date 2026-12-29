@@ -1,10 +1,14 @@
 """asset-indicator-worker, asked over the private network. What exists (coins, timeframes, indicators and their outputs) is read from it at run time, so a new coin or indicator is known here
 without a change."""
+import re
 import time
 
 import httpx
 
-KEY_HEADER, CATALOG_S = 'x-indicator-worker-key', 600
+from .reading import seconds_of
+
+FRAME = re.compile(r'(\d+[mhDW]): ')
+KEY_HEADER, CATALOG_S, PAST_S = 'x-indicator-worker-key', 600, 600     # a past waits for those asked for before it, each some seconds
 
 
 class Unavailable(Exception):
@@ -12,31 +16,33 @@ class Unavailable(Exception):
 
 
 class Worker:
-    def __init__(self, url, key, transport=None, clock=time.monotonic, seconds=60):
+    def __init__(self, url, key, transport=None, clock=time.monotonic, seconds=60, longest=None):
         self.http = httpx.AsyncClient(base_url=url, headers={KEY_HEADER: key}, timeout=httpx.Timeout(seconds, connect=5), transport=transport, trust_env=False)
         self.clock, self.held, self.held_at = clock, None, 0
+        self.longest = longest                             # the timeframes above it are not told of: what is checked against the catalog, which is all an AI asks for, then refuses them
+
+    @staticmethod
+    def _read(r):
+        """an answer, or why there is none, in words for the AI"""
+        if r.status_code in (404, 422, 503):               # 503: too many ask for a past at once
+            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
+        if r.status_code != 200:
+            raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
+        return r
 
     async def _get(self, path, **q):
         try:
             r = await self.http.get(path, params={k: v for k, v in q.items() if v is not None})
         except httpx.HTTPError as e:
             raise Unavailable('The indicator service does not answer. Nothing can be read now: decide nothing on old figures.') from e
-        if r.status_code in (404, 422):
-            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
-        if r.status_code != 200:
-            raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
-        return r
+        return self._read(r)
 
     async def _post(self, path, body, seconds=None):
         try:
             r = await self.http.post(path, json=body, **({} if seconds is None else {'timeout': httpx.Timeout(seconds, connect=5)}))
         except httpx.HTTPError as e:
             raise Unavailable('The indicator service does not answer. Try again in a minute.') from e
-        if r.status_code in (404, 422):
-            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
-        if r.status_code != 200:
-            raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
-        return r.json()
+        return self._read(r).json()
 
     async def check(self, alarms):
         """{alarm id: {coins: [{ticker, waits, closes: [{at, met, was, each, now}]}], error?}}: the newest close of each coin that can be judged, and those since the alarm's `after`; waits: a later one is on its way"""
@@ -48,18 +54,23 @@ class Worker:
 
     async def catalog(self):
         if self.held is None or self.clock() - self.held_at > CATALOG_S:
-            self.held, self.held_at = (await self._get('/v1/catalog')).json(), self.clock()
+            held = (await self._get('/v1/catalog')).json()
+            self.held, self.held_at = {**held, 'timeframes': [tf for tf in held['timeframes'] if self.given(tf)]}, self.clock()
         return self.held
+
+    def given(self, tf):
+        return self.longest is None or seconds_of(tf) <= seconds_of(self.longest)
 
     async def coins(self):
         return [c['ticker'] for c in (await self._get('/health')).json()['coins']]
 
     async def past(self, tickers, timeframe):
-        """{coin: how many candles of its past a history gives}"""
+        """{coin: how many candles its published past holds}"""
         return {c['ticker']: f['past'] for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
 
     async def map_text(self):
-        return (await self._get('/v1/map', **{'as': 'text'})).text
+        text = (await self._get('/v1/map', **{'as': 'text'})).text     # a line a timeframe under each coin, which begins with it
+        return '\n'.join(x for x in text.split('\n') if not (tf := FRAME.match(x)) or self.given(tf[1]))
 
     async def sheet_text(self, ticker, timeframes):
         return (await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes), **{'as': 'text'})).text
@@ -70,6 +81,22 @@ class Worker:
     async def history(self, ticker, timeframe, keys, candles=None):
         """`candles`: the newest alone"""
         return (await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles)).json()
+
+    async def past_csv(self, ticker, timeframe, keys):
+        """the whole published past of a coin, one row a candle -> an open answer whose CSV is on its way, compressed: its reader closes it"""
+        ask = self.http.build_request('GET', '/v1/past', params={'ticker': ticker, 'tf': timeframe, 'keys': ','.join(keys)}, timeout=httpx.Timeout(PAST_S, connect=5))
+        try:
+            r = await self.http.send(ask, stream=True)
+            if r.status_code != 200:
+                await r.aread()
+                await r.aclose()
+        except httpx.HTTPError as e:
+            raise Unavailable('The indicator service does not answer. Try again in a minute.') from e
+        return self._read(r)
+
+    async def then(self, ticker, at, timeframes):
+        """every reading of a coin as it stood at a moment of the past"""
+        return (await self._get('/v1/then', ticker=ticker, at=int(at), tf=','.join(timeframes))).json()
 
     async def map(self):
         return (await self._get('/v1/map')).json()['coins']

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '@edge-lab';
-import { alarmOf, met, rings, truth } from '../src/alarm.ts';
+import { alarmOf, judge, met, rings, truth } from '../src/alarm.ts';
 import type { Alarm, Past } from '../src/alarm.ts';
 import { itemOf } from '../src/catalog.ts';
 import { compute, yearBarsOf } from '../src/compute.ts';
@@ -35,7 +35,7 @@ test('a number that is not there makes nothing true, above or below', () => {
 });
 test('what is wrong with an alarm is said', () => {
   const ok = { id: 'x', tickers: ['CRYPTO:A'], timeframe: '1h', match: 'all', conditions: [c('rsi', 'rsi', 'value', 'above', 70)] }; assert.equal(typeof alarmOf(ok), 'object');
-  for (const [over, words] of [[{ id: '' }, /id/], [{ tickers: [] }, /null for all/], [{ timeframe: '2h' }, /not a timeframe/], [{ match: 'some' }, /all or any/], [{ conditions: [] }, /1 to 6/], [{ conditions: [c('rsi', 'nope', 'value', 'above', 1)] }, /not an output/], [{ conditions: [c('rsi', 'rsi', 'value', 'above')] }, /has a level/],
+  for (const [over, words] of [[{ id: '' }, /id/], [{ tickers: [] }, /null for all/], [{ timeframe: '2h' }, /not a timeframe/], [{ match: 'some' }, /all or any/], [{ conditions: [] }, /1 to 8/], [{ conditions: [c('rsi', 'nope', 'value', 'above', 1)] }, /not an output/], [{ conditions: [c('rsi', 'rsi', 'value', 'above')] }, /has a level/],
     [{ conditions: [c('rsi', 'rsi', 'average', 'above', 3)] }, /none with average/], [{ conditions: [c('price', null, 'sd', 'above', 2)] }, /compare its value/], [{ conditions: [c('dv_liquidations', 'bar_l', 'percentile', 'above', 2)] }, /compare its value/], [{ conditions: [c('chart_patterns', 'x', 'value', 'above', 2)] }, /not an output/], [{ conditions: [c('dv_ls_top', 'top', 'value', 'above', 60)] }, /a day late/],
     [{ conditions: [{ ...c('rsi', 'rsi', 'value', 'above', 1), timeframe: '5m' }] }, /its own timeframe, 1h: .* not 5m/], [{ conditions: [{ ...c('rsi', 'rsi', 'value', 'above', 1), timeframe: '2h' }] }, /2h is not a timeframe/], [{ conditions: [{ ...c('rsi', 'rsi', 'value', 'above', 1), ticker: '' }] }, /is a coin/]] as [any, RegExp][]) assert.match(String(alarmOf({ ...ok, ...over })), words, JSON.stringify(over));
 });
@@ -50,4 +50,41 @@ test('a condition of a longer timeframe reads its last candle that had closed by
     }
     assert.ok(live.length > 3, `${op}: ${live.length}`); assert.deepEqual(past.at.filter(t => t > q.bars.t[400] + S), live, op);
   }
+});
+/** rules as the AI traders write them (2026-12-29), each beside the same thing counted by hand on the bare columns */
+const val = (k: string, o: string) => got.values.get(k)![o] as number[], num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v), B = q.bars, px = (output: string | null) => ({ indicator: 'price', output });
+const top = (v: number[], i: number, n: number) => Math.max(...v.slice(i - n + 1, i + 1)), low = (v: number[], i: number, n: number) => Math.min(...v.slice(i - n + 1, i + 1)), some = (i: number, n: number, f: (k: number) => boolean, times = 1) => { let m = 0; for (let k = i; k > i - n; k--) if (f(k)) m++; return m >= times };
+const RULES: Record<string, [any, (i: number) => boolean]> = {
+  'a close above the highest high of the 6 candles before': [{ conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...px('high'), over: { how: 'max', n: 6 }, before: 1 } }] }, i => B.c[i] > top(B.h, i - 1, 6)],
+  'a new low of 18 candles while the RSI stands 3 over its own': [{ conditions: [{ ...c('price', 'low', 'value', 'below'), than: { ...px('low'), over: { how: 'min', n: 18 }, before: 1 } }, { ...c('rsi', 'rsi', 'value', 'above', 3), than: { indicator: 'rsi', output: 'rsi', over: { how: 'min', n: 18 }, before: 1 } }] },
+    i => B.l[i] < low(B.l, i - 1, 18) && val('rsi', 'rsi')[i] > low(val('rsi', 'rsi'), i - 1, 18) + 3],
+  'liquidated within 24 candles, open interest falling over 12, the high at its EMA': [{ conditions: [{ ...c('dv_liquidations', 'bar_s', 'value', 'above', 0), within: 24 }, { ...c('dv_open_interest', 'oi', 'value', 'below', 0), over: { how: 'change', n: 12 } }, { ...c('price', 'high', 'value', 'above'), than: { indicator: 'ema', output: 'ema' } }] },
+    i => some(i, 24, k => val('dv_liquidations', 'bar_s')[k] > 0) && val('dv_open_interest', 'oi')[i] - val('dv_open_interest', 'oi')[i - 12] < 0 && B.h[i] > val('ema', 'ema')[i]],
+  'bought on balance over 4 candles, near the top of 72, twice of 8 under its average': [{ conditions: [{ ...c('dv_cvd_futures', 'delta', 'value', 'above', 0), over: { how: 'sum', n: 4 } }, { ...c('price', null, 'value', 'above', 60), over: { how: 'place', n: 72 } }, { ...c('rsi', 'rsi', 'value', 'below', 50), within: 8, times: 2 }] },
+    i => [0, 1, 2, 3].reduce((a, k) => a + val('dv_cvd_futures', 'delta')[i - k], 0) > 0 && 100 * (B.c[i] - low(B.l, i, 72)) / (top(B.h, i, 72) - low(B.l, i, 72)) > 60 && some(i, 8, k => val('rsi', 'rsi')[k] < 50, 2)],
+  'first a low RSI at a new low, then within 6 candles a close over that candle': [{ conditions: [{ ...c('price', null, 'value', 'above'), than: { ...px('high'), setup: true } }], setup: { within: 6, conditions: [c('rsi', 'rsi', 'value', 'below', 45), { ...c('price', 'low', 'value', 'below'), than: { ...px('low'), over: { how: 'min', n: 10 }, before: 1 } }] } },
+    i => [1, 2, 3, 4, 5, 6].some(k => val('rsi', 'rsi')[i - k] < 45 && B.l[i - k] < low(B.l, i - k - 1, 10) && B.c[i] > B.h[i - k])],
+  'a cross of the RSI over its mean of 10, at any of the last 5 candles': [{ conditions: [{ ...c('rsi', 'rsi', 'value', 'crosses_above'), than: { indicator: 'rsi', output: 'rsi', over: { how: 'mean', n: 10 } }, within: 5 }] },
+    i => some(i, 5, k => { const m = (z: number) => val('rsi', 'rsi').slice(z - 9, z + 1).reduce((a, b) => a + b, 0) / 10; return val('rsi', 'rsi')[k] > m(k) && !(val('rsi', 'rsi')[k - 1] > m(k - 1)) })],
+};
+test('a rule over the last candles, against another figure or after a setup is true on exactly the candles a count by hand gives', () => {
+  for (const [name, [x, by]] of Object.entries(RULES)) {
+    const a = alarmOf({ id: 'a', tickers: null, timeframe: '1h', match: 'all', ...x }) as Alarm; assert.equal(typeof a, 'object', `${name}: ${a}`);
+    const of = [...a.conditions, ...(a.setup?.conditions ?? [])].map(() => ({ tf: '1h', bars: B, values: got.values, from: 400, n: N })), live: number[] = []; let before = by(430);
+    // from where every candle a rule looks back to is one it may be judged on
+    for (let i = 431; i < 1300; i++) { const on = by(i); if (on && !before) live.push(B.t[i] + S); before = on }
+    assert.ok(live.length > 5 && live.length < 250, `${name}: ${live.length}`); assert.deepEqual(rings(a, B, of, 400, 0).at.filter(t => t > B.t[430] + S), live, name);
+  }
+});
+test('a hole is left out of a figure over candles, and more than half of them missing is no number', () => {
+  const hole = val('rsi', 'rsi').map((v, i) => i % 3 === 1 ? null : v), few = val('rsi', 'rsi').map((v, i) => i % 3 ? null : v), a = alarmOf({ id: 'a', tickers: null, timeframe: '1h', match: 'all', conditions: [{ ...c('rsi', 'rsi', 'value', 'above', 0), over: { how: 'mean', n: 12 } }] }) as Alarm;
+  const at = (v: any[], i: number) => judge(a, [{ spot: k => k, point: () => null, raw: (_, __, k) => v[k] ?? null }]).at(i); assert.equal(at(hole, 600).met, true); assert.deepEqual([at(few, 600).met, at(few, 600).now], [false, [null]]); assert.equal(at(hole, 601).met, false, 'its own candle has none');
+});
+test('what is wrong with the new forms is said', () => {
+  const ok = { id: 'x', tickers: null, timeframe: '1h', match: 'all' }, r = c('rsi', 'rsi', 'value', 'above', 70), than = px('high'), S1 = { conditions: [r], within: 6 };
+  for (const [x, words] of [[{ ...r, within: 1 }, /2 to 100/], [{ ...r, within: 5, times: 6 }, /how many/], [{ ...r, times: 2 }, /how many/], [{ ...r, over: { how: 'median', n: 3 } }, /over is one of/], [{ ...r, over: { how: 'sum', n: 301 } }, /300/], [{ ...c('rsi', 'rsi', 'sd', 'above', 1), over: { how: 'sum', n: 3 } }, /compare the value/],
+    [{ ...c('price', 'close', 'value', 'above'), than: px('mid') }, /the price is its/], [{ ...c('price', 'close', 'value', 'above'), than: { indicator: 'dv_ls_top', output: 'top' } }, /a day late/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, before: 101 } }, /before/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }, /where the alarm has a setup/]] as [any, RegExp][])
+    assert.match(String(alarmOf({ ...ok, conditions: [x] })), words, JSON.stringify(x));
+  assert.match(String(alarmOf({ ...ok, conditions: Array(5).fill(r), setup: { conditions: Array(4).fill(r), within: 3 } })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: [r], setup: { ...S1, within: 0 } })), /1 to 100/);
+  assert.match(String(alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true }, timeframe: '4h' }], setup: S1 })), /own coin and timeframe/); assert.equal(typeof alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }], setup: S1 }), 'object');
 });

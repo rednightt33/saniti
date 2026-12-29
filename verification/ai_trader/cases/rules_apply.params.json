@@ -1,0 +1,38 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261229_130_ai_trader_rule_results.sql"
+ ],
+ "probes": [
+  [
+   "rows_kept_and_unnamed",
+   null,
+   "SELECT count(*), count(*) FILTER (WHERE rule = ''), count(DISTINCT experiment_id) FROM ai_trader.experiment_coin"
+  ],
+  [
+   "strategies_kept",
+   null,
+   "SELECT count(*), count(*) FILTER (WHERE experiment_rules = '{}') FROM ai_trader.strategy"
+  ],
+  [
+   "key",
+   null,
+   "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'experiment_coin_pkey'"
+  ],
+  [
+   "gateway_reads_them",
+   "ai_trader_runtime",
+   "SELECT count(rule), count(without_best_pct) FROM ai_trader.experiment_coin"
+  ],
+  [
+   "engine_reads_the_strategies_test",
+   "ai_trader_engine",
+   "SELECT count(*) FROM ai_trader.strategy s CROSS JOIN LATERAL unnest(s.experiments, s.experiment_rules) AS e(id, rule) JOIN ai_trader.experiment_coin x ON x.experiment_id = e.id AND x.rule = coalesce(e.rule, '')"
+  ],
+  [
+   "only_a_close_has_it",
+   null,
+   "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'decision_by_rule'"
+  ]
+ ]
+}

@@ -53,11 +53,11 @@ export class AssetFiles {
     return (doc.ticker as string[]).filter((_, i) => doc.calendar?.[i] === CALENDAR);
   }
   /** the files of `ticker`; null: the publication is still the one named `have` */
-  async read(ticker: string, have = ''): Promise<Published | null> {
+  async read(ticker: string, have = '', timeframes: readonly string[] = TIMEFRAMES): Promise<Published | null> {
     const m = await this.api(`/manifest/${ticker}`, `The manifest of ${ticker}`), stamp = String(m?.generated_at ?? '');
     if (stamp && have === stamp) return null;
     const out: Published = { stamp, instrument: null as any, bars: {}, yearBars: {}, contract: null };
-    for (const tf of TIMEFRAMES) {
+    for (const tf of timeframes) {
       const what = `The ${tf} files of ${ticker}`, b = await this.api('/bundle', what, { ticker, datasets: tf === '1D' ? ['price'] : [], ...(tf === '1D' ? {} : { timeframe: tf }), derivatives: tf }), i = b?.instrument;
       if (i?.calendar !== CALENDAR) throw new NotSupported(`${ticker}: its market is not open all day (calendar ${JSON.stringify(i?.calendar ?? null)}).`);
       out.instrument ??= { symbol: String(i.symbol ?? ticker.split(':')[1]), name: String(i.name ?? ''), pair: String(i.pair ?? ''), venue: String(i.venue ?? ''), quote: String(i.quote ?? ''), decimals: Number.isInteger(i.price_decimals) ? i.price_decimals : null };

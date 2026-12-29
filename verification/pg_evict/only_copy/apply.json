@@ -1,0 +1,4 @@
+{"mode": "APPLY", "migrations": ["20261229_010_evict_leaves_out_only_copy.sql"],
+ "probes": [["leaves_out", null, "SELECT prosrc LIKE '%only_copy%', prosecdef, proconfig::text, pg_get_userbyid(proowner) FROM pg_proc WHERE oid = 'public.evict_file_cache()'::regprocedure"],
+            ["public_execute", null, "SELECT has_function_privilege('public', 'public.evict_file_cache()', 'EXECUTE')"],
+            ["locks_now", null, "SELECT a.usename, l.objsubid, l.classid, l.mode, a.backend_start FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE l.locktype = 'advisory' AND l.pid <> pg_backend_pid()"]]}

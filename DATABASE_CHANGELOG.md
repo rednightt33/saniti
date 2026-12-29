@@ -1,5 +1,41 @@
 # Database changelog
 
+## 2026-12-29 — EXEC-AI-TRADER, the pilot: every signal of the AI traders is a row, taken or passed over
+
+- **The user's go (2026-12-29):** "both a", to the package of five fixes that came out of the audit of that day and its two questions (8 positions at once; only what to avoid is shared). `dev` and the beta; the live site is not in it.
+- **`20261229_140_ai_trader_signals.sql`** (sha256 `a5414aa2…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 11:07 UTC), then applied (11:09 UTC). A new table `ai_trader.signal` (written by the engine's role, read by both); `strategy.entry`; `alarm.setup` and `alarm.strategy_id`, 8 conditions (it was 6); `decision` takes `pass` with `why_not`, `signal_id`, `timeframe`, `stop_distance`, `target_distance`; the view `ended` leaves `pass` out; `account.max_open` 5 to 8 for the ten accounts and as the default.
+- **Read back:** 10 accounts at 8; 96 alarms, 45 strategy versions and 10 decisions kept; in the rehearsal the gateway's role is refused at a signal, the engine's at a delete. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/signals/migrate_*.log`. Rollback block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: what each rule of a test made, and whether a close was asked for by the rules
+
+- **The user's go (2026-12-29):** "OK B", to the texts shown and to the results kept rule by rule. `dev` and the beta; the live site is not in it.
+- **`20261229_130_ai_trader_rule_results.sql`** (sha256 `cfe19084…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 09:22 UTC), then applied (09:24 UTC). `ai_trader.experiment_coin` has `rule` (now in its key) and `without_best_pct`; `ai_trader.strategy` has `experiment_rules`; `ai_trader.decision` and `ai_trader.trade` have `by_rule`. 353 results of 34 tests and 32 versions of strategies kept, all without a rule's name: they are from before.
+- **Read back:** the gateway's role is refused at a change of a result; the key, the check on `by_rule` and the rights as the file has them. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/rules_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: what the AI traders are reminded of, and what the price did after a ring
+
+- **The user's go (2026-12-29):** "go", to the gaps found after "audit lagi, ada celah apa saja". `dev` and the beta; the live site is not in it.
+- **`20261229_120_ai_trader_lessons.sql`** (sha256 `793e86ab…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 08:23 UTC), then applied (08:30 UTC). `ai_trader.note.cause` takes `target_too_far`; `ai_trader.strategy` has `hold_hours` and `trades` (21 versions kept, none has either); one new table, `ai_trader.ring_after` (written by the engine's role, read by both).
+- **Read back:** in the rehearsal the gateway's role is refused at a write of `ring_after`, the engine's at a change of it. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/lessons_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: the theme of each AI trader is its owner's to change
+
+- **The user's go (2026-12-29):** "Ok, Ok tema juga", to the mockup of the page and the five new AIs. `dev` and the beta; the live site is not in it.
+- **`20261229_110_ai_trader_themes.sql`** (sha256 `4b5c12e6…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 05:18 UTC), then applied (05:23 UTC). One new table, `ai_trader.theme` (written by the engine's role, read by both), with the ten themes as the scheduled tasks had them; the function `ai_trader.retire_all` (the engine's alone).
+- **Read back:** in the rehearsal the gateway's role is refused at a theme and at the function, the engine's at a strategy. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/theme_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: a test written down coin by coin, and every trade that ended as a case
+
+- **The user's go (2026-12-29):** "data uji OK pakai tahap B", "kerjakan dulu nanti saya akan sambungkan later" and "1ya" (at most $5 a month more), to the plan in five stages for `dev` and the beta. The live site is not in it.
+- **`20261229_100_ai_trader_cases.sql`** (sha256 `69583150…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied, about 04:37 to 04:40 UTC. Two new tables: `ai_trader.experiment_coin` (written by the gateway's role) and `ai_trader.trade_moment` (written by the engine's); `ai_trader.note` + `trade_id`, `cause`, `replaces` and the kinds `avoid` and `idea`. No row changed: 20 notes, 28 results and 1 closed trade as before.
+- **Read back:** in the rehearsal the gateway's role is refused at a moment, the engine's at a test and at changing a moment, and a cause without a trade is refused. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — UD675: the cache drop leaves out the lock of an always-on service (ERRORS M1592)
+
+- **The user's go (2026-12-29):** "Perbaiki pembersihnya", to "Boleh saya buat dan pasang perbaikan pembersih memori Postgres ini?", asked with the cause, the three parts and that the AI traders' engine starts again.
+- **`20261229_010_evict_leaves_out_only_copy.sql`** (sha256 `5ce659d3…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back) 03:10 UTC, applied 03:11 UTC. One condition of `public.evict_file_cache()`: an advisory lock of the class `only_copy` is no job. No table, no row, no grant; owner, SECURITY DEFINER, search_path and the revoked EXECUTE read back as before.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (no table, no column). **Logs:** `verification/pg_evict/only_copy/`.
+
 ## 2026-12-28 — EXEC-AI-TRADER, five AIs: what a call hands over to the next, files, the confirmation of an entry, five positions
 
 - **The user's go (2026-12-28):** "go, mulai bangun kelima AI sekarang", to a list of what had been decided and seven proposals (the handoff with figures the system fills in, files within limits, the reason kept with its position, entries refused without a technical indicator, the sentences that kept the AIs from being called, closing early, the order of starting). The live site is not in it.

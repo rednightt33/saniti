@@ -1,0 +1,12 @@
+/* What the two charts of the answers have in common (cards.ts: the price with its levels; panes.ts: the price with panes of indicators): the axis, the days under it, the candles, and marks that do not lie on one another. No DOM. */
+export const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), dayT = (d: string, year = false) => `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)) - 1]}${year ? ` ${d.slice(0, 4)}` : ''}`;
+export const CANDLE: Record<string, string> = { '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
+export const AXIS = 52, FOOT = 17;
+/** ticks at 1, 2, 2.5 or 5 of a power of ten, five at most */
+export function ticks(lo: number, hi: number, most = 5, /** prices: whole rupiah, for a tick of 52.5 was written 53 beside its line */ whole = false): number[] { const raw = Math.max(whole ? 1 : 0, (hi - lo) / most), p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].map(m => m * p).filter(x => !whole || Number.isInteger(x)).find(x => x >= raw - 1e-12)!, out: number[] = []; for (let g = Math.ceil(lo / s) * s; g <= hi + 1e-9; g += s) out.push(Number(g.toPrecision(12))); return out }
+/** marks of the axis that would lie on one another are moved apart, in their order, and stay between the two ends */
+export function apart(ys: readonly number[], gap: number, lo: number, hi: number): number[] { const o = ys.map((y, k) => [y, k] as const).sort((a, b) => a[0] - b[0]), out = [...ys]; let last = -Infinity; for (const [y, k] of o) last = out[k] = Math.max(y, last + gap, lo); let next = Infinity; for (const [, k] of o.reverse()) next = out[k] = Math.min(out[k], next - gap, hi); return out }
+/** where a chart of `n` candles stands: its width without the axis, the middle of a candle */
+export const span = (w: number, n: number) => { const W = w - AXIS; return { W, x: (i: number) => (i + .5) * W / n, at: (px: number) => Math.max(0, Math.min(n - 1, Math.floor(px / W * n))) } };
+/** a line through its values, broken where there is none or where it leaves the picture */
+export const path = (v: readonly (number | null)[], x: (i: number) => number, y: (v: number) => number, lo = -Infinity, hi = Infinity): string => { let d = '', on = false; v.forEach((q, i) => { if (q === null || q < lo || q > hi) { on = false; return } d += `${on ? 'L' : 'M'}${x(i).toFixed(1)} ${y(q).toFixed(1)}`; on = true }); return d };
