@@ -25834,6 +25834,18 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1592 — A question about one stock is answered with "Sebut kode sahamnya" though it names it (found 2026-12-29 by its author, asking 20 questions for UD1011; fixed on the branch)
+
+- **Symptom:** "kenapa BREN turun?", "BBRI layak beli nggak?": the model answers "stock" and leaves its code empty, 8 times of 8. The same replies given to the beta's engine: 8 times "Sebut kode sahamnya, misalnya BBCA."
+- **Verified root cause (the raw replies, the code):** `chat.ts` `stockOf` took the stock from that one field alone, and an empty one was no refusal: the person was asked at once. The question, which holds the code, was not looked at.
+- **Suspected, not verified:** why it is empty. All 20 replies came from one provider (Alchemy), which writes the fields in the order of the alphabet, "stock" long after "answer". The check: the same questions at another provider, and with the form that the beta has. So how often the beta meets it is not known.
+- **General class:** a field the model may leave empty while the question says it. Its answers about one stock ("stock", "days"); a screen has had `lost` for it since the start.
+- **Solution (permanent):** `theStock`: the one code the question writes in capitals is the stock. Two codes, or one in small letters ("naik", "beli", "aman" are codes too), or a question that goes on from an answer about a stock: the model is asked once more, with the codes named; then the person, with those codes as choices. Never a guess: "kalau bca?" after BBRI is another stock.
+- **Does not cover:** a company's name alone ("bank central asia") with the field empty twice: the person is asked for the code, as before.
+- **Verified:** `tests/chat.test.ts`; the 8 replies again: 6 answered at once, 2 ask "Saham yang mana?" with the right stock as the choice when the second reply is empty as well. The whole service test. By its author only.
+- **Status:** on the branch; not deployed.
+- **Lesson:** what the question itself says is read by the program before the person is asked for it.
+
 ### M1591 — A version put back answers a kept conversation of the newer one as something else (found 2026-12-29 by its author, trying the way back from the topics; fixed in `b194f3944`, on the branch)
 
 - **Symptom:** the engine of `1c3791176`, the version before the topics, given the kept question "yang trennya naik": 271 stocks in place of 12, and no word of it. A condition with a topic beside it: 410 stocks in place of 11.

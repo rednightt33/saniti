@@ -169,3 +169,8 @@ What every question carries: 82,470 characters of dictionary and rules here with
 
 Five questions, no measure of how well they read: is the form taken, and at what cost. Runs are named `deepseek-1214-low`, `deepseek-1017-high`; `deepseek-low` stays V4.1 Flash. 1214 Low, three questions: 4.0 s, 3.6 s and 19.9 s (one refused and put right), US$ 0.0022 for the first (nothing in the
 provider's cache), then 0.0004 and 0.0016. 1017 High, two questions: 4.8 and 4.1 s, US$ 0.0022 and 0.0006. Right: 3 of 5. "Bullish engulfing dan piercing line" became both on one candle, which nearly no stock has; "trendnya gimana" after it narrowed the list to stocks above their 50-day average (ERRORS M1585).
+
+## Which kind of answer (UD1011, 2026-12-29)
+
+`kinds20.json`: 20 questions for the kinds that packages 1, 2, 7 and 8 add ("test", and "stock" with its part: levels, why, sides), seven of them traps that look like one and are another. Asked once each of DeepSeek V4.1 Flash 1214 on Low with a draft of the rules (not in the service yet; the user: "saya kasih slot tanya 20 pertanyaan ya, low saja reasoningnya"): 20 of 20 named the right kind, US$ 0.0085 in all, 1.1 to 9.2 s.
+In all 8 answers about one stock its code was left out (one provider, Alchemy, which writes the fields in the order of the alphabet): ERRORS M1592. In a test the model wrote an event with "within":5, which there would join a breakout with the volume of a later day: the program has to take the day itself.
