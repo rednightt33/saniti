@@ -61,7 +61,8 @@ def alarm_out(a, desk, catalog):
     k = max(coins, key=lambda x: sum(x['each']), default=None)
     return {**{q: a[q] for q in ('name', 'version', 'timeframe', 'match', 'quiet_minutes', 'once', 'reason', 'past', 'rings', 'trades', 'last_coins')}, 'coins': a['coins'], 'at': secs(a['created_at']), 'last': secs(a['last']),
             'error': seen.get('error'), 'coin': k and k['ticker'], 'met': sum(1 for x in coins if x['met']),
-            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'coin': q.get('ticker'), 'now': alarms.number(q, k['now'][i], catalog) if k else None, 'is': measured(q, k and k['now'][i], catalog)} for i, q in enumerate(a['conditions'])]
+            'conditions': [{'words': alarms.said(q, catalog), 'met': bool(k and k['each'][i]), 'coin': q.get('ticker'), 'now': alarms.number(p, k['now'][i], catalog) if k else None, 'is': measured(p, k and k['now'][i], catalog)}
+                           for i, q in enumerate(a['conditions']) for p in [alarms.which(q, k['by'][i] if k and 'by' in k else 0)]]
             + ([{'words': alarms.first_said(a['setup'], catalog), 'met': bool(k and k['each'][-1]), 'coin': None, 'now': None, 'is': None}] if a.get('setup') else [])}
 
 
@@ -135,8 +136,8 @@ async def of(c, trader, desk, late, catalog=None):
     day, thinking = await desk.used(c, trader)
     calls = (await rows(c, "SELECT count(*) FILTER (WHERE owner AND called_at >= %s) AS owner, max(called_at) AS last FROM ai_trader.run WHERE trader = %s AND state <> 'refused'", today, trader))[0]
     mine = await alarms.in_force(lambda statement, args: rows(c, statement, *args), trader)
-    tests = await rows(c, 'SELECT e.experiment_id, e.hypothesis, e.tickers::text[] AS tickers, e.timeframe, e.created_at, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note FROM ai_trader.experiment e LEFT JOIN ai_trader.experiment_result r '
-                       'USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT 50', trader)
+    tests = await rows(c, """SELECT e.experiment_id, e.hypothesis, e.tickers::text[] AS tickers, e.timeframe, e.created_at, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note, n.holds, n.pairs FROM ai_trader.experiment e CROSS JOIN LATERAL (SELECT count(*) AS pairs, count(*) FILTER (WHERE x.verdict = 'supported') AS holds FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id) n LEFT JOIN ai_trader.experiment_result r
+        USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT 50""", trader)
     themes = await rows(c, 'SELECT * FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT %s', trader, THEMES)
     due, free = await desk.next_check(c, acc, latest), desk.free(acc, eng, day)
     silent, _ = await desk.silent(c, trader)
@@ -167,4 +168,4 @@ async def of(c, trader, desk, late, catalog=None):
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,
                        'strategy': names.get(d['strategy_id']), 'coin': d['ticker'] or rang.get(d['run_id']) or next((w['ticker'] for w in d.get('watch') or []), None)} for d in decisions],
         'strategies': [{**{k: s[k] for k in ('name', 'version', 'status', 'launched', 'rules', 'reason', 'experiments')}, 'own': own.get(s['strategy_id'], []), 'at': secs(s['created_at'])} for i, s in enumerate(strategies) if s['name'] not in {q['name'] for q in strategies[:i]}],
-        'experiments': [{**{k: e[k] for k in ('experiment_id', 'hypothesis', 'tickers', 'timeframe', 'verdict', 'trades', 'win_rate_pct', 'average_net_pct', 'note')}, 'at': secs(e['created_at'])} for e in tests]}
+        'experiments': [{**{k: e[k] for k in ('experiment_id', 'hypothesis', 'tickers', 'timeframe', 'verdict', 'holds', 'pairs', 'trades', 'win_rate_pct', 'average_net_pct', 'note')}, 'at': secs(e['created_at'])} for e in tests]}
