@@ -310,7 +310,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 | Terminal: indikator futures koin | `feature/futures-reference-line` | The Reference line on every futures indicator it fits | `a7134598a` | beta |
 
-## Menunggu uji ulang: 1552 item
+## Menunggu uji ulang: 1553 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -638,7 +638,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 206 | 21 | 181 | 4 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 207 | 21 | 181 | 5 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3511,7 +3511,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (206)
+### New Screener: the page (a lab tab) and its way to the figures (207)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3721,6 +3721,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1688` | "Keluarin chartnya bisa?" after a list was "cannot" | `fb9ab9ca7`, `ffcaa1b35` | branch | M1688 | 0 |
 | `errors/M1689` | Long heads took the logos from a list on a phone | `fb9ab9ca7` | branch | M1689 | 0 |
 | `errors/M1690` | A line asked for as a figure was refused and paid for twice | `ffcaa1b35` | branch | M1690 | 0 |
+| `errors/M1691` | A page was built from a file its image did not have | `74a6eb7a9` | branch | M1691 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -4010,7 +4011,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1552 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1553 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4020,7 +4021,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 284 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 123 |
-| **Total** | | **2684** |
+| **Total** | | **2685** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

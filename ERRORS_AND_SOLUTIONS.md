@@ -25836,7 +25836,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1691 — The beta's deploy of the columns failed: the AI Screener's page is built with a file of the Screener that its image did not copy (found 2026-12-29 by the deploy `150e2d2c`; fixed on the branch)
+### M1691 — The beta's deploy of the columns failed: the AI Screener's page is built with a file of the Screener that its image did not copy (found 2026-12-29 by the deploy `150e2d2c`; fixed in `74a6eb7a9`, on the branch, not deployed)
 
 - **Symptom:** edge-bff `8a5342074` FAILED: "src/view.ts(8,26): Cannot find module '../../screener2/src/line.ts'". The beta went on with the version before; the new engine, up a minute earlier, answers it as before.
 - **Verified root cause:** the page's stage of `apps/edge-bff/Dockerfile` lists the files of other pages one by one; `line.ts` (the 30-day line of a column) was imported and not added. Every build and test here ran in the whole repository, where it is there.

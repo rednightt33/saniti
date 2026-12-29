@@ -73860,7 +73860,7 @@
    "title": "A page was built from a file its image did not have",
    "finding": "edge-bff 8a5342074 FAILED: Cannot find module '../../screener2/src/line.ts'.",
    "fix_commits": [
-    "8a5342074"
+    "74a6eb7a9"
    ],
    "fix_note": "apps/edge-bff/Dockerfile; tests/test_page_image_files.py",
    "runs_on": "branch",
