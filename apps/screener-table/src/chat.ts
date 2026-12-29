@@ -9,7 +9,7 @@ import { GROUP, isPattern } from './patterns.ts';
 import { CLIENTS, LEAST_DAYS, isTime } from './sums.ts';
 import { INDEX } from './prices.ts';
 import { ABOVE, thingsOf, type Thing } from './explain.ts';
-import { MAX_TOPICS, TOPICS, topicLines, type TopicPick } from './topics.ts';
+import { MAX_TOPICS, TOPICS, topicLines, topicsAre, type TopicPick } from './topics.ts';
 import type { Message, Reply } from './model.ts';
 import { DAYS_KEPT, nearly, MAX_CONDITIONS, MAX_FIGURES, MAX_RANK, MAX_TOP, Refused, type Ref, type Ask, type Avg, type Cond, type Screener, type Uni } from './screen.ts';
 import { partsOf, ranks, type By } from '../../edge-bff/shared/screen-parts.ts';
@@ -73,7 +73,7 @@ function spansOf(now: string, S: Screener): string {
 export function listsOf(cat: Cat, S: Screener): string[] {
   const levels = (r: any): string => r.lv.map((l: any) => l[0]).join(', '), many = cat.radar.map(levels), usual = many.find(x => many.filter(y => y === x).length > many.length / 2) ?? '';
   const M = S.meta(false) as any, out: string[] = [], called = new Map<string, string>((M.lists ?? []).map((l: any) => [l.code, l.name])), names = (f: string) => S.names(f).map(x => plain(called.get(x) ?? x) === plain(x) ? x : `${x} (${called.get(x)})`).join(' | ');
-  out.push('## Topics (a * marks what "bagus" means)', ...topicLines(S, S.made1), `## Radar lists (stocks.radar)${usual ? `, levels ${usual} where none stand` : ''}`, ...cat.radar.map((r: any) => `${r.id} | ${r.n} | ${r.why}${levels(r) === usual ? '' : ` | levels ${levels(r)}`}`), '## stocks.sectors', names('sector'), '## stocks.industries', names('industry'), '## stocks.indices', names('indices'), '## stocks.groups (conglomerates and owners)', names('groups'), '## Brokers', M.brokers.map((b: any) => `${b.code} ${b.name.replace(/( and)? Sekuritas( Indonesia)?$/, '')}`).join(' | '), '## Not in the data', [...cat.missing.map((m: any) => m[0]), ...cat.indicators.filter(i => !S.has(i.id)).map(i => i.n)].join(' | '));
+  out.push(...(topicsAre.on ? ['## Topics (a * marks what "bagus" means)', ...topicLines(S, S.made1)] : []), `## Radar lists (stocks.radar)${usual ? `, levels ${usual} where none stand` : ''}`, ...cat.radar.map((r: any) => `${r.id} | ${r.n} | ${r.why}${levels(r) === usual ? '' : ` | levels ${levels(r)}`}`), '## stocks.sectors', names('sector'), '## stocks.industries', names('industry'), '## stocks.indices', names('indices'), '## stocks.groups (conglomerates and owners)', names('groups'), '## Brokers', M.brokers.map((b: any) => `${b.code} ${b.name.replace(/( and)? Sekuritas( Indonesia)?$/, '')}`).join(' | '), '## Not in the data', [...cat.missing.map((m: any) => m[0]), ...cat.indicators.filter(i => !S.has(i.id)).map(i => i.n)].join(' | '));
   const D = S.table.file.meta as any, days = (D.days ?? []) as string[]; if (days.length) out.push(`## Days of the data\nNewest day of the prices ${D.price}, of the broker data ${D.broker}. ${spansOf(D.price, S)}Trading days, the newest first: ${days.slice(0, DAYS_KEPT).join(' ')}`);
   return out;
 }
@@ -201,7 +201,14 @@ Answer "table" fills table; conditions and stocks narrow what it counts, rank an
 "months" and "unusual" take no figures and no conditions. What a shape does not have is null.`;
 /** a part of the rules by its head, for a caller that writes the form itself (said.ts): the same words the model reads, never a copy */
 /** how many shorter candles a trading day has, as the table's own frames have them: "hari ini" on 1h is not one candle */
-const YEAR = 245, inDay = (S: Screener): string => Object.entries(S.frames).filter(([tf]) => tf !== DAY).map(([tf, f]) => `${Math.round(f.per_year / YEAR)} of ${tf}`).join(', ') || 'several shorter candles', rules = (S: Screener): string => RULES.replace('{CANDLES}', inDay(S)).replace('{BETWEEN}\n', S.flows ? `${between(S)}\n\n` : '').replace('{TOGETHER}', TOGETHER).replace('{TABLES}', TABLES);
+const YEAR = 245, inDay = (S: Screener): string => Object.entries(S.frames).filter(([tf]) => tf !== DAY).map(([tf, f]) => `${Math.round(f.per_year / YEAR)} of ${tf}`).join(', ') || 'several shorter candles', whole = (S: Screener): string => RULES.replace('{CANDLES}', inDay(S)).replace('{BETWEEN}\n', S.flows ? `${between(S)}\n\n` : '').replace('{TOGETHER}', TOGETHER).replace('{TABLES}', TABLES);
+/** the rules as they were before the topics: their part goes, and what points to it says what it said then */
+const BEFORE: [string, string][] = [[' One side of it alone ("BBCA momentumnya bagus nggak?") is "screen" with a topic.', ''], ['"polanya bagus" with nothing more; one side of them ("trennya bagus") is a topic.', '"polanya bagus", "lagi diakumulasi bandar" with nothing more.'], ['Uptrend, downtrend: the topic trend.', 'Uptrend: price above its 50-day SMA.'],
+  ['- bandar: the topic brokers; with days of its own FL24, top 3, above 6 for a clear lead.', '- bandar: the few biggest buying brokers against the biggest sellers: FL24, top 3, 10 days, above 6 for a clear lead. Alone it has several readings: ask, with choices like big brokers buying net, foreigners buying day after day, volume up at a flat price.']];
+const rules = (S: Screener): string => topicsAre.on ? whole(S) : BEFORE.reduce((t, [now, was]) => { if (!t.includes(now)) throw new Error(`The rules no longer say "${now.slice(0, 40)}": put BEFORE right.`); return t.replace(now, was) }, whole(S)).replace(/\n# Topics\n[\s\S]*?\n(?=# )/, '\n');
+/** the form a model fills, without the topics where they are switched off */
+const { topics: _t, same: _s, ...BARE } = (SCHEMA as any).properties;
+export const schemaOf = (): typeof SCHEMA => topicsAre.on ? SCHEMA : obj(BARE);
 export const ruleOf = (head: string, S: Screener): string => { const x = rules(S).split(/\n(?=# )/).find(y => y.startsWith(`# ${head}\n`)); if (!x) throw new Error(`The rules have no part "${head}".`); return x.trim() };
 export const systemPrompt = (cat: Cat, S: Screener): string => rules(S) + dictionary(cat, S);
 

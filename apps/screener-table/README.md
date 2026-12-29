@@ -90,6 +90,13 @@ position, sector, breakout, reversal; `src/topics.ts` works them out, 5 to 25 ms
 
 A stock without one of the figures has no reading, and the answer says how many. A topic shows (every stock asked about stays) or picks (`is`); up to three at once, beside conditions, a ranking and lists of stocks. A new topic: an entry in the file, and its readings by hand in `tests/topics.test.ts`, which fails without them.
 
+**The way back from the topics** (the user 2026-12-29: "siapkan jalur fallback sebelum kita menerapkan semantic layer"):
+
+1. `SCREENER_TABLE_TOPICS=false` on `screener-table-beta` (a variable, so the service starts again, about a minute; no code). The model's rules, its form and its dictionary, the connector's form and its lists tell nothing of topics; "tren" and "bandar" are read as they were before; a request that holds a topic is refused with the way out. A kept
+   conversation with one says that it cannot be opened, the others go on. `true`, or no variable, brings them back. `tests/topics.test.ts` holds it.
+2. The whole version before them: `edge-bff` deployment `e99079be` (commit `1c3791176`), and `screener-table-beta` uploaded from that commit as "Deploy" says. Only when the first is not enough: that version does not know topics, leaves them out of a kept conversation without a word and shows other stocks as its answer (271 in place of 12, ERRORS M1591). From
+   this version on a kept request that is not known whole is told as one that cannot be opened (`ask.ts` `knownWhole`), whichever version is put back.
+
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 
 **The places of the choices.** A saved screen names a choice by its place, so a list grows at its end only: `tests/places.json` holds the places and `tests/service.test.ts` fails when one moves.
@@ -120,7 +127,7 @@ A publication with under 90% of the stocks in use is refused. `/health` says whe
 
 Required: `SCREENER_TABLE_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (this service's own key at terminal-api),
 `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR` (the volume). With a value of their own: `PORT` 8080,
-`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_FLOWS` true (what is kept for the past: every daily bar, and the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
+`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_TOPICS` true (false: as it was before the topics), `SCREENER_TABLE_FLOWS` true (what is kept for the past: every daily bar, and the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
 For the AI Screener: `OPENROUTER_API_KEY` (a reference to market-ai-orc's; without it only its questions are off), `SCREENER_TABLE_ASK_USD` 2 (what the questions of a day may cost), `OPENROUTER_BASE_URL`.
 
 ## For the AI

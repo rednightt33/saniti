@@ -12,6 +12,8 @@ import { spoken } from '../../edge-bff/ai_screener/src/table-words.ts';
 import type { Cond, Screener } from './screen.ts';
 
 export const MAX_TOPICS = 3;
+/** The way back (the user 2026-12-29: "siapkan jalur fallback"): SCREENER_TABLE_TOPICS=false, read once at the start (server.ts). Off, no model and no caller is told of topics, and a request that holds one is refused with the way out */
+export const topicsAre = { on: true };
 /** what a request holds of a topic: its id and the readings that are wanted; without them it is shown */
 export interface TopicPick { t: string; is?: string[] }
 type Limit = [fig: number, op: '>' | '<' | '=', v?: number | string];

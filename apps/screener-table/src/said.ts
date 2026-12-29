@@ -8,6 +8,7 @@ import { FIELDS, HOW, ownOf, type GroupAsk } from './groups.ts';
 import { LEAST_DAYS, LONG } from './sums.ts';
 import { SCHEMA, TOGETHER, WhichStock, between, lineOf, listsOf, read, ruleOf, stockOf, tell, type Said } from './chat.ts';
 import { presetAsk } from './about.ts';
+import { topicsAre } from './topics.ts';
 import { meaning, thingsOf, type Thing } from './explain.ts';
 import { titleOf, unitIn } from './words.ts';
 
@@ -35,7 +36,7 @@ ${TOGETHER}
 - every: "net asing per minggu": fnet with dates and every "week".
 - tf also weekly, monthly. as_of, "RSI di bawah 30 pada 30 Juni": prices and net buying alone.`;
 /** with the rules to write it by: the candles a day has are the table's */
-export const formOf = (S: Screener) => { const parts = PARTS.map(p => ruleOf(p, S)); return { ...FORM_OF, groups: { ...FIELDS, figures: { ...FORM_OF.schema.figures, items: { ...FIGURE_ON, required: ['i'], properties: { ...FIGURE_ON.properties, every: EVERY, how: HOW } } } }, rules: [...parts.slice(0, -1), between(S), together, parts.at(-1)].filter(Boolean).join('\n\n').replace(PAGES_OWN, '') } };
+export const formOf = (S: Screener) => { const parts = PARTS.filter(p => topicsAre.on || p !== 'Topics').map(p => ruleOf(p, S)), { topics, ...rest } = FORM_OF.schema; return { ...FORM_OF, schema: topicsAre.on ? FORM_OF.schema : rest, groups: { ...FIELDS, figures: { ...FORM_OF.schema.figures, items: { ...FIGURE_ON, required: ['i'], properties: { ...FIGURE_ON.properties, every: EVERY, how: HOW } } } }, rules: [...parts.slice(0, -1), between(S), together, parts.at(-1)].filter(Boolean).join('\n\n').replace(PAGES_OWN, '').replace(topicsAre.on ? '' : /^- topics of .*\n/m, '') } };
 /** every name a form can hold that is no indicator's: the end of the AI Screener's dictionary, and the ready-made screens */
 export const lists = (cat: any, S: Screener): { text: string } => ({ text: [...listsOf(cat, S), '## Ready-made screens (preset)', ...cat.presets.map((p: any) => `${p.id} | ${p.n} | ${p.why}`)].join('\n') });
 /** the catalog's own text of up to three things: an indicator, a Radar list, a ready-made screen, a broker */

@@ -26,6 +26,7 @@ import { afterwards } from './after.ts';
 import { Made, onDay, ready } from './history.ts';
 import { Bars } from './prices.ts';
 import { seasons } from './seasons.ts';
+import { topicsAre } from './topics.ts';
 
 /** past these the service says of itself that it is not well (GET /health `ok`): the publication not to be read for this long, a newer one not taken after this long, rounds failed in a row */
 export const BLIND_MS = 15 * 60_000, BEHIND_MS = 45 * 60_000, ROUNDS = 3;
@@ -45,7 +46,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   /* tries: rounds failed on this publication; failures: rounds failed in a row, whatever they were of; readAt: the last time the publication could be read; behind: since when a newer one than the table's is known */
   let S: Screener | null = null, job: ChildProcess | null = null, seen = '', tries = 0, failures = 0, retryAt = 0, readAt = Date.now(), unread = 0, behind = 0, again = 0, agains = 0, calculating = false, last: string | null = null, closed = false, published = '';
   const t = cfg.terminal, api = new TerminalApi({ url: t.url, proxyKey: t.proxyKey, retries: 1, retryBaseMs: t.retryBaseMs, timeoutMs: 15_000, maxBytes: 16_000_000, fileOrigin: t.fileOrigin, ...(o.fetch ? { fetch: o.fetch } : {}) }), spent = new Map<string, { at: number; units: number }>();
-  let scans = loadScans(cfg.dir); const questions = new Questions(catalog, cfg.model, cfg.askUsd, o.modelFetch);
+  let scans = loadScans(cfg.dir); topicsAre.on = cfg.topics; const questions = new Questions(catalog, cfg.model, cfg.askUsd, o.modelFetch);
   /** the past days asked of last, each a Screener of its own over the same bars: a few, for each keeps what was worked out for it */
   const past = new Map<string, Promise<Screener>>();
   /** the broker sums on the disk put in use; those in use stay when they cannot be read */

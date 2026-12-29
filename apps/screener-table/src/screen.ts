@@ -9,7 +9,7 @@ import type { Table } from './table.ts';
 import type { Flows, Range } from './flows.ts';
 import type { Made } from './history.ts';
 import type { Bars } from './prices.ts';
-import { MAX_TOPICS, TOPICS, cellsOf, condsOf, inOrder, made as topicsOf, readings, there, toldOf, type Reading, type TopicCell, type TopicPick, type TopicTold, type Topics } from './topics.ts';
+import { MAX_TOPICS, TOPICS, topicsAre, cellsOf, condsOf, inOrder, made as topicsOf, readings, there, toldOf, type Reading, type TopicCell, type TopicPick, type TopicTold, type Topics } from './topics.ts';
 import { CHANGED, CLIENTS, LEAST_DAYS, LONG, MOST_TOGETHER, codesOf, isTime, lengthOf, sumsOf } from './sums.ts';
 import { edgeOf, type By, after, holds, partsOf, ranks, untied } from '../../edge-bff/shared/screen-parts.ts';
 
@@ -149,7 +149,7 @@ export class Screener {
   /** the topics with this catalog's figures, put together at the first question of one */
   get made1(): Topics { return this.made0 ??= topicsOf(this.catalog) } private made0?: Topics;
   private topics(xs: any, at: string): TopicPick[] | undefined {
-    if (xs == null) return undefined; const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!Array.isArray(xs)) no('topics', 'topics must be a list, for example [{"t": "trend"}]; leave it out for none.'); if (!xs.length) return undefined; if (xs.length > MAX_TOPICS) no('topics', `${xs.length} topics; at most ${MAX_TOPICS} at once. Take the ones asked about.`);
+    if (xs == null) return undefined; const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!Array.isArray(xs)) no('topics', 'topics must be a list, for example [{"t": "trend"}]; leave it out for none.'); if (!xs.length) return undefined; if (!topicsAre.on) no('topics', 'Topics are switched off here. Write the condition itself, for example the price above its SMA 50 for an uptrend, and leave topics out.'); if (xs.length > MAX_TOPICS) no('topics', `${xs.length} topics; at most ${MAX_TOPICS} at once. Take the ones asked about.`);
     const seen = new Set<string>(); return xs.map((x: any, k: number) => { const t = String(x?.t ?? ''), T = TOPICS[t] ?? no(`topics[${k}].t`, `There is no topic ${show(x?.t)}. There are: ${Object.keys(TOPICS).join(', ')}.`) as never; if (seen.has(t)) no(`topics[${k}].t`, `${T.n} is written twice. Write it once, with all the readings wanted.`); seen.add(t);
       if (!there(this, this.made1, t)) { const m = this.made1.get(t)!.find(m => m.needed && !m.cs.some(c => this.has(c.i)))!; no(`topics[${k}].t`, this.on ? this.only(`${T.n} (${m.name})`) : `${T.n} is read from ${m.name}, which is not in the data now. Take another topic, or say that it is not there.`) }
       const is = x.is ?? []; if (!Array.isArray(is)) no(`topics[${k}].is`, 'is must be a list of readings; leave it out to show the topic of every stock.'); const names = T.levels.map(l => l[0]), odd = is.find((w: unknown) => !names.includes(w as string)); if (odd !== undefined) no(`topics[${k}].is`, `${T.n} has no reading ${show(odd)}. It has: ${names.join(', ')}.`); return { t, ...(is.length ? { is: names.filter(n => is.includes(n)) } : {}) } });
