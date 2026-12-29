@@ -25836,6 +25836,18 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1669 — The left menu's page icons stood closer together than the icons under them (found 2026-12-29 by the user: "nomor 1 kayaknya perlu di benerin, jaraknya dempet2 tidak seperti nomor 2"; fixed in `50ebb3b62`, on the branch, not deployed yet)
+
+- **Symptom:** On the beta, 790 px high, the 14 page icons stood 34 px from one to the next, the five under them 40 px. At 657 px it was 28 against 40, at 900 px 41 against 40, at 1080 px 46 against 40.
+- **Verified root cause (code, browser):** `static/index.html`: the page buttons are children of a column whose height is the window's, so they shrink when it is too short (from 40 px down to the 22 px icon: meant so since UD490 A, "a short window first narrows the page buttons"); the group under them is one child with buttons of its own, which nothing shrinks. Each new
+  tab (14 since the lab tabs) took its room from the page buttons alone, and the two groups had sizes and gaps of their own in a tall window too (46 against 40).
+- **General class:** two groups of one list that answer a lack of room differently: the one squeezed carries every later addition. It can meet every fixed column of icons: the Terminal's tool column and right rail, the phone's page list.
+- **Solution (UD1024 A, the user):** one size and one gap for every icon, 36 px and 4 px; nothing shrinks; what does not fit scrolls between the logo and the lower group, which both stay, with a soft shadow at the side where more lies; the open page's button is brought into view; a window under 520 px scrolls whole. New tabs need no change.
+- **Found on the way:** a tooltip vanished when the menu scrolled under a resting pointer or the keyboard's focus (it goes with its button now); an attribute set from outside is taken off by the shell's next render, so the shadow's state is a value of the menu's style; the account's circle stood 2 px right of the icons.
+- **Tests:** `test_terminal_room_browser.py` `check_menu_spacing` (40 px in both groups, one line, the logo and the group still, at 657, 720 and 1080 px, light and dark, on the Terminal too), the open page's button after a reload, the keyboard, a 500 px window.
+- **Status:** fixed on the branch; tested by its author only.
+- **Lesson:** a column that may run out of room is measured in every group of it, at the height of a laptop with the browser's bars and with the longest menu (the admin's).
+
 ### M1668 — The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup (found 2026-12-29 by the user; fixed in `9f9927cb9`, on the beta since 2026-12-29 (`9a6e35c96`))
 
 - **Symptom (the user, with screenshots of the mockup beside the build):** "jangan kau lupa logo"; "untuk broker saya lebih suka pakai versi yang kiri / also liat tanda panah 1.. itu bordernya tebal sendiri lagi".

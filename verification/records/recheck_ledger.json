@@ -73116,6 +73116,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1668",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1669",
+   "finding_id": "M1669",
+   "title": "The left menu's page icons stood closer together than the icons under them",
+   "errors": [
+    "M1669"
+   ],
+   "finding": "On the beta 790 px high the 14 page icons of the left menu stand 34 px from one to the next, the five under them 40 px; the shorter the window, the closer.",
+   "fix_note": "ERRORS M1669, Solution (UD1024 A)",
+   "author_test": "By its author only: test_terminal_room_browser.py (9), the browser tests of the tabs, the first paint, the addresses, the Alerts, the Sector and the Strategy Monitor, the build beside the mockup, the wide menu on the Terminal by eye.",
+   "recheck_action": "The menu at every height from 480 to 1080 px, as the admin, a paid account and a visitor, light and dark, on the Terminal shown, pinned and wide: one gap everywhere, the logo and the group still, the open page in view, every tooltip and the account menu whole; by keyboard and by touch.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1669",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NAV-LEFT",
+   "area": "Shell: menu kiri",
+   "fix_commits": [
+    "50ebb3b62"
+   ],
+   "from": "fix"
   }
  ]
 }
