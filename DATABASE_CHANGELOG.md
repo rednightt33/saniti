@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: what comes while an AI works goes to the session at work
+
+- **The user's go (2026-12-30):** "Beresin aja di 1 sesi", then "Kerjakan juga: satu sesi per AI, perbaikan nomor 1 sampai 6, dan pilihan "atau", termasuk label uji di halaman beta". The live site is not in it.
+- **`20261229_170_ai_trader_one_session.sql`** (sha256 `be47e158…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 19:53 UTC of the 29th), then applied (19:55 UTC), before the services. A new table `ai_trader.added` (call, when, words, whether of the owner, when it was given): `ai_trader_engine` reads, adds and marks as given, `ai_trader_runtime` reads and marks; nobody deletes. No row changed; the services of before ran on it.
+- **Read back:** its six columns, 24 tables, 102 calls as before. A second run refuses. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/one_session/migrate_170_*.log`. Rollback: the block at the end of the file.
+
 ## 2026-12-30 — EXEC-AI-TRADER: an entry may wait for its price
 
 - **The user's go (2026-12-30):** "Boleh.", "Usul kamu sudah oke", then "Oke, ya udah boleh.", to "saya boleh memasang halaman ke beta, membuat order menunggu di ai-trader-engine dan ai-gateway (dev), lalu memasang prompt-nya ke sepuluh AI?" The live site is not in it.
