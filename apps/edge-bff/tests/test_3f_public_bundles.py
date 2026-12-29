@@ -262,8 +262,8 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
                 mains = [f for f in (folder / 'assets').glob('index-*.js')]
                 if page in formula_pages():
                     assert len(mains) == 1 and plant['formula'] in mains[0].read_text(), f'{page}: the lab formula is not in the lab build'
-                else:           # a lab build of names only (ERRORS M841, M894): the lab items, no formula
+                else:           # a lab build without the module of terminal/src/lab: of names only (ERRORS M841, M894), or with a tab of its own (EXEC-INDICATOR-BOARD)
                     assert len(mains) == 1 and leaks(files_of(folder), [plant['formula']]) == [], (
-                        f'{page}: a lab build of names only carries the lab formula')
+                        f'{page}: a lab build that takes no lab formula carries one')
     assert formula_pages() == ['backtest', 'terminal'], formula_pages()
-    assert labs == ['alerts', 'backtest', 'terminal'], labs
+    assert labs == ['alerts', 'backtest', 'strategy_monitor', 'terminal'], labs

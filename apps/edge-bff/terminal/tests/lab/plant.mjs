@@ -8,7 +8,8 @@
      preview stage (P: kept in the public build like R, its list entry marked release 'preview', EXEC-MU-ACCOUNTS
      "A preview release stage");
    - shared/proof-plant.ts imports every one of those files, and every entry of every page imports it first (each
-     page's index.html script and each Web Worker it starts: shared/import-walk.mjs pageEntries), so each bundle a page
+     page's index.html script and each Web Worker it starts, those only its lab build starts too: shared/import-walk.mjs
+     pageEntries, labModules), so each bundle a page
      build makes carries every registry: a bundle built without the filter carries the L and U markers, and the R
      markers show the plant reached the bundle at all;
    - the lab module (terminal/src/lab/index.ts, which only the alias '@edge-lab' of a lab build reaches) gets a formula
@@ -23,7 +24,7 @@ const edge = path.resolve(process.argv[2] ?? '');
 if (!fs.existsSync(path.join(edge, 'shared', 'release-filter.mjs')) || path.resolve(edge) === path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..'))
   throw new Error('plant.mjs <copy of apps/edge-bff>: a copy, never the repository itself');
 const { REGISTRIES, RELEASES } = await import(path.join(edge, 'shared', 'release-filter.mjs'));
-const { pages, pageEntries } = await import(path.join(edge, 'shared', 'import-walk.mjs'));
+const { labModules, pages, pageEntries } = await import(path.join(edge, 'shared', 'import-walk.mjs'));
 const { labAlias } = await import(path.join(edge, 'shared', 'release-filter.mjs'));
 
 const PREFIX = { indicator: 'I', flow_indicator: 'FL', candle_pattern: 'CP', screener_metric: 'M', screener_preset: 'P' };
@@ -66,7 +67,7 @@ fs.writeFileSync(plant, REGISTRIES.map((spec, k) => `import r${k} from '../${spe
 
 const entries = [];
 for (const page of pages(edge))
-  for (const entry of pageEntries(page, { edge, aliases: labAlias({ lab: false }) })) {
+  for (const entry of new Set([labAlias({ lab: false }), { ...labAlias({ lab: true }), ...labModules(page, { edge }) }].flatMap(aliases => pageEntries(page, { edge, aliases })))) {
     const file = path.join(edge, entry);
     let rel = path.relative(path.dirname(file), plant).split(path.sep).join('/');
     if (!rel.startsWith('.')) rel = `./${rel}`;
