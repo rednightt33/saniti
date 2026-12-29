@@ -9,6 +9,7 @@ import type { Table } from './table.ts';
 import type { Flows, Range } from './flows.ts';
 import type { Made } from './history.ts';
 import type { Bars } from './prices.ts';
+import type { One } from './one.ts';
 import { MAX_TOPICS, TOPICS, topicsAre, cellsOf, condsOf, inOrder, made as topicsOf, readings, there, toldOf, type Reading, type TopicCell, type TopicPick, type TopicTold, type Topics } from './topics.ts';
 import { CHANGED, CLIENTS, LEAST_DAYS, LONG, MOST_TOGETHER, codesOf, isTime, lengthOf, sumsOf } from './sums.ts';
 import { edgeOf, type By, after, holds, partsOf, ranks, untied } from '../../edge-bff/shared/screen-parts.ts';
@@ -81,6 +82,8 @@ export class Screener {
   bars: Bars | null = null;
   /** the series worked out when they are asked for (history.ts): longer candles, and all there is of a past day */
   made: Made | null = null;
+  /** a stock's own files: its candles shorter than a day, what each broker traded (one.ts); null: they are not to be had here */
+  one: One | null = null;
   /** the past day this Screener stands on (history.ts `onDay`); null: the newest one */
   on: string | null = null;
   /** what there is of a past day, for a question of what there is not */
@@ -147,7 +150,7 @@ export class Screener {
     let rank: Rank | undefined; if (body.rank != null) { const r = body.rank, n = r.n ?? 10; if (r.dir !== 'high' && r.dir !== 'low') no('rank.dir', `rank.dir is ${show(r.dir)}. Send "high" for the highest figures first, or "low".`); if (!Number.isInteger(n) || n < 1 || n > MAX_RANK) no('rank.n', `rank.n is ${show(n)}. Send how many stocks to keep, 1 to ${MAX_RANK}.`);
       const F = this.inds.get(r.c?.i)?.f.find(f => f.k === r.c.f); if (F && F.kind !== 'number') no('rank.c.f', `${F.l} is not a figure, and a ranking needs one: choose a filter of the kind number.`); if (r.c?.past === 'avg') no('rank.c.past', 'A ranking against the past goes by "sd" (how many standard deviations) or "pct" (its place among its days).'); rank = { c: this.cond({ ...r.c, id: 'rank', op: 'gt', v: r.c?.past ? 1 : 0, avg: undefined, n: 1 }, `${at}rank.c.`), dir: r.dir, n } }
     let like: Like | undefined; if (body.like != null) { const l = body.like, n = l.n ?? 10; if (rank) no('like', 'A screen has a ranking or a stock to be like, not both. Leave one out.'); if (!Number.isInteger(n) || n < 1 || n > MAX_RANK) no('like.n', `like.n is ${show(n)}. Send how many stocks to keep, 1 to ${MAX_RANK}.`);
-      if (!Array.isArray(l.of) || !l.of.length || l.of.length > MAX_FIGURES) no('like.of', `like.of must be a list of 1 to ${MAX_FIGURES} figures.`); const r = this.ref(l, `${at}like.`), of = l.of.map((c: any, k: number) => { const f = this.inds.get(c?.i)?.f.find(f => f.k === c.f), p = `like.of[${k}].`; if (f && f.kind !== 'number') no(`${p}f`, `${f.l} is not a figure: choose a filter of the kind number.`); const x = this.cond({ ...c, id: `f${k + 1}`, op: 'gt', v: 0, avg: undefined, ref: undefined, past: undefined }, at + p); this.reach(x, r.d, `${at}like.d`); return x }); like = { ...r, of, n } }
+      if (!Array.isArray(l.of) || !l.of.length || l.of.length > MAX_FIGURES) no('like.of', `like.of must be a list of 1 to ${MAX_FIGURES} figures.`); const r = this.ref(l, `${at}like.`), of = l.of.map((c: any, k: number) => { const f = this.inds.get(c?.i)?.f.find(f => f.k === c.f), p = `like.of[${k}].`; if (f && f.kind !== 'number') no(`${p}f`, `${f.l} is not a figure: choose a filter of the kind number.`); const x = this.cond({ ...c, id: `f${k + 1}`, op: 'gt', v: 0, avg: undefined, ref: undefined, past: undefined }, at + p); if (r.d || x.sh) this.reach(x, r.d, `${at}like.d`) /* the newest figure alone needs no count of its days, which would work a weekly one out for every stock */; return x }); like = { ...r, of, n } }
     const uni = this.uni(body.uni ?? {}, `${at}uni.`), aside = body.aside && !uni.only.length ? { aside: 1 as const } : {} /* a stock that is named is told, with what is wrong beside it */; if (this.on && Object.keys(uni.radar).length) throw new Refused(`${at}uni.radar`, this.only('The Radar'));
     const topics = this.topics(body.topics, at); if (topics && like) no('topics', 'The stocks most like one stock are told by the figures they are alike in. Leave topics out, or like.');
     return { ...(this.on ? { as_of: this.on } : {}), ...aside, logic, need, conds, uni, ...(rank ? { rank } : {}), ...(like ? { like } : {}), ...(topics ? { topics, ...(body.same ? { same: 1 as const } : {}) } : {}) };
@@ -261,6 +264,9 @@ export class Screener {
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */
   /** for the figures of every day (after.ts): an indicator, the series a condition reads, and whether that is a sum of net buying */
   ind(id: string): Ind { return this.inds.get(id)! }
+  /** the series of a figure as it is on the day's candles, and the class of each broker */
+  baseKey(c: Cond): string { const i = this.inds.get(c.i)!; return this.key({ ...c, tf: DAY }, i, i.f.find(x => x.k === c.f)!) }
+  classes(): Record<string, string> { return this.classed ??= Object.fromEntries(((this.table.file.meta as any).brokers ?? []).flatMap((b: any) => b.cls ? [[b.code, b.cls]] : [])) } private classed?: Record<string, string>;
   keyOf(c: Cond): string { const i = this.inds.get(c.i)!; return this.key(c, i, i.f.find(x => x.k === c.f)!) }
   summed(c: Cond): boolean { const i = this.inds.get(c.i)!; return !!this.flows && !!this.sums(i, i.f.find(x => x.k === c.f)!, c.p) }
   /** a sum of net buying on every broker day, over its own length: of a stock by its place in the table; NaN where there is none */
