@@ -75034,7 +75034,7 @@
    "tested_out_by": "",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "none",
+   "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "",

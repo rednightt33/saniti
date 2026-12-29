@@ -315,7 +315,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/futures-reference-line` | The Reference line on every futures indicator it fits | `a7134598a` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-1` | The AI chat beside the Terminal's chart, stage 1 | `16cc8abb6`, `2ce51ec71` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-alike` | "Find what is like this" beside the Terminal's chart | `27be03584`, `d756cb704`, `6c562646a`, `0419d00a1` | beta |
-| The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-2` | The AI chat beside the Terminal's chart, stage 2: big days, a broker's trail, a test of the past, settings by their number | `9897ff32e`, `be89c60be` | tanpa commit |
+| The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-2` | The AI chat beside the Terminal's chart, stage 2: big days, a broker's trail, a test of the past, settings by their number | `9897ff32e`, `be89c60be` | branch |
 
 ## Menunggu uji ulang: 1600 item
 
