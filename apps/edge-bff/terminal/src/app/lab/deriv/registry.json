@@ -4199,5 +4199,178 @@
 "info": "Absorption Bubbles menandai candle dengan warna pekat di Absorption. Hijau di bawah candle: jual besar ditahan pembeli. Merah di atas candle: beli besar ditahan penjual. Makin besar bagian yang ditahan, makin besar gelembungnya. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Kalau Reference line dipakai, yang ditandai adalah candle yang melewati garis itu.",
 "display": "",
 "position": "On price"
+},
+{
+"id": "DV18",
+"cat": "Derivatives",
+"name": "Futures & Spot Inventory",
+"key": "dv_inventory",
+"short": "Futures & Spot Inventory",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "coins",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "inv_oi",
+"label": "Open interest",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#8a8a8a"
+],
+"lineStyle": "Dashed"
+},
+{
+"k": "inv_l",
+"label": "Longs",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f0903a"
+]
+},
+{
+"k": "inv_s",
+"label": "Shorts",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#34489c"
+]
+},
+{
+"k": "inv_b",
+"label": "Spot",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7accf3"
+]
+}
+],
+"params": [
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"tip": "Siapa yang membangun posisi sejak titik awal: long, short, dan spot, sebagai garis waktu.",
+"info": "Futures & Spot Inventory menjumlahkan siapa yang membangun posisi sejak satu titik awal: candle pertama yang terlihat, atau periode yang dipilih di chart (Alt+B). Long: yang dibuka dikurangi yang ditutup. Short: sama, untuk short. Spot: beli agresif dikurangi jual agresif. Garis putus-putus adalah perubahan open interest, yaitu long ditambah short; garis itu tepat. Pembagian long dan short adalah perkiraan dari siapa yang agresif tiap 5 menit, bukan catatan posisi tiap orang, dan makin panjang periodenya makin tidak pasti. Garis di bawah nol berarti yang ditutup lebih banyak dari yang dibuka sejak titik awal, termasuk posisi yang sudah ada sebelumnya. Satuan USDT memakai harga tiap candle.",
+"display": "",
+"position": "Separate indicator pane",
+"guideStyle": {
+"color": "#737373",
+"width": 1,
+"style": "dashed"
+}
+},
+{
+"id": "DV19",
+"cat": "Derivatives",
+"name": "Futures & Spot Inventory · Price Chart",
+"key": "dv_inventory_price",
+"short": "Futures & Spot Inventory · Price Chart",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "overlay",
+"unit": "usdt",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "inv_oi",
+"label": "Open interest",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#8a8a8a"
+],
+"lineStyle": "Dashed"
+},
+{
+"k": "inv_l",
+"label": "Longs",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f0903a"
+]
+},
+{
+"k": "inv_s",
+"label": "Shorts",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#34489c"
+]
+},
+{
+"k": "inv_b",
+"label": "Spot",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7accf3"
+]
+}
+],
+"params": [],
+"guides": [],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Siapa yang membangun posisi sejak titik awal: long, short, dan spot, sebagai garis waktu. Di chart harga.",
+"info": "Futures & Spot Inventory menjumlahkan siapa yang membangun posisi sejak satu titik awal: candle pertama yang terlihat, atau periode yang dipilih di chart (Alt+B). Long: yang dibuka dikurangi yang ditutup. Short: sama, untuk short. Spot: beli agresif dikurangi jual agresif. Garis putus-putus adalah perubahan open interest, yaitu long ditambah short; garis itu tepat. Pembagian long dan short adalah perkiraan dari siapa yang agresif tiap 5 menit, bukan catatan posisi tiap orang, dan makin panjang periodenya makin tidak pasti. Garis di bawah nol berarti yang ditutup lebih banyak dari yang dibuka sejak titik awal, termasuk posisi yang sudah ada sebelumnya. Satuan USDT memakai harga tiap candle. Di versi ini garisnya digambar di chart harga, dengan sumbu di kanan.",
+"display": "",
+"position": "On price"
 }
 ]

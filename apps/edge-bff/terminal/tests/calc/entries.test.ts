@@ -2,7 +2,8 @@
    period is counted; and that the figures are the same on every timeframe */
 import { describe, expect, it } from 'vitest';
 import { entries, type EntryRow } from '../../src/app/lab/deriv/entries';
-import { entryDef, moment } from '../../src/app/lab/deriv/entryDef';
+import { entryDef } from '../../src/app/lab/deriv/entryDef';
+import { moment } from '../../src/app/lab/deriv/period';
 import { startOf } from '../../src/data/derivatives';
 import { defaultSpot, sideOf } from '../../src/app/boxPlace';
 import REG from '../../src/app/lab/deriv/registry.json';
