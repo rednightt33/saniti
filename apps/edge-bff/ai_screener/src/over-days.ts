@@ -7,7 +7,7 @@ import { holds } from '../../shared/screen-parts.ts';
 import { BOARDS, INVESTORS, type FlowRows } from '../../terminal/src/calc/flow.ts';
 import type { BrokerRowsLike } from '../../screener/src/core/flowmetrics.ts';
 
-export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; with?: { def: SeriesDef; br: string } }
+export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; with?: { def: SeriesDef; br: string } }
 /** what the service gives to read them by (apps/screener-table src/on-chart.ts) */
 export interface DaysRead { tf: string; conds: ReadCond[]; logic: 'all' | 'any' | 'some'; need: number; parts: number[][]; classes: Record<string, string> }
 /** the candles of the chart, its own broker rows on them (the Terminal's), and its trades of the day */
@@ -31,9 +31,10 @@ export function overChart(read: DaysRead, x: ChartData): OverChart | null {
   const met: Uint8Array[] = [], figs: (((i: number) => number) | null)[] = [], known: number[] = []; let last = N - 1;
   for (const c of read.conds) {
     const b = bound(c.def); if (!b) return null; const r = readerOf(c.br), all = everyBar(b, r.t, r.full), own = c.how.kind === 'number' ? num(c.def, c.br) : null, other = c.with ? num(c.with.def, c.with.br) : null; if (c.how.kind === 'number' && !own || c.with && !other) return null;
-    met.push(holdsOn(c.how, N, own ?? (() => NaN), other, () => all)); figs.push(own && !c.with ? own : null);
+    const on = holdsOn(c.how, N, own ?? (() => NaN), other, () => all); met.push(on); figs.push(own && !c.with ? own : null);
     // the first candle on which it can be told at all: a figure's own first, the first on which a line has two sides; a signal's is the first there is
-    let k = 0; if (own) while (k < N && (Number.isNaN(own(k)) || other && Number.isNaN(other(k)))) k++; else if (all.side) while (k < N && !all.side(k)) k++; known.push(k); for (const g of [c.def.group, c.with?.def.group]) if (g === 'flow') { known.push(firstRow); last = Math.min(last, lastRow) } else if (g === 'trade') { known.push(x.dates.indexOf(trade!.dates[0])); last = Math.min(last, x.dates.indexOf(trade!.dates.at(-1)!)) }
+    let until = N - 1; let k = 0; if (own) while (k < N && (Number.isNaN(own(k)) || other && Number.isNaN(other(k)))) k++; else if (all.side) while (k < N && !all.side(k)) k++; known.push(k); for (const g of [c.def.group, c.with?.def.group]) if (g === 'flow') { known.push(firstRow); until = Math.min(until, lastRow) } else if (g === 'trade') { known.push(x.dates.indexOf(trade!.dates[0])); until = Math.min(until, x.dates.indexOf(trade!.dates.at(-1)!)) }
+    last = Math.min(last, until); if (c.back) { on.fill(0, 0, Math.max(0, until + 1 - c.back)); if (read.logic === 'all') known.push(until + 1 - c.back) }
   }
   const from = Math.max(0, ...known), to = last, need = read.logic === 'all' ? read.parts.length : read.logic === 'any' ? 1 : read.need, on: OverChart['on'] = [];
   for (let k = from; k <= to; k++) if (read.parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, v: Object.fromEntries(read.conds.map((c, j) => { const y = figs[j]?.(k); return [c.id, y === undefined || Number.isNaN(y) ? null : y / c.how.scale] })) });

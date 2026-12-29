@@ -20,7 +20,7 @@ import { MODELS, ModelError, Prices, callSoon, type Client, type Message, type R
 import { Refused, figuresOf, type Ask, type Screener } from './screen.ts';
 import { tabled, tableOf } from './tables.ts';
 import { withChart } from './beside.ts';
-import { onOf, readOf, type On } from './on-chart.ts';
+import { onOf, readOf, saidOver, type On } from './on-chart.ts';
 import { DAY } from './keys.ts';
 import { condsOf, topicsAre } from './topics.ts';
 import { tellCols, tellWords, type Part as Piece, type Told } from './words.ts';
@@ -76,7 +76,7 @@ export class Questions {
   }
   /** the days on which one stock met the conditions: their words, and each day with its figures */
   /** `on`: asked over a chart, which reads the days itself, all it has of them (on-chart.ts); what is kept here is told too, for a chart of another stock or of candles that cannot */
-  days(S: Screener, t: string, a: Ask, on?: On) { const read = on ? readOf(S, a, on.tf) : null, r = ((): ReturnType<Screener['days']> => { try { return S.days(t, a) } catch (e) { if (!read || !(e instanceof Refused)) throw e; return { t, name: S.name(t), days: [], of: 0, from: null, to: null } } })(); return { stock: t, ask: a, words: tellWords({ ...a, conds: a.conds.map(c => ({ ...c, back: 1 as const })) }, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, {}, r.ref), found: r, dates: this.dates(S, a), ...(read ? { read } : {}) } }
+  days(S: Screener, t: string, a: Ask, on?: On) { const read = on ? readOf(S, a, on.tf) : null, r = ((): ReturnType<Screener['days']> => { try { return S.days(t, a) } catch (e) { if (!read || !(e instanceof Refused)) throw e; return { t, name: S.name(t), days: [], of: 0, from: null, to: null } } })(), words = tellWords({ ...a, conds: a.conds.map(c => ({ ...c, back: 1 as const })) }, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, {}, r.ref); return { stock: t, ask: a, words: read ? { ...words, conds: words.conds.map(c => ({ ...c, text: saidOver(c.text) })) } : words, found: r, dates: this.dates(S, a), ...(read ? { read } : {}) } }
   /** one stock through every filter, or one side of it (facts.ts) */
   async stock(S: Screener, t: string, part?: Exclude<Part, 'all'>, over?: string) { const tf = part === 'levels' ? candlesOf(over) : '', given = tf && isShort(tf) && tf in S.frames ? S.one ? await S.one.candles(t, tf, S.frames[tf].window).catch(e => { if (e instanceof Away) return 'its candles cannot be read right now.'; throw e }) : undefined : undefined; return ready(S, () => part ? { stock: t, part, ...(over ? { over } : {}), facts: factsOf(S, t, part, over, given), dates: this.dates(S) } : { stock: t, about: about(S, this.cat, t), dates: this.dates(S) }) }
   /** the Screener a request is of: a past day's, or the one in use */

@@ -53,3 +53,20 @@ test('lines and signals have their days there too, though the service keeps none
   // on a chart of an hour a condition of prices is read on its candles, one of brokers on the days
   const h = await ask('tandai RSI di bawah 30', [{ answer: 'days', conditions: [C({ v: 30 })] }], { on: { t: T, tf: '1h' } }), f = await ask('tandai asing beli', [{ answer: 'days', conditions: [C({ i: 'fnet', op: 'above', v: 0, set: ['window=1 day'] })] }], { on: { t: T, tf: '1h' } }); assert.deepEqual([h.read.tf, f.read.tf], ['1h', 'daily']);
 });
+test('a name the Terminal shows and the dictionary has not is told beside the question; an answer that says it took it for something else goes back once', async () => {
+  const net = { i: 'FL11', op: 'above', v: 1, set: ['window=1 day'] }, own = { ...net, i: 'FL58' }, note = 'Net ratio dibaca sebagai net buying asing.', q = 'tandai hari net ratio di atas 1%';
+  const a = await ask(q, [{ answer: 'days', stock: T, note, conditions: [C(net)] }, { answer: 'days', stock: T, conditions: [C(own)] }]); assert.match(a.first, /\[Names EDGE shows: "net ratio" is FL58 \(Aggressive buys − sells\)\. Where the question means that figure, use it\.\]\n/); assert.equal(a.calls, 2); assert.match(a.told, /"net ratio" is the name EDGE shows for FL58.*Right: "i":"FL58".*wrong: another indicator/); assert.equal(a.ask.conds[0].i, 'FL58');
+  // a second answer that says the same stands; so does another indicator without such a note, and what is called not in the data goes back too
+  assert.equal((await ask(`${q}?`, [{ answer: 'days', stock: T, note, conditions: [C(net)] }])).calls, 2); assert.equal((await ask(`${q} ya`, [{ answer: 'days', stock: T, conditions: [C(net)] }])).calls, 1); assert.equal((await ask(`${q} dong`, [{ answer: 'cannot', missing: ['Net Ratio'] }, { answer: 'days', stock: T, conditions: [C(own)] }])).kind, 'days');
+  // a word to search by is no name: "net sell" is rupiah or percent, as the rules say; several indicators of one name are all named
+  assert.doesNotMatch((await ask('asing net sell berapa hari?', [{ part: 'sides' }])).first, /Names EDGE shows/); assert.match((await ask('HAKA nya gimana?', [{ part: 'sides' }])).first, /"haka" is one of FL58, FL59/);
+});
+test('an event is marked on its own day, not on the days after it; a time the question names says how far back', async () => {
+  const cross = { i: 'macross', f: 's1', op: 'is', v: null, set: ['pair=5 and 20'] }, a = await ask('tandai kapan golden cross MA5 sama MA20', [{ answer: 'days', stock: T, conditions: [C(cross)] }]);
+  assert.deepEqual([a.read.conds[0].how.n, a.read.conds[0].back, a.words.conds[0].text], [1, undefined, 'SMA golden cross 5 and 20']);
+  const P = M.prices[T], N = P.length, c = P.map(r => Number(r[4])), sma = (n: number, i: number) => c.slice(i - n + 1, i + 1).reduce((s, y) => s + y, 0) / n, days = Array.from({ length: N }, (_, i) => i).filter(i => i > 20 && sma(5, i) > sma(20, i) && sma(5, i - 1) <= sma(20, i - 1)), chart: ChartData = { dates: P.map(r => r[0] as string), o: P.map(r => +r[1]), h: P.map(r => +r[2]), l: P.map(r => +r[3]), c, v: P.map(r => +r[5]) };
+  assert.ok(days.length > 1 && days.length < N / 5, String(days.length)); assert.deepEqual(daysOver(a.read as DaysRead, chart)!.on.map(y => y.k), days);
+  // "dalam 10 hari": of an event and of a number, the newest ten candles and no others
+  const b = await ask('golden cross MA5 sama MA20 dalam 60 hari ini kapan?', [{ answer: 'days', stock: T, conditions: [C({ ...cross, within: 10 })] }]); assert.deepEqual([b.read.conds[0].how.n, b.read.conds[0].back], [1, 10]); assert.deepEqual(daysOver(b.read as DaysRead, chart)!.on.map(y => y.k), days.filter(k => k >= N - 10)); assert.match(b.words.conds[0].text, /in the last 10 days/);
+  const e = await ask('hari RSI di atas 1 dalam 10 hari?', [{ answer: 'days', stock: T, conditions: [C({ op: 'above', v: 1, within: 10 })] }]); assert.deepEqual([e.read.conds[0].how.w, e.read.conds[0].back], [undefined, 10]); const on10 = daysOver(e.read as DaysRead, chart)!; assert.deepEqual([on10.on.map(y => y.k), on10.from], [Array.from({ length: 10 }, (_, k) => N - 10 + k), N - 10]);
+});
