@@ -31,6 +31,7 @@ describe('the board\'s columns', () => {
   it('are read by nothing outside the lab: the contract\'s indicators and EDGE Volatile\'s formula stay with the admin (UD666)', () => {
     const files = (dir: string): string[] => (readdirSync(new URL(dir, EDGE), { withFileTypes:true }) as { name: string; isDirectory: () => boolean }[]).flatMap(e => /^(node_modules|static|tests|dist.*)$/.test(e.name) || dir + e.name === './terminal/src/app/lab/board' ? [] : e.isDirectory() ? files(`${dir}${e.name}/`) : /\.(ts|js|mjs|html)$/.test(e.name) ? [dir + e.name] : []);
     const src = files('./').map(f => f.replace('./', '')); expect(src.length).toBeGreaterThan(200); expect(src.some(f => f.includes('lab/board'))).toBe(false);
-    expect(src.filter(f => /lab\/board\//.test(readFileSync(new URL(f, EDGE), 'utf8')))).toEqual([]);
+    /* the Strategy Monitor's own part of the tab, which its public build does not hold (strategy_monitor/vite.config.ts '@edge-lab-board') */
+    expect(src.filter(f => !f.startsWith('strategy_monitor/src/board/') && /(from|import|URL)\s*\(?\s*['"][^'"]*lab\/board\//.test(readFileSync(new URL(f, EDGE), 'utf8')))).toEqual([]);
   }, 30_000);
 });

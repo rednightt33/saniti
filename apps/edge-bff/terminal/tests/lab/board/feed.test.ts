@@ -7,10 +7,10 @@ import { COLUMNS, DAY, STEP } from '../../../src/data/derivativeRows';
 
 const END = Date.UTC(2026, 11, 29) / 1000, times = (step: number, n: number) => Array.from({ length:n }, (_, i) => END - (n - i) * step), flat = (t: number[]) => ({ t, o:t.map(() => 1), h:t.map(() => 1), l:t.map(() => 1), c:t.map(() => 1), v:t.map(() => 1) });
 const short = () => ({ every:{ futures:true, spot:true }, paid:{ t:[], rate:[], h:[] }, candles:Object.fromEntries(Object.entries(TIMEFRAMES).map(([tf, s]) => [tf, flat(times(s, tf === '5m' ? 866 : 424))])), contract:Object.fromEntries(Object.entries(TIMEFRAMES).map(([tf, s]) => { const t = times(s, tf === '5m' ? 866 : 424); return [tf, { t, ...Object.fromEntries(COLUMNS.map(k => [k, t.map(() => 1)])) }] })) });
-const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve() };
+const named = (doc: any) => ({ doc, name:'Coin', decimals:2 }), settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve() };
 function world(over: Partial<Door> = {}) {
   let on = true, now = END * 1000 + 3600_000; const log: string[] = [], turns: (() => void)[] = [], shown: ((x: boolean) => void)[] = [], waits: [number, () => void][] = [], told: string[][] = [], streams: { names: string[]; since: number; take: any; down: any; open: boolean }[] = [];
-  const door: Door = { short:async t => { log.push(`short ${t}`); return short() }, long:async (t, tf) => { log.push(`long ${t} ${tf}`); return { prices:[flat(times(TIMEFRAMES[tf], 2000))], contract:[] } },
+  const door: Door = { short:async t => { log.push(`short ${t}`); return named(short()) }, long:async (t, tf) => { log.push(`long ${t} ${tf}`); return { prices:[flat(times(TIMEFRAMES[tf], 2000))], contract:[] } },
     contracts:async (names, since) => { log.push(`contracts ${names.length} ${(since - END) / STEP}`); const at = Math.floor(now / 1000); return { at, coins:Object.fromEntries(names.map(t => [t, { rows:[[at - at % STEP, ...COLUMNS.slice(0, 13).map(() => 2)]], paid:{ t:[], rate:[] } }])) } },
     prices:(names, since, take, down) => { const s = { names, since, take, down, open:true }; streams.push(s); log.push(`stream ${names.length} ${(since - END) / STEP}`); return () => { s.open = false } }, ...over };
   const clock: Clock = { seen:() => on, now:() => now, every:(_ms, fn) => { const f = () => { if (on) fn() }; turns.push(f); return () => { turns.splice(turns.indexOf(f), 1) } }, onSeen:fn => { shown.push(fn); return () => { shown.splice(shown.indexOf(fn), 1) } }, after:(ms, fn) => { if (ms === 250) queueMicrotask(() => queueMicrotask(fn)); else waits.push([ms, fn]) } };
@@ -34,12 +34,12 @@ describe('the feed of the Indicators tab', () => {
     w.end.abort(); await w.turn(); w.feed.show([need('CRYPTO:C9')]); await settle(); expect([w.take(), w.turns.length, w.listeners.length, w.streams.some(s => s.open)]).toEqual([[], 0, 0, false]);
   });
   it('opens a chart\'s files where there is no short one, or a setting reads further back: that timeframe alone, once', async () => {
-    const w = world({ short:async t => t === 'CRYPTO:C0' ? null : short() }); w.feed.show([need('CRYPTO:C0', 'rsi'), need('CRYPTO:C0', 'ema'), need('CRYPTO:C0', 'rsi', '4h'), need('CRYPTO:C1', 'ema', '1h', { length:200 }), need('CRYPTO:C1', 'ema', '4h')]); await settle();
+    const w = world({ short:async t => named(t === 'CRYPTO:C0' ? null : short()) }); w.feed.show([need('CRYPTO:C0', 'rsi'), need('CRYPTO:C0', 'ema'), need('CRYPTO:C0', 'rsi', '4h'), need('CRYPTO:C1', 'ema', '1h', { length:200 }), need('CRYPTO:C1', 'ema', '4h')]); await settle();
     expect(w.take().filter(x => x.startsWith('long')).sort()).toEqual(['long CRYPTO:C0 1h', 'long CRYPTO:C0 4h', 'long CRYPTO:C1 1h']); expect(w.feed.coins.get('CRYPTO:C1')!.holds('1h')).toBe(2000); expect(w.feed.coins.get('CRYPTO:C1')!.holds('4h')).toBe(424);
     w.feed.show([need('CRYPTO:C1', 'ema', '1h', { length:100 })]); await settle(); expect(w.take().some(x => x.startsWith('long') || x.startsWith('short'))).toBe(false); expect([...w.feed.coins.keys()]).toEqual(['CRYPTO:C1']);
   });
   it('asks a failed file again after 4, 15 and 60 seconds, says so meanwhile, and holds up no other coin', async () => {
-    let bad = 3; const w = world({ short:async t => { if (t === 'CRYPTO:C0' && bad-- > 0) throw new Error('away'); return short() } }); w.feed.show([need('CRYPTO:C0'), need('CRYPTO:C1')]); await settle();
+    let bad = 3; const w = world({ short:async t => { if (t === 'CRYPTO:C0' && bad-- > 0) throw new Error('away'); return named(short()) } }); w.feed.show([need('CRYPTO:C0'), need('CRYPTO:C1')]); await settle();
     expect([w.feed.state('CRYPTO:C0', '1h'), w.feed.state('CRYPTO:C1', '1h')]).toEqual(['failed', 'ready']); for (const ms of [4_000, 15_000, 60_000]) { const [at, f] = w.waits.pop()!; expect(at).toBe(ms); f(); await settle() }
     expect(w.feed.state('CRYPTO:C0', '1h')).toBe('ready'); expect(w.streams.filter(s => s.open).map(s => s.names.length)).toEqual([2]);
   });

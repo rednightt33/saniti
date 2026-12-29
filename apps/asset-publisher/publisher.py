@@ -94,7 +94,7 @@ CALENDARS = {'24/7 UTC': {'timezone': 'UTC', 'utc_offset_seconds': 0, 'seconds_p
                           'days_per_week': 7}}
 COLUMNS = ['d', 'o', 'h', 'l', 'c', 'v']
 INTRADAY_COLUMNS = ['t', 'o', 'h', 'l', 'c', 'v']
-ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes', 'price_decimals']
+ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes', 'price_decimals', 'contract']
 REF_NAMES = ('assets', 'logos')
 LOADER_LOCK = 'asset-price-loader'          # apps/asset-price-loader/loader.py main: held for a whole run
 RUN_LOCK = 'asset-publisher'
@@ -582,14 +582,15 @@ class Publisher:
                 continue                                        # nothing published for it yet (a trial with ONLY)
             rows.append((code, i['name'], i['asset_class'].lower(), i['market']['name'], i['symbol'], i['venue'], i['pair'], i['quote'], i['calendar'],
                          i['categories'], i['rank'], min(f['first'] for f in price['files'].values()), price['data_through'],
-                         [tf for tf in TIMEFRAMES if tf in m.get('intraday', {})], i['price_decimals']))
+                         [tf for tf in TIMEFRAMES if tf in m.get('intraday', {})], i['price_decimals'], (m.get('derivatives') or {}).get('contract')))
         rows.sort(key=lambda r: (r[10] is None, r[10] or 0, r[0]))
         doc = {'schema_version': SCHEMA_VERSION, 'columns': ASSET_COLUMNS, **columnar(rows, ASSET_COLUMNS),
                'ticker_means': 'the asset code CLASS:CODE (instrument_codes.json); symbol is the asset\'s own writing',
                'rank_means': 'the rank in the source\'s list when it was read (crypto: CoinMarketCap); null when the class has none',
                'first_means': 'the first and last daily candle (UTC day)',
                'pair_means': 'the pair the candles come from, as its exchange names it',
-               'price_decimals_means': 'the decimals the source writes the pair\'s price with; null when it gives none'}
+               'price_decimals_means': 'the decimals the source writes the pair\'s price with; null when it gives none',
+               'contract_means': 'the perpetual contract whose figures are published beside the candles (derivatives.py); null when the coin has none'}
         body, _ = encode(doc)
         self.store.put(ref_key('assets'), body, 'application/gzip')
         self.ref_written['assets'] = body

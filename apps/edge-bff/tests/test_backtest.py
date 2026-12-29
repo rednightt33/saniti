@@ -1655,7 +1655,7 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                  # EXEC-SCREENER-SIMPLE UD929: the AI Screener's page (its build writes static/ai_screener-app)
                  'ai_screener/node_modules/vite/package.json', 'ai_screener/tests/view.test.ts', 'static/ai_screener-app/index.html',
                  # EXEC-STRATEGY-ENGINE S2: the Strategy Monitor's page (its build writes static/strategy_monitor-app)
-                 'strategy_monitor/node_modules/vite/package.json', 'strategy_monitor/tests/view.test.ts', 'static/strategy_monitor-app/index.html',
+                 'strategy_monitor/node_modules/vite/package.json', 'strategy_monitor/tests/view.test.ts', 'static/strategy_monitor-app/index.html', 'static/strategy_monitor-app-lab/index.html',
                  # EXEC-WATCHLIST L5: the Watchlist page, the sixth
                  'watchlist/node_modules/vite/package.json', 'watchlist/tests/fixture/watchlist-stocks.sample.json',
                  'watchlist/dist/index.html', 'watchlist/dist-fixture/index.html', 'static/watchlist-app/index.html',
@@ -1703,7 +1703,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'pattern_scan/src/types.ts', 'static/model-logos', 'screener2/src/public.json', 'ai_screener/',
                       # EXEC-STRATEGY-ENGINE S2: the Strategy Monitor, laid out as Pattern Scan
                       'strategy_monitor/package.json', 'strategy_monitor/package-lock.json', 'shared', 'catalog/releases.json', 'pattern_scan/src/styles',
-                      'pattern_scan/src/split.ts', 'pattern_scan/src/headrow.ts', 'strategy_monitor/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'pattern_scan/src/split.ts', 'pattern_scan/src/headrow.ts', 'terminal/src', 'terminal/tsconfig.json', 'chartpatterns/src', 'chartpatterns/tsconfig.json',   # EXEC-INDICATOR-BOARD
+                      'strategy_monitor/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
                       'alerts/package.json', 'alerts/package-lock.json', 'shared', 'catalog/releases.json',
                       'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'alerts/',   # EXEC-TERMINAL-ALERTS A8
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',

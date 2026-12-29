@@ -11,8 +11,8 @@ export const AT_ONCE = 50;
 const POLL_MS = 10_000, WHOLE_MS = 600_000, OLD_MS = 12 * 3600_000, AGAIN_MS = [4_000, 15_000, 60_000], SOON_MS = 250;
 export interface Answer { at: number | null; coins: Record<string, { rows: (number | null)[][]; paid: { t: number[]; rate: number[] } }> }
 export interface Door {
-  /** the coin's short file; null: it has none (no contract, or not published yet) */
-  short(ticker: string): Promise<any | null>;
+  /** the coin's short file and what it is called; no `doc`: it has none (no contract, or not published yet) */
+  short(ticker: string): Promise<{ doc: any | null; name: string; decimals: number | null }>;
   /** what a chart of the timeframe opens with */
   long(ticker: string, tf: string): Promise<{ prices: Candles[]; contract: any[] }>;
   contracts(tickers: string[], since: number): Promise<Answer>;
@@ -63,7 +63,7 @@ export class Feed {
   }
   private open(ticker: string): void {
     this.since.set(ticker, this.clock.now());
-    void this.read(ticker, ticker, async coin => { const doc = await this.door.short(ticker); if (doc) coin.short(doc) });
+    void this.read(ticker, ticker, async coin => { const a = await this.door.short(ticker); coin.name = a.name; coin.decimals = a.decimals; if (a.doc) coin.short(a.doc) });
   }
   /** a chart's files where the short one is missing or too short for a column's settings */
   private further(): void {

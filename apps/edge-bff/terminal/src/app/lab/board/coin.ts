@@ -15,7 +15,12 @@ export interface LiveBar { b: number; o: number; h: number; l: number; c: number
 type LiveRow = (number | null)[];
 interface Paid { t: number[]; rate: number[]; h?: number[] }
 
+/** candles with their opens as moments beside the keys the formulas read */
+export interface Timed extends Bars { t: number[] }
+
 export class Coin {
+  /** what the files say of it: its name and the decimals its price is written with */
+  name = ''; decimals: number | null = null;
   /** grows with every change: what was computed of the coin is computed again */
   version = 0;
   contract = false;
@@ -28,7 +33,7 @@ export class Coin {
   private live = new Map<number, LiveRow>();
   private paid: Paid = { t:[], rate:[] };
   private rows = new Map<string, Rows>();
-  private made = new Map<string, { version: number; bars: Bars }>();
+  private made = new Map<string, { version: number; bars: Timed }>();
 
   /** the coin's short file (apps/asset-publisher/board.py) */
   short(doc: any): void {
@@ -80,12 +85,12 @@ export class Coin {
     r.addLive([...this.live.values()].sort((a, b) => a[0]! - b[0]!), this.paid); return r;
   }
   /** the coin's candles of a timeframe, the running one last, with its contract on them; null: its files are not here yet */
-  at(tf: string): Bars | null {
+  at(tf: string): Timed | null {
     const had = this.made.get(tf); if (had?.version === this.version) return had.bars;
     const file = this.candles[tf]; if (!file?.t.length) return null;
     const step = TIMEFRAMES[tf], five = [...this.five.values()].sort((a, b) => a.b - b.b), cut = file.t.findIndex(t => t >= this.from), n = cut < 0 ? file.t.length : cut;
     const live = foldCandles({ t:five.map(x => x.b), o:five.map(x => x.o), h:five.map(x => x.h), l:five.map(x => x.l), c:five.map(x => x.c), v:five.map(x => x.v ?? 0) }, step, this.from), all = (k: keyof Candles) => [...file[k].slice(0, n), ...live[k]];
-    const t = all('t'), bars: Bars = { T:t.map(x => tf === '1D' ? barKey(x, 0).slice(0, 10) : barKey(x, 0)), O:all('o'), H:all('h'), L:all('l'), C:all('c'), V:all('v') };
+    const t = all('t'), bars: Timed = { t, T:t.map(x => tf === '1D' ? barKey(x, 0).slice(0, 10) : barKey(x, 0)), O:all('o'), H:all('h'), L:all('l'), C:all('c'), V:all('v') };
     if (this.contract && this.docs[tf]) { const r = this.of(tf); bars.D = { ...r.on(t, false), step, lsBefore:r.ratiosBefore(t[0]), quiet:r.quiet(), held:(days: number) => this.held(tf, t, days) } }
     this.made.set(tf, { version:this.version, bars }); return bars;
   }

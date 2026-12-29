@@ -1,33 +1,34 @@
-/* EXEC-INDICATOR-BOARD stage 2: what the board asks of EDGE, with this page's session: the published files (terminal-api through edge-bff, checked and kept in the browser's file cache as
-   the Terminal's are, data/rack.ts) and the live routes (edge-bff app/live_prices.py). */
-import { edge } from '../../../../../shared/edge-session';
-import { onSeen, everySeen, seen } from '../../../../../shared/seen';
+/* EXEC-INDICATOR-BOARD stage 2: what the board asks of EDGE: the published files (terminal-api through edge-bff, checked and kept in the browser's file cache as the Terminal's are,
+   data/rack.ts) and the live routes (edge-bff app/live_prices.py). It runs in the tab's worker, which has no session of its own: `send` is the page's (shared/edge-session.ts). */
 import { retryAfterMs, sseEvents } from '../../../../../shared/sse';
 import { fileCache, readVerified } from '../../../data/rack';
-import type { Clock, Door } from './feed';
+import type { Door } from './feed';
 import type { Candles } from './fold';
 
+export interface Said { ok: boolean; status: number; text: string }
+export type Send = (path: string, body?: unknown) => Promise<Said>;
+/** every coin EDGE has, the largest first; `contract`: its futures and spot figures are published */
+export interface Asset { ticker: string; name: string; contract: string | null }
 const API = '/api/terminal/v1', LIVE = '/api/v1/live', AWAY_MS = 30_000;
 let cache: ReturnType<typeof fileCache> | null = null;
 async function doc(f: any, name: string): Promise<any> {
   const { bytes } = await readVerified({ url:f.url, sha:f.sha256, bytes:f.bytes, name }, cache ??= fileCache());
   return new Response(new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
-async function bundle(body: unknown): Promise<any> {
-  const r = await edge.send(`${API}/bundle`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
-  if (!r.ok) throw new Error(`the files answered ${r.status}`); return (await r.json()).datasets ?? {};
+interface About { name?: string; price_decimals?: number | null }
+async function asked(send: Send, what: string, path: string, body?: unknown): Promise<any> { const r = await send(path, body); if (!r.ok) throw new Error(`${what} answered ${r.status}`); return JSON.parse(r.text) }
+async function bundle(send: Send, body: unknown): Promise<any> {
+  const a = await asked(send, 'the files', `${API}/bundle`, body); return { ...a.datasets, about:a.instrument as About | undefined };
 }
 const daily = (d: any): Candles => ({ t:d.d.map((x: string) => Date.parse(`${x}T00:00:00Z`) / 1000), o:d.o, h:d.h, l:d.l, c:d.c, v:d.v });
 
-export const door: Door = {
-  async short(ticker) { const f = (await bundle({ ticker, datasets:[], derivatives:'board' })).derivatives?.files?.[0]; return f ? doc(f, `${ticker} board`) : null },
+export const makeDoor = (send: Send): Door & { assets(): Promise<Asset[]> } => ({
+  async short(ticker) { const b = await bundle(send, { ticker, datasets:[], derivatives:'board' }), f = b.derivatives?.files?.[0]; return { doc:f ? await doc(f, `${ticker} board`) : null, name:b.about?.name ?? '', decimals:b.about?.price_decimals ?? null } },
   async long(ticker, tf) {
-    const day = tf === '1D', b = await bundle({ ticker, datasets:day ? ['price'] : [], packs:day, ...(day ? {} : { timeframe:tf }), derivatives:tf }), of = (x: any, what: string) => Promise.all((x?.files ?? []).map((f: any) => doc(f, `${ticker} ${tf} ${what}`)));
+    const day = tf === '1D', b = await bundle(send, { ticker, datasets:day ? ['price'] : [], packs:day, ...(day ? {} : { timeframe:tf }), derivatives:tf }), of = (x: any, what: string) => Promise.all((x?.files ?? []).map((f: any) => doc(f, `${ticker} ${tf} ${what}`)));
     const [prices, contract] = await Promise.all([of(day ? b.price : b.intraday, 'candles'), of(b.derivatives, 'contract')]); return { prices:day ? prices.map(daily) : prices, contract };
   },
-  async contracts(tickers, since) {
-    const r = await edge.send(`${LIVE}/derivatives?tickers=${encodeURIComponent(tickers.join())}&since=${since}`, {}); if (!r.ok) throw new Error(`the live contracts answered ${r.status}`); return r.json();
-  },
+  contracts:(tickers, since) => asked(send, 'the live contracts', `${LIVE}/derivatives?tickers=${encodeURIComponent(tickers.join())}&since=${since}`),
   prices(tickers, since, take, down) {
     const ctl = new AbortController(); let over = false; const end = (wait: number | null) => { if (!over) { over = true; ctl.abort(); down(wait) } };
     void (async () => {
@@ -44,5 +45,7 @@ export const door: Door = {
     })();
     return () => { over = true; ctl.abort() };
   },
-};
-export const clock: Clock = { seen, every:everySeen, onSeen, now:() => Date.now(), after:(ms, fn) => { setTimeout(fn, ms) } };
+  async assets() {
+    const d = await doc(await asked(send, 'the list of coins', `${API}/reference/assets`), 'the list of coins'); return (d.ticker as string[]).map((ticker, i) => ({ ticker, name:d.name?.[i] ?? '', contract:d.contract?.[i] ?? null }));
+  },
+});
