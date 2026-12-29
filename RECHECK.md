@@ -315,7 +315,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-1` | The AI chat beside the Terminal's chart, stage 1 | `16cc8abb6`, `2ce51ec71` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-alike` | "Find what is like this" beside the Terminal's chart | `27be03584`, `d756cb704`, `6c562646a`, `0419d00a1` | beta |
 
-## Menunggu uji ulang: 1599 item
+## Menunggu uji ulang: 1600 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -678,7 +678,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
-| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 5 | 0 | 5 | 0 | 0 | 0 |
+| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 6 | 0 | 6 | 0 | 0 | 0 |
 | The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -4060,11 +4060,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261229-inventory-audit/agent5-A5-7` | Column '24h' shows the whole count when the period is shorter than 24 hours, and the period's last day when a past period is picked | `d24e2b750` | beta | M1692 | 0 |
 | `agents_20261229-inventory-audit/agent5-A5-8` | Opens and closes inside one 5 minutes cancel: forced closes in a cascade can read as 'shorts opened' with no long closed | `d24e2b750` | beta | M1694 | 0 |
 
-### The AI chat in the Terminal's right panel (a lab module) (5)
+### The AI chat in the Terminal's right panel (a lab module) (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agent_20261229-terminal-chat/M1704` | A length that is not named was not the chart's | `0419d00a1` | beta | M1704 | 0 |
+| `agent_20261229-terminal-chat/M1707` | Price and broker figures compared on different days | `7b5f0245c` | beta | M1707 | 0 |
 | `agent_20261229-terminal-chat/M1706` | Days picked that an answer does not use | `27be03584` | beta | M1706 | 0 |
 | `agent_20261229-terminal-chat/M1700` | "Net ratio" read as the net buying of foreigners | `2ce51ec71` | beta | M1700 | 0 |
 | `agent_20261229-terminal-chat/M1701` | 160 days marked for 8 golden crosses | `2ce51ec71` | beta | M1701 | 0 |
@@ -4092,7 +4093,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1599 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1600 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4102,7 +4103,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 289 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2738** |
+| **Total** | | **2739** |
 
 Dari 170 baris `open`, 103 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

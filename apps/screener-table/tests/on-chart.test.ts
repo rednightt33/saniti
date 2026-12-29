@@ -97,3 +97,18 @@ test('a length the question does not name is the one of the chart; a named one, 
   assert.match(await len('tandai hari RSI di bawah 45', on), /RSI 14 /); assert.match(await len('tandai hari RSI di bawah 45', at(21)), /RSI 21 /); assert.match(await len('tandai hari RSI di bawah 45', at(10)), /RSI 9 /); assert.match(await len('tandai hari RSI 14 di bawah 45', at(21)), /RSI 14 /); assert.match(await len('tandai hari RSI di bawah 14%', at(21)), /RSI 21 /);
   assert.match(await len('tandai hari RSI tujuh di bawah 45', at(21), ['period=7']), /RSI 7 /); assert.match(await len('tandai hari RSI di bawah 45', at(21, [{ id: 'I13', params: { length: 7 } }])), /RSI 14 /); assert.match(await len('kalau di bawah 45?', at(21), [], { turns: [{ q: 'tandai hari RSI 14 di bawah 30', stock: T, ask: (await ask('tandai hari RSI 14 di bawah 30', days())).ask }] }), /RSI 14 /);
 });
+test('prices that run on while the broker data waits: the stocks are compared on the newest day all the figures have, and on candles of one length', async () => {
+  const D = M.days, P = M.prices[T], last = D.at(-1)!, shown = [{ id: 'I13', params: { length: 14 } }, { id: 'FL58', params: { window: 1 } }, { id: 'FL11', params: { scope: 'all', investors: ['Foreign'], window: 5, boards: ['Regular'] } }], like = { stock: T, figures: [], count: 10 }, picked = { ...on, from: D.at(-20), to: D.at(-13), shown };
+  // three kinds of data that end on three days: the prices, the trades, the brokers
+  const own = (t: string) => M.own(t).trade; assert.ok(P.at(-1)![0] > own(T).at(-1).d && own(T).at(-1).d > last);
+  const a = await ask('saham mana yang sekarang seperti ini ya?', [{ answer: 'screen', like }], { on: picked }); assert.deepEqual([a.ask.like.of.map((c: any) => c.i), a.ask.like.span], [['I13', 'FL58', 'FL11'], { from: D.at(-20), to: D.at(-13), n: 8 }]);
+  // so wide a spread that every stock is alike: what each is compared by is then in its cells
+  const wide = { ...a.ask, uni: { ...a.ask.uni, adv: null }, like: { ...a.ask.like, was: a.ask.like.was.map((w: number[]) => [w[0], w[1], 1e6, 1e6]) } }, r = (await post('/v1/ask/screen', wide)).body, rows = r.answer.rows; assert.equal(r.answer.like.until, last); assert.ok(rows.length >= 2);
+  const rsi = (c: number[]) => { let g = 0, l = 0; return c.map((x, i) => { if (!i) return NaN; const u = Math.max(x - c[i - 1], 0), w = Math.max(c[i - 1] - x, 0); if (i <= 14) { g += u / 14; l += w / 14 } else { g = (g * 13 + u) / 14; l = (l * 13 + w) / 14 } return i < 14 ? NaN : l ? 100 - 100 / (1 + g / l) : 100 }) };
+  for (const x of rows) { const p = M.prices[x.t], z = p.findIndex(y => y[0] === last), v = rsi(p.map(y => Number(y[4]))).slice(z - 7, z + 1), m = v.reduce((s, y) => s + y, 0) / 8; assert.ok(Math.abs(x.cells.f1.v - m) < 2e-3, `${x.t} ${x.cells.f1.v} ${m}`);
+    const q = own(x.t), e = q.findIndex(y => y.d === last), net = q.slice(e - 7, e + 1).reduce((s, y) => s + (y.bv - y.sv) / (y.bv + y.sv) * 100, 0) / 8; assert.ok(Math.abs(x.cells.f2.v - net) < 1e-3, `${x.t} ${x.cells.f2.v} ${net}`) }
+  // days picked past the broker data end where it does, for both
+  const b = await ask('saham mana sih yang sekarang seperti ini?', [{ answer: 'screen', like }], { on: { ...picked, from: D.at(-6), to: P.at(-1)![0] } }); assert.deepEqual(b.ask.like.span, { from: D.at(-6), to: last, n: 6 });
+  // on an hour's candles: what brokers did has the day's alone, so all of them are read by the day, and it is said
+  const h = await ask('saham mana nih yang sekarang seperti ini?', [{ answer: 'screen', like }], { on: { ...picked, tf: '1h' } }); assert.deepEqual([h.ask.like.of.map((c: any) => c.tf), h.chart], [['daily', 'daily', 'daily'], { daily: ['FL58', 'FL11'] }]);
+});

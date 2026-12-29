@@ -75083,6 +75083,33 @@
   {
    "run": "",
    "errors": [
+    "M1707"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Indicators of prices, trades and brokers together, on a day the broker data is behind, on 15 minutes to a month, against sums of your own; a stock not traded for some days.",
+   "key": "agent_20261229-terminal-chat/M1707",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1707",
+   "title": "Price and broker figures compared on different days",
+   "finding": "\"saham lain yang sekarang mirip seperti ini apa aja?\" over INDY, 26 Oct to 6 Nov picked, on 29 December: the RSI of each stock was averaged over 16 to 29 December and its net ratio over 10 to 23 December.",
+   "fix_commits": [
+    "7b5f0245c"
+   ],
+   "fix_note": "ERRORS M1707, Fixed",
+   "author_test": "tests/on-chart.test.ts",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1707"
+  },
+  {
+   "run": "",
+   "errors": [
     "M1706"
    ],
    "open_row": "",
