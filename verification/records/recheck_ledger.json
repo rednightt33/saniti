@@ -71039,13 +71039,126 @@
    "title": "A question about one stock is answered with \"Sebut kode sahamnya\" though it names it",
    "finding": "The model answers \"stock\" with the stock left empty (8 of 8 at one provider); the engine then tells the person to name the stock, though the question names it.",
    "fix_commits": [
-    "170a903cd"
+    "170a903cd",
+    "79d656f64"
    ],
    "fix_note": "apps/screener-table/src/chat.ts (theStock)",
    "runs_on": "branch",
-   "author_test": "By its author only: tests/chat.test.ts, the 8 recorded replies read again (before: 8 refused; after: 6 answered, 2 asked with the right stock as the choice), the service test 35.",
+   "author_test": "By its author only: tests/chat.test.ts, the 8 recorded replies read again (before: 8 refused; after: 6 answered, 2 asked with the right stock as the choice), the service test 35. Then five more questions of the model: three about one stock left empty, all three answered with the right one after the second time.",
    "recheck_action": "Give the engine replies with stock empty for: a code in capitals, in small letters, two codes, a follow-up, a company name; see that no wrong stock is ever answered.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1594",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1594",
+    "M1595",
+    "M1596"
+   ],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/ai-screener-one-side",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD1011",
+   "title": "One side of one stock, tests of the past, past days, weekly and monthly candles, every question in the history",
+   "finding": "To check: that \"support BBRI di berapa\", \"kenapa BREN turun\", \"BBRI layak beli nggak\" and \"siapa yang ngumpulin barang di BREN\" each get their own card and never another's, in Indonesian and English, from a stock in capitals, in small letters and by its company's name; that every figure of a card is the Terminal's for that stock and day (levels, averages, usual range, foreign net buying of each day, the five brokers a side), the chart's candles too, for a stock past its support, one split lately, one that did not trade, one with few days, one without broker data; that no cause and no advice is told as such; that a test counts what it says (a signal by hand, the touch, the target and the stop on one day, a gap), beside the connector's; that a past day and weekly candles say of when they are and are not offered to the Screener; that each kind stands in the history, goes with the next question and opens again as it was; that the page is as before while the file of the cards has not come; at 360 to 1536 px, in the small and the large card, dark; that the connector never tells a broker of a stock, whatever it is asked.",
+   "fix_commits": [
+    "891e1b634",
+    "79d656f64"
+   ],
+   "fix_note": "apps/screener-table/src/facts.ts, tested.ts, after.ts, apart.ts, topics.ts (barsOf), chat.ts, ask.ts, screen.ts (inARow), flows.ts; apps/edge-bff/ai_screener/src/cards.ts, cards-load.ts, page.ts, view.ts, history.ts; apps/edge-bff/app/ai_screener_history.py, ai_screener.py, screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author: tests/facts.test.ts (each figure by another road), history.test.ts (ends, touch, target and stop, what worked, by hand), chat.test.ts, service.test.ts, topics.test.ts, cards.test.ts, test_ai_screener_browser.py (1440 px small and large, 390 px), test_ai_screener.py, test_screener_connector.py; every side of all 862 stocks (facts_probe.ts); the build beside the mockups, light and dark; five questions to the paid AI.",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE UD1011; verification/screener/new_screener/facts_probe.ts, facts_check.py",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1588"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1588",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1588",
+   "title": "\"Kapan BBCA turun lebih dari 2%?\" is refused, though the change of each day is there",
+   "finding": "when_did_it_pass and the AI Screener's \"days\" of the 1-day change answer \"kept for the newest day only\"; so did \"asing beli 5 hari berturut-turut\" over the years and on a past day.",
+   "fix_commits": [
+    "891e1b634",
+    "79d656f64"
+   ],
+   "fix_note": "apps/screener-table/src/screen.ts (days, inARow), after.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/history.test.ts (the days of a change; days in a row by hand from the broker days).",
+   "recheck_action": "Ask the days of one stock for the change of a day, up and down; days in a row of foreigners, domestic investors and one broker over the years and on a past day; count some by hand.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1588",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1595"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1595",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1595",
+   "title": "A question the AI Screener could not answer is gone: not in the history, and unknown to the next question",
+   "finding": "A question answered with \"cannot\", a question back or what something means is not in the history, and the next question is read without it.",
+   "fix_commits": [
+    "891e1b634"
+   ],
+   "fix_note": "apps/edge-bff/app/ai_screener_history.py (WORDS, replies), ai_screener.py; ai_screener/src/page.ts (turns), history.ts; apps/screener-table/src/ask.ts, chat.ts (turns)",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_ai_screener.py, test_ai_screener_browser.py, ai_screener/tests/history.test.ts, chat.test.ts.",
+   "recheck_action": "Ask one question of each kind in one conversation, go on from each, leave, open it again: order, words and the next question; a history from before the change; a question while the model does not answer.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1595",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1596"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1596",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1596",
+   "title": "The card of a topic puts a figure at one edge and its name at the other",
+   "finding": "A picture of the user of \"Big brokers\" of BIRD: names at the left, figures some 800 px away, rows of 71 px (\"itu jarak antara kolomnya jauh sekali\").",
+   "fix_commits": [
+    "891e1b634"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/cards.ts (topicCard), styles/page.css; apps/screener-table/topics.json, src/topics.ts (barsOf)",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/topics.test.ts, view.test.ts, test_ai_screener_browser.py; side by side with the mockup \"B\".",
+   "recheck_action": "The ten topics of a few stocks at 360 to 1536 px, small and large card, light and dark: nothing cut, the bar the way of its sign, its limits where the text under the card says; the Sector topic, which had no figures where it was built.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1596",
    "step8_fate": null,
    "step8_key": null
   }

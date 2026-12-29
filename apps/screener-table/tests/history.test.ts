@@ -117,6 +117,8 @@ test('a sum over more days than there are is refused on a past day, with how man
   const k = B.dayAt(S.flows!.first) + 2, P = await onDay(S, B, k, cat), n = P.flows!.places({ from: '', to: '9' }).length; assert.ok(n > 0 && n < 20, String(n)); await refused(() => readForm({ conditions: [{ i: 'fnet', op: 'above', v: 0, set: ['window=20 days'] }] }, cat, P), /set|window/, new RegExp(`needs 20 days of broker data, and up to .* there (is|are) ${n}: it starts on`));
 });
 test('the change of one day is read of every day where a question is of more than one', async () => {
+  // the days of one stock too: "kapan T001 turun lebih dari 1%?" (ERRORS M1588)
+  const [d1, d2] = [{ i: 'chg_1d_pct' }, { i: 'I17', set: ['period=1'] }].map(x => S.days(names()[1], readForm({ conditions: [{ ...x, op: 'below', v: -1 }] }, cat, S).ask).days.map(y => [y.day, Object.values(y.v)[0]])); assert.ok(d1.length > 0); assert.deepEqual(d1, d2);
   const [a, b] = [{ i: 'chg_1d_pct' }, { i: 'I17', set: ['period=1'] }].map(x => S.column(readForm({ conditions: [{ ...x, op: 'above', v: 0, within: 5, times: 3 }] }, cat, S).ask.conds[0])); assert.deepEqual(a.ok, b.ok); const [x, y] = await Promise.all([{ i: 'chg_1d_pct' }, { i: 'I17', set: ['period=1'] }].map(c => afterwards(S, readForm({ conditions: [{ ...c, op: 'above', v: 1 }], stocks: { value_from: 0 } }, cat, S).ask, { days: [1] }))); assert.ok(x.signals > 0); assert.deepEqual(x.held, y.held);
 });
 test('a test of net buying is set beside the same days: neither its signals nor "any day" are of the years before the broker data; a time without it is refused; a day after a split is no gain or loss', async () => {

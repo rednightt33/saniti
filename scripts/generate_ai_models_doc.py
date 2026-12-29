@@ -94,7 +94,7 @@ PURPOSE = {
     "screener-table:model.ts:callModel":
         "AI Screener (EXEC-SCREENER-SIMPLE UD929, halaman lab di beta): satu pertanyaan bahasa sehari-hari diubah menjadi "
         "syarat Screener, atau menjadi permintaan sebuah tabel (per sektor, per hari/minggu/bulan, bulan dalam setahun, yang "
-        "tidak biasa; UD989 fase 2). Model hanya menulis syarat; layanan memeriksanya dan mengambil sahamnya. Satu panggilan, paling "
+        "tidak biasa; UD989 fase 2), satu sisi dari satu saham, atau uji masa lalu (UD1011). Model hanya menulis syarat; layanan memeriksanya dan mengambil sahamnya. Satu panggilan, paling "
         "banyak dua bila jawaban pertama ditolak pemeriksaan. Bila belum dijawab dalam 6 detik, model yang sama ditanya sekali "
         "lagi (DeepSeek dengan reasoning low, MiMo tetap on) dan jawaban yang datang lebih dulu dipakai (callSoon). Pertanyaan "
         "yang sama pada data yang sama tidak dipanggilkan lagi: hasil bacaannya disimpan di memori (ask.ts). Pertanyaan tentang "

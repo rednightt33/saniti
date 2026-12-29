@@ -173,4 +173,5 @@ provider's cache), then 0.0004 and 0.0016. 1017 High, two questions: 4.8 and 4.1
 ## Which kind of answer (UD1011, 2026-12-29)
 
 `kinds20.json`: 20 questions for the kinds that packages 1, 2, 7 and 8 add ("test", and "stock" with its part: levels, why, sides), seven of them traps that look like one and are another. Asked once each of DeepSeek V4.1 Flash 1214 on Low with a draft of the rules (not in the service yet; the user: "saya kasih slot tanya 20 pertanyaan ya, low saja reasoningnya"): 20 of 20 named the right kind, US$ 0.0085 in all, 1.1 to 9.2 s.
+`kinds5.json`: the last five, of the build itself (2026-12-29): the brokers of a stock in small letters, two that go on from the question before, a test of days in a row, a past day. 5 of 5 the right kind, US$ 0.0041, 1.2 to 11.8 s; the code left out again in the three about one stock.
 In all 8 answers about one stock its code was left out (one provider, Alchemy, which writes the fields in the order of the alphabet): ERRORS M1594. In a test the model wrote an event with "within":5, which there would join a breakout with the volume of a later day: the program has to take the day itself.

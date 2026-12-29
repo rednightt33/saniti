@@ -1420,6 +1420,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1591 | A version put back answers a kept conversation of the newer one as something else | KS-44, KS-16 |
 | M1594 | A question about one stock is answered with "Sebut kode sahamnya" though it names it | KS-14, KS-26 |
 | M1595 | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | KS-44, KS-10 |
+| M1596 | The card of a topic puts a figure at one edge and its name at the other | KS-02, KS-40 |
 
 ### Checker findings with no ERRORS entry
 

@@ -25836,23 +25836,36 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1595 — A question the AI Screener could not answer is gone: not in the history, and unknown to the next question (found 2026-12-29 by the user; open)
+### M1596 — The card of a topic puts a figure at one edge and its name at the other (found 2026-12-29 by the user; fixed in `891e1b634`, on the branch)
+
+- **Symptom:** a picture of "Big brokers" of BIRD on the beta: the names at the left, −1.4%, −0.2% and −2.4% some 800 px away at the right, rows of 71 px ("itu jarak antara kolomnya jauh sekali"; before, of the mockups in the same look, "too plain dan jarak antara row terlalu lebar dan tidak compact").
+- **Verified root cause (code):** `ai_screener/src/view.ts` `topicCard` was a grid of two places, the name and the rest, as wide as the answer: the first took all the room there was. Its mockup had been drawn on a narrow card.
+- **General class:** a list of a few short figures stretched over the whole width. The other answers were looked at: tables of stocks share their room evenly (`list.ts` `even`), the new cards of one stock are made as wide as they need or have two lists side by side.
+- **Solution (permanent):** the user's choice of three mockups, "B": a table as wide as its content, rows of 32 px, and for each figure a bar on a scale that `topics.ts` `barsOf` works out from what the topic says of it (its limits, its signs, its unit), so a new topic or figure has its bar without a line of code. A figure with no scale of its own (a rank, an event) has none. The names say their days themselves, for on a phone they stand alone.
+- **Verified:** `tests/topics.test.ts` (each bar, of ten topics and 60 stocks), 17,868 bars on the figures of 23 December, `tests/test_ai_screener_browser.py` at 1440 px in the small and the large card and at 390 px; side by side with the mockup. By its author only.
+- **Status:** on the branch; not deployed.
+- **Lesson:** a mockup is drawn at the widths it will be seen at, the widest too.
+
+### M1595 — A question the AI Screener could not answer is gone: not in the history, and unknown to the next question (found 2026-12-29 by the user; fixed in `891e1b634`, on the branch)
 
 - **Symptom:** the user asked "siapa yang ngumpulin barang di bren" on a phone (03:30 UTC), came back two minutes later and opened the history: the question was not there ("sepettinya history chat ga link fast enough").
 - **Verified root cause (code, the beta's log):** not speed: the list came in 14 to 33 ms, a conversation in 30 to 53 ms. `ai_screener_history.py` `KINDS` writes down answers of the kinds screen, table, days and stock alone; "cannot", "ask" and "explain" are left out on purpose ("found nothing to come back to"). `page.ts` `turns` sends nothing of a "cannot" or an "explain" with the next question either, so "kalau 5 hari?" after it stands alone.
 - **General class:** a conversation kept by what its answers found, not by what the person asked.
-- **Solution (proposed, with UD1011):** every question of a conversation is kept with the words of its answer, whatever kind it was, and goes with the next question.
-- **Status:** open, owner EXEC-SCREENER-SIMPLE UD1011.
+- **Solution (permanent):** every question of a conversation is kept: an answer with a request as before, one that is words ("cannot", a question back, what something means) with those words (`ai_screener_history.py` `WORDS`, `replies`), and it goes with the next question (`page.ts` `turns`, `ask.ts`). No figure is kept, as before. The question itself is answered now (UD1011).
+- **Does not cover:** a question that got no answer at all (the network, the model's key) is still not kept.
+- **Verified:** `tests/test_ai_screener.py` (each kind kept, shown and opened in its order), `tests/test_ai_screener_browser.py` (the next question knows of them, the conversation opened again), `ai_screener/tests/history.test.ts`. By its author only.
+- **Status:** on the branch; not deployed.
 - **Lesson:** what a person wrote is theirs to find again, answered or not.
 
-### M1594 — A question about one stock is answered with "Sebut kode sahamnya" though it names it (found 2026-12-29 by its author, asking 20 questions for UD1011; fixed in `170a903cd`, on the branch)
+### M1594 — A question about one stock is answered with "Sebut kode sahamnya" though it names it (found 2026-12-29 by its author, asking 20 questions for UD1011; fixed in `170a903cd` and `79d656f64`, on the branch)
 
 - **Symptom:** "kenapa BREN turun?", "BBRI layak beli nggak?": the model answers "stock" and leaves its code empty, 8 times of 8. The same replies given to the beta's engine: 8 times "Sebut kode sahamnya, misalnya BBCA."
 - **Verified root cause (the raw replies, the code):** `chat.ts` `stockOf` took the stock from that one field alone, and an empty one was no refusal: the person was asked at once. The question, which holds the code, was not looked at.
 - **Suspected, not verified:** why it is empty. All 20 replies came from one provider (Alchemy), which writes the fields in the order of the alphabet, "stock" long after "answer". The check: the same questions at another provider, and with the form that the beta has. So how often the beta meets it is not known.
 - **General class:** a field the model may leave empty while the question says it. Its answers about one stock ("stock", "days"); a screen has had `lost` for it since the start.
 - **Solution (permanent):** `theStock`: the one code the question writes in capitals is the stock. Two codes, or one in small letters ("naik", "beli", "aman" are codes too), or a question that goes on from an answer about a stock: the model is asked once more, with the codes named; then the person, with those codes as choices. Never a guess: "kalau bca?" after BBRI is another stock.
-- **Does not cover:** a company's name alone ("bank central asia") with the field empty twice: the person is asked for the code, as before.
+- **Again the same day, in five more questions (3 of 3 about one stock left empty, one provider):** a follow-up of a question that found nothing ("P/E BBCA berapa?", "kalau support-nya di berapa?") was asked back at once, for only answers about a stock were looked at; and a stock left empty twice was asked for with one choice. Now the stock a question names goes on too, and after the second time the one stock that can be meant is taken, but where the question has a word of a company's name or the code is a word the rules are written with ("naik"). The answer shows which stock it is.
+- **Does not cover:** a company's name alone ("bank central asia") with the field empty twice: the person is asked for the code, as before. Each such question costs a second call (US$ 0.0002, 1 to 2 s) as long as the provider leaves the field empty.
 - **Verified:** `tests/chat.test.ts`; the 8 replies again: 6 answered at once, 2 ask "Saham yang mana?" with the right stock as the choice when the second reply is empty as well. The whole service test. By its author only.
 - **Status:** on the branch; not deployed.
 - **Lesson:** what the question itself says is read by the program before the person is asked for it.
@@ -25888,13 +25901,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on `main`; no service needs it, for the beta's engine runs from its files.
 - **Lesson:** a change of the engine's modules runs `test_screener2_browser.py` too: it is the one test that runs them bundled.
 
-### M1588 — "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there (found 2026-12-29 by its author, trying the thousand questions; open, with C of UD989)
+### M1588 — "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there (found 2026-12-29 by its author, trying the thousand questions; fixed in `891e1b634`, on the branch)
 
 - **Symptom:** `when_did_it_pass` for one stock with `chg_1d_pct` below -2 answers "1-day change is kept for the newest day only". The same asked with `I17`, `period=1`, gives the days.
 - **Verified root cause (code, a probe on the engine and one call on the beta):** the table keeps `chg_1d_pct` for the newest day; a screen, a table through time, figures and the test over the years turn it into the price change of one day (`screen.ts` `asChange`), the days of one stock (`screen.ts` `days`) do not. The AI Screener's rules send the model to `chg_1d_pct`, so "days" of it is refused there too.
 - **General class:** a rule applied on every path but one. An event or a state asked for the days of one stock ("kapan hammer?") is refused as well, for the table keeps those for today: told in the refusal, not a defect.
-- **Solution:** not built. The days of one stock are to be read from the daily bars since 2018 in C, which takes `asChange` with it; if C waits, the one line comes first.
-- **Status:** open, owner EXEC-SCREENER-SIMPLE UD1011.
+- **Solution (permanent):** `screen.ts` `days` turns the change of a day into the price change of one day as the other answers do. The same class found once more while the test of the past was built: "asing beli 5 hari berturut-turut" was refused over the years and on a past day, for the count of days in a row is kept for the newest day alone; `inARow` asks for net buying on each of those days, which is the same.
+- **Verified:** `tests/history.test.ts` (the days of a change; days in a row against the broker days added up by hand, foreign and domestic, up and down, over the years and on a past day). By its author only.
+- **Status:** on the branch; not deployed.
 - **Lesson:** a form that is accepted is tried through to its answer in each kind of answer, not only in the check of the form.
 
 ### M1587 — The AI Trader's page kept three view choices in the browser that the storage registry did not know: CI red on `main` (found 2026-12-28 by CI, run 52356143686; fixed in `24e9a1e2f`, on the beta since 2026-12-28 (`1c3791176`))

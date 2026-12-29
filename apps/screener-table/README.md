@@ -97,6 +97,15 @@ A stock without one of the figures has no reading, and the answer says how many.
 2. The whole version before them: `edge-bff` deployment `e99079be` (commit `1c3791176`), and `screener-table-beta` uploaded from that commit as "Deploy" says. Only when the first is not enough: that version does not know topics, leaves them out of a kept conversation without a word and shows other stocks as its answer (271 in place of 12, ERRORS M1591). From
    this version on a kept request that is not known whole is told as one that cannot be opened (`ask.ts` `knownWhole`), whichever version is put back.
 
+**One side of one stock** (UD1011, the user 2026-12-29: "Bangun semuanya"). `src/facts.ts` tells one of four sides, the model only names which: `levels` (support, resistance, averages, 52-week high and low, and 125 candles or more with the foreign net buying of each day), `why` (the market, its sector and group on its last day; foreigners, volume, the top 3 brokers, its usual range; no cause, for no news is in the data),
+`sides` (six topics from weak to good, no advice), `brokers` (the five largest net buyers and sellers over some days, `flows.ts` `brokers`; the AI Screener's page alone, never the connector: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor"). A chart whose candles do not hold together, or end on another price than the table's, is left out with the reason and the list stays. A figure that is not there leaves its row out.
+Under a millisecond a side. Every side of every stock is looked at before a deploy: `everyStock` of `verification/screener/new_screener/facts_probe.ts`; after it, over the private network, `facts_check.py`.
+
+**Tests of the past in words** (UD1011). `src/after.ts` also counts where the signals ended around a rise of `least` % (5 without one), how many touched it on the way, and a `target` with a `stop`: the first to come sells, a day that reached both counts as the stop, a day that opens past either is sold at that open, after the longest of `days` (20 without) at the close. `src/tested.ts` puts it in both languages. `src/apart.ts`, the connector's alone:
+what the signals that worked had in common, 13 traits of price and market by the third with the lowest value against the third with the highest, told as holding only where both halves of the time agree by 3 points or more. No search for the best setting is made (the user left it out). "So many days in a row" of the days the table does not keep it for is net buying on each of them (`screen.ts` `inARow`).
+
+**The bars of a topic's card** (ERRORS M1596). `topics.ts` `barsOf` works out the scale of each figure from what `topics.json` says of it: its limits (`levels`, `words`), its signs (`up`, `down`, `tone`), its unit; figures of one unit share a scale. `ends` names the two sides where the readings do not. A new figure needs nothing for its bar.
+
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 
 **The places of the choices.** A saved screen names a choice by its place, so a list grows at its end only: `tests/places.json` holds the places and `tests/service.test.ts` fails when one moves.
@@ -188,6 +197,7 @@ The table on the volume goes on answering after a restart. A change of the formu
 - `chat.test.ts`: what the model writes becomes the request the page sends, refusals by the names it wrote, one retry, the call and its failures (no model, no table, one second).
 - `groups.test.ts`: stocks put together, a figure's place among stocks, two figures together, days counted and in order, and what is unusual, against the same worked out by hand.
 - `history.test.ts`: price figures worked out when asked against the table's own, on the newest day; no figure says something else of a day once later days are there; a day of a test over the years against the Screener of that day; the outcomes and the months against a market of three stocks worked out by hand.
+- `facts.test.ts`: every side of a stock against another road to the same figures; charts that do not hold together; the brokers against each asked by itself.
 - `flows.test.ts`: the broker sums against the days added up one by one, and what each kind of update reads and writes.
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
   file that cannot be fetched, the refusals, fifty people at once.
