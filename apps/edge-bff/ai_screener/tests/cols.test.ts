@@ -1,4 +1,4 @@
-/* Columns beside the stocks (src/cols.ts, src/view.ts; UD1030, UD1031, the user 2026-12-29: "Bangun dengan menu A"): what a tick does to the columns asked for, what is ticked, and how a table, its chips and its sentence show them. */
+/* Columns beside the stocks (src/cols.ts, src/view.ts; UD1033, UD1031, the user 2026-12-29: "Bangun dengan menu A"): what a tick does to the columns asked for, what is ticked, and how a table, its chips and its sentence show them. */
 import { describe, expect, it } from 'vitest';
 import type { Col, Screen } from '../src/api.ts';
 import { MOST, ticked, turned } from '../src/cols.ts';

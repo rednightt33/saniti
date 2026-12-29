@@ -39,7 +39,7 @@ export interface Like extends Ref { of: Cond[]; n: number }
 export interface Rank { c: Cond; dir: 'high' | 'low'; n: number }
 /** a Radar list in a screen: its level; `near`: the near misses in place of the stocks found; `run`: found that many result days in a row or more, "new" the first day, "" any number */
 export interface RadarPick { l: string; near: boolean; run: string }
-/** A column beside the stocks that filters nothing (UD1030, UD1031): a figure, written as a condition is and read as those of `like` are, or one of the row's own by its name (shared/screen-columns.ts OWN); `off`: one a page shows by itself is
+/** A column beside the stocks that filters nothing (UD1033, UD1031): a figure, written as a condition is and read as those of `like` are, or one of the row's own by its name (shared/screen-columns.ts OWN); `off`: one a page shows by itself is
     taken away. Its cell stands in `Row.cells` by its id, k1, k2 ... */
 export type Col = Cond | { id: string; own: Own; off?: 1 }
 export const isOwn = (c: Col): c is Extract<Col, { own: Own }> => 'own' in c, /** the figures among the columns */ figuresOf = (a: { cols?: readonly Col[] } | null | undefined): Cond[] => (a?.cols ?? []).filter((c): c is Cond => !isOwn(c));

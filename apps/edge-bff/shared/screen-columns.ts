@@ -1,4 +1,4 @@
-/* The columns a person chooses beside the stocks of a screen (UD1030, UD1031, the user 2026-12-29: "sepertinya kita perlu tambah kolom more", "Bangun dengan menu A"): one list and one way to name and write a column, for the
+/* The columns a person chooses beside the stocks of a screen (UD1033, UD1031, the user 2026-12-29: "sepertinya kita perlu tambah kolom more", "Bangun dengan menu A"): one list and one way to name and write a column, for the
    Screener's service (apps/screener-table src/screen.ts `cols`), the Screener's page and the AI Screener's. A column filters nothing. It is one of the row's own (OWN: every row has it) or a figure of the catalog with its settings.
    MENU is what the Columns menus offer beside a search of every indicator; an indicator the catalog does not hold is left out of it. Settings are named by the words of their choices, never by their place in a list, so a new catalog moves none. */
 import { cls, int, num, pct, rp } from './fmt.ts';

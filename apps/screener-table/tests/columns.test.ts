@@ -1,4 +1,4 @@
-/* Columns beside the stocks (UD1030, UD1031; src/screen.ts `cols`, ../edge-bff/shared/screen-columns.ts): they pick nothing and are named and written the same everywhere; a question that adds one keeps the stocks of the answer above, every one of
+/* Columns beside the stocks (UD1033, UD1031; src/screen.ts `cols`, ../edge-bff/shared/screen-columns.ts): they pick nothing and are named and written the same everywhere; a question that adds one keeps the stocks of the answer above, every one of
    them (ERRORS M1687), on 60 invented stocks. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import test from 'node:test';
 import { GROUPS, MENU, OWN, figureOf, firstOf, keyOf, named, ownOf, startOf, told, toneOf } from '../../edge-bff/shared/screen-columns.ts';

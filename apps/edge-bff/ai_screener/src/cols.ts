@@ -1,4 +1,4 @@
-/* The Columns menu under an answer (UD1030, the user 2026-12-29: "Bangun dengan menu A"): the Screener's own menu, one list in groups under a search of every indicator with a figure. No model is asked: a tick asks the same screen again with that
+/* The Columns menu under an answer (UD1033, the user 2026-12-29: "Bangun dengan menu A"): the Screener's own menu, one list in groups under a search of every indicator with a figure. No model is asked: a tick asks the same screen again with that
    column beside it. A column the table shows by itself is ticked and can be taken away. */
 import { rankSearch, searchCache } from '../../shared/indicator-search.ts';
 import type { ColTold, Figure, Own } from '../../shared/screen-columns.ts';

@@ -29,7 +29,7 @@ export interface SaidTable { shape: string; by: string | null; figures: (SaidFig
 export interface SaidLike { stock: string; figures: SaidFigure[]; count: number; /** the figures of a chart, which draws lines too; never the model's */ lines?: 1 }
 export interface SaidRank { i: string; f: string; set: string[]; broker: string | null; tf: string; change: number; past?: string | null; dates?: string | null; minus?: SaidFigure | null; per?: SaidFigure | null; order: string; count: number }
 export interface SaidStocks { only?: string[]; sectors: string[]; industries: string[]; indices: string[]; groups: string[]; cap_from: number | null; cap_to: number | null; value_from: number | null; price_from: number | null; radar: { list: string; level: string; days: string }[]; radar_min?: number | null; /** what is left out, each "kind:name" */ without?: string[] }
-/** a column beside the stocks (UD1030): a figure, or one of the row's own by its name (ROWS_OWN); `off`: it is taken away */
+/** a column beside the stocks (UD1033): a figure, or one of the row's own by its name (ROWS_OWN); `off`: it is taken away */
 export interface SaidColumn extends SaidFigure { off?: boolean }
 export interface SaidTopic { name: string; is?: string[] }
 /** what a test of the past is asked for (after.ts): the trading days held, a rise asked for, a target and a stop, two days */
