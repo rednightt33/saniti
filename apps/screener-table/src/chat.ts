@@ -8,7 +8,7 @@ import { DAY, PAST_WHEN, WITHIN, unitOf, type Filter, type Ind, type PastKind } 
 import { GROUP, isPattern } from './patterns.ts';
 import { CLIENTS, LEAST_DAYS, LONG, isTime } from './sums.ts';
 import { figuresOf as shownFigures, wasOf } from './alike-now.ts';
-import { everTime, likened, overChart, readOf, toldOn, type On } from './on-chart.ts';
+import { asShown, everTime, likened, overChart, readOf, toldOn, type On } from './on-chart.ts';
 import { AVERAGE, EACH as EVERY, averageOf, type Average } from './average.ts';
 import { INDEX } from './prices.ts';
 import { ABOVE, thingsOf, type Thing } from './explain.ts';
@@ -508,6 +508,8 @@ export interface Asked { result: Result; language: 'id' | 'en'; /** the calls ma
 const ofTheDay = (xs: SaidCond[] | undefined, q: string): SaidCond[] => (xs ?? []).map(c => /\b(dalam|within|terakhir|sempat|pernah)\b/i.test(q) ? c : { ...c, within: c.within === null ? 1 : c.op === 'is' || c.op === 'is_not' || c.op?.startsWith('crosses') ? 1 : c.within });
 /** a test as it was written, without what was left empty */
 export const testOf = (t: any): SaidTest => { const x = t && typeof t === 'object' ? t : {}, out: SaidTest = {}; if (Array.isArray(x.held) && x.held.length) out.held = [...new Set<number>(x.held)].sort((a, b) => a - b); for (const k of ['least', 'target', 'stop', 'from', 'to'] as const) if (x[k] !== undefined && x[k] !== null && x[k] !== '') (out as any)[k] = x[k]; return out };
+/** an answer over a chart, its figures with the lengths they have there where the conversation names none */
+const onChart = (x: Said, on: On | undefined, turns: readonly Turn[], q: string, S: Screener): Said => { if (!on?.shown?.length) return x; const words = [...turns.map(t => t.q), q].join(' '), of = <T extends { i: string }>(y: T): T => { try { return asShown(y, on.shown!, S, words) } catch (e) { if (e instanceof Refused) return y /* no such indicator: said by the reading */; throw e } }; return { ...x, conditions: x.conditions?.map(of), ...(x.rank ? { rank: of(x.rank) } : {}), ...(x.columns ? { columns: x.columns.map(of) } : {}) } };
 /** One question: the model's answer read and checked; one more try, with the refusal's words, when it cannot be read. */
 export async function question(q: string, turns: readonly Turn[], cat: Cat, S: Screener, call: (messages: Message[]) => Promise<Reply>, prompt = systemPrompt(cat, S), selected = '', /** works a table out, so that what it refuses goes back to the model */ probe?: (a: Ask, t: TableAsk) => unknown, /** the Screener of a past day, a test of the past worked out, and the chart it was asked over (on-chart.ts) */ more: { day?: (d: string) => Promise<Screener>; test?: (a: Ask, t: SaidTest) => unknown; on?: On } = {}): Promise<Asked> {
   const messages: Message[] = [{ role: 'system', content: prompt }], calls: Reply[] = [], refused: string[] = []; let language: 'id' | 'en' = 'id';
@@ -522,7 +524,7 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
     try {
-      const near = nearest(parse(r.text), q, S), said = await ofThose(near, q, turns, S, more.day); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => plainly(x, cat, n);
+      const near = onChart(nearest(parse(r.text), q, S), on, turns, q, S), said = await ofThose(near, q, turns, S, more.day); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => plainly(x, cat, n);
       // a chart asked of several stocks: a table of their figures, or those as columns beside them, is none; the person is asked which, in one sentence
       if ((near.answer === 'table' && near.table?.shape === 'figures' && !near.table.by || near.answer === 'screen' && near.same && !near.conditions?.length || near.answer === 'ask' /* its own question comes with a button for some of them */) && near.stocks?.only?.length !== 1) { const c = chartOf(q, turns, cat, S, language); if (c?.kind === 'ask') return { result: c, language, calls, refused } }
       const other = k ? null : misnamed(shown, said); if (other) throw other;

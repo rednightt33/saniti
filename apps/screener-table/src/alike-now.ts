@@ -14,12 +14,18 @@ const list = (v: unknown): string => (Array.isArray(v) ? [...v].map(String).sort
 function away(set: Record<string, unknown>, p: Record<string, unknown>): number | null {
   let s = 0; for (const [k, v] of Object.entries(set)) { const have = p[k]; if (have === undefined) continue; if (typeof v === 'number' && typeof have === 'number') s += v > 0 && have > 0 ? Math.abs(Math.log(have / v)) : v === have ? 0 : 1; else if (list(v) !== list(have)) return null } return s;
 }
+/** the choices of an indicator of the catalog nearest to its settings on the chart; `off`: one of them is another there; `many`: a line for each of several brokers, which is no one figure */
+export function settingsOf(i: any, params: Shown['params']): { p: Record<string, number>; br: string; off: boolean; many: boolean } {
+  const p: Record<string, number> = {}, hits = (s: object) => Object.keys(s).filter(k => params[k] !== undefined).length; let br = '', off = false, many = false;
+  for (const q of i.p) { const by = q.o.map((o: any, k: number) => ({ k, o, d: away(o.s, params) })).filter((y: any) => y.d !== null).sort((a: any, b: any) => a.d - b.d || hits(b.o.s) - hits(a.o.s) || +(b.k === q.d) - +(a.k === q.d)); if (!by.length) { off = true; continue } p[q.k] = by[0].k; if (by[0].d > 1e-9) off = true; if (by[0].o.b) { const b = [params.brokers ?? []].flat().map(String); if (b.length !== 1) many = true; br = b[0] ?? '' } }
+  return { p, br, off, many };
+}
 /** The indicators as figures of the table, each with the settings nearest to those on the chart. `other`: whose settings are others; `bare`: those that are no number here (a mark, a line alone, one the table has not) */
 export function figuresOf(S: Screener, shown: readonly Shown[], tf: string): { of: Cond[]; other: string[]; bare: string[] } {
   const of: Cond[] = [], other: string[] = [], bare: string[] = [];
   for (const x of shown) {
     let i: any; try { i = S.ind(x.id) } catch { i = undefined } const f = i?.f.find((y: any) => y.kind === 'number'); if (!i || !f || of.length >= 12) { bare.push(x.id); continue }
-    const p: Record<string, number> = {}, hits = (s: object) => Object.keys(s).filter(k => x.params[k] !== undefined).length; let br = '', off = false, many = false; for (const q of i.p) { const by = q.o.map((o: any, k: number) => ({ k, o, d: away(o.s, x.params) })).filter((y: any) => y.d !== null).sort((a: any, b: any) => a.d - b.d || hits(b.o.s) - hits(a.o.s) || +(b.k === q.d) - +(a.k === q.d)); if (!by.length) { off = true; continue } p[q.k] = by[0].k; if (by[0].d > 1e-9) off = true; if (by[0].o.b) { const b = [x.params.brokers ?? []].flat().map(String); if (b.length !== 1) many = true; br = b[0] ?? '' } }
+    const { p, br, off: far, many } = settingsOf(i, x.params); let off = far;
     if (many) { bare.push(x.id); continue } /* a line for each of several brokers is no one figure */
     // whose clients: a setting of its own here, beside a broker or a class of brokers; where the buyer is "Foreign" it is said already
     if (CLIENTS in p) p[CLIENTS] = i.p.some((q: any) => q.k !== CLIENTS && q.o[p[q.k]]?.s.investors) ? 0 : Math.max(0, ['', 'Foreign', 'Domestic'].indexOf(list(x.params.investors)));

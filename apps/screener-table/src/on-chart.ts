@@ -6,7 +6,7 @@
 import { onDays } from './after.ts';
 import type { OnDays, SeriesDef } from './calc.ts';
 import { CANDLES } from './facts.ts';
-import type { Shown } from './alike-now.ts';
+import { settingsOf, type Shown } from './alike-now.ts';
 import { DAY } from './keys.ts';
 import { framed, seriesOf } from './panes.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
@@ -49,6 +49,14 @@ export function readOf(S: Screener, a: Ask, tf: string): DaysRead | null {
   const all = a.conds.map(c => S.asChange(c)), no = (c: Cond) => c.tf !== DAY || !!c.past || !!c.place || ranks(c) || !!c.avg || !!c.ref || c.after !== undefined || !!c.dates || !!c.br?.includes('+'); if (!all.length || all.some(c => no(c) || c.with && no(S.asChange(c.with.c)))) return null;
   const on = (t: string): ReadCond[] | null => { const of = (c: Cond) => { const d = seriesOf(S, c), def = d && t !== DAY ? d.group === 'tech' ? framed(S, d, t) : undefined : d; return def ? { def, br: c.br } : null }, xs = all.map((c): ReadCond | null => { const x = of(c), y = c.with ? of(S.asChange(c.with.c)) : null; if (!x || c.with && !y) return null; const { w, ...how } = onDays(S, c), far = event(how) ? c.n : w ?? 1, held = c.times ? { how: { ...how, w } /* so many of so many: a day is the last of them */ } : { how: { ...how, n: 1 }, ...(far > 1 ? { back: far } : {}) }; return { id: c.id, ...x, ...held, ...(y ? { with: y } : {}) } }); return xs.every(x => x !== null) ? xs : null };
   const own = tf in CANDLES && tf !== DAY ? on(tf) : null, conds = own ?? on(DAY); return conds && { tf: own ? tf : DAY, conds, logic: a.logic, need: a.need, parts: partsOf(all), classes: S.classes() };
+}
+
+/** A length the person does not name is the one of the chart: "net ratio di atas 10%" over a pane that says "Net Ratio (1D)" is of one day, where a screen takes the catalog's usual five (ERRORS M1702). The model writes only what differs from the usual, so a
+    usual length whose number stands in the conversation was named and stays; so does an indicator that stands on the chart more than once, and a pair of lines */
+export function asShown<T extends { i: string; set?: string[]; second?: string | null }>(x: T, shown: readonly Shown[], S: Screener, words: string): T {
+  const own = shown.filter(y => y.id === x?.i); if (own.length !== 1 || x.second) return x; const i = S.ind(x.i), { p } = settingsOf(i, own[0].params), set = x.set ?? [], n = (t: string) => /\d+/.exec(t)?.[0] ?? '';
+  const more = i.p.filter((q: any) => p[q.k] !== undefined && p[q.k] !== q.d && q.o.every((o: any) => n(o.t) && Object.values(o.s).every(v => typeof v === 'number')) && !set.some(y => String(y).split('=')[0].trim() === q.k) && !new RegExp(`(?<![\\d.,])${n(q.o[q.d].t)}(?![\\d.,]*\\d|\\s*(?:%|persen|percent))`).test(words)).map((q: any) => `${q.k}=${q.o[p[q.k]].t}`);
+  return more.length ? { ...x, set: [...set, ...more] } : x;
 }
 
 /** "When else was it like this", or which stocks look so now: over a chart, with no figure named, or with days picked on it; null where the form asks something else */
