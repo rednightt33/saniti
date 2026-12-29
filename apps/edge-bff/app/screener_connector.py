@@ -326,10 +326,36 @@ def pct(v):
 USUAL = ' (the usual limits; give stocks to change them)'
 
 
+def with_a_stop(w):
+    """A target beside a stop, whichever came first (the service's after.ts Way)."""
+    if not w:
+        return []
+    out = ['', f'Sold at +{w["target"]:g}% (target) or -{w["stop"]:g}% (stop), whichever came first, else after {w["most"]} trading days: {w["n"]:,} signals.']
+    if w['n']:
+        out += [table(['target first %', 'stop first %', 'neither %', 'average % (expectancy)', 'average gain %', 'average loss %', 'profit factor', 'needed at the target to break even %', 'half had ended by day'],
+                      [[number(w['hit']), number(w['stopped']), number(w['neither']), pct(w['avg']), pct(w['up']), pct(w['down']), '-' if w['factor'] is None else number(w['factor']), number(w['even']), w['half']]]),
+                f'On {number(w["both"])}% of them both were reached on one day; daily prices do not tell which came first, so those count as the stop. A day that opens past either is sold at that open.']
+    return out
+
+
+def in_common(a):
+    """What the signals that worked had in common, trait by trait (the service's apart.ts; the user 2026-12-29: "tidak apa, asal fact based")."""
+    if not a:
+        return []
+    third = lambda t, u: f'{number(t["from"])} to {number(t["to"])}{"" if u in ("", "×") else " " + u}{u if u == "×" else ""}'        # noqa: E731
+    out = ['', f'What the signals that worked had in common. Worked: up {a["goal"]:g}% or more after {a["days"]} trading days, {number(a["reached"])}% of {a["n"]:,} signals. Each trait is as it was on the day of the signal: the third of the signals with the lowest value beside the third with the highest.',
+           table(['trait', 'lowest third', 'worked %', 'profit factor', 'highest third', 'worked %', 'profit factor', 'difference (points)', f'before {a["half"]}', 'since then', 'holds in both halves'],
+                 [[t['n'], third(t['low'], t['u']), number(t['low']['reached']), '-' if t['low']['factor'] is None else number(t['low']['factor']), third(t['high'], t['u']), number(t['high']['reached']), '-' if t['high']['factor'] is None else number(t['high']['factor']), pct(t['gap']), pct(t['early']), pct(t['late']), 'yes' if t['holds'] else 'no'] for t in a['traits']])]
+    held = [t['n'] for t in a['traits'] if t['holds']]
+    out.append((f'{len(held)} of {len(a["traits"])} traits hold: the same side did better by 3 points or more in both halves of the time.' if held else f'None of the {len(a["traits"])} traits holds in both halves of the time: nothing here sets the signals that worked apart.')
+               + ' With so many compared, one or two differ by chance: tell a trait marked "no" as not proven. Counted from prices and volume alone; what held before need not go on.')
+    return out
+
+
 def tested(t):
     """What prices did after a condition came true, over every stock and year there is (the service's after.ts)."""
     days = lambda n: f'{n} day{"" if n == 1 else "s"}'        # noqa: E731
-    out = [f'Test: {asked(t["ask"], t["words"])}' + (USUAL if t.get('usual') else ''),
+    out = ['Test: ' + re.sub(r', today\b', '', asked(t['ask'], t['words'])) + (USUAL if t.get('usual') else ''),
            f'{t["from"]} to {t["to"]}: {t["signals"]:,} signals in {t["stocks"]} of {t["of"]} stocks, on {t["days"]:,} trading days. A signal is the first day on which everything holds.',
            'Bought at the open of the next trading day, sold at the close of the day named, before costs. Sectors and indices are those of today; stocks that have left the exchange are not in it.']
     if t.get('since'):
@@ -340,6 +366,10 @@ def tested(t):
         out.append(f'Fewer than {FEWEST} signals: too few to conclude anything from.')
     out += ['', table(['held', 'signals', 'rose %', 'unchanged %', 'average % (expectancy)', 'median %', 'average gain %', 'average loss %', 'profit factor', 'best %', 'worst %', 'IHSG the same days %', 'same stocks on any day %'],
                       [[days(h['days']), f'{h["n"]:,}', number(h['win']), number(h['flat']), pct(h['avg']), pct(h['median']), pct(h['up']), pct(h['down']), '-' if h['factor'] is None else number(h['factor']), pct(h['best']), pct(h['worst']), pct(h['ihsg']), f'{pct(h["any"]["avg"])} (rose {number(h["any"]["win"])})'] for h in t['held'] if h['n']])]
+    up = f'{t["least"]:g}' if t.get('least') else None
+    if up and all('ends' in h for h in t['held']):
+        out += ['', f'A rise of {up}% or more:', table(['held', f'closed up {up}% or more %', 'touched it on the way %', 'half of those by day', f'closed down {up}% or more %'], [[days(h['days']), number(h['ends'][3]), number(h['touch']['pct']), h['touch']['day'] or '-', number(h['ends'][0])] for h in t['held'] if h['n']])]
+    out += [*with_a_stop(t.get('way')), *in_common(t.get('apart'))]
     if len(t['years']) > 1:
         out += ['', f'By year, held {days(t["main"])}:', table(['year', 'signals', 'rose %', 'average %', 'IHSG %'], [[y['year'], f'{y["n"]:,}', number(y['win']), pct(y['avg']), pct(y['ihsg'])] for y in t['years']])]
     out += ['', 'The newest signals:', table(['stock', 'day', *(f'after {days(h["days"])} %' for h in t['held'])], [[x['t'], x['day'], *map(pct, x['ret'])] for x in t['newest']])]
@@ -392,6 +422,25 @@ def one_stock(a, d):
     return '\n'.join([top, *([a['note']] if a['note'] else []), dated(d), *(f'\n{k}:\n' + '\n'.join(f'- {x}' for x in v) for k, v in parts.items() if v)])
 
 
+# the sides of one stock the AI Screener tells (screener-table src/facts.ts). Not its fifth, who bought most: the brokers of a stock are not given out here (the user 2026-12-29)
+SIDES = ('levels', 'why', 'sides')
+
+
+def one_side(f, d):
+    """One side of one stock in words and a table: the same figures as the AI Screener's card."""
+    out = [re.sub(r'</?b>', '', f['says']['en'])]
+    if f['part'] == 'levels':
+        out.append(table(['level', 'price Rp', 'from the last price'], [[x['n'] + (' (broken)' if x.get('broken') else ''), number(x['v']), signed(x['off'])] for x in f['levels']]))
+        if f.get('range'):
+            out.append(f'Usual daily range (ATR): Rp {number(f["range"]["rp"])}, {number(f["range"]["pct"])}% of the price.')
+    elif f['part'] == 'why':
+        said = lambda x: x['n'] + (f' ({x["small"]})' if x['small'] else '')        # noqa: E731
+        out += [table(['the same day', 'change %'], [[said(x), pct(x['v'])] for x in f['same']]), '', table(['its own trading', 'that day', 'reading'], [[said(x), x['text'], x['word']] for x in f['own']])]
+    else:
+        out.append(table(['side', 'from 1 (weak) to 5 (good)', 'reading', 'figures'], [[x['n'], '-' if x['at'] is None else x['at'] + 1, x['word'], x['text']] for x in f['sides']]))
+    return '\n'.join([*out, f['note'], dated(d)])
+
+
 INSTRUCTIONS = """EDGE's stock screener for the Indonesian exchange (IDX): about 860 stocks, some 180 indicators (prices, broker flow, foreigners, trade flow, chart patterns, sectors), the Radar's lists and ready-made screens. It only reads; nothing here places an order.
 
 Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, screen for the stocks, compare_groups for sectors, industries, owners or kinds of investors, test_condition for whether a condition has worked, seasonality for months of the year, and whats_unusual when nothing particular is looked for. A question may need several calls: do them.
@@ -415,13 +464,17 @@ TOOLS = {
     'screen': ('Screen stocks', 'The stocks that meet conditions, a ranking, or the stocks most like one stock, with the figures asked about. "topics" tell a side of them (trend, momentum, volume, foreign flow, ...) or pick by it, when no figure is named. "preset" starts from a ready-made screen; what else is given comes on top. "figures" adds columns and filters nothing; with "last" a figure is told for each of the last so many days or candles, up to 21, of one broker for one stock at a time. Net buying and the price change take "dates", two days in place of a window, and "every" week or month between them. "minus" and "per" set a figure against another one; "as_of" is the screen of a past day, with what each price did since. For the figures of named stocks: stocks.only with figures or a rank, no condition.', SHOWN, None, (), '/v1/ask/screen'),
     'compare_groups': ('Compare groups', 'Groups of stocks beside one another: how many stocks of each sector, industry, index, owner\'s group or size match conditions, with figures of them added up, on average, as a share of the whole or spread out; the first stocks of each; two groupings as a cross table; and net buying by type of broker and whose clients. The stocks and conditions are written as for a screen; without conditions every stock counts.', SHOWN, GROUPS, ('by',), '/v1/said/groups'),
     'whats_unusual': ('Find what is unusual', 'What is out of the ordinary in the market on the newest day, without a condition: the stocks whose figures stand furthest from their own usual (trades, broker flow, foreigners, concentration), and the signals few stocks gave. "stocks" narrows it, as in a screen.', SHOWN, ('stocks',), (), '/v1/said/unusual'),
-    'test_condition': ('Test a condition', 'What prices did after conditions came true, over every stock and every day since 2018 (net buying since the broker data starts; the answer says from which day): how often they rose, average, median, gain, loss and profit factor after some trading days, beside IHSG and the same stocks on any day, by year. For "does this work?", "setelah syarat ini, 5 hari kemudian naik berapa?". Conditions are of daily prices, price indicators and net buying.',
-                       {'days': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1, 'maximum': 250}, 'maxItems': 6, 'description': 'How many trading days it is held; [1, 5, 10, 20, 60] when left out'}, 'from': {'type': 'string', 'description': 'The first day of signals, "2024-01-01"; all there are when left out'}, 'to': {'type': 'string', 'description': 'The last day of signals'}},
+    'test_condition': ('Test a condition', 'What prices did after conditions came true, over every stock and every day since 2018 (net buying since the broker data starts; the answer says from which day): how often they rose, average, median, gain, loss and profit factor after some trading days, beside IHSG and the same stocks on any day, by year. For "does this work?", "setelah syarat ini, 5 hari kemudian naik berapa?", a rise of at least so much (least), a target with a stop, and what the signals that worked had in common (worked). Conditions are of daily prices, price indicators and net buying.',
+                       {'days': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1, 'maximum': 250}, 'maxItems': 6, 'description': 'How many trading days it is held; [1, 5, 10, 20, 60] when left out'}, 'from': {'type': 'string', 'description': 'The first day of signals, "2024-01-01"; all there are when left out'}, 'to': {'type': 'string', 'description': 'The last day of signals'},
+                        'least': {'type': 'number', 'description': 'A rise in % to count: how many closed up that much or more, and how many touched it on the way; 5 when left out'},
+                        'target': {'type': 'number', 'description': 'Sold at this rise in %, with stop: which of the two came first. Held as long as the longest of days, 20 when left out'}, 'stop': {'type': 'number', 'description': 'Sold at this fall in %, a number above 0; goes with target'},
+                        'worked': {'type': 'number', 'description': 'The rise in % that counts as having worked, for example 10: adds what those signals had in common against the others (RSI, distance from averages, volume, IHSG before, ...), told as holding only where both halves of the time agree. One number in days then, [20] when left out'}},
                        ('logic', 'need', 'conditions', 'stocks'), ('conditions',), '/v1/said/after'),
     'seasonality': ('See the months of the year', 'What prices did in each month of the year since 2018. With "month": the stocks that rose in the most years of it. Without: all twelve months of IHSG beside up to 5 stocks named, or the stocks of a sector, an industry or an index together; stocks.only ["IHSG"] is the index alone.',
                     {'month': {'type': 'integer', 'minimum': 1, 'maximum': 12, 'description': '1 is January'}, 'order': {'type': 'string', 'enum': ['highest', 'lowest'], 'description': 'lowest: the stocks that fell in the most years first'}, **SHOWN}, ('stocks',), (), '/v1/said/seasons'),
     'when_did_it_pass': ('Find the days', f'On which of the last trading days one stock met conditions, and what its price did since. {ONE}', {**STOCK, **SHOWN}, ('logic', 'need', 'conditions'), ('stock', 'conditions'), '/v1/ask/days'),
-    'look_at_stock': ('Look at one stock', 'One stock through every filter there is: the ready-made screens and Radar lists it is in and nearly in, its chart patterns, the signals of its newest day, and the figures at which it stands at the edge of the market.', STOCK, (), ('stock',), '/v1/ask/again'),
+    'look_at_stock': ('Look at one stock', 'One stock through every filter there is: the ready-made screens and Radar lists it is in and nearly in, its chart patterns, the signals of its newest day, and the figures at which it stands at the edge of the market. Or one side of it: its support, resistance and averages; what moved with it on its newest day, for "kenapa naik/turun?"; or trend, momentum, volume, foreign flow, big brokers and price position each from weak to good, for "layak beli?".',
+                      {**STOCK, 'side': {'type': 'string', 'enum': ['all', *SIDES], 'description': 'all: every filter, when left out. levels: support, resistance, averages, 52-week high and low. why: the market, its sector and group on the same day, foreigners, volume, its usual range; no news is in the data, so no cause. sides: six sides from weak to good, no advice'}}, (), ('stock',), '/v1/ask/again'),
 }
 
 
@@ -540,12 +593,17 @@ class Connector:
             if isinstance(only, list) and only and all(str(x).strip().upper() == 'IHSG' for x in only):        # the index is no stock of the form
                 given, own_ = {k: v for k, v in given.items() if k != 'stocks'}, {**own_, 'index': True}
             return by_month(await ask('POST', route, {'ask': (await ask('POST', '/v1/said', {'by': ['all'], **given}))['ask'], 'rows': most, **own_}))
-        over = {k: given.pop(k) for k in ('days', 'from', 'to') if k in given} if name == 'test_condition' else {}
+        over = {'goal' if k == 'worked' else k: given.pop(k) for k in ('days', 'from', 'to', 'least', 'target', 'stop', 'worked') if k in given} if name == 'test_condition' else {}
+        side = (given.pop('side', None) or 'all') if name == 'look_at_stock' else 'all'
+        if side not in ('all', *SIDES):
+            raise Said(f'side is {str(side)[:40]!r}. It is all, {", ".join(SIDES)}. Which brokers bought or sold a stock is not told here.')
         form = await ask('POST', '/v1/said', given)
         if name == 'look_at_stock':
             if not whole:
                 raise p.refusal(AI)                         # it names every indicator there is
-            r = (await ask('POST', route, {'turns': [{'kind': 'stock', 'stock': form['stock']}]}))['answers'][0]
+            r = (await ask('POST', route, {'turns': [{'kind': 'stock', 'stock': form['stock'], **({'part': side} if side != 'all' else {})}]}))['answers'][0]
+            if side != 'all':
+                return one_side(r['facts'], r['dates'])
             return one_stock(r['about'], r['dates'])
         q, = await self.screener2.allowed(p, [{**form['ask'], **({'figures': form['figures']} if form.get('figures') else {})}])
         q = {k: v for k, v in q.items() if k != 'figures'}

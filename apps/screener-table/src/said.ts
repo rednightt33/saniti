@@ -16,7 +16,7 @@ import { titleOf, unitIn } from './words.ts';
    parts of the AI Screener's own prompt, the texts are the catalog's. Nothing of them is written here a second time. A new kind of answer is a new entry below (tests/said.test.ts fails without it), and edge-bff's
    tests/test_screener_connector.py fails when a route named here has no tool. */
 /** each kind of answer of the AI Screener, and the route that gives it here; null: the caller asks and refuses in its own words */
-export const ANSWERS: Record<Said['answer'], string | null> = { screen: '/v1/ask/screen', table: '/v1/said/groups' /* and its other shapes: /v1/figures, /v1/said/seasons, /v1/said/unusual */, days: '/v1/ask/days', stock: '/v1/ask/again', explain: '/v1/said/explain', ask: null, cannot: null };
+export const ANSWERS: Record<Said['answer'], string | null> = { screen: '/v1/ask/screen', test: '/v1/said/after', table: '/v1/said/groups' /* and its other shapes: /v1/figures, /v1/said/seasons, /v1/said/unusual */, days: '/v1/ask/days', stock: '/v1/ask/again', explain: '/v1/said/explain', ask: null, cannot: null };
 const PARTS = ['How a condition is written', 'Which stocks', 'Topics', 'What the words usually mean', 'Dictionary'], P = (SCHEMA as any).properties, least = (x: any, required: string[]) => ({ ...x, required }), COND = P.conditions.items, FIGURE = P.like.anyOf[1].properties.figures.items, RANK = P.rank.anyOf[1], LIKE = P.like.anyOf[1], TOPIC = P.topics.items;
 /** what of the rules is the AI Screener's own: a name chosen with @ on its page, the stocks of its answer above, a condition with every field written out (this caller leaves out what is not asked), a stock's figure by way of a rank (here `figures`) */
 const PAGES_OWN = /^(- A name after an @ |- same: |Right: \{.*"after":null\}|- The figure of one or a few stocks ).*\n/gm;
@@ -34,7 +34,7 @@ const together = `# A stock's place, groups, two figures, days, the past
 ${TOGETHER}
 - topics of the stocks found before: their codes in stocks.only.
 - every: "net asing per minggu": fnet with dates and every "week".
-- tf also weekly, monthly. as_of, "RSI di bawah 30 pada 30 Juni": prices and net buying alone.`;
+- as_of, "RSI di bawah 30 pada 30 Juni": prices and net buying alone.`;
 /** with the rules to write it by: the candles a day has are the table's */
 export const formOf = (S: Screener) => { const parts = PARTS.filter(p => topicsAre.on || p !== 'Topics').map(p => ruleOf(p, S)), { topics, ...rest } = FORM_OF.schema; return { ...FORM_OF, schema: topicsAre.on ? FORM_OF.schema : rest, groups: { ...FIELDS, figures: { ...FORM_OF.schema.figures, items: { ...FIGURE_ON, required: ['i'], properties: { ...FIGURE_ON.properties, every: EVERY, how: HOW } } } }, rules: [...parts.slice(0, -1), between(S), together, parts.at(-1)].filter(Boolean).join('\n\n').replace(PAGES_OWN, '').replace(topicsAre.on ? '' : /^- topics of .*\n/m, '') } };
 /** every name a form can hold that is no indicator's: the end of the AI Screener's dictionary, and the ready-made screens */

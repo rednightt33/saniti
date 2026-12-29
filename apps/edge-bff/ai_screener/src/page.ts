@@ -5,6 +5,7 @@ import { issuerLogoSrc } from '../../shared/issuer-logos.ts';
 import deepseek from '../../static/model-logos/deepseek-color.svg?raw';
 import xiaomi from '../../static/model-logos/xiaomimimo.svg?raw';
 import { history, told } from './history.ts';
+import { cards, loadCards } from './cards-load.ts';
 import { hideWhy, whyTips } from '../../shared/why-tip.ts';
 import { patternTips } from './pat-tip.ts';
 import { Said, type Again, type Api, type Ask, type Model, type Off, type Reply, type Screen, type Start, type Turn } from './api.ts';
@@ -14,7 +15,7 @@ import { align, even, openList, titleOf, type Whole } from './list.ts';
 import * as tables from './tables.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
 import { askSave } from './save.ts';
-import { apart, below, narrower, ordered, stands, FIRST, SPIKE, aboutCard, acts, allDays, allStocks, aboutSentence, asked, chips, clockOf, counted, dates, day, daysSentence, daysTable, dressed, esc, explained, face, forScreener, gone, leftOut, levelName, logosCame, nameRow, next, partsOf, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting, why } from './view.ts';
+import { apart, below, narrower, ordered, stands, FIRST, SPIKE, acts, allDays, allStocks, asked, chips, clockOf, counted, dates, day, daysSentence, daysTable, dressed, esc, explained, face, forScreener, gone, holds, leftOut, levelName, logosCame, nameRow, next, partsOf, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting, why } from './view.ts';
 
 const store = { get: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist') => { try { return localStorage.getItem(k) } catch { return null } }, set: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist', v: string) => { try { localStorage.setItem(k, v) } catch { /* storage off: for this page only */ } } };
 /** what another page of this window opens: read by it at once and taken away (the Screener's `scrn.open`, Pattern Scan's `pscan.open`) */
@@ -46,23 +47,30 @@ export function start(api: Api, S0: Start): void {
   /* ---- an answer ---- */
   /* a table goes from narrow to wide with its card: one key is left of several in a narrow one */
   const by = (r: Reply) => { if (!r.by) return `<div class="by"><span>${r.kind === 'screen' && r.pressed ? 'From the table above' : 'From your history'} · no AI was asked, no cost</span></div>`; const m =  S.models.find(x => x.id === r.by.model); return `<div class="by">${m ? mark(m) : ''}<span>${esc(r.by.name)} · ${levelName(r.by.level)} · ${r.by.tries ? `${(r.by.ms / 1000).toFixed(1)} s · ${usd(r.by.usd)}${r.by.tries > 1 ? ' · asked twice' : ''}` : 'read before, no cost'}</span></div>` };
+  /** a card is drawn by a file of its own (cards-load.ts): the words of the answer stand at once, its card when that is there */
+  const COMING = '<span class="wt" role="status"><i></i><span>Drawing…</span></span>', later = (a: Answered) => void loadCards().then(() => { if (talk.includes(a)) { paint(a); if (talk[talk.length - 1] === a) down() } }, () => { const w = a.e.querySelector('.wt'); if (w) w.outerHTML = '<div class="dt0 wn">The table could not be loaded. Ask again, or open the page again.</div>' });
   function paint(a: Answered): void {
     const r = a.r, id = r.language === 'id', last = talk[talk.length - 1] === a;
     if (r.kind === 'screen') {
       const w = a.first!.words, wait = pending(a), on = (k: string, v: string) => !a.off.some(x => x.k === k && x.v === v), hue = (c: string) => w.conds.findIndex(x => x.id === c), left = wait ? leftOf(a) : null;
       // while a change waits the chips are those left, and what is under them is the result of before
-      const said = wait ? { ask: left ?? a.first!.ask, words: { groups: w.groups, stocks: w.stocks.filter(p => on(p.k, p.v)), conds: w.conds.filter(c => on('cond', c.id)), topics: w.topics?.filter(p => on(p.k, p.v)), rank: w.rank && on('rank', '') ? w.rank : null, like: w.like && on('like', '') ? w.like : null } } : r, n = counted(said), found = table(r, { last: last && !wait, wide: wide(), logo, id, kept: a.kept?.name, sort: wide() ? a.sort : a.sort.slice(-1) }), d = dates(r);
-      a.e.innerHTML = `<p${wait ? ' class="was"' : ''}>${r.note ? esc(r.note) + ' ' : ''}${sentence(r, id, a.more, a.ran.length > 0 && !a.left, SPIKE.test(a.q))}${a.sort.length ? '' : apart(r, id)}${d.why}</p>${n ? chips(said, !last, hue, !wide()) : ''}${gone(a.off, !!a.goneAll, last, wide(), a.left ? 'Left out' : 'Taken off')}${wait ? `${last ? waiting(left ? n : 0, id) : ''}<div class="old" inert>${r.answer.match ? found : ''}</div>` : found + below(r)}${d.late}${by(r)}`; even(a.e, wide());
+      const said = wait ? { ask: left ?? a.first!.ask, words: { groups: w.groups, stocks: w.stocks.filter(p => on(p.k, p.v)), conds: w.conds.filter(c => on('cond', c.id)), topics: w.topics?.filter(p => on(p.k, p.v)), rank: w.rank && on('rank', '') ? w.rank : null, like: w.like && on('like', '') ? w.like : null } } : r, n = counted(said), one = !!r.answer.topics?.card, found = one ? cards()?.topicCard(r, { logo, wide: wide() }) ?? COMING : table(r, { last: last && !wait, wide: wide(), logo, id, kept: a.kept?.name, sort: wide() ? a.sort : a.sort.slice(-1) }), d = dates(r);
+      a.e.innerHTML = `<p${wait ? ' class="was"' : ''}>${r.note ? esc(r.note) + ' ' : ''}${sentence(r, id, a.more, a.ran.length > 0 && !a.left, SPIKE.test(a.q))}${a.sort.length ? '' : apart(r, id)}${d.why}</p>${n ? chips(said, !last, hue, !wide()) : ''}${gone(a.off, !!a.goneAll, last, wide(), a.left ? 'Left out' : 'Taken off')}${wait ? `${last ? waiting(left ? n : 0, id) : ''}<div class="old" inert>${r.answer.match ? found : ''}</div>` : found + below(r)}${d.late}${by(r)}`; one ? cards() || later(a) : even(a.e, wide());
     }
     else if (r.kind === 'days') { const d = dates(r); a.e.innerHTML = `<p>${r.note ? esc(r.note) + ' ' : ''}${daysSentence(r, id, SPIKE.test(a.q))}${d.why}</p>${chips({ ask: r.ask, words: { ...r.words, stocks: [{ k: '', v: '', text: r.stock }] } }, true, undefined, !wide())}${daysTable(r, { wide: wide(), sort: wide() ? a.sort : a.sort.slice(-1) })}${d.late}${by(r)}`; even(a.e, wide()) }
     else if (r.kind === 'table') { const w = wide(); a.e.innerHTML = `<p>${r.note ? esc(r.note) + ' ' : ''}${r.says?.[r.language] ?? ''}${why(r.dates, !!r.dates.flow)}</p>${tables.understood(r, !w)}${tables.table(r, { wide: w, logo, sort: w ? a.sort : a.sort.slice(-1) })}${tables.under(r)}${by(r)}`; even(a.e, w); if (r.data.shape === 'unusual') align(a.e) }
-    else if (r.kind === 'stock') a.e.innerHTML = `<p>${r.note ? esc(r.note) + ' ' : ''}${aboutSentence(r.about, id)}${why(r.dates, true)}</p>${aboutCard(r, { logo, id })}${by(r)}`;
+    else if (r.kind === 'stock' || r.kind === 'test') {
+      const c = cards(), x = c?.answer(r, { logo, id, wide: wide(), w: a.e.clientWidth }), say = x?.say ?? (r.kind === 'test' ? r.says[r.language] : r.facts?.says[r.language] ?? '');
+      a.e.innerHTML = `<p>${r.note ? esc(r.note) + ' ' : ''}${say}${why(r.dates, r.kind === 'stock' || !!r.dates.flow)}</p>${x?.html ?? COMING}${by(r)}`; c ? c.stand(a.e, r) : later(a);
+    }
     else if (r.kind === 'ask') a.e.innerHTML = `<p>${esc(r.question)}</p><div class="cho">${r.choices.map(c => `<button type="button" data-q="${esc(c.title)}"${last ? '' : ' disabled'}><b>${esc(c.title)}</b><small>${esc(c.detail)}</small></button>`).join('')}</div>${by(r)}`;
     else if (r.kind === 'cannot') a.e.innerHTML = `<div class="no0"><p><b>${id ? 'Screener belum bisa menjawab itu.' : 'The Screener cannot answer that yet.'}</b>${r.missing.length ? ` ${id ? 'Di luar yang bisa dijawab' : 'Outside what it can tell'}: ${esc(r.missing.join(', '))}.` : ''}</p>${r.note ? `<p>${esc(r.note)}</p>` : ''}${stands(r, id)}</div><p>${id ? 'Yang bisa disaring sekarang: harga, volume, indikator teknikal, arus asing dan broker, pola candle, pola chart, dan Radar.' : 'What can be screened now: prices, volume, technical indicators, foreign and broker flow, candle and chart patterns, and the Radar.'}</p>${by(r)}`;
     else a.e.innerHTML = `<div class="no0"><p><b>${id ? 'Pertanyaan itu belum bisa saya terjemahkan menjadi syarat.' : 'That question could not be turned into conditions.'}</b></p><p>${id ? 'Coba tulis lebih singkat, satu atau dua syarat dulu.' : 'Try it shorter, with one or two conditions first.'}</p></div>${by(r)}`;
   }
   const suggest = (xs: string[]) => { thread.querySelector('.sg')?.remove(); if (S.on && xs.length) add('sg', xs.map(t => `<button type="button" data-q="${esc(t)}">${asked(t, names, logo)}</button>`).join('')) };
-  const turns = (): Turn[] => talk.flatMap((a): Turn[] => a.r.kind === 'screen' ? [{ q: a.q, ...(a.r.answer.match ? { top: ordered(a.r).slice(0, 5).map(r => r.t) } : {}), ask: leftOf(a) ?? a.r.ask, ...(a.off.length && leftOf(a) ? { gone: a.off.map(x => x.text) } : {}) }] : a.r.kind === 'ask' ? [{ q: a.q, said: a.r.question }] : a.r.kind === 'table' ? [{ q: a.q, ...(a.r.data.shape === 'groups' ? {} : { top: tables.named(a.r) }), ask: a.r.ask, table: a.r.table }] : a.r.kind === 'days' ? [{ q: a.q, stock: a.r.stock, ask: a.r.ask }] : a.r.kind === 'stock' ? [{ q: a.q, stock: a.r.stock }] : []).slice(-TURNS);
+  const turns = (): Turn[] => talk.flatMap((a): Turn[] => a.r.kind === 'screen' ? [{ q: a.q, ...(a.r.answer.match ? { top: ordered(a.r).slice(0, 5).map(r => r.t) } : {}), ask: leftOf(a) ?? a.r.ask, ...(a.off.length && leftOf(a) ? { gone: a.off.map(x => x.text) } : {}) }] : a.r.kind === 'ask' ? [{ q: a.q, said: a.r.question }] : a.r.kind === 'table' ? [{ q: a.q, ...(a.r.data.shape === 'groups' ? {} : { top: tables.named(a.r) }), ask: a.r.ask, table: a.r.table }] : a.r.kind === 'days' ? [{ q: a.q, stock: a.r.stock, ask: a.r.ask }] : a.r.kind === 'stock' ? [{ q: a.q, stock: a.r.stock, ...(a.r.part ? { part: a.r.part, ...(a.r.over ? { over: a.r.over } : {}) } : {}) }] : a.r.kind === 'test' ? [{ q: a.q, ask: a.r.ask, test: a.r.test }] : a.r.kind === 'cannot' ? [{ q: a.q, kind: 'cannot', said: [a.r.missing.join(', '), a.r.note].filter(Boolean).join('. ') }] : []).concat(meant ? [meant] : []).slice(-TURNS);
+  /** what something means, asked last: it stands beside the conversation, and the next question may go on from it (ERRORS M1595) */
+  let meant: Turn | null = null;
   /** an answer that has come, as the newest of the conversation */
   function hold(e: HTMLElement, q: string, r: Reply, before: Turn[], prev: Answered | undefined): void {
     const was = before[before.length - 1], a: Answered = { e, q, r, note: '', more: before.length > 0 && r.kind === 'screen' && kept(was.ask, r.ask), off: [], ran: [], sort: [] };
@@ -70,14 +78,14 @@ export function start(api: Api, S0: Start): void {
       const again = r.by && was?.ask && same(was.ask, r.ask, was.gone?.length ?? 0, counted(r), r.language === 'id'); if (again) { r.note = `${again} ${r.note}`.trim() /* a part of the question that was left out is said, whatever else is (ERRORS M1510) */; a.more = false } a.note = r.note; a.first = { ask: r.ask, words: r.words, answer: r.answer, dates: r.dates };
       const old = prev?.r.kind === 'screen' ? leftOf(prev) : null, lost = old ? leftOut(r, { ...prev!.first!, ask: old }) : []; if (lost.length) { a.first = { ...a.first, ask: { ...r.ask, logic: old!.logic, need: old!.need, conds: old!.conds }, words: { ...r.words, conds: lost } }; a.off = lost.map(w => ({ k: 'cond', v: w.id, text: w.text })); a.ran = [...a.off]; a.left = a.unread = true }
     }
-    talk.push(a); if (prev) paint(prev); paint(a);
+    meant = null; talk.push(a); if (prev) paint(prev); paint(a);
   }
   async function ask(q: string): Promise<void> {
     q = coded(q.trim().replace(/[\u2002\u2003]/g, ' '), names ?? []); if (!q || busy || !S.on) return; const n = ++seq; busy = true; shut(); thread.querySelector('.sg')?.remove(); thread.querySelector('.hello')?.remove(); const before = turns(), prev = talk[talk.length - 1], chosen = picked; add('me', `${chosen ? `<span class="qt0">${esc(chosen)}</span>` : ''}${asked(q, names, logo)}`); ta.value = ''; closeAt(); pick(''); typed();
     const e = add('an', '<span class="wt" role="status"><i></i><span>Reading your question…</span></span>'), t0 = Date.now(), tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000), x = e.querySelector('.wt span'); if (x && s >= 5) x.textContent = `Reading your question… ${s} s` }, 1000); down();
     try { const r = await api.ask(q, before, model.id, level, chosen, chat); if (n !== seq) return;
       // what something means stands beside the conversation: the screen above stays the one that is changed, taken apart and gone on from
-      if (r.kind === 'explain') { e.innerHTML = explained(r, !wide()) + by(r); suggest(prev && prev.r.kind === 'screen' && pending(prev) ? [] : next(prev?.r ?? r)); return }
+      if (r.kind === 'explain') { e.innerHTML = explained(r, !wide()) + by(r); suggest(prev && prev.r.kind === 'screen' && pending(prev) ? [] : next(prev?.r ?? r)); meant = { q, kind: 'explain', said: r.items.map(x => x.n).join(', ') }; hist.add(q, r); return }
       hold(e, q, r, before, prev); suggest(next(r)); hist.add(q, r) }
     catch (x) { if (n !== seq) return; e.innerHTML = `<div class="no0" role="alert"><p>${esc(x instanceof Said ? x.message : 'Something went wrong on this page. Ask again.')}</p><button type="button" class="btn sm" data-q="${esc(q)}">Ask again</button></div>`; if (!(x instanceof Said)) console.error(x) }
     finally { clearInterval(tick); if (n === seq) { busy = false; typed(); down() } }
@@ -140,10 +148,10 @@ export function start(api: Api, S0: Start): void {
     const r = a.r, closed = () => { list = null; paint(a); a.e.querySelector<HTMLElement>(`[data-a="all"]${second ? '[data-n]' : ':not([data-n])'}`)?.focus({ preventScroll: true }) };
     if (r.kind === 'table') { const of = tables.of(r); list = { a, ...openList({ title: titleOf(tables.count(r, second), of), sub: a.q, of, find: tables.finds(r), foot: '', chips: w => tables.understood(r, !w), lay: (q, w) => tables.all(r, q, { wide: w, logo, sort: w ? a.sort : a.sort.slice(-1) }, second), closed }) }; return }
     if (r.kind !== 'screen' && r.kind !== 'days') return; const stock = r.kind === 'screen', of: [string, string] = stock ? ['stock', 'stocks'] : ['day', 'days'], said = stock ? r : { ask: r.ask, words: { ...r.words, stocks: [{ k: '', v: '', text: r.stock }] } }, sort = (w: boolean) => w ? a.sort : a.sort.slice(-1);
-    list = { a, ...openList({ title: titleOf(stock ? r.answer.rows.length : r.found.days.length, of), sub: a.q, of, find: stock, foot: stock && !r.words.like ? acts(a.kept?.name, innerWidth > 700) : '', chips: w => counted(said) ? chips(said, true, stock ? c => a.first!.words.conds.findIndex(x => x.id === c) : undefined, !w) : '',
+    list = { a, ...openList({ title: titleOf(stock ? r.answer.rows.length : r.found.days.length, of), sub: a.q, of, find: stock, foot: stock && holds(r) ? acts(a.kept?.name, innerWidth > 700) : '', chips: w => counted(said) ? chips(said, true, stock ? c => a.first!.words.conds.findIndex(x => x.id === c) : undefined, !w) : '',
       lay: (q, w) => stock ? allStocks(r, q, { wide: w, logo, sort: sort(w) }) : allDays(r, sort(w)), closed }) };
   }
-  const clean = () => { seq++; busy = false; shut(); pick(''); closeCm(); closeAt(); hideWhy(); talk = []; thread.innerHTML = '' };
+  const clean = () => { seq++; busy = false; shut(); pick(''); closeCm(); closeAt(); hideWhy(); talk = []; meant = null; thread.innerHTML = '' };
   function fresh(): void { clean(); chat = newChat(); hist.draw(); add('an hello', '<p><b>Tanya apa saja yang bisa disaring.</b> Harga, volume, indikator teknikal, arus asing dan broker, pola candle, pola chart, atau Radar.</p>'); suggest(FIRST); typed(); if (S.on) ta.focus({ preventScroll: true }) }
 
   /* ---- the history (UD938): a column beside the chat, over it in a narrow window; a conversation of it opened goes on as itself ---- */
@@ -153,7 +161,7 @@ export function start(api: Api, S0: Start): void {
   function side(on: boolean, own = false): void { hist.show(on); card.inert = on && over.matches; if (own && !over.matches) store.set('aiscrn.hist', on ? '1' : '0'); fit(); if (own && over.matches) (on ? he.querySelector<HTMLElement>('[data-h="close"]')! : hb).focus({ preventScroll: true }) }
   async function recall(id: string): Promise<void> {
     if (over.matches) side(false); clean(); chat = id; hist.draw(); const n = seq, e = add('an', '<span class="wt" role="status"><i></i><span>Working it out again…</span></span>'); busy = true; typed();
-    try { const xs = await api.recall(id); if (!names && xs.some(x => x.q.includes('@'))) await readNames(); if (n !== seq) return; e.remove(); const now = new Date(); for (const x of xs) { const before = turns(), prev = talk[talk.length - 1]; add('me', asked(x.q, names, logo)); hold(add('an', ''), x.q, x.answer.kind === 'gone' ? lapsed(x.answer.language) : { ...x.answer, note: `${told(x, x.answer, now)} ${'note' in x.answer ? x.answer.note : ''}`.trim() } as Reply, before, prev) } suggest(next(talk[talk.length - 1].r)) }
+    try { const xs = await api.recall(id); if (!names && xs.some(x => x.q.includes('@'))) await readNames(); if (n !== seq) return; e.remove(); const now = new Date(); for (const x of xs) { const before = turns(), prev = talk[talk.length - 1]; add('me', asked(x.q, names, logo)); if (x.answer.kind === 'explain') { add('an', explained(x.answer, !wide()) + by(x.answer)); meant = { q: x.q, kind: 'explain', said: x.answer.items.map(y => y.n).join(', ') }; continue } hold(add('an', ''), x.q, x.answer.kind === 'gone' ? lapsed(x.answer.language) : { ...x.answer, note: `${told(x, x.answer, now)} ${'note' in x.answer ? x.answer.note : ''}`.trim() } as Reply, before, prev) } suggest(talk.length ? next(talk[talk.length - 1].r) : FIRST.slice(0, 3)) }
     catch (x) { if (n !== seq) return; chat = newChat(); e.innerHTML = `<div class="no0" role="alert"><p>${esc(x instanceof Said ? x.message : 'Something went wrong on this page.')}</p></div>`; if (!(x instanceof Said)) console.error(x) }
     finally { if (n === seq) { busy = false; typed(); down() } }
   }
@@ -202,7 +210,7 @@ export function start(api: Api, S0: Start): void {
     gr.addEventListener('keydown', e => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); grown(seen() + (e.key === 'ArrowUp' ? 24 : -24)) }) }
   let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = window.setTimeout(fit, 80) });
   over.addEventListener('change', () => side(!over.matches && store.get('aiscrn.hist') !== '0'));
-  whyTips(); patternTips(ps => api.patterns(ps), t => logo(t)); sized(); trig(); fresh(); side(!over.matches && store.get('aiscrn.hist') !== '0'); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1';
+  whyTips(); patternTips(ps => api.patterns(ps), t => logo(t)); sized(); trig(); fresh(); side(!over.matches && store.get('aiscrn.hist') !== '0'); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1'; setTimeout(() => void loadCards().catch(() => { /* asked for again by the first answer that needs it */ }), 400);
   // the prices of the models may come a moment after the page (the service reads them from OpenRouter)
   if (!S.prices_at) void wait(4000).then(() => api.start()).then(s => { S = { ...S, prices_at: s.prices_at, models: S.models.map(m => Object.assign(m, { price: s.models.find(x => x.id === m.id)?.price ?? null })) }; if (menu) drawM() }).catch(() => {});
 }

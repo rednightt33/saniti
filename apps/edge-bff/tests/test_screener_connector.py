@@ -342,6 +342,28 @@ def test_a_test_tells_the_rules_the_outcomes_and_when_there_are_too_few(site, en
     assert 'conditions is missing' in call(site, 'test_condition')[1]
 
 
+def test_a_rise_a_stop_and_what_the_ones_that_worked_had_in_common(site, engine):
+    """UD1011: the same test as the AI Screener's, and package 3, which is this caller's alone."""
+    engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
+    held = {**OUTCOME, 'days': 20, 'ends': [35.6, 24.1, 16.2, 24.1], 'touch': {'pct': 58.2, 'day': 5}}
+    way = {'target': 10, 'stop': 5, 'most': 20, 'n': 2548, 'hit': 29.9, 'stopped': 67.3, 'neither': 2.8, 'both': 8.1, 'avg': -.24, 'up': 10.2, 'down': -5.2, 'factor': .93, 'win': 31, 'half': 1, 'even': 33.333}
+    third = lambda a, b, r: {'from': a, 'to': b, 'n': 850, 'reached': r, 'avg': 1, 'factor': 1.2}        # noqa: E731
+    trait = lambda n, u, holds: {'n': n, 'u': u, 'low': third(8, 24.5, 31), 'high': third(40, 71, 12.5), 'gap': -18.5, 'early': -20.1, 'late': -16.2 if holds else 3, 'holds': holds}        # noqa: E731
+    answer = {'ask': ASK, 'words': {'conds': [told('c1', 'Hammer')], 'rank': None, 'stocks': []}, 'dates': {}, 'main': 20, 'least': 5, 'from': '2018-01-29', 'to': '2026-12-23', 'signals': 2600, 'stocks': 589, 'of': 862, 'days': 900, 'held': [held], 'years': [], 'newest': [],
+              'way': way, 'apart': {'goal': 10, 'days': 20, 'n': 2548, 'reached': 21.4, 'half': '2023-05-02', 'traits': [trait('RSI', '', True), trait('Volume against its 20-day average', '\u00d7', False)]}}
+    engine.answers['/v1/said/after'] = (200, answer, {})
+    bad, text = call(site, 'test_condition', conditions=[{'i': 'hammer'}], days=[20], least=5, target=10, stop=5, worked=10)
+    assert not bad, text
+    assert asked(engine, '/v1/said')[0]['body'] == {'conditions': [{'i': 'hammer'}]} and asked(engine, '/v1/said/after')[0]['body'] == {'ask': ASK, 'days': [20], 'least': 5, 'target': 10, 'stop': 5, 'goal': 10}
+    assert 'A rise of 5% or more:\nheld | closed up 5% or more % | touched it on the way % | half of those by day | closed down 5% or more %\n20 days | 24.1 | 58.2 | 5 | 35.6' in text
+    assert 'Sold at +10% (target) or -5% (stop), whichever came first, else after 20 trading days: 2,548 signals.' in text and '29.9 | 67.3 | 2.8 | -0.24 | +10.20 | -5.20 | 0.93 | 33.33 | 1' in text and 'On 8.1% of them both were reached on one day' in text
+    assert 'Worked: up 10% or more after 20 trading days, 21.4% of 2,548 signals.' in text and 'RSI | 8 to 24.5 | 31 | 1.2 | 40 to 71 | 12.5 | 1.2 | -18.50 | -20.10 | -16.20 | yes' in text
+    assert '40 to 71\u00d7' in text and '1 of 2 traits hold' in text and 'differ by chance' in text
+    engine.answers['/v1/said/after'] = (200, {**answer, 'way': None, 'apart': {**answer['apart'], 'traits': [trait('RSI', '', False)]}}, {})
+    none = call(site, 'test_condition', conditions=[{'i': 'hammer'}], worked=10)[1]
+    assert 'None of the 1 traits holds in both halves' in none and 'whichever came first' not in none
+
+
 def test_the_months_of_the_year_are_told_with_how_many_there_were(site, engine):
     engine.answers['/v1/said'] = (200, {'ask': {**ASK, 'conds': []}, 'by': ['all']}, {})
     words, season = {'conds': [], 'rank': None, 'stocks': []}, {'n': 8, 'up': 3, 'down': 4, 'avg': -0.719, 'median': -0.528, 'best': [5.4641, '2019'], 'worst': [-5.7066, '2020']}
@@ -450,13 +472,36 @@ def test_an_account_that_is_not_the_admin_is_held_to_its_plan(settings, engine, 
     assert not asked(engine, '/v1/said/after') and not asked(engine, '/v1/said/seasons')
 
 
+def test_one_side_of_a_stock_and_never_who_bought_most(site, engine):
+    """UD1011: levels, what moved with it and both sides, as the AI Screener tells them; its brokers are its page's alone."""
+    engine.answers['/v1/said'] = (200, {'ask': {'conds': [], 'uni': {}}, 'stock': 'BREN'}, {})
+    base = {'t': 'BREN', 'name': 'PT Barito', 'last': 1030, 'says': {'id': 'x', 'en': 'BREN <b>has fallen through its support</b> at 1,080.'}, 'note': 'Levels of the past.'}
+    facts = {'levels': {**base, 'part': 'levels', 'range': {'rp': 44, 'pct': 4.2}, 'chart': {'c': [987654]}, 'levels': [{'n': 'Support', 'v': 1080, 'off': 4.9, 'k': 'sup', 'broken': 1}, {'n': 'Last price', 'v': 1030, 'off': None, 'k': 'last'}]},
+             'why': {**base, 'part': 'why', 'same': [{'n': 'IHSG', 'small': '', 'v': .1}, {'n': 'Energy', 'small': '5 of 9 fell', 'v': -.4}], 'own': [{'n': 'Foreigners', 'small': '17th day of selling', 'text': '\u2212Rp 159.9B', 'word': 'Selling', 'tone': -2}]},
+             'sides': {**base, 'part': 'sides', 'sides': [{'n': 'Trend', 'at': 0, 'word': 'Down', 'tone': -2, 'text': '-2.6% vs 200-day'}, {'n': 'Foreign flow', 'at': None, 'word': 'No data', 'tone': 0, 'text': ''}]}}
+    lines = {'levels': ('Support (broken) | 1,080 | ', 'Usual daily range (ATR): Rp 44, 4.2% of the price.'), 'why': ('Energy (5 of 9 fell) | -0.40', 'Foreigners (17th day of selling) | \u2212Rp 159.9B | Selling'), 'sides': ('Trend | 1 | Down | -2.6% vs 200-day', 'Foreign flow | - | No data')}
+    for side, f in facts.items():
+        engine.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'stock', 'stock': 'BREN', 'part': side, 'facts': f, 'dates': {'price': '2026-12-23', 'broker': '2026-12-23', 'patterns': {}}}]}, {})
+        bad, text = call(site, 'look_at_stock', stock='BREN', side=side)
+        assert not bad and text.startswith('BREN has fallen through its support at 1,080.') and all(x in text for x in lines[side]) and 'Levels of the past.' in text and '987654' not in text, text
+        assert asked(engine, '/v1/ask/again')[-1]['body'] == {'turns': [{'kind': 'stock', 'stock': 'BREN', 'part': side}]} and asked(engine, '/v1/said')[-1]['body'] == {'stock': 'BREN'}
+    n = len(asked(engine, '/v1/ask/again'))
+    for side in ('brokers', 'gossip', ['levels']):
+        bad, text = call(site, 'look_at_stock', stock='BREN', side=side)
+        assert bad and 'Which brokers bought or sold a stock is not told here' in text
+    assert len(asked(engine, '/v1/ask/again')) == n
+
+
 def test_what_the_ai_screener_can_answer_the_connector_can(settings):
     """The user 2026-12-28: "connector ini harus berubah selaras dengan kemampuan AI kita di new screener menjawab". Red: the AI Screener has a kind of answer without a tool here: add it to TOOLS."""
     said, server = (SOURCE / 'said.ts').read_text(), (SOURCE / 'server.ts').read_text()
     answers = re.search(r'export const ANSWERS[^=]*= \{(.+?)\};', said).group(1)
     routes = set(re.findall(r"'(/v1/[a-z/]+)'", answers))
     used = {t[5] for t in connector.TOOLS.values()}
-    assert len(routes) == 5 and routes <= used and all(f"{path}'" in server for path in used)
+    assert len(routes) == 6 and routes <= used and all(f"{path}'" in server for path in used)
+    # one side of a stock: each is told here, but for who bought most (the user: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor")
+    parts = re.findall(r"'(\w+)'", re.search(r'export const PARTS = \[(.+?)\]', (SOURCE / 'facts.ts').read_text()).group(1))
+    assert set(parts) - {'all', *connector.SIDES} == {'brokers'} and set(connector.SIDES) <= set(parts)
     # an answer that is a table (UD989 phase 2): each of its shapes is a tool's answer too; a new shape is added here with its tool
     shapes = re.findall(r"'(\w+)'", re.search(r'export const SHAPES = \[(.+?)\]', (SOURCE / 'chat.ts').read_text()).group(1))
     of = {'groups': '/v1/said/groups', 'time': '/v1/figures', 'months': '/v1/said/seasons', 'unusual': '/v1/said/unusual'}

@@ -23,6 +23,7 @@ import { explained, figures, formOf, lists, lookUp, readForm } from './said.ts';
 import { grouped } from './groups.ts';
 import { unusual } from './unusual.ts';
 import { afterwards } from './after.ts';
+import { apart } from './apart.ts';
 import { Made, onDay, ready } from './history.ts';
 import { Bars } from './prices.ts';
 import { seasons } from './seasons.ts';
@@ -46,7 +47,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   /* tries: rounds failed on this publication; failures: rounds failed in a row, whatever they were of; readAt: the last time the publication could be read; behind: since when a newer one than the table's is known */
   let S: Screener | null = null, job: ChildProcess | null = null, seen = '', tries = 0, failures = 0, retryAt = 0, readAt = Date.now(), unread = 0, behind = 0, again = 0, agains = 0, calculating = false, last: string | null = null, closed = false, published = '';
   const t = cfg.terminal, api = new TerminalApi({ url: t.url, proxyKey: t.proxyKey, retries: 1, retryBaseMs: t.retryBaseMs, timeoutMs: 15_000, maxBytes: 16_000_000, fileOrigin: t.fileOrigin, ...(o.fetch ? { fetch: o.fetch } : {}) }), spent = new Map<string, { at: number; units: number }>();
-  let scans = loadScans(cfg.dir); topicsAre.on = cfg.topics; const questions = new Questions(catalog, cfg.model, cfg.askUsd, o.modelFetch);
+  let scans = loadScans(cfg.dir); topicsAre.on = cfg.topics; const questions = new Questions(catalog, cfg.model, cfg.askUsd, o.modelFetch, (day, s) => dayOf(day, s));
   /** the past days asked of last, each a Screener of its own over the same bars: a few, for each keeps what was worked out for it */
   const past = new Map<string, Promise<Screener>>();
   /** the broker sums on the disk put in use; those in use stay when they cannot be read */
@@ -122,7 +123,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'POST /v1/said/unusual') { const b = await body(req) as any; spend(owner, 30); const s = S, x = await unusual(s.ask(b?.ask), catalog, s), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, stocks: x.stocks.slice(0, n), ...questions.asks(s, x.ask) } }
     if (at === 'POST /v1/said/groups') { const b = await body(req) as any; spend(owner, 2 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0) + (Array.isArray(b?.figures) ? b.figures.length : 0)); const s = await dayOf(b?.ask?.as_of, S); return ready(s, () => ({ ...grouped(b, catalog, s), ...questions.asks(s, s.ask(b.ask), Array.isArray(b.figures) ? b.figures : []) })) }
     // what happened after a condition came true, over every stock and day there is; what prices did in each month
-    if (at === 'POST /v1/said/after') { const b = await body(req) as any, s = whole(S); spend(owner, 600); const x = await afterwards(s, s.ask(b?.ask, 'ask.'), { ...(b?.from ? { from: day1(b.from, 'from') } : {}), ...(b?.to ? { to: day1(b.to, 'to') } : {}), ...(Array.isArray(b?.days) && b.days.length ? { days: b.days } : {}) }); return { ...x, ...questions.asks(s, x.ask) } }
+    if (at === 'POST /v1/said/after') { const b = await body(req) as any, s = whole(S); spend(owner, 600); const a = s.ask(b?.ask, 'ask.'), how = { ...(b?.from ? { from: day1(b.from, 'from') } : {}), ...(b?.to ? { to: day1(b.to, 'to') } : {}), ...(Array.isArray(b?.days) && b.days.length ? { days: b.days } : {}), ...Object.fromEntries(['least', 'target', 'stop'].flatMap(k => b?.[k] === undefined || b[k] === null ? [] : [[k, b[k]]])) }, x = b?.goal !== undefined && b.goal !== null ? await apart(s, a, { ...how, goal: b.goal === true ? null : b.goal }) : await afterwards(s, a, how); return { ...x, ...questions.asks(s, x.ask) } }
     if (at === 'POST /v1/said/seasons') { const b = await body(req) as any, s = whole(S); spend(owner, 5); const x = await seasons(s, s.ask(b?.ask, 'ask.'), b?.month ?? undefined, b?.order === 'lowest', b?.index === true), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, ...(x.stocks ? { stocks: x.stocks.slice(0, n) } : {}), ...questions.asks(s, x.ask) } }
     throw new Answered(404, { code: 'NOT_FOUND', message: `There is no ${at}. CONTRACT.md lists the routes.` });
   }

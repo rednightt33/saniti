@@ -468,7 +468,9 @@ export class Screener {
     return { rows: all.slice(0, l.n).map(([x, s]) => this.withFigures(x, l.of, now, Math.round(s * 100))), now, ref, of: all.length };
   }
   /** The days, of the last 21, on which one stock met the conditions: figures only, each read on the day it is of. Beside each day what the price did on it, and since */
-  days(t: string, a: Ask): Days {
+  days(t: string, asked: Ask): Days {
+    // the day's own change is kept for the newest day alone; as the price change over one day it is there for each (M1588)
+    const a: Ask = { ...asked, conds: asked.conds.map(c => this.asChange(c)) };
     const k = this.place.get(this.ref({ t }, '').t)!, x = this.rows[k]; if (!a.conds.length) throw new Refused('conds', 'Which days are looked for: send at least one condition on a number.');
     for (const [j, c] of a.conds.entries()) { const i = this.inds.get(c.i)!, f = i.f.find(f => f.k === c.f)!, no = (m: string): never => { throw new Refused(`conds[${j}].f`, m) }; if (f.kind !== 'number') no(`${i.n}, ${f.l} is kept for today only, so its earlier days are not known. Ask for days with a filter of the kind number.`); if (c.tf !== DAY) no(`The days of a stock are looked for in its daily figures. Send tf "${DAY}".`); if (c.past) no('Against its own past a figure is known for its newest days only: ask for the stocks, not for the days of one.'); if (ranks(c)) no('A ranking is of the newest day only: ask for the stocks, not for the days of one.'); if (c.avg) no('The average of a group is known for today only. Compare with a number or with one stock.'); if (c.after !== undefined || c.times) no('One after the other, and on how many days, are asked of many stocks: ask for the stocks, or for the days of one condition.'); if (this.widthOf(c, i, f) === 1) no(`${i.n} is kept for the newest day only.`) }
     const refs: Record<string, RefFigure> = {}, at = new Map<string, Record<string, { v: number; ok: boolean }>>(), seen = a.conds.map(c => {

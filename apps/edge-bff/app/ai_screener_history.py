@@ -18,29 +18,54 @@ from .screener2 import failure
 logger = logging.getLogger('edge_bff')
 ID = re.compile(r'ais_[0-9a-f]{32}\Z')
 DAYS, HOURS, MOST, TURNS, SHOWN = 90, 1, 500, 40, 6      # kept days, hours to put a removed one back, conversations an owner, questions of one, questions shown again
-KINDS = ('screen', 'table', 'days', 'stock')             # a question back, what something means, one that has no data or was not understood found nothing to come back to
+KINDS = ('screen', 'table', 'days', 'stock', 'test')     # answers with a request the service works out again
+WORDS = {'cannot': ('missing', 'note'), 'ask': ('question', 'choices'), 'explain': ('items', 'plain', 'used'), 'unread': ()}      # answers that are words: kept as they were said
 OLD, GONE = f"asked_at < now() - interval '{DAYS} days'", f"removed_at < now() - interval '{HOURS} hours'"
 
 
 def turn_of(question, answer):
     """What is kept of one answer of the service, or None: the request it checked itself and the sentence for what it took for granted or left out, never the stocks with their figures."""
-    if not isinstance(answer, dict) or answer.get('kind') not in KINDS or not isinstance(question, str) or not question.strip():
+    if not isinstance(answer, dict) or answer.get('kind') not in (*KINDS, *WORDS) or not isinstance(question, str) or not question.strip():
         return None
     turn = {'q': ' '.join(question.split())[:600], 'kind': answer['kind'], 'language': 'en' if answer.get('language') == 'en' else 'id'}
     if isinstance(answer.get('note'), str) and answer['note']:
         turn['note'] = answer['note'][:300]              # a part of the question that is not in the data stays said (ERRORS M1510)
+    if answer['kind'] in WORDS:                          # a question that found nothing is the person's to find again as well (ERRORS M1595)
+        turn['said'] = {k: clipped(answer.get(k)) for k in WORDS[answer['kind']] if k in answer}
+        return turn
     if answer['kind'] != 'stock':
         turn['ask'] = answer.get('ask')
     if answer['kind'] == 'table':
         turn.update(table=answer.get('table'), top=named(answer.get('data') or {}))
         return turn
+    if answer['kind'] == 'test':
+        only = ((answer.get('ask') or {}).get('uni') or {}).get('only') or []
+        turn.update(test=answer.get('test'), top=only[:3])
+        return turn
     if answer['kind'] != 'screen':
-        turn.update(stock=answer.get('stock'), top=[answer.get('stock')])
+        turn.update(stock=answer.get('stock'), top=[answer.get('stock')], **{k: answer[k] for k in ('part', 'over') if isinstance(answer.get(k), str)})
         return turn
     found, like = answer.get('answer') or {}, (answer.get('words') or {}).get('like') or {}
     rows = [r for r in found.get('rows') or [] if r.get('t') != like.get('t')]
     turn.update(n=found.get('match'), top=[r['t'] for r in sorted(rows, key=lambda r: -(r.get('adv') or 0))[:3]])
     return turn
+
+
+def clipped(x, depth=7):
+    """Words as they are kept: no longer than an answer needs, a list of ten at most."""
+    if isinstance(x, str):
+        return x[:600]
+    if isinstance(x, list):
+        return [clipped(y, depth - 1) for y in x[:10]] if depth else []
+    if isinstance(x, dict):
+        return {str(k)[:40]: clipped(v, depth - 1) for k, v in list(x.items())[:10]} if depth else {}
+    return x if x is None or isinstance(x, (bool, int, float)) else None
+
+
+def replies(turns, worked):
+    """The answers of a conversation opened again, in its order: those of KINDS as the service worked them out (`worked`, in the same order), the others as they were said."""
+    left = iter(worked)
+    return [{'kind': t['kind'], **{k: [] if k in ('missing', 'choices', 'items') else '' for k in WORDS[t['kind']] if k != 'used'}, **(t.get('said') or {})} if t['kind'] in WORDS else next(left) for t in turns]
 
 
 def named(data):

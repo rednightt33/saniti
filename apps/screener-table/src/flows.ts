@@ -112,6 +112,17 @@ export class Flows {
     for (let d = n - 1; d < D.length; d++) for (let s = 0; s < S; s++) v[d * S + s] = cum[d * S + s] - (d >= n ? cum[(d - n) * S + s] : 0); const days = D.map(d => d.date); return { days, at: new Map(days.map((d, k) => [d, k])), v };
   }
   private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
+  private one(day: number, row: number, stock: number): number { const x = new Float64Array(1); readAll(this.fd, x, this.k.days[day].slot * this.size + (row * this.k.room.stocks + stock) * 8); return x[0] }
+  /** the rupiah of some rows added together in one stock, on each of these days by itself; null of a day that is not a broker day */
+  daily(rows: readonly string[], ticker: string, days: readonly string[]): (number | null)[] {
+    const s = this.stocks.indexOf(ticker), ks = rows.flatMap(r => this.row.get(r) ?? []), place = new Map(this.k.days.map((d, k) => [d.date, k])), kept = new Map<number, number>(), upTo = (d: number): number => { if (d < 0) return 0; let v = kept.get(d); if (v === undefined) kept.set(d, v = ks.reduce((x, r) => x + this.one(d, r, s), 0)); return v };
+    return days.map(d => { const k = place.get(d); return k === undefined || s < 0 ? null : upTo(k) - upTo(k - 1) });
+  }
+  /** what each broker bought net of one stock between two broker days, both kinds of clients together, in the regular market. For one stock at a time: facts.ts */
+  brokers(ticker: string, r: Pick<Range, 'from' | 'to'>): { c: string; v: number }[] {
+    const s = this.stocks.indexOf(ticker), D = this.k.days, a = D.findIndex(d => d.date === r.from), z = D.findIndex(d => d.date === r.to), out = new Map<string, number>(); if (s < 0 || a < 0 || z < a) return [];
+    for (const [name, k] of this.row) { const c = /^([A-Z0-9]{2}) [DF]$/.exec(name)?.[1]; if (c) out.set(c, (out.get(c) ?? 0) + this.one(z, k, s) - (a ? this.one(a - 1, k, s) : 0)) } return [...out].map(([c, v]) => ({ c, v }));
+  }
   /** the rupiah of some rows added together between two broker days, by the place of a stock in `stocks`; NaN never: a broker that did not trade a stock is 0 */
   sum(rows: readonly string[], r: Pick<Range, 'from' | 'to'>): Float64Array {
     const D = this.k.days, a = D.findIndex(d => d.date === r.from), z = D.findIndex(d => d.date === r.to), out = new Float64Array(this.k.stocks.length); if (a < 0 || z < a) throw new Error(`no broker days from ${r.from} to ${r.to}`);
