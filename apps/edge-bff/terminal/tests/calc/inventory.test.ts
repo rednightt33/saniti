@@ -62,7 +62,8 @@ describe('Futures & Spot Inventory on the chart', () => {
   });
   it('keeps the rows between two candles of a coin that trades little', () => {
     const thin = keys.filter((_, i) => i % 7 !== 3), d = make('dv_inventory', '1h', { keys:thin }), p = { start:keys[200], end:keys[399].slice(0, 14) + '59', unit:'Coins' }; expect(newest(d.compute(p).inv_l)).toBeCloseTo(sum(r => r.xl! - r.yl!, 200, 400), 6);
-    const raw = d.compute(p), k = thin.indexOf(keys[205]); expect(thin.includes(keys[206])).toBe(false); expect(raw.inv_l[k]).toBeCloseTo(sum(r => r.xl! - r.yl!, 200, 207), 6);
+    const raw = d.compute(p), of = (i: number) => raw.inv_l[thin.indexOf(keys[i])]; expect(thin.includes(keys[206])).toBe(false); expect([of(205), of(207)].map((v, i) => v - sum(r => r.xl! - r.yl!, 200, [206, 208][i])).every(v => Math.abs(v) < 1e-6)).toBe(true);      // with the candle after it: a closed candle does not change
+    const short = d.compute({ start:keys[200], end:keys[206].slice(0, 14) + '59', unit:'Coins' }); expect(short.inv_l[thin.indexOf(keys[205])]).toBeCloseTo(sum(r => r.xl! - r.yl!, 200, 207), 6); expect(short.inv_l[thin.indexOf(keys[207])]).toBeNull();
   });
   it('has no figure on the weeks and months before the data, and the right ones after them', () => {
     for (const tf of ['W', 'M']) { const more = [...(tf === 'W' ? ['2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21'] : ['2026-07-01', '2026-08-01', '2026-09-01']), ...keysOf(tf)], was = view; view = [0, more.length - 1]; const d = make('dv_inventory', tf, { keys:more }), raw = d.compute({ unit:'Coins' }); view = was;

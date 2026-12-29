@@ -118,11 +118,16 @@ export class Rows {
   /** open interest at the start of one live candle; before the first of them stands the file's candle that ends there */
   private before(t: number): number | null { return (t === this.from ? this.rows.get(t - this.step) : this.live.get(t - STEP))?.[OI] ?? null }
   private moved(t: number, row: Row): number | null { const now = row[OI], was = this.before(t); return now === null || was === null ? null : now - was }
-  /** the figures on the candles that open at `starts` (ascending): a candle's own row, or on a weekly or monthly chart (`fold`) the sum of
-      the days from it to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
+  /** the figures on the candles that open at `starts` (ascending): a candle's own row, with those since the candle before it that no candle of the chart opens with (a coin that trades little
+      has no price in some 5 minutes, and its contract has figures there: CVD Futures of XMR read −7,112 for −5,386; UD1041, ERRORS M1695). With the candle after them, never the one before: what
+      a closed candle says must not change later. On a weekly or monthly chart (`fold`): the sum of the days from a candle to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
   on(starts: readonly number[], fold: boolean): Record<Name | 'paid' | 'gap', Col> {
     const n = starts.length, on: (Row | undefined)[] = new Array(n).fill(undefined);        // filled: `map` passes over a place never written, and a week before the data then read NaN (ERRORS M1693)
-    if (!fold) starts.forEach((t, i) => { on[i] = this.rows.get(t) });
+    if (!fold) starts.forEach((t, i) => {
+      const own = this.rows.get(t); on[i] = own; if (!i || t - starts[i - 1] <= this.step || !own && this.every.futures) return;      // a missing row of a contract that trades in every one is a hole: its sum is not known
+      const parts: Row[] = []; for (let x = starts[i - 1] + this.step; x < t; x += this.step) { const r = this.rows.get(x); if (r) parts.push(r) }
+      if (parts.length) on[i] = sumRows(own ? [...parts, own] : parts);
+    });
     else {
       const parts: Row[][] = starts.map(() => []); let i = 0;
       for (const t of [...this.rows.keys()].sort((a, b) => a - b)) { while (i + 1 < n && starts[i + 1] <= t) i++; if (n && t >= starts[i]) parts[i].push(this.rows.get(t)!) }

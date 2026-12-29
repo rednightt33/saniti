@@ -21,7 +21,7 @@ const listed = (p: any) => LINES_OF.filter(w => p.show === 'futures' ? w.futures
 
 /** @param write an amount in figures; @param axis the same in four figures */
 export function inventoryDef(r: any, base: any, api: DerivApi, contract: (tf: string) => Contract, coin: string, write: (v: number) => string, axis: (v: number) => string) {
-  const { starts, n, lastEnd, candleAt, range, pickPeriod, pickLabel, pickSpan, spanOn } = periodIn(api), source = finest(api.tf, contract), price = r.zone === 'overlay', signed = (v: number) => (v > 0 ? '+' : '') + write(v);
+  const { step, starts, n, lastEnd, candleAt, range, pickPeriod, pickLabel, pickSpan, spanOn } = periodIn(api), source = finest(api.tf, contract), price = r.zone === 'overlay', signed = (v: number) => (v > 0 ? '+' : '') + write(v);
   const coins = (p: any) => p.unit === 'Coins', unitOf = (p: any) => coins(p) ? coin : 'USDT', dated = (v: unknown) => typeof v === 'string' && v !== 'view';
   /* a contract's rows, read once for each of its versions: the chart being dragged counts from another candle at every step (80 ms a step over 17,000 rows read anew, 5 to 13 from these) */
   const read = new Map<string, { version: number; rows: ReturnType<Contract['between']> }>(), rowsOf = (c: Contract) => { let k = read.get(c.tf); if (k?.version !== c.version) read.set(c.tf, k = { version:c.version, rows:c.between(-Infinity, Infinity) }); return k!.rows };
@@ -43,8 +43,9 @@ export function inventoryDef(r: any, base: any, api: DerivApi, contract: (tf: st
     const h = rowSeconds(c.tf) <= HOUR ? c : contract('1h'), key = [c.tf, c.version, h.state, h.version, from, till, p.unit].join();
     if (memo?.key !== key) {
       const I = count(c, from, till, p), rows = rowSeconds(c.tf), lines: Record<string, (number | null)[]> = {};
-      /* a row's figure stands on the candle in which the row ends: the hours of a day on the day, a row between two candles on the one before it */
-      let k = I.t.length ? candleAt(I.t[0] + rows - 1) : 0; const place = I.t.map(t => { while (k + 1 < n && starts[k + 1] <= t + rows - 1) k++; return k });
+      /* a row's figure stands on the candle in which the row ends: the hours of a day on the day; a row between two candles on the one after it, as in every futures indicator
+         (data/derivativeRows.ts `on`), or on the one before where the period ends there */
+      let k = I.t.length ? candleAt(I.t[0] + rows - 1) : 0; const place = I.t.map(t => { while (k + 1 < n && starts[k + 1] <= t + rows - 1) k++; return step <= DAY && api.tf !== 'W' && api.tf !== 'M' && k >= 0 && k + 1 < n && t + rows > starts[k] + step && starts[k + 1] < till ? k + 1 : k });
       for (const w of LINES_OF) { const line = new Array(n).fill(null), of = I[w.col]; for (let i = 0; i < place.length; i++) if (of[i] !== null && place[i] >= 0) line[place[i]] = of[i]; lines[w.out] = carry(line) }
       memo = { key, I, day:lastDay(h, from, till, p), on:lines };
     }

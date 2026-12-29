@@ -25836,6 +25836,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1695 — Futures indicators of coins that trade little left out every 5 minutes without a price candle: CVD Futures of XMR −7,112 for −5,386 (found 2026-12-29 by an auditor beside M1692; fixed, its deploy asked 2026-12-29)
+
+- **Symptom:** December on 5 minutes: XMR lacks 173 of 8,064 candles and CVX 1,149; what their contracts traded in them (1.1% and 2.6% of the volume, liquidations too) was in no bar and no running total. CVX −884,926 for −840,406.
+- **Verified root cause:** `Rows.on` (`apps/edge-bff/terminal/src/data/derivativeRows.ts`) gave each candle of the chart the row that opens with it and dropped the others without a word.
+- **General class:** two series joined by time where one has holes: the rows without a partner vanish (KS-16). The same rule feeds the page and the AI traders' indicators (`apps/asset-indicator-worker`).
+- **Solution (permanent; the user 2026-12-29: "Pasang & betulkan semua"):** such a row belongs to the candle after it, summed or read as in a longer candle. Not to the one before: a candle that has closed would change later, and a test of the AI traders would read up to 50 minutes ahead. A contract that trades in every 5 minutes and lacks the candle's own row stays "not known". The inventories place such rows the same way.
+- **Does not cover:** the AI traders until the next upload of `asset-indicator-worker` (their figures of XMR and CVX change a little then).
+- **Lesson:** a join is tested on a coin with holes in one side, by the sum of both sides.
+
 ### M1694 — Futures & Spot Inventory said more than its figures do: open interest "exact" in USDT, longs above shorts read as more longs, and nothing told of data that begins later or is missing (found 2026-12-29 by all five auditors; fixed, its deploy asked 2026-12-29)
 
 - **Symptom:** the grey line in USDT carried "(tepat)": HYPE, 11 to 24 December, +1.30M while 14,352 HYPE went out of open interest and its value rose from 294M to 343M. BTC on days from 1 January 2020 counted longs and shorts from 1 September 2020 and said "not known in 1% of the period". ETH, 21 July 2025: longs and shorts 153M beside an open interest of 305M, without a word. The version on the price chart lost "estimates" and every notice with its box shut; figures of a feed that had stopped stood as new ones.
@@ -25857,7 +25866,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 
 - **Symptom:** HYPE, 16 to 20 November on W: longs −929,172 and shorts −85,428 under "16 Nov – 20 Nov"; the five days are −601,327 and +72,105, another sign. On D the "24h" held the day begun (three hours). XMR on 5 minutes since 1 December: shorts −5,183 for −6,030; one unknown 5 minutes took a whole month out of longs and shorts on M. With futures figures ahead of the prices, everything after the last candle would have stood on it (seen by the agent in the picture of the fix).
 - **Verified root cause (786 figures of five coins against sums of the 5-minute rows):** the count ran over the chart's candles: a candle is whole or not at all, a row that opens between two candles belongs to none, and "24 hours" was a number of candles.
-- **General class:** a count over a period taken from the display's grid. Futures & Spot Loaders had met it (M1524) and reads rows; the new indicator took the grid again. The other futures indicators that add up candles lose the rows between two candles too (UD1041).
+- **General class:** a count over a period taken from the display's grid. Futures & Spot Loaders had met it (M1524) and reads rows; the new indicator took the grid again. The other futures indicators that add up candles lost the rows between two candles too (M1695).
 - **Solution (permanent):** `inventory.ts` counts the contract's rows in [from, to), the finest that reach back (`period.ts` `finest`, one home with Loaders), and only places them on the candles; the last 24 hours are read from rows of an hour or less on every timeframe, and are "—" in a shorter period; the count ends with the chart's last candle. The rows are read once per version: a drag takes 5 to 13 ms a step.
 - **Lesson:** a new indicator that counts a period is tried on W with a period of five days, and on a coin that trades little, before it ships.
 
