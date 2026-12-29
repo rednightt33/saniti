@@ -27,7 +27,7 @@ from test_principal import make_user, sign_in
 from test_screener2 import KEY, app, service, with_service      # noqa: F401 - fixtures
 
 QUESTION = {'q': 'RSI di bawah 30', 'turns': [], 'model': 'deepseek/deepseek-v4.1-flash', 'level': 'low'}
-ROUTES = (('GET', '/start', None, '/v1/ask'), ('GET', '/names', None, '/v1/ask/names'), ('POST', '/ask', QUESTION, '/v1/ask'), ('POST', '/screen', {'conds': [], 'uni': {}}, '/v1/ask/screen'))
+ROUTES = (('GET', '/start', None, '/v1/ask'), ('GET', '/names', None, '/v1/ask/names'), ('GET', '/columns', None, '/v1/ask/columns'), ('POST', '/ask', QUESTION, '/v1/ask'), ('POST', '/screen', {'conds': [], 'uni': {}}, '/v1/ask/screen'))
 
 PATTERN = '/patterns?p=daily,AAAA,bullish_flag,awaiting,1'
 

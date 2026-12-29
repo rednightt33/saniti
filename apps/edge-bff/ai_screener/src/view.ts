@@ -109,7 +109,7 @@ export function sorted<T>(rows: T[], cols: Col<T>[], keys: SortKey[]): T[] {
     order: the stock the others are compared with; `size` a row nobody sees with the longest cell of every column of all the rows: the widths stay when the order or the
     number of rows shown changes */
 export interface Lay { n: number; head: string; first: string; line: (k: number) => string; size: () => string; note: string; sorted: boolean }
-export interface Rows<T> { cols: Col<T>[]; all: T[]; row: (r: T) => string; first?: T; foot?: string; keep?: (r: T) => boolean }
+export interface Rows<T> { cols: Col<T>[]; all: T[]; row: (r: T) => string; first?: T; foot?: string; /** a card too narrow for the whole row under its table */ tight?: boolean; keep?: (r: T) => boolean }
 /** about how wide a cell is: the longer of its lines (a name stands under its code), and a full stop takes less than half of a digit */
 const about = (t: string) => Math.max(...t.split(/(?=<small)/).map(x => { let n = 0; for (const c of x.replace(/<[^>]*>/g, '')) n += '.,: ilI|'.includes(c) ? .45 : 'MWm%'.includes(c) ? 1.4 : 1; return n }));
 export function lay<T>(x: Rows<T>, sort: SortKey[] = []): Lay {
@@ -121,7 +121,7 @@ export function lay<T>(x: Rows<T>, sort: SortKey[] = []): Lay {
 }
 /** a table of an answer, its first `most` rows: all of them are a press away, in a window of their own */
 export function grid<T>(x: Rows<T>, most: number, sort?: SortKey[], /** which of the answer's tables it is, where there are two */ which = ''): string {
-  const l = lay(x, sort), left = `${l.n > most ? `<button type="button" class="btn sm" data-a="all"${which ? ` data-n="${which}"` : ''} aria-haspopup="dialog">Show all ${int(l.n)}</button>` : ''}${l.sorted ? `${l.note ? `<span class="sn0">${l.note}</span>` : ''}<button type="button" class="btn ghost sm" data-a="unsort">Clear sort</button>` : ''}`;
+  const l = lay(x, sort), left = `${l.n > most ? `<button type="button" class="btn sm" data-a="all"${which ? ` data-n="${which}"` : ''} aria-haspopup="dialog"${x.tight ? ` aria-label="Show all ${int(l.n)}">All` : '>Show all'} ${int(l.n)}</button>` : ''}${l.sorted ? `${l.note ? `<span class="sn0">${l.note}</span>` : ''}<button type="button" class="btn ghost sm" data-a="unsort">Clear sort</button>` : ''}`;
   return `<div class="rt"><div class="rt-w"><table><thead>${l.head}</thead><tbody>${l.first}${Array.from({ length: Math.min(l.n, most) }, (_, k) => l.line(k)).join('')}${l.n > 1 ? l.size() : ''}</tbody></table></div>${left || x.foot ? `<div class="rt-f">${left}<span class="grow"></span>${x.foot ?? ''}</div>` : ''}</div>`;
 }
 /** a column's mark, beside its name in a chip and on the button */
@@ -167,12 +167,12 @@ export const holds = (s: Screen) => !s.words.like && !s.ask.topics && !s.ask.as_
 /** the words of a condition for its chip */
 export const say = (w: Words): string => w.say ?? w.text;
 /** under an answer that is a screen: kept as one of the person's own (save.ts), and opened in the Screener. `kept`: the name it was saved under; in the small panel and on a phone in one word, so that the row stays one line */
-export const colBtn = (s: Screen, wide: boolean) => { const n = asked1(s).more.length; return `<button type="button" class="btn sm cb0" data-a="cols" aria-haspopup="dialog" aria-expanded="false"${wide ? '' : ' aria-label="Columns"'} title="Add or remove columns">${COLUMNS}${wide || !holds(s) ? '<span>Columns</span>' : ''}${n ? `<i>${n}</i>` : ''}</button>` };
+export const colBtn = (s: Screen, wide: boolean) => { const n = asked1(s).more.length; return `<button type="button" class="btn sm cb0" data-a="cols" aria-haspopup="dialog" aria-expanded="false"${wide ? '' : ' aria-label="Columns"'} title="Add or remove columns">${COLUMNS}${wide || !holds(s) ? `<span>Columns</span>${n ? `<i>${n}</i>` : ''}` : ''}</button>` };
 export const acts = (kept: string | undefined, wide: boolean) => `<span class="act">${kept ? `<span class="kp" role="status" title="Saved as ${esc(kept)}">${svg('M3.5 8.5l3 3 6-7')}<span>${wide ? `Saved as <b>${esc(kept)}</b>` : 'Saved'}</span></span>` : `<button type="button" class="btn sm" data-a="save" aria-haspopup="dialog"${wide ? '' : ' aria-label="Save screen"'}>Save${wide ? ' screen' : ''}</button>`}<button type="button" class="btn sm" data-a="open">Open in Screener</button></span>`;
 interface Seen { /** the name this answer was saved under */ kept?: string; wide: boolean; logo: (t: string) => string | null; sort?: SortKey[] }
 const stocks = (s: Screen, o: Seen): Rows<Row> => { const pat = !!patOf(s);
   return { cols: columns(s, o.wide, o.logo), all: ordered(s), first: s.answer.like?.row ? { ...s.answer.like.row, cells: { ...s.answer.like.row.cells, ...Object.fromEntries(Object.entries(s.answer.like.v).map(([k, v]) => [k, { ok: true, v, ago: null }])), like: { ok: true, v: null, ago: null } } } : undefined,
-    row: r => `data-t="${esc(r.t)}" tabindex="0" title="${pat && shown(s, r) ? `Open the pattern of ${esc(r.t)} in Pattern Scan` : `Open ${esc(r.t)} in the Terminal`}${r.note ? `. ${esc(r.note)}` : ''}"`, foot: `${colBtn(s, o.wide)}${holds(s) ? acts(o.kept, o.wide) : ''}` } };
+    row: r => `data-t="${esc(r.t)}" tabindex="0" title="${pat && shown(s, r) ? `Open the pattern of ${esc(r.t)} in Pattern Scan` : `Open ${esc(r.t)} in the Terminal`}${r.note ? `. ${esc(r.note)}` : ''}"`, tight: !o.wide && holds(s), foot: `${colBtn(s, o.wide)}${holds(s) ? acts(o.kept, o.wide) : ''}` } };
 export const table = (s: Screen, o: Seen & { last: boolean; id: boolean }): string => s.answer.rows.length ? grid(stocks(s, o), o.wide ? 8 : 6, o.sort) : none(s, o.id, o.last) + (holds(s) ? acts(o.kept, o.wide) : '');
 /** all the stocks of an answer, or those whose code or name has `q` */
 /** the first five stocks as they stand in the table */

@@ -138,7 +138,7 @@ body{margin:0}.askp{--c1:var(--sec-financials);--c2:var(--sec-properties-real-es
 /* every column on a phone: they scroll sideways, the stock stays */
 .lw .rt .hm thead th{background:var(--surface-2)}.lw .hm :is(th,td):first-child{padding-left:24px!important;width:124px}.lw .hm:has(.gn0) :is(th,td):first-child{width:198px}.lw.xw-full .hm :is(th,td):first-child{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:1px 0 0 var(--border);padding-left:16px!important;width:96px}.lw.xw-full .hm:has(.gn0) :is(th,td):first-child{width:132px}.lw.xw-full .rt .hm thead th:first-child{background:var(--surface-2);z-index:3}.lw.xw-full .hm .tot{width:72px}
 /* 360 px: the head's three buttons stand whole, the history by its icon */
-@media(max-width:380px){.ai-h [data-a=hist] span{display:none}}
+@media(max-width:380px){.ai-h [data-a=hist] span{display:none}.rt-f,.act{gap:6px}.rt-f .btn.sm{padding:0 7px}.act .kp>span{position:absolute;clip-path:inset(50%)}} /* the row under a table is one line on the narrowest phone too */
 .rt .nl .rs1{display:block}.rt .nl .rs1 .fc{display:none}
 /* the answers about one stock, a topic of one stock and the tests of the past (src/cards.ts, view.ts topicCard; UD1011): rows of one line, a figure never far from its name */
 .kx{border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden;font-variant-numeric:tabular-nums;font-size:13px;line-height:18px}.kx.fit{width:fit-content;max-width:100%}.kx b{font-weight:600}
