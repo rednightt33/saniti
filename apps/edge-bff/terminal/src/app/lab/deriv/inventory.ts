@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES UD1031 (the user 2026-12-29: "loaders versi yang sama, tapi bentuknya timeline, seperti broker inventory", "ok, buat yang overlay juga"): what built up since a chosen
+/* EXEC-ASSET-DERIVATIVES UD1040 (the user 2026-12-29: "loaders versi yang sama, tapi bentuknya timeline, seperti broker inventory", "ok, buat yang overlay juga"): what built up since a chosen
    candle, as Broker Inventory counts a broker's net. Longs: opened less closed; shorts the same; spot: aggressive buying less aggressive selling; open interest: its own change, which
    longs and shorts add up to on every candle whose buyers and sellers are known. A line goes under zero where more closed than opened, positions from before the start among them.
    The sum is exact, the split between longs and shorts is read from the side in a hurry (data/derivativeRows.ts `positions`): an estimate, and its errors add up with the length. */

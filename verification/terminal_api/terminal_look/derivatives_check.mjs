@@ -252,7 +252,7 @@ const paths = {
     check('a layout saved before keeps its numbers', t.Percentile === '80' && t['Over the last (candles)'] === '120' && k.Percentile === '85' && k['Over the last (candles)'] === '100', [t, k]); await was.context.close();
   },
   async 'what built up since a candle'() {
-    /* UD1031 (the user 2026-12-29: "loaders versi yang sama, tapi bentuknya timeline, seperti broker inventory", "ok, buat yang overlay juga") */
+    /* UD1040 (the user 2026-12-29: "loaders versi yang sama, tapi bentuknya timeline, seperti broker inventory", "ok, buat yang overlay juga") */
     const rows = fold(madeUp('CRYPTO:BTC'), 3600), { page, errors, context } = await open({ tf:'1h', list:COUNTS.map(def => ({ def, params:{} })), dpr:OUT ? 2 : 1 }); await page.waitForTimeout(700);
     const box = () => page.evaluate(() => { const b = document.querySelector('.ind-box[data-def="dv_inventory_price"]'); return !b || b.hidden ? null : { when:b.querySelector('.ldb-when').textContent, rows:Object.fromEntries([...b.querySelectorAll('tr[data-hl]')].map(t => [t.dataset.hl, { cells:[...t.cells].slice(1).map(c => c.textContent), cls:t.className }])) } });
     const time = t => { const m = /(\d+) (\w{3})(?: (\d{4}))?(?: (\d\d):(\d\d))?/.exec(t); return Date.UTC(+(m[3] ?? 2026), 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[2]) / 3, +m[1], +(m[4] ?? 0), +(m[5] ?? 0)) / 1000 };
