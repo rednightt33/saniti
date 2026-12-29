@@ -21,6 +21,7 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `GET /v1/ask` | what the AI Screener starts with: `on` (a model key is set), `models` (`id`, `name`, `levels`, `level`, `price` {in, out} in US dollars per million tokens or null), `prices_at`, `dates`, `total`, `longest` |
 | `POST /v1/ask` | a question → a screen, a question back, or what is not in the data ("The AI Screener") |
 | `POST /v1/ask/screen` | an ask → the same screen shape, without the model: a condition taken off |
+| `POST /v1/said/screen` | for the connector: the same as `/v1/ask/screen`, without what is not given out of a broker by name (`src/given.ts`; "Broker data given out"); then `brief`: {names, days} |
 | `GET /v1/said/form` | for a caller that is a model itself ("A form"): `{schema, rules, answers}`, the fields of a form, the rules to write it by, and each kind of answer of the AI Screener with the route that gives it |
 | `GET /v1/said/lists` | `{text}`: every name a form can hold that is no indicator's, the ready-made screens, what is not in the data, its days |
 | `GET /v1/said/explain?id=&id=` | `{things: [{id, n, facts}]}`: the catalog's own text of 1 to 3 things |
@@ -76,6 +77,14 @@ two days, the days of one stock) its words say "based on current broker type". W
 table of all brokers of a stock, nor of the brokers of a group: `by` has no "broker". `tests/service.test.ts` keeps both sides.
 The rule is of what an answer tells, not of how it is asked (`screen.ts` `given`, ERRORS M1583): of many stocks no answer may tell what one broker did on fewer than 5 trading days. So one stretch of a broker less another, or divided by it, has to differ by 5 days or more (or be the same days); a change of a
 short window, and a past day (`as_of`) with a window under 5 days, are refused as well; of one stock alone all of them are told. What stays open: two answers that are each allowed can be set against one another by whoever asked for them (EXEC.md UD1006).
+For the connector more (UD1020, ERRORS M1658, the user 2026-12-29: "No 1 OK dengan propose"; `src/given.ts`), whatever indicator the figure is of: in many stocks a named broker's figure is over 5 trading days or more; of fewer days a condition or a
+ranking tells the names of at most 10 stocks and no figure (`brief`); of one stock at most 3 named brokers a question, several added up as one counting as one. `POST /v1/said` and `/v1/figures` refuse the rest with the way out.
+
+**One stock drawn, and figures side by side** (UD1013, UD1014, the user 2026-12-29: "maksimal 3 panel deh dalam satu jawaban. Ditambah chart jadi 4", "Maksimal mungkin 12 kolom kali ya", "termasuk 1 jam dan timeframe lainnya."; the AI Screener alone).
+`table.shape` "figures": at most 12 figures of the catalog, each on its own candles (`tf`: 15m, 1h, 4h, daily, weekly, monthly), a row for each stock named or found; `cols` carry `tf`, `rows` the stock's code, whose logo the page puts before it. Of one stock
+they are drawn instead (`panes`, `src/panes.ts`): its candles, on them what the Terminal's registry says stands on the price, and at most 3 panes under them; what has no picture stays in the table under it. One figure of one stock asked alone is drawn as well.
+`avg_price` is no indicator of the catalog: at what average price foreigners, a type of broker, one broker or (by "broker") each broker of one stock bought and sold (`src/average.ts`: rupiah over shares, the regular market, lots on the prices' basis),
+over up to 250 days or between two days, for at most 12 stocks; no route of the connector has it. Sub-day candles and broker days are the stock's own published files, read when they are asked for (`src/one.ts`; 503 `STOCK_FILES` when they cannot be had).
 
 **Left out of what is asked in words** (`aside: 1` in an ask; the AI Screener and the connector set it, the Screener's page has its own switches `stale` and `brk`): a stock that did not trade on the day the figures are of, unless every figure is of two days of its own; and a stock whose price holds a split, a bonus or a rights issue
 that is not adjusted, where a figure of prices reaches over that day. The answer names those that would have stood in it: `aside: [{t, why: "trade" | "price", day}]`; of groups, tables and what is unusual, all that are left out. Named in `only`, a stock is told all the same, with its `note` (ERRORS M1581).

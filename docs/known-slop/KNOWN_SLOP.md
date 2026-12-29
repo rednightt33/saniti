@@ -1490,6 +1490,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1663 | On the live engine's 5 GB volume the newer engine would throw away every stock's file at each round | KS-27, KS-39 |
 | M1664 | "Foreign only" of Nego and Cash share counts buying alone, and of top buyers minus sellers divides by foreign buying | KS-17 |
 | M1665 | The AI Screener's answers go out without the check of a plan or its number of stocks, and the stocks left out of a screen pass that number | KS-24 |
+| M1666 | Support and resistance on 1-hour, 4-hour and 15-minute candles came without a chart, and one or a few figures of a stock stood in a bare table | KS-44 |
+| M1667 | The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list | KS-24 |
 
 ### Checker findings with no ERRORS entry
 

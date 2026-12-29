@@ -42,6 +42,11 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/history.ts` | price figures worked out when they are asked for: weekly and monthly candles, the Screener of a past day |
 | `src/after.ts` | what prices did after conditions came true, over every stock and day |
 | `src/seasons.ts` | what prices did in each month of the year |
+| `src/one.ts` | one stock's own published files, read when a question needs them: sub-day candles, what brokers did each day; the newest 24 and 8 are held |
+| `src/panes.ts` | one stock drawn: its candles, what is read on the price, at most three panes; the lines from the Terminal's registry |
+| `src/figures.ts`, `src/average.ts` | figures side by side for what has no display of its own; the average price somebody bought and sold at |
+| `src/given.ts` | what the connector tells of a broker by name |
+| `src/engine.ts` | the name of what the kept figures were worked out with |
 | `src/tables.ts` | the AI Screener's tables: figures by sector or investor, through time, the months, what is unusual; worked out by the files above, as for the connector |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
@@ -200,6 +205,7 @@ The table on the volume goes on answering after a restart. A change of the formu
 - `groups.test.ts`: stocks put together, a figure's place among stocks, two figures together, days counted and in order, and what is unusual, against the same worked out by hand.
 - `history.test.ts`: price figures worked out when asked against the table's own, on the newest day; no figure says something else of a day once later days are there; a day of a test over the years against the Screener of that day; the outcomes and the months against a market of three stocks worked out by hand.
 - Before an upload compare the fingerprint of the engine with the running table's (`build.ts` `engineOf`, `table.json` `engine`): another one calculates every figure again (15 minutes, 3 to 4 GB; M1662).
+  Since UD1019 it is of the code that decides a figure alone (`src/engine.ts`): a comment, a type or a file the calculation never loads leaves it as it is. A module that is new to the calculation makes `tests/engine.test.ts` fail until it is put in, or its reason to be out is written there.
 - `facts.test.ts`: every side of a stock against another road to the same figures; charts that do not hold together; the brokers against each asked by itself.
 - `flows.test.ts`: the broker sums against the days added up one by one, and what each kind of update reads and writes.
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
