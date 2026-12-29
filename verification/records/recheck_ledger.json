@@ -73601,6 +73601,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1685",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1686"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1686",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1686",
+   "title": "The last day of the broker data was told twice in one answer",
+   "finding": "v23 asked again on the beta: the day of the broker data by the program, then by the model.",
+   "fix_commits": [
+    "e974bf446"
+   ],
+   "fix_note": "src/chat.ts, ask.ts (on screener-table-beta 0366b865, a CLI upload)",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "\"foreign flow per sektor minggu ini\" while the broker data ends the week before (paid).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1686",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

@@ -34,5 +34,7 @@ try {
   if (cfg.flows) try { const t0 = performance.now(), r = await updateFlows(path.join(cfg.dir, 'flows'), pub.brokerDays(st), pub.classes, days => pub.readBrokerDays(st, days)); if (r) { log('info', 'flows', { ...r, ms: Math.round(performance.now() - t0) }); await say({ type: 'flows' }) } } catch (e) { log('error', 'FLOWS_FAILED', errorFields(e, true)) }
   // the AI's file is made after the Screener has its table; when it fails the Screener is not touched and the next round tries again
   if (cfg.duckdb && id) try { const { writeDuck } = await import('./duck.ts'), r = await writeDuck(cfg.dir, id); if (r) { log('info', 'duckdb', r); await say({ type: 'duckdb', id }) } } catch (e) { log('error', 'DUCKDB_FAILED', errorFields(e, true)) }
+  // switched off (UD1026): what was written before goes, or some 600 MB stay and are given out as if new
+  if (!cfg.duckdb) fs.rmSync(path.join(cfg.dir, 'ai'), { recursive: true, force: true });
   dropCache(filesUnder(cfg.dir)); process.exit(0);
 } catch (e) { log('error', 'TABLE_FAILED', { keeping_previous: !!readCurrent(cfg.dir), ...errorFields(e, true) }); await say({ type: 'failed', message: String((e as Error)?.message).slice(0, 300) }); try { dropCache(filesUnder(cfg.dir)) } catch { /* the disk is away */ } process.exit(1) }

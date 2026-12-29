@@ -25836,6 +25836,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1686 — The last day of the broker data was told twice in one answer (found 2026-12-29 by the agent asking the last questions again; fixed in `e974bf446`, on `screener-table-beta` since 2026-12-29 (deployment `0366b865`))
+
+- **Symptom:** "foreign flow per sektor minggu ini": "Data broker baru sampai 23 Des, jadi untuk minggu ini belum ada." and right after it the model's own "Data broker terbaru sampai 23 Desember, jadi minggu ini dihitung 21 sampai 23 Desember."
+- **Verified root cause (code):** `behind()` is put before the note without reading it; since M1685 the model knows the days to count and says so itself.
+- **General class:** a sentence of the program beside one of the model on the same fact.
+- **Solution (permanent):** `behind()` is left out where the note names that day.
+- **Verified:** `tests/chat.test.ts`.
+- **Status:** fixed in `e974bf446`, on `screener-table-beta` since 2026-12-29 (deployment `0366b865`); tested by its author only.
+
 ### M1685 — "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the beta since 2026-12-29 (`947bb2852`))
 
 - **Symptom:** v23 and f22, both refused once (`dates`): the broker data ended on 23 December, the week began on the 28th. v28: "siapa yang akumulasi ADMR 10 hari dan harga rata-ratanya berapa" gave the brokers without a price and no word on it. v25: "4,0% di bawah VWAP: Distance in % (This month)". p21 said the day of its broker data twice. p24: what can be asked of brokers was not among the ways on.
@@ -26052,7 +26061,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause (code and the log of 29 December 04:10 UTC):** rows changed within 6 hours of the newest change are read again, and the newest change is the last load itself; 352 of 485 seconds.
 - **Solution (permanent; `apps/terminal-publisher/publisher.py` `INTRADAY_CHANGES_SQL`, UD1018 as the user approved it: "4 OK"):** the six hours were read again for one reason: a loader's statement that commits after the publisher read the table carries an earlier time. PostgreSQL itself can say which transactions a reader could not see yet, so the snapshot of each run is kept in state.json (one short text) and only what that run could not see comes back, with what is newer.
 - **Covers / does not cover:** every daily run. The first run after the deploy has no snapshot and reads as before; a run that failed keeps the old one. After a restored database what is written later comes by its time.
-- **Verified:** on a real PostgreSQL with two connections, a statement that commits late among them (`tests/test_intraday_changes_sql.py`). What it saves (about 6 of 8 minutes) is measured after the deploy.
+- **Verified:** on a real PostgreSQL with two connections, a statement that commits late among them (`tests/test_intraday_changes_sql.py`). Measured on 2026-12-29: the run after the day's load (10:43 UTC) read and wrote every series for its new bars, 907 s; the next one (11:11, `run_again` after another loader) planned 0 intraday series and ended in 174 s, where such a run took 485 s.
 - **Status:** fixed in `ce4f3c261`, on the beta since 2026-12-29 (`f02e5a237`), on terminal-publisher, one service for the data of both sites, since `ac10ba07`; tested by its author only.
 
 ### M1660 — A price day with a part of the market is taken as whole; the rest is said not to have traded (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)

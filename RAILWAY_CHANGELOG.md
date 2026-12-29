@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-29 — UD1026: the Screener's second copy of its table (DuckDB) off on the beta, and M1686; `screener-table-beta` `0366b865`
+
+- **The user's go (2026-12-29):** "no 2 oke tp peringatan tak usah", to "Usul saya dimatikan di beta, dan bisa dinyalakan lagi kapan saja. Sekalian saya pasang peringatan kalau disk mesin live mulai penuh." The alert is not made. M1686 went with it, as told in the same message ("Ini bisa ikut pemasangan berikutnya").
+- **Sync (11:17 UTC):** `origin/main` `0db24a4be` held whole; nothing WAITING or BUILDING.
+- **`SCREENER_TABLE_DUCKDB=false`** on `screener-table-beta` alone (it was unset: on), then **`0366b865`** SUCCESS 11:18 UTC (a CLI upload of the Dockerfile's paths of `0450706bf`; it was `28feea0c`). The same fingerprint and table form: nothing calculated. With the copy off a round removes the one there is and `GET /v1/ai` answers that it is off. What it saves a publication: 39.5 s and 633 MB on the disk (measured 11:05 UTC), twice that while it was written.
+- **What the live site sees:** nothing; its engine keeps its copy until it takes this version.
+- **Rollback:** the variable `true` and a redeploy; the next round writes the file again.
+
 ## 2026-12-29 — UD1029, second part: M1683 to M1685; `screener-table-beta` `28feea0c`, `edge-bff` `f19f1ef9` on `947bb2852`
 
 - **The user's go (2026-12-29):** "ok", to "Boleh saya pasang tiga perbaikan ini ke beta sekarang?".
@@ -18,7 +26,7 @@
 - **3. `main` `c8c38926f` to `d604d22ba`:** `edge-bff` `7d8c922c` (it was `2217682f`) and `telegram-monitor` `72d8b534` (it was `6ede830f`), both SUCCESS 10:13 UTC.
 - **What the live site sees:** nothing on its pages; its data comes from the new publisher from 12:00 UTC on, the same files.
 - **Read back:** the connector refuses the three ways round the rule on a named broker (flow-1, flow-2, flow-3) and five others tried; MORA's clients add up; the last 30 paid questions of UD1029, US$ 0.0157, second tries 2 of 30 (before the fixes 9 of 60); of TLKM the 20-day volatility 33.26 and the ATR 67.7, of ADRO on 1 hour RSI 50.7, Stochastic 36.67, CCI -6.67, Williams -75 equal what TradingView's candles give. What was found: M1683 to M1685.
-- **Not known yet:** what the publisher saves (its runs of 12:00 and 12:30 UTC).
+- **The publisher, measured the same day:** 0 intraday series and 174 s at 11:11 UTC, the second run after the load (it was 485 s); 907 s for the run that wrote the day's bars at 10:43.
 - **Rollback:** redeploy `edge-bff` `2217682f`, `telegram-monitor` `6ede830f`, `screener-table-beta` `6de05095` (the table is made again, nothing calculated), `terminal-publisher` `ac10ba07`.
 
 ## 2026-12-29 — EXEC-AI-TRADER: tests over all of the data, kept rule by rule, and a close that says whether the rules asked for it; `ai-gateway` `08159ac7`, `ai-trader-engine` `78f27c45`, `edge-bff` `2217682f` on `cac554dc1`
@@ -49,7 +57,7 @@
 - **`31ea03888`** holds tests and documents alone; no service runs it.
 - **What the live site sees:** nothing on its pages. Its engine is read once in 5 minutes; its data comes from the new publisher from 12:00 UTC on, the same files.
 - **Read back (no model asked):** `verification/screener/new_screener/panes_check.py`: RSI, MACD and Bollinger of three stocks drawn on six timeframes, none wrong; a stock's own files are read in 0.5 to 0.6 s the first time and answered in under 0.1 s after that (daily 20 ms, weekly and monthly 0.1 s); the average prices, rupiah bought and sold of 30 brokers of BBCA, BBRI and BREN over 10 days equal the broker summary in the database; the connector's form: one broker's day in many stocks is ten names without a figure, as a figure it is refused, four brokers of one stock are refused, five days are told. The engine 151 MB at rest, 177 MB after the check. The beta's edge-bff reads both engines (no line of one it could not read since 08:37).
-- **Not known yet:** what the publisher saves (its runs of 12:00 and 12:30 UTC); the message of prices that did not come is seen only on a day they do not.
+- **Not known yet** (what the publisher saves: the entry above): the message of prices that did not come is seen only on a day they do not.
 - **Rollback:** redeploy `edge-bff` `44fa7f97`, then `screener-table-beta` `251e1e9c` (one full calculation again); `terminal-publisher` `6ad7aa18` (it leaves the new line of state.json unread); `telegram-monitor` its deployment before `6ede830f`.
 
 ## 2026-12-29 — EXEC-AI-TRADER: stop and target, the flow of a call, the reminders to learn, live prices in Positions; `ai-gateway` `c640dfe8`, `ai-trader-engine` `b92e7d36`, `edge-bff` `3a9fb194` on `37ed1daa9`

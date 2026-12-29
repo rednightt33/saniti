@@ -143,7 +143,7 @@ A publication with under 90% of the stocks in use is refused. `/health` says whe
 
 Required: `SCREENER_TABLE_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (this service's own key at terminal-api),
 `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR` (the volume). With a value of their own: `PORT` 8080,
-`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_TOPICS` true (false: as it was before the topics), `SCREENER_TABLE_FLOWS` true (what is kept for the past: every daily bar, and the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
+`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true (false on `screener-table-beta` since 2026-12-29, UD1026: nothing reads the file; a round then removes the one there is and `GET /v1/ai` answers 404), `SCREENER_TABLE_TOPICS` true (false: as it was before the topics), `SCREENER_TABLE_FLOWS` true (what is kept for the past: every daily bar, and the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
 For the AI Screener: `OPENROUTER_API_KEY` (a reference to market-ai-orc's; without it only its questions are off), `SCREENER_TABLE_ASK_USD` 2 (what the questions of a day may cost; what a day has cost is kept in `asked.json` beside the table, M1632), `OPENROUTER_BASE_URL`.
 
 ## For the AI
