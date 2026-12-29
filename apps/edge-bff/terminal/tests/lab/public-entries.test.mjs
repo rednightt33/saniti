@@ -44,10 +44,11 @@ describe('3f: no public entry reaches a lab formula', () => {
   });
 
   it('a planted entry that imports a lab module directly is caught (the self-test)', () => {
-    const dir = fs.mkdtempSync(path.join(EDGE, 'terminal', 'src', '.planted-'));
+    // not under src: other tests list that folder at the same moment, and read a file that is gone again (ERRORS M1682)
+    const dir = fs.mkdtempSync(path.join(EDGE, 'terminal', 'tests', 'lab', '.planted-'));
     try {
       const entry = path.join(dir, 'main.ts');
-      fs.writeFileSync(entry, "import '../lab/index';\n");
+      fs.writeFileSync(entry, "import '../../../src/lab/index';\n");
       const mods = reachable(entry, { aliases: labAlias({ lab: false }) }).filter(m => m.startsWith(LAB_DIR));
       expect(mods).toEqual([`${LAB_DIR}index.ts`]);
     } finally {
