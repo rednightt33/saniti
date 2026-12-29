@@ -716,6 +716,10 @@ names what to measure.
   mockup redrew two windows that exist, from memory, instead of mounting the page's own code; the user: "tidak 1:1"); M1142 (two of five
   indicator panes drawn in the engine's cycle colours: the build was compared with the mockup for its numbers and settings, not pane by pane for its colours).
 
+- 2026-12-29, the user, twice about one table ("ini janga lupa LOGO.. WAJIB", then "jangan kau lupa logo"; "untuk broker saya lebih suka pakai versi yang kiri"): the table of a stock's brokers was built with rows of two lines and
+  centred heads where the mockup had one line and heads at the right, and its stock had no logo anywhere, for its rows are brokers. The comparison was made by eye for the kind of table, not row by row for each. **Check:** each mockup beside its own
+  build at one width: height of a row, the edge a head stands on, every line's weight; and of every answer that names a stock, one logo of it at least (`tests/test_ai_screener_browser.py` `one_line_each`).
+
 ### KS-39 A cost or resource setting trusted without a measurement of its outcome
 
 - **Looks like.** A service set to sleep when idle that never sleeps; the application's log shows no request, so it looks
@@ -1492,6 +1496,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1665 | The AI Screener's answers go out without the check of a plan or its number of stocks, and the stocks left out of a screen pass that number | KS-24 |
 | M1666 | Support and resistance on 1-hour, 4-hour and 15-minute candles came without a chart, and one or a few figures of a stock stood in a bare table | KS-44 |
 | M1667 | The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list | KS-24 |
+| M1668 | The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup | KS-38 |
 
 ### Checker findings with no ERRORS entry
 

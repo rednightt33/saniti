@@ -25836,15 +25836,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1667 — The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list (found 2026-12-29 by the CI of `07cac3c00`; fixed in `8d385ac7a`, on the branch)
+### M1668 — The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup (found 2026-12-29 by the user; fixed in `9f9927cb9`, on the beta since 2026-12-29 (`9a6e35c96`))
+
+- **Symptom (the user, with screenshots of the mockup beside the build):** "jangan kau lupa logo"; "untuk broker saya lebih suka pakai versi yang kiri / also liat tanda panah 1.. itu bordernya tebal sendiri lagi".
+- **Verified root cause (code):** a logo was bound to a row of a stock; the rows of this table are brokers (EDGE has no logos of brokers), so the stock it is about had none. Heads were centred by the page's general rule and a broker's name stood under its code, both unlike the mockup, and the comparison before the deploy question did not list them. The thicker line, between those that bought and those that sold, was in the mockup too.
+- **General class:** an answer about a stock whose rows are something else: its brokers, its days.
+- **Solution (permanent):** the logos belong to the chip that names the stocks ("Only BBCA"), in every kind of answer; a table of one stock's brokers has the head the chart of a stock has (logo, name, last price); a broker in one line of 34 px, a head that ends where its figures end, one thin line between all rows. The sentence and the chips are the mockup's.
+- **Verified:** `tests/test_ai_screener_browser.py` `one_line_each` at desktop and phone width (logo loaded, one line, equal lines, right edges within 1.5 px), `ai_screener/tests/view.test.ts`, `panes.test.ts`.
+- **Status:** fixed in `9f9927cb9`, on the beta since 2026-12-29 (`9a6e35c96`); tested by its author only.
+
+### M1667 — The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list (found 2026-12-29 by the CI of `07cac3c00`; fixed in `8d385ac7a`, on the beta since 2026-12-29 (`f02e5a237`))
 
 - **Symptom:** `Backend tests` red on main: `scripts/tests/test_railway_ts_patterns.py` names `/apps/edge-bff/screener2/src/tf.ts`.
 - **Verified root cause (code):** a fix of the audit round made the engine read that file and put it into its Dockerfile, not into `.railway/railway.ts`; the test was not among the ones run before that push.
 - **Impact:** none on a running service: the beta's engine is uploaded by hand, and the live one is locked to `live`. With `live` moved, a change of that file alone would not have deployed the live engine.
 - **Solution (permanent):** the pattern is in `.railway/railway.ts`; the live service's own list takes it when `live` moves (UD1022). The two tests that hold a Dockerfile against its files and its watch patterns (`test_image_imports.py`, `test_railway_ts_patterns.py`) are run with every change of a service's Dockerfile.
-- **Status:** fixed in `8d385ac7a`, on the branch; tested by its author only.
+- **Status:** fixed in `8d385ac7a`, on the beta since 2026-12-29 (`f02e5a237`); tested by its author only.
 
-### M1666 — Support and resistance on 1-hour, 4-hour and 15-minute candles came without a chart, and one or a few figures of a stock stood in a bare table (found 2026-12-29 by the user; fixed in `8d385ac7a`, on the branch)
+### M1666 — Support and resistance on 1-hour, 4-hour and 15-minute candles came without a chart, and one or a few figures of a stock stood in a bare table (found 2026-12-29 by the user; fixed in `8d385ac7a`, on the beta since 2026-12-29 (`f02e5a237`))
 
 - **Symptom:** the user, with screenshots: "masalah" (BBCA's levels on short candles: rows of text, no candles), "ini kenapa ya? / apa karena di data kita blm ada" (the average price of each broker: "not in the data"), "Sepertinya kita tidak bisa deh kalau setiap data kita harus buat tampilannya tersendiri."
 - **Verified root cause (code):** `facts.ts` `chartOf` drew daily and longer candles alone, for the engine's disk holds no shorter ones; and an answer had a picture only where one had been written for its kind. The average price was in the published broker files, not in the engine's table, so the model was told it does not exist.
@@ -25852,7 +25861,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent; UD1013, UD1014 as the user approved them):** one stock's own files are read when they are asked for (`one.ts`); an indicator is drawn from what the Terminal's registry says of its lines (`panes.ts`: the candles, what stands on them, at most three panes under them, 15 minutes to a month); what has no picture stands in one table of at most twelve figures with the logo of every stock and the timeframe beside every indicator (`figures.ts`); the average price is worked out of the broker file (`average.ts`), never for the connector.
 - **Verified:** 63 technical indicators on 6 timeframes and 48 of broker flow: the newest value drawn is the value of the table, no difference.
 - **Does not cover:** figures of the catalog that are marks of a pattern (they have the pattern's own chart), and more than one stock on a chart.
-- **Status:** fixed in `8d385ac7a`, on the branch; tested by its author only.
+- **Status:** fixed in `8d385ac7a`, on the beta since 2026-12-29 (`f02e5a237`); tested by its author only.
 
 ### M1665 — The AI Screener's answers go out without the check of a plan or its number of stocks, and the stocks left out of a screen pass that number (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
 
@@ -25872,23 +25881,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause (reproduced by the checker on a volume of 5,000 MB):** under 1.6 GB free the kept files go, and at rest the newer engine leaves less.
 - **Status:** OPEN. UD1022: before `live` moves (with UD987).
 
-### M1662 — A line that decides no figure makes the whole table be calculated again: 15 minutes, 3.2 GB of 4 (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `0d6d39cf8`, on the branch)
+### M1662 — A line that decides no figure makes the whole table be calculated again: 15 minutes, 3.2 GB of 4 (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `0d6d39cf8`, on the beta since 2026-12-29 (`f02e5a237`))
 
 - **Symptom:** A one-line type fix made the whole table be calculated again (about 15 minutes, 3.2 GB and rising, limit 4 GB), with not one figure different. A full recalculation on the beta engine reached 3.23 GB of its 4 GB limit. (findings memory-1, daily-7)
 - **Verified root cause (code and the memory of 29 December 05:24 to 05:32 UTC):** the fingerprint of the engine is of whole files, comments, types and modules it never loads included. `table.bin` was the same to the byte.
 - **Solution (permanent; `apps/screener-table/src/engine.ts`, UD1019 as the user approved it: "5 OK"):** the fingerprint is of the modules the calculation loads, found by their imports, as code alone: no comments, no types. What cannot be read so stands as it is, so a doubt costs a calculation and never keeps a wrong figure. Two things that decide figures and were not in it are in it now: `place.ts`, and what `build.ts` hands to the calculation.
 - **Covers / does not cover:** comments, types, modules of the same folders that are never loaded. A change of code that happens to change no figure still calculates again: that cannot be known beforehand.
 - **Verified:** the reading of all 88 modules is held against TypeScript's own scanner, token by token; every module that is loaded and left out has its reason in the test (`tests/engine.test.ts`), so a new one fails until it is put in or explained.
-- **Status:** fixed in `0d6d39cf8`, on the branch; tested by its author only. The deploy that carries it calculates every figure once more.
+- **Status:** fixed in `0d6d39cf8`, on the beta since 2026-12-29 (`f02e5a237`); tested by its author only. The deploy that carries it calculates every figure once more.
 
-### M1661 — The publisher reads all 3,484 intraday series again on every run after the day's load: about 6 of its 8 minutes, nothing written (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ce4f3c261`, on the branch)
+### M1661 — The publisher reads all 3,484 intraday series again on every run after the day's load: about 6 of its 8 minutes, nothing written (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ce4f3c261`, on the beta and the live site since 2026-12-29 (`terminal-publisher` `ac10ba07`))
 
 - **Symptom:** Every publisher run after the day's intraday load reads all 3,484 intraday series and 5.3 million bars again and writes nothing: about 6 of its 8 minutes. (findings daily-5)
 - **Verified root cause (code and the log of 29 December 04:10 UTC):** rows changed within 6 hours of the newest change are read again, and the newest change is the last load itself; 352 of 485 seconds.
 - **Solution (permanent; `apps/terminal-publisher/publisher.py` `INTRADAY_CHANGES_SQL`, UD1018 as the user approved it: "4 OK"):** the six hours were read again for one reason: a loader's statement that commits after the publisher read the table carries an earlier time. PostgreSQL itself can say which transactions a reader could not see yet, so the snapshot of each run is kept in state.json (one short text) and only what that run could not see comes back, with what is newer.
 - **Covers / does not cover:** every daily run. The first run after the deploy has no snapshot and reads as before; a run that failed keeps the old one. After a restored database what is written later comes by its time.
 - **Verified:** on a real PostgreSQL with two connections, a statement that commits late among them (`tests/test_intraday_changes_sql.py`). What it saves (about 6 of 8 minutes) is measured after the deploy.
-- **Status:** fixed in `ce4f3c261`, on the branch; tested by its author only.
+- **Status:** fixed in `ce4f3c261`, on the beta and the live site since 2026-12-29 (`terminal-publisher` `ac10ba07`); tested by its author only.
 
 ### M1660 — A price day with a part of the market is taken as whole; the rest is said not to have traded (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
 
@@ -25896,21 +25905,21 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause (reproduced by the checker on an invented publication):** 3 of 20 stocks with the new day, the round succeeds. `build.ts` compares the stocks listed, not those with the newest day.
 - **Status:** OPEN. UD1017: the share of the market below which the old table stays.
 
-### M1659 — The live site's engine is watched by nobody since the beta has its own, and prices that stop coming raise no alarm (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `52d1779e9`, on the branch)
+### M1659 — The live site's engine is watched by nobody since the beta has its own, and prices that stop coming raise no alarm (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `52d1779e9`, on the beta since 2026-12-29 (`f02e5a237`))
 
 - **Symptom:** The live site's engine (screener-table) is watched by nobody since the beta got its own copy. What can stop or go stale with no message. (findings daily-1, daily-6)
 - **Verified root cause (code):** the watcher runs on the beta alone and reads the beta's engine; no check looks at the age of the newest price day; pattern-worker and broker-pnl-worker have none.
 - **Solution (permanent; `apps/edge-bff/app/table_health.py` `watches`, UD1016 as the user approved it: "2 OK"):** the beta's edge-bff reads the live site's engine as well (one small request every 5 minutes; its address is the copy's name without its ending, no new variable), and on a day the exchange was open tells once after 20:00 WIB when the prices of that day are not in the Screener. That the exchange was open is read from the live prices (the day of the index's newest bar), so a holiday is no alarm and no calendar is kept.
 - **Covers / does not cover:** the engine of the Screener on both sites, and prices that stop for whatever reason (the loader, the publisher, the engine). Not the workers of patterns and of broker P&L: UD1023.
-- **Status:** fixed in `52d1779e9`, on the branch; tested by its author only.
+- **Status:** fixed in `52d1779e9`, on the beta since 2026-12-29 (`f02e5a237`); tested by its author only.
 
-### M1658 — One broker's single day in a hundred stocks, and a table of a stock's brokers, can be pulled through the connector (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `40bdd83e3`, on the branch)
+### M1658 — One broker's single day in a hundred stocks, and a table of a stock's brokers, can be pulled through the connector (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `40bdd83e3`, on the beta since 2026-12-29 (`f02e5a237`))
 
 - **Symptom:** A named broker's raw summary (buy and sell rupiah, lots share, trade size) of one day can be pulled for every stock, and every broker's of one stock. (findings mcp-flow-1)
 - **Verified root cause (code, asked again by hand):** `screen.ts` `given` holds two stretches of days and past days to five trading days; a figure whose own window is one day (FL11, FL36, FL02, FL03 of a named broker) is let through for 100 stocks a call, and twelve named brokers of one stock stand in one table. With the value traded beside it the rupiah of each follow.
 - **Solution (permanent; `apps/screener-table/src/given.ts`, UD1020 as the user approved it: "No 1 OK dengan propose"):** three rules kept by the service where the connector's form is read and where its list is made, over every indicator that reads one broker (20 and more, derived from the catalog's own settings): in many stocks a named broker's figure is over 5 trading days or more; of fewer days the names of at most 10 stocks are told and the figure stands nowhere in the answer; of one stock at most 3 named brokers a question. The rule, its right and its wrong form are told to the caller before it writes, and the refusal names the way out.
 - **Covers / does not cover:** every figure, condition, rank and likeness of the connector, two figures together included. Not the AI Screener, which is EDGE's own page. Two allowed answers can still be set against one another (UD1006).
-- **Status:** fixed in `40bdd83e3`, on the branch; tested by its author only (`tests/given.test.ts`, `tests/service.test.ts`, `tests/test_screener_connector.py`).
+- **Status:** fixed in `40bdd83e3`, on the beta since 2026-12-29 (`f02e5a237`); tested by its author only (`tests/given.test.ts`, `tests/service.test.ts`, `tests/test_screener_connector.py`).
 
 ### M1657 — "Saham gocap" finds nothing while about a hundred stocks trade under Rp 50 (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `9a1a6a1a2`, on the beta since 2026-12-29 (`1ec050389`))
 

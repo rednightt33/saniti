@@ -71231,7 +71231,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
@@ -72923,7 +72923,7 @@
     "40bdd83e3"
    ],
    "fix_note": "apps/screener-table/src/given.ts, said.ts, server.ts; apps/edge-bff/app/screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/given.test.ts over every indicator that reads one broker, the service test, 27 tests of the connector.",
    "recheck_action": "Through the connector: \"YP beli saham apa hari ini?\" (ten names, no figure), \"YP 10 hari terakhir\" (figures), one day of YP as a figure of 50 stocks and four brokers of BBCA (both refused); look for a way to a figure of one day.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1658",
@@ -72950,7 +72950,7 @@
     "52d1779e9"
    ],
    "fix_note": "apps/edge-bff/app/table_health.py, live_prices.py, main.py; apps/telegram-monitor/telegram_monitor.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Tests with an invented clock: both engines, the evening, a holiday, Redis away, past midnight.",
    "recheck_action": "Read edge-bff's log for both readers; look at Telegram on a trading day after 20:00 WIB.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1659",
@@ -72977,7 +72977,7 @@
     "ce4f3c261"
    ],
    "fix_note": "apps/terminal-publisher/publisher.py (INTRADAY_CHANGES_SQL, intraday_plan)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: A real PostgreSQL with two connections, one committing late; the publisher's tests.",
    "recheck_action": "The log of two daily runs after one load: the second plans no series; a series corrected by hand is published by the next run.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1661",
@@ -73004,7 +73004,7 @@
     "0d6d39cf8"
    ],
    "fix_note": "apps/screener-table/src/engine.ts, build.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: The reading of 88 modules against TypeScript's scanner; every module left out has its reason.",
    "recheck_action": "A comment put into a formula's file leaves the name as it is, a changed number does not; look for something that decides a figure and is not in it.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1662",
@@ -73031,7 +73031,7 @@
     "8d385ac7a"
    ],
    "fix_note": "apps/screener-table/src/one.ts, panes.ts, figures.ts, average.ts; apps/edge-bff/ai_screener/src/panes.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 63 technical indicators on 6 timeframes and 48 of broker flow drawn against the table: no difference; browser tests at five widths.",
    "recheck_action": "The levels of BBCA on 1 hour, \"RSI BREN\", \"average price tiap broker di BBCA\" (paid questions).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1666",
@@ -73058,7 +73058,7 @@
     "8d385ac7a"
    ],
    "fix_note": ".railway/railway.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_railway_ts_patterns.py, test_image_imports.py.",
    "recheck_action": "",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1667",
@@ -73083,10 +73083,37 @@
     "8d385ac7a"
    ],
    "fix_note": "apps/screener-table/src/one.ts, panes.ts, average.ts, figures.ts; apps/edge-bff/ai_screener/src/panes.ts, tables.ts, list.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "8 tests of the engine, 11 of the page, 3 in the browser at five widths; every indicator on real data of 2026-12-23 (values drawn against the table).",
    "recheck_action": "",
    "evidence": "EXEC.md UD1013, UD1014",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1668"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1668",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1668",
+   "title": "The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup",
+   "finding": "The user, with screenshots: \"jangan kau lupa logo\"; \"untuk broker saya lebih suka pakai versi yang kiri / also liat tanda panah 1.. itu bordernya tebal sendiri lagi\".",
+   "fix_commits": [
+    "9f9927cb9"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/panes.ts, view.ts, tables.ts, styles/page.css; apps/screener-table/src/figures.ts",
+   "runs_on": "beta",
+   "author_test": "By its author only: a browser test at desktop and phone width, the page's own tests.",
+   "recheck_action": "\"average price tiap broker di BBCA\" beside the mockup (a paid question); every answer that names a stock has its logo.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1668",
    "step8_fate": null,
    "step8_key": null
   }

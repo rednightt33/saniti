@@ -59,17 +59,30 @@ for tf in ('15m', '1h', '4h', 'daily', 'weekly', 'monthly'):
     out('CHART', tf=tf, first_ms=times[::2], again_ms=times[1::2])
 
 DAYS = 10
-with psycopg.connect(os.environ['DATABASE_URL'], options='-c default_transaction_read_only=on') as db:
-    cols = {c for c, in db.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'IDX_Broker_Summary'")}
-    out('COLUMNS', broker_summary=sorted(cols)[:40])
-for t in ('BBCA', 'BBRI', 'BREN'):
-    status, r, ms = figures([t], None, {'by': 'broker', 'averages': [{'days': DAYS}]})
-    a = (r.get('answers') or [{}])[0]
-    d = a.get('data') or {}
-    rows = d.get('rows') or []
-    if status != 200 or not rows or (d.get('stock') or {}).get('t') != t or re.search(r'null|undefined|NaN', json.dumps(a.get('says') or '')):
-        bad.append(['by broker', t, status, str(a.get('error') or r.get('error'))[:200]])
-    out('BROKERS', stock=t, rows=len(rows), ms=ms, sold_after_bought=[x['v'][0] > 0 for x in rows] == sorted((x['v'][0] > 0 for x in rows), reverse=True))
+# the summary itself: the regular market, both kinds of clients together, over the newest broker days the engine has
+TRUTH = """SELECT "Broker", sum("Buy Value")::float8, sum("Buy Lots")::float8, sum("Sell Value")::float8, sum("Sell Lots")::float8 FROM public."IDX_Broker_Summary"
+ WHERE "Symbol" = %(t)s AND "Market Board" = %(board)s AND "Date" BETWEEN %(from)s AND %(to)s GROUP BY 1"""
+with psycopg.connect(os.environ['DATABASE_URL'], options='-c default_transaction_read_only=on -c statement_timeout=30000') as db:
+    boards = [b for b, in db.execute('SELECT DISTINCT "Market Board" FROM public."IDX_Broker_Summary" WHERE "Symbol" = \'BBCA\' AND "Date" = %s', (health['flows']['to'],))]
+    kinds = [b for b, in db.execute('SELECT DISTINCT "Investor Type" FROM public."IDX_Broker_Summary" WHERE "Symbol" = \'BBCA\' AND "Date" = %s', (health['flows']['to'],))]
+    board = next(b for b in boards if 'reg' in str(b).lower() or str(b).upper() == 'RG')
+    out('SUMMARY', boards=boards, kinds=kinds)
+    days = sorted(d for d, in db.execute('SELECT DISTINCT "Date" FROM public."IDX_Broker_Summary" WHERE "Symbol" = \'BBCA\' AND "Date" <= %s AND "Date" > %s::date - 40', (health['flows']['to'],) * 2))[-DAYS:]
+    for t in ('BBCA', 'BBRI', 'BREN'):
+        status, r, ms = figures([t], None, {'by': 'broker', 'averages': [{'days': DAYS}]})
+        a = (r.get('answers') or [{}])[0]
+        d = a.get('data') or {}
+        rows = d.get('rows') or []
+        if status != 200 or not rows or (d.get('stock') or {}).get('t') != t or re.search(r'null|undefined|NaN', json.dumps(a.get('says') or '')):
+            bad.append(['by broker', t, status, str(a.get('error') or r.get('error') or list(d))[:200]])
+        real = {b: x for b, *x in db.execute(TRUTH, {'t': t, 'board': board, 'from': days[0], 'to': days[-1]})}
+        # nothing bought: no average (null) and Rp 0
+        near = lambda x, y: not x and not y or bool(x and y) and abs(x / y - 1) < 1e-5                                                                    # noqa: E731
+        off = [x['t'] for x in rows if x['t'] not in real or not (near(x['v'][1], real[x['t']][1] and real[x['t']][0] / real[x['t']][1] / 100) and near(x['v'][2], real[x['t']][3] and real[x['t']][2] / real[x['t']][3] / 100)
+                                                                  and near(x['v'][3], real[x['t']][0] / 1e9) and near(x['v'][4], real[x['t']][2] / 1e9))]
+        if off:
+            bad.append(['average price', t, off])
+        out('BROKERS', stock=t, rows=len(rows), ms=ms, same_as_the_summary=len(rows) - len(off))
 
 YP = {'i': 'FL11', 'set': ['who=One broker', 'window=1 day'], 'broker': 'YP'}
 s1, form, _ = ask('/v1/said', {'rank': {**YP, 'count': 30}})
