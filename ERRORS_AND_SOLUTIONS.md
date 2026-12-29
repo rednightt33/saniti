@@ -25844,13 +25844,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** the variable set to 3 and read back in the log.
 - **Lesson:** before a limit is changed, list where it stands (code, table, variables of the service) and read the value in use after the deploy.
 
-### M1697 — The AI traders' engine stood still for a minute after a column was dropped (found 2026-12-29 by the agent in the log; running again the same minute, the permanent fix is proposed and not built)
+### M1697 — The AI traders' engine stood still for a minute after a column was dropped (found 2026-12-29 by the agent in the log; running again the same minute, the permanent fix on `dev` since 17:23 UTC of that day)
 
 - **Symptom:** from 16:36:49 to 16:37:57 UTC every look of `ai-trader-engine` ended in "cached plan must not change result type" (SQLSTATE 0A000). No stop, target or alarm was judged in that time; the next look read the candles since: the one entry decided before it went in at its own candle, and the other open positions stood between their stop and target.
 - **Verified root cause:** psycopg prepares a statement on the server after its fifth use on a connection. The engine keeps its connections open and reads `SELECT *`; migration `20261229_151` took columns off that table, and PostgreSQL refuses a prepared statement whose columns changed.
 - **General class:** a table whose columns change (added or dropped) while a service holds prepared statements that name no columns. It concerns every always-on service with a pool, not this table.
 - **Stopgap (done):** the engine and the gateway started again after the migration.
-- **Permanent fix (proposed to the user, not built):** the two pools prepare no statements (`prepare_threshold=None`), so that any later migration leaves them running.
+- **Permanent fix (`90bba2030`, the user's "ok"):** `apps/ai-gateway/app/pool.py`, one place for both services, prepares no statement (`prepare_threshold=None`). Two tests add and drop a column under a running engine and a running gateway, in four tables; both failed with the same words before the fix: the gateway had the same fault. Not covered: a column that is dropped while the code still names it.
 
 ### M1696 — The check to run after every upload of `asset-indicator-worker` could not run since 2026-12-28 (found 2026-12-29 by the agent after the upload; fixed the same day)
 

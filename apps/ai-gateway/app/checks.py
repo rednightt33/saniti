@@ -5,11 +5,12 @@ OWNER = 'Your owner asks for this call'                   # how the reasons of a
 HANDED = (('saw', 'What it saw'), ('positions', 'Open positions'), ('waiting_for', 'Waiting for'), ('ruled_out', 'Looked at and ruled out'))     # the parts of a handoff, as they are read
 FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
 PRICE = 'price'
+LEAST_REWARD = 1.2                                         # how far a target stands at least, in times the distance of its stop (the user 2026-12-29: "RR minimal 1.2 deh kau set"): here alone, for the gateway and the engine
 
 
 # why a chance was left, in the words that can be counted
 WHY_NOT = {'condition': 'a condition that matters was not true, or not any more', 'ran': 'the price had run already', 'late': 'seen too long after it came', 'against': 'evidence against it weighed more', 'unsure': 'waiting for one more confirmation',
-           'same_bet': 'another position is the same bet', 'limit': 'a limit of the account or of its risk', 'other': 'the reasons say it'}                 # and of a strategy that is not launched: not_launched (engine/desk.py signals)
+           'same_bet': 'another position is the same bet', 'limit': 'a limit of the account or of its risk', 'other': 'the reasons say it'}                 # and by EDGE itself: not_launched, and no_room where a line of the rule stands too near (engine/desk.py signals)
 PLAN_ATR = 2.5, 3.0                                       # stop and target a chance is followed with where nobody named any
 
 
@@ -28,7 +29,26 @@ def reward(price, stop, target):
     return abs(target - price) / abs(price - stop)
 
 
-def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk_pct, least_reward=1.2):
+def laid(e, price, atr, lines):
+    """where an entry rule puts its stop and its target at this price -> ({'stop': its distance, 'target': its distance}, those of the two that stand at a line, whether that leaves room). A line (`lines`: {'stop': its price, 'target': its price}) is taken where it stands
+    on the side of the price it belongs to and nearer than the distance in ATR; one that was passed, or is not known, counts for nothing. A stop is no nearer than what going in and out costs. Without room the target is the one in ATR: what was left is followed by that"""
+    d, cost = 1 if e['side'] == 'long' else -1, price * 2 * FEE_PCT / 100
+    wide = max(1, cost / (atr * e['stop_atr']))             # the target as many times farther, so that Risk Reward stays
+    far, at = {'stop': atr * e['stop_atr'] * wide, 'target': atr * e['target_atr'] * wide}, []
+    for kind, way in (('stop', -d), ('target', d)):
+        line = lines.get(kind)
+        away = way * (line - price) if line else 0
+        gap = atr * (e.get(f'{kind}_at') or {}).get('gap_atr', 0)
+        there = max(cost, away + gap) if kind == 'stop' else away - gap
+        if away > 0 and there < far[kind]:
+            if kind == 'target' and round(there / far['stop'], 2) < LEAST_REWARD:
+                return far, at, False
+            far[kind] = there
+            at.append(kind)
+    return far, at, True
+
+
+def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk_pct):
     """An `open` that could be carried out as it stands. The size is the engine's to count."""
     if action != 'open':
         return
@@ -49,6 +69,6 @@ def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk
     distance = 100 * abs(price - stop) / price
     if distance < 2 * FEE_PCT:
         raise Refused(f'The stop is {distance:.2f}% away and going in and out costs about {2 * FEE_PCT:g}%: the cost alone is more than the risk. Give it more room.')
-    if round(reward(price, stop, target), 2) < least_reward:
-        raise Refused(f'Risk Reward is {reward(price, stop, target):.2f}: at {price} the target is {100 * abs(target - price) / price:.2f}% away and the stop {distance:.2f}%. It is at least {least_reward:g}; there is no most. '
+    if round(reward(price, stop, target), 2) < LEAST_REWARD:
+        raise Refused(f'Risk Reward is {reward(price, stop, target):.2f}: at {price} the target is {100 * abs(target - price) / price:.2f}% away and the stop {distance:.2f}%. It is at least {LEAST_REWARD:g}; there is no most. '
                       'Do not pull the stop closer for the sum.')

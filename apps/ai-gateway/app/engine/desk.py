@@ -11,8 +11,8 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from .. import alarms
-from ..checks import OWNER
-from ..reading import plain, seconds_of, value_of
+from ..checks import OWNER, laid
+from ..reading import plain, seconds_of, stands_at, value_of
 from ..worker import Unavailable
 from . import rules
 from .caller import NotTaken
@@ -438,30 +438,29 @@ class Desk:
         One its AI has not launched is written down and followed to its end (study.py), and nothing is traded or told: what the AI decides the launch by"""
         s = await self.one(c, 'SELECT * FROM ai_trader.strategy WHERE strategy_id = %s', a['strategy_id'])
         e, words, d = s['entry'], alarms.rule_said(a, catalog), rules.sign(s['entry']['side'])
-        rows = []
+        rows, lines = [], alarms.lines_of(e)
         for t, x in coins:                                  # all that is asked elsewhere, before anything is written: without an answer the close is judged again at the next look
-            sheet = await self.worker.sheet(t, [a['timeframe']])
-            rows.append((t, x, sheet['price'], (value_of(sheet['frames'][0], 'atr', 'atr') or (None,))[0]))
+            sheet = await self.worker.sheet(t, list(dict.fromkeys([a['timeframe'], *(l['timeframe'] for l in lines.values())])))
+            rows.append((t, x, sheet['price'], (value_of(sheet['frames'][0], 'atr', 'atr') or (None,))[0], stands_at(sheet, lines)))
         ring = (await self.one(c, 'INSERT INTO ai_trader.alarm_ring (alarm_id, trader, at, tickers, words) VALUES (%s, %s, %s, %s::text[]::ai_trader.ticker[], %s) RETURNING ring_id', a['alarm_id'], a['trader'], closed, [t for t, _ in coins],
                                f'The entry rule of your strategy {s["name"]} v{s["version"]} came true at the {a["timeframe"]} close of {closed:%d %b %H:%M} UTC: {e["side"]} {", ".join(t.split(":")[1] for t, _ in coins)}. No stop could be laid: there is no ATR'))['ring_id']
-        for t, x, now, atr in rows:
+        for t, x, now, atr, at in rows:
             checks = [{'words': w, 'met': bool(on), 'now': v, 'beside': beside} for w, on, v, beside in zip(words, x['each'], x['now'], x.get('beside') or [None] * len(words))]
-            wide = max(1, now * 2 * rules.FEE / (atr * e['stop_atr'])) if atr else None                    # a stop nearer than what going in and out costs is laid at that, and the target as many times farther
-            far = [atr * e['stop_atr'] * wide, atr * e['target_atr'] * wide] if atr else [None, None]
+            far, there, room = laid(e, now, atr, at) if atr else ({'stop': None, 'target': None}, [], True)
             signal = (await self.one(c, '''INSERT INTO ai_trader.signal (trader, strategy_id, ring_id, ticker, side, timeframe, at, checks, hold_hours, stop_distance, target_distance) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING signal_id''',
-                                     a['trader'], s['strategy_id'], ring, t, e['side'], a['timeframe'], closed, Jsonb(checks), min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours']), *far))['signal_id']
-            if not s['launched']:
-                await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = 'not_launched', answered_at = %s WHERE signal_id = %s", (self.now(), signal))
+                                     a['trader'], s['strategy_id'], ring, t, e['side'], a['timeframe'], closed, Jsonb(checks), min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours']), far['stop'], far['target']))['signal_id']
+            if not room or not s['launched']:
+                await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = %s, answered_at = %s WHERE signal_id = %s", ('not_launched' if room else 'no_room', self.now(), signal))
                 continue
             if not atr:                                     # the ring stays untold, so its AI is called for it
                 self.log('signal_without_atr', trader=a['trader'], ticker=t, timeframe=a['timeframe'])
                 continue
-            stop, target, asked = max(now - d * far[0], now * 1e-6), max(now + d * far[1], now * 1e-6), e.get('risks', {}).get(t) or e.get('risk_pct')
+            stop, target, asked = max(now - d * far['stop'], now * 1e-6), max(now + d * far['target'], now * 1e-6), e.get('risks', {}).get(t) or e.get('risk_pct')
             risk = min(acc['risk_pct'], max(asked or 0, rules.risk_at(acc['least_leverage'], now, stop)))
             figures = '; '.join(f'{k["words"]}' + (f' ({plain(k["now"], 5)}{"" if k["beside"] is None else f" beside {plain(k["beside"], 5)}"})' if k['now'] is not None else '') for k in checks)
             n = (await self.one(c, '''INSERT INTO ai_trader.decision (trader, created_at, action, by_edge, signal_id, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, timeframe, stop_distance, target_distance, near_stop_pct, near_target_pct, reasons)
-                VALUES (%s, %s, 'open', true, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING decision_id''', a['trader'], self.now(), signal, t, e['side'], s['strategy_id'], now, closed, stop, target, risk, a['timeframe'], *far, e.get('near_stop_pct'), e.get('near_target_pct'),
-                                f'EDGE went in by itself: every condition of {s["name"]} v{s["version"]} was true at the {a["timeframe"]} close of {closed.astimezone(WIB):%d %b %H:%M} WIB. {figures}.'[:4000]))['decision_id']
+                VALUES (%s, %s, 'open', true, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING decision_id''', a['trader'], self.now(), signal, t, e['side'], s['strategy_id'], now, closed, stop, target, risk, a['timeframe'], *(None if k in there else far[k] for k in ('stop', 'target')), e.get('near_stop_pct'), e.get('near_target_pct'),
+                                f'EDGE went in by itself: every condition of {s["name"]} v{s["version"]} was true at the {a["timeframe"]} close of {closed.astimezone(WIB):%d %b %H:%M} WIB. {figures}.{"".join(f" The {k} stands at {alarms.named({**lines[k], 'raw': True}, catalog)}, {price(at[k])}." for k in there)}'[:4000]))['decision_id']
             await c.execute("UPDATE ai_trader.signal SET answer = 'taken', decision_id = %s, answered_at = %s WHERE signal_id = %s", (n, self.now(), signal))
 
     async def untold(self, c, trader):

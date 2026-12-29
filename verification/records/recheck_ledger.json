@@ -75187,6 +75187,32 @@
    "fix_note": "ERRORS M1699, Fixed",
    "author_test": "tests/test_ai_screener_beside_chart.py",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1699"
+  },
+  {
+   "key": "feature/ai-trader-lines",
+   "finding_id": "AI Trader lines",
+   "title": "A stop and a target of an entry rule may stand at a line of an indicator; without room for 1.2 times the stop EDGE stays out",
+   "errors": [],
+   "finding": "To check: that a target stands so far before its line, and a stop so far behind it, long and short, also of a shorter and a longer timeframe than the rule's; that the farther of line and ATR is never taken; that a line the price has passed, or without a reading, leaves the target in ATR; that a trade keeps the line's price when it goes in at another price than the one judged at; that with less than 1.2 times the stop nothing is traded and nobody is called, and the signal is followed and counted apart; that an output that is no price line is refused; that strategies saved before go in as they did; that a table that changes under the running engine and gateway stops neither.",
+   "fix_note": "apps/ai-gateway/app/checks.py (laid), alarms.py (Level, level), reading.py (stands_at), pool.py, engine/desk.py (signals), tools.py, store.py; apps/ai-gateway/task/common.md",
+   "author_test": "156 tests of the gateway and the engine with a real PostgreSQL, and two rules in use over all of their past with both targets (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Stop dan target di garis harga\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "b94806dd4",
+    "90bba2030"
+   ],
+   "from": "feature"
   }
  ]
 }
