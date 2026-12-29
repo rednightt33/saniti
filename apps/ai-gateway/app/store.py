@@ -1,12 +1,11 @@
 """The schema ai_trader (database/migrations/20261228_100_ai_trader_journal.sql). Every statement names the trader; rows are added and read, never changed: the login may not."""
 import json
 
-from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-from psycopg_pool import AsyncConnectionPool
 
 from . import alarms, cases
 from .checks import OWNER
+from .pool import pool
 
 READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdict FROM ai_trader.experiment_result LIMIT 0', 'SELECT version FROM ai_trader.strategy LIMIT 0',
          'SELECT confirmed_by FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0',
@@ -39,11 +38,12 @@ HOLDS = f"SELECT * FROM ({OF_TESTS} x.verdict = 'supported' AND {NOT_TRADED} ORD
 ALMOST = f'''SELECT * FROM ({OF_TESTS} x.rule <> '' AND x.verdict <> 'supported' AND (x.trades >= 30)::int + (x.average_net_pct > 0)::int + (x.average_net_pct > x.without_signal_pct)::int + (x.without_best_pct > 0)::int = 3 AND {NOT_TRADED}
     ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY trades >= 30 DESC, trades DESC LIMIT 10'''
 # what the entry rule of each strategy made, whatever its AI did with it
-SIGNALS_MADE = '''SELECT s.name, s.version, count(*) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed') AS passed, count(g.ended_by) AS ended, count(*) FILTER (WHERE g.result_r > 0) AS won, bool_or(s.launched) AS launched, avg(g.result_r) AS average_r,
-    avg(g.result_r) FILTER (WHERE g.answer = 'taken') AS taken_r, avg(g.result_r) FILTER (WHERE g.answer = 'passed') AS passed_r FROM ai_trader.signal g JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s GROUP BY 1, 2 ORDER BY max(g.signal_id) DESC LIMIT 40'''
+SIGNALS_MADE = '''SELECT s.name, s.version, count(*) FILTER (WHERE room) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed' AND room) AS passed, count(g.ended_by) FILTER (WHERE room) AS ended, count(*) FILTER (WHERE g.result_r > 0 AND room) AS won,
+    bool_or(s.launched) AS launched, avg(g.result_r) FILTER (WHERE room) AS average_r, avg(g.result_r) FILTER (WHERE g.answer = 'taken') AS taken_r, avg(g.result_r) FILTER (WHERE g.answer = 'passed' AND room) AS passed_r, count(*) FILTER (WHERE NOT room) AS no_room, avg(g.result_r) FILTER (WHERE NOT room) AS no_room_r
+    FROM (SELECT *, why_not IS DISTINCT FROM 'no_room' AS room FROM ai_trader.signal) g JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s GROUP BY 1, 2 ORDER BY max(g.signal_id) DESC LIMIT 40'''
 # all there is to learn from: a row for each signal of its rules, traded or not, and for each trade, with the indicators as they stood at the entry (tools.py report)
 REPORT = '''SELECT g.signal_id, t.trade_id, coalesce(s.name, '') AS strategy, s.version, coalesce(g.ticker, t.ticker)::text AS ticker, coalesce(g.side, t.side) AS side, coalesce(g.timeframe, s.entry->>'timeframe') AS timeframe, coalesce(g.at, t.created_at) AS at,
-    CASE WHEN t.trade_id IS NOT NULL THEN t.status WHEN g.why_not = 'not_launched' THEN 'draft' ELSE 'left' END AS status, d.by_edge, g.why_not, t.entry_at, t.entry, t.first_stop, t.stop, t.target, t.risk_pct, t.leverage, t.ended_at, t.exit, t.ended_by, t.by_rule, t.result_r, t.result_usd,
+    CASE WHEN t.trade_id IS NOT NULL THEN t.status WHEN g.why_not = 'not_launched' OR g.why_not = 'no_room' AND NOT s.launched THEN 'draft' ELSE 'left' END AS status, d.by_edge, g.why_not, t.entry_at, t.entry, t.first_stop, t.stop, t.target, t.risk_pct, t.leverage, t.ended_at, t.exit, t.ended_by, t.by_rule, t.result_r, t.result_usd,
     g.stop_distance, g.target_distance, g.entry AS rule_entry, g.ended_by AS rule_ended_by, g.ended_at AS rule_ended_at, g.result_r AS rule_result_r, g.best_r AS rule_best_r, g.worst_r AS rule_worst_r, x.figures->'way' AS way, a.figures - 'frames' AS after,
     coalesce(g.figures->'frames', e.figures->'frames') AS frames, g.figures->'btc' AS btc
     FROM (SELECT * FROM ai_trader.signal WHERE trader = %(t)s) g FULL JOIN (SELECT * FROM ai_trader.trade WHERE trader = %(t)s) t ON t.decision_id = g.decision_id LEFT JOIN ai_trader.strategy s ON s.strategy_id = coalesce(t.strategy_id, g.strategy_id) LEFT JOIN ai_trader.decision d ON d.decision_id = t.decision_id
@@ -54,8 +54,7 @@ PASSED = '''SELECT g.signal_id, g.ticker::text AS ticker, g.side, g.at, g.why_no
 
 class Store:
     def __init__(self, url):
-        self.pool = AsyncConnectionPool(url, min_size=0, max_size=4, open=False, timeout=10, max_idle=300,
-                                        kwargs={'row_factory': dict_row, 'autocommit': True, 'connect_timeout': 5, 'options': '-c statement_timeout=10000 -c lock_timeout=2000'})
+        self.pool = pool(url, '-c statement_timeout=10000 -c lock_timeout=2000', autocommit=True)
 
     async def _all(self, statement, args=()):
         async with self.pool.connection() as c:

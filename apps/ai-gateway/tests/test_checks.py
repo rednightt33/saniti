@@ -9,8 +9,8 @@ from psycopg.rows import dict_row
 
 from app import config
 from app import alarms
-from app.alarms import Condition
-from app.checks import Refused, trade
+from app.alarms import Condition, Level
+from app.checks import LEAST_REWARD, Refused, laid, trade
 from app.door import CALLS, WRONG, Door, Pace
 from app.worker import Unavailable, Worker
 from fake_worker import CATALOG
@@ -20,14 +20,13 @@ ENV = {'AI_GATEWAY_DATABASE_URL': 'postgresql://u:p@h/d', 'INDICATOR_WORKER_URL'
 
 def test_the_settings_name_what_is_wrong_and_never_its_value():
     s = config.load(ENV)
-    assert s.least_reward == 1.2 and config.load({**ENV, 'AI_TRADER_LEAST_REWARD': '1.5'}).least_reward == 1.5
     assert s.longest == '4h' and config.load({**ENV, 'AI_TRADER_LONGEST_TIMEFRAME': '1D'}).longest == '1D', 'the way back to the daily candle is a variable'
     assert config.load({**ENV, 'AI_TRADER_KEY_CLAUDE_2': 'empty', 'AI_TRADER_KEY_CLAUDE_3': ''}).traders == s.traders, 'a slot to be filled later'
     assert s.traders == (('claude-1', 'a' * 43),) and s.max_risk_pct == 3 and 'a' * 43 not in repr(s) and 'u:p' not in repr(s)
     for change, said in (({'AI_GATEWAY_DATABASE_URL': ''}, 'AI_GATEWAY_DATABASE_URL'), ({'INDICATOR_WORKER_URL': 'https://example.com'}, 'private'), ({'INDICATOR_WORKER_URL': 'http://evil.com/x.railway.internal'}, 'private'),
                          ({'INDICATOR_WORKER_KEY': 'secretvalue'}, 'INDICATOR_WORKER_KEY'), ({'AI_TRADER_KEY_CLAUDE_1': 'secretvalue'}, 'AI_TRADER_KEY_CLAUDE_1'), ({'AI_TRADER_KEY_CLAUDE_1': ''}, 'nobody'),
                          ({'AI_TRADER_KEY_CLAUDE_2': 'a' * 43}, 'of its own'), ({'AI_TRADER_MAX_RISK_PCT': '50'}, 'at most 5'), ({'AI_TRADER_LONGEST_TIMEFRAME': 'a day'}, 'AI_TRADER_LONGEST_TIMEFRAME'),
-                         ({'AI_TRADER_LEAST_REWARD': '0.5'}, 'loses more than it can win'), ({'AI_TRADER_LEAST_REWARD': 'far'}, 'AI_TRADER_LEAST_REWARD')):
+                         ({'AI_TRADER_LONGEST_TIMEFRAME': 'far'}, 'AI_TRADER_LONGEST_TIMEFRAME')):
         with pytest.raises(ValueError, match=said) as e:
             config.load({**ENV, **change})
         assert 'secretvalue' not in str(e.value) and 'aaaa' not in str(e.value)
@@ -91,9 +90,33 @@ def test_a_trade_that_could_not_be_carried_out_is_refused_in_words():
     trade(**{**ok, 'action': 'close', 'stop': None, 'fresh': False})
     for change, said in (({'fresh': False}, 'late'), ({'stop': None, 'risk_pct': None}, 'stop, risk_pct'), ({'strategy': None}, 'strategy'), ({'strategy': {**s, 'status': 'retired'}}, 'retired'), ({'stop': 101}, 'below'), ({'stop': 100}, 'below'),
                          ({'target': 99}, 'above'), ({'side': 'short'}, 'above'), ({'risk_pct': 1.5}, 'at most 1%'), ({'stop': 99.9}, 'cost'),
-                         ({'target': None}, 'give: target'), ({'target': 101}, 'Risk Reward is 0.50: at 100 the target is 1.00% away and the stop 2.00%. It is at least 1.2'), ({'target': 102.38}, 'at least 1.2'), ({'target': 105, 'least_reward': 3}, 'at least 3')):
+                         ({'target': None}, 'give: target'), ({'target': 101}, 'Risk Reward is 0.50: at 100 the target is 1.00% away and the stop 2.00%. It is at least 1.2'), ({'target': 102.38}, 'at least 1.2')):
         with pytest.raises(Refused, match=said):
             trade(**{**ok, **change})
+
+
+def test_a_stop_and_a_target_stand_at_a_line_where_it_is_nearer():
+    """the user 2026-12-29, on a long in a downtrend whose target stood above the last swing high: "A", its AI chooses by strategy"""
+    at = lambda lines, side='long', price=100, **more: laid({'side': side, 'stop_atr': 2, 'target_atr': 4, **more}, price, 1, lines)          # noqa: E731
+    assert at({}) == at({'target': None}) == ({'stop': 2, 'target': 4}, [], True), 'none is named, or it has no reading'
+    assert at({'target': 103}) == ({'stop': 2, 'target': 3}, ['target'], True) and at({'target': 103}, target_at={'gap_atr': .5}) == ({'stop': 2, 'target': 2.5}, ['target'], True)
+    assert at({'target': 105}) == at({'target': 99}) == at({}), 'farther than its ATR, and passed already'
+    assert at({'target': 97}, 'short') == ({'stop': 2, 'target': 3}, ['target'], True) and at({'target': 101}, 'short') == at({})
+    # 1.2 times the stop is the least: exactly there it goes in, below it is followed by the target in ATR
+    assert at({'target': 102.4})[1:] == (['target'], True) and at({'target': 102.3}) == ({'stop': 2, 'target': 4}, [], False) == at({'target': 100.1}, target_at={'gap_atr': .5})
+    # a stop behind a line, which makes the room a target needs
+    assert at({'stop': 99}) == ({'stop': 1, 'target': 4}, ['stop'], True) and at({'stop': 99}, stop_at={'gap_atr': .5})[0] == {'stop': 1.5, 'target': 4} and at({'stop': 97}) == at({'stop': 101}) == at({})
+    assert at({'stop': 99, 'target': 102}) == ({'stop': 1, 'target': 2}, ['stop', 'target'], True) and at({'stop': 101, 'target': 98}, 'short')[0] == {'stop': 1, 'target': 2}
+    # never nearer than what going in and out costs, 0.2 % of the price; a target in ATR is not thrown far away by it
+    assert at({'stop': 99.99})[0] == {'stop': .2, 'target': 4} and at({}, stop_atr=.05, target_atr=.1)[0] == {'stop': .2, 'target': .4}
+
+
+def test_a_line_is_one_that_is_drawn_on_the_price():
+    level = lambda **k: alarms.level(Level(**k), CATALOG, '1h')              # noqa: E731
+    assert level(indicator='sma') == {'indicator': 'sma', 'output': 'sma', 'timeframe': '1h'} and level(indicator='sma', timeframe='5m', gap_atr=.3) == {'indicator': 'sma', 'output': 'sma', 'timeframe': '5m', 'gap_atr': .3}, 'of a shorter timeframe too'
+    for k, said in ((dict(indicator='rsi'), 'rsi.rsi is not a price line'), (dict(indicator='price'), 'not at the price'), (dict(indicator='nothing'), 'not an indicator'), (dict(indicator='sma', output='x'), 'not a output of sma'), (dict(indicator='sma', timeframe='7h'), 'not a timeframe')):
+        with pytest.raises(Refused, match=said):
+            level(**k)
 
 
 def test_a_condition_is_one_the_indicators_can_answer():
@@ -205,7 +228,7 @@ def test_what_the_task_says_is_what_the_gateway_does():
     s = config.load(ENV)
     comma = lambda v: f'{v:g}'.replace('.', ',')  # noqa: E731
     from app.checks import FEE_PCT
-    for words in (f'Risk Reward minimal {comma(s.least_reward)}:', f'sekurangnya {comma(s.least_reward)} kali jarak stop', f'Risiko paling banyak {comma(s.max_risk_pct)}% dari saldo per trade', f'Stop minimal {comma(2 * FEE_PCT)}% dari harga', f'Candle paling panjang {s.longest[:-1]} jam',
+    for words in (f'Risk Reward minimal {comma(LEAST_REWARD)}:', f'sekurangnya {comma(LEAST_REWARD)} kali jarak stop', f'Risiko paling banyak {comma(s.max_risk_pct)}% dari saldo per trade', f'Stop minimal {comma(2 * FEE_PCT)}% dari harga', f'Candle paling panjang {s.longest[:-1]} jam',
                   f'sekurangnya {cases.PROVEN_TRADES} trade, untung sesudah biaya', f'tanpa {cases.BEST_PCT}% trade terbaiknya', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
                   'Kendala sistem', f'bersama-sama {comma(2 * FEE_PCT)}%'):
         assert words in said, words

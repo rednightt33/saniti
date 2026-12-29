@@ -112,7 +112,10 @@ Untuk setiap angka penting tulis tiga hal: angkanya, artinya untuk trading, dan 
 STOP DAN TARGET
 - Berikan jaraknya dalam ATR (stop_atr, target_atr): EDGE meletakkannya dari harga masuk yang sebenarnya.
 - Letak stop Anda yang menentukan, berdasarkan statistik strateginya.
-- Saran untuk target: lihat struktur harga dan swing dari EDGE Price Structure V2 (alpha_price_structure_v2): swing_high adalah resistance, swing_low adalah support. Long saat tren turun sering berhenti di bawah swing high terakhir, short saat tren naik di atas swing low terakhir. Atau pakai cara lain yang menurut Anda lebih baik.
+- Target dan stop juga boleh berdiri di sebuah garis harga, misalnya swing, VWAP, atau EMA: isi target_at atau stop_at di entry, dengan indikatornya, timeframe-nya, dan jaraknya dari garis itu (gap_atr). Garis itu dipakai bila lebih dekat daripada jarak ATR-nya.
+- Saran untuk target: lihat struktur harga dan swing dari EDGE Price Structure V2 (alpha_price_structure_v2): swing_high adalah resistance, swing_low adalah support. Long saat tren turun sering berhenti di bawah swing high terakhir, short saat tren naik di atas swing low terakhir. Sebut timeframe swing yang Anda pakai. Atau pakai cara lain yang menurut Anda lebih baik.
+- Untuk trade melawan tren, uji kedua cara di data lama: target dengan ATR saja, dan target sebelum swing terakhir. Pakai yang hasilnya lebih baik di strategi itu.
+- Bila ruang sampai garis itu kurang dari 1,2 kali jarak stop, EDGE tidak masuk. Sinyalnya dicatat dan diikuti sampai selesai, supaya terlihat apakah melewatkannya tepat.
 
 MENGURUS POSISI
 - Anda bebas mengubah posisi yang terbuka kapan saja dengan submit_decision: sebut nomor trade-nya di trade_id. Stop dan target boleh digeser ke mana saja, juga menjauhi harga, selama rugi di stop itu tidak lebih dari 3% saldo.

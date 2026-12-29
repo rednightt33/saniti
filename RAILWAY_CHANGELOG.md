@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: a stop and a target may stand at a line, and a changed table stops nobody; `ai-trader-engine` `8f8489b5`, `ai-gateway` `56d184b9` on `90bba2030`
+
+- **The user's go (2026-12-29):** "A" (its AI chooses by strategy), then "ok", to "boleh saya pasang fitur target di garis harga di ai-trader-engine dan ai-gateway (dev), menambahkan kalimatnya ke prompt sepuluh AI, dan sekaligus membuat serta memasang perbaikan supaya mesin tidak berhenti saat tabel berubah?" The live site is not in it.
+- **Sync:** `origin/main` held whole. No migration, no variable, no new service; the indicator service and the page unchanged.
+- **1. `ai-trader-engine` `8f8489b5`** (it was `c7930627`) SUCCESS 17:23 UTC, started with ten slots, all connected. **2. `ai-gateway` `56d184b9`** (it was `247ae925`) SUCCESS 17:23 UTC. The engine first, so that it knows a line before an AI can name one.
+- **3. The ten scheduled tasks** (outside Railway): four sentences in STOP DAN TARGET, 17:26 to 17:33 UTC, each equal letter for letter to `apps/ai-gateway/task/text.py N`.
+- **`AI_TRADER_LEAST_REWARD` is no variable any more:** it was set nowhere; the 1.2 stands in `app/checks.py` alone (ERRORS M1698, the same class).
+- **Seen the same evening:** the platform took 7 to about 20 minutes to start containers of `edge-bff` and `orc-test-runner` whose images were ready; these two came up at once.
+- **Cost:** none expected (one more timeframe in a question the engine asks at a signal). **Rollback:** the texts of before (four sentences), `ai-gateway` `247ae925`, `ai-trader-engine` `c7930627`; a strategy that names a line is saved again without it first, for the engine of before does not read it.
+
 ## 2026-12-29 — EXEC-AI-TRADER: a strategy the AI launched goes in by itself; `asset-indicator-worker` `fb698274`, `ai-trader-engine` `c7930627`, `ai-gateway` `247ae925` on `962e4ed7f`, `edge-bff` `c69f4d28` on `0494be04f`
 
 - **The user's go (2026-12-29):** "Sisanya oke", to "bolehkah saya membangun yang belum jadi, lalu memasang semuanya di dev dan beta untuk sepuluh AI, termasuk prompt barunya?", with the sub-agents on another model and the open positions first. The live site is not in it.

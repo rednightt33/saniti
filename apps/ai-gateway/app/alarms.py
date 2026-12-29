@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .checks import PRICE, Refused, known, reward
+from .checks import LEAST_REWARD, PRICE, Refused, known, reward
 from .reading import plain, seconds_of
 
 MOST_CONDITIONS, MOST_WITHIN, MOST_OVER = 8, 100, 300
@@ -71,6 +71,15 @@ class Setup(BaseModel):
     within: int = Field(ge=1, le=MOST_WITHIN, description='How many candles before it may have been')
 
 
+class Level(BaseModel):
+    """A line of an indicator on the price chart that a stop or a target stands at: a swing high or low, a VWAP, an average, a band. Read at the close the rule comes true at."""
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+    indicator: str = Field(description='The key of an indicator whose output is a price line (kind line in list_indicators), for example alpha_price_structure_v2')
+    output: str | None = Field(None, description='Which output of it, for example swing_high; not needed for an indicator with one output')
+    timeframe: str | None = Field(None, description="Of which timeframe: yours to choose, shorter or longer than the rule's. None: the rule's own")
+    gap_atr: float = Field(0, ge=0, le=20, description='How far from the line, in ATR(14) of the timeframe of the rule: a target so much before it, a stop so much behind it')
+
+
 class Entry(BaseModel):
     """When a strategy goes in, as conditions EDGE judges itself at every close. The moment all of it is true EDGE goes in, once you have launched the strategy."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
@@ -81,6 +90,9 @@ class Entry(BaseModel):
     setup: Setup | None = Field(None, description='For "first this, then that"')
     stop_atr: float = Field(gt=0, le=50, description='The stop, in ATR(14) of this timeframe from the price it goes in at. Where yours stands at a swing: its usual distance; the trade itself may have another')
     target_atr: float = Field(gt=0, le=200, description='The target, the same way')
+    stop_at: Level | None = Field(None, description='The stop stands behind this line where that is nearer than stop_atr: a long behind the last swing low. stop_atr is then the farthest. A line on the wrong side of the price counts for nothing')
+    target_at: Level | None = Field(None, description=f'The target stands before this line where that is nearer than target_atr: a long against the trend before the last swing high, a short against it before the last swing low. target_atr is then the farthest, and holds alone '
+                                                      f'where the price has passed the line. When it leaves less than {LEAST_REWARD:g} times the stop, EDGE does not go in: the signal is written down (no_room) and followed as if the line were not there, so that you see what it kept you from')
     risk_pct: float | None = Field(None, gt=0, description='What a trade loses at its stop, percent of the balance: yours to choose by how strong its figures are. A position worth less than the least one (read_account) is raised to it. None: the least one')
     near_stop_pct: float | None = Field(None, ge=0, le=50, description='Call me when the price of a trade is so many % from its stop, wherever I move it to: yours to choose. None or 0: do not')
     near_target_pct: float | None = Field(None, ge=0, le=50, description='The same of its target')
@@ -123,19 +135,36 @@ def rule(conditions, setup, catalog, timeframe, coins):
     return [one(c, catalog, timeframe, coins) for c in conditions], setup and {'conditions': [one(c, catalog, timeframe, coins) for c in setup.conditions], 'within': setup.within}
 
 
-def entry(e: Entry, catalog, coins, least_reward, max_risk_pct):
+def level(l: Level, catalog, timeframe):
+    """a line a stop or a target stands at, as it is stored"""
+    if l.indicator == PRICE:
+        raise Refused('A stop or a target stands at a line of an indicator, not at the price.')
+    item, output = taken(l, catalog)
+    if next(o for o in item['outs'] if o['k'] == output)['kind'] != 'line':
+        lines = ', '.join(o['k'] for o in item['outs'] if o['kind'] == 'line')
+        raise Refused(f'{l.indicator}.{output} is not a price line, so nothing can stand at it.' + (f' Its lines: {lines}.' if lines else ' Lines are the outputs that are drawn on the price: swings, averages, bands.'))
+    return {'indicator': l.indicator, 'output': output, 'timeframe': known(l.timeframe, catalog['timeframes'], 'timeframe') if l.timeframe else timeframe, **({'gap_atr': l.gap_atr} if l.gap_atr else {})}
+
+
+def lines_of(e):
+    """{'stop' or 'target': the line it stands at} of an entry rule"""
+    return {kind: e[f'{kind}_at'] for kind in ('stop', 'target') if e.get(f'{kind}_at')}
+
+
+def entry(e: Entry, catalog, coins, max_risk_pct):
     """the entry rule of a strategy as it is stored"""
     tf = known(e.timeframe, catalog['timeframes'], 'timeframe')
     for t in e.tickers:
         known(t, coins, 'coin that is read')
-    if round(reward(0, e.stop_atr, e.target_atr), 2) < least_reward:
-        raise Refused(f'Risk Reward is {e.target_atr / e.stop_atr:.2f}: the target is at least {least_reward:g} times as far as the stop.')
+    if round(reward(0, e.stop_atr, e.target_atr), 2) < LEAST_REWARD:
+        raise Refused(f'Risk Reward is {e.target_atr / e.stop_atr:.2f}: the target is at least {LEAST_REWARD:g} times as far as the stop.')
     for t in e.risks:
         known(t, e.tickers or coins, 'coin of this rule')
     if any(not 0 < v <= max_risk_pct for v in (*([] if e.risk_pct is None else [e.risk_pct]), *e.risks.values())):
         raise Refused(f'A trade may lose at most {max_risk_pct:g}% of the balance at its stop.')
     conditions, setup = rule(e.conditions, e.setup, catalog, tf, coins)
     return {'side': e.side, 'timeframe': tf, 'coins': list(dict.fromkeys(e.tickers)) or None, 'conditions': conditions, **({'setup': setup} if setup else {}), 'stop_atr': e.stop_atr, 'target_atr': e.target_atr,
+            **{f'{kind}_at': level(l, catalog, tf) for kind in ('stop', 'target') if (l := getattr(e, f'{kind}_at'))},
             **({'risk_pct': e.risk_pct} if e.risk_pct else {}), **({'risks': e.risks} if e.risks else {}), **{k: v for k in ('near_stop_pct', 'near_target_pct') if (v := getattr(e, k))}}
 
 
@@ -258,6 +287,12 @@ def said(c, catalog=None):
 def first_said(setup, catalog=None):
     """a setup in words"""
     return f'first, on one of the {setup["within"]} candles before: {"; ".join(said(c, catalog) for c in setup["conditions"])}'
+
+
+def level_said(e, kind, catalog=None):
+    """where a stop or a target stands: '6 ATR, or 0.3 ATR before EDGE Price Structure V2, swing high on 1h where that is nearer'"""
+    l = e.get(f'{kind}_at')
+    return f'{e[f"{kind}_atr"]:g} ATR' + (f', or {f"{l["gap_atr"]:g} ATR " if l.get("gap_atr") else ""}{"behind" if kind == "stop" else "before"} {named({**l, "raw": True}, catalog)} where that is nearer' if l else '')
 
 
 def rule_said(a, catalog=None):
