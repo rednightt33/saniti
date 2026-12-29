@@ -79,6 +79,12 @@ const rolled = (v: Col, n: number, none?: (i: number) => boolean): Col => {
 };
 /** the futures' and the spot's candles that are missing because nobody traded */
 const noTrade = (D: ContractBars, spot: boolean) => spot ? D.quiet?.spot ? () => true : undefined : D.quiet?.futures ? (i: number) => D.c[i] === null : undefined;
+/* The Reference line (the user 2026-12-29: "Semuanya harus ada sih kotak kayak gini", "kalau applicable"): Off, an average, a percentile or a band of standard deviations, as on every
+   other indicator. Two sizes that stand on either side of zero (longs and shorts, opened and closed) are each read against their own last ones: the line of the upper one above
+   zero, of the lower one below it. `far`: 1 where a bar is beyond its line, and everywhere without a line */
+const beyond = (v: Col, st: Col, p: Params): Col => v.map((x, i) => x === null ? null : p.ref === 'Off' || st[i] === 1 && x > 0 ? 1 : 0);
+function sided(above: Col, below: Col, p: Params) { const a = measure(above, p), b = measure(below, p); return { up:a.up, lo:under(b.up), far_a:beyond(above, a.st, p), far_b:beyond(below, b.st, p) } }
+const under = (v: Col): Col => v.map(x => x === null ? null : -x || 0);
 const LARGE = { big_pct:95, big_len:300 }, byPct = (p: Params): Params => ({ ref:'Percentile', ref_pct:p.big_pct, ref_len:p.big_len });
 
 function add(key: string, defaults: Params, outs: string[], calc: (D: ContractBars, p: Params, n: number) => Record<string, Col>) {
@@ -111,10 +117,9 @@ add('dv_funding', { show:'Running rate', per:'A year', plot:'Histogram', ...PCT 
   return { rate, paid, ...m, bar:barTone(v, m.st, p.ref === 'Off'), hit:hitOf(v, m.st) };
 });
 
-add('dv_liquidations', { plot:'Histogram', unit:'USDT', roll:1, ...PCT, ref_sd:3, ref_pct:97 }, ['short', 'long', 'bar_s', 'bar_l'], (D, p, n) => {
+add('dv_liquidations', { plot:'Histogram', unit:'USDT', roll:1, ...PCT, ref_sd:3, ref_pct:97 }, ['short', 'long', 'bar_s', 'bar_l', 'up', 'lo'], (D, p, n) => {
   const side = (v: Col) => rolled(p.unit === 'USDT' ? each(n, i => times(v[i], D.c[i])) : v, rolling(p), noTrade(D, false)), short = side(D.sh), long = side(D.lo);
-  const large = (v: Col) => { const { st } = measure(v, p); return v.map((x, i) => x === null ? null : p.ref === 'Off' || (st[i] === 1 && x > 0) ? 1 : 0) };
-  return { short, long:long.map(x => x === null ? null : -x || 0), bar_s:large(short), bar_l:large(long) };
+  const { up, lo, far_a, far_b } = sided(short, long, p); return { short, long:under(long), bar_s:far_a, bar_l:far_b, up, lo };
 });
 
 /* the short side alone (the user 2026-12-27: "short interest-nya belum ada ya"): of 100 accounts with a position, how many are short */
@@ -138,22 +143,22 @@ add('dv_ls_zscore', { plot:'Histogram', days:30, sd:2 }, ['z', 'up', 'lo', 'bar'
 });
 /* B: all accounts against the top traders (the fifth of the accounts with the largest margin), both as the share that is long: accounts for all, the size of the positions for the top */
 const long = (v: Col): Col => v.map(x => x === null || x === undefined ? null : 100 * x / (1 + x));
-add('dv_ls_top', { plot:'Line' }, ['all', 'top'], (D, _p, n) => ({ all:long(D.ls), top:D.tp ? long(D.tp) : empty(n) }));
+add('dv_ls_top', { plot:'Line', ...SD, ref:'Off', ref_of:'Top traders' }, ['all', 'top', 'up', 'lo'], (D, p, n) => { const all = long(D.ls), top = D.tp ? long(D.tp) : empty(n), { up, lo, st } = measure(p.ref_of === 'All accounts' ? all : top, p); return { all, top, up, lo, st } });
 
 /* who opened and who closed (the user 2026-12-27: "Long open hijau pekat, Long close hijau muda, Short merah pekat, short close merah muda"; "Yang saya maksud cara 2 adalah
    cara 2 di sini"): opened above zero, closed below it. In percent of the open interest the candle, or the first of the rolling ones, began with (what is open at its end less what
    was added), or in USDT at each candle's price ("in value"). The bars of one side stand on each other: `open_l` and `close_l` are drawn to the end of both, with the shorts in front */
-add('dv_oi_flow', { plot:'Histogram', unit:'% of OI', roll:1 }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'], (D, p, n) => {
+add('dv_oi_flow', { plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
   const value = p.unit === 'USDT', parts = [D.xl, D.xs, D.yl, D.ys].map(v => rolled(!v ? empty(n) : value ? v.map((x, i) => times(x, D.c[i])) : v, rolling(p))), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
   const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = D.oi[i] === null ? 0 : D.oi[i]! - net(i); return began > 0 ? 100 / began : null });
   const [xl, xs, yl, ys] = parts.map(v => v.map((x, i) => times(x, by[i]))), both = (a: Col, b: Col) => each(n, i => a[i] === null || b[i] === null ? null : a[i]! + b[i]!);
-  return { open_l:both(xl, xs), open_s:xs, close_l:under(both(yl, ys)), close_s:under(ys), xl, xs, yl:under(yl), ys:under(ys) };
+  const opened = both(xl, xs), closed = both(yl, ys), { up, lo, far_a, far_b } = sided(opened, closed, p);
+  return { up, lo, far_a, far_b, open_l:opened, open_s:xs, close_l:under(closed), close_s:under(ys), xl, xs, yl:under(yl), ys:under(ys) };
 });
 
 /* what is left of the longs and shorts opened in the last days and is at a loss now (the user 2026-12-27: "Long trap, short trap, seberapa besar"), longs below zero, shorts above it;
    and the mean price the recent ones came in at, on the price. The published figures are of 3 days, counted from the 5 minutes; any other number is counted here (held.ts) */
-const large = (v: Col, n: number, pct = 95): Col => measure(v, { ref:'Percentile', ref_pct:pct, ref_len:n }).st.map((x, i) => v[i] === null ? null : x === 1 ? 1 : 0);
-const under = (v: Col): Col => v.map(x => x === null ? null : -x || 0), of = (v: Col | undefined, n: number) => v ?? empty(n);
+const of = (v: Col | undefined, n: number) => v ?? empty(n);
 export const PUBLISHED_DAYS = 3, trapDays = (p: Params) => Math.max(1, Math.floor(+(p.days ?? PUBLISHED_DAYS)) || 1);
 /** from the chart's own candles, where no finer rows are given */
 const heldHere = (D: ContractBars, days: number, n: number) => { const step = D.step ?? HOURS, at = (v: Col | undefined, i: number) => v?.[i] ?? null, t = Array.from({ length:n }, (_, i) => i * step), ends = t.map(x => x + step);
@@ -161,10 +166,12 @@ const heldHere = (D: ContractBars, days: number, n: number) => { const step = D.
 /* longs against shorts (the user 2026-12-28: "long dibagi short", "A dan B jadikan 1, bisa di opsikan"): the longs' part of both around 50 %, and how many times one side is the other,
    on a logarithmic axis around 1× so that 4× more longs stands as high as 4× more shorts lies low. One side is often nearly nothing: the bars stop at RATIO_TOP */
 export const RATIO_TOP = 10;
-add('dv_trap', { show:'USDT', plot:'Histogram', days:PUBLISHED_DAYS, ...LARGE }, ['trap_l', 'trap_s', 'big_l', 'big_s', 'in_l', 'in_s', 'px', 'share', 'ratio', 'tone'], (D, p, n) => {
-  const days = trapDays(p), H: Partial<Record<keyof Held, Col>> = days === PUBLISHED_DAYS ? D : (D.held ? D.held(days) : heldHere(D, days, n)) ?? {}, l = of(H.tl, n), s = of(H.ts, n), big = (v: Col) => large(v, p.big_len, p.big_pct);
-  const share = each(n, i => l[i] === null || s[i] === null || l[i]! + s[i]! <= 0 ? null : 100 * l[i]! / (l[i]! + s[i]!) - 50), top = Math.log10(RATIO_TOP);
-  return { share, ratio:share.map((x, i) => x === null ? null : Math.max(-top, Math.min(top, Math.log10(l[i]! / s[i]!)))), tone:barTone(share, measure(share, byPct(p)).st, false), trap_l:under(l), trap_s:s, big_l:big(l), big_s:big(s), in_l:of(H.el, n), in_s:of(H.es, n), px:D.c };
+add('dv_trap', { show:'USDT', plot:'Histogram', days:PUBLISHED_DAYS, ...PCT }, ['trap_l', 'trap_s', 'big_l', 'big_s', 'in_l', 'in_s', 'px', 'share', 'ratio', 'tone', 'up', 'lo'], (D, p, n) => {
+  const days = trapDays(p), H: Partial<Record<keyof Held, Col>> = days === PUBLISHED_DAYS ? D : (D.held ? D.held(days) : heldHere(D, days, n)) ?? {}, l = of(H.tl, n), s = of(H.ts, n), sizes = sided(s, l, p);
+  const share = each(n, i => l[i] === null || s[i] === null || l[i]! + s[i]! <= 0 ? null : 100 * l[i]! / (l[i]! + s[i]!) - 50), top = Math.log10(RATIO_TOP), fold = (v: number) => Math.max(-top, Math.min(top, v));
+  /* the line of a comparison is measured on the longs' part, in both views, so that they mark the same candles; it ends where the bars can */
+  const m = measure(share, p), line = (v: Col): Col => v.map(x => { if (x === null) return null; const y = Math.max(-50, Math.min(50, x)); return p.show === 'Long ÷ short' ? fold(Math.log10((50 + y) / (50 - y))) : y }), one = p.show === 'Long %' || p.show === 'Long ÷ short';
+  return { share, ratio:share.map((x, i) => x === null ? null : fold(Math.log10(l[i]! / s[i]!))), tone:barTone(share, m.st, p.ref === 'Off'), up:one ? line(m.up) : sizes.up, lo:one ? line(m.lo) : sizes.lo, trap_l:under(l), trap_s:s, big_l:sizes.far_b, big_s:sizes.far_a, in_l:of(H.el, n), in_s:of(H.es, n), px:D.c };
 });
 /* over the chart's own candles, each candle's average of what came in since the first one; the chart itself counts a chosen period from the contract's rows (entryDef.ts) */
 add('dv_entry', {}, ['in_l', 'in_s', 'in_b'], (D, _p, n) => {
@@ -175,16 +182,20 @@ add('dv_entry', {}, ['in_l', 'in_s', 'in_b'], (D, _p, n) => {
 /* who hits the offer (HAKA) and who the bid (HAKI) ("siapa yang makan kanan, which is HAKA, how aggressive they are"): the buyers' part of the volume around 50 %, or both sides in USDT */
 const buyers = (V: Col | undefined, U: Col, n: number): Col => each(n, i => { const v = V?.[i] ?? null, u = U[i]; return v === null || v <= 0 || u === null ? null : 50 + 50 * u / v });
 for (const [key, v, u] of [['dv_taker_futures', 'fv', 'fu'], ['dv_taker_spot', 'sv', 'su']] as const)
-  add(key, { show:'Buyers %', plot:'Histogram', roll:1, ...LARGE, big_len:100 }, ['share', 'buy', 'sell', 'tone', 'big_b', 'big_s', 'pct', 'st'], (D, p, n) => {
-    const total = (x: Col | undefined) => rolled(x ?? empty(n), rolling(p), noTrade(D, key === 'dv_taker_spot')), V = total(D[v]), U = total(D[u]), pct = buyers(V, U, n), { st } = measure(pct, byPct(p)), side = (sign: number): Col => each(n, i => pct[i] === null ? null : (V[i]! + sign * U[i]!) / 2);
-    return { share:pct.map(x => x === null ? null : x - 50), buy:side(1), sell:under(side(-1)), tone:barTone(pct.map(x => x === null ? null : x - 50), st, false), big_b:pct.map((x, i) => x === null ? null : st[i] === 1 ? 1 : 0), big_s:pct.map((x, i) => x === null ? null : st[i] === -1 ? 1 : 0), pct, st };
+  add(key, { show:'Buyers %', plot:'Histogram', roll:1, ...PCT, ref_len:100 }, ['share', 'buy', 'sell', 'tone', 'big_b', 'big_s', 'pct', 'st', 'up', 'lo'], (D, p, n) => {
+    const total = (x: Col | undefined) => rolled(x ?? empty(n), rolling(p), noTrade(D, key === 'dv_taker_spot')), V = total(D[v]), U = total(D[u]), pct = buyers(V, U, n), m = measure(pct, p), { st } = m, side = (sign: number): Col => each(n, i => pct[i] === null ? null : (V[i]! + sign * U[i]!) / 2);
+    /* the buyers' part has one line on either side; bought and sold in USDT are two sizes, each with its own */
+    const from50 = (v: Col): Col => v.map(x => x === null ? null : x - 50), share = from50(pct), buy = side(1), sell = side(-1), far = (s: number): Col => pct.map((x, i) => x === null ? null : p.ref === 'Off' || st[i] === s ? 1 : 0), out = { share, buy, sell:under(sell), tone:barTone(share, st, p.ref === 'Off'), pct, st };
+    if (p.show !== 'Value (USDT)') return { ...out, big_b:far(1), big_s:far(-1), up:from50(m.up), lo:from50(m.lo) };
+    const { up, lo, far_a, far_b } = sided(buy, sell, p); return { ...out, big_b:far_a, big_s:far_b, up, lo };
   });
 /* futures and spot in one pane, each named ("mesti di-specify nih. Pasarnya itu apa?"): how lopsided each is against its own usual (the mean distance from 50 % of the candles
    before, 100 at first), futures nearest to zero, spot on top of it, or on the other side of zero when it disagrees */
 const strength = (pct: Col, N: number): Col => { const w: number[] = []; let sum = 0, old = 0; return pct.map(x => { if (x === null) return null; const d = Math.abs(x - 50), out = w.length - old < N ? null : sum > 0 ? (x - 50) / (sum / N) : 0; w.push(d); sum += d; if (w.length - old > N) sum -= w[old++]; return out }) };
-add('dv_strength', { plot:'Histogram', roll:1, big_len:100 }, ['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot', 'pf', 'ps'], (D, p, n) => {
+add('dv_strength', { plot:'Histogram', roll:1, big_len:100, ...SD, ref:'Off' }, ['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot', 'pf', 'ps', 'up', 'lo'], (D, p, n) => {
   const N = Math.max(5, Math.floor(+p.big_len || 100)), total = (x: Col | undefined, spot: boolean) => rolled(x ?? empty(n), rolling(p), noTrade(D, spot)), pf = buyers(total(D.fv, false), total(D.fu, false), n), ps = buyers(total(D.sv, true), total(D.su, true), n), fut = strength(pf, N), spot = strength(ps, N), on = (g: (f: number, s: number) => number): Col => each(n, i => fut[i] === null ? null : g(fut[i]!, spot[i] ?? 0));
-  return { up_f:on(f => Math.max(0, f)), up_s:on((f, s) => Math.max(0, f) + Math.max(0, s)), dn_f:on(f => Math.min(0, f)), dn_s:on((f, s) => Math.min(0, f) + Math.min(0, s)), fut, spot, pf, ps };
+  const up_s = on((f, s) => Math.max(0, f) + Math.max(0, s)), dn_s = on((f, s) => Math.min(0, f) + Math.min(0, s)), { up, lo, far_a, far_b } = sided(up_s, under(dn_s), p);
+  return { up, lo, far_a, far_b, up_f:on(f => Math.max(0, f)), up_s, dn_f:on(f => Math.min(0, f)), dn_s, fut, spot, pf, ps };
 });
 
 /* absorption (the user 2026-12-27): a net flow on futures and how little of it reached the price. What the price usually does for such a flow is the line through zero of the
@@ -201,6 +212,12 @@ function absorbed(D: ContractBars, p: Params, n: number) {
   }
   return { net, ret, usual, took, big };
 }
-const ABSORB = { roll:1, moved:25, ...LARGE };
-add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big', 'net', 'ret', 'usual'], (D, p, n) => { const a = absorbed(D, p, n); return { ...a, took_l:a.took.map(x => x === null ? null : Math.max(0, x)), took_s:a.took.map(x => x === null ? null : Math.min(0, x)) } });
-add('dv_bubbles', { ...ABSORB }, ['held', 'shown', 'net', 'ret', 'usual'], (D, p, n) => { const a = absorbed(D, p, n); return { ...a, held:a.took.map((x, i) => a.big[i] === 1 ? x : null), shown:a.big } });
+const ABSORB = { roll:1, moved:25, ...LARGE, ...PCT, ref:'Off' };
+/** with a reference line what is marked is what lies beyond it, and not the two limits. A candle holds back selling or buying, never both, and one of them can be rare: both directions
+    are one size, with its line on either side of zero (a line of their own would stand on zero, and the smallest bar beyond it) */
+function marked(D: ContractBars, p: Params, n: number) {
+  const a = absorbed(D, p, n); if (p.ref === 'Off') return { ...a, up:empty(n), lo:empty(n) };
+  const size = a.took.map(x => x === null ? null : Math.abs(x)), m = measure(size, p); return { ...a, big:beyond(size, m.st, p), up:m.up, lo:under(m.up) };
+}
+add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big', 'net', 'ret', 'usual', 'up', 'lo'], (D, p, n) => { const a = marked(D, p, n); return { ...a, took_l:a.took.map(x => x === null ? null : Math.max(0, x)), took_s:a.took.map(x => x === null ? null : Math.min(0, x)) } });
+add('dv_bubbles', { ...ABSORB }, ['held', 'shown', 'net', 'ret', 'usual'], (D, p, n) => { const a = marked(D, p, n); return { ...a, held:a.took.map((x, i) => a.big[i] === 1 ? x : null), shown:a.big } });

@@ -121,6 +121,8 @@ describe('what the pane says of them', () => {
   it('a candle that has its data and no figure says which is missing', () => {
     expect([lacking('dv_absorption', 0, { net:[5], ret:[1] }, { roll:12 }), lacking('dv_absorption', 0, { net:[null], ret:[1] }, { roll:12 }), lacking('dv_oi_flow', 0, {}, { roll:12 }), lacking('dv_oi_flow', 0, {}, { roll:1 }), lacking('dv_cvd_futures', 0, {}, { roll:12, show:'Cumulative' }), lacking('dv_ls_top', 0, {}, {})])
       .toEqual(['Price did not follow the flow in the candles before: no usual move to compare with', 'Part of the last 12 candles is not known', 'Part of the last 12 candles is not known', '', '', '']);
+    /* the last candle: its own words when it has closed, none while it runs (then: read when it closes) */
+    expect([lacking('dv_absorption', 0, { net:[5], ret:[1] }, { roll:1 }, true), lacking('dv_absorption', 0, { net:[null], ret:[null] }, { roll:12 }, true), lacking('dv_oi_flow', 0, {}, { roll:12 }, true)]).toEqual(['Price did not follow the flow in the candles before: no usual move to compare with', '', '']);
   });
   it('every one that counts per candle can roll, the levels cannot, and a cumulative CVD does not ask', () => {
     const has = (k: string) => (REG as any[]).filter(r => r.params.some((q: any) => q.k === k)).map(r => r.key);

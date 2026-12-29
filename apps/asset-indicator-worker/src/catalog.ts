@@ -73,11 +73,11 @@ const CONTRACT: Record<string, Said> = {
 /** outputs of a file that comes a day later (terminal/src/data/derivativeRows.ts FROM_FILE: what the live candles do not give either) */
 const LATE = new Set(['dv_ls_top.top']);
 export const said = (key: string, k: string): [string, Kind] | null | undefined => k in FORMS || k in DRAWING ? null : CONTRACT[key] ? CONTRACT[key][k] : undefined;
-/** the windows and the line of an indicator come from its own settings in the registry (ref, ref_avg, ref_len, ref_sd, ref_pct); one without them is read like the Taker's (20 and 100). What a formula holds inside itself is here */
-const USUAL: Window = { avg: 20, len: 100 }, INSIDE: Record<string, Window> = { dv_trap: { avg: 20, len: 300 }, dv_absorption: { avg: 20, len: 300 } };
+/** the windows and the line of an indicator come from its own settings in the registry (ref, ref_avg, ref_len, ref_sd, ref_pct); one without them is read like the Taker's (20 and 100). */
+const USUAL: Window = { avg: 20, len: 100 };
 /** the output the line of the registry stands on; null: the indicator says it itself, with a flag. tests/relative.test.ts holds these to the formula's own `st` */
-export const MEASURED: Readonly<Record<string, string | null>> = { dv_cvd_futures: 'delta', dv_cvd_spot: 'delta', dv_open_interest: 'oi', dv_funding: 'rate', dv_liquidations: null };
-const windowFor = (key: string, p: any): Window => p.ref === undefined ? INSIDE[key] ?? USUAL : { avg: +p.ref_avg || USUAL.avg, len: +p.ref_len || USUAL.len };
+export const MEASURED: Readonly<Record<string, string | null>> = { dv_cvd_futures: 'delta', dv_cvd_spot: 'delta', dv_open_interest: 'oi', dv_funding: 'rate', dv_liquidations: null, dv_trap: null, dv_taker_futures: null, dv_taker_spot: null };
+const windowFor = (key: string, p: any): Window => p.ref === undefined ? USUAL : { avg: +p.ref_avg || USUAL.avg, len: +p.ref_len || USUAL.len };
 function lineOf(key: string, p: any): Line | null { const k = MEASURED[key]; return !k ? null : p.ref === 'Standard deviation' ? { k, by: 'sd', at: +p.ref_sd } : p.ref === 'Percentile' ? { k, by: 'percentile', at: +p.ref_pct } : null }
 const PERIOD_DAYS: Record<string, number> = { Session: 1, Week: 7, Month: 30.4, Quarter: 91.3, Year: 365.25, Decade: 3652.5, Century: 36525 };
 const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles']);

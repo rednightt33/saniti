@@ -236,6 +236,21 @@ const paths = {
     await page.keyboard.press('Escape'); for (const tf of ['1h', 'D', 'W']) { await setTf(page, tf); const x = await rows(); check(`${tf}: both views have their figure`, x.length === 3 && x.slice(1).every(t => /More (longs|shorts) at a loss/.test(t)), x) }
     check('no error on the page (views)', !errors.length, errors); await context.close();
   },
+  async 'the reference line on every one of them'() {
+    /* UD1030 (the user 2026-12-29: "Semuanya harus ada sih kotak kayak gini", "kalau applicable"): the same choice in every settings window, its dashed lines on the pane, and the numbers of a layout saved before under their new names */
+    const LIST = ['dv_liquidations', 'dv_ls_top', 'dv_oi_flow', 'dv_trap', 'dv_taker_futures', 'dv_strength', 'dv_absorption'], sd = { ref:'Standard deviation', ref_sd:1, ref_len:60, big_len:60 };
+    /** dark grey pixels of a dashed line in a pane, and the rows of its settings window */
+    const dashes = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ind-row.in-pane')].map(r => { const t = r.getBoundingClientRect().top + 6, x = [...document.querySelectorAll('#chart canvas')].find(c => { const q = c.getBoundingClientRect(); return q.width > 400 && t >= q.top && t < q.bottom }), d = x.getContext('2d').getImageData(0, 0, x.width, x.height).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60 && Math.max(d[i], d[i + 1], d[i + 2]) < 125 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 12) n++; return [r.dataset.def, n] })));
+    const settings = async (page, def) => { await page.evaluate(k => document.querySelector(`.ind-row[data-def="${k}"] [data-act="cfg"]`).click(), def); await page.waitForTimeout(250); const rows = await page.evaluate(() => [...document.querySelectorAll('.idlg-row')].filter(r => r.getClientRects().length).map(r => [r.querySelector('.idlg-lab,label,span')?.innerText.trim(), r.querySelector('input:not([type=checkbox])')?.value ?? null])); await page.keyboard.press('Escape'); await page.waitForTimeout(120); return Object.fromEntries(rows) };
+    for (const half of [LIST.slice(0, 4), LIST.slice(4)]) {
+      const on = await open({ tf:'1h', list:half.map(def => ({ def, params:{ ...sd } })), dpr:1 }), off = await open({ tf:'1h', list:half.map(def => ({ def, params:{ ref:'Off' } })), dpr:1 }), [a, b] = [await dashes(on.page), await dashes(off.page)]; await shoot(on.page, `reference_${half[0]}`);
+      for (const def of half) { const rows = await settings(on.page, def); check(`${def}: its lines are drawn with a band and gone without`, a[def] > b[def] + 150, [a[def], b[def]]); check(`${def}: the band's settings`, 'Reference line' in rows && rows['Standard deviations'] === '1' && rows['Over the last (candles)'] === '60', rows) }
+      check('no error on the page (reference)', !on.errors.length && !off.errors.length, [on.errors, off.errors]); await on.context.close(); await off.context.close();
+    }
+    const was = await open({ tf:'1h', list:[{ def:'dv_trap', params:{ big_pct:80, big_len:120 } }, { def:'dv_taker_futures', params:{ big_pct:85 } }] }), t = await settings(was.page, 'dv_trap'), k = await settings(was.page, 'dv_taker_futures');
+    check('a layout saved before keeps its numbers', t.Percentile === '80' && t['Over the last (candles)'] === '120' && k.Percentile === '85' && k['Over the last (candles)'] === '100', [t, k]); await was.context.close();
+  },
   async 'settings and widths'() {
     const FEW = IND.slice(0, 4).map(def => ({ def, params:{} })), { page, context } = await open({ dpr:2, list:FEW }); await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_open_interest"] [data-act="cfg"]').click()); await page.waitForTimeout(500); await shoot(page, 'settings');
     await page.getByText('Style', { exact:true }).first().click(); await page.waitForTimeout(300); await shoot(page, 'style');
