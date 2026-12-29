@@ -1,12 +1,11 @@
 """The schema ai_trader (database/migrations/20261228_100_ai_trader_journal.sql). Every statement names the trader; rows are added and read, never changed: the login may not."""
 import json
 
-from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-from psycopg_pool import AsyncConnectionPool
 
 from . import alarms, cases
 from .checks import OWNER
+from .pool import pool
 
 READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdict FROM ai_trader.experiment_result LIMIT 0', 'SELECT version FROM ai_trader.strategy LIMIT 0',
          'SELECT confirmed_by FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0',
@@ -55,8 +54,7 @@ PASSED = '''SELECT g.signal_id, g.ticker::text AS ticker, g.side, g.at, g.why_no
 
 class Store:
     def __init__(self, url):
-        self.pool = AsyncConnectionPool(url, min_size=0, max_size=4, open=False, timeout=10, max_idle=300,
-                                        kwargs={'row_factory': dict_row, 'autocommit': True, 'connect_timeout': 5, 'options': '-c statement_timeout=10000 -c lock_timeout=2000'})
+        self.pool = pool(url, '-c statement_timeout=10000 -c lock_timeout=2000', autocommit=True)
 
     async def _all(self, statement, args=()):
         async with self.pool.connection() as c:

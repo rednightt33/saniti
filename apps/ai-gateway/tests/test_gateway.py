@@ -748,6 +748,7 @@ def test_a_target_may_stand_at_a_line_of_the_rule(gateway, database, fake):
     said = says(gateway, 'save_strategy', **s, launch=True)
     assert 'Stop 3 ATR, target 3.9 ATR, or 0.1 ATR before SMA on 4h where that is nearer from the entry' in said, said
     with psycopg.connect(database['owner'], row_factory=dict_row, autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (t,))
         x = c.execute("SELECT strategy_id, entry FROM ai_trader.strategy WHERE trader = %s AND name = 'before_the_line'", (t,)).fetchone()
         assert x['entry']['target_at'] == {'indicator': 'sma', 'output': 'sma', 'timeframe': '4h', 'gap_atr': .1} and 'stop_at' not in x['entry']
         # by the plan of its rule: the target stays at the line, the stop moves with the price it goes in at
@@ -765,6 +766,19 @@ def test_a_target_may_stand_at_a_line_of_the_rule(gateway, database, fake):
     account = says(gateway, 'read_account', trader=t)
     assert '- before_the_line v1: 2 signals, 2 ended, 1 of them won (50%), +0.10 R each; besides, 1 not gone in for since a line stood too near (-1.00 R), by the distances in ATR' in account, account
     says(gateway, 'save_strategy', trader=t, name='before_the_line', rules='Short the push, out before the average.', reason='Done with it, the test is over.', retired=True)
+
+
+@pytest.mark.parametrize('table', ['account', 'strategy', 'note'])
+def test_a_table_that_changes_does_not_stop_the_gateway(gateway, database, table):
+    """2026-12-29 (ERRORS M1697), for the engine; the gateway reads whole rows too"""
+    read = lambda: [says(gateway, what, trader='claude-signal') for what in ('read_account', 'read_journal') for _ in range(8)]          # noqa: E731
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute("INSERT INTO ai_trader.account (trader) VALUES ('claude-signal') ON CONFLICT DO NOTHING")
+        read()
+        c.execute(f'ALTER TABLE ai_trader.{table} ADD COLUMN later integer')
+        read()
+        c.execute(f'ALTER TABLE ai_trader.{table} DROP COLUMN later')
+        read()
 
 
 def test_a_distance_in_atr_and_a_price_are_not_both_given(gateway):

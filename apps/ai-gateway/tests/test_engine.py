@@ -14,6 +14,7 @@ from starlette.testclient import TestClient
 from app.config import EngineSettings
 from app.engine import main as M
 from app.engine.caller import Caller
+from app.pool import pool
 from app.worker import Unavailable
 from fake_worker import CATALOG
 
@@ -142,7 +143,7 @@ class Stand:
                 return await what()
             finally:
                 await self.e.pool.close()
-                self.e.pool = self.e.desk.pool = type(self.e.pool)(self.s.database_url, min_size=0, max_size=4, open=False, kwargs={'row_factory': dict_row})
+                self.e.pool = self.e.desk.pool = pool(self.s.database_url, '')
         return asyncio.run(run())
 
     def decide(self, action, ticker=A, side=None, stop=None, target=None, risk=1.0, check=None, ago=0, by_rule=None, trade=None, near=(None, None)):
@@ -225,6 +226,24 @@ def test_an_alarm_rings_when_it_becomes_true_and_stays(stand):
     assert stand.step(107, 107, 104, 104) is None and stand.step(104, 109, 104, 109), 'false and true again: it rings again, with nobody setting it anew'
     rings = stand.rows('SELECT * FROM ai_trader.alarm_ring WHERE trader = %s ORDER BY ring_id', stand.trader)
     assert [r['run_id'] for r in rings] == [r['run_id'] for r in stand.rows("SELECT run_id FROM ai_trader.run WHERE trader = %s AND reasons::text LIKE '%%alarm%%' ORDER BY 1", stand.trader)] and len(rings) == 2
+
+
+@pytest.mark.parametrize('table', ['account', 'strategy', 'trade'])
+def test_a_table_that_changes_does_not_stop_the_engine(stand, table):
+    """2026-12-29 (ERRORS M1697): the columns of a table changed while the engine held it open, and every look failed until it was started again"""
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+
+    async def looks():
+        see = lambda: stand.e.desk.look(stand.trader, ())                    # noqa: E731
+        for _ in range(8):                                 # on one connection, as often as a driver needs to keep a statement on the server
+            await see()
+        stand.sql(f'ALTER TABLE ai_trader.{table} ADD COLUMN later integer')
+        for _ in range(8):
+            await see()
+        stand.sql(f'ALTER TABLE ai_trader.{table} DROP COLUMN later')
+        await see()
+    stand.do(looks)
 
 
 def test_no_text_is_too_long_for_a_call_or_a_stop(stand):
