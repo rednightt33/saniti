@@ -13,11 +13,13 @@ import { rupiah, spoken } from '../../edge-bff/ai_screener/src/table-words.ts';
 import { readSeries } from './build.ts';
 import { bindAll, oneBroker, onFrame, reader, type Bound, type SeriesDef } from './calc.ts';
 import { CANDLES, chartOf, levelsOf, oneOf, type Level } from './facts.ts';
+import { exactly } from './exact.ts';
 import { longer } from './history.ts';
 import { DAY, unitOf, type Ind } from './keys.ts';
 import type { Traded } from './one.ts';
 import { INDEX } from './prices.ts';
 import { scaleOf, type Cond, type Screener } from './screen.ts';
+import { defOf, seriesAt } from './series-at.ts';
 import { LONG } from './sums.ts';
 import { headOf, titleOf } from './words.ts';
 
@@ -31,9 +33,8 @@ export interface Drawing { t: string; name: string; tf: string; d: string[]; o: 
 type Out = { k: string; label: string; r: string; vis: boolean; marker?: { shape?: string; position?: string } };
 type Entry = { id: string; key: string; name: string; short: string; zone: 'overlay' | 'panel' | 'volume'; outs: Out[]; guides: number[]; fill: string | null; params: { k: string; def: unknown }[] };
 const REG = new Map((IND as unknown as Entry[]).map(r => [r.id, r])), FLOWS = new Map((FLOW as any).indicators.map((r: any) => [r.id, r])) as Map<string, any>;
-let defs: Map<string, SeriesDef> | null = null; const defOf = (k: string): SeriesDef | undefined => (defs ??= new Map(readSeries().series.map(s => [s.key, s]))).get(k);
 /** the series a condition reads on the days' candles, where it is one a chart can be read by; none of a pattern, of several timeframes at once or of what a figure is against its past */
-export function seriesOf(S: Screener, c: Cond): SeriesDef | null { const def = S.ind(c.i).f.some(f => f.k === c.f) ? defOf(S.baseKey(c)) : undefined; return def && def.kind !== 'past' && (def.group === 'tech' || def.group === 'flow' || def.group === 'trade') ? def : null }
+export function seriesOf(S: Screener, c: Cond): SeriesDef | null { const i = S.ind(c.i), own = i.f.some(f => f.k === c.f) ? seriesAt(c, S) : undefined, def = own && c.x ? exactly(i, c.p, c.x, p => seriesAt({ ...c, p }, S)) : own; return def && def.kind !== 'past' && (def.group === 'tech' || def.group === 'flow' || def.group === 'trade') ? def : null }
 const walk = (o: any, see: (x: any) => void): void => { if (!o || typeof o !== 'object') return; if (o.kind) see(o); Object.values(o).forEach(x => walk(x, see)) };
 export interface Read { c: Cond; ind: Ind & { h: string; s?: string; f: any[] }; def: SeriesDef; /** the registry's indicator it is a figure of */ reg?: Entry; params?: Record<string, unknown>; /** which of its outputs the figure is read from: some are not drawn in the Terminal, a last peak for example */ output?: string; volume?: number }
 

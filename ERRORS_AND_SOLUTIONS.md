@@ -25897,6 +25897,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
+### M1709 — The past of a rule that looks back was counted from a day where it could not look back yet (found 2026-12-30 by claude-7, whose own count was 7 where EDGE said 3; fixed in `ddce99364`, on `dev`; tested by its author only)
+
+- **Symptom:** `save_strategy` told of `t1_short_pantulan_gagal` v2 LIT 3 and RAY 9 signals in 93 days; the AI counted 7 and 12 on the same data. The other four coins agreed.
+- **Verified root cause (the same data counted both ways, `verification/ai_trader/one_session/lit.py`):** all seven signals that were missing lie on 28 and 29 September, the first two days held. The rule asks for something within 73 candles; `rings` (`apps/asset-indicator-worker/src/alarm.ts`) began at the first close whose own figures were known, where the 72 candles before were not held.
+- **General class:** a count over a window whose first part has less behind it than the rule asks for: every rule with `within`, `over`, `before` or a setup, on every coin. What rings live was never concerned: far more is held there than any rule looks back over.
+- **Fixed (permanent):** the count begins where every condition has all it looks back over (`backs`, `deep`), and the days it is said over are those. Derived from the rule, no figure by hand.
+- **Covers:** every form a condition has, a longer timeframe (in its own candles) and several steps. **Not:** the figures an indicator itself is computed from, which `settled` leaves out already.
+- **Verified:** five shapes of a rule against the candle worked out by hand; all 140 rules and alarms in use judged by the old and the new code on made data, 1,349 rings, none different where both count.
+
+### M1708 — Two sessions of one AI trader worked side by side, and the answer of the older was booked as the newer's (found 2026-12-30 in claude-6's handoffs; fixed in `ddce99364`, on `dev`; tested by its author only)
+
+- **Symptom:** the owner called claude-6 at 01:01 WIB; the answer the page showed, of 01:07, spoke of something else. The answer to the owner came at 01:13.
+- **Verified root cause (rows of `ai_trader.run`, `handoff` and `call`):** the session woken at 00:45 handed over at 00:58 and worked on, waiting for its sub-agents. After 90 seconds without the gateway the engine took it for ended and woke a second one. A handoff said nothing of its call: the next one after a call was its answer, whoever wrote it.
+- **General class:** a worker told apart from the next one by time alone. The same mechanism stood behind a decision (it ended a call, though its session went on) and behind a session given up as silent that is heard of again.
+- **Fixed (permanent):** one session at a time. Only a handoff or an hour of silence ends a call; what comes meanwhile is given to the session at work (`ai_trader.added`); everything that writes says its call, and nothing is taken from a session that handed over or is not the one at work (`checks.session`).
+- **Covers:** alarms, trades that end, entries by EDGE, the owner's calls, all ten AIs and those to come. **Not:** a session only reading beside another one, which changes nothing.
+- **Verified:** tests with a real PostgreSQL of each of these ways; in the 102 calls answered so far no other AI had written after its handoff.
+
 ### M1707 — "Which stocks look so now" compared the price figures and the broker figures on different days (found 2026-12-29 by the agent, reading the first answers of the beta; fixed in `7b5f0245c`, on the beta since 2026-12-29 (`010e31a65`); tested by its author only)
 
 - **Symptom:** over INDY, on 29 December with broker data to the 23rd, RSI was averaged over 16 to 29 December and the net ratio over 10 to 23 December, and the answer said "dalam 10 hari terakhir (sampai 29 Des)". Six stocks came; the answer beside the chart's own periods (the same stock) was right.

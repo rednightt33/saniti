@@ -34,7 +34,7 @@ export function openPanel(m: HTMLElement, api: AiApi, one: () => AiOne | null, n
   function paint() {
     const t = one(); if (!t) return close(); const s = $('#adS'), full = t.calls.day >= t.limits.calls_per_day, [cls, words] = !t.connected ? ['warn', 'Not connected'] : t.paused ? ['warn', 'Paused'] : t.calls.thinking ? ['info', 'Thinking'] : ['pos', 'Active'];
     s.className = 'pill ' + cls; s.innerHTML = `<span class="dot"></span>${words}`; $('[data-a=pause]').innerHTML = `${icon(t.paused ? 'play' : 'pause')}${t.paused ? 'Continue' : 'Pause'}`; $<HTMLButtonElement>('[data-a=call]').disabled = busy || t.paused || !t.connected;
-    $('#adC').textContent = !t.connected ? 'It has no scheduled task to call yet.' : t.paused ? 'It is paused. Continue it to call it.' : t.calls.thinking ? 'It is thinking now. Your call is made as soon as it has decided.' : 'Your own calls do not use its daily limit.';
+    $('#adC').textContent = !t.connected ? 'It has no scheduled task to call yet.' : t.paused ? 'It is paused. Continue it to call it.' : t.calls.thinking ? 'It is thinking now. What you ask goes to the session at work.' : 'Your own calls do not use its daily limit.';
     if (document.activeElement !== limit && $<HTMLButtonElement>('[data-a=limit]').hidden) limit.value = String(t.limits.calls_per_day); $('#adU').textContent = `${t.calls.day} of ${t.limits.calls_per_day}${full ? ', used up' : ''}`; $('#adU + .bar i').style.width = Math.min(100, 100 * t.calls.day / t.limits.calls_per_day) + '%'; $('#adO').textContent = String(t.calls.owner); plans(t);
   }
   /** one change: its button waits, a refusal is said, and the engine is asked again */

@@ -28,6 +28,12 @@ function keysOf(q: URLSearchParams, most = MOST_KEYS): string[] {
   if (keys.length > most) throw new Refusal(422, 'INVALID_INPUT', `At most ${most} indicators at once.`); return keys;
 }
 const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}), beside: x.last.at(-1) }]))])) })) });
+/** why there is nothing of a coin. One that is read, but not yet since the service started, is told apart from one that is not: "has no sheet. Held: …" once named the coin itself among those held */
+function nothing(room: Room, ticker: string): Refusal {
+  const c = room.coins.get(ticker), soon = 'Nothing is wrong with it: ask again in a minute.'; if (!room.coins.size) return new Refusal(404, 'STARTING', `The service has just started and is reading its coins. ${soon}`);
+  if (!c) return new Refusal(404, 'NOT_READ', `${ticker} is not read. Read are: ${[...room.coins.keys()].join(', ')}.`);
+  return c.error && c.error !== 'starting' ? new Refusal(404, 'NOT_READABLE', `${ticker} cannot be read now: ${c.error}`) : new Refusal(404, 'STARTING', `${ticker} is still being read, for the service has just started. ${soon}`);
+}
 export function answer(room: Room, url: URL): { json?: unknown; text?: string } {
   const q = url.searchParams, text = q.get('as') === 'text';
   if (url.pathname === '/v1/catalog') return { json: { timeframes: TIMEFRAMES, indicators: ITEMS.map(({ settings: _s, mtf: _m, req: _r, ...x }) => x) } };
@@ -35,18 +41,18 @@ export function answer(room: Room, url: URL): { json?: unknown; text?: string } 
   if (url.pathname === '/v1/unusual') return { json: room.unusual(tfOf(one(q, 'tf'))) };
   if (url.pathname === '/v1/sheet') {
     const ticker = one(q, 'ticker'), s = room.sheet(ticker, q.get('tf') ? q.get('tf')!.split(',').map(tfOf) : TIMEFRAMES);
-    if (!s) throw new Refusal(404, 'NO_SHEET', `${ticker} has no sheet. Held: ${[...room.coins.keys()].join(', ') || 'none yet'}.`); return text ? { text: sheetText(s) } : { json: plain(s) };
+    if (!s) throw nothing(room, ticker); return text ? { text: sheetText(s) } : { json: plain(s) };
   }
   if (url.pathname === '/v1/history') {
     const keys = keysOf(q), n = q.get('candles') === null ? Infinity : Number(q.get('candles')); if (n !== Infinity && !(Number.isSafeInteger(n) && n > 0)) throw new Refusal(422, 'INVALID_INPUT', 'candles is a whole number above 0.');
-    const h = room.history(one(q, 'ticker'), tfOf(one(q, 'tf')), keys, n); if (!h) throw new Refusal(404, 'NO_HISTORY', 'No candles are held for this ticker and timeframe.'); return { json: h };
+    const ticker = one(q, 'ticker'), h = room.history(ticker, tfOf(one(q, 'tf')), keys, n); if (!h) throw nothing(room, ticker); return { json: h };
   }
   throw new Refusal(404, 'NOT_FOUND', 'No such route.');
 }
 /** the sheet of a moment of the past (room.ts `then`), without what each reading stood beside */
 async function then(room: Room, q: URLSearchParams): Promise<unknown> {
   const at = Number(one(q, 'at')); if (!Number.isFinite(at)) throw new Refusal(422, 'INVALID_INPUT', 'at is a time in seconds.');
-  const s = await room.then(one(q, 'ticker'), at, one(q, 'tf').split(',').map(tfOf)); if (!s) throw new Refusal(404, 'NO_SHEET', 'No candles are held for this ticker.');
+  const ticker = one(q, 'ticker'), s = await room.then(ticker, at, one(q, 'tf').split(',').map(tfOf)); if (!s) throw nothing(room, ticker);
   return { ...s, frames: s.frames.map(f => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r }]))])) })) };
 }
 /** the whole published past as CSV (past.ts): one process at a time, a question waits for the one before it. `args`: what node is started with, by default as this process was */
@@ -62,7 +68,7 @@ export function askPast(args: readonly string[] = [...process.execArgv, fileURLT
     p.on('close', code => { res.off('close', gone); if (code === 0 && res.headersSent) { res.end(); return ok(null) } if (res.headersSent) res.destroy(); ok(said || `ended with ${code}`) });
   });
   return async (room: Room, q: URLSearchParams, res: http.ServerResponse): Promise<void> => {
-    const ticker = one(q, 'ticker'), ask = [ticker, tfOf(one(q, 'tf')), keysOf(q, Infinity).join()]; if (!room.coins.has(ticker)) throw new Refusal(404, 'NO_HISTORY', `${ticker} is not read.`);
+    const ticker = one(q, 'ticker'), ask = [ticker, tfOf(one(q, 'tf')), keysOf(q, Infinity).join()]; if (!room.coins.has(ticker)) throw nothing(room, ticker);
     if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.');
     waiting++; const mine = turn.then(() => run(ask, res)); turn = mine; const wrong = await mine.finally(() => { waiting-- });
     if (wrong && !res.destroyed) throw new Error(`the past of ${ask.join(' ')}: ${wrong}`); if (wrong) log('warn', 'past_cut_off', { ask: ask.join(' '), message: wrong });
@@ -107,7 +113,7 @@ export async function main(env = process.env): Promise<void> {
   const room = new Room({ tickers: async () => withContract(redis, await files.tickers()), files: (t, have) => files.read(t, have), live: t => readLive(redis, t), glance: ts => glance(redis, ts) }, cfg.refreshSeconds * 1000, log), server = makeServer(cfg.workerKey, room);
   server.listen(cfg.port, () => log('info', 'asset_indicator_worker_started', { ...describeConfig(cfg), indicators: ITEMS.length }));
   let began: number | null = null;
-  const look = async () => { if (began !== null) return; began = Date.now(); try { await room.tick() } catch (e) { log('error', 'tick_failed', { error: (e as Error).name, message: (e as Error).message }) } finally { began = null } };
+  const look = async () => { if (began !== null) return; began = Date.now(); try { await room.tick(); room.recount() } catch (e) { log('error', 'tick_failed', { error: (e as Error).name, message: (e as Error).message }) } finally { began = null } };
   const timer = setInterval(look, cfg.tickSeconds * 1000); void look();
   // a look that never ends stops the process; Railway starts it again, and it computes everything anew
   const dog = setInterval(() => { if (began !== null && Date.now() - began > HANG_MS) { log('error', 'tick_stuck', { running_ms: Date.now() - began }); process.exit(1) } }, 15_000);
