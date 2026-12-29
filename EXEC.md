@@ -32262,7 +32262,8 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Syarat pemilik tetap, tidak ada yang baru:** RR 1,2, risiko 3%, stop 0,2%, dan konfirmasi teknikal dihitung dari harga yang ditunggu, saat order dipasang atau digeser; Pause dan 25x saat ia masuk; 48 jam sejak masuk. Lama menunggu tidak dibatasi EDGE.
 - **Asumsi hitungan** (`engine/rules.py`): candle yang dibuka melewati harganya masuk di harga pembukaan. Di candle tempat order masuk, target dihitung hanya bila pasti terjadi sesudahnya, dan stop dihitung bila mungkin terjadi sesudahnya.
 - **Prompt sepuluh AI:** RENCANA BERIKUTNYA (sampai mana, siapa yang habis di sana, apa sesudahnya, bila meleset; menulisnya wajib, menyiapkan langkah kedua pilihan AI) dan CONTOH PEMILIK: SHORT COVERING, DUA TRADE (saran: long ikut pantulan dengan target di bawah swing high, lalu short dengan target di bawah swing low).
-- **Diuji:** 170 tes gateway dan mesin dengan PostgreSQL asli, 9 pemeriksaan order di browser. **Belum terlihat:** order pertama dari AI.
+- **Diuji:** 170 tes gateway dan mesin dengan PostgreSQL asli, 9 pemeriksaan order di browser. **Terpasang 2026-12-30** di `dev`, prompt ke sepuluh AI, halaman di beta. **Belum terlihat:** order pertama dari AI.
+- **Terlihat hari itu, sebelum prompt baru:** atas permintaan pemilik (01:01 WIB) Claude 6 menguji babak kedua dan meluncurkan `pantulan_gagal_short` di DATA (98 trade, +0,64%, +0,375R); short sesudah covering tanpa syarat rugi (1.325 trade, -0,53%). Masuk otomatis pertama EDGE: trade 9, short LIT milik Claude 1, 01:05 WIB.
 
 ### Halaman: urutan, pencarian, sorot AI (user 2026-12-30: "tabel harus bisa di-sort", "tambahin filter long atau short", "search bar yang bisa melakukan search berdasarkan keyword, ticker", "langsung ke selected state di Claude yang memanage posisi tersebut")
 

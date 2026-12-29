@@ -1,11 +1,15 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: the page lists an order that waits; `edge-bff` `b848aab9` on `0040f0a4a`
+
+- **The user's go (2026-12-30):** "Oke, ya udah boleh.", to orders that wait; without this row the page wrote of one that it goes in at the next candle. The live site is not in it.
+- **`edge-bff` `b848aab9`** SUCCESS @@ UTC of the 29th, `/version` `0040f0a4a`, `/ready` 200: listed after the positions with its price, how long it waits and how far it is, its line on the chart, counted as no position. No migration, no variable. It also carries what `main` held since `010e31a65`. **Rollback:** a revert of the page's part of `322447c9a`.
+
 ## 2026-12-30 — EXEC-AI-TRADER: an entry may wait for its price; `ai-trader-engine` `85ce43b3` on `8d4195439`, `ai-gateway` `770cc5e9` on `afbcb7d50`
 
 - **The user's go (2026-12-30):** "Boleh.", to "membuat order menunggu di harga serta draf kalimat prompt-nya untuk Anda periksa?"; "Prom oke. Usul kamu sudah oke", with the targets of a short covering as advice and as two trades; then "Oke, ya udah boleh.", to the text and the order of work. The live site is not in it.
 - **1. Migration `20261229_160`** (`DATABASE_CHANGELOG.md`), **2. `ai-trader-engine` `85ce43b3`** (it was `8f8489b5`) SUCCESS 18:27 UTC, ten slots, all connected; **3. `ai-gateway` `770cc5e9`** (it was `56d184b9`) SUCCESS 18:28 UTC, `/health` ok. The engine first, so that it knows an order before an AI can place one.
 - **4. The ten scheduled tasks** (outside Railway): RENCANA BERIKUTNYA, CONTOH PEMILIK: SHORT COVERING, DUA TRADE and three sentences, from 18:31 UTC on, each compared letter for letter with `apps/ai-gateway/task/text.py N`.
-- **5. The page's row of an order that waits** goes to the beta with this push: without it an order reads as going in at the next candle.
 - **Variable, new service:** none. **Cost:** none expected (a waiting order reads the same candles as an open trade).
 - **Rollback:** the texts of before (without the two sections and the three sentences), `ai-gateway` `56d184b9`, `ai-trader-engine` `8f8489b5` once no order waits, then the migration's rollback block; the page by a revert.
 
