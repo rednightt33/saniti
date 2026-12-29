@@ -185,13 +185,27 @@ def outputs(edge, page):
 
 def own_paths(build, base):
     """[(file, path)] for each page path (/<page>-app/...) a build's index.html or script names that is not one of its
-    own files: under its own base + assets/ and present there."""
+    own files: under its own base + assets/ and present there. A lab build may open another page in a frame of its own
+    (the AI chat beside the Terminal's chart, UD1034): that is the page's address, not a file of it."""
     wrong = []
     for f in [build / 'index.html', *sorted((build / 'assets').glob('*.js'))]:
         for ref in re.findall(r"""["'`(](/[a-z][a-z0-9_]*-app/[^"'`)\s]*)""", f.read_text(encoding='utf-8', errors='replace')):
+            if base.endswith('/lab/') and re.fullmatch(r'/[a-z][a-z0-9_]*-app/(\?.*)?', ref) and not base.startswith(ref.split('?')[0]):
+                continue
             if not (ref.startswith(f'{base}assets/') and (build / 'assets' / ref[len(f'{base}assets/'):]).is_file()):
                 wrong.append((f.name, ref))
     return wrong
+
+
+LAB_TABS = {t['id'] for t in json.loads((EDGE / 'catalog' / 'lab_tabs.json').read_text())['tabs']}
+
+
+def apart(page):
+    """the names a page's vite.config.ts gives to the files beside its one script (`APART`), read there: named here by hand they were behind it three times in two days (ERRORS M1702)"""
+    m = re.search(r'const APART = (\[.*?\]) as const;', (page / 'vite.config.ts').read_text(), re.S)
+    names = re.findall(r"\['src/[\w./-]+', '([\w-]+)'", m.group(1)) if m else []
+    assert not m or names, f'{page.name}: APART is written another way'
+    return tuple(f'{n}-' for n in names)
 
 
 def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
@@ -225,8 +239,12 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
             for f in sorted((folder / 'assets').glob('*.js')):            # each bundle: the page's and each Web Worker's
                 text = f.read_text(encoding='utf-8', errors='replace')
                 where = f'{page} {kind} {f.name}'
-                if page == 'ai_screener' and f.name.startswith(('cards-', 'panes-', 'tips-')):
-                    # the answers' cards and the chart of a pattern, files apart that are loaded once the page stands (vite.config.ts filesApart): they hold no registry, so neither a released item nor another (ERRORS M1616)
+                if f.name.startswith(apart(edge / page)):
+                    # a page's files apart, loaded once it stands (its vite.config.ts names them: APART): they hold no registry, so neither a released item nor another (ERRORS M1616, M1702).
+                    # One of a tab that is lab whole may hold the lab's formulas (UD1034: the days a condition held, read in the browser): every file of its page is refused to whoever does not
+                    # hold the tab (test_lab_tabs.py). The day the tab is released it leaves lab_tabs.json, and this asks for the filter
+                    if page in LAB_TABS:
+                        continue
                     assert [m for m in [*released, *others, plant['formula']] if m in text] == [], f'{where}: a registry has come into it; it has to go through release-filter.mjs then'
                     continue
                 assert [m for m in released if m not in text] == [], f'{where}: the plant did not reach this bundle'
@@ -237,7 +255,7 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
                 else:
                     assert [m for m in others if m not in text] == [], f'{where}: a lab item is missing from the lab build'
             if kind == 'public':
-                assert leaks(files_of(folder), others + [plant['formula']]) == [], page
+                assert leaks([f for f in files_of(folder) if page not in LAB_TABS or not f.name.startswith(apart(edge / page))], others + [plant['formula']]) == [], page
             else:
                 labs.append(page)
                 mains = [f for f in (folder / 'assets').glob('index-*.js')]
