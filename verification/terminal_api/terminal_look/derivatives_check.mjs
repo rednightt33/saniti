@@ -3,6 +3,7 @@
    /api/v1/live/derivatives, so a figure on the page can be compared with the one it was made from.
      node derivatives_check.mjs [folder for pictures]
    Build first: cd apps/edge-bff/terminal && npm run build. DERIV_STORE=<file> with LOOK_DATA=<folder>: real rows instead (a picture beside the mock-up; never in Git). */
+import { heldUp, pointerWhileFiguresMove } from '../../page_load/moving_figures.mjs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -296,10 +297,8 @@ const paths = {
       for (const [name, defs] of [['price', ['ema', 'bollinger', 'rsi', 'macd', 'supertrend', 'alpha_volatile']], ['futures', ['dv_oi_flow', 'dv_trap', 'dv_cvd_futures', 'dv_entry', 'dv_inventory', 'dv_strength']]]) {
         const { page, errors, context } = await open({ tf:'5m', list:defs.map(def => ({ def, params:{} })), now:NOW }), at = await page.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return [r.left + 160, r.top + 200, r.width - 340] });
         check(`${name}: all are on the live chart`, await page.evaluate(() => document.querySelectorAll('.ind-row').length) === 7 && await page.evaluate(() => /Live · updated/.test(document.querySelector('.tf-note.live-note')?.textContent)));
-        await page.evaluate(() => { window.__f = []; let p = performance.now(); const f = t => { __f.push(t - p); p = t; requestAnimationFrame(f) }; requestAnimationFrame(f) });
-        for (let k = 0, m = 0, next = Date.now(), end = next + 12_000; Date.now() < end; m++) { if (Date.now() >= next) { trade(k++); next += 1000 } const x = m % 400; await page.mouse.move(at[0] + (x < 200 ? x : 400 - x) * at[2] / 200, at[1] + 40 * Math.sin(m / 30)); await page.waitForTimeout(6) }
-        const f = (await page.evaluate(() => __f.slice(5))).sort((a, b) => a - b), late = f.filter(x => x > 100).length; console.log(`     ${name}: ${f.length} frames, nine in ten within ${f[Math.floor(.9 * f.length)].toFixed(0)} ms, the longest ${f.at(-1).toFixed(0)} ms`);
-        check(`${name}: no frame waits (before: 40 to 60 over 33 ms, 20 over 100 ms, one of 750)`, f.at(-1) < 200 && late <= 2, { late, longest:f.slice(-5) });
+        const f = await pointerWhileFiguresMove(page, { x:at[0], y:at[1], width:at[2], height:0 }, trade); console.log(`     ${name}: ${f.frames} frames, nine in ten within ${f.nineInTen} ms, the longest ${f.longest} ms`);
+        check(`${name}: no frame waits (before: 40 to 60 over 33 ms, 20 over 100 ms, one of 750)`, !heldUp(f), f);
         /* the picture: this page after its last figures came, and one opened now with the same */
         const plot = async p => { await p.mouse.move(5, 5); await p.waitForTimeout(700); return p.evaluate(() => { for (const e of document.querySelectorAll('.ind-box, .tf-notes')) e.style.visibility = 'hidden'; const cs = [...document.querySelectorAll('#chart canvas')].filter(c => c.width > 600 && c.height > 40).filter((c, i) => i % 2 === 0); return cs.map(c => c.toDataURL()) }) };
         await page.waitForTimeout(11_500); const mine = await plot(page), legend = await legends(page); await shoot(page, `moving_${name}`); await context.close();
