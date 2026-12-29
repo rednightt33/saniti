@@ -1430,6 +1430,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1603 | A test of the past in the stocks of LQ45 does not say that the list is today's | KS-18, KS-21 |
 | M1604 | What a card does not have is asked of it, and the same card comes back without a word | KS-44 |
 | M1605 | An everyday word of the market ("akumulasi") is answered with "not there" | KS-26 |
+| M1606 | A part of the bar of a target and a stop cut in its middle, and another share than the sentence says | KS-01, KS-15 |
 
 ### Checker findings with no ERRORS entry
 

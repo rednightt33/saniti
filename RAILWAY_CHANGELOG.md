@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-29 — UD1012: eight findings of 60 paid questions and of the user put right (M1598 to M1605); `screener-table-beta` `7cabfb8d` and `edge-bff` `e308d8a4` on `3df5c90e9`; before it M1597 (`edge-bff` `9cf9f1a1` on `68809a078`)
+
+- **The user's go (2026-12-29):** "pasang perbaikan pesan MCP ke beta" and, for this round's fixes, "Setiap temuan kamu verifikasi --> you fix it --> you test it and you deploy."
+- **Sync (05:24 UTC):** two commits of the AI trader's session merged (`fdcd4c1f5`); nothing WAITING or BUILDING. No migration, no variable.
+- **1. `edge-bff` `9cf9f1a1`** SUCCESS 04:57 UTC on `68809a078`: the connector refuses a field by the name its caller wrote (M1597).
+- **2. 60 paid questions** on Low through the beta's own engine (`verification/screener/new_screener/ask_live.py`, orc-test-runner, 04:58 to 05:00 UTC): US$ 0.0495, no failure.
+- **3. `screener-table-beta` `7cabfb8d`** SUCCESS 05:26 UTC (a CLI upload of the Dockerfile's paths of `3df5c90e9`; it was `8370dfd7`): support and resistance on 15-minute to monthly candles, the stock a question writes, "near" a line, days added up, the break-even share, the lists of today.
+- **4. `edge-bff` `e308d8a4`** SUCCESS 05:26 UTC on `3df5c90e9` (it was `f8b27f25` on `fdcd4c1f5`).
+- **What the live site sees:** nothing (`screener-table` is locked to `live`).
+- **After it:** the engine made its whole table again, for its fingerprint had changed with a type in `calc-thread.ts`: 2.2 to 3.2 GB for some minutes (it is 0.13 to 0.27 GB at rest). Looked at in the audit of the same day.
+- **Rollback:** redeploy `edge-bff` `f8b27f25`, then `screener-table-beta` `8370dfd7`.
+
 ## 2026-12-29 — UD1011: one side of a stock, tests of the past, past days, the topics' card "B", every question in the history; `screener-table-beta` `8370dfd7` and `edge-bff` `21160a3d` on `ce874ad71`
 
 - **The user's go (2026-12-29):** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang?" (told: the beta's engine starts again for about a minute, the AI Screener's page and the connector change, the live site does not).
