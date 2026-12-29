@@ -105,6 +105,12 @@ def side_by_side(q):
                  'over': [pane(3, 'SMA 20', [line('line', close)])], 'panes': [pane(0, 'RSI 14', [line('line', [30 + k % 40 for k in range(n)])], guides=[30, 70]), pane(1, 'MACD', [line('line', [k % 9 - 4 for k in range(n)]), line('bar', [k % 5 - 2 for k in range(n)], by='zero')], guides=[0]),
                                                                                   pane(2, 'Volume', [line('bar', [1e6 * (k % 6 + 1) for k in range(n)], by='candle')], guides=[0])]}
         return tabled('figures', [], {}, cols=[], rows=[{'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030, 'v': []}], of=1, chart=drawn, next={'id': ['Kalau di candle harian?'], 'en': []}, notes=[]) | {'says': {'id': 'AAXX <b>di candle ini</b>.', 'en': 'x'}}
+    if 'tiap broker' in q:
+        heads = [('Net', '10 days', 'Rp B', 1), ('Avg buy', 'Rp', 'Rp', 0), ('Avg sell', 'Rp', 'Rp', 0), ('Bought', '10 days', 'Rp B', 0), ('Last vs avg buy', '', '%', 1), ('% of value', '10 days', '%', 0)]
+        y = tabled('figures', [], {}, by='broker', stock={'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030}, cols=[{'h': h, 's': s, 'u': u, **({'c': 1} if c else {})} for h, s, u, c in heads],
+                   rows=[{'t': c, 'name': n, 'v': [v, 1000, 990, abs(v) * 2, 3.04, 14.54]} for c, n, v in (('YU', 'CGS International', 701.2), ('BK', 'J.P. Morgan', 21.3), ('SQ', 'BCA', -192.0), ('XL', 'Stockbit Digital', -107.2))], of=60, next={'id': [], 'en': []}, notes=['Under it.'])
+        y['data']['figures'] = [{**FIGURE, 'text': 'Average price by broker (10 days)'}]
+        return y | {'words': {**WORDS, 'conds': [], 'stocks': [{'k': 'only', 'v': '', 'text': 'Only AAXX'}]}, 'says': {'id': '<b>CGS International (YU)</b> membeli AAXX di rata-rata <b>1.000</b>.', 'en': 'x'}}
     cols = [{'h': f'Figure {k}', 's': '14 days', 'u': '%' if k % 2 else 'Rp B', 'tf': '1h' if k == 0 else 'daily', **({'c': 1} if k % 2 else {})} for k in range(2 if 'dua' in q else 12)]
     return tabled('figures', [], {}, cols=cols, rows=[{'t': r['t'], 'name': r['name'], 'last': r['last'], 'v': [(k * 7 + j * 3) % 50 - 20.4 for j in range(len(cols))]} for k, r in enumerate(ROWS[:5])], of=5, next={'id': [], 'en': []}, notes=['Under it.']) | {'says': {'id': 'Ini angkanya.', 'en': 'x'}}
 
@@ -679,3 +685,21 @@ def test_the_words_stand_when_the_file_of_the_chart_does_not_come(page):
     page.unroute('**/assets/panes-*.js')
     ask(page, 'dua angka')
     page.locator('.an').nth(-1).locator('.rt').wait_for()
+
+
+def test_the_brokers_of_a_stock_stand_under_its_logo_one_line_each(page):
+    """The user 2026-12-29: "jangan kau lupa logo"; "untuk broker saya lebih suka pakai versi yang kiri / also liat tanda panah 1.. itu bordernya tebal sendiri lagi": the stock's logo over the table and in its chip, a broker in one line, a
+    head that ends where its figures end, every line between the brokers the same."""
+    page.add_init_script(LOGOS)
+    page.reload()
+    ask(page, 'harga rata-rata tiap broker di angka')
+    box = page.locator('.rt').last
+    page.wait_for_function("[...document.querySelectorAll('.rt .fc img, .un .fc img')].length === 2 && [...document.querySelectorAll('.rt .fc img, .un .fc img')].every(i => i.complete && i.naturalWidth)", timeout=5000)
+    assert box.locator('.kx-h .fc[data-tk="AAXX"] img').count() == 1 and box.locator('tbody img').count() == 0
+    chips = [x.strip().split('\n')[-1] for x in page.locator('.an').last.locator('.un .uc').all_inner_texts()]
+    assert chips == ['Only AAXX', 'Average price by broker', 'Last 10 days'], chips
+    got = box.evaluate("""e => { const text = c => { const g = document.createRange(); g.selectNodeContents(c.querySelector('.hs>span') ?? c); return g.getBoundingClientRect() }, rows = [...e.querySelectorAll('tbody tr:not(.sz)')].filter(r => r.offsetHeight), heads = [...e.querySelectorAll('thead th')], line = r => { const s = getComputedStyle(r.cells[0]); return s.borderTopWidth + ' ' + s.borderTopColor };
+      return { tall: rows.map(r => r.offsetHeight), lines: new Set(rows.slice(1).map(line)).size, one: rows.map(r => { const b = r.querySelector('b').getBoundingClientRect(), s = r.querySelector('small').getBoundingClientRect(); return s.left >= b.right && Math.abs(b.bottom - s.bottom) < 5 }),
+               ends: heads.slice(1).flatMap((h, i) => rows.map(r => Math.abs(text(h).right - text(r.cells[i + 1]).right))), head: e.querySelector('.kx-h').offsetHeight } }""")
+    assert len(got['tall']) == 4 and max(got['tall']) <= 35 and got['lines'] == 1 and all(got['one']), got
+    assert max(got['ends']) < 1.5 and got['head'] < 42, got

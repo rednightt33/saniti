@@ -2,13 +2,19 @@
 import { coded, matching, mention, named, type Name } from '../src/names.ts';
 import { describe, expect, it } from 'vitest';
 import type { Ask, Row, Screen, Words } from '../src/api.ts';
-import { below, narrower, stands, aboutCard, aboutSentence, asked, beside, chips, columns, counted, dates, daysSentence, daysTable, dressed, explained, face, figure, forScreener, gone, leftOut, logosCame, nameRow, next, ordered, partsOf, same, sentence, sortBy, SPIKE, table, tone, topOf, usd, waiting } from '../src/view.ts';
+import { below, narrower, stands, aboutCard, aboutSentence, asked, beside, chips, columns, counted, dates, daysSentence, daysTable, dressed, explained, face, figure, forScreener, gone, leftOut, logosCame, nameRow, next, ordered, partsOf, pictures, same, sentence, sortBy, SPIKE, table, tone, topOf, usd, waiting } from '../src/view.ts';
 import { topicCard } from '../src/cards.ts';
 import { without } from '../src/without.ts';
 
 const W = (x: Partial<Words> = {}): Words => ({ id: 'c1', text: 'RSI 14 below 60', head: 'RSI', kind: 'number', unit: '', tf: 'daily', ...x }), C = (x: object = {}): any => ({ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: 60, v2: null, n: 1, p: {}, sh: 0, br: '', two: 0, pick: '', tf: 'daily', ...x }), uni = { idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: null, price: null, stale: false, brk: false, radar: {}, radar_min: null, radar_day: 0, liquid: false };
 const row = (t: string, cells: Row['cells'], x: Partial<Row> = {}): Row => ({ t, name: t + ' Tbk', sector: 'Energy', last: 1000, chg: 1.5, d5: -2, adv: 5e9, note: '', cells, ...x }), screen = (x: Partial<Screen> = {}, ask: Partial<Ask> = {}): Screen => ({ ask: { logic: 'all', need: 1, conds: [C()], uni, ...ask }, words: { conds: [W()], rank: null, stocks: [] }, answer: { rows: [], match: 0, eligible: 9, total: 9 }, dates: { price: '2026-12-23', broker: '2026-12-15', patterns: {} }, ...x }), o = { last: true, wide: true, logo: () => null, id: true };
 const heads = (s: Screen, wide: boolean) => columns(s, wide, () => null).map(c => c.h);
+
+describe('a chip that names stocks', () => {
+  it('shows the logo of each, five at most; one that names none has none (the user 2026-12-29: "ini janga lupa LOGO.. WAJIB", "jangan kau lupa logo")', () => {
+    const at = (k: string, text: string) => chips({ ask: { conds: [], logic: 'all' }, words: { conds: [], rank: null, stocks: [{ k, v: '', text }] } } as any, true), of = (h: string) => [...h.matchAll(/data-tk="([A-Z]{4})"/g)].map(x => x[1]);
+    pictures(t => `/logo/${t}`); try { expect(of(at('only', 'Only BBCA'))).toEqual(['BBCA']); expect(at('only', 'Only BBCA')).toContain('src="/logo/BBCA"'); expect(of(at('only', 'BREN'))).toEqual(['BREN']); expect(of(at('only', 'Only 12 stocks: AAAA, BBBB, CCCC, DDDD, EEEE ...'))).toEqual(['AAAA', 'BBBB', 'CCCC', 'DDDD', 'EEEE']); expect(of(at('radar', 'Radar: IPOS list'))).toEqual([]) } finally { pictures(() => null) } });
+});
 
 describe('a figure in its column', () => {
   it('by its unit', () => { const f = (unit: string, v: number | null, x: Partial<Words> = {}) => figure(W({ unit, ...x }), { ok: true, v, ago: null }); expect([f('', 44.93), f('', .0123), f('%', 5.25), f('%', -112.4), f('Rp B', 12.34), f('Rp T', 2), f('days', 4), f('×', 2.5), f('Rp', 1250), f('', null)]).toEqual(['44.9', '0.012', '5.25%', '−112%', 'Rp 12.3B', 'Rp 2.00T', '4', '2.50×', '1,250', '—']) });
