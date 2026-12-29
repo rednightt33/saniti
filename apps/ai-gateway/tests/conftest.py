@@ -12,7 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-MIGRATIONS = [Path(__file__).resolve().parents[3] / 'database' / 'migrations' / f'20261228_{m}.sql' for m in ('100_ai_trader_journal', '110_ai_trader_engine', '120_ai_trader_alarms', '130_ai_trader_handoff')]
+MIGRATIONS = sorted((Path(__file__).resolve().parents[3] / 'database' / 'migrations').glob('*_ai_trader_*.sql'))
 KEYS = {'claude-1': secrets.token_urlsafe(40), 'claude-2': secrets.token_urlsafe(40)}
 
 

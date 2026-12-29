@@ -11,7 +11,7 @@ An AI trader is a scheduled task of a Claude account: every call is a new sessio
 
 One key per trader for the tools; what its session's shell fetches or keeps goes over addresses signed for a while (`app/links.py`):
 - **`POST /mcp`**: the tools, as a connector of the Claude account (Model Context Protocol, both its forms: with `initialize` and without).
-- **`GET /data/history.csv`**: the past data of an experiment, for the code the AI runs in its own session. 11,556 candles with 6 indicators are 1.7 MB and never pass through the AI's reading.
+- **`GET /data/history.csv`**: the past data of an experiment, for the code the AI runs in its own session: the whole published past of a coin (`asset-indicator-worker` `/v1/past`: 15m of months, 1h of up to two years, 4h and 1D of all there is), passed on as it comes and compressed. Two years of 1h with 12 indicators are 4.9 MB, 2.1 MB sent (measured 2026-12-29).
 - **`PUT` and `GET /data/file`**: what it keeps for its next sessions. An address holds its trader, its purpose and its time inside its signature: the shell needs no key, and one that carries another trader's cannot use it. 30 minutes to send, 6 hours to fetch.
 
 | Tool | |
@@ -19,12 +19,13 @@ One key per trader for the tools; what its session's shell fetches or keeps goes
 | `read_market` | every coin in a few lines, about 12,000 characters |
 | `read_sheet` | every indicator of one coin on up to 3 timeframes, about 15,000 characters each |
 | `list_indicators` | the keys and outputs; one of them explained, or a whole family: `Contract` says what each futures and spot figure measures, what high and low mean, and which are counted from the same data |
-| `read_recent` | the last candles with up to 6 indicators |
+| `read_recent` | the last candles (open, high, low, close) with up to 6 indicators |
 | `read_journal` | first what the last call handed over, with the figures it named then and now, and the five before it in short; what the owner said in his last ten calls; the files it kept; then its strategies, experiments, decisions with what became of each trade, and notes; always short enough to be read, whatever was written into it. With a strategy's name, every version of it whole |
-| `write_note` | keeps something for the next call |
+| `write_note` | keeps something for the next call. A `lesson` may name a trade of its own and the `cause` of its end; `avoid` and `idea` are read by every AI trader, until a later one `replaces` them |
+| `read_cases` | the trades of every AI trader that ended (`app/cases.py`): why, in their own judgement, what stood apart at the entry between winners and losers, what the price did in the 72 hours after; with a number, one of them whole |
 | `register_experiment` | an idea and its rules, before any past data is handed out |
-| `finish_experiment` | how it ended, once |
-| `save_strategy` | a strategy, or its next version with the reason |
+| `finish_experiment` | how it ended, once, coin by coin; the whole is counted from the coins |
+| `save_strategy` | a strategy, or its next version with the reason. `read_journal` says beside it on which coins its own tests held and lost, and what it made on each; at an entry on a coin it lost on the answer says so. That is advice, nothing is refused for it (the user 2026-12-29) |
 | `save_alarm` | an alarm of its own: conditions on any indicator, all or any, one coin or every coin, how long it keeps quiet after a ring. A condition may read a longer timeframe or another coin than the alarm (a 4h trend, BTC as a filter). The answer says how often it would have rung on the candles held; `try_only` says that alone |
 | `remove_alarm` | stops one; what it was and brought stays |
 | `submit_decision` | open, close or adjust a position, with the reasons. An entry names the technical indicators that confirm it (`confirmed_by`, any family but Contract; their values are read by the gateway); without one it is refused where `account.must_confirm` is set, which is every AI but `claude-1` |
@@ -68,6 +69,10 @@ and never called. To fill a slot: "A new AI trader" below.
 
 `GET /v1/state` is what the page shows (the tab AI Trader of the Strategy Monitor, through `apps/edge-bff/app/ai_trader.py`) and `/v1/bars` its candles; `POST /v1/pause`, `/v1/limit`, `/v1/call` and `/v1/uncall` are the owner's (`app/engine/main.py`).
 
+
+**What a trade was** (`app/engine/study.py`, the user 2026-12-29: "Perlu ada pemantauan yang gagal, kenapa gagal"): once a trade has ended the engine writes down every indicator as it stood at the entry and at the exit on 15m, 1h, 4h and 1D, the way of the
+price between them in R, and beside it the other coins and BTC; 72 hours later what the price did after the exit. It asks `asset-indicator-worker` for those moments afterwards (`/v1/then`, `/v1/history`), so nothing has to be caught at the moment itself; what cannot be read is tried again every 10 minutes, for 12 days.
+The winners are held against the losers with a rank test per reading once there are 8 of each, and the answer says how many readings chance alone would show.
 ## Safety
 
 - It stands on the public internet, because Claude's servers call it. A key is at least 43 random characters, compared in constant time before the body is read; 20 wrong ones a minute from one address, then 429; 120 calls a minute per trader; 256 KB per request. `/health` is open and says only whether the

@@ -4,7 +4,7 @@ import time
 
 import httpx
 
-KEY_HEADER, CATALOG_S = 'x-indicator-worker-key', 600
+KEY_HEADER, CATALOG_S, PAST_S = 'x-indicator-worker-key', 600, 600     # a past waits for those asked for before it, each some seconds
 
 
 class Unavailable(Exception):
@@ -16,27 +16,28 @@ class Worker:
         self.http = httpx.AsyncClient(base_url=url, headers={KEY_HEADER: key}, timeout=httpx.Timeout(seconds, connect=5), transport=transport, trust_env=False)
         self.clock, self.held, self.held_at = clock, None, 0
 
+    @staticmethod
+    def _read(r):
+        """an answer, or why there is none, in words for the AI"""
+        if r.status_code in (404, 422, 503):               # 503: too many ask for a past at once
+            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
+        if r.status_code != 200:
+            raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
+        return r
+
     async def _get(self, path, **q):
         try:
             r = await self.http.get(path, params={k: v for k, v in q.items() if v is not None})
         except httpx.HTTPError as e:
             raise Unavailable('The indicator service does not answer. Nothing can be read now: decide nothing on old figures.') from e
-        if r.status_code in (404, 422):
-            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
-        if r.status_code != 200:
-            raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
-        return r
+        return self._read(r)
 
     async def _post(self, path, body, seconds=None):
         try:
             r = await self.http.post(path, json=body, **({} if seconds is None else {'timeout': httpx.Timeout(seconds, connect=5)}))
         except httpx.HTTPError as e:
             raise Unavailable('The indicator service does not answer. Try again in a minute.') from e
-        if r.status_code in (404, 422):
-            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
-        if r.status_code != 200:
-            raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
-        return r.json()
+        return self._read(r).json()
 
     async def check(self, alarms):
         """{alarm id: {coins: [{ticker, waits, closes: [{at, met, was, each, now}]}], error?}}: the newest close of each coin that can be judged, and those since the alarm's `after`; waits: a later one is on its way"""
@@ -55,7 +56,7 @@ class Worker:
         return [c['ticker'] for c in (await self._get('/health')).json()['coins']]
 
     async def past(self, tickers, timeframe):
-        """{coin: how many candles of its past a history gives}"""
+        """{coin: how many candles its published past holds}"""
         return {c['ticker']: f['past'] for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
 
     async def map_text(self):
@@ -70,6 +71,22 @@ class Worker:
     async def history(self, ticker, timeframe, keys, candles=None):
         """`candles`: the newest alone"""
         return (await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles)).json()
+
+    async def past_csv(self, ticker, timeframe, keys):
+        """the whole published past of a coin, one row a candle -> an open answer whose CSV is on its way, compressed: its reader closes it"""
+        ask = self.http.build_request('GET', '/v1/past', params={'ticker': ticker, 'tf': timeframe, 'keys': ','.join(keys)}, timeout=httpx.Timeout(PAST_S, connect=5))
+        try:
+            r = await self.http.send(ask, stream=True)
+            if r.status_code != 200:
+                await r.aread()
+                await r.aclose()
+        except httpx.HTTPError as e:
+            raise Unavailable('The indicator service does not answer. Try again in a minute.') from e
+        return self._read(r)
+
+    async def then(self, ticker, at, timeframes):
+        """every reading of a coin as it stood at a moment of the past"""
+        return (await self._get('/v1/then', ticker=ticker, at=int(at), tf=','.join(timeframes))).json()
 
     async def map(self):
         return (await self._get('/v1/map')).json()['coins']

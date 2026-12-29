@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import net from 'node:net';
 import zlib from 'node:zlib';
+import { COLUMNS as EVERY, Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { empty, keyOf, slice, STEP, TF_S } from '../src/bars.ts';
 import type { Bars } from '../src/bars.ts';
 
@@ -31,7 +32,8 @@ export function contractOf(b: Bars, seed: number, unit = 1): [number, ...(number
 
 /* ---- the sources ---- */
 const COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'fv', 'sv'];
-export interface Market { ticker: string; five: Bars; contract: [number, ...(number | null)[]][] | null; /** the published files end here, whole UTC days */ published: number; calendar?: string }
+export interface Market { ticker: string; five: Bars; contract: [number, ...(number | null)[]][] | null; /** the published files end here, whole UTC days */ published: number; calendar?: string; /** its files hold every timeframe with every column, as the publisher writes them */ whole?: boolean }
+const wholeRows = (m: Market, tf: string) => { const r = new Rows(TF_S[tf]); r.addLive(m.contract!, { t: [], rate: [] }); return [...r.rows].filter(([t]) => t < m.published).sort((a, b) => a[0] - b[0]).map(([t, row]) => [t, ...row]) };
 const gz = (doc: unknown) => zlib.gzipSync(JSON.stringify(doc)), until = (b: Bars, end: number) => { const k = b.t.findIndex(t => t >= end); return k < 0 ? b : slice(b, 0, k) };
 /** an HTTP server that is terminal-api and the bucket at once; the markets may change between two reads */
 export async function upstream(markets: Market[], state: { stamp: string; down?: boolean; spoil?: boolean } = { stamp: 'g1' }) {
@@ -47,12 +49,12 @@ export async function upstream(markets: Market[], state: { stamp: string; down?:
     if (req.url === '/api/terminal/v1/bundle') { let body = ''; req.on('data', d => { body += d }); req.on('end', () => {
       const q = JSON.parse(body), m = markets.find(x => x.ticker === q.ticker)!, tf = q.timeframe ?? '1D', b = until(fold(m.five, tf), m.published), cut = Math.floor(b.t.length / 2), half = (a: number, z: number) => { const p = slice(b, a, z); return put(tf === '1D' ? { schema_version: 1, columns: ['d', 'o', 'h', 'l', 'c', 'v'], ...p, d: p.t.map(t => keyOf(t, '1D')) } : { schema_version: 1, columns: ['t', 'o', 'h', 'l', 'c', 'v'], ...p }) };
       // the contract's file holds its 5 minutes alone here: a longer timeframe comes from the live rows of the test
-      const rows = m.contract && tf === '5m' ? m.contract.filter(r => r[0] < m.published) : [];
+      const columns = m.whole ? ['t', ...EVERY] : COLUMNS, rows = m.whole && m.contract ? wholeRows(m, tf) : m.contract && tf === '5m' ? m.contract.filter(r => r[0] < m.published) : [];
       // as published: a file per period. The first ends before the candles a sheet keeps begin (2026-12-28: such a file stopped every coin in dev while one file per contract passed here)
       const early = START + 2 * 86400, parts = [rows.filter(r => r[0] < early), rows.filter(r => r[0] >= early)].filter(p => p.length);
       json({ ticker: q.ticker, generated_at: state.stamp, kind: 'asset', instrument: { symbol: q.ticker.split(':')[1], name: 'Test', pair: 'TESTUSDT', venue: 'Binance', quote: 'USDT', price_decimals: 3, calendar: m.calendar ?? '24/7 UTC' },
         datasets: { ...(tf === '1D' ? { price: { files: [half(0, cut), half(cut, b.t.length)] } } : { intraday: { timeframe: tf, bars_per_year: 365 * 86400 / TF_S[tf], files: [half(0, cut), half(cut, b.t.length)] } }),
-          derivatives: { timeframe: q.derivatives, contract: m.contract ? 'TESTUSDT' : null, files: parts.map(part => put({ schema_version: 1, columns: COLUMNS, ...Object.fromEntries(COLUMNS.map((c, k) => [c, part.map(r => r[k])])), paid: { t: [], rate: [], h: [] } })) } } }) }); return }
+          derivatives: { timeframe: q.derivatives, contract: m.contract ? 'TESTUSDT' : null, files: parts.map(part => put({ schema_version: 1, columns, ...Object.fromEntries(columns.map((c, k) => [c, part.map(r => r[k])])), paid: m.whole ? Object.fromEntries([['t', (k: number) => START + k * 28800], ['rate', () => .0001], ['h', () => 8]].map(([k, of]) => [k, Array.from({ length: Math.ceil((m.published - START) / 28800) }, (_, i) => (of as any)(i))])) : { t: [], rate: [], h: [] } })) } } }) }); return }
     json({ error: 'not_found' }, 404);
   });
   await new Promise<void>(ok => s.listen(0, '127.0.0.1', ok)); base = `http://127.0.0.1:${(s.address() as net.AddressInfo).port}`;

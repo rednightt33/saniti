@@ -28,14 +28,14 @@ def none_left(database):
 
 
 def test_each_login_reaches_what_the_migrations_gave_it(database, none_left):
-    said = {}                                              # the gateway does not read ai_trader.equity: nor ai_trader.owner_call: 14 of the 16
+    said = {}                                              # the gateway does not read ai_trader.equity nor ai_trader.owner_call
     for name in WHO:
         password = secrets.token_urlsafe(40)
         for _ in range(2):                                 # made, then rotated
             code, said[name] = provision(database, **{name: password})
             assert code == 0 and password not in said[name], said[name]
-    assert re.search(r'ai_gateway_login provisioned; on the 16 tables .* INSERT on 9, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
-    assert re.search(r'ai_trader_engine_login provisioned; on the 18 tables .* INSERT on 9, UPDATE on 7', said['AI_ENGINE_DB_PASSWORD']), said
+    assert re.search(r'ai_gateway_login provisioned; on the 18 tables .* INSERT on 10, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
+    assert re.search(r'ai_trader_engine_login provisioned; on the 20 tables .* INSERT on 10, UPDATE on 7', said['AI_ENGINE_DB_PASSWORD']), said
 
 
 def test_a_right_nobody_gave_in_a_migration_stops_it(database, none_left):

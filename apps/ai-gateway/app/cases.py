@@ -1,0 +1,195 @@
+"""What the AI traders learn from (EXEC-AI-TRADER, the user 2026-12-29): a test written down coin by coin ("setiap coin ada strateginya masing2"), and every trade that ended as a case ("perlu ada pemantauan yang gagal,
+kenapa gagal ... dijadikan case study, trading ideas"). What a trade was measured at is the engine's (engine/study.py); why it ended so is the AI's own judgement; what follows from it, an idea or something to avoid, is read
+by every AI trader. All of it is told, nothing here refuses a trade."""
+import math
+from collections import defaultdict
+from statistics import NormalDist, median
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import alarms
+from .checks import Refused
+from .reading import plain
+
+CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another reason than the idea', 'direction': 'the direction was wrong', 'stop_too_near': 'right in the end, the stop stood too near',
+          'market': 'the whole market moved together', 'too_late': 'most of the move was over at the entry', 'other': 'another reason'}
+# two groups are compared once each has this many trades; what stands out must be rarer than CHANCE
+LEAST, CHANCE, SHOWN = 8, .01, 12
+MOVED = 25                                                 # and one that went this many places between the entry and the exit has changed
+ODD = 5                                                    # a reading in the outer 5% on either side of its own 30 days was unusual
+
+
+class CoinResult(BaseModel):
+    """How a test ended on one coin, percent a trade after costs."""
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+    ticker: str
+    verdict: Literal['supported', 'rejected', 'unclear'] = Field(description='For this coin by itself')
+    trades: int = Field(ge=0)
+    win_rate_pct: float | None = Field(None, ge=0, le=100, description='Needed when there were trades')
+    average_net_pct: float | None = Field(None, ge=-100, le=1000, description='Needed when there were trades')
+    first_half_pct: float | None = Field(None, ge=-100, le=1000, description='The average of the first half of the time')
+    second_half_pct: float | None = Field(None, ge=-100, le=1000, description='The average of the second half')
+    without_signal_pct: float | None = Field(None, ge=-100, le=1000, description='The average of going in without the signal, on the same coin over the same time')
+
+
+def checked(coins, tickers):
+    """every coin of the test once, with its figures where it traded"""
+    given = [c.ticker for c in coins]
+    missing, other = [t for t in tickers if t not in given], [t for t in given if t not in tickers]
+    if missing or other or len(set(given)) < len(given):
+        raise Refused(f'Give one result for each coin of the experiment: {", ".join(tickers)}.' + (f' Missing: {", ".join(missing)}.' if missing else '') + (f' Not in it: {", ".join(other)}.' if other else ''))
+    for c in coins:
+        if (c.trades > 0) != (c.win_rate_pct is not None) or (c.trades > 0) != (c.average_net_pct is not None):
+            raise Refused(f'{c.ticker}: {"with trades it needs win_rate_pct and average_net_pct" if c.trades else "without a trade it has no win_rate_pct and no average_net_pct"}.')
+    return coins
+
+
+def together(coins):
+    """(trades, win rate, average) of all coins, each trade counted once"""
+    n = sum(c.trades for c in coins)
+    return (n, *(sum(c.trades * getattr(c, k) for c in coins if c.trades) / n if n else None for k in ('win_rate_pct', 'average_net_pct')))
+
+
+def signed(v, digits=2):
+    return f'{v:+.{digits}f}%'
+
+
+def one_coin(r):
+    return f'{short(r["ticker"])} {signed(r["average_net_pct"])} a trade in {r["trades"]}' if r['trades'] else f'{short(r["ticker"])} no trade'
+
+
+def short(ticker):
+    return ticker.split(':')[1]
+
+
+def per_coin(tests, traded):
+    """what a strategy did on each coin, in its own tests and then in its trades"""
+    out = []
+    for verdict, words in (('supported', 'held on'), ('rejected', 'lost on'), ('unclear', 'unclear on')):
+        those = [one_coin(r) for r in tests if r['verdict'] == verdict]
+        if those:
+            out.append(f'{words} {", ".join(those)}')
+    said = f'Tested coin by coin: {"; ".join(out)}.' if out else 'Never tested coin by coin.'
+    if traded:
+        said += ' Traded: ' + ', '.join(f'{short(r["ticker"])} {r["trades"]}, {r["average_r"]:+.2f} R a trade' for r in traded) + '.'
+    return said
+
+
+def advice(test, ticker):
+    """at an entry: how the strategy's own test ended on this coin. It is told, it holds nothing up (the user 2026-12-29: "ini dalam bentuk instruksi saja dan sifatnya advice")"""
+    if test is None:
+        return f' This strategy was never tested on {short(ticker)} by itself.'
+    return f' Its own test lost on {one_coin(test)}: if you want to try something there, say what in your notes, else close it.' if test['verdict'] == 'rejected' else ''
+
+
+# ---- a trade as a case
+
+def named(key, tf, catalog):
+    indicator, output = key.rsplit('.', 1)
+    return alarms.named({'indicator': indicator, 'output': output, 'timeframe': tf, 'ticker': None}, catalog)
+
+
+def reading(x):
+    """a reading as it was kept (engine/study.py)"""
+    if 'on' in x:
+        return 'on' if x['on'] else 'off'
+    return f'{plain(x["v"], 5)}' + (f' (p{x["pct"]:.0f})' if x.get('pct') is not None else '')
+
+
+def flat(frames):
+    return {(tf, k): x for tf, f in frames.items() for k, x in f.items()}
+
+
+def way_text(t, moments):
+    """what the price did between the entry and the exit and in the 72 hours after, and the other coins beside it"""
+    out, e, a = [], moments.get('exit', {}).get('way'), moments.get('after')
+    if e:
+        out.append(f'Between entry and exit, {e["hours"]:.1f} hours: at best {e["best_r"]:+.2f} R, at worst {e["worst_r"]:+.2f} R.'
+                   + (f' {short(t["ticker"])} moved {signed(e["coin_pct"], 1)}, the middle of the other coins {signed(e["others_pct"], 1)}, BTC {signed(e["btc_pct"], 1)}.' if None not in (e['coin_pct'], e['others_pct'], e['btc_pct']) else ''))
+    if a:
+        out.append('After the exit: ' + ', '.join(f'{h} h later {signed(a[f"h{h}"], 1)}' for h in (24, 48, 72) if a.get(f'h{h}') is not None) + f'. From the entry it still came to {a["best_r"]:+.2f} R at best and {a["worst_r"]:+.2f} R at worst.'
+                   + (f' The target was reached {a["target_hours"]:.0f} hours after the exit.' if a.get('target_hours') is not None else ''))
+    return ' '.join(out) or 'EDGE has not measured it yet.'
+
+
+def head(t):
+    return f'Trade {t["trade_id"]}, {t["trader"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, {t["result_r"]:+.2f} R'
+
+
+def lesson_text(n):
+    return f'{CAUSES[n["cause"]]}. {n["text"]}'
+
+
+def case_text(t, moments, lessons, catalog, ends):
+    """one trade whole"""
+    out = [f'# {head(t)}\nIn at {plain(t["entry"], 8)} on {t["entry_at"]:%d %b %H:%M} UTC, first stop {plain(t["first_stop"], 8)}, target {plain(t["target"], 8) if t["target"] else "none"}, out at {plain(t["exit"], 8)} on {t["ended_at"]:%d %b %H:%M}: {ends[t["ended_by"]]}.',
+           f'Why it was opened: {t["reasons"]}', way_text(t, moments)]
+    was, then = (flat(moments.get(m, {}).get('frames', {})) for m in ('entry', 'exit'))
+    odd = sorted(((abs(x['pct'] - 50), k) for k, x in was.items() if x.get('pct') is not None and not ODD < x['pct'] < 100 - ODD), reverse=True)
+    if odd:
+        out.append(f'# Unusual at the entry (in the outer {ODD}% of the coin\'s own 30 days)\n' + '\n'.join(f'- {named(k, tf, catalog)}: {reading(was[tf, k])}' for _, (tf, k) in odd[:40]))
+    moved = sorted(((abs(then[k]['pct'] - x['pct']), k) for k, x in was.items() if x.get('pct') is not None and then.get(k, {}).get('pct') is not None and abs(then[k]['pct'] - x['pct']) >= MOVED), reverse=True)
+    if moved:
+        out.append('# What changed most until the exit\n' + '\n'.join(f'- {named(k, tf, catalog)}: {reading(was[tf, k])} to {reading(then[tf, k])}' for _, (tf, k) in moved[:15]))
+    if lessons:
+        out.append('# What was learned\n' + '\n'.join(f'- {n["trader"]}, {n["created_at"]:%d %b}: {lesson_text(n)}' for n in lessons))
+    return '\n\n'.join(out)
+
+
+def told_apart(won, lost):
+    """every reading at the entry whose place in the coin's own 30 days differed between the trades that won and those that lost (Mann-Whitney) -> (how many were compared, [(p, how often a winner stood higher, key, medians)])"""
+    sides, out, n = [defaultdict(list), defaultdict(list)], [], 0
+    for by, group in zip(sides, (won, lost)):
+        for frames in group:
+            for k, x in flat(frames).items():
+                v = x.get('pct') if 'on' not in x else 100. * x['on']
+                if v is not None:
+                    by[k].append(v)
+    for k, a in sides[0].items():
+        b = sides[1].get(k, [])
+        if len(a) < LEAST or len(b) < LEAST:
+            continue
+        n += 1
+        both, higher, ties = sorted(a + b), sum((x > y) + (x == y) / 2 for x in a for y in b) / (len(a) * len(b)), 0
+        i = 0
+        while i < len(both):                               # equal values say less: a flag that is mostly off
+            j = i
+            while j < len(both) and both[j] == both[i]:
+                j += 1
+            ties, i = ties + (j - i) ** 3 - (j - i), j
+        m = len(both)
+        spread = math.sqrt((m + 1 - ties / (m * (m - 1))) / (12 * len(a) * len(b)))
+        if spread:
+            out.append((2 * NormalDist().cdf(-abs(higher - .5) / spread), higher, k, median(a), median(b)))
+    return n, sorted(out)
+
+
+def compared_text(cases, catalog):
+    """winners against losers over every AI trader, with how much of it chance alone would show"""
+    won, lost = ([c['frames'] for c in cases if c['frames'] and (c['result_r'] > 0) == w] for w in (True, False))
+    title = f'# Winners against losers at the entry, all AI traders: {len(won)} won, {len(lost)} lost'
+    if len(won) < LEAST or len(lost) < LEAST:
+        return f'{title}\nToo few to compare: it begins at {LEAST} of each.'
+    n, found = told_apart(won, lost)
+    out = [f'- {named(k, tf, catalog)}: middle of the winners p{a:.0f}, of the losers p{b:.0f}' for p, _, (tf, k), a, b in found if p < CHANCE][:SHOWN]
+    return (f'{title}\n{n} readings were compared; about {n * CHANCE:.0f} would differ this much by chance alone, and {sum(p < CHANCE for p, *_ in found)} do. Many of them move together. It is where to look for an idea, not a proof: test it on each coin.\n'
+            + ('\n'.join(out) or 'None stands out.'))
+
+
+def cases_text(cases, catalog, most):
+    """all of it: what the losses had in common in the AIs' own words, winners against losers, and the newest cases"""
+    count = defaultdict(lambda: [0, 0.])
+    for c in cases:
+        if c['cause']:
+            count[c['cause']][0] += 1
+            count[c['cause']][1] += c['result_r']
+    out = ['# Why the trades ended as they did\n' + ('\n'.join(f'- {CAUSES[k]}: {n} trades, {r:+.2f} R together' for k, (n, r) in sorted(count.items(), key=lambda x: -x[1][0])) or 'Nobody has said yet.'), compared_text(cases, catalog)]
+    rows, used = [], 0
+    for c in cases:
+        r = f'- {head(c)}. {way_text(c, c["moments"])}' + (f' Learned: {lesson_text(c)}' if c['cause'] else '')
+        used += len(r)
+        if used > most:
+            break
+        rows.append(r)
+    return '\n\n'.join([*out, '# The newest cases, all AI traders (read_cases with a number: one of them whole)\n' + ('\n'.join(rows) or 'No trade has ended yet.')])

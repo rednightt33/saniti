@@ -71021,6 +71021,29 @@
    "recheck_action": "Hold the class and see the drop run; hold a job's lock (one key, shared, two keys of another class) and see it refused; two engines at once, old and new; the daily message for a lock older than 12 hours; other always-on services with a plain lock on this database.",
    "author_test": "By its author only: test_restart_postgres.py, test_engine.py, the function on a throwaway Postgres",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1592"
+  },
+  {
+   "key": "feature/ai-trader-cases",
+   "finding_id": "AI Trader cases",
+   "title": "A test written down coin by coin on the whole published past, and every trade that ended as a case the AI traders learn from",
+   "errors": [],
+   "finding": "To check: that a past of years holds the values a sheet shows at the same candle, and no value of a later one; that a sheet of a past moment is the one that stood then; that a process that dies gives an error and never half a file; that a trade is measured once, also after an outage, and that a coin that left the list holds up no other; that the way of the price is in R of the risk at the entry, for a short too; that the comparison of winners and losers counts equal values and says what chance alone shows; that a coin a strategy lost on is told and never refused; that no AI judges another's trade, and that a note that was replaced is shown no more; that the journal still fits when all of it is full; that a ring of an alarm taken away calls nobody.",
+   "fix_note": "apps/asset-indicator-worker/src/past.ts, room.ts (then), server.ts; apps/ai-gateway/app/cases.py, tools.py, store.py, worker.py, main.py, engine/study.py, engine/desk.py (UNTOLD); database/migrations/20261229_100_ai_trader_cases.sql; apps/edge-bff/app/ai_trader.py (WHY_MOST)",
+   "author_test": "111 tests of the gateway and the engine with a real PostgreSQL, 72 of asset-indicator-worker on made-up files, the size and the time of two years measured in a sandbox (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Uji per koin, belajar dari trade yang selesai, tema dan sepuluh AI\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [],
+   "from": "feature"
   }
  ]
 }

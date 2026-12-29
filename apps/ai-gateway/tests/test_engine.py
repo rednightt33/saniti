@@ -124,11 +124,19 @@ class Stand:
             c.execute(statement, args)
 
     def look(self):
+        async def one():
+            await self.e.prices(60)
+            return await self.e.desk.look(self.trader, (await self.e.alarms()).get(self.trader, ()))
+        return self.do(one)
+
+    def study(self):
+        self.do(lambda: self.e.desk.study.once())
+
+    def do(self, what):
         async def run():
             await self.e.pool.open()
             try:
-                await self.e.prices(60)
-                return await self.e.desk.look(self.trader, (await self.e.alarms()).get(self.trader, ()))
+                return await what()
             finally:
                 await self.e.pool.close()
                 self.e.pool = self.e.desk.pool = type(self.e.pool)(self.s.database_url, min_size=0, max_size=4, open=False, kwargs={'row_factory': dict_row})
@@ -402,6 +410,25 @@ def test_an_alarm_that_rings_once_one_removed_and_one_nobody_can_read(stand):
     with stand.page() as page:
         [x] = page('/v1/state')[1]['traders'][0]['alarms']
         assert x['name'] == 'broken' and 'not an output' in x['error']
+
+
+def test_a_ring_of_an_alarm_taken_away_since_is_no_reason_to_call(stand):
+    """found 2026-12-29: the session that ran took its alarm away, and was called again for the ring that came before it did"""
+    stand.alarm()
+    stand.alarm('other', level=104.)
+    stand.sql("INSERT INTO ai_trader.run (trader, called_at, reasons, state) VALUES (%s, to_timestamp(%s), '[]', 'called')", stand.trader, stand.m.now - 1)
+    assert stand.step(100, 106, 100, 106) is None and len(stand.rows('SELECT 1 FROM ai_trader.alarm_ring WHERE trader = %s', stand.trader)) == 2
+    stand.alarm(status='removed')
+    stand.hand(check=10_000)
+    stand.m.now += 200
+    told = ' '.join(stand.look())
+    assert '"other"' in told and '"near"' not in told
+    assert [x['run_id'] is None for x in stand.rows('SELECT r.run_id FROM ai_trader.alarm_ring r JOIN ai_trader.alarm a USING (alarm_id) WHERE r.trader = %s ORDER BY a.name', stand.trader)] == [True, False], 'nobody was told of it'
+    # set again under its name, it rings anew and the old ring stays away
+    stand.alarm()
+    stand.hand(check=10_000)
+    stand.m.now += 200
+    assert stand.look() is None
 
 
 def test_the_service_away_rings_nothing_and_loses_nothing(stand):
@@ -1173,3 +1200,47 @@ def test_the_sample_is_what_the_engine_says(stand):
     stand.step()
     with TestClient(M.create_app(stand.s, engine=stand.e, loop=False)) as c:
         fits(shape(sample), shape(c.get('/v1/state', headers={M.KEY_HEADER: KEY}).json()))
+
+
+def test_a_trade_that_ended_is_measured_then_and_three_days_later(stand):
+    """the user 2026-12-29: "Perlu ada pemantauan yang gagal, kenapa gagal": the readings at the entry and the exit, the way between them, and what the price did after a stop that stood too near"""
+    m, asked = stand.m, []
+    stand.sql("INSERT INTO ai_trader.trade_moment (trade_id, moment, at, figures) SELECT trade_id, m, now(), '{}' FROM ai_trader.trade, unnest(ARRAY['entry', 'exit', 'after']) m WHERE status = 'closed' ON CONFLICT DO NOTHING")      # those of the other tests
+
+    async def then(ticker, at, tfs):
+        m.ok(ticker)
+        asked.append((ticker, at, tfs))
+        return {'frames': [{'tf': '1h', 'readings': {'rsi': {'rsi': {'kind': 'figure', 'v': 71.5, 'pct': 96.0}}, 'sma': {'sma': {'kind': 'line', 'v': 99., 'away': 1.5, 'pct': 80.0}},
+                                                     'dv_liquidations': {'bar_l': {'kind': 'flag', 'on': True, 'ago': 1}}, 'supertrend': {'direction': {'kind': 'state', 'v': 1}}}}]}
+    m.then, said = then, []
+    stand.e.desk.log = lambda event, **f: said.append((event, f['moment']))
+    stand.decide('open', side='long', stop=98, target=106)
+    stand.taken()
+    stand.step(100, 101, 99.5, 101)
+    stand.step(101, 101, 97, 97.5)
+    [t] = stand.rows('SELECT * FROM ai_trader.trade WHERE trader = %s', stand.trader)
+    assert t['status'] == 'closed' and t['ended_by'] == 'stop'
+    moments = lambda: {x['moment']: x['figures'] for x in stand.rows('SELECT moment, figures FROM ai_trader.trade_moment WHERE trade_id = %s', t['trade_id'])}  # noqa: E731
+    m.gone.add(A)
+    stand.study()
+    assert moments() == {} and said == [('trade_not_measured', 'exit')], 'what cannot be read is read later'
+    m.gone.clear()
+    stand.study()
+    assert moments() == {} and not asked, 'not at every look'
+    m.now += 601
+    stand.study()
+    assert asked == [(A, t['entry_at'].timestamp(), ('15m', '1h', '4h', '1D')), (A, t['ended_at'].timestamp(), ('15m', '1h', '4h', '1D'))]
+    got = moments()
+    assert got['entry'] == {'frames': {'1h': {'rsi.rsi': {'v': 71.5, 'pct': 96.0}, 'sma.sma': {'v': 1.5, 'pct': 80.0}, 'dv_liquidations.bar_l': {'on': True}, 'supertrend.direction': {'v': 1}}}}
+    way = got['exit']['way']
+    assert round(way['best_r'], 3) == .5 and round(way['worst_r'], 3) == -1.5 and way['others_pct'] == 0 and round(way['coin_pct'], 3) == -2
+    stand.study()
+    assert set(moments()) == {'entry', 'exit'}, 'the three days are not over'
+    for i in range(3 * 288 + 2):
+        m.tick(**({'o': 98, 'h': 106.5, 'l': 98, 'c': 104} if i == 100 else {}))
+    stand.study()
+    after = moments()['after']
+    assert round(after['best_r'], 2) == 3.25 and after['target_hours'] is not None and 7 < after['target_hours'] < 10 and round(after['h72'], 2) == round(100 * (104 / 98 - 1), 2)
+    n = len(asked)
+    stand.study()
+    assert len(asked) == n and len(moments()) == 3, 'once'
