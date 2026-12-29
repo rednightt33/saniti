@@ -263,7 +263,7 @@ def screened(s, most, names, more):
         out += [x for x in (re.sub(r'</?b>', '', topics['says']['en']), topics.get('far'), topics['tell']) if x]
     out += s.get('under') or []
     if a.get('blank'):
-        out.append(f'{a["blank"]} stocks have no figure here, most of them for too short a history: they are not judged and not in the count.')
+        out.append('1 stock has no figure here, usually for too short a history: it is not judged and not in the count.' if a['blank'] == 1 else f'{a["blank"]} stocks have no figure here, most of them for too short a history: they are not judged and not in the count.')
     if not a['match']:
         out += [f'Without "{x["text"]}": {x["n"]} stocks.' for x in a.get('loose') or []] + ([f'"{a["alone"]["text"]}" alone: {a["alone"]["n"]} stocks.'] if a.get('alone') else [])
     shown, lists = rows[:most], {x['id']: x['n'] for p in told['stocks'] for x in p.get('lists') or []}
@@ -281,6 +281,9 @@ def screened(s, most, names, more):
         out.append('Days are the days a stock itself traded.' + (' Broker and foreign figures are of the regular market, where a setting does not say another.' if s['dates'].get('flow') else ''))
         if s['dates'].get('flow') and (s['dates'].get('broker') or '') < s['dates']['price']:
             out.append(f'Broker figures end on {s["dates"]["broker"]}, and a gap to a broker\'s price is measured at the close of that day, not at the price shown.')
+        # a stock that did not trade on that day has them of an older one: said, where its row does not (ERRORS M1684)
+        if s['dates'].get('flow') and (own := [f'{r["t"]} ({r["late"]["broker"]})' for r in shown if (r.get('late') or {}).get('broker') and 'Its broker data' not in (r.get('note') or '')]):
+            out.append(f'Of these, with an older last day of broker figures: {", ".join(own)}.')
         if s.get('brief'):                          # the service left them out (screener-table src/given.ts): said, or an empty cell reads as no figure
             out.append(f'One broker over fewer than {s["brief"]["days"]} days: the names of at most {s["brief"]["names"]} stocks are told here, without the figure. With a window of {s["brief"]["days"]} days or more, or for one stock, the figure is told too.')
         if (a.get('rank') or {}).get('tied'):
@@ -685,5 +688,5 @@ class Connector:
         s['answer'] = rights.cut(p, s['answer'])
         shown = [r['t'] for r in ordered(s) if not r.get('near')][:most]
         more = await ask('POST', '/v1/figures', {'stocks': shown, 'of': form['figures'], **({'as_of': q['as_of']} if q.get('as_of') else {})}) if form.get('figures') and shown else {'of': [], 'rows': {}}
-        s['dates'] = {**s['dates'], **({'candles': {**(s['dates'].get('candles') or {}), **more['candles']}} if more.get('candles') else {})}
+        s['dates'] = {**s['dates'], **({'candles': {**(s['dates'].get('candles') or {}), **more['candles']}} if more.get('candles') else {}), **({'flow': True} if more.get('flow') else {})}
         return newest + screened(s, most, names, more)

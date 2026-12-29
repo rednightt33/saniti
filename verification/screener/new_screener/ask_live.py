@@ -76,8 +76,8 @@ def main():
 
     def one(at):
         n, x = at
-        before = []
-        if x.get('on'):
+        before = x.get('turns') or []                             # the conversation before it, where its first question was asked in another run
+        if x.get('on') in done:
             done[x['on']].wait(200)
             before = turns.get(x['on'], [])
         try:

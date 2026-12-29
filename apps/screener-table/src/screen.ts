@@ -459,7 +459,7 @@ export class Screener {
     const x = this.rows[k], cells: Record<string, Cell> = {}, num = (v: number) => Number.isFinite(v) ? Number(v.toPrecision(7)) : null; a.conds.forEach((c, j) => { const q = r.cols[j], v = q.v[k], none = Number.isNaN(v), line = this.inds.get(c.i)!.f.find(f => f.k === c.f)!.kind; cells[c.id] = { ok: !!q.ok[k], v: line === 'signal' ? null : num(v), ago: q.ago[k] < 0 ? null : q.ago[k], ...(none && !q.ok[k] ? { na: 1 as const } : {}), ...(q.lim && (c.past || c.avg?.k.startsWith('own')) ? { lim: num(q.lim[k]) } : {}), ...(q.at?.[k] ? { at: q.at[k] } : {}), ...(q.held ? { held: q.held[k] } : {}), ...(q.pat?.has(x.ticker) ? { pat: q.pat.get(x.ticker)! } : {}) } });
     const basis = this.table.file.meta.basis?.[x.ticker], note = x.stale ? `Last traded ${x.last_bar}` : this.broken[k] ? 'Price break: a corporate action the prices do not carry yet' : basis ? `Broker lots before ${basis[basis.length - 1]} are on another basis (split, bonus or rights)` : '';
     // its own data may end before the day the page names: told only when a condition reads that data
-    const day0 = [...new Set(a.conds.map(c => c.tf !== DAY ? c.tf : this.inds.get(c.i)!.g === 'Flow' ? 'broker' : ''))].flatMap(k => x.late?.[k] ? [`${k === 'broker' ? 'Its broker data' : `Its ${k} candles`} end${k === 'broker' ? 's' : ''} ${x.late[k]}`] : []).join('. ');
+    const day0 = [...new Set([...a.conds, ...(a.rank ? [a.rank.c] : []), ...(a.like?.of ?? [])].map(c => c.tf !== DAY ? c.tf : this.inds.get(c.i)!.g === 'Flow' ? 'broker' : ''))].flatMap(k => x.late?.[k] ? [`${k === 'broker' ? 'Its broker data' : `Its ${k} candles`} end${k === 'broker' ? 's' : ''} ${x.late[k]}`] : []).join('. ');
     const gap = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => this.inds.get(c.i)!.g !== 'Flow') ? this.gap(k) : null;
     return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note: [note, day0, gap && `Did not trade for long: its last ${DAYS_KEPT} trading days go back to ${gap}`].filter(Boolean).join('. '), met: r.met[k], near: !r.hit[k] && r.near !== null && almost(r.met[k], r.near), ...(this.on ? { since: x.last && x.now ? num((x.now / x.last - 1) * 100) : null } : {}), ...(x.late ? { late: x.late } : {}), cells, ...(r.topics.length ? { topics: cellsOf(r.topics, k) } : {}), radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid, a.uni.radar_day).includes(k)])) };
   }
@@ -516,6 +516,12 @@ export class Screener {
   }
   count(a: Ask): number { if (a.rank || a.like) return this.screen(a).match; const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += r.hit[k]; return n }
   /** what a stock that is here today is told as of a day before its first one */
+  /** of broker data, or of the trades of a day */
+  ofBrokers(c: Pick<Cond, 'i'>): boolean { const K = this.table.file.meta.kinds; return !!K && [...K.flow ?? [], ...K.trade ?? []].includes(c.i) }
+  /** The day a stock's own figure of broker data is of, where that is not the newest day of the prices: broker data comes later, and a stock that did not trade on its last day has it of a day before (VOKS, back on 28 December, "Big-trade day, today" of the 10th; ERRORS M1684) */
+  brokerDay(c: Pick<Cond, 'i'>, ticker: string): string | null {
+    const M = this.table.file.meta, to = M.kinds?.trade?.includes(c.i) ? M.trade : M.kinds?.flow?.includes(c.i) ? M.broker : null; if (!to) return null; const own = this.rows[this.at(ticker)].late?.broker, day = own && own < to ? own : to; return day < M.price! ? day : null;
+  }
   none(ticker: string): string | null { return this.table.file.meta.later?.includes(ticker) ? `${ticker} had not traded yet on ${this.on}: it was listed later. Leave it out, or take a later day.` : null }
   /** a stock's place in the table */
   at(ticker: string): number { return this.place.get(ticker) ?? -1 }

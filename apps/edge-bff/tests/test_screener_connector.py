@@ -570,3 +570,17 @@ def test_a_broker_of_one_day_is_told_by_names_and_that_is_said(site, engine):
     engine.answers['/v1/said/screen'] = (200, {**kept, 'answer': {**kept['answer'], 'rows': rows}, 'brief': {'names': 10, 'days': 5}}, {})
     bad, text = call(site, 'screen', conditions=[{'i': 'I13', 'op': 'below', 'v': 40}])
     assert not bad and 'the names of at most 10 stocks are told here, without the figure' in text and 'window of 5 days or more' in text
+
+
+def test_broker_figures_beside_a_screen_say_their_last_day_and_a_stock_with_an_older_one(site, engine):
+    """ERRORS M1684: "Broker figures end on" stood only where a condition read them, and VOKS, which had not traded for 18 days, was told as of the others' day."""
+    kept, more = engine.answers['/v1/said/screen'][1], {'of': [{'text': 'Net buying, % of value (Foreign, 5 days)', 'unit': '%'}], 'rows': {t: [1.5] for t in ('AAAA', 'BBBB', 'CCCC')}}
+    engine.answers.update({'/v1/said': (200, {'ask': ASK, 'figures': [FIGURE]}, {}), '/v1/figures': (200, more, {})})
+    rows = [{**kept['answer']['rows'][0], 'late': {'broker': '2020-01-02'}}, *kept['answer']['rows'][1:2]]
+    engine.answers['/v1/said/screen'] = (200, {**kept, 'answer': {**kept['answer'], 'rows': rows}, 'dates': {**kept['dates'], 'flow': False, 'broker': '2020-01-03'}}, {})
+    form = {'conditions': [{'i': 'I13', 'op': 'below', 'v': 40}], 'figures': [{'i': 'FL11'}]}
+    bad, text = call(site, 'screen', **form)
+    assert not bad and 'Broker figures end on' not in text and 'older last day' not in text
+    engine.answers['/v1/figures'] = (200, {**more, 'flow': 1}, {})
+    bad, text = call(site, 'screen', **form)
+    assert not bad and 'Broker figures end on 2020-01-03' in text and f"older last day of broker figures: {rows[0]['t']} (2020-01-02)." in text
