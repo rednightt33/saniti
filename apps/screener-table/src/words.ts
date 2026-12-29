@@ -5,7 +5,8 @@ import { CHANGED, codesOf, isTime, sumsOf } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { optT } from '../../edge-bff/screener2/src/tf.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
-import type { Ask, Avg, Cond, RefFigure, Uni } from './screen.ts';
+import { OWN, named, type ColTold } from '../../edge-bff/shared/screen-columns.ts';
+import type { Ask, Avg, Cond, Col, RefFigure, Uni } from './screen.ts';
 import { chipsOf } from './topics.ts';
 import { RADAR } from '../../edge-bff/ai_screener/src/without.ts';
 import { sideOf, after, partsOf, ranks } from '../../edge-bff/shared/screen-parts.ts';
@@ -141,4 +142,13 @@ function told(a: Ask, inds: Map<string, any>, lists: { code: string; name: strin
   // the figure ranked by stands beside those of the conditions: told apart with them ("Net buying (YP)", "Net buying (CC)"; ERRORS M1683)
   const cols = apart([...a.conds.map(one), w], [...a.conds, a.rank.c], inds), by = cols.pop()!;
   return { ...tied, conds: cols, stocks, rank: said({ ...by, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${a.rank.c.place || a.rank.c.with ? titleOf(a.rank.c, inds.get(a.rank.c.i), called, inds) : a.rank.c.past ? `${titleOf(a.rank.c, inds.get(a.rank.c.i))} against its own past` : w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` }) };
+}
+/** What the columns asked for are called, in the order they stand: a figure of the Columns menu as the menu says it, any other by the catalog's names; two under one head take what is each one's own. Both pages write their heads and
+    figures from this. `low`: the least a figure can be, as the table has it */
+export function tellCols(a: Pick<Ask, 'cols'>, inds: Map<string, any>, low: (i: string, f: string) => number | undefined, lists?: Map<string, string>, now = ''): ColTold[] {
+  const out = (a.cols ?? []).map((c: Col): ColTold => { if ('own' in c) return { id: c.id, own: c.own, ...(c.off ? { off: 1 as const } : {}), text: OWN[c.own][0], head: OWN[c.own][1], sub: '', unit: '' };
+    const i = inds.get(c.i), f = i.f.find((x: Filter) => x.k === c.f), n = named(c, i), h = c.with ? { head: c.with.how === 'minus' ? 'Difference' : 'Share', sub: '' } : headOf(c, i, now), tf = c.tf === DAY ? '' : tfOf(c.tf), change = c.sh ? `${step(c.tf, c.sh)} change` : '', more = [change, tf].filter(Boolean).join(', '), signed = !!c.sh || c.with?.how === 'minus' || (low(c.i, c.f) ?? 0) < 0;
+    return { id: c.id, text: n?.t ?? `${brieflyOf(titleOf(c, i, lists, inds), c, now)}${change ? `, ${change}` : ''}`, head: n?.h ?? h.head, sub: n?.sub ?? [h.sub, more].filter(Boolean).join(', '), unit: unitIn(i, f, c), ...(f.whole ? { whole: 1 as const } : {}), ...(signed ? { signed: 1 as const } : {}) } });
+  // two heads that read the same are told apart by the whole name of each
+  return out.map((x, k) => out.some((y, j) => j !== k && y.head === x.head && y.sub === x.sub) ? { ...x, sub: x.text.startsWith(x.head) ? x.text.slice(x.head.length).replace(/^[\s,(]+|\)$/g, '') || x.sub : x.text } : x);
 }
