@@ -1422,6 +1422,14 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1595 | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | KS-44, KS-10 |
 | M1596 | The card of a topic puts a figure at one edge and its name at the other | KS-02, KS-40 |
 | M1597 | The connector refuses a field by a name the caller did not write | KS-26 |
+| M1598 | A timeframe that is named is left out in silence, and no card says which one it was read on | KS-44, KS-21 |
+| M1599 | A question about BUAT is answered with BUKA | KS-14, KS-41 |
+| M1600 | "Near its support" takes every stock that has long fallen through it | KS-21, KS-44 |
+| M1601 | A table by the day adds up fewer days than its note says | KS-21, KS-16 |
+| M1602 | The break-even share of a target and a stop is held against the wrong share | KS-21 |
+| M1603 | A test of the past in the stocks of LQ45 does not say that the list is today's | KS-18, KS-21 |
+| M1604 | What a card does not have is asked of it, and the same card comes back without a word | KS-44 |
+| M1605 | An everyday word of the market ("akumulasi") is answered with "not there" | KS-26 |
 
 ### Checker findings with no ERRORS entry
 

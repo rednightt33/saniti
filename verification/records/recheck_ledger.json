@@ -71213,6 +71213,222 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1597",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1598"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1598",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1598",
+   "title": "A timeframe that is named is left out in silence, and no card says which one it was read on",
+   "finding": "\"maksud saya resistance timeframe 1 jam?\" gave the day's resistance again; \"itu timeframe berapa?\" was answered with \"Timeframe-nya tidak disebut di sini\" (the user, 2026-12-29).",
+   "fix_commits": [
+    "ac458f012"
+   ],
+   "fix_note": "apps/screener-table/src/facts.ts, src/chat.ts, src/ask.ts, apps/edge-bff/ai_screener/src/cards.ts, app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts, facts.test.ts, test_screener_connector.py; 862 stocks on 1 and 4 hours against the published candles.",
+   "recheck_action": "\"Resistance BBCA 1 jam\", \"support TLKM weekly\", \"RSI di bawah 30 di 4 jam\", \"kenapa BREN turun di 1 jam\", then \"itu timeframe berapa?\": each is of the candles named or says that it is not.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1598",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1599"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1599",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1599",
+   "title": "A question about BUAT is answered with BUKA",
+   "finding": "\"BUAT resistance dimana\" gave the levels of BUKA. BUAT is a stock listed this month, and also the word \"for\".",
+   "fix_commits": [
+    "ac458f012"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts (theStock)",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "Ask for the support of BUAT, ANDA, NAIK and of stocks by their company's name: the card is of the stock named, or the page asks which.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1599",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1600"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1600",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1600",
+   "title": "\"Near its support\" takes every stock that has long fallen through it",
+   "finding": "\"ya udah yang deket support aja\" gave 404 stocks, 350 of them already below their support; \"TLKM vs ISAT, mana yang lebih dekat ke support?\" put ISAT first, 16.9% below it.",
+   "fix_commits": [
+    "ac458f012"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts, src/ask.ts, apps/edge-bff/app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts; the 60 recorded answers read again: refused in these two alone.",
+   "recheck_action": "\"Saham dekat support\", \"mendekati MA200\", \"deket resistance\": no stock is further than the limit on either side; a question without such a word is not asked again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1600",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1601"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1601",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1601",
+   "title": "A table by the day adds up fewer days than its note says",
+   "finding": "\"chart asing BBCA tiap hari selama beberapa bulan\": the note says 63 trading days, the sentence \"16 dari 21 hari dibeli bersih, total Rp 2,40 triliun\".",
+   "fix_commits": [
+    "ac458f012"
+   ],
+   "fix_note": "apps/screener-table/src/tables.ts, apps/edge-bff/ai_screener/src/table-words.ts, tables.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/tables.test.ts.",
+   "recheck_action": "Ask for the net foreign buying of one stock by the day over 3 months: the total is the sum of the 63 days, worked out from the published broker days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1601",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1602"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1602",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1602",
+   "title": "The break-even share of a target and a stop is held against the wrong share",
+   "finding": "\"15% kena target 15% duluan dan 45% kena stop 7% duluan. Supaya impas perlu 32% yang kena target\": 41% had reached neither in 20 days, so 15% and 32% are not of the same signals.",
+   "fix_commits": [
+    "ac458f012"
+   ],
+   "fix_note": "apps/screener-table/src/after.ts, src/tested.ts, apps/edge-bff/ai_screener/src/cards.ts, app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/history.test.ts, cards.test.ts, test_screener_connector.py.",
+   "recheck_action": "Work the shares of a target and a stop out by hand for one stock: at target / (at target + at stop) is the figure beside \"needs\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1602",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1603"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1603",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1603",
+   "title": "A test of the past in the stocks of LQ45 does not say that the list is today's",
+   "finding": "\"golden cross MA50 MA200 di saham LQ45, target 15% stop 7%\": 256 signals since 2018 in the 45 stocks that are in LQ45 now. Nothing on the page says so; the connector says it of indices and sectors.",
+   "fix_commits": [
+    "ac458f012"
+   ],
+   "fix_note": "apps/screener-table/src/after.ts, src/tested.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/history.test.ts.",
+   "recheck_action": "A test in LQ45, in a group, of big caps and of one stock: the first three say that the list is of today, the last does not.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1603",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1604"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1604",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1604",
+   "title": "What a card does not have is asked of it, and the same card comes back without a word",
+   "finding": "\"berapa average price dari setiap broker tersebut\" and \"average pricenya berapa, ketika jual dan beli\" (the user, 2026-12-29) both gave the card of the brokers' net buying again; nothing said that prices are not in it. The published broker data has the value and the lots of every purchase and sale, so the price could be worked out; the Screener does not yet.",
+   "fix_commits": [
+    "ac458f012"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "Ask for the average price, the lots or the frequency of the brokers of a stock: what the card does not have is named above it, and no cause or advice of the model is told.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1604",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1605"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1605",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1605",
+   "title": "An everyday word of the market (\"akumulasi\") is answered with \"not there\"",
+   "finding": "\"akumulasi itu artinya apa sih?\" was answered with `cannot`, after a second paid call.",
+   "fix_commits": [
+    "ac458f012"
+   ],
+   "fix_note": "apps/screener-table/src/explain.ts, src/chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/explain.test.ts.",
+   "recheck_action": "Ask what \"akumulasi\", \"distribusi\", \"likuiditas\", \"bandar\" and \"breakout\" mean: each is told by an indicator, a list or a preset; \"P/E\" is still said to be not there.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1605",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

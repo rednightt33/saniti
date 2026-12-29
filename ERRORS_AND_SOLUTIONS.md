@@ -25836,6 +25836,84 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1605 — An everyday word of the market ("akumulasi") is answered with "not there" (found 2026-12-29 by its author, reading the answers to 60 paid questions; fixed in `ac458f012`, on the branch)
+
+- **Symptom:** "akumulasi itu artinya apa sih?" was answered with `cannot`, after a second paid call.
+- **Verified root cause (code, the recorded answer):** `explain` takes the id of an indicator; the word is no id, and the refusal said only how ids are written, not which indicators have the word in their names. The model gave up.
+- **General class:** a refusal that names the form and not the nearest thing there is (the connector's lookups already did).
+- **Solution (permanent):** `src/explain.ts` `thingsOf` names up to five presets, Radar lists and indicators whose names have the word or its stem; the rules give "akumulasi" as the net buying it is read as.
+- **Does not cover:** a word that stands in no name ("gocap"): still "cannot".
+- **Verified:** tests/explain.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1012.
+
+### M1604 — What a card does not have is asked of it, and the same card comes back without a word (found 2026-12-29 by the user; fixed in `ac458f012`, on the branch)
+
+- **Symptom:** "berapa average price dari setiap broker tersebut" and "average pricenya berapa, ketika jual dan beli" (the user, 2026-12-29) both gave the card of the brokers' net buying again; nothing said that prices are not in it. The published broker data has the value and the lots of every purchase and sale, so the price could be worked out; the Screener does not yet.
+- **Verified root cause (code):** of a card of one stock the program tells the facts and drops the model's own note (so that no cause and no advice of its own is passed on), and with it went whatever the model would say was missing. That the model wrote such a note is suspected, not verified: its reply is not kept.
+- **General class:** a note thrown away whole for the sake of a part of it.
+- **Solution (permanent):** the names of what was asked and is not there (`missing`, a list of the form that was read for "cannot" alone) are told by the program: "Belum ada di jawaban ini: ...". The rules say to put them there.
+- **Does not cover:** the price itself: a proposal of its own (UD1013). Not seen with the paid model: the 60 questions of the round were used up.
+- **Verified:** tests/chat.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1012.
+
+### M1603 — A test of the past in the stocks of LQ45 does not say that the list is today's (found 2026-12-29 by its author, reading the answers to 60 paid questions; fixed in `ac458f012`, on the branch)
+
+- **Symptom:** "golden cross MA50 MA200 di saham LQ45, target 15% stop 7%": 256 signals since 2018 in the 45 stocks that are in LQ45 now. Nothing on the page says so; the connector says it of indices and sectors.
+- **Verified root cause (code):** `after.ts` takes the stocks from today's table; only today's members of an index, an owner's group, a size are known.
+- **General class:** a list of today used on the past.
+- **Solution (permanent):** `after.ts` `listsOf` names such lists of the request and `tested.ts` says it under the table: a stock that has left since is not counted, which can make the past look better than it was. Derived from the request, so a new kind of list has to be named in one place.
+- **Does not cover:** the members of the past themselves: they are not in the data.
+- **Verified:** tests/history.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1012.
+
+### M1602 — The break-even share of a target and a stop is held against the wrong share (found 2026-12-29 by its author, reading the answers to 60 paid questions; fixed in `ac458f012`, on the branch)
+
+- **Symptom:** "15% kena target 15% duluan dan 45% kena stop 7% duluan. Supaya impas perlu 32% yang kena target": 41% had reached neither in 20 days, so 15% and 32% are not of the same signals.
+- **Verified root cause (code):** `even` = stop / (target + stop) holds for signals that end at one of the two; the sentence and the card put it beside the share of all signals.
+- **General class:** a limit told beside a figure of another whole.
+- **Solution (permanent):** `after.ts` works out `had`, the share at the target of those that reached either, and the sentence, the card and the connector's table hold that against the limit.
+- **Verified:** tests/history.test.ts, cards.test.ts, test_screener_connector.py. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1012.
+
+### M1601 — A table by the day adds up fewer days than its note says (found 2026-12-29 by its author, reading the answers to 60 paid questions; fixed in `ac458f012`, on the branch)
+
+- **Symptom:** "chart asing BBCA tiap hari selama beberapa bulan": the note says 63 trading days, the sentence "16 dari 21 hari dibeli bersih, total Rp 2,40 triliun".
+- **Verified root cause (code):** `tables.ts` `grid` counted over all the days asked for where days are counted, and added up only the 21 it shows where they are added.
+- **General class:** two ends of one column, one over what is asked and one over what is drawn.
+- **Solution (permanent):** the whole and the days bought or sold are of every day asked for; the head, the sentence and the line under the table say how many and since when, and that the newest 21 are shown.
+- **Verified:** tests/tables.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1012.
+
+### M1600 — "Near its support" takes every stock that has long fallen through it (found 2026-12-29 by its author, reading the answers to 60 paid questions; fixed in `ac458f012`, on the branch)
+
+- **Symptom:** "ya udah yang deket support aja" gave 404 stocks, 350 of them already below their support; "TLKM vs ISAT, mana yang lebih dekat ke support?" put ISAT first, 16.9% below it.
+- **Verified root cause (the recorded answers, code):** the distance from a line is below 0 under the line. "Below 3%" and "the lowest" are then the furthest below, not the nearest. 27 figures of the catalog are such distances (support, resistance, averages, Supertrend, the last peak and bottom).
+- **General class:** a figure with a sign read as a size.
+- **Solution (permanent):** `chat.ts` `nearby`: where a question asks for what is near and the screen has an open side or a ranking on such a figure (`value_pct_distance` in the catalog, so a new one is covered), it is asked for once more with the way out; the rules say how "dekat support" and "dekat MA50" are written. For the connector, which has no question to read, the answer counts how many are already past the line (`under`).
+- **Does not cover:** a ranking by the size of a distance does not exist; two stocks named are narrowed to those above the line, and what falls out is named beside them.
+- **Verified:** tests/chat.test.ts; the 60 recorded answers read again: refused in these two alone. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1012.
+
+### M1599 — A question about BUAT is answered with BUKA (found 2026-12-29 by its author, reading the answers to 60 paid questions; fixed in `ac458f012`, on the branch)
+
+- **Symptom:** "BUAT resistance dimana" gave the levels of BUKA. BUAT is a stock listed this month, and also the word "for".
+- **Verified root cause (the recorded answer, code):** `theStock` took any stock the model wrote; the code in the question was looked at only where the model wrote none (M1594). A screen and a test already hold the codes of a question against the answer (`lost`).
+- **General class:** a check on one kind of answer and not on its siblings.
+- **Solution (permanent):** where the question writes a stock's code in capitals and the answer is of another that nothing in the question names, it is asked for once more, and after a second such answer the person is asked which one.
+- **Does not cover:** a code written small ("buat resistance dimana"): it is an everyday word there.
+- **Verified:** tests/chat.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1012.
+
+### M1598 — A timeframe that is named is left out in silence, and no card says which one it was read on (found 2026-12-29 by the user; fixed in `ac458f012`, on the branch)
+
+- **Symptom:** "maksud saya resistance timeframe 1 jam?" gave the day's resistance again; "itu timeframe berapa?" was answered with "Timeframe-nya tidak disebut di sini" (the user, 2026-12-29).
+- **Verified root cause (code):** the answer about one stock had no place for candles, and its card, its note and the turn told back to the model did not name them.
+- **General class:** a field that is not in the form is lost without a word; the same held for topics, tests and the days of one stock, which are read on the day's candles alone.
+- **Solution (permanent):** levels are read on 15-minute, 1-hour, 4-hour, daily, weekly and monthly candles (`over`; the figures were in the table already: 3,440 of 3,440 levels of 862 stocks are a high or a low of a candle). The candles a question names are read by the program where the model leaves them out; a screen that names candles and uses none is asked for once more; everything read on the day's candles alone says so. Each card names its candles, and what a card was read from can be asked about ("itu timeframe berapa?"), told by the program. The connector: `candles` with side levels.
+- **Does not cover:** the picture of candles shorter than a day: with the proposal of panels under a chart (UD1014).
+- **Verified:** tests/chat.test.ts, facts.test.ts, test_screener_connector.py; 862 stocks on 1 and 4 hours against the published candles. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1012.
+
 ### M1597 — The connector refuses a field by a name the caller did not write (found 2026-12-29 by its author, reading the beta back after UD1011; fixed in `6ec3ca685`, on the branch)
 
 - **Symptom:** `test_condition` with `worked` "10" is refused with "goal: goal is "10"". There is no `goal` among the tool's fields.

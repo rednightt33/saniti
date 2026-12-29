@@ -302,7 +302,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 
-## Menunggu uji ulang: 1463 item
+## Menunggu uji ulang: 1471 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -630,7 +630,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 118 | 21 | 96 | 1 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 126 | 21 | 96 | 9 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3502,7 +3502,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (118)
+### New Screener: the page (a lab tab) and its way to the figures (126)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3624,6 +3624,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1595` | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | `891e1b634` | beta | M1595 | 0 |
 | `errors/M1596` | The card of a topic puts a figure at one edge and its name at the other | `891e1b634` | beta | M1596 | 0 |
 | `errors/M1597` | The connector refuses a field by a name the caller did not write | `6ec3ca685` | branch | M1597 | 0 |
+| `errors/M1598` | A timeframe that is named is left out in silence, and no card says which one it was read on | `ac458f012` | branch | M1598 | 0 |
+| `errors/M1599` | A question about BUAT is answered with BUKA | `ac458f012` | branch | M1599 | 0 |
+| `errors/M1600` | "Near its support" takes every stock that has long fallen through it | `ac458f012` | branch | M1600 | 0 |
+| `errors/M1601` | A table by the day adds up fewer days than its note says | `ac458f012` | branch | M1601 | 0 |
+| `errors/M1602` | The break-even share of a target and a stop is held against the wrong share | `ac458f012` | branch | M1602 | 0 |
+| `errors/M1603` | A test of the past in the stocks of LQ45 does not say that the list is today's | `ac458f012` | branch | M1603 | 0 |
+| `errors/M1604` | What a card does not have is asked of it, and the same card comes back without a word | `ac458f012` | branch | M1604 | 0 |
+| `errors/M1605` | An everyday word of the market ("akumulasi") is answered with "not there" | `ac458f012` | branch | M1605 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3907,7 +3915,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1463 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1471 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3917,7 +3925,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 276 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 123 |
-| **Total** | | **2587** |
+| **Total** | | **2595** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
