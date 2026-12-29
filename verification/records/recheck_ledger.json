@@ -73653,6 +73653,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1686",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/futures-reference-line",
+   "finding_id": "UD1030",
+   "title": "The Reference line on every futures indicator it fits",
+   "errors": [],
+   "finding": "To check: that the dashed lines are the average, the percentile or the band of the bars they stand on, for every view, unit and rolling; that a bar is in full colour exactly beyond its line; that the words and the colour legend say the same; that a layout saved before keeps its numbers and looks as it did; that the AI Trader's sheet did not move.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts (sided, marked), index.ts, registry.json; src/data/typeChoice.ts (renamed); apps/asset-indicator-worker/src/catalog.ts",
+   "author_test": "By its author: derivatives_reference.test.ts (9 tests, each line counted another way), the browser path \"the reference line on every one of them\", 76 tests of the indicator service, a picture of real HYPE hours.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md, UD1030",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "a7134598a"
+   ],
+   "from": "feature"
   }
  ]
 }

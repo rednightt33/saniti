@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-29 — UD1030: a reference line on every futures indicator it fits; `edge-bff` `eeec8893` on `a7134598a`
+
+- **The user's go (2026-12-29):** "Pasang ke beta", to "Boleh saya pasang Reference line untuk indikator futures ke situs beta sekarang?"
+- **Sync (14:22 UTC):** `origin/main` `6eeeb3b8f` held whole; nothing WAITING or BUILDING. No migration, no variable, no new file.
+- **`main` `6eeeb3b8f` to `a7134598a`** (fast-forward): **`edge-bff` `eeec8893`** SUCCESS, `/version` `a7134598a`, `/ready` 200, after `look_check11.mjs` PASS and the generated-file tests. Rollback: redeploy the deployment of `947bb2852`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; DV01 to DV17 are lab items). `asset-indicator-worker` was not uploaded: its windows and figures are as they were (76 tests).
+
 ## 2026-12-29 — EXEC-AI-TRADER, the pilot: entry rules EDGE judges itself, every signal written down; `asset-indicator-worker` `c78eaf38`, `ai-gateway` `f2bf0894`, `ai-trader-engine` `2d6895d5` on `b4efa8b59`
 
 - **The user's go (2026-12-29):** "both a", to the package shown after the audit ("Oke, benarkan ... assign Sonnet 5,6 high 5 buah untuk audit"). `dev` alone; nothing of the page changed, the live site is not in it.
