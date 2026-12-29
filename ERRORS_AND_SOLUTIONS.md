@@ -25842,7 +25842,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent, from this version on):** a kept request is answered only when the version knows it whole: every field of it is in the request it makes of it (`knownWhole`, derived, no list of fields). Else it is told as one that cannot be opened, and an earlier turn as one without a screen.
 - **Does not cover:** versions before this one. The way back from the topics is therefore the switch `SCREENER_TABLE_TOPICS=false` first (README.md).
 - **Verified:** `tests/topics.test.ts`; the whole service test 35. By its author only.
-- **Status:** on the branch; not deployed.
+- **Status:** the beta's engine alone runs it (`screener-table-beta` `162ffb64`, 2026-12-29, uploaded from the branch; `edge-bff` has no part in it); the live engine does not have the topics.
 - **Lesson:** a way back is tried with what the newer version has already written.
 
 ### M1590 — What moves the IHSG is told by full market cap, which is not how the IHSG is weighted (found 2026-12-29 by its author, measuring for UD1011; open)
@@ -25850,7 +25850,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Symptom:** "saham apa yang menekan IHSG" names stocks by market cap times price change (28 December, the connector: BYAN first, -0.12 points). On 23 December the same sum gives the market -0.38%, the IHSG itself rose 0.05%.
 - **Verified root cause (code, measured, the exchange's guide):** `groups.ts` `weighted` uses the whole market cap. The IHSG is weighted by free float, 9% a stock at most (IDX, "Panduan Indeks Composite"), and since 2 November 2026 81 stocks with concentrated owners are left out of it (press). Measured against the IHSG day by day: half the days within 0.06 points in 2018 and 2021, 0.14 to 0.24 since 2024, one day in ten off by 0.44 to 0.63; the direction agrees on 85 to 98 days of 100.
 - **General class:** a figure of our own told as the exchange's. "Weighted by market cap" of a sector is true as what it says, not as what the sector's index did.
-- **Solution:** not built. The free float and the list of members are not in our data. Until they are: such an answer says "by full market cap, not the IHSG's own weights" and gives no points of the IHSG (with C, UD1011).
+- **Solution:** not built. The free float and the list of members are not in our data. Until they are: such an answer says "by full market cap, not the IHSG's own weights" and gives no points of the IHSG. The user left package 5 out on 2026-12-29 ("yg tdk saya sebut jangan dibuat"), so this correction of the words is asked on its own.
 - **Status:** open, owner EXEC-SCREENER-SIMPLE UD1011; on the beta, the admin only.
 - **Lesson:** a figure that stands for a published one is laid beside it, over years, before it is shown.
 

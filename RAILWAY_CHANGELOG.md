@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-29 — UD1011: the way back from the topics on the beta's engine; `screener-table-beta` `162ffb64`
+
+The user, 2026-12-29: "saklar fallback Ok". Only the engine the beta alone uses; no push of `main`, `edge-bff` and the live site as they were.
+
+- `screener-table-beta` `162ffb64` SUCCESS 02:10 UTC (a CLI upload of the Dockerfile's paths of `0849c847e`, which holds the latest `origin/main`; it was `7877f75e`). New: `SCREENER_TABLE_TOPICS` (not set, so on; the start line says `topics=true`), and a kept request this version does not know whole is told as one that cannot be opened (ERRORS M1591).
+- **Read back:** `verification/screener/new_screener/topics_check.py` as a one-off job: the ten topics equal their plain conditions, `wrong: []`. No question sent to a model. The switch was not turned off on the site; that is held by `tests/topics.test.ts`.
+- **Back:** redeploy `7877f75e`. To switch the topics off: `SCREENER_TABLE_TOPICS=false` on `screener-table-beta` (`apps/screener-table/README.md`).
+
 ## 2026-12-29 — UD1008 part 1: topics in the AI Screener and the connector ("trennya gimana"); `screener-table-beta` `7877f75e` and `edge-bff` `2e5b4c45` on `5ac918889`
 
 - **The user's go (2026-12-29):** "ok", to "Boleh saya pasang kamus topik ini ke beta sekarang?".
