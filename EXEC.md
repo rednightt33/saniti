@@ -32336,3 +32336,75 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Diperiksa sesudah dipasang:** 27 dari 27 perbandingan dengan hitungan ulang dari Postgres-Assets cocok, funding dan likuidasi live termasuk (RAILWAY_CHANGELOG.md 2026-12-27; `verification/ai_trader/stage1`).
 - **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.
+
+## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1"; tahap 0 diukur, tahap 1 di branch `claude/indicator-board`, belum di beta)
+
+### Kata-kata user (2026-12-29)
+
+- "kita akan buat 1 tab baru di strategy page, tab terpisah"; "Row = ticker / Kolom = indicator"; "Karena ini nanti juga untuk saham."
+- "Kalau bisa jangan lewat backend lagi karena bebannya udah berat."
+- "Saya tidak mau HTML kita dummy dalam hal ini": setting dan rumusnya milik Terminal. "Hijau pekat artinya kondisi ekstrim."
+- "indikator technical tidak perlu ditambahkan semua. Yang paling penting adalah price structure V2, edge volatility, edge price action buy, alpha extract", "edge stochastic juga"; "EMA juga tambahin ya, across time frame. Stochastic juga, RSI juga."
+- Price Structure V2: "jarak current price ke resistance / supoprt in % rolling, dengan STD deviation"; "terhadap price 100 candle terakhir"; "Di-configurable aja kolomnya mau di-display, resistant, atau support. Tetap satu kolom."
+- Price Action: "configurable, but default is up."
+- Y dan N: "Kita mau remark Y ketika apa? Apakah ketika terdeteksi 1 sessions ago, 5 sessions ago ... harus bisa di-configurable on column level atau on specific cell level."
+- Sel terpilih: "di fill aja, dikasih fill terus fontnya putih"; angka batas milik satu ticker: "Fill biru, font putih juga"; tidak ada tampilan hover di tabel.
+- Go itu menjawab pertanyaan yang menyebut Percentile 95 untuk enam indikator futures dan dua perubahan backend di bawah. Tampilan yang diikuti: `verification/strategy_monitor/mockup/indicators` (v17, data contoh).
+
+### Rancangan
+
+Perhitungan di browser, di Web Worker milik tab itu. Rumus, setting dan aturan "ekstrim" adalah modul Terminal yang sama, tidak disalin: `apps/edge-bff/terminal/src/app/lab/board/`
+(`columns.ts` kolom dan settingnya dari registry, `cell.ts` angka, sisi ekstrim, jendela Y, `fold.ts` candle panjang dari berkas 5 menit). Hanya paket lab: indikator kontrak dan rumus EDGE
+Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.test.ts` gagal bila sesuatu di luar lab mengimpornya. `asset-indicator-worker` dan `strategy-worker` tidak diubah.
+
+| Tahap | Isi | Status |
+|---|---|---|
+| 0 | Ukur beban dengan data asli (hanya membaca) | selesai, hasil di bawah; unduhan pertama melewati sasaran di sebagian hari, pilihannya menunggu user |
+| 1 | Mesin hitung bersama Terminal, dengan tes | di branch, 16 tes |
+| 2 | Data: riwayat dan live. Dua perubahan kecil di edge-bff: `/api/v1/live/derivatives` menjawab banyak koin sekaligus, `/api/v1/live/bars` satu sambungan untuk tab ini | belum, go tersendiri |
+| 3 | Tabel, menu klik kanan, jendela setting, chart, Latest, 24h map; syarat "Only if also" | belum |
+| 4 | Kolom dan setting disimpan di akun (`/api/v1/preferences`) | belum |
+| 5 | Beta, dengan konfirmasi user untuk deploy itu | belum |
+| 6 | Saham IDX dengan 8 indikator teknikal | belum |
+
+### Batasan dan asalnya
+
+| Batasan | Nilai | Asal |
+|---|---|---|
+| Ekstrim | menurut setting indikator di Terminal | user |
+| Batas Price Structure V2 | 2 standar deviasi, 100 candle | 100 candle dari user, 2 usulan |
+| EMA | jarak harga ke EMA 20 dalam %, 2 standar deviasi, 100 candle | usulan, ditunjukkan di mockup |
+| Open Interest, Global Long/Short, Short Accounts, All vs Top, OI Flow, HAKA/HAKI | Percentile 95 dari 300 candle, hanya di tab ini | usulan, user go 2026-12-29 |
+| Y atau warna masih dihitung | sampai 3 candle lalu; 0 = hanya candle berjalan; per kolom dan per sel | diminta user, angka 3 usulan |
+| Latest dan 24h map | 24 jam | usulan |
+| Lebar kolom tersempit | 76 px, lalu tabel digeser | usulan |
+| Jumlah kolom dan ticker | tidak dibatasi | usulan |
+| Ukuran setting tersimpan | 64 KB (batas `preferences.py`); terukur 7 KB untuk 26 kolom | sudah ada |
+| Bukan kolom | DV12, DV18, DV19 (dihitung sejak titik pilihan user), DV17 (angka Absorption); indikator harga selain delapan itu | sifatnya; user |
+
+### Tahap 0: hasil ukur (2026-12-29, 11 koin, 17 kolom mockup)
+
+| Yang diukur | Hasil | Sasaran (usulan) |
+|---|---|---|
+| Unduhan pertama dengan cara chart Terminal (tiap timeframe berkasnya sendiri) | 44 MB, hampir seluruh simpanan berkas browser (50 MB, `rack.ts`) | 10 MB |
+| Unduhan pertama hanya dari berkas 5 menit (dua bulan) dan 4h harga | 14,7 MB; hari berikutnya sekitar 7,6 MB, sisanya dari simpanan browser | 10 MB |
+| Memori di Chromium, data buatan seukuran aslinya | 96 MB | 300 MB |
+| Membaca dan menyusun candle; menghitung 187 sel | 0,6 detik; 0,25 detik | halaman tidak macet |
+| Waktu sampai terisi di jaringan user | **belum diukur** (satu berkas 0,5 MB sekitar 2 detik dari sandbox) | 5 detik |
+
+- **Candle 1 jam dari 5 menit sama dengan yang diterbitkan:** HYPE, CVX dan XMR, 1.392 jam masing-masing (1 Nov sampai 28 Des), semua kolom kontrak; selisihnya pembulatan sembilan angka. Harga HYPE 672 candle, 0 beda.
+  Angka dan warna sel 500 jam terakhir sama (CVX: dua angka spot beda pembulatan, warnanya sama).
+- **Running funding** di berkas 5 menit baru mulai 2 Nov (CVX, XMR) dan 16 Nov (HYPE); berkas 1 jam punya yang lebih lama. Hilang sendiri sesudah berkas November tidak dipakai lagi; sampai saat itu Funding Rate 1 jam punya cukup 300 candle.
+- **Riwayat yang dibutuhkan** agar sama dengan Terminal (BTC 1 jam asli, 200 titik): 300 candle untuk semua kolom teknikal, 400 untuk EDGE Stochastic, EMA 200 perlu 1.000. Berkas 5 menit hanya memberi 180 sampai 366 candle 4 jam,
+  jadi kolom 4h dan 1D membuka berkasnya sendiri.
+- Seberapa sering Y muncul di BTC 1 jam bila dihitung sampai 0 / 1 / 3 / 5 / 10 candle lalu: EDGE Volatile 8 / 11 / 16 / 20 / 29 %, Price Action 6 / 11 / 20 / 27 / 42 %, Extract 3 / 5 / 9 / 12 / 20 %.
+
+### Menunggu user
+
+- **Unduhan pertama:** A (usulan) hanya berkas 5 menit, dan bulan lama tidak diambil bila bulan berjalan sudah cukup: 5 sampai 12 MB tergantung tanggal (dihitung, belum dibangun), tanpa perubahan backend. B berkas ringkas
+  per koin dari `asset-publisher`: sekitar 2 sampai 4 MB (perkiraan), satu perubahan backend lagi.
+- Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
+
+### Tidak termasuk
+
+Telegram (hitungan berhenti saat tab ditutup), indikator broker flow, situs live, "Save as preset".
