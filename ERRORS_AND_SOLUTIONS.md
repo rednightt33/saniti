@@ -25897,6 +25897,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
+### M1710 — The service the new Screener's browser tests run on did not start: ten tests of `main` and of every branch that merged it failed (found 2026-12-29 by the agent in GitHub's checks of `claude/indicator-board`; fixed on that branch, on no site: a helper of the tests)
+
+- **Symptom:** GitHub's "edge-bff (1/2)" had ten errors of `tests/test_screener2_browser.py`, "the invented service did not start", on `dc0d96b96` (`main`) and on `27ebcdc71` alike.
+- **Verified root cause (the service started by hand):** `verification/screener/new_screener/serve.mjs` bundles the service's own code into a file of a temporary folder. Stage 2 of the Terminal's chat (`9897ff32e`) made `screen.ts` read `series-at.ts`, and with it `build.ts` and the engine: these ask for `@edge-lab`, a name only the service's loader knows, and find `series.json` and the engine's sources from their own folder (`import.meta`), which in the bundle is the temporary one.
+- **General class:** code of a service run from a bundle in another place: every module that finds a file beside itself, or uses a name its loader gives. Any new import of a service's module can bring one in.
+- **Fixed (permanent):** in the bundle each module of a service (`apps/<service>/src`, no service named) keeps its own place, whichever way it asks (`import.meta.url`, `dirname`, `filename`), and `@edge-lab` is the file the service's loader gives.
+- **Covers:** `screener-table`, `backtest-worker` and `screener-worker`, which it reads today, and any other service. **Not:** the two builds of the mock-up pages (`build.mjs` beside it), which run in a browser and read no file; a second name in a loader has to be added here too.
+- **Verified:** the service starts; the ten tests pass (82 s) with the Terminal and the Screener built from the merged tree.
+- **Lesson:** a change of a service's imports is tested with the pages' browser tests too: these run the service's code in a form of their own.
+
 ### M1709 — The past of a rule that looks back was counted from a day where it could not look back yet (found 2026-12-30 by claude-7, whose own count was 7 where EDGE said 3; fixed in `ddce99364`, on `dev`; tested by its author only)
 
 - **Symptom:** `save_strategy` told of `t1_short_pantulan_gagal` v2 LIT 3 and RAY 9 signals in 93 days; the AI counted 7 and 12 on the same data. The other four coins agreed.

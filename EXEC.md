@@ -32522,6 +32522,10 @@ Mundur: `asset-publisher` `c349eb25`, `terminal-api` `501317b7`, `edge-bff` `b84
 Sesi ini berjalan di lingkungan "AI Trader", yang sengaja tanpa kunci Railway, jadi langkah 1 dan 2 tidak bisa dijalankan darinya. User 2026-12-29: "Ok", menjawab "Boleh saya buka satu sesi baru di lingkungan "Default" untuk memasang `asset-publisher` dan `terminal-api`
 setelah pemeriksaan GitHub lulus?" (pilihan lain: kunci Railway di lingkungan ini, yang juga dipakai jadwal AI Trader). Sesi baru itu hanya mengerjakan langkah 1 dan 2.
 
+- **2026-12-29 20:27 UTC:** kelima pemeriksaan GitHub untuk `1b609c315` lulus (satu tes `asset-price-loader`, yang tidak disentuh branch ini, lulus pada putaran kedua). Sesi baru: `session_015yBxacZnofFMThfBEtjGwE`.
+- **20:29 UTC:** pengaman otomatis di sesi itu menahan unggahan `asset-publisher` sampai user sendiri mengizinkannya di sana. Belum ada yang terpasang.
+- **Gabungan dengan `main` (`27ebcdc71`)** gagal di 10 tes Screener baru, sama seperti `main` sendiri: ERRORS M1710, dibetulkan di branch ini.
+
 ### Menunggu user
 
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
