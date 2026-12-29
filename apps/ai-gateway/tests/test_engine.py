@@ -440,11 +440,11 @@ def test_a_ring_of_an_alarm_taken_away_since_is_no_reason_to_call(stand):
     """found 2026-12-29: the session that ran took its alarm away, and was called again for the ring that came before it did"""
     stand.alarm()
     stand.alarm('other', level=104.)
-    stand.sql("INSERT INTO ai_trader.run (trader, called_at, reasons, state) VALUES (%s, to_timestamp(%s), '[]', 'called')", stand.trader, stand.m.now - 1)
+    held = lambda on: stand.sql("UPDATE ai_trader.engine SET hold_until = CASE WHEN %s THEN to_timestamp(%s) END WHERE trader = %s", on, stand.m.now + 3600, stand.trader)      # noqa: E731
+    held(True)                                             # Claude takes no call now
     assert stand.step(100, 106, 100, 106) is None and len(stand.rows('SELECT 1 FROM ai_trader.alarm_ring WHERE trader = %s', stand.trader)) == 2
     stand.alarm(status='removed')
-    stand.hand(check=10_000)
-    stand.m.now += 200
+    held(False)
     told = ' '.join(stand.look())
     assert '"other"' in told and '"near"' not in told
     assert [x['run_id'] is None for x in stand.rows('SELECT r.run_id FROM ai_trader.alarm_ring r JOIN ai_trader.alarm a USING (alarm_id) WHERE r.trader = %s ORDER BY a.name', stand.trader)] == [True, False], 'nobody was told of it'
@@ -550,11 +550,18 @@ def test_the_owner_calls_now(stand):
     assert stand.look() is None and len(stand.claude.calls) == 1, 'Claude did not take it'
     stand.claude.answer = lambda n: httpx.Response(200, json={})
     assert [w for w in (stand.step() for _ in range(3)) if w] == [['Your owner asks for this call']], 'it is made when Claude takes calls again, once'
-    with stand.page() as page:                             # it is thinking: another one waits
+    n = len(stand.claude.calls)
+    with stand.page() as page:                             # it is thinking: another one goes to the session at work
         assert page('/v1/call', {**ask, 'message': 'lagi'})[0] == 200 and page('/v1/state')[1]['traders'][0]['owner_calls'][0]['message'] == 'lagi'
-    assert stand.step() is None
+    assert stand.step() is None and len(stand.claude.calls) == n
+    [x] = stand.rows('SELECT a.*, r.reasons FROM ai_trader.added a JOIN ai_trader.run r USING (run_id) WHERE r.trader = %s', stand.trader)
+    assert (x['words'], x['owner'], x['told_at'], x['reasons'][-1]) == ('Your owner asks for this call: lagi', True, None, 'Your owner asks for this call: lagi')
+    with stand.page() as page:
+        assert not page('/v1/state')[1]['traders'][0]['owner_calls'], 'it is made, and not made again'
+    # it handed over at that very moment and never saw it: the next call says it
     stand.hand(check=10_000)
     assert stand.look() == ['Your owner asks for this call: lagi']
+    assert stand.rows('SELECT told_at FROM ai_trader.added WHERE added_id = %s', x['added_id'])[0]['told_at']
     stand.hand(check=10_000)
     stand.set(paused=True)
     with stand.page() as page:
@@ -1644,12 +1651,64 @@ def test_an_entry_of_the_engine_is_no_answer_of_the_ai(stand):
     with stand.page() as page:
         assert page('/v1/call', {'trader': stand.trader})[0] == 200
     assert stand.look() == ['Your owner asks for this call']
+    stand.sql("INSERT INTO ai_trader.call (trader, created_at, name, asked, ok, ms, characters) VALUES (%s, to_timestamp(%s), 'read_journal', '{}', true, 5, 5)", stand.trader, stand.m.now)
     stand.step(100, 106, 100, 106)
     stand.step(106, 106, 106, 106)
+    stand.step(106, 106, 106, 106)
     assert [r['state'] for r in stand.rows('SELECT state FROM ai_trader.run WHERE trader = %s ORDER BY run_id', stand.trader)][-1] == 'called', 'the call is still being answered'
+    [x] = stand.rows('SELECT a.* FROM ai_trader.added a JOIN ai_trader.run r USING (run_id) WHERE r.trader = %s', stand.trader)
+    assert 'EDGE WENT IN FOR YOU' in x['words'] and not x['owner'] and len(stand.claude.calls) == 1, 'what came during the call goes to the session that answers it'
+    stand.sql('UPDATE ai_trader.added SET told_at = now() WHERE added_id = %s', x['added_id'])
     stand.hand(check=10_000)
-    said = stand.step(106, 106, 106, 106)
-    assert 'EDGE WENT IN FOR YOU' in said[0], 'what came during the call is told in the next'
+    assert stand.step(106, 106, 106, 106) is None, 'and is no reason for another'
+
+
+def test_a_session_is_at_work_until_it_hands_over(stand):
+    """the user 2026-12-30, after two sessions of claude-6 worked side by side: "Beresin aja di 1 sesi" """
+    state = lambda: [r['state'] for r in stand.rows('SELECT state FROM ai_trader.run WHERE trader = %s ORDER BY run_id', stand.trader)][1:]  # noqa: E731
+    used = lambda: stand.sql("INSERT INTO ai_trader.call (trader, created_at, name, asked, ok, ms, characters) VALUES (%s, to_timestamp(%s), 'read_sheet', '{}', true, 5, 5)", stand.trader, stand.m.now)  # noqa: E731
+    stand.alarm()
+    stand.alarm('higher', level=107.)
+    assert len(stand.step(100, 106, 100, 106)) == 1
+    used()
+    stand.decide('open', side='long', stop=90.)            # a decision ends nothing: half an hour later its session is still the one that is told
+    stand.m.now += 1800
+    assert stand.step(106, 108, 106, 108) is None and state() == ['called'] and len(stand.claude.calls) == 1
+    assert ['"higher" rang' in x['words'] for x in stand.rows('SELECT a.words FROM ai_trader.added a JOIN ai_trader.run r USING (run_id) WHERE r.trader = %s', stand.trader)] == [True]
+    assert not stand.rows('SELECT 1 FROM ai_trader.alarm_ring WHERE trader = %s AND run_id IS NULL', stand.trader)
+    # an hour without a word: it broke off, and a decision it made is its answer
+    stand.m.now += 3700
+    stand.look()
+    assert state()[0] == 'answered' and '"higher" rang' in ' '.join(stand.claude.calls[-1:]), 'what it never saw goes with the next call'
+    # one that is given up and heard of again is at work after all: no second one beside it
+    stand.m.now += 1000
+    stand.look()
+    assert state()[1] == 'silent'
+    stand.m.now += 60
+    used()
+    stand.m.now += 200
+    stand.look()
+    assert state()[1] == 'called'
+    stand.m.now += 2400
+    assert stand.look() is None and len(state()) == 2
+    stand.hand(check=10_000)
+    stand.look()
+    assert state() == ['answered', 'answered']
+
+
+@pytest.mark.parametrize('mode, went', [(None, 4), ('strategy', 2), ('coin', 1)])
+def test_an_ai_may_have_one_position_at_a_time(stand, mode, went):
+    """claude-6 and claude-8 measured what stacking costs (2026-12-29): theirs to choose, no rule of EDGE's"""
+    armed(stand, hold=40, stop_atr=9, target_atr=12, one_at_a_time=mode)
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, hold_hours, entry, launched) SELECT trader, 'twin', 1, status, rules, reason, hold_hours, entry, launched FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader)
+    stand.alarm(name='twin', coins=(A, B))
+    stand.sql("UPDATE ai_trader.alarm a SET strategy_id = s.strategy_id FROM ai_trader.strategy s WHERE s.trader = a.trader AND s.name = 'twin' AND a.name = 'twin' AND a.trader = %s", stand.trader)
+    stand.step(100, 100, 100, 100)
+    for close in (106, 106, 100, 106, 106, 106):           # both rules come true at the same close, twice
+        stand.step(close, close, close, close)
+    assert len(stand.rows('SELECT 1 FROM ai_trader.trade WHERE trader = %s', stand.trader)) == went
+    left = [g for g in signals(stand) if g['answer'] == 'passed']
+    assert len(signals(stand)) == 4 and [g['why_not'] for g in left] == ['held'] * (4 - went) and all(g['stop_distance'] == 18 for g in left), 'written down and followed'
 
 
 SWING = {'indicator': 'alpha_price_structure_v2', 'output': 'swing_high', 'timeframe': '1h'}

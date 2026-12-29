@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '@edge-lab';
-import { alarmOf, judge, met, rings, truth } from '../src/alarm.ts';
+import { alarmOf, all, judge, met, reach, rings, truth } from '../src/alarm.ts';
 import type { Alarm, Past } from '../src/alarm.ts';
 import { itemOf, ITEMS, MARKS } from '../src/catalog.ts';
 import { compute, yearBarsOf } from '../src/compute.ts';
@@ -64,6 +64,16 @@ const RULES: Record<string, [any, (i: number) => boolean]> = {
     i => [0, 1, 2, 3].reduce((a, k) => a + val('dv_cvd_futures', 'delta')[i - k], 0) > 0 && 100 * (B.c[i] - low(B.l, i, 72)) / (top(B.h, i, 72) - low(B.l, i, 72)) > 60 && some(i, 8, k => val('rsi', 'rsi')[k] < 50, 2)],
   'first a low RSI at a new low, then within 6 candles a close over that candle': [{ conditions: [{ ...c('price', null, 'value', 'above'), than: { ...px('high'), setup: true } }], setup: { within: 6, conditions: [c('rsi', 'rsi', 'value', 'below', 45), { ...c('price', 'low', 'value', 'below'), than: { ...px('low'), over: { how: 'min', n: 10 }, before: 1 } }] } },
     i => [1, 2, 3, 4, 5, 6].some(k => val('rsi', 'rsi')[i - k] < 45 && B.l[i - k] < low(B.l, i - k - 1, 10) && B.c[i] > B.h[i - k])],
+  // a pattern of three steps (2026-12-30): a flush, the bounce after it, and its failure under the low of the candle before the bounce
+  'first a low RSI, then a close over the 3 highs before, then a close under the low two candles before that one': [{ conditions: [{ ...c('price', null, 'value', 'below'), than: { ...px('low'), setup: true, before: 2 } }],
+    setup: { within: 8, conditions: [{ ...c('price', null, 'value', 'above'), than: { ...px('high'), over: { how: 'max', n: 3 }, before: 1 } }], setup: { within: 12, conditions: [c('rsi', 'rsi', 'value', 'below', 40)] } } },
+    i => [1, 2, 3, 4, 5, 6, 7, 8].some(k => { const j = i - k; return B.c[j] > top(B.h, j - 1, 3) && some(j - 1, 12, z => val('rsi', 'rsi')[z] < 40) && B.c[i] < B.l[j - 2] })],
+  'the low RSI of the first step is read by the second, at its own candle': [{ conditions: [{ ...c('price', null, 'value', 'above'), than: { ...px('high'), setup: true } }], setup: { within: 5, conditions: [{ ...c('rsi', 'rsi', 'value', 'above', 8), than: { indicator: 'rsi', output: 'rsi', setup: true } }], setup: { within: 4, conditions: [c('rsi', 'rsi', 'value', 'below', 45)] } } },
+    i => [1, 2, 3, 4, 5].some(k => B.c[i] > B.h[i - k] && [1, 2, 3, 4].some(m => val('rsi', 'rsi')[i - k - m] < 45 && val('rsi', 'rsi')[i - k] > val('rsi', 'rsi')[i - k - m] + 8))],
+  'a new low of 12 candles, and either the shorts liquidated or the RSI under 35 on one of 3': [{ conditions: [{ ...c('price', 'low', 'value', 'below'), than: { ...px('low'), over: { how: 'min', n: 12 }, before: 1 } }, { ...c('dv_liquidations', 'bar_s', 'value', 'above', 0), or: [{ ...c('rsi', 'rsi', 'value', 'below', 35), within: 3 }] }] },
+    i => B.l[i] < low(B.l, i - 1, 12) && (val('dv_liquidations', 'bar_s')[i] > 0 || some(i, 3, k => val('rsi', 'rsi')[k] < 35))],
+  'a fall of more than 1.5% in 9 candles, open interest not up with it': [{ conditions: [{ ...c('price', null, 'value', 'below', -1.5), over: { how: 'change_pct', n: 9 } }, { ...c('dv_open_interest', 'oi', 'value', 'below', 1), over: { how: 'change_pct', n: 9 } }] },
+    i => 100 * (B.c[i] - B.c[i - 9]) / B.c[i - 9] < -1.5 && 100 * (val('dv_open_interest', 'oi')[i] / val('dv_open_interest', 'oi')[i - 9] - 1) < 1],
   'the shorts liquidated in 6 candles together more than on nine of ten of the 300 before': [{ conditions: [{ ...c('dv_liquidations', 'short', 'percentile', 'above', 90), over: { how: 'sum', n: 6 } }] },
     i => { const sum = (z: number) => [0, 1, 2, 3, 4, 5].reduce((a, k) => a + (val('dv_liquidations', 'short')[z - k] ?? 0), 0), x = sum(i); let below = 0; for (let k = 0; k < 300; k++) if (sum(i - k) < x) below++; return 100 * below / 299 > 90 }],
   'a rise over 12 candles two deviations over what it was in the 100 before': [{ conditions: [{ ...c('price', null, 'sd', 'above', 2), over: { how: 'change', n: 12 } }] },
@@ -74,10 +84,9 @@ const RULES: Record<string, [any, (i: number) => boolean]> = {
 test('a rule over the last candles, against another figure or after a setup is true on exactly the candles a count by hand gives', () => {
   for (const [name, [x, by]] of Object.entries(RULES)) {
     const a = alarmOf({ id: 'a', tickers: null, timeframe: '1h', match: 'all', ...x }) as Alarm; assert.equal(typeof a, 'object', `${name}: ${a}`);
-    const of = [...a.conditions, ...(a.setup?.conditions ?? [])].map(() => ({ tf: '1h', bars: B, values: got.values, from: 400, n: N })), live: number[] = []; let before = by(430);
-    // from where every candle a rule looks back to is one it may be judged on
-    for (let i = 431; i < 1300; i++) { const on = by(i); if (on && !before) live.push(B.t[i] + S); before = on }
-    assert.ok(live.length > 5 && live.length < 250, `${name}: ${live.length}`); assert.deepEqual(rings(a, B, of, 400, 0).at.filter(t => t > B.t[430] + S), live, name);
+    const of = all(a).map(() => ({ tf: '1h', bars: B, values: got.values, from: 400, n: N })), live: number[] = [], got_ = rings(a, B, of, 400, 0), start = B.t.findIndex(t => t + S === got_.since); let before = by(start - 1);
+    assert.ok(start >= 400 && start <= 500, `${name}: ${start}`); for (let i = start; i < 1300; i++) { const on = by(i); if (on && !before) live.push(B.t[i] + S); before = on }
+    assert.ok(live.length > 5 && live.length < 250, `${name}: ${live.length}`); assert.deepEqual(got_.at, live, name);
   }
 });
 test('a hole is left out of a figure over candles, and more than half of them missing is no number', () => {
@@ -87,10 +96,23 @@ test('a hole is left out of a figure over candles, and more than half of them mi
 test('what is wrong with the new forms is said', () => {
   const ok = { id: 'x', tickers: null, timeframe: '1h', match: 'all' }, r = c('rsi', 'rsi', 'value', 'above', 70), than = px('high'), S1 = { conditions: [r], within: 6 };
   for (const [x, words] of [[{ ...r, within: 1 }, /2 to 100/], [{ ...r, within: 5, times: 6 }, /how many/], [{ ...r, times: 2 }, /how many/], [{ ...r, over: { how: 'median', n: 3 } }, /over is one of/], [{ ...r, over: { how: 'sum', n: 301 } }, /300/], [{ ...c('rsi', 'rsi', 'sd', 'above', 1), than: px('high') }, /than compares the value/],
-    [{ ...c('price', 'close', 'value', 'above'), than: px('mid') }, /the price is its/], [{ ...c('price', 'close', 'value', 'above'), than: { indicator: 'dv_ls_top', output: 'top' } }, /a day late/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, before: 101 } }, /before/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }, /where the alarm has a setup/]] as [any, RegExp][])
+    [{ ...c('price', 'close', 'value', 'above'), than: px('mid') }, /the price is its/], [{ ...c('price', 'close', 'value', 'above'), than: { indicator: 'dv_ls_top', output: 'top' } }, /a day late/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, before: 101 } }, /before/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }, /where a setup came before it/], [{ ...r, or: [] }, /or is a list/], [{ ...r, or: [{ ...r, or: [r] }] }, /without another or/], [{ ...r, or: [{ ...r, level: null }] }, /has a level/]] as [any, RegExp][])
     assert.match(String(alarmOf({ ...ok, conditions: [x] })), words, JSON.stringify(x));
-  assert.match(String(alarmOf({ ...ok, conditions: Array(5).fill(r), setup: { conditions: Array(4).fill(r), within: 3 } })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: [r], setup: { ...S1, within: 0 } })), /1 to 100/);
+  assert.match(String(alarmOf({ ...ok, conditions: Array(5).fill(r), setup: { conditions: Array(4).fill(r), within: 3 } })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: Array(4).fill({ ...r, or: [r] }), setup: S1 })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: [r], setup: { ...S1, within: 0 } })), /1 to 100/);
   assert.match(String(alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true }, timeframe: '4h' }], setup: S1 })), /own coin and timeframe/); assert.equal(typeof alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }], setup: S1 }), 'object');
+});
+test('which of several was true is said, and data that one coin does not have holds up no other condition in its place', () => {
+  const a = alarm('all', { ...c('dv_cvd_spot', 'delta', 'value', 'above', 0), or: [c('rsi', 'rsi', 'value', 'above', 50)] }), track = (v: number | null) => ({ spot: (k: number) => k, point: () => v === null ? null : { x: v, avg: null, sd: null, lo: null, hi: null }, raw: () => v });
+  const at = (x: number | null, y: number | null) => { const j = judge(a, [track(x), track(y)]), s = j.at(5); return [s.met, s.each, s.now, s.by, j.known(5)] };
+  assert.deepEqual(at(3, 60), [true, [true], [3], [0], true]); assert.deepEqual(at(-3, 60), [true, [true], [60], [1], true]); assert.deepEqual(at(null, 60), [true, [true], [60], [1], true]); assert.deepEqual(at(-3, 40), [false, [false], [-3], [0], true]); assert.deepEqual(at(null, null), [false, [false], [null], [0], false]);
+});
+test('the past is judged from where all that a rule looks back over is there', () => {
+  const since = (x: any) => { const a = alarmOf({ id: 'a', tickers: null, timeframe: '1h', match: 'all', ...x }) as Alarm; assert.equal(typeof a, 'object', String(a)); return B.t.findIndex(t => t + S === rings(a, B, all(a).map(() => ({ tf: '1h', bars: B, values: got.values, from: 400, n: N })), 400, 0).since) }, r = c('rsi', 'rsi', 'value', 'above', 50), hi = { ...px('high'), over: { how: 'max', n: 18 }, before: 1 };
+  assert.deepEqual([{ conditions: [r] }, { conditions: [{ ...r, within: 73 }] }, { conditions: [{ ...c('price', null, 'value', 'above'), than: hi }] }, { conditions: [{ ...c('price', null, 'value', 'below', 0), over: { how: 'change_pct', n: 72 } }] },
+    { conditions: [r], setup: { within: 6, conditions: [{ ...r, within: 10 }], setup: { within: 20, conditions: [r, { ...c('price', null, 'value', 'above'), than: hi }] } } }].map(since), [400, 472, 418, 472, 444]);
+});
+test('how far back an alarm reads grows with every step before it', () => {
+  const r = c('rsi', 'rsi', 'value', 'above', 70), S2 = { conditions: [r], within: 100 }, far = (setup?: any) => reach(alarmOf({ id: 'a', tickers: null, timeframe: '1h', match: 'all', conditions: [r], setup }) as Alarm); assert.deepEqual([far(S2) - far(), far({ ...S2, setup: { ...S2, setup: S2 } }) - far()], [100, 300]);
 });
 test('every mark of the unusual is a condition the judge takes, and every flag and line of the contract is among them', () => {
   for (const m of MARKS) assert.equal(typeof alarmOf({ id: 'x', tickers: null, timeframe: '15m', match: 'all', conditions: [m] }), 'object', JSON.stringify(m));

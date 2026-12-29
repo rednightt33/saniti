@@ -7,7 +7,7 @@ import { STEP } from '../src/bars.ts';
 import { ITEMS } from '../src/catalog.ts';
 import { loadConfig } from '../src/config.ts';
 import { MOST_COINS, Room } from '../src/room.ts';
-import { KEY_HEADER, makeServer } from '../src/server.ts';
+import { answer, KEY_HEADER, makeServer } from '../src/server.ts';
 import { sheetText } from '../src/text.ts';
 import { KEY, START } from './fakes.ts';
 import { A, B, closers, days, DAY, end, five, made, mkt, stand, T } from './stand.ts';
@@ -66,6 +66,12 @@ test('the key opens every route but /health', async () => {
 test('a wrong question is answered with what is wrong', async () => {
   for (const [p, status] of [['/v1/sheet', 422], [`/v1/sheet?ticker=${A}&tf=2h`, 422], ['/v1/sheet?ticker=CRYPTO:NO', 404], [`/v1/history?ticker=${A}&tf=1h&keys=nope`, 422], ['/v1/other', 404]] as const) { const r = await get(p); assert.equal(r.status, status, p); assert.ok((await r.json()).error.message.length > 10) }
 });
+test('a coin that is only being read after a start is told from one that is not read, and from one that fails', async () => {
+  const s = await stand([mkt(A), mkt(B)], T + 90), at = (p: string) => { try { answer(s.room, new URL(p, 'http://w')); return '' } catch (e) { return (e as Error).message } }, sheet = `/v1/sheet?ticker=${A}`, past = `/v1/history?ticker=${A}&tf=1h`;
+  for (const p of [sheet, past]) assert.match(at(p), /has just started and is reading its coins\. .*ask again in a minute/);
+  await s.look(); assert.equal(at(sheet), ''); assert.match(at('/v1/sheet?ticker=CRYPTO:NO'), new RegExp(`CRYPTO:NO is not read\\. Read are: ${A}, ${B}\\.`)); const c = s.room.coins.get(A)!;
+  Object.assign(c, { published: null, error: 'starting' }); for (const p of [sheet, past]) { assert.match(at(p), new RegExp(`${A} is still being read, .*ask again in a minute`)); assert.doesNotMatch(at(p), /Read are|Held/) } c.error = 'its published files cannot be read'; assert.match(at(sheet), /cannot be read now: its published files/);
+});
 test('the history ends where the sheet reads', async () => {
   const h = await (await get(`/v1/history?ticker=${A}&tf=1h&keys=rsi,dv_open_interest&candles=30`)).json(); assert.equal(h.t.length, 30); assert.equal(h.columns['rsi.rsi'].at(-1), fig(s1.room, '1h', 'rsi', 'rsi').v); assert.equal(h.columns['dv_open_interest.oi'].at(-1), fig(s1.room, '1h', 'dv_open_interest', 'oi').v);
 });
@@ -89,7 +95,7 @@ test('where a condition reads the contract and another the price, the contract i
 });
 test('the alarms\' questions over the wire: the key, the answers, and what is wrong', async () => {
   const a = { id: '7', tickers: null, timeframe: '1h', match: 'all', conditions: [cond('dv_cvd_futures', 'delta', 'sd', 'above', 1)] }; assert.equal((await fetch(base + '/v1/check', { method: 'POST', body: '{}' })).status, 401);
-  const j = await (await post('/v1/check', { alarms: [a] })).json(); assert.equal(j.alarms[0].id, '7'); assert.deepEqual(Object.keys(j.alarms[0].coins[0]), ['ticker', 'waits', 'closes']); assert.deepEqual(Object.keys(j.alarms[0].coins[0].closes[0]), ['at', 'met', 'each', 'now', 'beside', 'was']);
+  const j = await (await post('/v1/check', { alarms: [a] })).json(); assert.equal(j.alarms[0].id, '7'); assert.deepEqual(Object.keys(j.alarms[0].coins[0]), ['ticker', 'waits', 'closes']); assert.deepEqual(Object.keys(j.alarms[0].coins[0].closes[0]), ['at', 'met', 'each', 'now', 'beside', 'by', 'was']);
   const two = await (await post('/v1/check', { alarms: [{ ...a, timeframe: '2h' }, a] })).json(); assert.match(two.alarms[0].error, /not a timeframe/); assert.deepEqual(two.alarms[1], j.alarms[0], 'one that cannot be read holds up no other');
   // the contract of this coin is held for 5 days by the hour and for 35 by 5 minutes: too little to judge an alarm on, and enough
   assert.deepEqual(await (await post('/v1/rehearse', { alarm: a, quiet_seconds: 0 })).json(), { days: 0, calls: 0, per_day: null, coins: [], without: [A], now: [] }); const five5 = { ...a, timeframe: '5m' };

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 291 item
+## Fitur baru menunggu cek pertama: 293 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -309,6 +309,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-auto` | A strategy the AI launched is entered by EDGE at every signal, then the AI is called; a draft is only followed; the owner's limits are the only ones | `962e4ed7f` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-lines` | A stop and a target of an entry rule may stand at a line of an indicator; without room for 1.2 times the stop EDGE stays out | `b94806dd4`, `90bba2030` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-find` | The AI Trader page: heads that sort, long or short alone, a search over the decisions, the AI of a pressed position marked on the board | `02a264fd3` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-steps` | A rule of an AI trader of several steps, with a choice, a change in percent and one position at a time; what is told of the past and of a test | `ddce99364` | branch |
+| AI Trader: the paper engine and its page | `feature/ai-trader-one-session` | One session of an AI trader works at a time, and what comes meanwhile goes to it | `ddce99364` | branch |
 | AI Trader: the paper engine and its page | `feature/ai-trader-waiting` | An entry of an AI trader may wait for its price, beside the position it follows | `322447c9a` | beta |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
@@ -4103,9 +4105,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 170 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 291 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 293 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2741** |
+| **Total** | | **2743** |
 
 Dari 170 baris `open`, 103 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

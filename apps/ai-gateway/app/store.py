@@ -15,7 +15,7 @@ READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdi
          'SELECT verdict FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0',
          'SELECT hold_hours, trades FROM ai_trader.strategy LIMIT 0', 'SELECT high_pct FROM ai_trader.ring_after LIMIT 0',
          'SELECT rule FROM ai_trader.experiment_coin LIMIT 0', 'SELECT experiment_rules FROM ai_trader.strategy LIMIT 0', 'SELECT by_rule FROM ai_trader.decision LIMIT 0', 'SELECT by_rule FROM ai_trader.trade LIMIT 0',
-         'SELECT entry, launched FROM ai_trader.strategy LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id, near_stop_pct FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
+         'SELECT entry, launched FROM ai_trader.strategy LIMIT 0', 'SELECT words, told_at FROM ai_trader.added LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id, near_stop_pct FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
 # its trades that ended and that it said nothing of: once they are over, and once more when their three days after are known
 TO_JUDGE = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker, t.result_r, t.entry, t.exit, t.ended_by, t.by_rule, coalesce(jsonb_object_agg(m.moment, m.figures - 'frames') FILTER (WHERE m.moment IS NOT NULL), '{}') AS moments
     FROM ai_trader.trade t LEFT JOIN ai_trader.trade_moment m USING (trade_id) WHERE t.trader = %s AND t.status = 'closed'
@@ -132,7 +132,7 @@ class Store:
         return await self._all(STRATEGIES, (trader,))
 
     async def versions(self, trader, name):
-        return await self._all('SELECT name, version, status, rules, reason, trades, hold_hours, created_at FROM ai_trader.strategy WHERE trader = %s AND name = %s ORDER BY version DESC', (trader, name))
+        return await self._all('SELECT name, version, status, rules, reason, trades, hold_hours, created_at, entry FROM ai_trader.strategy WHERE trader = %s AND name = %s ORDER BY version DESC', (trader, name))
 
     async def add_strategy(self, trader, name, status, rules, reason, experiments, trades=(), hold_hours=None, entry=None, alarm=None, launched=False):      # experiments: {number: the rule it uses there}
         """the next version of `name`, and with it the alarm that is its entry rule: (that alarm, its state, how often it rang in the past). Two calls at the same moment cannot take one number (UNIQUE), the second fails and is told to try again"""
@@ -183,17 +183,29 @@ class Store:
     async def add_note(self, trader, kind, ticker, text, trade_id=None, cause=None, replaces=None):
         return (await self._one('INSERT INTO ai_trader.note (trader, kind, ticker, text, trade_id, cause, replaces) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING note_id', (trader, kind, ticker, text, trade_id, cause, replaces)))['note_id']
 
+    async def call_now(self, trader):
+        """the newest call of an AI, and whether it handed over"""
+        return await self._one('''SELECT r.run_id, r.called_at, EXISTS (SELECT 1 FROM ai_trader.handoff h WHERE h.trader = r.trader AND h.created_at > r.called_at) AS over FROM ai_trader.run r
+            WHERE r.trader = %s AND r.state <> 'refused' ORDER BY r.run_id DESC LIMIT 1''', (trader,))
+
+    async def news(self, run_id, told):
+        """what came since that call began and its session was not given; `told`: it is given now"""
+        if told:
+            rows = await self._all('UPDATE ai_trader.added SET told_at = now() WHERE run_id = %s AND told_at IS NULL RETURNING added_id, words', (run_id,))
+            return sorted(rows, key=lambda r: r['added_id'])
+        return await self._all('SELECT added_id, words FROM ai_trader.added WHERE run_id = %s AND told_at IS NULL ORDER BY added_id', (run_id,))
+
     async def journal(self, trader, newest):
         told = f'{OWNER}: '
         return {
             'handoffs': await self._all('SELECT * FROM ai_trader.handoff WHERE trader = %s ORDER BY handoff_id DESC LIMIT 6', (trader,)),
             # what its owner said stays in sight: it holds until the owner says otherwise
-            'owner': [{'at': r['called_at'], 'text': x.removeprefix(told)} for r in await self._all("SELECT called_at, reasons FROM ai_trader.run WHERE trader = %s AND owner AND state <> 'refused' AND reasons::text LIKE %s ORDER BY run_id DESC LIMIT 10",
-                                                                                                  (trader, f'%{told}%')) for x in r['reasons'] if x.startswith(told)],
+            'owner': [{'at': r['at'], 'text': x.removeprefix(told)} for r in await self._all('''SELECT called_at AS at, reasons FROM ai_trader.run WHERE trader = %(t)s AND owner AND state <> 'refused' AND reasons::text LIKE %(q)s
+                UNION SELECT a.at, jsonb_build_array(a.words) FROM ai_trader.added a JOIN ai_trader.run USING (run_id) WHERE trader = %(t)s AND NOT run.owner AND a.owner ORDER BY at DESC LIMIT 10''', {'t': trader, 'q': f'%{told}%'}) for x in r['reasons'] if x.startswith(told)],
             'files': await self._all('SELECT file_id, created_at, name, about, size FROM ai_trader.file WHERE trader = %s ORDER BY file_id DESC LIMIT %s', (trader, newest)),
             'strategies': await self.strategies(trader),
             'experiments': await self._all('SELECT e.experiment_id, e.created_at, e.hypothesis, e.rules, e.tickers::text[] AS tickers, e.timeframe, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note, '
-                                           "(SELECT jsonb_agg(z) FROM (SELECT x.rule, sum(x.trades) AS trades, sum(x.trades * x.average_net_pct) / nullif(sum(x.trades), 0) AS average FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id AND x.rule <> '' GROUP BY x.rule ORDER BY x.rule) z) AS by_name FROM ai_trader.experiment e "
+                                           "(SELECT jsonb_agg(z) FROM (SELECT x.rule, sum(x.trades) AS trades, sum(x.trades * x.average_net_pct) / nullif(sum(x.trades), 0) AS average FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id AND x.rule <> '' GROUP BY x.rule ORDER BY x.rule) z) AS by_name, n.holds, n.pairs FROM ai_trader.experiment e CROSS JOIN LATERAL (SELECT count(*) AS pairs, count(*) FILTER (WHERE x.verdict = 'supported') AS holds FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id) n "
                                            'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT %s', (trader, newest)),
             'counts': await self._one('SELECT count(*) AS all, count(r.experiment_id) AS finished, count(*) FILTER (WHERE r.verdict = \'supported\') AS supported FROM ai_trader.experiment e '
                                       'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s', (trader,)),

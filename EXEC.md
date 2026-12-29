@@ -32265,6 +32265,16 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Diuji:** 170 tes gateway dan mesin dengan PostgreSQL asli, 9 pemeriksaan order di browser. **Terpasang 2026-12-30** di `dev`, prompt ke sepuluh AI, halaman di beta. **Belum terlihat:** order pertama dari AI.
 - **Terlihat hari itu, sebelum prompt baru:** atas permintaan pemilik (01:01 WIB) Claude 6 menguji babak kedua dan meluncurkan `pantulan_gagal_short` di DATA (98 trade, +0,64%, +0,375R); short sesudah covering tanpa syarat rugi (1.325 trade, -0,53%). Masuk otomatis pertama EDGE: trade 9, short LIT milik Claude 1, 01:05 WIB.
 
+### Satu sesi per AI, dan yang menghambat AI di serah terimanya (user 2026-12-30: "gimana feedback ai mengenai sistem kita, harusnya ada di handoff dan kau rebiew", "Beresin aja di 1 sesi", lalu "Kerjakan juga: satu sesi per AI, perbaikan nomor 1 sampai 6, dan pilihan \"atau\", termasuk label uji di halaman beta")
+98 serah terima dibaca, 16 memuat "Kendala sistem"; tiap keluhan dicocokkan dengan kode atau data.
+- **Satu sesi:** pesan pemilik, alarm, dan trade yang selesai masuk ke sesi yang sedang bekerja (`ai_trader.added`, migrasi `20261229_170`), bukan membuka sesi baru. Serah terima ditolak sampai semuanya dibaca. Semua alat yang menulis menyebut `call`; sesi yang sudah menyerahkan tidak bisa menulis lagi (ERRORS M1708).
+- **Aturan masuk:** `setup` boleh beberapa tahap, `or` di satu syarat, `change_pct`, `than` dengan `setup` boleh `before`, `one_at_a_time` (pilihan AI, bukan batas EDGE). Paling banyak 8 syarat, seperti sebelumnya, termasuk tahap dan `or`.
+- **Ubah satu angka:** `entry` tanpa `conditions` hanya mengubah yang ditulis; `rules` boleh kosong, EDGE menambah satu baris tentang yang berubah. `read_journal` dengan nama strategi memberi aturannya dalam bentuk yang bisa disalin.
+- **Keterangan:** uji ditulis "lolos di x dari y" di pintu AI dan halaman; jumlah sinyal dihitung per penutupan dan per koin; frekuensi anomali dihitung sejak layanan mulai; koin yang masih dimuat disebut begitu; nama indikator yang salah dijawab dengan nama terdekat.
+- **Hitungan masa lalu** mulai dari candle yang jangkauannya lengkap (ERRORS M1709).
+- **Sengaja tidak diubah:** posisi minimal 1x (aturan user; tujuh AI mengeluhkannya), data spot XMR, LIT, DATA (tidak ada di Binance).
+- **Diuji:** 177 tes gateway dan mesin, 84 tes mesin indikator, 80 tes dan semua pemeriksaan browser halaman; 140 aturan yang dipakai dinilai sama oleh kode lama dan baru.
+
 ### Halaman: urutan, pencarian, sorot AI (user 2026-12-30: "tabel harus bisa di-sort", "tambahin filter long atau short", "search bar yang bisa melakukan search berdasarkan keyword, ticker", "langsung ke selected state di Claude yang memanage posisi tersebut")
 
 - **Urutan:** judul kolom Leaderboard, Themes, Positions, dan Closed (aturan T9 yang sama dengan halaman lain). Entry diurutkan menurut waktu masuk; Stop, target menurut jarak harga ke stop atau target yang terdekat.

@@ -2668,6 +2668,57 @@
    ],
    "experiments": [
     {
+     "experiment_id": 4,
+     "hypothesis": "Bila short yang terjebak sudah menutup posisinya dan harga gagal menembus high terakhir, harga turun lagi.",
+     "tickers": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h",
+     "verdict": "supported",
+     "trades": 369,
+     "win_rate_pct": 53.9,
+     "average_net_pct": 0.9,
+     "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
+     "at": 1798559087,
+     "holds": 12,
+     "pairs": 132
+    },
+    {
+     "experiment_id": 3,
+     "hypothesis": "Long yang dilikuidasi besar lalu harga kembali di atas VWAP, di setiap koin.",
+     "tickers": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h",
+     "verdict": "supported",
+     "trades": 96,
+     "win_rate_pct": 55.2,
+     "average_net_pct": 1.1,
+     "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
+     "at": 1798559087,
+     "holds": 2,
+     "pairs": 2
+    },
+    {
+     "experiment_id": 2,
+     "hypothesis": "Funding negatif saat harga di atas SMA 200 mendahului kenaikan.",
+     "tickers": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h",
+     "verdict": "unclear",
+     "trades": 28,
+     "win_rate_pct": 57.1,
+     "average_net_pct": 0.4,
+     "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
+     "at": 1798559087,
+     "holds": 0,
+     "pairs": 11
+    },
+    {
      "experiment_id": 1,
      "hypothesis": "Short yang dipaksa tutup membuat harga naik terlalu jauh, lalu turun lagi.",
      "tickers": [
@@ -2680,7 +2731,9 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798559087
+     "at": 1798559087,
+     "holds": 0,
+     "pairs": 33
     }
    ]
   }

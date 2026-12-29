@@ -75347,6 +75347,60 @@
    "from": "feature"
   },
   {
+   "key": "feature/ai-trader-steps",
+   "finding_id": "AI Trader steps",
+   "title": "A rule of an AI trader of several steps, with a choice, a change in percent and one position at a time; what is told of the past and of a test",
+   "errors": [
+    "M1709"
+   ],
+   "finding": "To check: that a rule of two and three steps, with or, change_pct and a figure some candles before the setup is true live and in the past at the same closes and nowhere else; that one_at_a_time holds back a second position of the strategy, or of the coin whichever strategy it is of, also where two rules come true at one close, and writes the signal down as held; that a change of one value leaves all else as it was; that the past of a rule is counted from where all it looks back over is there; that a test says on how many of how many it passed, on the page too; that a coin only being read after a start is told apart from one that is not read; that a wrong name is answered with the likely ones; that the unusual has its numbers at the first question after a start.",
+   "fix_note": "apps/asset-indicator-worker/src/alarm.ts, room.ts, server.ts; apps/ai-gateway/app/alarms.py, checks.py (nearest), cases.py (holds_on), tools.py, engine/desk.py (holds, signals); apps/edge-bff/strategy_monitor/src/ai.ts, ai-copy.ts",
+   "author_test": "84 tests of the indicator service, 177 of the gateway and the engine, 80 of the page and its browser checks; 140 rules in use judged alike by the old and the new code, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Satu sesi per AI, dan yang menghambat AI di serah terimanya\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "ddce99364"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-one-session",
+   "finding_id": "AI Trader one session",
+   "title": "One session of an AI trader works at a time, and what comes meanwhile goes to it",
+   "errors": [
+    "M1708"
+   ],
+   "finding": "To check: that no second call is made while a session has not handed over (an alarm, a trade that ends, an entry by EDGE, the owner's call), that each of these reaches the session at work under its next answer and at the latest when it hands over, and once; that a decision ends no call; that nothing that writes is taken from a session that handed over, nor from one that is not the call at work, and that the refusal says what to do; that one an owner began by hand may write while none is at work; that what came at the very moment of a handoff goes with the next call; that a session given up as silent and heard of again is not given a second one beside it.",
+   "fix_note": "apps/ai-gateway/app/engine/desk.py (add, answers, call), checks.py (session), store.py (call_now, news), tools.py (tool, news); database/migrations/20261229_170_ai_trader_one_session.sql",
+   "author_test": "177 tests of the gateway and the engine with a real PostgreSQL, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Satu sesi per AI, dan yang menghambat AI di serah terimanya\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "ddce99364"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "feature/ai-trader-waiting",
    "finding_id": "AI Trader waiting",
    "title": "An entry of an AI trader may wait for its price, beside the position it follows",

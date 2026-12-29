@@ -1,6 +1,9 @@
 """What a decision must be before it is stored: checked against the indicator service's own prices, so nothing is listed here by hand. The words of a refusal are for the AI: what is wrong and what
 would be right. An alarm is checked in alarms.py."""
 
+import difflib
+import re
+
 OWNER = 'Your owner asks for this call'                   # how the reasons of a call name its owner's words (engine/desk.py), and where the journal finds them again
 HANDED = (('saw', 'What it saw'), ('positions', 'Open positions'), ('waiting_for', 'Waiting for'), ('ruled_out', 'Looked at and ruled out'))     # the parts of a handoff, as they are read
 FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
@@ -11,6 +14,7 @@ LEAST_REWARD = 1.2                                         # how far a target st
 # why a chance was left, in the words that can be counted
 WHY_NOT = {'condition': 'a condition that matters was not true, or not any more', 'ran': 'the price had run already', 'late': 'seen too long after it came', 'against': 'evidence against it weighed more', 'unsure': 'waiting for one more confirmation',
            'same_bet': 'another position is the same bet', 'limit': 'a limit of the account or of its risk', 'other': 'the reasons say it'}                 # and by EDGE itself: not_launched, and no_room where a line of the rule stands too near (engine/desk.py signals)
+BY_EDGE = {'no_room': 'its target line stood too near', 'held': 'a position was open there (one_at_a_time)'}
 PLAN_ATR = 2.5, 3.0                                       # stop and target a chance is followed with where nobody named any
 
 
@@ -18,10 +22,30 @@ class Refused(Exception):
     pass
 
 
+def nearest(name, choices):
+    """the few a wrong name was most likely meant for, those with most of its words first. `choices`: the names, or {name: all it goes by}"""
+    cut = lambda text: [w for w in re.split(r'[^a-z0-9]+', text.lower()) if len(w) > 1]      # noqa: E731
+    asked, by = cut(name), choices if isinstance(choices, dict) else {c: c for c in choices}
+    rated = sorted(((sum(any(w in v or len(v) > 2 and v in w for v in cut(text)) for w in asked), difflib.SequenceMatcher(None, name.lower(), c.lower()).ratio(), c) for c, text in by.items()), reverse=True)
+    return [c for words, alike, c in rated if words or alike > .75][:5]
+
+
 def known(name, choices, what):
     if name not in choices:
-        raise Refused(f'{name!r} is not a {what}. Known: {", ".join(choices)}.')
+        near = nearest(name, choices) if len(choices) > 12 else []
+        raise Refused(f'{name!r} is not a {what}. ' + (f'Do you mean {", ".join(near)}? ' if near else '') + f'Known: {", ".join(choices)}.')
     return name
+
+
+def session(now, call):
+    """One session of an AI at a time (the user 2026-12-30: "Beresin aja di 1 sesi"): whether the one that writes is the one at work. `now`: its newest call, and whether that handed over (store.call_now); `call`: the number the session gives,
+    0 for one that its owner began by hand, which may write while no other is at work"""
+    if now is None or now['over'] and call == 0:
+        return
+    if now['over']:
+        raise Refused(f'Call {call} is over: it handed over, and nothing more is taken from its session. What is left to do goes to the next call. Stop here.')
+    if call != now['run_id']:
+        raise Refused(f'Call {now["run_id"]}, woken at {now["called_at"]:%H:%M} UTC, is at work, and one session of you works at a time. If you are the one it woke, give call {now["run_id"]}. If not, stop here and change nothing.')
 
 
 def reward(price, stop, target):
