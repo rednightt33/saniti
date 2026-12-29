@@ -25836,13 +25836,21 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1696 — The check to run after every upload of `asset-indicator-worker` could not run since 2026-12-28 (found 2026-12-29 by the agent after the upload; fixed the same day)
+
+- **Symptom:** `verification/ai_trader/stage1/run_check.sh` stopped with "404 Not Found" before it compared anything.
+- **Verified root cause:** `b895cf4b0` took `/v1/series` off the engine; the check still asked it, and nobody ran the check after the uploads that followed.
+- **General class:** a route removed while a caller outside the services' own code still asks it (KS-24): a grep over `apps` alone does not show `verification`.
+- **Solution (permanent):** the check asks `/v1/history`, twelve indicators at a time. 27 of 27 on the engine of today.
+- **Lesson:** a route goes only after `git grep` over the whole repository; the README's "again after every deploy" is a step of the upload, its verdict stands in RAILWAY_CHANGELOG.
+
 ### M1695 — Futures indicators of coins that trade little left out every 5 minutes without a price candle: CVD Futures of XMR −7,112 for −5,386 (found 2026-12-29 by an auditor beside M1692; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** December on 5 minutes: XMR lacks 173 of 8,064 candles and CVX 1,149; what their contracts traded in them (1.1% and 2.6% of the volume, liquidations too) was in no bar and no running total. CVX −884,926 for −840,406.
 - **Verified root cause:** `Rows.on` (`apps/edge-bff/terminal/src/data/derivativeRows.ts`) gave each candle of the chart the row that opens with it and dropped the others without a word.
 - **General class:** two series joined by time where one has holes: the rows without a partner vanish (KS-16). The same rule feeds the page and the AI traders' indicators (`apps/asset-indicator-worker`).
 - **Solution (permanent; the user 2026-12-29: "Pasang & betulkan semua"):** such a row belongs to the candle after it, summed or read as in a longer candle. Not to the one before: a candle that has closed would change later, and a test of the AI traders would read up to 50 minutes ahead. A contract that trades in every 5 minutes and lacks the candle's own row stays "not known". The inventories place such rows the same way.
-- **Does not cover:** the AI traders until the next upload of `asset-indicator-worker` (their figures of XMR and CVX change a little then).
+- **Runs:** the page since `d24e2b750`, the AI traders since `asset-indicator-worker` `931360d1` (2026-12-29 16:05 UTC). Old against new on the same rows: 3.4 million figures of coins without holes, none differs.
 - **Lesson:** a join is tested on a coin with holes in one side, by the sum of both sides.
 
 ### M1694 — Futures & Spot Inventory said more than its figures do: open interest "exact" in USDT, longs above shorts read as more longs, and nothing told of data that begins later or is missing (found 2026-12-29 by all five auditors; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)

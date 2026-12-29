@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-29 — UD1041: the futures rows of coins that trade little, for the AI traders too; `asset-indicator-worker` `931360d1` from `437224252`
+
+- **The user's go (2026-12-29):** "Pasang ke AI trader", to "Mau saya pasang juga perbaikan data koin sepi ke mesin indikator AI trader sekarang?"
+- **Sync (16:04 UTC):** `origin/main` `cb5aa2008` held whole; nothing WAITING or BUILDING. No migration, no variable. Nothing of the page and of the live site.
+- **`asset-indicator-worker` `931360d1`** SUCCESS 16:05 UTC (a CLI upload; it was `c78eaf38`), after its 76 tests. It carries what the futures indicators got since `b4efa8b59`: the rows without a price candle (ERRORS M1695), and the reference lines (UD1030), which its sheets leave out.
+- **Before the upload, old against new on the same published rows:** HYPE and BTC on 5 minutes, HYPE and XMR on an hour: 3,360,000 figures, none differs, none is gone. XMR and CVX on 5 minutes, December: 58,980 of 1,104,740 and 72,571 of 967,960 differ, the running totals and what is measured from them. Eleven coins held again within the minute.
+- **Checked from inside** (`verification/ai_trader/stage1/run_check.sh`, orc-test-runner `45df42cb`): PASS, 27 of 27: 100,440 values of 67 indicators on five timeframes of BTC, HYPE and PEPE, and the contract's figures of these and of XMR, equal to the same formulas over Postgres-Assets' own rows; none differs. 229 MB of memory. The first try had stopped at a question the engine no longer answers (ERRORS M1696).
+- **Rollback:** redeploy `c78eaf38`.
+
 ## 2026-12-29 — UD1040, UD1041: Futures & Spot Inventory after its audit, and the rows of coins that trade little; `edge-bff` `22521198` on `d24e2b750`
 
 - **The user's go (2026-12-29):** "Pasang & betulkan semua", to "Boleh saya pasang perbaikan Futures & Spot Inventory ke situs beta setelah uji terakhirnya lolos?", the choice that names the other futures indicators too.
