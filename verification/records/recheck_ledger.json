@@ -71475,7 +71475,7 @@
     "0d792f192"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/cards.ts (inPart, parts)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/cards.test.ts, the probe at four widths.",
    "recheck_action": "Tests with a target and a stop where one part is 1 to 15%: the name whole, the share alone or nothing, and the same share as in the sentence, small and large panel, phone.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1606",
@@ -71502,7 +71502,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/view.ts, apps/edge-bff/screener2/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/view.test.ts.",
    "recheck_action": "With a scan that has read the day before: the AI Screener, the new Screener and the connector say the day of the patterns.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1607",
@@ -71529,7 +71529,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/screener-table/src/ask.ts, apps/edge-bff/app/screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser and connector suites.",
    "recheck_action": "Ask for a trade flow figure on a day its data is older than the prices: the day stands behind the \"!\" and in the connector's second line.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1608",
@@ -71556,7 +71556,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/screener-table/src/apart.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/history.test.ts.",
    "recheck_action": "Compare the medians of `worked` with a hand count for a trait of short data (foreign net buying).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1609",
@@ -71583,7 +71583,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/screener-table/src/after.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/history.test.ts (by hand).",
    "recheck_action": "A test of price above SMA 200: the first signal of a stock is not its 200th day, and \"any day\" is of the same stretch.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1610",
@@ -71611,7 +71611,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/screener-table/src/tested.ts, apps/edge-bff/ai_screener/src/cards.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/cards.test.ts, tests/history.test.ts.",
    "recheck_action": "\"breakout, Maret sampai April 2025\": the sentence, the chip and the card say both days.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1611",
@@ -71638,7 +71638,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/screener-table/src/form.ts, src/said.ts, src/chat.ts, src/server.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/said.test.ts: every field of the form with a value of a wrong kind.",
    "recheck_action": "Send wrong kinds on every tool of the connector: each is used or refused; none is answered as if it were not there.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1612",
@@ -71666,7 +71666,7 @@
     "9a1a6a1a2"
    ],
    "fix_note": "apps/edge-bff/app/screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_screener_connector.py.",
    "recheck_action": "list_names with a list, NaN in a number, the engine stopped: words each time, and the fields stay.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1613",
@@ -71694,7 +71694,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/edge-bff/app/ai_screener_history.py, ai_screener/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_ai_screener.py, the browser suite.",
    "recheck_action": "Reopen a conversation of 9 questions and an explanation of a screen with an OR group and 12 conditions.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1614",
@@ -71722,7 +71722,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/edge-bff/app/ai_screener_history.py, app/ai_screener.py, ai_screener/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_ai_screener.py.",
    "recheck_action": "Delete a conversation while its answer comes, and ask on in another tab.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1615",
@@ -71750,7 +71750,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/edge-bff/tests/test_3f_public_bundles.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_3f_public_bundles.py (CI: the pages' packages are not all here).",
    "recheck_action": "The job `edge-bff (2/2)` is green on `main`.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1616",
@@ -71777,7 +71777,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/page.ts, view.ts, tables.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser suite.",
    "recheck_action": "Sort a list, ask \"yang paling atas trennya gimana\": it is of the row on top.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1617",
@@ -71804,7 +71804,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser suite.",
    "recheck_action": "Take every chip off, ask \"yang bank aja\": all banks, and no word of the last answer.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1618",
@@ -71831,7 +71831,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser suite.",
    "recheck_action": "Take a chip off, do not press Screen now, ask on.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1619",
@@ -71858,7 +71858,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/without.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/view.test.ts.",
    "recheck_action": "\"asing borong dulu baru breakout\": each of the two can be taken off.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1620",
@@ -71885,7 +71885,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/screener-table/src/chat.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts.",
    "recheck_action": "A screen, \"rsi itu apa?\", \"yang paling atas trennya gimana?\"; a card, \"itu timeframe berapa?\", \"kalau 1 jam?\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1621",
@@ -71912,7 +71912,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/screener-table/src/ask.ts, apps/edge-bff/ai_screener/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser suite.",
    "recheck_action": "\"sektor apa paling dibeli asing\", then \"saham di sektor teratas itu apa saja\" (needs a paid question).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1622",
@@ -71940,7 +71940,7 @@
     "df2c218b9"
    ],
    "fix_note": "apps/screener-table/src/idle.ts, facts.ts, topics.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/facts.test.ts; read on real data: GAMA, ADHI, SUPR.",
    "recheck_action": "Levels, both sides, why, a topic, one figure and the days of GAMA, ADHI, VOKS, on the page and by the connector.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1623",
@@ -71967,7 +71967,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/screener-table/src/facts.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/facts.test.ts.",
    "recheck_action": "\"kenapa ... turun\" of a stock foreigners traded for Rp 1 to 5 million.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1624",
@@ -71995,7 +71995,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/prices.ts, history.ts, screen.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/facts.test.ts; real data: BIKE is no longer under 252 days.",
    "recheck_action": "\"saham yang baru listing\": BIKE and AKKU are not in it; BIKE's weekly RSI and its SMA 200 of yesterday.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1625",
@@ -72023,7 +72023,7 @@
     "e1ec5cc19"
    ],
    "fix_note": "apps/screener-table/src/idle.ts, facts.ts, after.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/facts.test.ts, tests/history.test.ts.",
    "recheck_action": "PRDA: levels, both sides, why, \"kapan RSI di bawah 30\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1626",
@@ -72050,7 +72050,7 @@
     "e1ec5cc19"
    ],
    "fix_note": "apps/screener-table/src/screen.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/facts.test.ts; real data: Industrials -7.32%, every stock -5.63%.",
    "recheck_action": "\"yang naiknya di atas rata-rata sektornya\" against a sector table of the same figure.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1627",
@@ -72078,7 +72078,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/words.ts, chat.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts: every such setting of every indicator.",
    "recheck_action": "\"high 52 minggu di weekly\", \"breakout setahun di monthly\": of days, or told in candles.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1628",
@@ -72105,7 +72105,7 @@
     "e1ec5cc19"
    ],
    "fix_note": "apps/screener-table/src/screen.ts, idle.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/facts.test.ts; real data: TRUK, BIKE.",
    "recheck_action": "The highest rises over 21 days: TRUK and BIKE carry the note.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1629",
@@ -72133,7 +72133,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/screener-table/src/screen.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/facts.test.ts, ai_screener/tests/view.test.ts.",
    "recheck_action": "\"jatuh 70% dari high setahun\": the number of stocks without a year of prices is said.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1630",
@@ -72160,7 +72160,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/history.ts, after.ts, server.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/topics.test.ts.",
    "recheck_action": "Send 20 tests at once and a weekly question: it is answered within a test's time.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1631",
@@ -72187,7 +72187,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/ask.ts, model.ts, server.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/topics.test.ts.",
    "recheck_action": "30 questions at once under a small limit, a restart, a failing provider.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1632",
@@ -72214,7 +72214,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/ask.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/topics.test.ts (the prompt), by reading for the key.",
    "recheck_action": "After a new table: the days of the broker data in the rules the model reads.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1633",
@@ -72241,7 +72241,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/server.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: by reading; the whole service.",
    "recheck_action": "A past-day question while a round replaces the sums.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1634",
@@ -72268,7 +72268,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/server.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the whole service.",
    "recheck_action": "Take `flows/sums.json` away: health says so after 45 minutes.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1635",
@@ -72295,7 +72295,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/clock.ts, chat.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts.",
    "recheck_action": "On a Monday before the new prices: \"minggu lalu\" is the week that just ended.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1636",
@@ -72322,7 +72322,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/chat.ts, ask.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts.",
    "recheck_action": "\"siapa yang ngumpulin BBCA minggu ini\" while the broker data is of last week.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1637",
@@ -72350,7 +72350,7 @@
     "9a1a6a1a2"
    ],
    "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/screen.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_screener_connector.py.",
    "recheck_action": "look_at_stock GAMA; when_did_it_pass BIKE with SMA 50; a ranking.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1638",
@@ -72377,7 +72377,7 @@
     "9a1a6a1a2"
    ],
    "fix_note": "apps/edge-bff/app/screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the connector suite.",
    "recheck_action": "A screen of foreign net buying by the connector.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1639",
@@ -72404,7 +72404,7 @@
     "9a1a6a1a2"
    ],
    "fix_note": "apps/screener-table/src/chat.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts.",
    "recheck_action": "\"PANI naik sendirian atau sektornya juga?\": what moved with it.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1640",
@@ -72432,7 +72432,7 @@
     "df2c218b9"
    ],
    "fix_note": "apps/screener-table/src/tables.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/tables.test.ts; real data: GAMA.",
    "recheck_action": "Foreign net buying by the day of BBCA, BBRI and GAMA.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1641",
@@ -72459,7 +72459,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/cards.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/cards.test.ts, the browser suite.",
    "recheck_action": "SUPR, AKKU, BACH in the large panel.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1642",
@@ -72487,7 +72487,7 @@
     "e1ec5cc19"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/cards.ts, apps/screener-table/src/facts.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/cards.test.ts.",
    "recheck_action": "\"MA200 BBCA\", \"ATR BBRI\", \"high 52 minggu TLKM\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1643",
@@ -72515,7 +72515,7 @@
     "aab026f8b"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/cards.ts, page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser suite: five cards at six widths; pictures at 1180, 800, 390.",
    "recheck_action": "The five cards at 740 to 1,040 pixels with the history open.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1644",
@@ -72542,7 +72542,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/cards.ts, apps/screener-table/src/facts.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/cards.test.ts.",
    "recheck_action": "\"kenapa BREN turun\" on a phone while the broker data is older than the prices.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1645",
@@ -72570,7 +72570,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/screener-table/src/ask.ts, apps/edge-bff/ai_screener/src/table-words.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/tables.test.ts.",
    "recheck_action": "A signal of broker flow while its data is older; a screen of a past day.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1646",
@@ -72597,7 +72597,7 @@
     "aab026f8b"
    ],
    "fix_note": "apps/screener-table/src/chat.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts.",
    "recheck_action": "A change on RSI, a rank with count 0, a value_from as text.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1647",
@@ -72625,7 +72625,7 @@
     "df2c218b9"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/list.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pictures at 1180, 800 and 390 pixels.",
    "recheck_action": "A table of 21 days at 800 to 1,152 pixels.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1648",
@@ -72652,7 +72652,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/server.ts, said.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/said.test.ts.",
    "recheck_action": "The checker's 25 requests.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1649",
@@ -72679,7 +72679,7 @@
     "30bf3206d"
    ],
    "fix_note": "apps/screener-table/src/server.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: by reading; the whole service.",
    "recheck_action": "Kill the job of a round: /health says why, the memory falls.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1650",
@@ -72707,7 +72707,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/view.ts, table-words.ts, apps/screener-table/src/tested.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/view.test.ts, tests/history.test.ts.",
    "recheck_action": "Read the ten sentences again.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1651",
@@ -72734,7 +72734,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/cards.ts, pat-tip.ts, apps/screener-table/src/facts.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/cards.test.ts.",
    "recheck_action": "BBCA weekly and monthly, SUPR, INAI, BTEK on a phone and a desktop.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1652",
@@ -72761,7 +72761,7 @@
     "5f9a1fb52"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser suite.",
    "recheck_action": "Block the file, ask twice, let it through, ask again.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1653",
@@ -72789,7 +72789,7 @@
     "aab026f8b"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the browser suite (it failed first: the button carried the context and the press did not use it).",
    "recheck_action": "Choose a row as context, let the first try fail, press Ask again.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1654",
@@ -72816,7 +72816,7 @@
     "ec9849bd1"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/view.ts, page.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/view.test.ts.",
    "recheck_action": "\"RSI BBCA berapa?\" and an English screen; press a suggestion with Enter.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1655",
@@ -72844,7 +72844,7 @@
     "9a1a6a1a2"
    ],
    "fix_note": "apps/screener-table/src/explain.ts, words.ts, chat.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts, tests/test_screener_connector.py.",
    "recheck_action": "explain RSI; seasonality BBCA and IHSG; \"indofood cbp\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1656",
@@ -72871,7 +72871,7 @@
     "9a1a6a1a2"
    ],
    "fix_note": "apps/screener-table/src/chat.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the rules the model reads (their length as before).",
    "recheck_action": "\"saham gocap yang volumenya naik\" (a paid question).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1657",

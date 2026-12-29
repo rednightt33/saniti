@@ -4,6 +4,7 @@ resistance, the average of the candles named, the sentence and the note saying w
   RUN_JOB_EXTRA_VARS='ST_KEY=${{screener-table-beta.SCREENER_TABLE_KEY}}' scripts/onboarding/run_job.sh verification/screener/new_screener/candles_check.py <params.json: {}> <log>"""
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -47,7 +48,7 @@ def main():
             v = level(f, 'res', 'sup')
             none[tf] += not v
             for bad, why in ((f['candles'] != tf, 'candles'), (f['last'] != d['last'], 'last'), (level(f, 'edge') != level(d, 'edge'), '52 weeks'), (len(v) == 2 and v['Support'] > v['Resistance'] * 1.0001, 'support over resistance'),
-                             (d['last'] is not None and not f['says']['id'].startswith(WORDS[tf]), 'words'), (not f['note'].startswith('Read on '), 'note'), (tf in ('weekly', 'monthly') and not f.get('chart') and not f.get('bare'), 'chart')):
+                             (d['last'] is not None and not re.sub(r'^(?:<b>[^<]*</b>[^.]*\. )*(?=Di candle)', '', f['says']['id']).startswith(WORDS[tf]), 'words'), (not f['note'].startswith('Read on '), 'note'), (tf in ('weekly', 'monthly') and not f.get('chart') and not f.get('bare'), 'chart')):
                 if bad:
                     wrong.append((t, tf, why))
     with ThreadPoolExecutor(4) as pool:

@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-29 — UD1015: 97 of 108 findings of the audit by ten sub-agents put right (M1606 to M1657); `screener-table-beta` `251e1e9c` and `edge-bff` `44fa7f97` on `1ec050389`
+
+- **The user's go (2026-12-29):** "Setiap temuan kamu verifikasi --> you fix it --> you test it and you deploy.", the beta alone.
+- **Sync (06:38 UTC):** `origin/main` `17ecb2c45` (the AI traders' two lanes) merged; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `screener-table-beta` `251e1e9c`** SUCCESS 06:41 UTC (a CLI upload of the Dockerfile's paths of `1ec050389`; it was `7cabfb8d`). The fingerprint of the engine was compared first (`c0a56b7bd224e96f` on both sides): no figure was calculated again, the table in use went on, 148 MB at the start.
+- **2. `edge-bff` `44fa7f97`** SUCCESS 06:41 UTC on `1ec050389` (it was `e308d8a4` on `3df5c90e9`).
+- **What the live site sees:** nothing.
+- **Read back (no model asked):** by the connector itself, the checkers' own cases (GAMA, BIKE, 52 weeks on weekly candles, the highest rises of 21 days, the months of BBCA beside IHSG); `facts_check.py` 841 stocks, 3,364 answers, none wrong; `topics_check.py` none wrong; `candles_check.py` 865 stocks on five timeframes, 4,325 answers on the right candles (three stocks stand past a level that crossed the other, as before); no answer 500; the engine 156 MB.
+- **Rollback:** redeploy `edge-bff` `e308d8a4`, then `screener-table-beta` `7cabfb8d`.
+
 ## 2026-12-29 — EXEC-AI-TRADER: two lanes of trades and no candle longer than four hours; `ai-gateway` `35c63e3c` on `84b7986c1`
 
 - **The user's go (2026-12-29):** "Ok, maksimal timeframe yg dipakai 4H saja ya", to two lanes proposed after "gimana agar tidak over conservative?"; "catat aturan existing untun jalur fallback". No cost of the servers.
