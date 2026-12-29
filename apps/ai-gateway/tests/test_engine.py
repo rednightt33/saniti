@@ -1115,6 +1115,21 @@ def test_two_engines_do_not_work_at_once(database, stand):
     assert asyncio.run(run()) == [True, False, True, True]
 
 
+def test_the_only_copy_does_not_look_like_a_job_and_waits_for_the_version_before(database, stand):
+    """ERRORS M1592: the engine's lock, held for life, kept Postgres's memory from being given back."""
+    async def run():
+        one, plain = stand.e, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted AND objsubid = 1"
+        async with await psycopg.AsyncConnection.connect(database['engine'], autocommit=True) as before:
+            await before.execute('SELECT pg_advisory_lock(hashtext(%s))', (M.LOCK,))                  # as the version before held it
+            got = [await one.alone()]
+        got.append(await one.alone())
+        got.append((await (await one.lock.execute(plain)).fetchone())[0])
+        await one.lock.close()
+        one.lock = None
+        return got
+    assert asyncio.run(run()) == [False, True, 0]
+
+
 def test_the_engine_cannot_touch_the_journal_nor_the_gateway_the_books(database, stand):
     for url, statements in ((database['engine'], ("INSERT INTO ai_trader.note (trader, kind, text) VALUES ('x', 'plan', 'abcdef')", 'UPDATE ai_trader.decision SET stop = 1', 'DELETE FROM ai_trader.trade', 'UPDATE ai_trader.handled SET done = true', "UPDATE ai_trader.alarm SET status = 'removed'")),
                             (database['url'], ('UPDATE ai_trader.account SET risk_pct = 5', 'UPDATE ai_trader.account SET calls_per_day = 200', 'SELECT * FROM ai_trader.owner_call', 'UPDATE ai_trader.alarm_ring SET run_id = NULL', 'UPDATE ai_trader.alarm SET quiet_minutes = 5', "INSERT INTO ai_trader.account (trader) VALUES ('x')", 'UPDATE ai_trader.trade SET result_usd = 9', 'UPDATE ai_trader.engine SET pending = NULL', 'INSERT INTO ai_trader.run (trader, reasons) VALUES (\'x\', \'[]\')'))):

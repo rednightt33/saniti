@@ -39,6 +39,12 @@ BARS = {'5m': (300, 8064), '1h': (3600, 2160)}             # what the page's cha
 PRICES_LATE_S = 900                                        # a coin without a newly closed 5-minute candle for this long has no price
 
 
+# "I am the only copy" is held for as long as the service lives. It has a class of its own, `only_copy`: a plain advisory lock on this database says "a job is working", and Postgres's memory
+# is not given back while one is held (ERRORS M1592; scripts/restart_postgres.py, public.evict_file_cache). The plain lock is asked for within the statement alone: a copy of the version before,
+# which holds it for life, is waited for.
+ALONE_SQL = "SELECT CASE WHEN pg_try_advisory_xact_lock(hashtext(%s)) THEN pg_try_advisory_lock(hashtext('only_copy'), hashtext(%s)) ELSE false END"
+
+
 def log(event, **fields):
     print(json.dumps({'event': event, **fields}, default=str), flush=True)
 
@@ -62,7 +68,7 @@ class Engine:
         except psycopg.Error:
             self.lock = None
         c = await psycopg.AsyncConnection.connect(self.s.database_url, autocommit=True, connect_timeout=5)
-        if (await (await c.execute('SELECT pg_try_advisory_lock(hashtext(%s))', (LOCK,))).fetchone())[0]:
+        if (await (await c.execute(ALONE_SQL, (LOCK, LOCK))).fetchone())[0]:
             self.lock = c
             return True
         await c.close()
