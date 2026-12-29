@@ -13,6 +13,8 @@ import { TerminalApi } from '../../broker-pnl-worker/src/api.ts';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { describeConfig, loadConfig, type Config } from './config.ts';
 import { pageCatalog } from './page-catalog.ts';
+import { cutOut } from './given.ts';
+import { Away, One } from './one.ts';
 import { BadScan, heldAs, readScans, shapeOf, withPatterns } from './patterns.ts';
 import { loadScans, saveScans } from './scans-file.ts';
 import { Flows } from './flows.ts';
@@ -64,8 +66,9 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     const id = `${now.table.file.id} ${B.days[k]}`; let x = past.get(id); if (!x) { past.set(id, x = onDay(now, B, k, catalog)); x.catch(() => past.delete(id)); if (past.size > PAST_DAYS) past.delete(past.keys().next().value!) } return x;
   };
   /** the table on the disk put in use; false when it cannot be read: then it is taken away, and the next round makes it again from the stocks' files */
-  const open = (): boolean => { const c = readCurrent(cfg.dir); if (!c) return false; if (S?.table.file.id === c.id) { published = c.published_at; return true } try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; next.scans = scans; next.flows = flows; withBars(next); S = next; if (old) setTimeout(() => old.table.close(), 60_000).unref(); /* a list of counts may still be reading it */ published = c.published_at; log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }); return true } catch (e) { last = `The table ${c.id} cannot be read.`; log('error', 'TABLE_UNREADABLE', errorFields(e, true)); try { fs.rmSync(path.join(cfg.dir, 'current.json'), { force: true }) } catch { /* the disk is away */ } return false } };
-  openBars(); open();
+  const open = (): boolean => { const c = readCurrent(cfg.dir); if (!c) return false; if (S?.table.file.id === c.id) { published = c.published_at; return true } try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; next.scans = scans; next.flows = flows; next.one = own; own.renew(c.id); withBars(next); S = next; if (old) setTimeout(() => old.table.close(), 60_000).unref(); /* a list of counts may still be reading it */ published = c.published_at; log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }); return true } catch (e) { last = `The table ${c.id} cannot be read.`; log('error', 'TABLE_UNREADABLE', errorFields(e, true)); try { fs.rmSync(path.join(cfg.dir, 'current.json'), { force: true }) } catch { /* the disk is away */ } return false } };
+  /** a stock's own files, for a chart and an average price (one.ts) */
+  const own = new One(t, o.fetch); openBars(); open();
 
   /** One look at the publication; a new one, or one that failed and has waited, starts a round. */
   async function look(): Promise<void> {
@@ -124,7 +127,8 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/said/lists') { spend(owner, 1); return lists(catalog, S) }
     if (at === 'GET /v1/said/explain') { spend(owner, 1); return explained(url.searchParams.getAll('id').slice(0, 10), catalog, S) }
     if (at === 'POST /v1/said') { const b = await body(req) as any, s = await dayOf(b?.as_of, S); spend(owner, 1); return ready(s, () => readForm(b, catalog, s)) }
-    if (at === 'POST /v1/figures') { const b = await body(req) as any; const s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return ready(s, () => figures(b, catalog, s)) }
+    if (at === 'POST /v1/said/screen') { const b = ours(await body(req)), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0)); return ready(s, () => cutOut(s, questions.screen(s, s.ask(b)) as any)) }
+    if (at === 'POST /v1/figures') { const b = await body(req) as any; const s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return ready(s, () => figures(b, catalog, s, true)) }
     if (at === 'POST /v1/said/unusual') { const b = await body(req) as any; spend(owner, 30); const s = S, x = await unusual(s.ask(b?.ask), catalog, s), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, stocks: x.stocks.slice(0, n), ...questions.asks(s, x.ask) } }
     if (at === 'POST /v1/said/groups') { const b = await body(req) as any; spend(owner, 2 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0) + (Array.isArray(b?.figures) ? b.figures.length : 0)); const s = await dayOf(b?.ask?.as_of, S); return ready(s, () => ({ ...grouped(b, catalog, s), ...questions.asks(s, s.ask(b.ask), Array.isArray(b.figures) ? b.figures : []) })) }
     // what happened after a condition came true, over every stock and day there is; what prices did in each month
@@ -148,7 +152,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   const server = http.createServer(async (req, res) => {
     const t0 = performance.now(); let url: URL; try { url = new URL(req.url ?? '/', 'http://x') } catch { return void res.writeHead(400).end() } res.on('finish', () => { if (url.pathname.startsWith('/v1')) log('info', 'http', { route: url.pathname.startsWith('/v1/ai/') ? '/v1/ai/file' : url.pathname, status: res.statusCode, ms: Math.round((performance.now() - t0) * 10) / 10 }) });
     try { if (/^\/v1\/ai(\/|$)/.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) { if (!same(req.headers[KEY_HEADER])) throw new Answered(401, { code: 'KEY_REJECTED', message: `Send the service key in ${KEY_HEADER}.` }); return ai(req, res, url) } send(req, res, 200, await answer(req, url)) }
-    catch (e) { if (res.headersSent) return void res.destroy(); if (e instanceof Refused || e instanceof BadScan) send(req, res, 400, { error: { code: 'INVALID_SCREEN', field: e.field, message: e.message } }); else if (e instanceof Busy) send(req, res, 503, { error: { code: 'BUSY', message: e.message } }, e.retryS); else if (e instanceof NoAnswer) send(req, res, e.status, { error: { code: e.code, message: e.message } }, e.retryS); else if (e instanceof Answered) send(req, res, e.status, { error: e.body }, e.retryS); else { log('error', 'request_failed', errorFields(e, true)); send(req, res, 500, { error: { code: 'INTERNAL', message: 'The Screener could not answer. Try again.' } }) } }
+    catch (e) { if (res.headersSent) return void res.destroy(); if (e instanceof Away) send(req, res, 503, { error: { code: 'STOCK_FILES', message: `${e.message} Ask again in a minute.` } }); else if (e instanceof Refused || e instanceof BadScan) send(req, res, 400, { error: { code: 'INVALID_SCREEN', field: e.field, message: e.message } }); else if (e instanceof Busy) send(req, res, 503, { error: { code: 'BUSY', message: e.message } }, e.retryS); else if (e instanceof NoAnswer) send(req, res, e.status, { error: { code: e.code, message: e.message } }, e.retryS); else if (e instanceof Answered) send(req, res, e.status, { error: e.body }, e.retryS); else { log('error', 'request_failed', errorFields(e, true)); send(req, res, 500, { error: { code: 'INTERNAL', message: 'The Screener could not answer. Try again.' } }) } }
   });
   server.requestTimeout = 30_000;
   return { server, look, screener: () => S, close: async () => { closed = true; if (timer) clearInterval(timer); job?.kill('SIGKILL'); await new Promise<void>(r => { server.close(() => r()); server.closeAllConnections() }); S?.table.close() } };

@@ -1,4 +1,5 @@
 /* What an answer looks like, as text: no DOM and no request here (tests/view.test.ts). The words of a condition are the service's; the sentences around it are in the language of the question. */
+import { esc, face, picture, tfTag } from './bits.ts';
 import { named, type Kind, type Name, type Named } from './names.ts';
 import { cls, int, num, pct, price, rp } from '../../shared/fmt.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
@@ -7,7 +8,7 @@ import { PBY, STAGES, glyph } from '../../pattern_scan/src/model.ts';
 import { follow } from './tables.ts';
 import type { Aside, About, Ask, Cell, Cond, Dates, Days, Model, Off, Part, Pattern, RefFigure, Told, Reply, Row, Screen, Topics, Words } from './api.ts';
 
-export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+export { esc, face, tfTag };
 export const svg = (d: string) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const X = svg('M4 4l8 8M12 4l-8 8'), BACK = svg('M6 4L3 7l3 3M3 7h6.5a3 3 0 010 6H7'), /* the Screener's own */ PLAY = '<svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l11-7Z"/></svg>';
 /** `id`: inside an Indonesian sentence */
@@ -37,6 +38,9 @@ const charted = (p: Pattern, s: Screen, r: Row) => ` data-pt="${esc(JSON.stringi
 const patName = (p: Pattern, s: Screen, r: Row) => `<span class="pnm"${charted(p, s, r)}><span class="pgw ${p.d === 1 ? 'u' : 'd'}">${glyph(PBY[p.k]?.s ?? '', p.d)}</span>Potential ${esc(nameOf(p))}</span>`;
 const RANK = ['awaiting', 'forming', 'confirmed', 'reached'];
 
+/* ---- the candles a figure is read on ---- */
+const onTf = (w: Words) => w.on ? tfTag(w.tf) : '', bareTf = (w: Words, t: string) => w.on ? t.replace(/ on (?:15m|1h|4h|1D|weekly|monthly)(?=[ :,]|$)/, '') : t;
+
 /* ---- the table of an answer ---- */
 /** the condition whose patterns the table shows: the first of that kind */
 const patOf = (s: Screen) => s.words.conds.find(w => w.kind === 'pattern');
@@ -54,13 +58,13 @@ export function ordered(s: Screen): Row[] {
 export interface Col<T = Row> { k: string; h: string; a: string; d: (r: T) => string; v: (r: T) => number | string | null }
 export const col = <T = Row,>(k: string, h: string, a: string, d: Col<T>['d'], v: Col<T>['v']): Col<T> => ({ k, h, a, d, v });
 const dayN = (d: string) => day(d).replace(/^\w+ /, '');
-const hue = (t: string) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7), change = (v: number | null) => `<span class="${cls(v)}">${pct(v)}</span>`, L = 'class="l"';
-const picture = (t: string, logo: string | null) => logo ? `<img src="${esc(logo)}" alt="" loading="lazy" data-logo="${esc(t)}">` : '';
-export const face = (t: string, logo: string | null) => `<i class="fc" data-tk="${esc(t)}" style="background:hsl(${hue(t)} 45% 38%)">${esc(t.slice(0, 2))}${picture(t, logo)}</i>`;
+const change = (v: number | null) => `<span class="${cls(v)}">${pct(v)}</span>`, L = 'class="l"';
 /** the list of logos has come: every stock drawn before it takes its logo where it stands, an example, a question asked and a pill in the field as well as an answer (ERRORS M1484) */
 export const logosCame = (root: ParentNode, logo: (t: string) => string | null) => root.querySelectorAll<HTMLElement>('i.fc[data-tk]').forEach(x => { if (!x.querySelector('img')) x.insertAdjacentHTML('beforeend', picture(x.dataset.tk!, logo(x.dataset.tk!))) });
 /** a figure's head in two lines at most, so that the heads of a table are of one height: its name, and under it the days or who (the user 2026-12-27: "kolomnya kurang rapih", a head of three lines beside those of two) */
-const two = (name: string, of: string, t = name) => `<span class="fg1" title="${esc(t)}">${esc(name)}</span>${of ? `<small>${esc(of)}</small>` : ''}`, headOf = (t: string) => { const [, name, of] = /^(.+?) \(([^()]+)\)$/.exec(t) ?? [t, t, '']; return two(name, of, t) };
+const two = (name: string, of: string, t = name, tag = '') => `<span class="fg1" title="${esc(t)}">${esc(name)}${tag}</span>${of ? `<small>${esc(of)}</small>` : ''}`, headOf = (t: string, tag = '') => { const [, name, of] = /^(.+?) \(([^()]+)\)$/.exec(t) ?? [t, t, '']; return two(name, of, t, tag) };
+/** a head without the candles it is read on: those stand beside it as a badge */
+const named1 = (w: Words) => w.on ? w.head.replace(/ \((?:15m|1h|4h|weekly|monthly)\)$|, (?:15m|1h|4h|weekly|monthly)(?=\)$)/, '') : w.head;
 /** the days counted of net buying above nothing are days bought */
 const bought = (s: Screen, w: { id: string; head: string; text: string }) => { const c = s.ask.conds.find(y => y.id === w.id); return c && c.v === 0 && (c.op === 'gt' || c.op === 'lt') && /net (buying|by)/i.test(w.text) ? w.head.replace(/^Days (above|below) 0/, c.op === 'gt' ? 'Days bought' : 'Days sold') : w.head };
 export function columns(s: Screen, wide: boolean, logo: (t: string) => string | null): Col[] {
@@ -82,7 +86,7 @@ export function columns(s: Screen, wide: boolean, logo: (t: string) => string | 
   // nor the figure of a condition that a ranking, or a difference beside it, tells already
   const own = rest.filter(w => (!seen.has(w.head) || !['1 day', 'Last'].includes(w.head)) && !((c: any) => c && w.kind === 'number' && !c.w && !c.times && !c.avg && !c.ref && told.has(key(c)))(conds.get(w.id)));
   const tp = s.answer.topics, mine = own.flatMap(w => w.pair ? w.pair.map((h, k) => col(`c:${w.id}${k || ''}`, headOf(`${h.head} (${h.sub || w.text})`), 'class="fg"', r => { const v = r.cells[w.id]?.two?.[k] ?? null, c = { ok: true, v, ago: null }, y = { ...w, text: h.head }; return `<span class="${tone(y, c)}">${esc(figure(y, c))}</span>` }, r => r.cells[w.id]?.two?.[k] ?? null))
-    : w.of ? [col(`c:${w.id}`, headOf(wide ? bought(s, w) : /^Days (bought|sold)/.test(bought(s, w)) ? `${bought(s, w)[5].toUpperCase()}${bought(s, w).slice(6).split(' ')[0]} (of ${w.of} days)` : `Days (of last ${w.of})`), 'class="fg"', r => { const n = r.cells[w.id]?.held; return n == null ? '<span class="mut0">—</span>' : wide ? `${n} of ${w.of}` : `${n}` }, r => r.cells[w.id]?.held ?? null)] : [col(`c:${w.id}`, like?.figures.includes(w) ? headOf(w.text) : w.head.endsWith(')') ? headOf(w.head) : esc(w.head), like?.figures.includes(w) || w.head.endsWith(')') ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })]);
+    : w.of ? [col(`c:${w.id}`, headOf(wide ? bought(s, w) : /^Days (bought|sold)/.test(bought(s, w)) ? `${bought(s, w)[5].toUpperCase()}${bought(s, w).slice(6).split(' ')[0]} (of ${w.of} days)` : `Days (of last ${w.of})`), 'class="fg"', r => { const n = r.cells[w.id]?.held; return n == null ? '<span class="mut0">—</span>' : wide ? `${n} of ${w.of}` : `${n}` }, r => r.cells[w.id]?.held ?? null)] : [col(`c:${w.id}`, like?.figures.includes(w) ? headOf(w.text) : named1(w).endsWith(')') ? headOf(named1(w), onTf(w)) : esc(named1(w)) + onTf(w), like?.figures.includes(w) || named1(w).endsWith(')') ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })]);
   // topics are told with the figures they are read from: those take the room of how the stock did lately
   if (tp) return [stock, ...tp.cols.flatMap((c, j) => when(wide || !!c.b, col(`p${j}`, two(c.h, wide ? c.s : c.s.replace('average', 'avg')), 'class="fg"', r => { const [t, u, n] = r.topics![j], x = `<span class="${cls(n)}">${esc(t)}</span>`; return (c.r ? `<b>${x}</b>` : x) + (u ? `<small>${esc(u)}</small>` : '') }, r => r.topics![j][3]))), ...when(wide, ...mine)];
   return [stock, ...mid, ...mine, ...since, ...when(wide && !pats.length && !like && !past && !then && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
@@ -174,11 +178,11 @@ export function aboutCard(x: { stock: string; about: About }, o: { logo: (t: str
 /* ---- the words around it ---- */
 export function chips(s: Pick<Screen, 'words' | 'ask'>, off: boolean, hue: (id: string) => number = id => s.words.conds.findIndex(w => w.id === id), /** on a phone or in the small panel: joined conditions in short */ small = false): string {
   const x = (t: string, k: string, v: string) => off ? '' : `<button type="button" data-x="${esc(k)}" data-v="${esc(v)}" aria-label="Remove ${esc(t)}">${X}</button>`, any = condsN(s) > 1 && s.ask.logic !== 'all' ? `<span class="uc lg">${s.ask.logic === 'any' ? 'Any of' : `At least ${s.ask.need} of`}</span>` : '';
-  const one = (w: Words, short?: string) => `<span class="uc"${short || w.say ? ` title="${esc(w.text)}"` : ''}><i class="sq" style="background:var(--c${hue(w.id) % 6 + 1})"></i>${esc(short ?? say(w))}${x(say(w), 'cond', w.id)}</span>`;
+  const one = (w: Words, short?: string) => `<span class="uc"${short || w.say ? ` title="${esc(w.text)}"` : ''}><i class="sq" style="background:var(--c${hue(w.id) % 6 + 1})"></i>${esc(short ?? bareTf(w, say(w)))}${short ? '' : onTf(w)}${x(say(w), 'cond', w.id)}</span>`;
   const part = (p: Part, n = 0) => { const t = p.tip ?? p.lists?.map(l => `${l.n}: ${l.text}`).join('\n'); return `<span class="uc"${t ? ` title="${esc(t)}"` : ''}>${n ? `<i class="sq" style="background:var(--c${n})"></i>` : ''}${esc(p.text)}${p.fix ? '' : x(p.text, p.k, p.v)}</span>` };
   return `<div class="un"><span>Understood as</span>${s.ask.as_of ? `<span class="uc">As of ${day(s.ask.as_of)}</span>` : ''}${s.words.stocks.map(p => part(p)).join('')}${any}${joined(s.words.conds.map(w => ({ g: s.ask.conds.find(c => c.id === w.id)?.g }))).map(p => { const ws = p.map(k => s.words.conds[k]); if (ws.length < 2) return one(ws[0]); const j = small ? s.words.groups?.find(g => ws.every(w => g.ids.includes(w.id))) : undefined;
     // the word that joins them stands after a chip, so that a chip on the next line starts at the edge
-    return `<span class="uc any${j ? j.same ? ' same' : ' each' : ''}" role="group">${j?.same ? `<b>${esc(j.same)}</b><span class="pl">` : ''}${ws.map((w, k) => `<span class="rw">${one(w, j?.own[j.ids.indexOf(w.id)])}${k < ws.length - 1 ? `<em>${s.ask.logic === 'any' ? 'and' : 'or'}</em>` : ''}</span>`).join('')}${j?.same ? '</span>' : ''}</span>` }).join('')}${(s.words.topics ?? []).map((p, k) => part(p, (s.words.conds.length + k) % 6 + 1)).join('')}${s.words.rank ? `<span class="uc"><i class="sq" style="background:var(--text-3)"></i>${esc(say(s.words.rank))}${x(say(s.words.rank), 'rank', '')}</span>` : ''}${s.words.like ? `<span class="uc" title="${esc(s.words.like.figures.map(w => w.text).join('\n'))}"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.like.text)}${x(s.words.like.text, 'like', '')}</span>` : ''}</div>`;
+    return `<span class="uc any${j ? j.same ? ' same' : ' each' : ''}" role="group">${j?.same ? `<b>${esc(j.same)}</b><span class="pl">` : ''}${ws.map((w, k) => `<span class="rw">${one(w, j?.own[j.ids.indexOf(w.id)])}${k < ws.length - 1 ? `<em>${s.ask.logic === 'any' ? 'and' : 'or'}</em>` : ''}</span>`).join('')}${j?.same ? '</span>' : ''}</span>` }).join('')}${(s.words.topics ?? []).map((p, k) => part(p, (s.words.conds.length + k) % 6 + 1)).join('')}${s.words.rank ? `<span class="uc"><i class="sq" style="background:var(--text-3)"></i>${esc(bareTf(s.words.rank, say(s.words.rank)))}${onTf(s.words.rank)}${x(say(s.words.rank), 'rank', '')}</span>` : ''}${s.words.like ? `<span class="uc" title="${esc(s.words.like.figures.map(w => w.text).join('\n'))}"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.like.text)}${x(s.words.like.text, 'like', '')}</span>` : ''}</div>`;
 }
 /** how many, in the language of the question; an average it was compared with is told with its number of stocks */
 /** what the stock compared with has itself: its figure, the day, and how it stands among all stocks. A "spike" it does not have is said */

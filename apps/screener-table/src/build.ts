@@ -12,7 +12,7 @@ import { SCREENER_REGISTRY_VERSION } from '../../edge-bff/screener/src/core/regi
 import { returnRankAll } from '../../edge-bff/screener/src/core/xsection.ts';
 import { log } from '../../screener-worker/src/log.ts';
 import { buildSnapshot, flowContextOf, materialize, tradeDaysOf, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
-import { ENGINE_VERSION } from '../../screener-worker/src/version.ts';
+import { bare, codeOf } from './engine.ts';
 import { FrameView, type FrameDesc } from '../../screener-worker/src/intraday.ts';
 import { KEEP, bindAll, onFrame, type Bound, type SeriesDef } from './calc.ts';
 import type { StockDone } from './calc-thread.ts';
@@ -36,8 +36,8 @@ export const readPast = (): SeriesDef[] => { const { series, same } = readSeries
 export const BASE_DAYS = 121;
 /** a publication as it is with its newest `n` broker days alone */
 export function newest(desc: SnapshotDesc, n: number): SnapshotDesc { const w = desc.data.broker_window, D = desc.broker?.dates ?? []; return !w || D.length <= n ? desc : { ...desc, data: { ...desc.data, broker_window: { ...w, first: D[D.length - n], sessions: n } } } }
-/** what a kept figure was computed with: the formulas, the list of series and how they are read */
-export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'past.ts', 'calc-thread.ts', '../../edge-bff/screener2/src/keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f)))), JSON.stringify(readPast().map(d => [d.key, d.past]))].join()).slice(0, 16);
+/** what a kept figure was computed with: the formulas, the list of series and how they are read (engine.ts), and what this file hands them */
+export const engineOf = (code = codeOf()): string => sha([code, String(FORMAT), String(BASE_DAYS), ...[newest, contextOf, bindFrames].map(f => bare(String(f)) ?? String(f)), JSON.stringify(readPast().map(d => [d.key, d.past]))].join()).slice(0, 16);
 /** what a stock's own row holds beside the figures, and how other pages' figures are taken from their files; another form makes the table again from the kept figures, without calculating them */
 export const ROWS = `6.${sha([...FORMULAS.map(f => sha(fs.readFileSync(path.join(HERE, f)))), JSON.stringify(pageInds(readCatalog()))].join()).slice(0, 8)}`;
 /** what the series are bound against, the same in the job and in every thread */

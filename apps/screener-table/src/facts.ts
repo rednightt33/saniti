@@ -12,6 +12,7 @@ import { Refused, type Cond, type Screener } from './screen.ts';
 import { LONG, lengthOf, sumsOf } from './sums.ts';
 import { readings, TOPICS } from './topics.ts';
 import type { Range } from './flows.ts';
+import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { dayT, gapT, stopped, tornOf, tornT } from './idle.ts';
 import { MINUS, int, num, price, rp } from '../../edge-bff/shared/fmt.ts';
 import { esc, spoken } from '../../edge-bff/ai_screener/src/table-words.ts';
@@ -66,8 +67,8 @@ const signed = (v: number, d = 1): string => { const t = num(Math.abs(v), d); re
 /** a move that reads 0.0% is none */
 const moved = (v: number | null): number => v === null || Math.abs(v) < .05 ? 0 : Math.sign(v);
 
-interface One { k: number; t: string; name: string; last: number | null; chg: number | null; day: string | null; /** the day of the market, where the stock did not trade on it */ idle: string | null; /** the day of the data */ now: string; /** the newest day of its broker figures: never after it last traded */ flow: string | null; /** the day of a split or another corporate action its prices do not carry yet, in the year its figures reach over */ torn: string | null; /** where its last 21 trading days start, of one that did not trade for long */ gap: string | null }
-function oneOf(S: Screener, t: string): One {
+export interface One { k: number; t: string; name: string; last: number | null; chg: number | null; day: string | null; /** the day of the market, where the stock did not trade on it */ idle: string | null; /** the day of the data */ now: string; /** the newest day of its broker figures: never after it last traded */ flow: string | null; /** the day of a split or another corporate action its prices do not carry yet, in the year its figures reach over */ torn: string | null; /** where its last 21 trading days start, of one that did not trade for long */ gap: string | null }
+export function oneOf(S: Screener, t: string): One {
   const k = S.at(t), r = S.stock(k) as any, M = S.table.file.meta as any, now = (M.price ?? null) as string | null, on = (r.last_bar ?? now) as string | null, idle = on && now && on < now ? now : null;
   const flow = (S.flows?.last ?? M.broker ?? null) as string | null; return { k, t, name: r.name, last: r.last, chg: r.chg_1d_pct, day: on, idle, now: now ?? '', flow: idle && flow && flow > on! ? on : flow, torn: tornOf(S, k), gap: S.gap(k) };
 }
@@ -79,13 +80,13 @@ const later = (x: One): string => x.flow && x.day && x.flow < x.day ? ` Broker d
 /** a level's name in Indonesian */
 const NAME = (n: string) => n.replace(/^52-week high$/, 'tertinggi 52 minggu').replace(/^52-week low$/, 'terendah 52 minggu').replace(/^(\d+)-(day|week|month|candle) average$/, (_, k, u) => `rata-rata ${k} ${{ day: 'hari', week: 'minggu', month: 'bulan', candle: 'candle' }[u as 'day']}`).replace(/^Resistance$/, 'resistance');
 /** The candles of a chart, or why there are none: every price is there, no body stands outside its candle, and the last close is the price the table has */
-export function chartOf(S: Screener, x: One, /** prices it has to show where they come from */ marks: readonly (readonly [number, 'h' | 'l'])[], /** weekly and monthly: the day's candles put together */ tf = DAY): { chart: Chart | null; bare?: string } {
-  const own = S.bars?.bars(x.t, undefined, true), b = own && tf !== DAY ? longer(own, LONG[tf].every) : own, no = (bare: string) => ({ chart: null, bare }); if (!b) return no('The prices of past days are being prepared.'); const { O, H, L, C } = b.bars as unknown as Record<string, (number | null)[]>, N = b.dates.length, torn = S.breaks(x.k).filter(d => d <= (b.dates.at(-1) ?? '')).sort().at(-1);
+export function chartOf(S: Screener, x: One, /** prices it has to show where they come from */ marks: readonly (readonly [number, 'h' | 'l'])[], /** weekly and monthly: the day's candles put together */ tf = DAY, /** its candles, where they are not made of the day's (one.ts) */ given?: TickerBars): { chart: Chart | null; bare?: string } {
+  const own = given ?? S.bars?.bars(x.t, undefined, true), b = own && !given && tf !== DAY ? longer(own, LONG[tf].every) : own, no = (bare: string) => ({ chart: null, bare }); if (!b) return no('The prices of past days are being prepared.'); const { O, H, L, C } = b.bars as unknown as Record<string, (number | null)[]>, N = b.dates.length, torn = S.breaks(x.k).filter(d => d <= (b.dates.at(-1) ?? '')).sort().at(-1);
   if (N && x.last !== null && Math.abs(C[N - 1]! - x.last) > 1e-6 * x.last) return no('The prices of past days are being prepared.');
   let from = Math.max(0, N - SHOWN); const start = torn ? b.dates.findIndex(d => d >= torn) : 0;
   // a level older than the chart: it goes back to the candle the level is of
   for (const [m, X] of marks) for (let i = N - 1; i >= Math.max(0, N - BACK); i--) if (Math.abs((X === 'h' ? H : L)[i]! - m) <= 5e-4 * m) { from = Math.min(from, Math.max(0, i - 5)); break }
-  from = Math.max(from, start); const n = N - from; if (n < FEWEST) return no(`It has traded on ${N - start} ${tf === DAY ? 'days' : tf === 'weekly' ? 'weeks' : 'months'}${torn ? ' since its price was split or changed' : ''}, too few for a chart.`);
+  from = Math.max(from, start); const n = N - from; if (n < FEWEST) return no(`It has traded on ${N - start} ${tf === DAY ? 'days' : tf === 'weekly' ? 'weeks' : tf === 'monthly' ? 'months' : 'candles'}${torn ? ' since its price was split or changed' : ''}, too few for a chart.`);
   const cut = (xs: (number | null)[]) => xs.slice(from) as number[], [o, h, l, c] = [O, H, L, C].map(cut); let lo = Infinity, hi = 0;
   for (let i = 0; i < n; i++) { if (![o[i], h[i], l[i], c[i]].every(y => typeof y === 'number' && Number.isFinite(y) && y > 0) || h[i] < Math.max(o[i], c[i]) * (1 - 1e-9) || l[i] > Math.min(o[i], c[i]) * (1 + 1e-9)) return no('Its prices of the last months do not hold together.'); lo = Math.min(lo, l[i]); hi = Math.max(hi, h[i]) }
   if (hi <= lo) return no('Its price has not moved in the last months.');
@@ -97,12 +98,20 @@ function foreign(S: Screener, t: string, days: readonly string[]): (number | nul
   const c = S.has('fnet') ? condOf(S, 'fnet', 'n1') : null, s = c && S.flows ? sumsOf('fnet', 'n1', settings(S, c)) : null; if (!s) return days.map(() => null);
   return S.flows!.daily(s.rows(''), t, days).map(v => v === null ? null : Number((v / 1e9).toPrecision(6)));
 }
-function levels(S: Screener, x: One, on?: unknown): Facts {
-  const tf = candlesOf(on), C = CANDLES[tf], short = tf !== DAY && !(tf in LONG), n0 = (n: string) => tf === DAY ? `${n}-day average` : tf === 'weekly' ? `${n}-week average` : tf === 'monthly' ? `${n}-month average` : `${n}-candle average`; if (short && !(tf in ((S.meta(false) as any).frames ?? {}))) throw new Refused('over', `The prices of ${C.en} candles are not here. Leave over null for the day's.`);
-  const { k, last } = x, off = (id: string, f: string, set?: Record<string, string>, on = tf) => { const y = figure(S, k, id, f, set, on); return last !== null && Number.isFinite(y) ? last / (1 + y / 100) : NaN };
+/** whether candles are a stock's own file, and not made of the day's */
+export const isShort = (tf: string): boolean => tf !== DAY && !(tf in LONG);
+/** the prices that stand out on candles of a timeframe, the highest first */
+export function levelsOf(S: Screener, x: One, tf: string): Level[] {
+  const { k, last } = x, n0 = (n: string) => tf === DAY ? `${n}-day average` : tf === 'weekly' ? `${n}-week average` : tf === 'monthly' ? `${n}-month average` : `${n}-candle average`;
+  const off = (id: string, f: string, set?: Record<string, string>, on = tf) => { const y = figure(S, k, id, f, set, on); return last !== null && Number.isFinite(y) ? last / (1 + y / 100) : NaN };
   const res = off('I64', 'n1'), sup = off('I64', 'n2'), xs: [string, number, Level['k']][] = [['52-week high', off('hi52', 'n1', { period: '52 weeks' }, DAY), 'edge'], ['Resistance', res, 'res'], [n0('200'), off('I01', 'n1', { period: '200' }), 's200'], [n0('20'), off('I01', 'n1', { period: '20' }), 's20'], [n0('50'), off('I01', 'n1', { period: '50' }), 's50'], ['Support', sup, 'sup'], ['52-week low', off('lo52', 'n1', { period: '52 weeks' }, DAY), 'edge']];
   const under = last !== null && sup > last * (1 + 1e-6), over = last !== null && res < last * (1 - 1e-6), rows: Level[] = xs.filter(y => Number.isFinite(y[1])).map(([n, v, kind]) => ({ n, v: Number(v.toPrecision(6)), off: last ? Number(((v / last - 1) * 100).toPrecision(5)) : null, k: kind, ...(kind === 'sup' && under || kind === 'res' && over ? { broken: 1 as const } : {}) }));
-  if (last !== null) rows.push({ n: 'Last price', v: last, off: null, k: 'last' }); rows.sort((a, b) => b.v - a.v || +(b.k === 'last') - +(a.k === 'last')); const { chart, bare } = short ? { chart: null, bare: 'it is drawn on daily, weekly and monthly candles.' } : chartOf(S, x, ([[res, 'h'], [sup, 'l']] as const).filter(y => Number.isFinite(y[0])), tf), atr = figure(S, k, 'I31', 'n1', undefined, tf), f = chart?.f.findLast(y => y !== null) ?? null, fd = f === null ? null : chart!.d[chart!.f.findLastIndex(y => y !== null)];
+  if (last !== null) rows.push({ n: 'Last price', v: last, off: null, k: 'last' }); return rows.sort((a, b) => b.v - a.v || +(b.k === 'last') - +(a.k === 'last'));
+}
+function levels(S: Screener, x: One, on?: unknown, given?: TickerBars | string): Facts {
+  const tf = candlesOf(on), C = CANDLES[tf], short = isShort(tf); if (short && !(tf in S.frames)) throw new Refused('over', `The prices of ${C.en} candles are not here. Leave over null for the day's.`);
+  const { k, last } = x, rows = levelsOf(S, x, tf), of = (kind: Level['k']) => rows.find(l => l.k === kind), res = of('res')?.v ?? NaN, sup = of('sup')?.v ?? NaN, under = !!of('sup')?.broken, over = !!of('res')?.broken;
+  const { chart, bare } = short && typeof given !== 'object' ? { chart: null, bare: given ?? 'its candles are being prepared.' } : chartOf(S, x, ([[res, 'h'], [sup, 'l']] as const).filter(y => Number.isFinite(y[0])), tf, given as TickerBars | undefined), atr = figure(S, k, 'I31', 'n1', undefined, tf), f = chart?.f.findLast(y => y !== null) ?? null, fd = f === null ? null : chart!.d[chart!.f.findLastIndex(y => y !== null)];
   const say = (id: boolean): string => {
     if (last === null) return id ? `${B(x.t)} belum punya harga.` : `${B(x.t)} has no price yet.`; const here = id ? `${x.idle ? 'harga terakhirnya' : 'harganya sekarang'} ${at(last, id)}` : x.idle ? `its last price was ${at(last, id)}` : `it is at ${at(last, id)} now`, of = (v: number) => `${B(at(v, id))} (${pc((v / last - 1) * 100, id, true)})`, R = Number.isFinite(res), P = Number.isFinite(sup);
     const out = !R && !P ? [id ? `${B(x.t)} belum punya support dan resistance: puncak dan dasar harganya belum cukup jelas.` : `${B(x.t)} has no support and resistance yet: its peaks and bottoms are not clear enough.`]
@@ -171,7 +180,7 @@ function brokers(S: Screener, x: One, over: unknown): Facts {
 }
 
 /** one part of one stock; `over` is for its brokers alone */
-export function factsOf(S: Screener, t: string, part: Exclude<Part, 'all'>, over?: unknown): Facts { const x = oneOf(S, t); return part === 'levels' ? levels(S, x, over) : part === 'why' ? why(S, x) : part === 'sides' ? sides(S, x) : brokers(S, x, over) }
+export function factsOf(S: Screener, t: string, part: Exclude<Part, 'all'>, over?: unknown, /** of candles shorter than a day: them, or why they are not there */ given?: TickerBars | string): Facts { const x = oneOf(S, t); return part === 'levels' ? levels(S, x, over, given) : part === 'why' ? why(S, x) : part === 'sides' ? sides(S, x) : brokers(S, x, over) }
 /** What a card was worked out from, when it is asked about afterwards ("itu timeframe berapa?"): the program's own words, so no model tells what it does not know */
 export function readFrom(S: Screener, t: string, part: Part, over: string | undefined, id: boolean): { n: string; text: string } {
   const x = oneOf(S, t), day = x.day ? dayT(x.day, id) : '', flow = x.flow ? dayT(x.flow, id) : '', C = CANDLES[part === 'levels' ? candlesOf(over) : DAY], one = id ? `Timeframe-nya ${C.id}: satu candle adalah ${C.one.id}${day ? `, sampai ${day}` : ''}.` : `It is read on ${C.en} candles: one candle is ${C.one.en}${day ? `, to ${day}` : ''}.`;

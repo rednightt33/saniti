@@ -25,7 +25,7 @@ const overT = (m: Tabled): string => { const n = m.data.shape === 'groups' ? /(?
 export function sentence(m: Tabled): string { const s = overT(m) + told(m); return m.data.shape !== 'unusual' && /^Foreign net/.test(m.data.figures[0]?.text ?? '') ? s.replace(/^Paling \w+ di(beli|jual)/, '$& asing').replace(/^(Bought|Sold) (most|least)/, '$& by foreigners') : s }
 function told(m: Tabled): string {
   const id = m.language === 'id', x = m.data, t = (a: string, b: string) => id ? a : b, list = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${t('dan', 'and')} ${xs.at(-1)}` : xs[0], f = x.figures[0], low = m.table.order === 'lowest', c1 = (v: number) => { const z = num(Math.abs(v), 1), y = `${Number(z) ? v > 0 ? '+' : '−' : ''}${z}%`; return id ? y.replace('.', ',') : y }, more = (n: number) => n > 1 ? t(` dan ${n - 1} lainnya`, ` and ${n - 1} more`) : '';
-  if (x.shape === 'groups') {
+  if (x.shape === 'figures') return '' /* its own words come with it (figures.ts) */; if (x.shape === 'groups') {
     // the first and the last by what they are, not by where they stand: sizes keep an order of their own; what belongs to no group is none of them
     const w = NAMES[x.by[0]], xs = x.rows.filter(r => !UNKNOWN.includes(r.name)), n = xs.length; if (!n) return t('Tidak ada yang cocok.', 'Nothing matches.'); const what = t(w[2], w[1]), way = low ? -1 : 1;
     if (!f) { const p = (r: { of: number; stocks: number }) => r.stocks / (r.of || 1), pc = (v: number) => `${num(100 * v, 0)}%`, ys = [...xs].sort((a, b) => (p(b) - p(a)) * way), a = ys[0], z = ys[n - 1], crowd = [...xs].sort((q, r) => r.stocks - q.stocks)[0], tie = (r: typeof a) => more(ys.filter(y => pc(p(y)) === pc(p(r))).length);

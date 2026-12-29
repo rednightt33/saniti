@@ -1379,11 +1379,17 @@ class ScreenerTableHealthTests(unittest.TestCase):
         self.assertEqual(self.read(self.ID), (
             "⚠️ Hitungan Screener baru bermasalah: 3 hitungan gagal berturut-turut; data terbit yang lebih baru sudah menunggu 52 menit\n"
             "Screener baru sekarang memakai data Wed 23 Dec 2026. Halaman tetap bisa dipakai dengan data itu, dan layanan mencoba lagi "
-            "sendiri. Dicek oleh EDGE situs beta, Mon 28 Dec 2026 18:15 WIB. Lihat log layanan screener-table di Railway "
+            "sendiri. Mesin untuk situs beta, dicek Mon 28 Dec 2026 18:15 WIB. Lihat log layanan screener-table-beta di Railway "
             "(ROUND_FAILED, state_unavailable)."))
         self.assertIn("tidak terbaca sejak 3 jam", self.read(self.ID, failures=0, behind_minutes=0, unread_minutes=180))
         self.assertIn("tidak menjawab sejak sekitar 15 menit", self.read("screener-table-beta-down-2026-12-28-181500", event="down", minutes=15,
                                                                          table_day=None, failures=0, behind_minutes=0))
+        late = self.read("screener-table-beta-late-2026-12-28-200500", event="late", at="2026-12-28 20:05:00", failures=0, behind_minutes=0)
+        self.assertTrue(late.startswith("⚠️ Harga saham hari ini belum masuk (Mon 28 Dec 2026)"))
+        self.assertIn("memakai data Wed 23 Dec 2026", late)
+        # each site's engine is named: the beta reads a copy of its own (ERRORS M1659)
+        self.assertIn("situs live", self.read("screener-table-live-failing-2026-12-28-181500", site="live"))
+        self.assertIn("log layanan screener-table di Railway", self.read("screener-table-live-failing-2026-12-28-181500", site="live"))
         self.assertTrue(self.read("screener-table-beta-normal-2026-12-28-181500", event="normal", failures=0, behind_minutes=0).startswith("✅"))
 
     def test_only_the_fixed_shape_is_taken(self):

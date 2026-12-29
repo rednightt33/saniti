@@ -73,6 +73,7 @@ class FakeConn:
         self.intraday = list(intraday or [])
         self.timeframes = list(timeframes or [])
         self.changes = list(changes or [])
+        self.snapshot = '1:1:'                             # what had been committed when it is asked (DB_NOW_SQL)
         # EXEC-MULTI-TIMEFRAME F1: price_stock_idx_intraday_quality rows (tf, session_date, status, checked_at)
         self.quality = list(quality or [])
         self.now = now or dt.datetime(2026, 11, 2, 12, 0, tzinfo=dt.timezone.utc)
@@ -186,7 +187,7 @@ class FakeConn:
         if sql == pub.MARKET_TZ_SQL:
             return [('Asia/Jakarta',)] if params == ('IDX',) else []
         if sql == pub.DB_NOW_SQL:
-            return [(self.now,)]
+            return [(self.now, self.snapshot)]
         if sql == pub.INTRADAY_LAST_SQL:
             bars = self._bars(*params)
             return [(bars[-1][2] if bars else None,)]
@@ -208,7 +209,9 @@ class FakeConn:
             self.scale_asked.append(asked)
             return [x for x in self.off_scale if (x[0], x[1]) in asked and x[2] >= asked[x[0], x[1]].date().isoformat()]
         if sql == pub.INTRADAY_CHANGES_SQL:
-            return [c for c in self.changes if c[3] > params[0]]
+            # a change with a fifth field committed only when that snapshot was taken (tests/test_intraday_changes_sql.py: the statement itself)
+            late = lambda c: params['snapshot'] is None or len(c) > 4 and c[4] > params['snapshot']        # noqa: E731
+            return [c[:4] for c in self.changes if c[3] > params['seen'] or c[3] > params['from'] and late(c)]
         # EXEC-MULTI-TIMEFRAME F1: the intraday cross-sectional statements
         if sql in (pub.INTRADAY_XSECTION_SQL, pub.INTRADAY_XSECTION_CHECK_SQL):
             tickers, tf, n = params
@@ -2533,6 +2536,26 @@ def test_a_daily_run_republishes_only_the_changed_series_and_a_new_period_moves_
     assert intraday_keys(bucket)['1h'] == before['1h']                          # untouched series keep their files
     assert before['5m']['current'] in p.replaced and before['5m']['archive'] in p.replaced
     assert bucket.get_json('state.json')['intraday_change_seen'] == (later - dt.timedelta(hours=1)).isoformat()
+
+
+def test_a_change_already_published_is_not_read_again_and_one_that_committed_late_is(monkeypatch):
+    """ERRORS M1661 (UD1018, the user 2026-12-29: "4 OK"): every run after the day's load read all its series again, 6 of the publisher's
+    8 minutes. The snapshot the last run read with says which records it could not see yet; without one (a state of before) all are read."""
+    monkeypatch.setattr(pub, 'wait', lambda s: None)
+    _, _, bucket = run('intraday', conn=intraday_conn())
+    assert bucket.get_json('state.json')['intraday_change_snapshot'] == '1:1:'
+    kind, load = {'BBCA': 'stock', 'IHSG': 'index'}, NOW + dt.timedelta(hours=12)
+    conn = intraday_conn(changes=[('BBCA', '5m', INTRADAY[2][2], load), ('IHSG', '5m', INTRADAY[5][2], load)], now=load + dt.timedelta(minutes=5))
+    conn.snapshot = '5:5:'
+    run('daily', conn=conn, bucket=bucket)
+    state = bucket.get_json('state.json')
+    assert (state['intraday_change_seen'], state['intraday_change_snapshot']) == (load.isoformat(), '5:5:')
+    plan = lambda s: [(t, tf) for t, tf, _ in pub.Publisher(conn, bucket, today=TODAY).intraday_plan('daily', kind, s)[0]]        # noqa: E731
+    assert plan(state) == [] and plan({**state, 'intraday_change_snapshot': None}) == [('BBCA', '5m'), ('IHSG', '5m')]
+    conn.changes.append(('BBCA', '1h', INTRADAY[4][2], load - dt.timedelta(minutes=2), '6:6:'))        # written before, committed after that run read
+    assert plan(state) == [('BBCA', '1h')]
+    conn.changes.append(('IHSG', '1h', INTRADAY[4][2], load + dt.timedelta(minutes=2)))                  # written since
+    assert plan(state) == [('BBCA', '1h'), ('IHSG', '1h')]
 
 
 def test_a_correction_before_the_current_period_rebuilds_the_archive_and_a_same_period_change_does_not(monkeypatch):

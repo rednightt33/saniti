@@ -94,7 +94,24 @@ def of_one(q):
     return {**base, 'kind': 'stock', 'stock': 'AAXX', 'part': facts['part'], 'facts': facts}
 
 
+def side_by_side(q):
+    """One stock drawn with its indicators, or figures of some stocks side by side (UD1013, UD1014): made-up figures."""
+    n, tf = 60, '1h' if '1 jam' in q else 'daily'
+    if 'panel' in q:
+        close, days = [1000 + 6 * (k % 13) for k in range(n)], [f'2026-12-{1 + k // 7:02}T{9 + k % 7:02}:00' if tf == '1h' else f'2026-1{1 + k // 30}-{k % 30 + 1:02}' for k in range(n)]
+        pane = lambda k, name, lines, **x: {'k': k, 'i': 'X', 'n': name, 's': '', 'tf': tf, 'u': '', 'lines': lines, **x}        # noqa: E731
+        line = lambda r, v, **x: {'n': r, 'r': r, 'v': v, **x}        # noqa: E731
+        drawn = {'t': 'AAXX', 'name': ROWS[0]['name'], 'tf': tf, 'd': days, 'o': [c - 3 for c in close], 'h': [c + 9 for c in close], 'l': [c - 9 for c in close], 'c': close,
+                 'over': [pane(3, 'SMA 20', [line('line', close)])], 'panes': [pane(0, 'RSI 14', [line('line', [30 + k % 40 for k in range(n)])], guides=[30, 70]), pane(1, 'MACD', [line('line', [k % 9 - 4 for k in range(n)]), line('bar', [k % 5 - 2 for k in range(n)], by='zero')], guides=[0]),
+                                                                                  pane(2, 'Volume', [line('bar', [1e6 * (k % 6 + 1) for k in range(n)], by='candle')], guides=[0])]}
+        return tabled('figures', [], {}, cols=[], rows=[{'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030, 'v': []}], of=1, chart=drawn, next={'id': ['Kalau di candle harian?'], 'en': []}, notes=[]) | {'says': {'id': 'AAXX <b>di candle ini</b>.', 'en': 'x'}}
+    cols = [{'h': f'Figure {k}', 's': '14 days', 'u': '%' if k % 2 else 'Rp B', 'tf': '1h' if k == 0 else 'daily', **({'c': 1} if k % 2 else {})} for k in range(2 if 'dua' in q else 12)]
+    return tabled('figures', [], {}, cols=cols, rows=[{'t': r['t'], 'name': r['name'], 'last': r['last'], 'v': [(k * 7 + j * 3) % 50 - 20.4 for j in range(len(cols))]} for k, r in enumerate(ROWS[:5])], of=5, next={'id': [], 'en': []}, notes=['Under it.']) | {'says': {'id': 'Ini angkanya.', 'en': 'x'}}
+
+
 def answer(q):
+    if 'panel' in q or 'angka' in q:
+        return side_by_side(q)
     if 'support' in q or 'broker' in q or 'uji' in q:
         return of_one(q)
     if 'P/E' in q:
@@ -132,6 +149,8 @@ def serve(route):
         if path.endswith('/patterns'):
             ASKED.append([v for _, v in parse_qsl(urlsplit(route.request.url).query)])
             return route.fulfill(json=[CHART] * len(ASKED[-1]))
+        if '/logo/' in path:
+            return route.fulfill(body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="teal"/></svg>', headers={'content-type': 'image/svg+xml'})
         if path.endswith('/session'):
             return route.fulfill(json={'csrf': 'x', 'authenticated': True})
         return route.fulfill(json=[] if path.endswith('/names') else {})
@@ -603,3 +622,60 @@ def test_no_card_is_cut_at_any_width_of_the_panel(page):
             assert cut == [], (width, q, cut)
             if 'support' in q:
                 assert last.evaluate("e => e.querySelector('.kx-c').getBoundingClientRect().height") >= 200, (width, q)
+
+
+LOGOS = "localStorage.setItem('edge.watchlist.logos', JSON.stringify({ at: Date.now(), map: Object.fromEntries(%s.map(t => [t, 'abc'])) }))" % json.dumps([r['t'] for r in ROWS[:9]])
+
+
+def test_figures_side_by_side_keep_every_column_and_every_logo(page):
+    """The user 2026-12-29: "lebarnya bisa di horizontal scroll. Maksimal mungkin 12 kolom", "ini janga lupa LOGO.. WAJIB", "kalau bisa RSI lalu ada badge timeframe": at any width, down to 360 px."""
+    page.add_init_script(LOGOS)
+    page.reload()
+    for width in (page.viewport_size['width'], 1040, 800, 360):
+        page.set_viewport_size({'width': width, 'height': 844})
+        ask(page, 'semua angka')
+        table = page.locator('.rt').last
+        # the pictures come after the rows: they are counted once each has come (or has not, which fails here)
+        page.wait_for_function("[...document.querySelectorAll('.rt .fc img')].every(i => i.complete && i.naturalWidth)", timeout=5000)
+        got = table.evaluate("""e => { const t = e.querySelector('table'), w = e.querySelector('.rt-w'), r = t.tBodies[0].rows, box = w.getBoundingClientRect(), text = c => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect() }, laid = [...t.tHead.rows, ...r].flatMap(x => { const b = [...x.cells].map(text).filter(y => y.width); return b.slice(1).flatMap((y, k) => y.left < b[k].right - .5 ? [k] : []) });
+          const before = r[0].cells[0].getBoundingClientRect().left; w.scrollLeft = 9999; const at = w.scrollLeft, after = r[0].cells[0].getBoundingClientRect().left, end = [...r[0].cells].at(-1).getBoundingClientRect().right; w.scrollLeft = 0;
+          return { cols: [...t.tHead.rows[0].cells].filter(c => c.offsetWidth).length, logos: [...r].filter(x => x.dataset.t).map(x => x.querySelector('.fc img')).filter(i => i && i.naturalWidth && i.getBoundingClientRect().width > 15).length, laid, moved: at, stays: Math.abs(after - before), end: end - box.right, badges: [...t.querySelectorAll('thead .tf')].map(x => x.textContent), out: e.getBoundingClientRect().right - document.querySelector('.ai-t').getBoundingClientRect().right } }""")
+        assert got['cols'] == 14 and got['logos'] == 5 and got['laid'] == [] and got['badges'] == ['1H', *['1D'] * 11], (width, got)
+        assert got['moved'] > 0 and got['stays'] < 1 and got['end'] < 1 and got['out'] <= 0, (width, got)
+    ask(page, 'dua angka')
+    assert page.locator('.rt').last.evaluate("e => [...e.querySelectorAll('tbody tr[data-t]')].every(r => r.querySelector('.fc img')) && e.querySelector('.rt-w').scrollWidth <= e.querySelector('.rt-w').clientWidth + 1")
+
+
+@pytest.mark.parametrize('q', ['panel AAXX', 'panel AAXX 1 jam'])
+def test_one_stock_is_drawn_with_its_panes_under_one_pointer(page, q):
+    page.add_init_script(LOGOS)
+    page.reload()
+    ask(page, q)
+    card = page.locator('.kx-pn')
+    card.wait_for()
+    chart, line, mark, tf = card.locator('.kx-c'), card.locator('.kx-o'), card.locator('.kx-hv'), '1H' if '1 jam' in q else '1D'
+    assert card.locator('.kx-h .fc img').count() == 1 and card.locator('.kx-nm').count() == 3 and card.locator('.kx-nm .tf').all_text_contents() == [tf] * 3
+    # nothing is cut, no two words of it lie on one another
+    assert card.evaluate("""e => { const K = e.getBoundingClientRect(), t = [...e.querySelectorAll('.kx-c text, .kx-nm > *')].map(x => [x.getBoundingClientRect(), x.textContent]).filter(x => x[0].width); return t.flatMap(([a, w], i) => [...(a.right > K.right + .5 || a.left < K.left ? [w] : []), ...t.slice(0, i).filter(([b]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3).map(x => `${w} on ${x[1]}`)]) }""") == []
+    newest, b = line.inner_text(), chart.bounding_box()
+    assert not mark.is_visible() and card.locator('.pv').all_text_contents() == ['', '', '']
+    page.mouse.move(b['x'] + 3, b['y'] + b['height'] - 40)                    # over the lowest pane: the line goes through all of them, and each says its figure of that candle
+    r = mark.locator('line').bounding_box()
+    assert mark.is_visible() and r['height'] > b['height'] - 25 and card.locator('.pv').all_text_contents() == ['30.0', '−4.0  −2.0', '1.0M'], card.locator('.pv').all_text_contents()
+    assert mark.locator('text').text_content() == ('1 Dec 09:00' if tf == '1H' else '1 Nov') and line.inner_text().startswith('1 ')
+    page.mouse.move(b['x'] + b['width'] - 5, b['y'] + 60)
+    assert not mark.is_visible() and line.inner_text() == newest and card.locator('.pv').all_text_contents() == ['', '', '']
+
+
+def test_the_words_stand_when_the_file_of_the_chart_does_not_come(page):
+    page.unroute('**/*')
+    page.route('**/*', serve)
+    page.route('**/assets/panes-*.js', lambda r: r.abort())
+    page.reload()
+    ask(page, 'panel AAXX')
+    first = page.locator('.an').nth(-1)
+    first.locator('.dt0.wn').wait_for()
+    assert 'di candle ini' in first.inner_text() and first.locator('.kx').count() == 0
+    page.unroute('**/assets/panes-*.js')
+    ask(page, 'dua angka')
+    page.locator('.an').nth(-1).locator('.rt').wait_for()

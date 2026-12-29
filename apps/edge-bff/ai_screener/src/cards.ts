@@ -4,9 +4,10 @@
 import type { Bar, Facts, Reply, Screen, Tested } from './api.ts';
 import { aboutCard, aboutSentence, esc, face } from './view.ts';
 import { MINUS, amount, cls, int, num, price, rp } from '../../shared/fmt.ts';
+import { AXIS, CANDLE, FOOT, MON, apart, dayT, path, span, ticks } from './chart-parts.ts';
+export { apart, ticks };
 
 export interface Look { logo: (t: string) => string | null; id: boolean; /** the table stands beside the chart, a row is one line */ wide: boolean; /** pixels a card has */ w: number; /** the question, which may name one of the levels */ q?: string }
-const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), dayT = (d: string, year = false) => `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)) - 1]}${year ? ` ${d.slice(0, 4)}` : ''}`;
 /** a year, or the month in it the data starts */
 const sinceT = (d: string) => `${d.slice(5, 7) === '01' ? '' : `${dayT(d).replace(/^\d+ /, '')} `}${d.slice(0, 4)}`;
 /** "10 to 23 Dec" */
@@ -21,26 +22,20 @@ const card = (f: Facts, o: Look, right: string[], body: string) => `<div class="
 /* ---- the chart ---- */
 const daily = (f: Facts) => (f.candles ?? 'daily') === 'daily';
 const COLOR = { res: 'var(--red)', sup: 'var(--green)', last: 'var(--text)', s20: 'var(--c1)', s50: 'var(--c3)', s200: 'var(--c2)' } as Record<string, string>;
-const AXIS = 52, FOOT = 17, HEAD = 22;
-/** ticks at 1, 2, 2.5 or 5 of a power of ten, five at most */
-export function ticks(lo: number, hi: number, most = 5, /** prices: whole rupiah, for a tick of 52.5 was written 53 beside its line */ whole = false): number[] { const raw = Math.max(whole ? 1 : 0, (hi - lo) / most), p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].map(m => m * p).filter(x => !whole || Number.isInteger(x)).find(x => x >= raw - 1e-12)!, out: number[] = []; for (let g = Math.ceil(lo / s) * s; g <= hi + 1e-9; g += s) out.push(Number(g.toPrecision(12))); return out }
-/** marks of the axis that would lie on one another are moved apart, in their order, and stay between the two ends */
-export function apart(ys: readonly number[], gap: number, lo: number, hi: number): number[] { const o = ys.map((y, k) => [y, k] as const).sort((a, b) => a[0] - b[0]), out = [...ys]; let last = -Infinity; for (const [y, k] of o) last = out[k] = Math.max(y, last + gap, lo); let next = Infinity; for (const [, k] of o.reverse()) next = out[k] = Math.min(out[k], next - gap, hi); return out }
-/** where a chart of `n` candles stands: its width without the axis, the middle of a candle */
-const span = (w: number, n: number) => { const W = w - AXIS; return { W, x: (i: number) => (i + .5) * W / n, at: (px: number) => Math.max(0, Math.min(n - 1, Math.floor(px / W * n))) } };
+const HEAD = 22;
 export function chart(f: Facts, w: number, h: number): string {
   const c = f.chart!, n = c.d.length, { W, x } = span(w, n), pane = daily(f) /* the foreign net buying is of single days */, P = pane ? Math.round(h * .68) : h - FOOT, lv = f.levels!.filter(l => l.k === 'res' || l.k === 'sup' || l.k === 'last'); let lo = Math.min(...c.l, ...lv.map(l => l.v)), hi = Math.max(...c.h, ...lv.map(l => l.v)); const pad = (hi - lo) * .05; lo -= pad; hi += pad;
   const y = (v: number) => 8 + (hi - v) / (hi - lo) * (P - 14), r = (v: number) => v.toFixed(1), bw = Math.max(1, W / n * .62), tags = apart(lv.map(l => y(l.v)), 17, 9, P - 6), small = w < 420, T = (X: number, Y: number, t: string, a = '') => `<text x="${r(X)}" y="${r(Y)}"${a}>${t}</text>`, line = (Y: number, a: string, to = W) => `<line x1="0" x2="${r(to)}" y1="${r(Y)}" y2="${r(Y)}" ${a}/>`;
   const tag = (Y: number, t: string, fill: string) => `<rect x="${r(W + 3)}" y="${r(Y - 8)}" width="${AXIS - 6}" height="16" rx="3" fill="${fill}"/>${T(W + AXIS / 2, Y + 4, t, ' class="tg" text-anchor="middle"')}`; let g = '', m = '';
   for (const v of ticks(lo, hi, 5, true)) { const Y = y(v); if (Y < 6 || Y > P - 6) continue; g += line(Y, 'class="kx-gr"'); if (Y > 12 && Y < P - 8 && tags.every(z => Math.abs(z - Y) > 14)) g += T(W + 7, Y + 4, price(v)) }
   // the months; over years, each year where it starts comes first, and a month only where there is room beside it
-  const marks: number[] = [], room = (X: number) => X > 14 && X < W - 10 && marks.every(z => Math.abs(z - X) > 34), year = (i: number) => c.d[i].slice(0, 4) !== c.d[i - 1].slice(0, 4), name = (i: number, t: string) => { if (room(x(i))) { g += T(x(i), h - 4, t, ' text-anchor="middle"'); marks.push(x(i)) } };
-  if (!pane || n > 260) for (let i = 1; i < n; i++) if (year(i)) name(i, c.d[i].slice(0, 4)); if (f.candles !== 'monthly') for (let i = 1; i < n; i++) if (c.d[i].slice(5, 7) !== c.d[i - 1].slice(5, 7)) name(i, MON[Number(c.d[i].slice(5, 7)) - 1]);
+  const marks: number[] = [], room = (X: number) => X > 14 && X < W - 10 && marks.every(z => Math.abs(z - X) > (c.d[0][10] ? 48 : 34)), year = (i: number) => c.d[i].slice(0, 4) !== c.d[i - 1].slice(0, 4), name = (i: number, t: string) => { if (room(x(i))) { g += T(x(i), h - 4, t, ' text-anchor="middle"'); marks.push(x(i)) } };
+  if (c.d[0][10]) /* candles within a day: each new day */ { for (let i = 1; i < n; i++) if (c.d[i].slice(0, 10) !== c.d[i - 1].slice(0, 10)) name(i, dayT(c.d[i])) } else if (!pane || n > 260) for (let i = 1; i < n; i++) if (year(i)) name(i, c.d[i].slice(0, 4)); if (f.candles !== 'monthly' && !c.d[0][10]) for (let i = 1; i < n; i++) if (c.d[i].slice(5, 7) !== c.d[i - 1].slice(5, 7)) name(i, MON[Number(c.d[i].slice(5, 7)) - 1]);
   // the foreign net buying: around its own line of nothing, as far as the largest day either way
   const top = P + 4 + HEAD, H = h - FOOT - top, F = c.f.filter((v): v is number => v !== null), up = Math.max(0, ...F), dn = Math.max(0, ...F.map(v => -v)), all = up + dn, zero = top + (all ? H * up / all : H / 2), fy = (v: number) => zero - (all ? v / all * H : 0), last = c.f.findLastIndex(v => v !== null);
   const wick = { u: '', d: '' }, body = { u: '', d: '' }, bar = { u: '', d: '' }; for (let i = 0; i < n; i++) { const k = c.c[i] >= c.o[i] ? 'u' : 'd', X = r(x(i) - bw / 2), a = y(Math.max(c.o[i], c.c[i])), b = y(Math.min(c.o[i], c.c[i])); wick[k] += `M${r(x(i))} ${r(y(c.h[i]))}V${r(y(c.l[i]))}`; body[k] += `M${X} ${r(a)}h${r(bw)}v${r(Math.max(1, b - a))}h-${r(bw)}z`; const v = pane ? c.f[i] : null; if (v) bar[v > 0 ? 'u' : 'd'] += `M${X} ${r(Math.min(zero, fy(v)))}h${r(bw)}v${r(Math.max(.8, Math.abs(fy(v) - zero)))}h-${r(bw)}z` }
   for (const k of ['u', 'd'] as const) m += `<path class="w${k}" d="${wick[k]}"/><path class="b${k}" d="${body[k]}"/><path class="f${k}" d="${bar[k]}"/>`;
-  for (const k of ['s200', 's50', 's20'] as const) { let d = '', on = false; c[k].forEach((v, i) => { if (v === null || v < lo || v > hi) { on = false; return } d += `${on ? 'L' : 'M'}${r(x(i))} ${r(y(v))}`; on = true }); m += `<path fill="none" stroke="${COLOR[k]}" stroke-width="1.5" stroke-linejoin="round" d="${d}"/>` }
+  for (const k of ['s200', 's50', 's20'] as const) m += `<path fill="none" stroke="${COLOR[k]}" stroke-width="1.5" stroke-linejoin="round" d="${path(c[k], x, y, lo, hi)}"/>`;
   // the names over their lines, apart where two lines are close
   const sides2 = lv.flatMap((l, k) => l.k === 'last' ? [] : [k]), at2 = apart(sides2.map(k => y(lv[k].v) - 5), 14, 12, P - 4), names = lv.map((_, k) => at2[sides2.indexOf(k)] ?? 0); lv.forEach((l, k) => { m += line(y(l.v), `stroke="${COLOR[l.k]}" stroke-width="1.4"${l.k === 'last' ? ' stroke-dasharray="4 3"' : ''}`) + tag(tags[k], price(l.v), COLOR[l.k]); if (!small && l.k !== 'last') m += T(6, names[k], `${l.n}${l.broken ? ', broken' : ''}`, ` class="nm ${l.k}"`) });
   const v = last < 0 ? null : c.f[last]!, none = !F.length ? 'No broker data for these days' : !all ? 'No foreign trades in these days' : ''; if (pane) m += line(P + 4, 'class="kx-ln"', w) + T(6, P + 18, small ? 'Foreign, Rp B a day' : 'Foreign net buying, Rp B a day', ' class="hx"') + (none ? T(W / 2, top + H / 2 + 4, none, ' text-anchor="middle"') : line(zero, 'class="kx-zr"') + tag(Math.max(top + 4, Math.min(h - FOOT - 6, fy(v!))), Math.abs(v!) < .05 ? amount(v! * B) : `${v! < 0 ? MINUS : '+'}${num(Math.abs(v!), Math.abs(v!) < 10 ? 1 : 0)}`, !v ? 'var(--text-3)' : v > 0 ? 'var(--green)' : 'var(--red)'));
@@ -48,7 +43,7 @@ export function chart(f: Facts, w: number, h: number): string {
   return `<svg class="kx-c" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-p="${P}" role="img" aria-label="${esc(f.t)}, ${dayT(c.d[0])} to ${dayT(c.d[n - 1])}: price with support, resistance and averages${pane ? ', and foreign net buying a day' : ''}">${g}${m}<g class="kx-hv" hidden><line class="kx-cr" y1="0" y2="${h - FOOT}"/><rect class="kx-hx" y="${h - FOOT + 1}" width="46" height="15" rx="3"/><text class="tg" y="${h - 5}" text-anchor="middle"></text></g></svg>`;
 }
 /** the day of a candle: with its year on a chart that crosses years, the month alone of a month */
-const when = (f: Facts, i: number) => { const d = f.chart!.d, year = d[0].slice(0, 4) !== d[d.length - 1].slice(0, 4), t = dayT(d[i], year); return f.candles === 'monthly' ? t.replace(/^\d+ /, '') : t };
+const when = (f: Facts, i: number) => { const d = f.chart!.d, year = d[0].slice(0, 4) !== d[d.length - 1].slice(0, 4), t = dayT(d[i], year) + d[i].slice(10).replace('T', ' '); return f.candles === 'monthly' ? t.replace(/^\d+ /, '') : t };
 /** what the candle under the pointer says, in the line over the chart; the newest one without a pointer */
 const readout = (f: Facts, i: number, small: boolean) => { const c = f.chart!, v = c.f[i]; return `<b>${when(f, i)}</b> ${small ? '' : `O ${price(c.o[i])} H ${price(c.h[i])} L ${price(c.l[i])} `}C ${price(c.c[i])}<span>${!daily(f) ? '' : v === null ? f.idle ? 'no broker data' : 'no broker data yet' : `foreign ${v ? rp(v * B, true) : 'Rp 0'}`}</span>` };
 /** the pointer over the chart of a card: a line through both panes, the day on the axis, its figures above (CHART_INTERACTIONS.md) */
@@ -60,7 +55,7 @@ export function live(e: HTMLElement, f: Facts): void {
 }
 
 /* ---- the cards ---- */
-const CANDLE: Record<string, string> = { '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }, candle = (f: Facts) => CANDLE[f.candles ?? 'daily'] ?? f.candles!;
+const candle = (f: Facts) => CANDLE[f.candles ?? 'daily'] ?? f.candles!;
 /** its last price; of a stock that has stopped, of which day (ERRORS M1623) */
 const last = (f: Facts) => `Last <b>${price(f.last)}</b>${f.idle && f.day ? ` on ${dayT(f.day, true)}` : ''}`;
 function levels(f: Facts, o: Look): string {
