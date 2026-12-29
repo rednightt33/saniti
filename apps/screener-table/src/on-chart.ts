@@ -50,7 +50,7 @@ export const saidOver = (text: string): string => text.replace(/, (?:today|on th
 /** An indicator is called over a chart what the chart's own legend calls it: "Net Ratio 1D above 10%", where the catalog's plain name for it is "Aggressive buys − sells (1 day)". Of one with a single figure; the others name the figure they are of */
 const LEGEND = new Map((FLOW as any).indicators.map((r: any) => [r.id, String(r.name).split(' · ').pop()!])) as Map<string, string>;
 export function calledHere<T extends { text: string; head: string; say?: string }>(w: T, i: { id: string; h?: string; n: string; s?: string; f: unknown[] }): T {
-  const move = /^Price change \(1 day\) (above|below) 0%?$/.exec(w.text); if (move) return { ...w, text: `Price ${move[1] === 'above' ? 'up' : 'down'} that day`, say: undefined }; const name = LEGEND.get(i.id), own = i.h ?? i.n; if (!name || i.f.length !== 1) return w;
+  const move = /^(?:Price change \(1 day\)|1-day change|Price change today)(?:, %)? (above|below) 0%?$/i.exec(w.text); if (move) return { ...w, text: `Price ${move[1] === 'above' ? 'up' : 'down'} that day`, say: undefined }; const name = LEGEND.get(i.id), own = i.h ?? i.n; if (!name || i.f.length !== 1) return w;
   const put = (t: string) => t.startsWith(own) ? `${name}${t.slice(own.length).replace(/^ \((\d+) days?\)/, ' $1D')}` : t; return { ...w, text: put(w.text), ...(w.say ? { say: put(w.say) } : {}), head: w.head === own || w.head === i.s ? name : w.head };
 }
 /** The conditions of an answer about days, for the page to read over its chart; null where one of them has no days on a chart (a pattern, a place among stocks, two days) */
@@ -94,6 +94,8 @@ export function testHere(t: SaidTest): SaidTest {
   const days = t.held?.length ? [t.held.includes(5) ? 5 : t.held[0]] : t.target ? undefined : [5], h = heldIn({ days, least: t.least, target: t.target, stop: t.stop }); for (const k of ['from', 'to'] as const) if (t[k] && !real(t[k])) throw new Refused(k, `${k} is ${JSON.stringify(t[k])?.slice(0, 30)}. Write a day, for example "2024-01-02", or leave it out for all the chart has.`);
   return { held: [days ? days[0] : h.most], ...(t.least ? { least: t.least } : {}), ...(h.target !== null ? { target: h.target, stop: h.stop } : {}), ...(t.from ? { from: t.from } : {}), ...(t.to ? { to: t.to } : {}) };
 }
+/** the question itself says how long: "5 hari", "two weeks", "sebulan" */
+export const lasts = (q: string): boolean => /(?:\b(?:\d+|satu|dua|tiga|empat|lima|sepuluh|one|two|three|four|five|ten|a|an)\s*(?:hari|minggu|pekan|bulan|days?|weeks?|months?|candles?|bars?)|\bse(?:minggu|pekan|bulan))\b/i.test(q);
 /** Conditions whose settings are numbers no choice has: each with the nearest choice in its place, and beside it the number as it was asked for. `said`: the figure with both, for the words of an answer that has to take the nearest */
 export function numbered<T extends { i: string; set?: string[] }>(xs: readonly T[] | undefined, S: Screener): { of: T[]; x: (Exact | undefined)[]; said: { name: string; asked: string; near: string }[] } {
   const said: { name: string; asked: string; near: string }[] = [], x: (Exact | undefined)[] = [], of = (xs ?? []).map((c, k): T => {

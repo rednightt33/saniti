@@ -40,5 +40,5 @@ export function exactly(i: Ind, p: Record<string, number>, x: Exact, of: (p: Rec
 /** whether the formulas take its numbers: an indicator's own limits, and a length of whole candles for the others */
 function takes(x: any): boolean {
   if (!x || typeof x !== 'object') return true; if (x.kind === 'indicator') try { resolveParams(BY_ID[x.indicator], x.params ?? {}) } catch { return false }
-  if (x.kind !== 'indicator') for (const [k, v] of Object.entries({ ...x.params, ...x.args })) if (typeof v === 'number' && /length|window|lookback|period|sessions|baseline|^top$/i.test(k) && !(Number.isInteger(v) && v >= 1 && v <= 252)) return false; return Object.values(x).every(takes);
+  const most = x.kind === 'indicator' ? 500 : 252; for (const [k, v] of Object.entries({ ...x.params, ...x.args })) if (typeof v === 'number' && /length|window|lookback|period|sessions|baseline|^top$/i.test(k) && !(Number.isInteger(v) && v >= 1 && v <= most)) return false; return Object.values(x).every(takes);
 }

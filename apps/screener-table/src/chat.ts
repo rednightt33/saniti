@@ -9,7 +9,7 @@ import { GROUP, isPattern } from './patterns.ts';
 import { CLIENTS, LEAST_DAYS, LONG, isTime } from './sums.ts';
 import { figuresOf as shownFigures, wasOf } from './alike-now.ts';
 import { wordOf as numberT } from './exact.ts';
-import { asShown, asksMany, everTime, likened, numbered, overChart, readOf, soughtIn, testHere, toldOn, type On, type Seek } from './on-chart.ts';
+import { asShown, asksMany, everTime, lasts, likened, numbered, overChart, readOf, soughtIn, testHere, toldOn, type On, type Seek } from './on-chart.ts';
 import { AVERAGE, EACH as EVERY, averageOf, type Average } from './average.ts';
 import { INDEX } from './prices.ts';
 import { ABOVE, thingsOf, type Thing } from './explain.ts';
@@ -524,8 +524,8 @@ function nearestHere(said: Said, S: Screener): void {
 /** What came after the conditions held, on the chart in front, where it is asked of its stock: its page works it out by the rule of the service's own test, also of figures the service keeps no years of (net ratio). Null: the test is of the market, or of a stock the service tells itself */
 async function testOnChart(said: Said, q: string, turns: readonly Turn[], k: number, on: On, S: Screener, cat: Cat, heard: string, run?: (a: Ask, t: SaidTest) => unknown): Promise<Result | Refused | null> {
   const u = said.stocks ?? {}, last = turns.at(-1), wide = Object.values(u).some(v => v !== null && !(Array.isArray(v) && !v.length)), form = { ...said, rank: null, like: null, topics: [], conditions: ofTheDay(said.conditions, q), ...(wide || asksMany(q) || last?.test && !last.stock ? {} : { stocks: { ...u, only: [on.t] } as SaidStocks }) };
-  if (form.stocks?.only?.length !== 1) return null; const { ask, note } = hereOn(form, on, S, cat, heard), t = ask.uni.only[0], amiss = slip(q, ask, cat, said.language === 'en' ? 'en' : 'id'); if (!t || !readOf(S, ask, on.tf)) return null; if (amiss) return amiss; const gone = k ? [] : lost(q, form, ask, S, cat); if (gone.length) return null /* the reading below says it */;
-  const own = { kind: 'days', stock: t, ask, note: withDay(note, q, said.language === 'en' ? 'en' : 'id'), seek: { test: (() => { try { return testHere(testOf(said.test)) } catch (e) { throw e instanceof Refused ? new Refused(`test.${e.field === 'days' ? 'held' : e.field}`, e.message) : e } })() } } satisfies Result; if (t === on.t || !run || ask.conds.some(c => c.x)) return own;
+  if (form.stocks?.only?.length !== 1) return null; const { ask } = hereOn(form, on, S, cat, heard), t = ask.uni.only[0], amiss = slip(q, ask, cat, said.language === 'en' ? 'en' : 'id'); if (!t || !readOf(S, ask, on.tf)) return null; if (amiss) return amiss; const gone = k ? [] : lost(q, form, ask, S, cat); if (gone.length) return null /* the reading below says it */;
+  const own = { kind: 'days', stock: t, ask, note: withDay('', q, said.language === 'en' ? 'en' : 'id') /* the chart tells its own conditions and days; the model's words beside them are not told */, seek: { test: (() => { try { const x = testOf(said.test); if (x.target && !lasts(q)) delete x.held /* "kalau target 10% stop 5%" after "5 hari kemudian": a target is waited for as long as ever, not for the days of the question above */; return testHere(x) } catch (e) { throw e instanceof Refused ? new Refused(`test.${e.field === 'days' ? 'held' : e.field}`, e.message) : e } })() } } satisfies Result; if (t === on.t || !run || ask.conds.some(c => c.x)) return own;
   try { await run(ask, testOf(said.test)); return null } catch (e) { if (e instanceof Refused) return own /* the service has no years of it: the stock's own chart does */; throw e }
 }
 /** One question: the model's answer read and checked; one more try, with the refusal's words, when it cannot be read. */
