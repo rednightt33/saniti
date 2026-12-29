@@ -45,6 +45,7 @@ the person's question
 | the engine | `apps/screener-table` | `screener-table-beta` for the beta, a CLI upload. **Never upload to `screener-table`: it is the live site's, locked to branch `live`** |
 | the page and the way to it | `apps/edge-bff/ai_screener`, `apps/edge-bff/app/ai_screener.py`, `apps/edge-bff/app/ai_screener_history.py` | `edge-bff`, by a push to `main` |
 | the connector of Claude (MCP) | `apps/edge-bff/app/screener_connector.py`, `apps/screener-table/src/said.ts`, `apps/screener-table/src/given.ts` | the same two services |
+| the chat in the Terminal's right panel (section 10) | `apps/edge-bff/ai_screener`, `apps/edge-bff/terminal/src/app/lab/chat/index.ts` | the same two services |
 | the new Screener, which uses the same engine and shared parts | `apps/edge-bff/screener2`, `apps/edge-bff/shared/screen-parts.ts`, `apps/edge-bff/shared/screen-columns.ts` | the same two services |
 
 ## 2. Rules that are not broken
@@ -98,6 +99,8 @@ by hand, a name chosen with @). The text is made once for a table and stays the 
 | `otherCandles` | a timeframe named once and not on every condition |
 | `theStock` | an empty `stock` although the question or the answer above names it |
 | `chartOf` | a chart asked of several stocks, or called "cannot" |
+| `misnamed` | a name EDGE shows for an indicator ("net ratio") that the model says it took for something else, or for what is not in the data (`names.ts`); such names are told beside the question that holds one, for the dictionary has them not |
+| `overChart` | asked over the Terminal's chart, a list of the whole market for a question that names no stock and asks for none (`on-chart.ts`, section 10) |
 
 **The topics** (`topics.json`, UD1008) answer words that name a side of a stock and no figure ("trennya gimana?"): `trend`, `momentum`, `volume`, `foreign`, `brokers`, `volatility`, `position`, `sector`, `breakout`, `reversal`. The model names the topic,
 the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches them off without a deploy (README, "The way back from the topics").
@@ -205,6 +208,7 @@ Read before you build; each cost a deploy, a day or the user's trust at least tw
 | Answers are suddenly twice as slow and dear | OpenRouter drew another provider for the new text | not the rules' fault before it is measured at one provider; open as UD973 | M1504, M1545 |
 | Two columns under one head | what tells them apart stands elsewhere: the broker, the timeframe, the days | the head takes what differs | M1506, M1512, M1683 |
 | Logos gone, text cut, one line thicker | a table that does not fit gives something up; two borders meet | sideways under a first column that stays; the logo gives way last; look at 360 px and at a side panel | M1484, M1550, M1644, M1668, M1689 |
+| A name on EDGE's own screen is read as another figure | the dictionary holds our plain name, not the Terminal's; every name in it is paid for with every question | such a name is told beside the question that holds it: `shownIn`, `misnamed` in `names.ts`, from the catalog's own list | M1700 |
 | Raising a limit "to be safe" | a longer reply only lets a lost model run on | look at the longest right answer first (5,846 tokens of 6,000) | M1687 |
 
 ## 8. Tests, deploy, way back
@@ -242,6 +246,8 @@ Where Railway no longer keeps a deployment, the same is made from its commit.
 
 - **It may not go to the live site as it is** (UD1022): its answers pass no check of a plan or of the number of stocks a plan shows (M1665); one person can use the whole day's money in 4.4 hours (UD1027); the live engine's volume of 5 GB is too small for the newer
   engine; a kept question needs the shape of the catalog it was asked with (M1614).
+- **Before the engine goes to the live site**, the live service's watch paths get what its image copies and they lack: `apps/edge-bff/shared/every-bar.ts`, `apps/edge-bff/shared/screen-columns.ts` (`.railway/railway.ts`, `screener-table`); without them a change of one of the two alone would not deploy it (M1543). The beta's
+  copy is uploaded by hand and has no such paths.
 - **The connector:** two allowed answers that differ by one day still tell that day of a named broker, when somebody subtracts them outside EDGE (UD1006); left so while the key is the user's alone. A named broker's average price stays open by the user's word (UD1025).
 - **Speed and cost hang on the provider** OpenRouter draws (UD973, UD945).
 - **A price day that came in part** is taken as whole (UD1017, "abaikan dulu").
@@ -253,4 +259,31 @@ Where Railway no longer keeps a deployment, the same is made from its commit.
 **Not there, on purpose or not yet:** figures during the session (UD930, UD978: every figure is of the last closed day), coins (UD924), a chart of several stocks at once, a chart of the index, P/E, dividends, news, a forecast, an advice to buy, "broker paling jago". What a screen of
 conditions cannot say yet stands in UD932.
 
-**Next to it:** the chat about the ticker in the Terminal (UD1034) is another page. It takes this one's idea, the model reads and the program answers, and gets a document or a section of its own when it is built.
+**Next to it:** the chat in the Terminal's right panel (UD1034) is this page and this engine, asked over a chart: section 10.
+
+## 10. The same page beside the Terminal's chart (UD1034)
+
+The user, 2026-12-29: "Jadi kita membangun fungsi AI terminal ini on top of the existing screener AI." The fourth icon of the Terminal's right rail opens **this page** in a frame (`/ai_screener-app/?chart=1`), with the same engine, the same rules, the same
+history and the same day's money. A change of a question's reading is a change of both. What the chat has more stands in four places:
+
+| Place | What |
+|---|---|
+| `apps/screener-table/src/on-chart.ts` | what the question was asked over (`on`: the stock, its candles, the days picked), told to the model in one bracket line **before the question** and never in the rules, so the text the provider keeps stays one text for both pages; `overChart`; `readOf`: the series and the numbers the page reads the days of a chart by |
+| `apps/edge-bff/ai_screener/src/beside-chart.ts`, `apps/edge-bff/ai_screener/src/beside-look.ts` | the field (the stock, the days, ×), the tables of levels, days and brokers in the Terminal's measures, Keep and Clear. A file of its own: the AI Screener's page does not load it |
+| `apps/edge-bff/ai_screener/src/over-days.ts` | the days on which something held over the whole chart, worked out in the reader's browser by the engine's own formulas (`apps/edge-bff/shared/every-bar.ts`, which the engine's round reads too); loaded with the first such answer |
+| `apps/edge-bff/terminal/src/app/lab/chat/index.ts` and the files beside it | the Terminal's side: the icon and the frame, what is drawn, what is kept. `apps/edge-bff/shared/chart-chat.ts` is all the two say to each other |
+
+**Its rules, in the user's words where there are any:**
+
+- **The page a question comes from says which stock it is of.** Over a chart it is the chart's; here it is all stocks, as ever. Only words that say otherwise go before it: another stock's name, "saham apa yang ...".
+- **Another stock** (the chart BMRI, the question ADRO) is answered at once under its own name and stays in the field until ×. Its lines are never drawn on this chart: "Open ADRO and draw", pressed by the person.
+- **"Tidak boleh."**: the AI adds no indicator and changes no timeframe and no ticker.
+- **What an answer names is shown first**, dashed, and leaves with the next answer; "Keep on chart" makes it the person's own drawing, one step of Undo. A kept day stays as it was ("Diam seperti gambar biasa").
+- **A level's note is read from the candles in front** (`apps/edge-bff/terminal/src/app/lab/chat/geometry.ts`): "peak of 9 Sep" is the newest candle that made the price; a zone is where other turns lie within half a usual candle's range of it; the trend line runs over the peaks or under the bottoms and is none where the price has crossed it.
+- **The days are counted on the chart's candles**, where the engine keeps 21 days. An event is marked on its own day; a time in the question says how far back to look, and is no reason to mark the days after it (M1701). What has no days on a chart (a pattern, a place among stocks, two dates) says so and gives the engine's.
+- **IDX shares only**, coins in the third stage; an index or a coin on the chart: the chat says so and answers of stocks by name.
+
+**Not there yet:** a setting the engine's list has not (RSI of 10 days: the nearest is taken and said), notes on the big days, one broker's trail and the boxes of a past test (stage 2), coins (stage 3).
+
+**Its tests:** `apps/screener-table/tests/on-chart.test.ts`; `apps/edge-bff/ai_screener/tests/beside-chart.test.ts`; `apps/edge-bff/tests/test_ai_screener_beside_chart.py` (the page beside a made-up chart); `apps/edge-bff/terminal/tests/app/chat_geometry.test.ts`;
+`verification/terminal_api/terminal_look/chat_check.mjs` (the built Terminal with the page in its panel, at five widths). The paid questions: `verification/screener/ask_trial/chart.mjs`.

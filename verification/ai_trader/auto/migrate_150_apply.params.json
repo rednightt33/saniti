@@ -1,0 +1,48 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261229_150_ai_trader_auto.sql"
+ ],
+ "probes": [
+  [
+   "limits",
+   null,
+   "SELECT count(*), min(risk_pct), max(risk_pct), min(least_leverage), min(max_leverage), max(max_leverage), min(hold_hours), min(calls_per_day), max(calls_per_day), count(*) FILTER (WHERE NOT must_confirm) FROM ai_trader.account"
+  ],
+  [
+   "nothing_is_launched",
+   null,
+   "SELECT count(*), count(*) FILTER (WHERE launched) FROM ai_trader.strategy"
+  ],
+  [
+   "verdicts_of_coins",
+   null,
+   "SELECT said, verdict, count(*) FROM ai_trader.experiment_coin GROUP BY 1, 2 ORDER BY 1, 2"
+  ],
+  [
+   "verdicts_of_tests",
+   null,
+   "SELECT said, verdict, count(*) FROM ai_trader.experiment_result GROUP BY 1, 2 ORDER BY 1, 2"
+  ],
+  [
+   "decisions",
+   null,
+   "SELECT action, count(*), count(trade_id), count(*) FILTER (WHERE by_edge) FROM ai_trader.decision GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "trades",
+   null,
+   "SELECT status, count(*), count(hold_hours) FROM ai_trader.trade GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "rules",
+   null,
+   "SELECT count(*), count(entry) FROM (SELECT DISTINCT ON (trader, name) * FROM ai_trader.strategy ORDER BY trader, name, version DESC) s WHERE status = 'active'"
+  ],
+  [
+   "engine_reads_the_view",
+   "ai_trader_engine",
+   "SELECT count(*) FROM ai_trader.ended"
+  ]
+ ]
+}

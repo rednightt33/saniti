@@ -1,4 +1,4 @@
-/* UD1044 (the user 2026-12-29: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; ERRORS M1698): a series is given what changed, and a series given that way holds what one given everything holds */
+/* UD1044 (the user 2026-12-29: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; ERRORS M1703): a series is given what changed, and a series given that way holds what one given everything holds */
 import { describe, expect, it } from 'vitest';
 import { MOST, setOptions, setPoints, type Point } from '../../src/app/seriesPoints';
 

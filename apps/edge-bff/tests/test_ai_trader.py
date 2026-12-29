@@ -158,7 +158,7 @@ def test_the_messages(engine):
     assert m['ticker'] == last['ticker'].split(':')[1] and ('profit' if last['result_usd'] > 0 else 'loss') in m['name'] and 'paper' in m['name'] and ' R).' in m['text']
     if t['open'] and t['open'][0]['status'] == 'open':
         m = dict(A.messages(s, t['open'][0]['entry_at'] + 60))[f'ai:claude-1:in:{t["open"][0]["trade_id"]}']
-        assert 'at risk' in m['text'] and 'not tested' in m['text']
+        assert 'at risk' in m['text'] and 'tested' not in m['text']
     t['read_at'] = now + 10 * 86400                         # the engine is at work: what is left out is old, not unseen
     assert A.messages(s, now + 10 * 86400) == [], 'nothing old is told by an edge-bff that starts'
     t['trouble'], t['hold_until'] = 'Claude takes no more calls now', now + 600
@@ -173,6 +173,10 @@ def test_what_leaves_a_trade_without_its_stop_is_told(engine):
     t['prices_late'] = {'since': now - 1000, 'tickers': ['CRYPTO:HYPE', 'CRYPTO:PEPE']}
     [(k, m)] = keys(now)
     assert 'HYPE, PEPE since' in m['text'] and 'not followed' in m['text'] and keys(now + 9000)[0][0] == k, 'once per outage'
+    # one coin that two AI traders hold is one message
+    engine.state['traders'].append({**t, 'trader': 'claude-2', 'prices_late': {'since': now - 1000, 'tickers': ['CRYPTO:PEPE']}})
+    assert [k2 for k2, _ in keys(now)] == [k]
+    engine.state['traders'].pop()
     t['prices_late'] = {'since': now - 1000, 'tickers': []}
     assert 'any coin' in keys(now)[0][1]['text']
     t['prices_late'] = None

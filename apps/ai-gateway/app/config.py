@@ -5,7 +5,7 @@ INDICATOR_WORKER_URL      asset-indicator-worker's private origin, http://asset-
 INDICATOR_WORKER_KEY      its key, as a reference
 AI_TRADER_KEY_<NAME>      one per AI trader: its key (at least 43 characters, as `openssl rand -base64 32` or longer gives). The name after the prefix, lower case with '-' for '_', is the trader:
                           every row it writes carries it, so one AI can neither read nor write as another
-AI_TRADER_MAX_RISK_PCT    the most of the paper balance one trade may lose at its stop (default 1)
+AI_TRADER_MAX_RISK_PCT    the most of the paper balance one trade may lose at its stop (default 3)
 AI_TRADER_LEAST_REWARD    how far the target of an entry stands at least, in times the distance of its stop (default 1.2, the user 2026-12-29: "RR minimal 1.2 deh kau set"); there is no most
 AI_TRADER_LONGEST_TIMEFRAME  the longest candle an AI trader reads, tests and sets an alarm on (default 4h, the user 2026-12-29: "maksimal timeframe yg dipakai 4H saja ya"; 1D gives the daily candle back)
 """
@@ -28,7 +28,7 @@ class Settings:
     worker_url: str
     worker_key: str
     traders: tuple[tuple[str, str], ...]                   # (trader, key)
-    max_risk_pct: float = 1.0
+    max_risk_pct: float = 3.0
     least_reward: float = 1.2                              # the target's distance over the stop's, at least
     longest: str = '4h'                                    # the longest timeframe the AI traders are given
 
@@ -79,7 +79,7 @@ def load(environ=os.environ) -> Settings:
         raise ValueError(f'no {KEY_PREFIX}<NAME> is set: the gateway would let nobody in')
     if len({t for t, _ in traders}) < len(traders) or len({k for _, k in traders} | {worker_key}) <= len(traders):
         raise ValueError(f'every {KEY_PREFIX}<NAME> names another trader and holds a key of its own')
-    raw = environ.get('AI_TRADER_MAX_RISK_PCT', '').strip() or '1'
+    raw = environ.get('AI_TRADER_MAX_RISK_PCT', '').strip() or '3'
     try:
         risk = float(raw)
     except ValueError:

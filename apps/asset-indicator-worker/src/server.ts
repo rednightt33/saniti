@@ -23,15 +23,16 @@ class Refusal extends Error { status: number; code: string; constructor(status: 
 
 const one = (q: URLSearchParams, k: string) => { const v = q.get(k); if (!v) throw new Refusal(422, 'INVALID_INPUT', `${k} is missing.`); return v };
 const tfOf = (v: string) => { if (!TIMEFRAMES.includes(v)) throw new Refusal(422, 'INVALID_INPUT', `${v} is not a timeframe of the sheet: ${TIMEFRAMES.join(', ')}.`); return v };
-function keysOf(q: URLSearchParams): string[] {
+function keysOf(q: URLSearchParams, most = MOST_KEYS): string[] {
   const keys = [...new Set((q.get('keys') ?? '').split(',').filter(Boolean))], wrong = keys.filter(k => !itemOf(k)); if (wrong.length) throw new Refusal(422, 'INVALID_INPUT', `Not an indicator of the catalog (/v1/catalog): ${wrong.join(', ')}.`);
-  if (keys.length > MOST_KEYS) throw new Refusal(422, 'INVALID_INPUT', `At most ${MOST_KEYS} indicators at once.`); return keys;
+  if (keys.length > most) throw new Refusal(422, 'INVALID_INPUT', `At most ${most} indicators at once.`); return keys;
 }
 const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}), beside: x.last.at(-1) }]))])) })) });
 export function answer(room: Room, url: URL): { json?: unknown; text?: string } {
   const q = url.searchParams, text = q.get('as') === 'text';
   if (url.pathname === '/v1/catalog') return { json: { timeframes: TIMEFRAMES, indicators: ITEMS.map(({ settings: _s, mtf: _m, req: _r, ...x }) => x) } };
   if (url.pathname === '/v1/map') { const m = room.map(); return text ? { text: mapText(m) } : { json: { coins: m.map(s => 'frames' in s ? { ...s, frames: s.frames.map(({ readings: _, ...f }) => f) } : s) } } }
+  if (url.pathname === '/v1/unusual') return { json: room.unusual(tfOf(one(q, 'tf'))) };
   if (url.pathname === '/v1/sheet') {
     const ticker = one(q, 'ticker'), s = room.sheet(ticker, q.get('tf') ? q.get('tf')!.split(',').map(tfOf) : TIMEFRAMES);
     if (!s) throw new Refusal(404, 'NO_SHEET', `${ticker} has no sheet. Held: ${[...room.coins.keys()].join(', ') || 'none yet'}.`); return text ? { text: sheetText(s) } : { json: plain(s) };
@@ -61,7 +62,7 @@ export function askPast(args: readonly string[] = [...process.execArgv, fileURLT
     p.on('close', code => { res.off('close', gone); if (code === 0 && res.headersSent) { res.end(); return ok(null) } if (res.headersSent) res.destroy(); ok(said || `ended with ${code}`) });
   });
   return async (room: Room, q: URLSearchParams, res: http.ServerResponse): Promise<void> => {
-    const ticker = one(q, 'ticker'), ask = [ticker, tfOf(one(q, 'tf')), keysOf(q).join()]; if (!room.coins.has(ticker)) throw new Refusal(404, 'NO_HISTORY', `${ticker} is not read.`);
+    const ticker = one(q, 'ticker'), ask = [ticker, tfOf(one(q, 'tf')), keysOf(q, Infinity).join()]; if (!room.coins.has(ticker)) throw new Refusal(404, 'NO_HISTORY', `${ticker} is not read.`);
     if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.');
     waiting++; const mine = turn.then(() => run(ask, res)); turn = mine; const wrong = await mine.finally(() => { waiting-- });
     if (wrong && !res.destroyed) throw new Error(`the past of ${ask.join(' ')}: ${wrong}`); if (wrong) log('warn', 'past_cut_off', { ask: ask.join(' '), message: wrong });

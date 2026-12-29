@@ -207,17 +207,14 @@
    "prices_late": null,
    "limits": {
     "start_balance": 10000.0,
-    "risk_pct": 1.0,
-    "max_open": 5,
-    "day_loss_pct": 5.0,
-    "max_leverage": 5.0,
-    "calls_per_hour": 5,
-    "calls_per_day": 24,
-    "rest_minutes": 120,
-    "must_be_tested": false
+    "risk_pct": 3.0,
+    "least_leverage": 1.0,
+    "max_leverage": 25.0,
+    "hold_hours": 48,
+    "calls_per_day": 30,
+    "rest_minutes": 120
    },
    "calls": {
-    "hour": 1,
     "day": 8,
     "owner": 0,
     "last": 1798685705,
@@ -377,9 +374,9 @@
      "record": {
       "trades": 5,
       "won": 2,
-      "average_r": 0.16582797863088972,
+      "average_r": 0.16582797863088974,
       "profit_factor": 1.7679383517944738,
-      "usd": 79.48503245471598
+      "usd": 201.90398741058453
      }
     },
     {
@@ -392,7 +389,7 @@
       "won": 6,
       "average_r": -0.18853747614300667,
       "profit_factor": 0.6857708730949889,
-      "usd": -286.61537758819054
+      "usd": -236.97306113636108
      }
     }
    ],
@@ -419,13 +416,13 @@
      "message": "Nilai ulang PUMP"
     }
    ],
-   "balance": 9792.869654866525,
-   "value": 9792.869654866525,
-   "today_usd": 83.74581260899838,
+   "balance": 9964.930926274223,
+   "value": 9964.930926274223,
+   "today_usd": 208.75386173069336,
    "record": {
     "trades": 20,
     "won": 8,
-    "average_r": -0.09994611244953258,
+    "average_r": -0.09994611244953257,
     "profit_factor": 0.8016882386157685
    },
    "record_tested": {
@@ -437,7 +434,7 @@
    "record_untested": {
     "trades": 20,
     "won": 8,
-    "average_r": -0.09994611244953258,
+    "average_r": -0.09994611244953257,
     "profit_factor": 0.8016882386157685
    },
    "began": [
@@ -472,342 +469,342 @@
     ],
     [
      1798444800,
-     10007.593440658577,
+     10034.098098708562,
      49561.54814068832
     ],
     [
      1798448400,
-     10037.584237926974,
+     10071.476854028864,
      49536.788748064675
     ],
     [
      1798452000,
-     10005.477410060115,
+     10031.460803364853,
      49156.063610645775
     ],
     [
      1798455600,
-     10005.477410060115,
+     10031.460803364853,
      49514.62276283929
     ],
     [
      1798459200,
-     9995.167978094309,
+     10073.263454959932,
      49301.584279173876
     ],
     [
      1798462800,
-     10040.162409653358,
+     10147.691049092111,
      49330.28525232883
     ],
     [
      1798466400,
-     10114.909426286085,
+     10298.138955437278,
      49826.719545386535
     ],
     [
      1798470000,
-     10114.909426286085,
+     10298.138955437278,
      49607.10001070645
     ],
     [
      1798473600,
-     10114.909426286085,
+     10298.138955437278,
      49392.29504503166
     ],
     [
      1798477200,
-     10114.909426286085,
+     10298.138955437278,
      49204.882648194616
     ],
     [
      1798480800,
-     10114.909426286085,
+     10298.138955437278,
      49272.37035014837
     ],
     [
      1798484400,
-     10133.235630026105,
+     10394.150468936337,
      49296.15613381796
     ],
     [
      1798488000,
-     10133.235630026105,
+     10394.150468936337,
      48843.392601650914
     ],
     [
      1798491600,
-     10133.235630026105,
+     10394.150468936337,
      48296.39283669494
     ],
     [
      1798495200,
-     10133.235630026105,
+     10394.150468936337,
      47902.557769534855
     ],
     [
      1798498800,
-     10086.55470112659,
+     10346.267579726346,
      47512.82005117904
     ],
     [
      1798502400,
-     10031.903273725844,
+     10290.208964246975,
      47567.26566142156
     ],
     [
      1798506000,
-     10031.903273725844,
+     10290.208964246975,
      47257.99804324801
     ],
     [
      1798509600,
-     10031.903273725844,
+     10290.208964246975,
      47221.17646452765
     ],
     [
      1798513200,
-     10031.903273725844,
+     10290.208964246975,
      46609.60267487928
     ],
     [
      1798516800,
-     9870.109241298664,
+     9984.993972269576,
      46288.657974379224
     ],
     [
      1798520400,
-     9733.945714592912,
+     9748.575241299754,
      46764.9282821039
     ],
     [
      1798524000,
-     9733.945714592912,
+     9748.575241299754,
      46469.2397736907
     ],
     [
      1798527600,
-     9733.945714592912,
+     9748.575241299754,
      46382.87482164095
     ],
     [
      1798531200,
-     9733.945714592912,
+     9748.575241299754,
      46647.18489465748
     ],
     [
      1798534800,
-     9733.945714592912,
+     9748.575241299754,
      46209.6438447328
     ],
     [
      1798538400,
-     9863.213750987365,
+     9878.037559668468,
      45879.87239784803
     ],
     [
      1798542000,
-     10055.21982540429,
+     10070.332207504222,
      46002.144358328085
     ],
     [
      1798545600,
-     9714.19741367536,
+     9728.797259890429,
      46040.342106702745
     ],
     [
      1798549200,
-     9571.565620901178,
+     9534.231809703142,
      46301.15002983727
     ],
     [
      1798552800,
-     9652.060735977066,
+     9678.856352649636,
      46907.35119630227
     ],
     [
      1798556400,
-     9581.522120291465,
+     9552.120524717833,
      47079.81531968449
     ],
     [
      1798560000,
-     9667.26981321939,
+     9706.182307059853,
      47134.867053665555
     ],
     [
      1798563600,
-     9639.820478567728,
+     9656.864438833449,
      47277.50468868418
     ],
     [
      1798567200,
-     9516.710993524146,
+     9445.82056007388,
      47140.61057890977
     ],
     [
      1798570800,
-     9556.03624947363,
+     9499.519419690592,
      46994.25086836187
     ],
     [
      1798574400,
-     9585.918345454951,
+     9540.323590913671,
      47209.43479955719
     ],
     [
      1798578000,
-     9672.789532744839,
+     9658.9466889301,
      47620.29366464302
     ],
     [
      1798581600,
-     9672.789532744839,
+     9658.9466889301,
      47325.053769028906
     ],
     [
      1798585200,
-     9696.339817477803,
+     9719.326393498342,
      47319.86799667942
     ],
     [
      1798588800,
-     9713.38462241181,
+     9763.026938863639,
      47721.11444500923
     ],
     [
      1798592400,
-     9713.38462241181,
+     9763.026938863639,
      47583.26145781025
     ],
     [
      1798596000,
-     9713.38462241181,
+     9763.026938863639,
      47661.90970843825
     ],
     [
      1798599600,
-     9713.38462241181,
+     9763.026938863639,
      47762.44768544606
     ],
     [
      1798603200,
-     9713.38462241181,
+     9763.026938863639,
      47255.41197502982
     ],
     [
      1798606800,
-     9713.38462241181,
+     9763.026938863639,
      46857.3907464784
     ],
     [
      1798610400,
-     9713.38462241181,
+     9763.026938863639,
      47035.45706607258
     ],
     [
      1798614000,
-     9713.38462241181,
+     9763.026938863639,
      47263.675096519175
     ],
     [
      1798617600,
-     9713.38462241181,
+     9763.026938863639,
      47123.5788412251
     ],
     [
      1798621200,
-     9713.38462241181,
+     9763.026938863639,
      47722.12921001432
     ],
     [
      1798624800,
-     9713.38462241181,
+     9763.026938863639,
      48266.84632186147
     ],
     [
      1798628400,
-     9713.38462241181,
+     9763.026938863639,
      48682.300441706226
     ],
     [
      1798632000,
-     9713.38462241181,
+     9763.026938863639,
      48602.98753790239
     ],
     [
      1798635600,
-     9713.38462241181,
+     9763.026938863639,
      48672.52066806493
     ],
     [
      1798639200,
-     9713.38462241181,
+     9763.026938863639,
      49409.54348206878
     ],
     [
      1798642800,
-     9786.645145748307,
+     9880.804754031136,
      49391.928868368515
     ],
     [
      1798646400,
-     9721.277849062762,
+     9775.716542312157,
      49031.52692948102
     ],
     [
      1798650000,
-     9709.123842257528,
+     9756.17706454353,
      48897.40111495886
     ],
     [
      1798653600,
-     9709.123842257528,
+     9756.17706454353,
      48858.42248704137
     ],
     [
      1798657200,
-     9641.316162493957,
+     9682.261990083367,
      48892.60490044614
     ],
     [
      1798660800,
-     9834.162790074766,
+     9972.304912604934,
      48702.89768180865
     ],
     [
      1798664400,
-     9724.653984395782,
+     9823.903149758538,
      48847.96654667365
     ],
     [
      1798668000,
-     9824.758550819597,
+     9959.560680074563,
      49402.10479912182
     ],
     [
      1798671600,
-     9708.082095869982,
+     9801.445618095453,
      49264.428512353465
     ],
     [
      1798675200,
-     9708.082095869982,
+     9801.445618095453,
      48927.25605780587
     ],
     [
      1798678800,
-     9708.082095869982,
+     9801.445618095453,
      49185.21976266209
     ],
     [
      1798682400,
-     9739.475778158747,
+     9861.978152403399,
      48830.60097559813
     ],
     [
      1798686000,
-     9792.869654866525,
+     9964.930926274223,
      48593.22797468768
     ]
    ],
@@ -820,6 +817,9 @@
      "status": "entering",
      "tested": false,
      "risk_pct": 1.0,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": null,
      "quantity": null,
      "risk_usd": null,
@@ -852,18 +852,21 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.9098088594704836,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0030344109896632216,
-     "quantity": 1675209.5263169985,
-     "risk_usd": 97.08082095869982,
-     "leverage": 0.5236126092101497,
+     "quantity": 3230098.2469033576,
+     "risk_usd": 187.18887677056847,
+     "leverage": 1.0000000000000002,
      "stop": 0.0029824764271667173,
      "first_stop": 0.0029824764271667173,
      "target": 0.003091149657306395,
      "price": 0.003091149657306395,
      "exit": 0.003091149657306395,
      "ended_by": "target",
-     "result_usd": 84.78755899654239,
+     "result_usd": 163.48530817877045,
      "result_r": 0.8733708487345071,
      "strategy": "idea v1",
      "created_at": 1798680906,
@@ -883,19 +886,22 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.342085141777974,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0029553541492763993,
-     "quantity": 2448496.4579847306,
-     "risk_usd": 97.11561832303072,
-     "leverage": 0.7451092101915496,
+     "quantity": 3318100.2060533096,
+     "risk_usd": 131.6070326006787,
+     "leverage": 1.0000000000000002,
      "stop": 0.002921567702203522,
      "first_stop": 0.002921567702203522,
      "target": 0.00302802158608948,
      "price": 0.0029598481788592193,
      "exit": 0.0029598481788592193,
      "ended_by": "ai",
-     "result_usd": -3.4797364330897604,
-     "result_r": -0.03583086318325535,
+     "result_usd": -4.715593579069147,
+     "result_r": -0.03583086318325536,
      "strategy": "idea v1",
      "created_at": 1798659006,
      "entry_at": 1798659300,
@@ -914,18 +920,21 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.760396040279735,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0028973016015707365,
-     "quantity": 1884565.106652883,
-     "risk_usd": 96.12032603834952,
-     "leverage": 0.568053993032781,
+     "quantity": 3323993.4986261646,
+     "risk_usd": 169.53690679583943,
+     "leverage": 1.0,
      "stop": 0.0028520469674707654,
      "first_stop": 0.0028520469674707654,
      "target": 0.0029559677071761777,
      "price": 0.0029559677071761777,
      "exit": 0.0029559677071761777,
      "ended_by": "target",
-     "result_usd": 99.52922846812102,
+     "result_usd": 175.5495244942199,
      "result_r": 1.0354649486770513,
      "strategy": "idea v1",
      "created_at": 1798654806,
@@ -945,19 +954,22 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.2870346297789625,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0029082297488685865,
-     "quantity": 2593946.9839862543,
-     "risk_usd": 97.09123842257527,
-     "leverage": 0.7769798705196779,
+     "quantity": 3354678.930830364,
+     "risk_usd": 125.56537736322787,
+     "leverage": 0.9999999999999998,
      "stop": 0.002876584639275258,
      "first_stop": 0.002876584639275258,
      "target": 0.0029813994641881216,
      "price": 0.002876584639275258,
      "exit": 0.002876584639275258,
      "ended_by": "stop",
-     "result_usd": -97.09123842257527,
-     "result_r": -1.0,
+     "result_usd": -125.56537736322785,
+     "result_r": -0.9999999999999999,
      "strategy": "idea v1",
      "created_at": 1798653906,
      "entry_at": 1798654200,
@@ -976,19 +988,22 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.5994828035264377,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.003027803509897985,
-     "quantity": 2005687.7527079894,
-     "risk_usd": 97.1338462241181,
-     "leverage": 0.6252020951993131,
+     "quantity": 3224458.5578119573,
+     "risk_usd": 156.15793699077747,
+     "leverage": 1.0,
      "stop": 0.0029853875044469416,
      "first_stop": 0.0029853875044469416,
      "target": 0.0030941668062284093,
      "price": 0.003031738703419174,
      "exit": 0.003031738703419174,
      "ended_by": "ai",
-     "result_usd": -4.2607801542824,
-     "result_r": -0.04386504107385442,
+     "result_usd": -6.849874320108828,
+     "result_r": -0.043865041073854444,
      "strategy": "idea v1",
      "created_at": 1798640406,
      "entry_at": 1798640700,
@@ -1007,18 +1022,21 @@
      "side": "short",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 2.567537471623299,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0031195624300850463,
-     "quantity": 1207650.5021226702,
-     "risk_usd": 96.72789532744838,
-     "leverage": 0.3894782495103218,
+     "quantity": 3096250.485574278,
+     "risk_usd": 247.9970756023982,
+     "leverage": 1.0,
      "stop": 0.0031933454565415357,
      "first_stop": 0.0031933454565415357,
      "target": 0.0030797481873365007,
      "price": 0.0030797481873365007,
      "exit": 0.0030797481873365007,
      "ended_by": "target",
-     "result_usd": 40.595089666971504,
+     "result_usd": 104.08024993353942,
      "result_r": 0.41968337602660394,
      "strategy": "idea v1",
      "created_at": 1798581606,
@@ -1038,18 +1056,21 @@
      "side": "short",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.374479950128721,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.003225935423526435,
-     "quantity": 2151618.305677975,
-     "risk_usd": 95.40240194872513,
-     "leverage": 0.7275478990481814,
+     "quantity": 2938046.976573235,
+     "risk_usd": 130.27251992771778,
+     "leverage": 1.0,
      "stop": 0.003263785538165214,
      "first_stop": 0.003263785538165214,
      "target": 0.003147682495305582,
      "price": 0.003157947055938001,
      "exit": 0.003157947055938001,
      "ended_by": "ai",
-     "result_usd": 132.54933787232474,
+     "result_usd": 180.99687121775835,
      "result_r": 1.389371076249889,
      "strategy": "idea v1",
      "created_at": 1798566606,
@@ -1069,18 +1090,21 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.79399094137284,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0032783657321098546,
-     "quantity": 1638500.0810339686,
-     "risk_usd": 96.36606257446984,
-     "leverage": 0.5574164155114163,
+     "quantity": 2943872.123344705,
+     "risk_usd": 173.13967117441473,
+     "leverage": 1.0,
      "stop": 0.0032260565701529953,
      "first_stop": 0.0032260565701529953,
      "target": 0.003343605190118084,
      "price": 0.0032260565701529953,
      "exit": 0.0032260565701529953,
      "ended_by": "stop",
-     "result_usd": -96.36606257446984,
+     "result_usd": -173.13967117441473,
      "result_r": -1.0,
      "strategy": "idea v1",
      "created_at": 1798546506,
@@ -1101,9 +1125,12 @@
      "status": "closed",
      "tested": false,
      "risk_pct": 1.0,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.003283104228728512,
-     "quantity": 4095523.221688862,
-     "risk_usd": 97.33945714592912,
+     "quantity": 4101678.543292964,
+     "risk_usd": 97.48575241299754,
      "leverage": 1.3813544889432183,
      "stop": 0.0032658859364545567,
      "first_stop": 0.0032658859364545567,
@@ -1111,8 +1138,8 @@
      "price": 0.0032658859364545567,
      "exit": 0.0032658859364545567,
      "ended_by": "stop",
-     "result_usd": -97.33945714592912,
-     "result_r": -1.0,
+     "result_usd": -97.48575241299753,
+     "result_r": -0.9999999999999999,
      "strategy": "idea v1",
      "created_at": 1798536906,
      "entry_at": 1798537200,
@@ -1131,18 +1158,21 @@
      "side": "short",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.6032617177446147,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0032009746410369315,
-     "quantity": 1915874.5526541756,
-     "risk_usd": 98.322683985787,
-     "leverage": 0.6237284835857916,
+     "quantity": 3095125.1344909975,
+     "risk_usd": 158.84182504195314,
+     "leverage": 0.9999999999999998,
      "stop": 0.003245847819590762,
      "first_stop": 0.003245847819590762,
      "target": 0.003130382877391881,
      "price": 0.003245847819590762,
      "exit": 0.003245847819590762,
      "ended_by": "stop",
-     "result_usd": -98.322683985787,
+     "result_usd": -158.84182504195314,
      "result_r": -1.0,
      "strategy": "idea v1",
      "created_at": 1798518006,
@@ -1162,18 +1192,21 @@
      "side": "short",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 2.0137014924533725,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0031338863528115528,
-     "quantity": 1573766.1344449571,
-     "risk_usd": 99.31584240988585,
-     "leverage": 0.4965979335803442,
+     "quantity": 3226352.760370464,
+     "risk_usd": 203.60581873917573,
+     "leverage": 0.9999999999999998,
      "stop": 0.0031906689138032967,
      "first_stop": 0.0031906689138032967,
      "target": 0.003077166857581045,
      "price": 0.0031906689138032967,
      "exit": 0.0031906689138032967,
      "ended_by": "stop",
-     "result_usd": -99.31584240988585,
+     "result_usd": -203.60581873917573,
      "result_r": -1.0,
      "strategy": "idea v1",
      "created_at": 1798515006,
@@ -1193,19 +1226,22 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.7413259515785233,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0032023064422605696,
-     "quantity": 1799038.1563982172,
-     "risk_usd": 100.31903273725844,
-     "leverage": 0.574275022487027,
+     "quantity": 3213374.219421337,
+     "risk_usd": 179.18607916609213,
+     "leverage": 1.0000000000000002,
      "stop": 0.0031528990546293052,
      "first_stop": 0.0031528990546293052,
      "target": 0.0032677820161340168,
      "price": 0.0031528990546293052,
      "exit": 0.0031528990546293052,
      "ended_by": "stop",
-     "result_usd": -100.31903273725845,
-     "result_r": -1.0000000000000002,
+     "result_usd": -179.18607916609213,
+     "result_r": -1.0,
      "strategy": "idea v1",
      "created_at": 1798513206,
      "entry_at": 1798513500,
@@ -1225,9 +1261,12 @@
      "status": "closed",
      "tested": false,
      "risk_pct": 1.0,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0032279882873078257,
-     "quantity": 3668422.8966160556,
-     "risk_usd": 101.33235630026105,
+     "quantity": 3762879.001662013,
+     "risk_usd": 103.94150468936337,
      "leverage": 1.1685927945936818,
      "stop": 0.003249134031587472,
      "first_stop": 0.003249134031587472,
@@ -1235,7 +1274,7 @@
      "price": 0.003249134031587472,
      "exit": 0.003249134031587472,
      "ended_by": "stop",
-     "result_usd": -101.33235630026105,
+     "result_usd": -103.94150468936337,
      "result_r": -1.0,
      "strategy": "idea v1",
      "created_at": 1798497306,
@@ -1251,19 +1290,22 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.635922464174727,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.003104995362915399,
-     "quantity": 1971394.4103014,
-     "risk_usd": 100.13760332023224,
-     "leverage": 0.611275914292472,
+     "quantity": 3283469.4981026584,
+     "risk_usd": 166.78487287828776,
+     "leverage": 1.0,
      "stop": 0.0030603654070318295,
      "first_stop": 0.0030603654070318295,
      "target": 0.003171876697166593,
      "price": 0.003171876697166593,
      "exit": 0.003171876697166593,
      "ended_by": "target",
-     "result_usd": 119.47529800288069,
-     "result_r": 1.193111219376881,
+     "result_usd": 198.992903053432,
+     "result_r": 1.1931112193768811,
      "strategy": "idea v1",
      "created_at": 1798481706,
      "entry_at": 1798482000,
@@ -1279,9 +1321,12 @@
      "status": "closed",
      "tested": false,
      "risk_pct": 1.0,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.003061007960458227,
-     "quantity": 3416986.532646869,
-     "risk_usd": 101.14909426286086,
+     "quantity": 3478884.549436401,
+     "risk_usd": 102.98138955437278,
      "leverage": 1.0340599738865908,
      "stop": 0.0030844643298189056,
      "first_stop": 0.0030844643298189056,
@@ -1289,8 +1334,8 @@
      "price": 0.0030844643298189056,
      "exit": 0.0030844643298189056,
      "ended_by": "stop",
-     "result_usd": -101.14909426286084,
-     "result_r": -0.9999999999999999,
+     "result_usd": -102.98138955437278,
+     "result_r": -1.0,
      "strategy": "idea v1",
      "created_at": 1798480806,
      "entry_at": 1798481100,
@@ -1305,19 +1350,22 @@
      "side": "short",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.992890761992023,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0032845437999884305,
-     "quantity": 1532716.9810564355,
-     "risk_usd": 100.32762247842838,
-     "leverage": 0.501783649697104,
+     "quantity": 3084993.5048599998,
+     "risk_usd": 201.93556118277345,
+     "leverage": 1.0,
      "stop": 0.003343373252899094,
      "first_stop": 0.003343373252899094,
      "target": 0.003224439026511379,
      "price": 0.003224439026511379,
      "exit": 0.003224439026511379,
      "ended_by": "target",
-     "result_usd": 82.14717844324642,
-     "result_r": 0.8187892468089636,
+     "result_usd": 165.34266604478847,
+     "result_r": 0.8187892468089637,
      "strategy": "idea v1",
      "created_at": 1798459806,
      "entry_at": 1798460100,
@@ -1332,18 +1380,21 @@
      "side": "short",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.5794596744264813,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0033865951737383163,
-     "quantity": 1851830.2876898493,
-     "risk_usd": 99.05422635959513,
-     "leverage": 0.6331279083545521,
+     "quantity": 2932486.962818364,
+     "risk_usd": 156.85844936359612,
+     "leverage": 1.0000000000000002,
      "stop": 0.0034332652184513967,
      "first_stop": 0.0034332652184513967,
      "target": 0.0033111332541586594,
      "price": 0.0033111332541586594,
      "exit": 0.0033111332541586594,
      "ended_by": "target",
-     "result_usd": 127.3396118833235,
+     "result_usd": 201.6500940612861,
      "result_r": 1.2855545549469474,
      "strategy": "idea v1",
      "created_at": 1798456506,
@@ -1360,17 +1411,20 @@
      "status": "closed",
      "tested": false,
      "risk_pct": 1.0,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0033647643054398623,
-     "quantity": 3087047.2788563077,
-     "risk_usd": 100.05477410060115,
-     "leverage": 1.0381500119781442,
+     "quantity": 3095064.0840830323,
+     "risk_usd": 100.31460803364853,
+     "leverage": 1.0381500119781444,
      "stop": 0.003390420277882185,
      "first_stop": 0.003390420277882185,
      "target": 0.0032698124419100914,
      "price": 0.003390420277882185,
      "exit": 0.003390420277882185,
      "ended_by": "stop",
-     "result_usd": -100.05477410060115,
+     "result_usd": -100.31460803364853,
      "result_r": -1.0,
      "strategy": "idea v1",
      "created_at": 1798455906,
@@ -1386,19 +1440,22 @@
      "side": "long",
      "status": "closed",
      "tested": false,
-     "risk_pct": 1.0,
+     "risk_pct": 1.246340835349746,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0033397501400100203,
-     "quantity": 2378397.245934025,
-     "risk_usd": 99.0,
-     "leverage": 0.8023487409199602,
+     "quantity": 2964293.610290948,
+     "risk_usd": 123.38774269962487,
+     "leverage": 1.0000000000000002,
      "stop": 0.003304769990346782,
      "first_stop": 0.003304769990346782,
      "target": 0.0034251867106428187,
      "price": 0.0033908288236649676,
      "exit": 0.0033908288236649676,
      "ended_by": "ai",
-     "result_usd": 105.47741006011589,
-     "result_r": 1.065428384445615,
+     "result_usd": 131.46080336485252,
+     "result_r": 1.0654283844456147,
      "strategy": "idea v1",
      "created_at": 1798441206,
      "entry_at": 1798441500,
@@ -1414,6 +1471,9 @@
      "status": "closed",
      "tested": false,
      "risk_pct": 1.0,
+     "hold_hours": 48,
+     "near_stop_pct": null,
+     "near_target_pct": null,
      "entry": 0.0033094950159646805,
      "quantity": 8421158.707408255,
      "risk_usd": 100.0,
@@ -1447,10 +1507,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your long in CRYPTO:PUMP ended at 0.00309115: the target was reached, $84.79 (+0.87 R)"
+      "Trade 21, your long in CRYPTO:PUMP, ended at 0.00309115: the target was reached, $163.49 (+0.87 R)"
      ],
+     "by_edge": false,
      "trade": "entering",
      "at": 1798685706,
      "session_url": "https://claude.ai/code/session_49",
@@ -1473,6 +1534,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 31 Dec 02:00 UTC: PUMP Liquidations, shorts liquidated p94, CVD Futures, taker buy minus sell, futures -1.6 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798682406,
      "session_url": "https://claude.ai/code/session_48",
@@ -1491,10 +1553,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798680906,
      "session_url": "https://claude.ai/code/session_47",
@@ -1517,6 +1580,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 23:00 UTC: ETH Liquidations, shorts liquidated p93, CVD Futures, taker buy minus sell, futures -2.7 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798671606,
      "session_url": "https://claude.ai/code/session_46",
@@ -1539,6 +1603,7 @@
      "woke": [
       "180 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798670106,
      "session_url": "https://claude.ai/code/session_45",
@@ -1557,10 +1622,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your long in CRYPTO:PUMP ended at 0.002955968: the target was reached, $99.53 (+1.04 R)"
+      "Trade 19, your long in CRYPTO:PUMP, ended at 0.002955968: the target was reached, $175.55 (+1.04 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798659006,
      "session_url": "https://claude.ai/code/session_44",
@@ -1579,10 +1645,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your long in CRYPTO:PUMP ended at 0.002876585: the stop was reached, -$97.09 (-1.00 R)"
+      "Trade 18, your long in CRYPTO:PUMP, ended at 0.002876585: the stop was reached, -$125.57 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798654806,
      "session_url": "https://claude.ai/code/session_43",
@@ -1601,10 +1668,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "120 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798653906,
      "session_url": "https://claude.ai/code/session_42",
@@ -1627,6 +1695,7 @@
      "woke": [
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 30 Dec 16:00 UTC: PUMP Price 0.0030378"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798646406,
      "session_url": "https://claude.ai/code/session_41",
@@ -1645,10 +1714,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk long dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798640406,
      "session_url": "https://claude.ai/code/session_40",
@@ -1671,6 +1741,7 @@
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798631106,
      "session_url": "https://claude.ai/code/session_39",
@@ -1693,6 +1764,7 @@
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798621806,
      "session_url": "https://claude.ai/code/session_38",
@@ -1715,6 +1787,7 @@
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798612506,
      "session_url": "https://claude.ai/code/session_37",
@@ -1737,6 +1810,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 04:00 UTC: PEPE Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.4 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798603206,
      "session_url": "https://claude.ai/code/session_36",
@@ -1759,6 +1833,7 @@
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798601706,
      "session_url": "https://claude.ai/code/session_35",
@@ -1782,6 +1857,7 @@
       "Your alarm \"Short menyerah\" rang at the 1h close of 30 Dec 01:00 UTC: BTC Liquidations, shorts liquidated p97, CVD Futures, taker buy minus sell, futures -1.1 sd, Price of BTC on 4h 48344.7",
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 30 Dec 01:00 UTC: PUMP Price 0.00302253"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798592406,
      "session_url": "https://claude.ai/code/session_34",
@@ -1802,8 +1878,9 @@
      "done": null,
      "words": null,
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.003079748: the target was reached, $40.60 (+0.42 R)"
+      "Trade 16, your short in CRYPTO:PUMP, ended at 0.003079748: the target was reached, $104.08 (+0.42 R)"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798586706,
      "session_url": "https://claude.ai/code/session_33",
@@ -1822,10 +1899,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 22:00 UTC: HYPE Liquidations, shorts liquidated p99, CVD Futures, taker buy minus sell, futures -1.2 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798581606,
      "session_url": "https://claude.ai/code/session_32",
@@ -1848,6 +1926,7 @@
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798576506,
      "session_url": "https://claude.ai/code/session_31",
@@ -1870,6 +1949,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 18:00 UTC: XMR Liquidations, shorts liquidated p100, CVD Futures, taker buy minus sell, futures -2.0 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798567206,
      "session_url": "https://claude.ai/code/session_30",
@@ -1888,10 +1968,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your long in CRYPTO:PUMP ended at 0.003226057: the stop was reached, -$96.37 (-1.00 R)"
+      "Trade 14, your long in CRYPTO:PUMP, ended at 0.003226057: the stop was reached, -$173.14 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798566606,
      "session_url": "https://claude.ai/code/session_29",
@@ -1914,6 +1995,7 @@
      "woke": [
       "180 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798557606,
      "session_url": "https://claude.ai/code/session_28",
@@ -1932,10 +2014,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your long in CRYPTO:PUMP ended at 0.003265886: the stop was reached, -$97.34 (-1.00 R)"
+      "Trade 13, your long in CRYPTO:PUMP, ended at 0.003265886: the stop was reached, -$97.49 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798546506,
      "session_url": "https://claude.ai/code/session_27",
@@ -1954,10 +2037,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798536906,
      "session_url": "https://claude.ai/code/session_26",
@@ -1980,6 +2064,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 07:00 UTC: XMR Liquidations, shorts liquidated p90, CVD Futures, taker buy minus sell, futures -1.1 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798527606,
      "session_url": "https://claude.ai/code/session_25",
@@ -2000,8 +2085,9 @@
      "done": null,
      "words": null,
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.003245848: the stop was reached, -$98.32 (-1.00 R)"
+      "Trade 12, your short in CRYPTO:PUMP, ended at 0.003245848: the stop was reached, -$158.84 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798519506,
      "session_url": "https://claude.ai/code/session_24",
@@ -2020,10 +2106,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.003190669: the stop was reached, -$99.32 (-1.00 R)"
+      "Trade 11, your short in CRYPTO:PUMP, ended at 0.003190669: the stop was reached, -$203.61 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798518006,
      "session_url": "https://claude.ai/code/session_23",
@@ -2042,10 +2129,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your long in CRYPTO:PUMP ended at 0.003152899: the stop was reached, -$100.32 (-1.00 R)"
+      "Trade 10, your long in CRYPTO:PUMP, ended at 0.003152899: the stop was reached, -$179.19 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798515006,
      "session_url": "https://claude.ai/code/session_22",
@@ -2064,10 +2152,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 03:00 UTC: BTC Liquidations, shorts liquidated p99, CVD Futures, taker buy minus sell, futures -2.7 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798513206,
      "session_url": "https://claude.ai/code/session_21",
@@ -2090,6 +2179,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 29 Dec 02:00 UTC: PEPE Liquidations, shorts liquidated p98, CVD Futures, taker buy minus sell, futures -2.1 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798509606,
      "session_url": "https://claude.ai/code/session_20",
@@ -2110,8 +2200,9 @@
      "done": null,
      "words": null,
      "woke": [
-      "Your short in CRYPTO:PUMP was not entered: the candle after your decision opened at 0.003294181, past the stop"
+      "Trade 9, your short in CRYPTO:PUMP, was not entered: the candle after your decision opened at 0.003294181, past the stop"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798502706,
      "session_url": "https://claude.ai/code/session_19",
@@ -2132,8 +2223,9 @@
      "done": true,
      "words": "Not entered: the candle after your decision opened at 0.003294181, past the stop.",
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.003249134: the stop was reached, -$101.33 (-1.00 R)"
+      "Trade 8, your short in CRYPTO:PUMP, ended at 0.003249134: the stop was reached, -$103.94 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "not_entered",
      "at": 1798502106,
      "session_url": "https://claude.ai/code/session_18",
@@ -2156,6 +2248,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 23:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -1.2 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798498806,
      "session_url": "https://claude.ai/code/session_17",
@@ -2174,10 +2267,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798497306,
      "session_url": "https://claude.ai/code/session_16",
@@ -2200,6 +2294,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 20:00 UTC: ETH Liquidations, shorts liquidated p92, CVD Futures, taker buy minus sell, futures -1.6 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798488006,
      "session_url": "https://claude.ai/code/session_15",
@@ -2220,8 +2315,9 @@
      "done": null,
      "words": null,
      "woke": [
-      "Your long in CRYPTO:PUMP ended at 0.003171877: the target was reached, $119.48 (+1.19 R)"
+      "Trade 7, your long in CRYPTO:PUMP, ended at 0.003171877: the target was reached, $198.99 (+1.19 R)"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798484106,
      "session_url": "https://claude.ai/code/session_14",
@@ -2240,10 +2336,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.003084464: the stop was reached, -$101.15 (-1.00 R)"
+      "Trade 6, your short in CRYPTO:PUMP, ended at 0.003084464: the stop was reached, -$102.98 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798481706,
      "session_url": "https://claude.ai/code/session_13",
@@ -2262,10 +2359,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 28 Dec 18:00 UTC: PUMP Price 0.00304789"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798480806,
      "session_url": "https://claude.ai/code/session_12",
@@ -2288,6 +2386,7 @@
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798475406,
      "session_url": "https://claude.ai/code/session_11",
@@ -2308,8 +2407,9 @@
      "done": null,
      "words": null,
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.003224439: the target was reached, $82.15 (+0.82 R)"
+      "Trade 5, your short in CRYPTO:PUMP, ended at 0.003224439: the target was reached, $165.34 (+0.82 R)"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798466106,
      "session_url": "https://claude.ai/code/session_10",
@@ -2332,6 +2432,7 @@
      "woke": [
       "Your alarm \"Short menyerah\" rang at the 1h close of 28 Dec 13:00 UTC: BTC Liquidations, shorts liquidated p96, CVD Futures, taker buy minus sell, futures -2.3 sd, Price of BTC on 4h 48344.7"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798462806,
      "session_url": "https://claude.ai/code/session_9",
@@ -2350,10 +2451,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.003311133: the target was reached, $127.34 (+1.29 R)"
+      "Trade 4, your short in CRYPTO:PUMP, ended at 0.003311133: the target was reached, $201.65 (+1.29 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798459806,
      "session_url": "https://claude.ai/code/session_8",
@@ -2372,10 +2474,11 @@
      "reasons": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.00339042: the stop was reached, -$100.05 (-1.00 R)"
+      "Trade 3, your short in CRYPTO:PUMP, ended at 0.00339042: the stop was reached, -$100.31 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798456506,
      "session_url": "https://claude.ai/code/session_7",
@@ -2394,10 +2497,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "120 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798455906,
      "session_url": "https://claude.ai/code/session_6",
@@ -2420,6 +2524,7 @@
      "woke": [
       "Your alarm \"PUMP keluar rentang\" rang at the 1h close of 28 Dec 09:00 UTC: PUMP Price 0.00340434"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798448406,
      "session_url": "https://claude.ai/code/session_5",
@@ -2438,10 +2543,11 @@
      "reasons": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
-      "Your short in CRYPTO:PUMP ended at 0.003314746: the stop was reached, -$100.00 (-1.00 R)"
+      "Trade 1, your short in CRYPTO:PUMP, ended at 0.003314746: the stop was reached, -$100.00 (-1.00 R)"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798441206,
      "session_url": "https://claude.ai/code/session_4",
@@ -2460,10 +2566,11 @@
      "reasons": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
      "next_check_minutes": 180,
      "done": true,
-     "words": "Goes in at the open of the next 5-minute candle, with 1% at risk.",
+     "words": "Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.",
      "woke": [
       "150 minutes have passed since your last call"
      ],
+     "by_edge": false,
      "trade": "closed",
      "at": 1798439706,
      "session_url": "https://claude.ai/code/session_3",
@@ -2486,6 +2593,7 @@
      "woke": [
       "Your last call ended without a handoff"
      ],
+     "by_edge": false,
      "trade": null,
      "at": 1798430406,
      "session_url": "https://claude.ai/code/session_2",
@@ -2498,6 +2606,7 @@
      "name": "idea",
      "version": 1,
      "status": "active",
+     "launched": false,
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
      "experiments": [
@@ -2512,7 +2621,7 @@
        "average_net_pct": 0.7000000000000001
       }
      ],
-     "at": 1798536038
+     "at": 1798559063
     }
    ],
    "experiments": [
@@ -2529,7 +2638,7 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798536054
+     "at": 1798559087
     }
    ]
   }

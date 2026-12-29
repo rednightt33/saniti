@@ -537,7 +537,7 @@ export function initFlow(ctx: Ctx) {
   const announce = (i: number | null | undefined) => { const k = i === undefined || i === null || i < 0 || i >= N ? null : i; crossFns.forEach(f => f(k)) };
   ctx.onCross = fn => { crossFns.add(fn) };
   /* a series that gets a point says so under a resting pointer as well, once for each series: every indicator's legend was written for each of them, eight times for one of eight lines.
-     Written once in the next frame, with what all of them have by then (UD1044, ERRORS M1698) */
+     Written once in the next frame, with what all of them have by then (UD1044, ERRORS M1703) */
   let below: { i: number; time: any; tip: number } | null = null;
   const underPointer = (i: number, time: any) => { if(!below) requestAnimationFrame(() => { const b = below; below = null; if(!b || life !== lifeId()) return;
       xhLock = true; try { if(ctx.lastTipIdx === b.tip) { flowChart.setCrosshairPosition(flowNet[b.i], b.time, flowBars); showTip(b.i); announce(b.i) } } finally { xhLock = false } }); below = { i, time, tip:ctx.lastTipIdx } };      // the pointer moved since: its own event has written another candle

@@ -7,8 +7,8 @@ import { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import type { Figures } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { DAY, HOUR, slice, STEP, TF_S, TIMEFRAMES, WINDOW_DAYS, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
-import { itemOf, ITEMS } from './catalog.ts';
-import type { Item } from './catalog.ts';
+import { itemOf, ITEMS, MARKS } from './catalog.ts';
+import type { Item, Mark } from './catalog.ts';
 import { all, judge, MOST_OVER, MOST_WITHIN, ofContract, placeOf, PRICE as CLOSE, priceOf, rings } from './alarm.ts';
 import type { Alarm, Past, Seen, Track } from './alarm.ts';
 import { compute, computing, yearBarsOf } from './compute.ts';
@@ -217,6 +217,29 @@ export class Room {
     const days = got.length ? Math.floor(Math.min(...got.map(x => x.days))) : 0, from = end - days * DAY, inside = got.map(x => ({ ticker: x.ticker, rings: x.at.filter(t => t > from).length })), calls = new Set(got.flatMap(x => x.at.filter(t => t > from))).size;
     return { days, calls, per_day: days ? sig(calls / days, 3) : null, coins: inside.sort((x, y) => y.rings - x.rings), without, now };
   }
+  /** {timeframe: how often a day each of MARKS begins, over the candles held, and when that was counted}. Counted once a day, behind the rehearsals */
+  private readonly begins = new Map<string, { days: number; per_day: number[]; at: number }>(); private readonly counting = new Set<string>();
+  private async begun(tf: string) {
+    const n = MARKS.map(() => 0); let days = 0;
+    for (const c of [...this.coins.values()]) {
+      const f = c.frames.get(tf); if (!f?.bars.t.length || !c.published) continue; const from = settled(f), b = f.bars; days = Math.max(days, (b.t.at(-1)! - b.t[from]) / DAY);
+      for (const it of new Set(MARKS.map(m => itemOf(m.indicator)!))) {                     // one indicator at a time: all of them at once are more than is held otherwise
+        const past: Past = { tf, bars: b, values: this.values(c, f, [it]).values, from, n: windowOf(tf) };
+        MARKS.forEach((m, i) => { if (m.indicator === it.key) n[i] += rings({ id: '', tickers: null, timeframe: tf, match: 'all', conditions: [m] }, b, [past], from, 0).at.length }); await pause();
+      }
+    }
+    return { days: Math.floor(days), per_day: n.map(x => days ? sig(x / days, 3) : 0), at: Date.now() };
+  }
+  /** what stands outside its own habit now, coin by coin, and how often each of it begins on a day over all coins (null: not counted yet) */
+  unusual(tf: string): { timeframe: string; days: number | null; marks: (Mark & { per_day: number | null; now: string[] })[] } {
+    const held = this.begins.get(tf);
+    if (this.coins.size && !this.counting.has(tf) && (!held || Date.now() - held.at > DAY * 1000)) {
+      this.counting.add(tf); const run = this.rehearsing.then(() => this.begun(tf)); this.rehearsing = run.catch(() => {});
+      void run.then(x => { this.begins.set(tf, x) }, e => { this.log('warn', 'unusual_not_counted', { tf, message: (e as Error).message }) }).finally(() => { this.counting.delete(tf) });
+    }
+    const seen = this.check(MARKS.map((m, i) => ({ id: String(i), tickers: null, timeframe: tf, match: 'all' as const, conditions: [m] })));
+    return { timeframe: tf, days: held?.days ?? null, marks: MARKS.map((m, i) => ({ ...m, per_day: held?.per_day[i] ?? null, now: seen[i].coins.filter(x => x.closes.at(-1)!.met).map(x => x.ticker) })) };
+  }
   /** the state of one frame's sources: when its candle closed and how old that is */
   clock(f: Frame, now: number) { const s = TF_S[f.tf], closed = f.bars.t.at(-1)! + s, age = Math.round(now / 1000 - closed); return { closed_at: closed, age_s: age, fresh: !f.gap && age < s + LATE_S, contract_at: f.contractAt, contract_fresh: f.contractAt !== null && now / 1000 - f.contractAt < s + LATE_S } }
   sheet(ticker: string, tfs: readonly string[] = TIMEFRAMES, now = Date.now()) {
@@ -226,9 +249,9 @@ export class Room {
       frames: tfs.map(tf => c.frames.get(tf)).filter((f): f is Frame => !!f).map(f => { const b = f.bars, n = b.t.length - 1, all: Readings = new Map([...f.price.readings, ...(f.contract?.readings ?? [])]);
         return { tf: f.tf, ...this.clock(f, now), candle: { open: b.o[n], high: b.h[n], low: b.l[n], close: b.c[n], volume: sig(b.v[n]), change: change(b, TF_S[f.tf]) }, window: Math.min(windowOf(f.tf), n + 1), readings: all, odd: odd(all), beyond: beyond(all), just: just(all), failed: [...f.price.failed, ...(f.contract?.failed ?? [])] } }) };
   }
-  /** all coins at a glance */
+  /** all coins at a glance. heard_at: the end of the newest 5 minutes anything of the coin came for: nobody traded it where that is later than its newest candle, and its feed stands still where it is not */
   map(now = Date.now()) {
-    return [...this.coins.values()].map(c => { const s = this.sheet(c.ticker, TIMEFRAMES, now), d = c.frames.get('5m')?.bars; return s && d ? { ...s, change: { '1h': change(d, HOUR), '4h': change(d, 4 * HOUR), '24h': change(d, DAY) }, trend: trend(d) } : { ticker: c.ticker, error: c.error } });
+    return [...this.coins.values()].map(c => { const s = this.sheet(c.ticker, TIMEFRAMES, now), d = c.frames.get('5m')?.bars; return s && d ? { ...s, change: { '1h': change(d, HOUR), '4h': change(d, 4 * HOUR), '24h': change(d, DAY) }, trend: trend(d), heard_at: Math.max(d.t.at(-1)! + STEP, c.live?.through ?? 0) } : { ticker: c.ticker, error: c.error } });
   }
   health(now = Date.now()) {
     return { ok: true, left_out: this.leftOut, last_tick_at: this.lastTickAt ? new Date(this.lastTickAt).toISOString() : null, list: this.gates.list.health(), files: this.gates.files.health(), live: this.gates.live.health(),

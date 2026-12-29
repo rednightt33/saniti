@@ -43,9 +43,10 @@ def test_the_kinds_of_answers():
 
 def test_the_checks_after_the_model():
     chat, rows = (SRC / 'chat.ts').read_text(), firsts(section(DOC.read_text(), 3), '| Check in `chat.ts` | Finds |')
+    own = chat + (SRC / 'on-chart.ts').read_text() + (SRC / 'names.ts').read_text()
     assert len(rows) >= 10
     for name in rows:
-        assert re.search(rf'\bfunction {name}\(', chat), f'{name} is no function of chat.ts any more'
+        assert re.search(rf'\bfunction {name}\(', own), f'{name} is no function of chat.ts any more'
     # those asked for once, one after the other, on every screen
     chain = re.search(r'const own = k \? null : (.*?); if \(own\)', chat).group(1)
     assert set(re.findall(r'([a-zA-Z]+)\(', chain)) <= set(rows), 'a check of chat.ts has no row in AI_SCREENER.md section 3'

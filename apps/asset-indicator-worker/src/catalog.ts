@@ -122,3 +122,34 @@ export function paramsFor(x: Item, tf: string, yearBars: number): Record<string,
   }
   return p;
 }
+
+/* What can stand outside its own habit, as a condition of an alarm: where an AI trader may begin (the user 2026-12-29: "kita lebih suka kalau AI itu memantau anomali-anomali"). Taken from the catalog, so an indicator that joins is
+   among them: every flag and reference line of the contract's, a level above and below of an oscillator with two guides. A contract's figure that has neither stands at the ends of its own past. Of the price's flags most say that
+   something happened, not that it is far out: those that do are named here, and so are the figures of the price worth setting beside their own past. */
+export interface Mark { indicator: string; output: string; compare: 'value' | 'sd' | 'percentile'; op: 'above' | 'below'; level: number }
+const FAR: Readonly<Record<string, readonly string[]>> = {
+  alpha_volatile: ['outside_up', 'outside_down', 'back_in_up', 'back_in_down'], alpha_block_money: ['spike'], alpha_atr_score: ['above_upper', 'below_lower'], alpha_stochastic: ['cross_ob_up', 'cross_ob_down', 'cross_os_up', 'cross_os_down'],
+  alpha_smi_mtf: ['smi1_ob', 'smi1_os', 'smi2_ob', 'smi2_os', 'smi3_ob', 'smi3_os'], alpha_extract: ['bull', 'bear'], alpha_divergence: ['bull_div', 'bear_div'],
+};
+/** a figure at the ends of its own past: both, or the one that says something (far above a support; much opened, for nothing opened is no news) */
+const ENDS: Readonly<Record<string, 'above' | 'below' | 'both'>> = {
+  'alpha_price_structure_v2.swing_low': 'above', 'alpha_price_structure_v2.swing_high': 'below', 'alpha_sma_band.distance_pct': 'both', 'vwap.vwap': 'both', 'rvol.rvol': 'above', 'bollinger_width.bandwidth': 'both', 'natr.natr': 'both',
+  'dv_oi_flow.xl': 'above', 'dv_oi_flow.xs': 'above',
+};
+/** settings of a figure that is counted in standard deviations already */
+const BY_SD: Readonly<Record<string, string>> = { dv_ls_zscore: 'z' };
+const PCT = 95, SD = 2;
+export const MARKS: readonly Mark[] = ITEMS.flatMap((x): Mark[] => {
+  const outs = x.outs.filter(o => !o.late), at = (o: string, compare: Mark['compare'], op: Mark['op'], level: number): Mark => ({ indicator: x.key, output: o, compare, op, level });
+  const both = (o: string, by: 'sd' | 'percentile', n: number, side: 'above' | 'below' | 'both' = 'both') => [...(side === 'below' ? [] : [at(o, by, 'above', n)]), ...(side === 'above' ? [] : [at(o, by, 'below', by === 'sd' ? -n : 100 - n)])];
+  if (x.source === 'contract') {
+    const flags = outs.filter(o => o.kind === 'flag'); if (flags.length) return flags.map(o => at(o.k, 'value', 'above', .5));
+    if (x.line) return both(x.line.k, x.line.by, x.line.at);
+    if (BY_SD[x.key]) return [at(BY_SD[x.key], 'value', 'above', +(x.params.sd as number) || SD), at(BY_SD[x.key], 'value', 'below', -(+(x.params.sd as number) || SD))];
+    if (x.key === 'dv_strength') return outs.flatMap(o => both(o.k, 'sd', SD));
+    return outs.filter(o => o.kind === 'figure').flatMap(o => both(o.k, 'percentile', PCT, ENDS[`${x.key}.${o.k}`] ?? (o.label.includes('written below zero') ? 'below' : 'both')));
+  }
+  if (FAR[x.key]) return FAR[x.key].map(o => at(o, 'value', 'above', .5));
+  const own = outs.find(o => o.kind === 'figure' && !o.aside); if (x.guides.length === 2 && own) return [at(own.k, 'value', 'above', Math.max(...x.guides)), at(own.k, 'value', 'below', Math.min(...x.guides))];
+  return outs.flatMap(o => { const side = ENDS[`${x.key}.${o.k}`]; return side ? both(o.k, 'percentile', PCT, side) : [] });
+});

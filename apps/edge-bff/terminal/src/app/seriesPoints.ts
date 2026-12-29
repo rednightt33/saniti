@@ -1,4 +1,4 @@
-/* UD1044 (the user 2026-12-29: "Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth"; ERRORS M1698): a live price changes the newest candle, and every
+/* UD1044 (the user 2026-12-29: "Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth"; ERRORS M1703): a live price changes the newest candle, and every
    indicator gave its series their whole history again: 80 to 130 ms an indicator on 9,000 candles, in which the pointer stands still. A series is given the points that changed, and nothing
    where none did. What is compared is the points as they are drawn (their time, value and colour), so a new setting, colour or candle needs no rule of its own: it differs, and all are given. */
 

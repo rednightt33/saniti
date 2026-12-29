@@ -104,7 +104,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
   rule 3).
 - [ ] **[KS-13]** What runs by a stream, a clock or a poll draws and asks nothing in an EDGE tab that is not shown, with several tabs
   open and the stream running, and is on the newest values when shown again (M1171; `shared/seen.ts`).
-- [ ] **[KS-13]** A chart that follows live figures, with six of its indicators on and the pointer going to and fro: no frame over 100 ms (M1698; `derivatives_check.mjs` "a moving price under the pointer"); a
+- [ ] **[KS-13]** A chart that follows live figures, with six of its indicators on and the pointer going to and fro: no frame over 100 ms (M1703; `derivatives_check.mjs` "a moving price under the pointer"); a
   change of one point gives the series one point.
 - [ ] **[KS-13]** What was open a moment ago comes back from what the page holds (A, B, A, B: the second A waits for nothing), is asked
   again beside it, and what is held has a limit in size, not only in number (M1173).

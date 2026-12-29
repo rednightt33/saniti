@@ -60,7 +60,7 @@ export function trapped(rows: { t: number; c: number | null; moved: number | nul
 /** a candle's start from its key ('2026-12-27' or '2026-12-27 08:05', the coin's clock: UTC) */
 export const startOf = (key: string) => Date.parse(key.length > 10 ? `${key.slice(0, 10)}T${key.slice(11, 16)}:00Z` : `${key}T00:00:00Z`) / 1000;
 
-/** a row by the names of its columns, in the order of COLUMNS (derivatives.test.ts). Written out: 17,000 of them made from pairs of name and value took 40 ms at every new figure (ERRORS M1698) */
+/** a row by the names of its columns, in the order of COLUMNS (derivatives.test.ts). Written out: 17,000 of them made from pairs of name and value took 40 ms at every new figure (ERRORS M1703) */
 const named = (t: number, r: Row): Record<Name, number | null> & { t: number } => ({ c:r[0], f:r[1], fu:r[2], s:r[3], su:r[4], oi:r[5], ls:r[6], fr:r[7], lo:r[8], sh:r[9], tp:r[10], fv:r[11], sv:r[12], xl:r[13], xs:r[14], yl:r[15], ys:r[16], tl:r[17], ts:r[18], el:r[19], es:r[20], t });
 
 /** the rows of a contract in one length, the live ones laid over the published */

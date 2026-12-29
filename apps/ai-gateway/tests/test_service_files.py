@@ -35,7 +35,7 @@ def test_each_login_reaches_what_the_migrations_gave_it(database, none_left):
             code, said[name] = provision(database, **{name: password})
             assert code == 0 and password not in said[name], said[name]
     assert re.search(r'ai_gateway_login provisioned; on the 21 tables .* INSERT on 10, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
-    assert re.search(r'ai_trader_engine_login provisioned; on the 23 tables .* INSERT on 13, UPDATE on 8', said['AI_ENGINE_DB_PASSWORD']), said
+    assert re.search(r'ai_trader_engine_login provisioned; on the 23 tables .* INSERT on 14, UPDATE on 8', said['AI_ENGINE_DB_PASSWORD']), said
 
 
 def test_a_right_nobody_gave_in_a_migration_stops_it(database, none_left):

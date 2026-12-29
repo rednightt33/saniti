@@ -207,7 +207,7 @@ describe('the contract on the chart\'s candles', () => {
   });
   it('names a row by its columns, in their order, and says when the first one opens', () => { const r = new Rows(300); r.addFile(doc([T0 + 300, T0], () => COLUMNS.map((_, k) => k + 1))); expect(r.between(0, Infinity)).toEqual([T0, T0 + 300].map(t => ({ ...Object.fromEntries(COLUMNS.map((n, k) => [n, k + 1])), t })));
     expect(Object.keys(r.between(0, Infinity)[0])).toEqual([...COLUMNS, 't']); expect(r.begins()).toBe(T0); r.addFile(doc([T0 - 300], () => row(1))); expect([r.begins(), r.between(T0 - 300, T0 + 300).length]).toEqual([T0 - 300, 2]) });
-  it('what is trapped is counted alone where it is asked for, and is the same there (ERRORS M1698)', () => {
+  it('what is trapped is counted alone where it is asked for, and is the same there (ERRORS M1703)', () => {
     const n = 1000, rows = Array.from({ length:n }, (_, i) => ({ t:T0 + i * 300, c:50 + 5 * Math.sin(i / 30), moved:i ? 9 * Math.sin(i * 1.3) : null, before:1000 + 9 * Math.cos(i), net:Math.sin(i * 1.7) })), all = trapped(rows), part = trapped(rows, T0 + 990 * 300);
     expect(part.slice(990)).toEqual(all.slice(990)); expect(all.slice(990).every(x => x)).toBe(true); expect(part.slice(0, 990).every(x => x === null)).toBe(true); });
   it('keeps the last reading of a candle and never a gap as a zero', () => {

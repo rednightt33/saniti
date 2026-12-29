@@ -226,7 +226,7 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
                 text = f.read_text(encoding='utf-8', errors='replace')
                 where = f'{page} {kind} {f.name}'
                 if page == 'ai_screener' and f.name.startswith(('cards-', 'panes-', 'press-', 'tips-')):
-                    # the answers' cards, the chart of a pattern and what a press opens (press-, ERRORS M1697), files apart that are loaded once the page stands (vite.config.ts filesApart): they hold no registry, so neither a released item nor another (ERRORS M1616)
+                    # the answers' cards, the chart of a pattern and what a press opens (press-, ERRORS M1702), files apart that are loaded once the page stands (vite.config.ts filesApart): they hold no registry, so neither a released item nor another (ERRORS M1616)
                     assert [m for m in [*released, *others, plant['formula']] if m in text] == [], f'{where}: a registry has come into it; it has to go through release-filter.mjs then'
                     continue
                 assert [m for m in released if m not in text] == [], f'{where}: the plant did not reach this bundle'

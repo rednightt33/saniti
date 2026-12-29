@@ -36,7 +36,7 @@ from .desk import WIB, Desk, next_due
 LOOK_S, LATE_S, LOCK, KEY_HEADER, COINS_S = 10, 180, 'ai_trader.engine', 'x-ai-engine-key', 20
 MOST_PLANNED, MOST_MESSAGE, YEAR_S = 20, 1000, 366 * 86400
 BARS = {'5m': (300, 8064), '1h': (3600, 2160)}             # what the page's charts take: 28 days for a trade, 90 for BTC beside the accounts
-PRICES_LATE_S = 900                                        # a coin without a newly closed 5-minute candle for this long has no price
+PRICES_LATE_S = 900                                        # a coin nothing came of for this long has no price: neither a candle nor the 5 minutes of its contract, which come whether or not anybody trades it
 
 
 # "I am the only copy" is held for as long as the service lives. It has a class of its own, `only_copy`: a plain advisory lock on this database says "a job is working", and Postgres's memory
@@ -58,7 +58,7 @@ class Engine:
         self.desk = Desk(self.pool, self.worker, self.caller, clock, log)
         self.desk.sub_agents = s.sub_agents
         self.began, self.looked, self.said, self.lock = clock(), {}, {}, None
-        self.coins, self.closed, self.asked_at = [], {}, 0      # closed: {coin: when its newest 5-minute candle closed}
+        self.coins, self.heard, self.asked_at = [], {}, 0       # heard: {coin: the end of the newest 5 minutes anything of it came for}
 
     async def alone(self):
         """whether this process holds the engine's lock: on a connection of its own, which lets it go when the process ends"""
@@ -131,19 +131,20 @@ class Engine:
                 every_coin = await self.worker.map()
                 self.desk.coins, coins = tuple(c['ticker'] for c in every_coin), [c for c in every_coin if 'price' in c]
                 self.coins = [{'ticker': c['ticker'], 'price': c['price'], 'change': c['change']['24h'], 'trend': c.get('trend', [])} for c in coins]
-                self.closed.update({c['ticker']: f['closed_at'] for c in coins for f in c['frames'] if f['tf'] == '5m'})
+                self.desk.newest.update({c['ticker']: f['closed_at'] for c in coins for f in c['frames'] if f['tf'] == '5m'})
+                self.heard.update({c['ticker']: max(self.desk.newest.get(c['ticker'], 0), c.get('heard_at') or 0) for c in coins})
             except Unavailable:
                 pass                                        # the ones before stand, with their time
         return self.coins
 
     def late(self, tickers, held=True):
-        """the coins of these whose prices stopped coming, or None. By the candles that came, not by whether anything answered: the service away, one coin stuck and a feed that stands still
-        look the same. Of no coin in particular (no trade, nothing waited for): when none has a price. `held` false: coins that are only waited for, and one that is not read any more is not missed"""
-        now, end = self.clock(), lambda t: self.closed.get(t, self.began)
+        """the coins of these whose prices stopped coming, or None. By what came, not by whether anything answered: the service away, one coin stuck and a feed that stands still
+        look the same; a coin that nobody trades for a while has no candle and is not late (2026-12-29: 15 messages for one quiet coin in a day). Of no coin in particular (no trade, nothing waited for): when none has a price. `held` false: coins that are only waited for, and one that is not read any more is not missed"""
+        now, end = self.clock(), lambda t: self.heard.get(t, self.began)
         if not held and self.coins:
             tickers = {t for t in tickers if any(c['ticker'] == t for c in self.coins)}
         if not tickers:
-            newest = max(self.closed.values(), default=self.began)
+            newest = max(self.heard.values(), default=self.began)
             return {'since': int(newest), 'tickers': []} if now - newest > PRICES_LATE_S else None
         still = sorted(t for t in tickers if now - end(t) > PRICES_LATE_S)
         return {'since': int(min(end(t) for t in still)), 'tickers': still} if still else None
@@ -208,7 +209,7 @@ def create_app(settings=None, engine=None, loop=True):
             coins, catalog = await e.prices(), await e.desk.names()
             traders = [x for x in [await state.of(c, t, e.desk, e.late, catalog) for t in s.traders] if x]
             themes = await state.known_themes(c)
-        return State({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.closed.values(), default=0)), 'traders': traders, 'themes': themes, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
+        return State({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.desk.newest.values(), default=0)), 'traders': traders, 'themes': themes, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
 
     async def get_bars(request):
         q = request.query_params

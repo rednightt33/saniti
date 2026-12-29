@@ -1,0 +1,15 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261229_150_ai_trader_auto.sql sha256=890a7586f67478971ab1599b6e511ca1ccd5854b7a9023b2da44f1d067750f75
+OUT {"q": "limits", "ms": 3, "part": 0, "rows": [[10, 3.0, 3.0, 1.0, 25.0, 25.0, 48, 30, 30, 1]]}
+OUT {"q": "nothing_is_launched", "ms": 2, "part": 0, "rows": [[114, 0]]}
+OUT {"q": "verdicts_of_coins", "ms": 2, "part": 0, "rows": [["rejected", "rejected", 777], ["rejected", "unclear", 83], ["supported", "supported", 57], ["supported", "unclear", 3], ["unclear", "rejected", 26], ["unclear", "supported", 65]]}
+OUT {"q": "verdicts_of_coins", "ms": 2, "part": 1, "rows": [["unclear", "unclear", 650]]}
+OUT {"q": "verdicts_of_tests", "ms": 1, "part": 0, "rows": [["rejected", "rejected", 15], ["rejected", "supported", 5], ["rejected", "unclear", 6], ["supported", "supported", 8], ["supported", "unclear", 2], ["unclear", "rejected", 4]]}
+OUT {"q": "verdicts_of_tests", "ms": 1, "part": 1, "rows": [["unclear", "supported", 20], ["unclear", "unclear", 15], [null, "rejected", 16], [null, "unclear", 12]]}
+OUT {"q": "decisions", "ms": 2, "part": 0, "rows": [["close", 1, 1, 0], ["open", 10, 0, 0], ["pass", 16, 0, 0], ["wait", 2, 0, 0]]}
+OUT {"q": "trades", "ms": 2, "part": 0, "rows": [["closed", 3, 0], ["entering", 1, 0], ["open", 4, 0]]}
+OUT {"q": "rules", "ms": 3, "part": 0, "rows": [[55, 55]]}
+OUT {"q": "engine_reads_the_view", "ms": 2, "part": 0, "rows": [[95]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

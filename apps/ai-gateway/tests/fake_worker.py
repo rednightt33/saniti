@@ -42,6 +42,9 @@ class FakeWorker:
         if path == '/v1/rehearse' and r.method == 'POST':
             self.rehearsed = json.loads(r.content)
             return httpx.Response(200, json=self.past)
+        if path == '/v1/unusual':
+            return httpx.Response(200, json={'timeframe': q['tf'], 'days': self.past['days'], 'marks': [{'indicator': 'dv_liquidations', 'output': 'bar_l', 'compare': 'value', 'op': 'crosses_above', 'level': .5, 'per_day': 15.4, 'now': ['CRYPTO:HYPE']},
+                                                                                                       {'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'crosses_below', 'level': 30, 'per_day': None, 'now': []}]})
         if path == '/v1/map':
             return httpx.Response(200, text='# All coins\n## BTC: 100\n4h: nothing unusual\n1D: Open interest p99.2')
         if q.get('ticker') not in ('CRYPTO:BTC', 'CRYPTO:HYPE'):

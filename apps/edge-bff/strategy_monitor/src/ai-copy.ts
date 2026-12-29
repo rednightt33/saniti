@@ -10,5 +10,5 @@ const tested = (e: AiTest, own?: NonNullable<AiStrategy['own']>[number]): string
   `Tested on: ${e.tickers.map(t => t.split(':').pop()).join(', ')}, ${e.timeframe} candles.`, ...e.note ? [`What came out: ${e.note}`] : []].join('\n');
 const by = (who: string) => `By ${who}, an AI that trades crypto on paper money.`;
 export const strategyText = (who: string, name: string, s: AiStrategy, tests: AiOne['experiments']): string => { const T = tests.filter(e => s.experiments.includes(e.experiment_id));
-  return [`Trading strategy: ${name}`, `${by(who)} Version ${s.version}, ${s.status === 'active' ? 'in use' : 'retired'}, written ${stamp(s.at)} WIB.`, '', 'RULES', s.rules, '', 'WHY THIS VERSION', s.reason, ...T.flatMap(e => ['', 'THE TEST IT STANDS ON', tested(e, s.own?.find(o => o.experiment_id === e.experiment_id))])].join('\n') };
+  return [`Trading strategy: ${name}`, `${by(who)} Version ${s.version}, ${s.status !== 'active' ? 'retired' : s.launched ? 'launched' : 'a draft, not launched'}, written ${stamp(s.at)} WIB.`, '', 'RULES', s.rules, '', 'WHY THIS VERSION', s.reason, ...T.flatMap(e => ['', 'THE TEST IT STANDS ON', tested(e, s.own?.find(o => o.experiment_id === e.experiment_id))])].join('\n') };
 export const ideaText = (who: string, e: AiTest): string => ['Trading idea, tested on past candles', by(who), '', tested(e)].join('\n');

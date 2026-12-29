@@ -13,12 +13,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 MIGRATIONS = sorted((Path(__file__).resolve().parents[3] / 'database' / 'migrations').glob('*_ai_trader_*.sql'))
-KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal')}
+KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal', 'holds', 'report')}
 
 
 @pytest.fixture(scope='module')
 def database():
-    """one for each file of tests: 1,800 trades one file made up pushed another's one out of the 200 newest that read_cases reads (ERRORS M1697)"""
+    """one for each file of tests: 1,800 trades one file made up pushed another's one out of the 200 newest that read_cases reads (ERRORS M1702)"""
     admin = os.environ.get('AI_TRADER_TEST_POSTGRES_URL')
     if not admin:
         if os.environ.get('AI_TRADER_TEST_REQUIRE_POSTGRES'):

@@ -70,7 +70,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     const b = ohlc[i], vol = volume[i], old = i < ctx.N - 1, r = s || realShape(i);
     ctx.candle.update({ time:b.time, open:r.o, high:r.h, low:r.l, close:r.c, ...ctx.candleLook?.(i) }, old);
     ctx.volumeSeries.update({ time:b.time, value:r.v, color:vol.color }, old);
-    /* the line under the candles is not seen: it takes the real value at the end, not one at every frame of the way (ERRORS M1698) */
+    /* the line under the candles is not seen: it takes the real value at the end, not one at every frame of the way (ERRORS M1703) */
     if (ctx.displayMode !== 'return') { if (!s || ctx.mainLine.options().visible !== false) ctx.mainLine.update({ time:b.time, value:r.c }, old); onWay = s ? [[s.c, b.close]] : []; return }
     if (i === 0) { ctx.updateMainDisplay(); onWay = []; return }             // the Return line's base changed: the whole line
     const real = +returnOf(b.close).toFixed(2), drawn = s ? offGrid(returnOf(s.c), real) : real;
@@ -85,7 +85,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     probe.glide.frames++; probe.glide.maxMs = Math.max(probe.glide.maxMs, performance.now() - t0);
     if (done) { glide = null; probe.glide.ended++ } else raf = requestAnimationFrame(step);
   }
-  /** whether the way from `from` can be seen: a pixel of the candle or of its volume. Every frame of a glide draws every pane again: fifteen drawings for a move nobody sees (ERRORS M1698) */
+  /** whether the way from `from` can be seen: a pixel of the candle or of its volume. Every frame of a glide draws every pane again: fifteen drawings for a move nobody sees (ERRORS M1703) */
   const seenMove = (from: Shape, to: Shape) => { const far = (s: any, a: number, b: number) => { const p = s.priceToCoordinate(a), q = s.priceToCoordinate(b); return p != null && q != null && Math.abs(p - q) >= 1 };
     const on = (s: any) => s.options().visible !== false, price = on(ctx.candle) ? ctx.candle : ctx.mainLine;
     return ctx.displayMode === 'return' || far(price, from.c, to.c) || price === ctx.candle && (far(price, from.h, to.h) || far(price, from.l, to.l)) || on(ctx.volumeSeries) && far(ctx.volumeSeries, from.v, to.v) };

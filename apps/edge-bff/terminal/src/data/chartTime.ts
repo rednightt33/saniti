@@ -13,7 +13,7 @@ export function dayTick(time: any, type: number): string | null {
   const d = typeof time === 'number' ? new Date(time * 1000).toISOString() : typeof time === 'string' ? time : time && typeof time === 'object' ? `${time.year}-${String(time.month).padStart(2, '0')}-${String(time.day).padStart(2, '0')}` : '';
   const m = /^\d{4}-(\d\d)-(\d\d)/.exec(d); return m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1]}` : null;
 }
-/* a candle's time is asked for once for every line of every indicator: 9,000 candles, read as a date each time, were a tenth of a drawing (ERRORS M1698) */
+/* a candle's time is asked for once for every line of every indicator: 9,000 candles, read as a date each time, were a tenth of a drawing (ERRORS M1703) */
 const seconds = new Map<string, number>(), KEYS_KEPT = 60_000;
 export const toChart = (t: any) => { if (typeof t !== 'string' || t.length <= 10) return t; let s = seconds.get(t);
   if (s === undefined) { if (seconds.size >= KEYS_KEPT) seconds.clear(); seconds.set(t, s = Date.parse(t + ':00Z') / 1000) } return s };

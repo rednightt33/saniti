@@ -25836,7 +25836,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1698 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed, sent with the user's go of the same day)
+### M1703 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed, sent with the user's go of the same day)
 
 - **Symptom:** 5M chart of a coin, the pointer moved without rest: smooth while the price stands, smooth without indicators; with six futures indicators and a price a second frames of 116 to 750 ms, about 20 over 100 ms in 14 seconds (1.9 s at half the processor's speed).
 - **Verified root causes (profiles of the page, each measured again after its cure):** (1) a new price changes the newest candle, and `refreshMulti` gave every line of every indicator its 10,000 points again: 80 to 130 ms an indicator, of which the formula was 10. (2) The contract's figures, every 10 s, computed every futures indicator in one block (250 to 600 ms). (3) The same indicators were computed again every 3 s with the price, which they do not read. (4) The library says "the crosshair moved" for each series that gets data while the pointer rests: every legend was written for each line. (5) It also looks for the line under the pointer at each point and each option given: 3 of the 3.5 ms of one; options that were so already were set again. (6) The futures rows were made anew from names and values (40 ms) and what is trapped counted for five days where the last candle was asked.
@@ -25846,7 +25846,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** the library draws all panes at each change: with many panes a slow computer still drops frames while the price glides (C17, the user's own rule: a jump there would need a word of the user). `view_work_check.mjs` W6 asks for a count that the kept answers no longer give (red before this change too; what it guards, no long task at a live change, holds).
 - **Lesson:** a live chart is tried with a moving pointer and a moving price together, with indicators on.
 
-### M1697 — Five tests red on `main` for a day, left by work of other sessions: lists that were not told of new files, one database for all test files, a page over its budget (found 2026-12-29 by the agent reading CI; four fixed the same day, the budget asked: UD1043)
+### M1702 — Five tests red on `main` for a day, left by work of other sessions: lists that were not told of new files, one database for all test files, a page over its budget (found 2026-12-29 by the agent reading CI; four fixed the same day, the budget asked: UD1043)
 
 - **Symptom:** "Backend tests" red on every commit since 11:33 UTC and "Generated files" since 14:52; each session read its own part and passed the rest by.
 - **Verified root causes:** (1) `apps/screener-table/Dockerfile` copies `shared/screen-columns.ts`, and `.railway/railway.ts` did not watch it: a change of it alone would not have built the engine again. (2) The list of what edge-bff's image copies (`test_backtest.py`) lacked `screener2/src/line.ts`. (3) The planted-items test did not know `press-*.js`, a file apart that holds no registry. (4) `apps/ai-gateway/tests`: one database for every file of tests; 1,800 trades made up by the engine's tests pushed the gateway's one out of the 200 newest `read_cases` reads. The gateway itself was right: alone the file passed. (5) The new Screener's script is 169,995 characters of its 160,000 since the Columns menu of UD1031.
@@ -25854,6 +25854,21 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the three lists; a database for each file of tests (`conftest.py`, scope module): 130 of 130. `AI_MODELS.md` was written again the same day. The watched file goes to Railway with the next `config apply`, at the latest when `live` moves past this commit.
 - **Does not cover:** (5): a budget is loosened with the user's word alone (PAGE_PERFORMANCE.md), or the page is split.
 - **Lesson:** a red run on `main` is read to its last job by whoever pushes next, whoever made it red.
+### M1698 — The gateway went on with 1% of risk after the owner's 3% was installed (found 2026-12-29 by the agent in the start log; corrected the same day)
+
+- **Symptom:** the new `ai-gateway` logged `max_risk_pct` 1 while the accounts, the code's default and the prompt said 3. An entry of more than 1% would have been refused.
+- **Verified root cause:** the variable `AI_TRADER_MAX_RISK_PCT` had been set on the service in stage 2; a set variable wins over the default in `app/config.py`, and the change of the limit went to the default and to `ai_trader.account.risk_pct` alone.
+- **General class:** one limit kept in two places, the older of which wins without a word. The same can happen to every number that is both in a service's variables and in a table or a default.
+- **Solution:** the variable set to 3 and read back in the log.
+- **Lesson:** before a limit is changed, list where it stands (code, table, variables of the service) and read the value in use after the deploy.
+
+### M1697 — The AI traders' engine stood still for a minute after a column was dropped (found 2026-12-29 by the agent in the log; running again the same minute, the permanent fix is proposed and not built)
+
+- **Symptom:** from 16:36:49 to 16:37:57 UTC every look of `ai-trader-engine` ended in "cached plan must not change result type" (SQLSTATE 0A000). No stop, target or alarm was judged in that time; the next look read the candles since: the one entry decided before it went in at its own candle, and the other open positions stood between their stop and target.
+- **Verified root cause:** psycopg prepares a statement on the server after its fifth use on a connection. The engine keeps its connections open and reads `SELECT *`; migration `20261229_151` took columns off that table, and PostgreSQL refuses a prepared statement whose columns changed.
+- **General class:** a table whose columns change (added or dropped) while a service holds prepared statements that name no columns. It concerns every always-on service with a pool, not this table.
+- **Stopgap (done):** the engine and the gateway started again after the migration.
+- **Permanent fix (proposed to the user, not built):** the two pools prepare no statements (`prepare_threshold=None`), so that any later migration leaves them running.
 
 ### M1696 — The check to run after every upload of `asset-indicator-worker` could not run since 2026-12-28 (found 2026-12-29 by the agent after the upload; fixed the same day)
 
@@ -25880,6 +25895,32 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the words follow the unit ("tepat" in coins alone); the explanation says that there are always as many longs as shorts and what the two lines split; what could not be split is written as an amount, measured as open interest's change less longs and shorts; futures too say from when they count; a time without a contract, a feed that is late, a coin without a spot pair and an ended period's "Final 24h" are said, with the box open or shut. `inventoryDef.ts` `less`, `registry.json`.
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
+
+### M1699 — "Reading the chart…" stayed for good where no day of those picked fits (found 2026-12-29 by the agent while it drew a mockup on the built page; fixed in `26c4c6be0`, on the session branch, before it was ever deployed; tested by its author only)
+
+- **Symptom:** with days picked with Alt+B and a condition none of them met, the sentence said so and the line "Reading the chart…" went on under it.
+- **Verified root cause:** `beside-chart.ts` `dress` puts the new table in place of what stands there and does nothing when there is no table; the line that waits was then never taken away.
+- **General class:** a place holder that only a result replaces. Every answer without rows had it here: days picked that hold none, a condition a stock never met.
+- **Fixed:** an answer about days without rows takes its card away. **Covers:** both. **Not:** nothing known.
+- **Verified:** `test_days_picked_that_hold_none_say_so_and_nothing_is_waited_for`.
+
+### M1701 — "Mark when the golden cross was" marked 160 days for 8 crosses (found 2026-12-29 by the agent with the model's own answer on INDY's real chart; fixed in `2ce51ec71`, on the session branch, before it was ever deployed; tested by its author only)
+
+- **Symptom:** the Terminal's chat marked every one of the 20 days after each cross of SMA 20 and 50, "160 hari sejak 26 Mar 2024".
+- **Verified root cause:** `within` says of a screen on how many of the newest candles something may have been so, 20 where nobody says; `on-chart.ts` `readOf` gave it to the page as it was, and `holdsOn` then holds on every candle that has the event within the 20 before it. The service's own days (`Screener.days`) use it only to say how far back to look.
+- **General class:** one field that means "how far back" for a list of stocks and is read as "holds for so long" where the days themselves are the answer. A number with a time ("RSI di atas 70 dalam sebulan ini") had the same fault, over the whole chart.
+- **Fixed:** over a chart an event is looked for on its own candle (`everTime`), and a time the question names becomes `back`, the newest candles that are looked at (`over-days.ts`); "15 of 20 days" stays what it is. The chip no longer says "in the last 20 days" where the whole chart is meant.
+- **Covers:** every signal, cross and number with a time, on every timeframe. **Not:** a kept conversation of the AI Screener opened in the Terminal keeps its 20 days, as its chip says.
+- **Verified:** the eight days against a sum of the raw closes made apart from it; `tests/on-chart.test.ts` against its own averages.
+
+### M1700 — "Net ratio", as the Terminal calls it, was read as the net buying of foreigners (found 2026-12-29 by the agent among five paid questions; fixed in `2ce51ec71`, on the session branch, not deployed; the AI Screener on the beta has it too; tested by its author only, the paid model not asked again)
+
+- **Symptom:** "tandai hari ketika net ratio di atas 10% tapi harganya turun" used FL11 with the note "Net ratio dibaca sebagai net buying asing persen dari nilai transaksi"; the Terminal shows FL58 as "Trade Flow · Net Ratio".
+- **Verified root cause:** the dictionary the model reads holds our plain name of an indicator ("Aggressive buys − sells") and not the names EDGE shows on its charts: 339 of the catalog's 814 names stand nowhere in it. Only the connector's search and the names after an @ knew them.
+- **General class:** a name that stands on EDGE's own screen and that the reader was never told. More likely in the Terminal, where the person reads the name off the chart; any indicator, those to come too.
+- **Fixed:** the dictionary is paid for with every question and stays as it is. A name the question holds is told beside it from the catalog (`names.ts` `shownIn`: "net ratio" is FL58), and an answer that says itself that it took it for something else, or that it is not in the data, goes back once (`misnamed`).
+- **Covers:** every name written with a capital in the catalog, of two words or in capitals (HAKA: one of FL58 to FL62). **Not:** words to search by in small letters ("net sell" is rupiah or percent, as the rules say); a wrong reading without a word in the note, which the chips show.
+- **Verified:** 4 of the 1,253 questions of the trials get such a line, and rightly; `tests/on-chart.test.ts`. The reading of the paid model with it is not measured: the five questions of this stage were spent.
 
 ### M1693 — Weekly and monthly charts of a coin whose prices are older than its futures data: "Open interest 0", "Long open NaN%", and a tick on the right axis that read as a minus (found 2026-12-29 by an auditor in the browser; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
 

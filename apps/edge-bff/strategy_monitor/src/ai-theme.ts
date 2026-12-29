@@ -10,7 +10,7 @@ export const winRate = (r: { trades: number; won: number }) => r.trades ? Math.r
 export const rOf = (v: number | null) => v === null ? '—' : `<span class="${ud(Number(v.toFixed(2)))}">${sg(v, 2)} R</span>`;
 export const made = (t: { trades: number; usd: number }) => t.trades ? `<span class="${ud(t.usd)}">${usdSigned(t.usd)}</span>` : '—';
 /** what no theme changes, from the account's own limits */
-export const rules = (l: AiOne['limits']): string[] => [`At most ${l.risk_pct}% at risk in a trade`, `At most ${n_(l.max_open, 'position')} at once`, 'A stop on every trade', `All positions at most ${l.max_leverage}x the balance`, `No new trade after losing ${l.day_loss_pct}% in a day`, 'A reason and a handover for every call'];
+export const rules = (l: AiOne['limits']): string[] => [`At most ${l.risk_pct}% at risk in a trade`, 'A stop on every trade', `Each position at least ${l.least_leverage}x the balance, where that risk allows it`, `All positions at most ${l.max_leverage}x the balance`, `Closed after ${l.hold_hours} hours at the latest`, 'A reason and a handover for every call'];
 /** the themes a new one is chosen from: every one any AI had, and who has it now */
 export function choices(known: readonly { name: string; words: string }[], all: readonly AiOne[], mine: AiOne, nice: (s: string) => string): { name: string; words: string; who: string }[] {
   return known.map(k => { const by = all.filter(t => t.themes[0]?.name === k.name); return { ...k, who: mine.themes[0]?.name === k.name ? 'Its theme now' : by.length ? by.map(t => nice(t.trader)).join(', ') : 'Nobody has it now' } });

@@ -284,7 +284,7 @@ const paths = {
     const small = await open({ tf:'1h', width:390, height:844, list:COUNTS.map(def => ({ def, params:{} })) }); await shoot(small.page, 'inventory_phone'); check('a phone: no sideways scroll, no error', await small.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !small.errors.length, small.errors); await small.context.close();
   },
   async 'a moving price under the pointer'() {
-    /* UD1044 (the user 2026-12-29: "Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth"; ERRORS M1698). The price moves every second and the contract's figures with it, while the pointer
+    /* UD1044 (the user 2026-12-29: "Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth"; ERRORS M1703). The price moves every second and the contract's figures with it, while the pointer
        goes to and fro: no frame waits long, and what was given point by point is, pixel by pixel, what a page opened now draws from nothing */
     const NOW = ASSET_END + 14 * 3600 + 130, LEN = { ...ASSET_TIMEFRAMES, D:DAY }, TFS = Object.keys(LEN), T = 'CRYPTO:BTC', feed = s.live, rows = s.shelf.rows(T, '5m').filter(r => r[0] >= ASSET_END - 2 * DAY).map(r => [...r]), kept = state.extra; let seq = 1_798_207_000_000_000;
     for (let b = ASSET_END, k = 0, c = rows.at(-1)[4]; b <= NOW; b += 300, k++) { const o = c; c += ((k * 7919) % 5 - 2) * 10; rows.push([b, o, Math.max(o, c) + 10, Math.min(o, c) - 10, c, 10 + k % 7]) }

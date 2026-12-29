@@ -74946,6 +74946,138 @@
     "d24e2b750"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/ai-trader-auto",
+   "finding_id": "AI Trader auto",
+   "title": "A strategy the AI launched is entered by EDGE at every signal, then the AI is called; a draft is only followed; the owner's limits are the only ones",
+   "errors": [],
+   "finding": "To check: that a launched strategy goes in at the next 5-minute open on the candle its rule comes true, once until it was false in between, and a draft never does; that a paused account opens nothing; that size keeps to 3% at the stop, at least 1x where 3% allows it, and 25x for all positions together, also when two signals come at once; that a stop nearer than 0.2% is widened and the target keeps 1.2; that a trade ends at its hours, 48 at the most; that several positions on one coin are closed and moved each by its own number; that no move of a stop can lose more than 3% of the balance; that a call near a stop or a target follows a moved level and comes once; that the report holds every signal and trade of its own AI and of no other; that the verdict of a test follows the four figures and refuses nothing.",
+   "fix_note": "database/migrations/20261229_150_ai_trader_auto.sql, 20261229_151_ai_trader_auto_limits_gone.sql; apps/ai-gateway/app/engine/desk.py, rules.py, state.py, tools.py, store.py, cases.py, checks.py; apps/asset-indicator-worker/src/alarm.ts, room.ts, server.ts; apps/edge-bff/app/ai_trader.py, strategy_monitor/src; apps/ai-gateway/task/",
+   "author_test": "144 tests of the gateway and the engine with a real PostgreSQL, 81 of the indicator service, 71 of the page, 13 of edge-bff for the tab, and the migrations rehearsed with their way back (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Masuk otomatis\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "962e4ed7f"
+   ],
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-stage-1",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1034",
+   "title": "The AI chat beside the Terminal's chart, stage 1",
+   "finding": "To check: that a question without a stock is of the chart's, one with another stock is of that one and is never drawn on this chart; that every level, zone, trend line and marked day stands on the price and the candle the answer names, on 15 minutes to a month, after a zoom, a switch of timeframe and of ticker, and with several charts; that the days are those the figures themselves give; that what is kept is the person's own drawing, one step of Undo, and saved with it; that the chat keeps its conversation over every rebuild; that Alt+B, Esc and Ctrl+Z work from inside it; that a coin or an index says so; that the AI Screener's own page is as before.",
+   "fix_commits": [
+    "16cc8abb6",
+    "2ce51ec71"
+   ],
+   "fix_note": "apps/screener-table/src/on-chart.ts, apps/edge-bff/ai_screener/src/beside-chart.ts, over-days.ts, apps/edge-bff/terminal/src/app/lab/chat/",
+   "author_test": "By its author: tests/on-chart.test.ts, tests/beside-chart.test.ts, tests/test_ai_screener_beside_chart.py, chat_geometry.test.ts, chat_check.mjs, look_check11.mjs.",
+   "evidence": "EXEC.md, UD1034"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1700"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Ask with names read off the Terminal's own chart (Net Ratio, HAKA, Transaction Size, Buy VWAP), of the paid model.",
+   "key": "agent_20261229-terminal-chat/M1700",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1700",
+   "title": "\"Net ratio\" read as the net buying of foreigners",
+   "finding": "\"tandai hari ketika net ratio di atas 10% tapi harganya turun\" used FL11 (foreign net buying, % of value) with the note \"Net ratio dibaca sebagai net buying asing\"; the Terminal shows FL58 as \"Trade Flow · Net Ratio\".",
+   "fix_commits": [
+    "2ce51ec71"
+   ],
+   "fix_note": "ERRORS M1700, Fixed",
+   "author_test": "tests/on-chart.test.ts; the paid model not asked again",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1700"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1701"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Signals, crosses and numbers with and without a time, on 1 hour to a month, against sums of your own.",
+   "key": "agent_20261229-terminal-chat/M1701",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1701",
+   "title": "160 days marked for 8 golden crosses",
+   "finding": "\"tandai kapan golden cross MA20 sama MA50\" on INDY marked every one of the 20 days after each cross: \"160 hari sejak 26 Mar 2024\".",
+   "fix_commits": [
+    "2ce51ec71"
+   ],
+   "fix_note": "ERRORS M1701, Fixed",
+   "author_test": "tests/on-chart.test.ts; the eight days against the raw closes",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1701"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1699"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Conditions never met, with and without days picked, on every timeframe.",
+   "key": "agent_20261229-terminal-chat/M1699",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1699",
+   "title": "\"Reading the chart…\" stayed for good",
+   "finding": "Days picked with Alt+B and a condition none of them met: the sentence said so and \"Reading the chart…\" went on under it.",
+   "fix_commits": [
+    "26c4c6be0"
+   ],
+   "fix_note": "ERRORS M1699, Fixed",
+   "author_test": "tests/test_ai_screener_beside_chart.py",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1699"
   }
  ]
 }

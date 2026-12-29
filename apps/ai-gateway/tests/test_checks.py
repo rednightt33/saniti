@@ -1,8 +1,11 @@
 """The settings, the door's pace and the checks of a decision, without a server."""
 import asyncio
+import json
 
 import httpx
+import psycopg
 import pytest
+from psycopg.rows import dict_row
 
 from app import config
 from app import alarms
@@ -20,7 +23,7 @@ def test_the_settings_name_what_is_wrong_and_never_its_value():
     assert s.least_reward == 1.2 and config.load({**ENV, 'AI_TRADER_LEAST_REWARD': '1.5'}).least_reward == 1.5
     assert s.longest == '4h' and config.load({**ENV, 'AI_TRADER_LONGEST_TIMEFRAME': '1D'}).longest == '1D', 'the way back to the daily candle is a variable'
     assert config.load({**ENV, 'AI_TRADER_KEY_CLAUDE_2': 'empty', 'AI_TRADER_KEY_CLAUDE_3': ''}).traders == s.traders, 'a slot to be filled later'
-    assert s.traders == (('claude-1', 'a' * 43),) and s.max_risk_pct == 1 and 'a' * 43 not in repr(s) and 'u:p' not in repr(s)
+    assert s.traders == (('claude-1', 'a' * 43),) and s.max_risk_pct == 3 and 'a' * 43 not in repr(s) and 'u:p' not in repr(s)
     for change, said in (({'AI_GATEWAY_DATABASE_URL': ''}, 'AI_GATEWAY_DATABASE_URL'), ({'INDICATOR_WORKER_URL': 'https://example.com'}, 'private'), ({'INDICATOR_WORKER_URL': 'http://evil.com/x.railway.internal'}, 'private'),
                          ({'INDICATOR_WORKER_KEY': 'secretvalue'}, 'INDICATOR_WORKER_KEY'), ({'AI_TRADER_KEY_CLAUDE_1': 'secretvalue'}, 'AI_TRADER_KEY_CLAUDE_1'), ({'AI_TRADER_KEY_CLAUDE_1': ''}, 'nobody'),
                          ({'AI_TRADER_KEY_CLAUDE_2': 'a' * 43}, 'of its own'), ({'AI_TRADER_MAX_RISK_PCT': '50'}, 'at most 5'), ({'AI_TRADER_LONGEST_TIMEFRAME': 'a day'}, 'AI_TRADER_LONGEST_TIMEFRAME'),
@@ -120,11 +123,14 @@ def test_what_the_indicator_service_says_of_alarms_as_the_engine_reads_it():
     """its own tests hold this shape (apps/asset-indicator-worker/tests/service.test.ts, the alarms' questions over the wire)"""
     coin = {'ticker': 'CRYPTO:BTC', 'waits': False, 'closes': [{'at': 1, 'met': True, 'was': False, 'each': [True], 'now': [2.3]}]}
 
+    asked = []
+
     def answer(r):
         assert r.method == 'POST' and r.headers['x-indicator-worker-key'] == 'w' * 32
+        asked.append(len(json.loads(r.content).get('alarms', ())))
         return httpx.Response(200, json={'alarms': [{'id': '7', 'coins': [coin]}, {'id': '8', 'coins': [], 'error': 'no such output'}]}) if r.url.path == '/v1/check' else httpx.Response(422, json={'error': {'message': 'Too many.'}})
     w = Worker('http://worker', 'w' * 32, transport=httpx.MockTransport(answer))
-    assert asyncio.run(w.check([])) == {'7': {'id': '7', 'coins': [coin]}, '8': {'id': '8', 'coins': [], 'error': 'no such output'}}
+    assert asyncio.run(w.check([{}] * 450)) == {'7': {'id': '7', 'coins': [coin]}, '8': {'id': '8', 'coins': [], 'error': 'no such output'}} and asked == [200, 200, 50], 'an AI may have any number of them, and the service takes 200 at once'
     with pytest.raises(Unavailable, match='Too many'):
         asyncio.run(w.rehearse({}, 0))
 
@@ -149,7 +155,7 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
 
     from app.tools import MOST_CHARACTERS, journal_text
     t = datetime(2026, 12, 28, tzinfo=timezone.utc)
-    s = lambda i, status: {'strategy_id': i, 'name': f'idea_{i}', 'version': 1, 'status': status, 'rules': 'r' * 6000, 'reason': 'w' * 2000, 'created_at': t, 'trades': list(range(20)), 'hold_hours': 48, 'entry': None}      # noqa: E731
+    s = lambda i, status: {'strategy_id': i, 'name': f'idea_{i}', 'version': 1, 'status': status, 'rules': 'r' * 6000, 'reason': 'w' * 2000, 'created_at': t, 'trades': list(range(20)), 'hold_hours': 48, 'entry': None, 'launched': False}      # noqa: E731
     d = {'decision_id': 1, 'created_at': t, 'action': 'open', 'side': 'long', 'ticker': 'CRYPTO:BTC', 'name': 'idea_1', 'version': 1, 'price': 100., 'stop': 95., 'target': None, 'risk_pct': 1., 'reasons': 'x' * 4000, 'words': 'Goes in at the open.', 'by_rule': None, 'ended_by_rule': None,
          'status': 'closed', 'entry': 100., 'entry_at': t, 'exit': 95., 'ended_by': 'stop', 'result_usd': -101.5, 'result_r': -1.015}
     e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000, 'by_name': [{'rule': 'x' * 40, 'trades': 9999, 'average': -10.55}] * 12}
@@ -158,8 +164,9 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
     j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
     way = {'hours': 71.5, 'best_r': 1., 'worst_r': -1., 'coin_pct': 1., 'others_pct': 1., 'btc_pct': 1.}
     coins = [f'CRYPTO:COIN{i}' for i in range(20)]
+    held = {'experiment_id': 1000, 'rule': 'x' * 40, 'ticker': coins[0], 'timeframe': '15m', 'trades': 99, 'win_rate_pct': 55.5, 'average_net_pct': 1.5, 'without_signal_pct': .1, 'without_best_pct': .2}
     j.update(themes=[{'created_at': t, 'name': 'n' * 40, 'words': 'w' * 2000, 'retired': True}] * 2, tested={i: [{'rule': '', 'ticker': c, 'verdict': 'supported', 'trades': 10, 'average_net_pct': 1.} for c in coins] for i in range(300)}, traded={i: [{'ticker': c, 'trades': 9, 'average_r': 1.} for c in coins] for i in range(300)},
-             rejudge=[{'experiment_id': 1000, 'ticker': c, 'trades': 99, 'average_net_pct': 1.5, 'without_signal_pct': .1} for c in coins[:8]], shared=[{'note_id': 10_000, 'created_at': t, 'trader': 'claude-10', 'kind': 'avoid', 'ticker': 'CRYPTO:COIN1', 'text': 'Paruh kedua rugi. ' + 'a' * 580}] * 60,
+             holds=[held] * 20, almost=[{**held, 'trades': 12}] * 10, shared=[{'note_id': 10_000, 'created_at': t, 'trader': 'claude-10', 'kind': 'avoid', 'ticker': 'CRYPTO:COIN1', 'text': 'Paruh kedua rugi. ' + 'a' * 580}] * 60,
              milestones=[{'name': f'idea_{i}', 'version': 1, 'trades': 20, 'won': 9, 'average_r': .1, 'usd': 10.} for i in range(5)],
              to_judge=[{'trade_id': 1000, 'side': 'long', 'ticker': 'CRYPTO:COIN1', 'ended_by': 'ai', 'by_rule': False, 'result_r': -1., 'moments': {'exit': {'way': way}, 'after': {'h24': 1., 'h48': 1., 'h72': 1., 'best_r': 1., 'worst_r': 1., 'target_hours': 9.}}}] * 5)
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
@@ -180,6 +187,15 @@ def test_a_number_that_is_none_is_no_argument():
     assert tool.parameters['additionalProperties'] is False
 
 
+def test_what_the_task_says_of_the_account_is_what_a_new_one_gets(database):
+    from pathlib import Path
+    said = ' '.join((Path(__file__).parents[1] / 'task' / 'common.md').read_text().split())
+    with psycopg.connect(database['owner'], row_factory=dict_row) as c:
+        a = c.execute("INSERT INTO ai_trader.account (trader) VALUES ('claude-new') RETURNING *").fetchone()
+    for words in (f'Risiko paling banyak {a["risk_pct"]:g}% dari saldo', f'Leverage tiap posisi minimal {a["least_leverage"]:g}x', f'bersama-sama paling banyak {a["max_leverage"]:g}x', f'paling lambat {a["hold_hours"]} jam sesudah masuk', f'Panggilan paling banyak {a["calls_per_day"]} sehari'):
+        assert words in said, words
+
+
 def test_what_the_task_says_is_what_the_gateway_does():
     """the numbers stand in the text of the scheduled tasks and in the code: one that changes alone would tell the AI traders something else than happens to them"""
     from pathlib import Path
@@ -189,7 +205,7 @@ def test_what_the_task_says_is_what_the_gateway_does():
     s = config.load(ENV)
     comma = lambda v: f'{v:g}'.replace('.', ',')  # noqa: E731
     from app.checks import FEE_PCT
-    for words in (f'Risk Reward minimal {comma(s.least_reward)}:', f'kurang dari {comma(s.least_reward)} kali jarak stop', f'Risiko {comma(cases.TRIAL_RISK_PCT)}% per trade, paling banyak {cases.TRIAL_OPEN} posisi percobaan sekaligus', 'Paling banyak 8 posisi sekaligus',
-                  f'Awali aturannya dengan kata {cases.TRIAL}', f'sekurangnya {cases.PROVEN_TRADES} trade, untung sesudah biaya', f'tanpa {cases.BEST_PCT}% trade terbaiknya', 'jangan membelahnya', 'isi by_rule saat menutup', f'Paling panjang {s.longest[:-1]} jam', 'hold_hours', 'isi entry saat save_strategy',
-                  'pilih why_not', f'bersama-sama {comma(2 * FEE_PCT)}%'):
+    for words in (f'Risk Reward minimal {comma(s.least_reward)}:', f'sekurangnya {comma(s.least_reward)} kali jarak stop', f'Risiko paling banyak {comma(s.max_risk_pct)}% dari saldo per trade', f'Stop minimal {comma(2 * FEE_PCT)}% dari harga', f'Candle paling panjang {s.longest[:-1]} jam',
+                  f'sekurangnya {cases.PROVEN_TRADES} trade, untung sesudah biaya', f'tanpa {cases.BEST_PCT}% trade terbaiknya', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
+                  'Kendala sistem', f'bersama-sama {comma(2 * FEE_PCT)}%'):
         assert words in said, words
