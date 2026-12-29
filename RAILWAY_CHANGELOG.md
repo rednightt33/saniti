@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: a strategy the AI launched goes in by itself; `asset-indicator-worker` `fb698274`, `ai-trader-engine` `c7930627`, `ai-gateway` `247ae925` on `962e4ed7f`
+
+- **The user's go (2026-12-29):** "Sisanya oke", to "bolehkah saya membangun yang belum jadi, lalu memasang semuanya di dev dan beta untuk sepuluh AI, termasuk prompt barunya?", with the sub-agents on another model and the open positions first. The live site is not in it.
+- **Sync:** `origin/main` `cb5aa2008` held whole; nothing WAITING or BUILDING. Migration `20261229_150` before the services, `20261229_151` after them (`DATABASE_CHANGELOG.md`). No new service.
+- **1. `asset-indicator-worker` `fb698274`** (it was `931360d1`), **2. `ai-trader-engine` `c7930627`** (it was `2d6895d5`), **3. `ai-gateway` `eaa9e50b`** (it was `f2bf0894`), each SUCCESS.
+- **Variable:** `AI_TRADER_MAX_RISK_PCT` on `ai-gateway`, `dev`: 1 to 3, the owner's limit. It had been set in stage 2 and stood above the code's new default (ERRORS M1698). `ai-gateway` `247ae925` is the deployment that reads it; its log says 3.
+- **`ai-trader-engine` and `ai-gateway` started again** at 16:37:57 UTC, after the migration (ERRORS M1697): the engine had looked in vain from 16:36:49.
+- **4. The ten scheduled tasks** (outside Railway): the prompt, 16:39 to 16:48 UTC, each equal letter for letter to `apps/ai-gateway/task/text.py N`. The connectors stand as they were.
+- **Read back:** the gateway's `/health` ok; the engine with its ten slots, no trouble, the five open positions as before. Not seen yet by a real call when this was written: a launch, an entry by the engine, a call near a stop.
+- **Cost:** about US$ 1 a month at most, for the bytes of tests with every indicator (told before); to be measured.
+- **Rollback:** the texts of before (`verification/ai_trader/rules_before_auto/`), the migrations' rollback blocks (151, then 150), then `ai-gateway` `f2bf0894` with the variable at 1, `ai-trader-engine` `2d6895d5`, `asset-indicator-worker` `931360d1`.
+
 ## 2026-12-29 — UD1041: the futures rows of coins that trade little, for the AI traders too; `asset-indicator-worker` `931360d1` from `437224252`
 
 - **The user's go (2026-12-29):** "Pasang ke AI trader", to "Mau saya pasang juga perbaikan data koin sepi ke mesin indikator AI trader sekarang?"

@@ -88,7 +88,7 @@ The winners are held against the losers with a rank test per reading once there 
 
 ## Settings
 
-`app/config.py` lists every variable. The gateway's: `AI_GATEWAY_DATABASE_URL`, `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, one `AI_TRADER_KEY_<NAME>` per trader, optional `AI_TRADER_MAX_RISK_PCT` (1).
+`app/config.py` lists every variable. The gateway's: `AI_GATEWAY_DATABASE_URL`, `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, one `AI_TRADER_KEY_<NAME>` per trader, optional `AI_TRADER_MAX_RISK_PCT` (3).
 The engine's: `AI_ENGINE_DATABASE_URL` (login `ai_trader_engine_login`), `AI_ENGINE_KEY` (edge-bff holds the same as `AI_TRADER_ENGINE_KEY`), `AI_TRADERS` (the slots, comma-separated), optional `AI_TRADER_SUB_AGENTS` (those whose task has them divide their research: told on the page, and an hour without a word is no silence), `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, and per trader `AI_TRADER_TASK_<NAME>` with `AI_TRADER_FIRE_TOKEN_<NAME>`.
 
 ## Tests

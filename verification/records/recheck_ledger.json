@@ -74946,6 +74946,31 @@
     "d24e2b750"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/ai-trader-auto",
+   "finding_id": "AI Trader auto",
+   "title": "A strategy the AI launched is entered by EDGE at every signal, then the AI is called; a draft is only followed; the owner's limits are the only ones",
+   "errors": [],
+   "finding": "To check: that a launched strategy goes in at the next 5-minute open on the candle its rule comes true, once until it was false in between, and a draft never does; that a paused account opens nothing; that size keeps to 3% at the stop, at least 1x where 3% allows it, and 25x for all positions together, also when two signals come at once; that a stop nearer than 0.2% is widened and the target keeps 1.2; that a trade ends at its hours, 48 at the most; that several positions on one coin are closed and moved each by its own number; that no move of a stop can lose more than 3% of the balance; that a call near a stop or a target follows a moved level and comes once; that the report holds every signal and trade of its own AI and of no other; that the verdict of a test follows the four figures and refuses nothing.",
+   "fix_note": "database/migrations/20261229_150_ai_trader_auto.sql, 20261229_151_ai_trader_auto_limits_gone.sql; apps/ai-gateway/app/engine/desk.py, rules.py, state.py, tools.py, store.py, cases.py, checks.py; apps/asset-indicator-worker/src/alarm.ts, room.ts, server.ts; apps/edge-bff/app/ai_trader.py, strategy_monitor/src; apps/ai-gateway/task/",
+   "author_test": "144 tests of the gateway and the engine with a real PostgreSQL, 81 of the indicator service, 71 of the page, 13 of edge-bff for the tab, and the migrations rehearsed with their way back (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Masuk otomatis\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "962e4ed7f"
+   ],
+   "from": "feature"
   }
  ]
 }
