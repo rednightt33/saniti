@@ -4,7 +4,7 @@
 
 - **The user's go (2026-12-29):** "Kirim dan naikkan batas nanti setelah kita tahu penyebabnya dan ini diperbaiki", said of the four mended tests and the Screener's budget (UD1043) with the freeze under the pointer (UD1044). The live site is not in it.
 - **Sync:** `origin/main` `807bacae4` held whole; nothing WAITING or BUILDING. `main` `807bacae4` to `25fc40ce0` (fast-forward). No migration, no variable, no new service.
-- **`edge-bff` `e93e0e0d`** (it was `4d1c9899` on `2af86cea7`) SUCCESS, `/version` `25fc40ce0`, `/ready` 200; the Terminal's script it serves is byte for byte the one tested. What the live site sees: nothing (`/version` `4355db7fa`).
+- **`edge-bff` `e93e0e0d`** (it was `4d1c9899` on `2af86cea7`) SUCCESS, `/version` `25fc40ce0`, `/ready` 200; the Terminal's script it serves is byte for byte the one tested. What the live site sees: nothing (`/version` `4355db7fa`). Two deploys of other sessions followed within the half hour (`5dc10f45`, `647db8a2`), recorded by them; both hold this one.
 - **Not applied:** `.railway/railway.ts` watches two more files for `screener-table` (`shared/screen-columns.ts`, `shared/every-bar.ts`; ERRORS M1702): with the next `config apply`. **Not deployed:** `asset-indicator-worker` shares `derivativeRows.ts`; its figures are the same, only the reading is faster.
 - **Not seen:** the beta with the user's own session (it asks a login): measured in the browser on made-up candles. **Cost:** none. **Rollback:** `edge-bff` `4d1c9899`.
 
@@ -17,6 +17,18 @@
 - **`AI_TRADER_LEAST_REWARD` is no variable any more:** it was set nowhere; the 1.2 stands in `app/checks.py` alone (ERRORS M1698, the same class).
 - **Seen the same evening:** the platform took 7 to about 20 minutes to start containers of `edge-bff` and `orc-test-runner` whose images were ready; these two came up at once.
 - **Cost:** none expected (one more timeframe in a question the engine asks at a signal). **Rollback:** the texts of before (four sentences), `ai-gateway` `247ae925`, `ai-trader-engine` `c7930627`; a strategy that names a line is saved again without it first, for the engine of before does not read it.
+
+## 2026-12-29 — UD1034, stage 1: the AI chat beside the Terminal's chart; `screener-table-beta` `f0bc6b8c`, `edge-bff` `4d1c9899` on `2af86cea7`
+
+- **The user's go (2026-12-29):** "Bangun dan pasang beta", to "Boleh saya bangun mockup ini, dan boleh saya pasang mesin AI Screener beta serta situs beta sekarang?", with the recalculation told in it. What the mockup shows ("find what is like this") is not in this deploy.
+- **Sync:** `origin/main` `0494be04f` merged before; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **1. `screener-table-beta` `f0bc6b8c`** SUCCESS (a CLI upload of `f78bf3ab5`; it was `2efe703e`): its formulas moved into a file the browser reads too, so its fingerprint is another and everything was worked out again once, 822 s, the old table answering meanwhile; table `2026-12-29-7ca274977156`. The live site's `screener-table` was not touched.
+- **2. `main` `0494be04f` to `2af86cea7`** (fast-forward): **`edge-bff` `4d1c9899`** SUCCESS 17:34:55 UTC, `/version` `2af86cea7`, `/ready` 200. Its image stood ready at 17:15 and nothing of the container was seen for 19 minutes (seven at the deploy before it); the deployment before went on serving. The platform's side is suspected, not shown.
+- **Read back on the beta's engine** (orc-test-runner `638a1758`, three paid questions, US$ 0.0076): the days with the net ratio over 10% while the price fell are read as FL58 and the day's change (ERRORS M1700); brokers of the days picked; levels on 1 hour. 31 s, 6.9 s and 6.3 s: the first is the model's own thinking, 4,127 tokens. One fault found: M1704. Not looked at in the signed-in page by the agent.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; the chat is a lab module).
+- **Known red:** `edge-bff-pages` since `19e32da3e` (ERRORS M1705), not of this deploy.
+- **Rollback:** redeploy `edge-bff` `c69f4d28`, then `screener-table-beta` `2efe703e` (it works everything out again).
+
 
 ## 2026-12-29 — EXEC-AI-TRADER: a strategy the AI launched goes in by itself; `asset-indicator-worker` `fb698274`, `ai-trader-engine` `c7930627`, `ai-gateway` `247ae925` on `962e4ed7f`, `edge-bff` `c69f4d28` on `0494be04f`
 

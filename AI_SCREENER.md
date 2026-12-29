@@ -246,7 +246,7 @@ Where Railway no longer keeps a deployment, the same is made from its commit.
 
 - **It may not go to the live site as it is** (UD1022): its answers pass no check of a plan or of the number of stocks a plan shows (M1665); one person can use the whole day's money in 4.4 hours (UD1027); the live engine's volume of 5 GB is too small for the newer
   engine; a kept question needs the shape of the catalog it was asked with (M1614).
-- **Before the engine goes to the live site**, the live service's watch paths get what its image copies and they lack: `apps/edge-bff/shared/every-bar.ts`, `apps/edge-bff/shared/screen-columns.ts` (`.railway/railway.ts`, `screener-table`); without them a change of one of the two alone would not deploy it (M1543). The beta's
+- **Before the engine goes to the live site**, the live service's watch paths get what its image copies and they lack: `apps/edge-bff/shared/alike.ts`, `apps/edge-bff/shared/every-bar.ts`, `apps/edge-bff/shared/screen-columns.ts` (`.railway/railway.ts`, `screener-table`); without them a change of one of the two alone would not deploy it (M1543). The beta's
   copy is uploaded by hand and has no such paths.
 - **The connector:** two allowed answers that differ by one day still tell that day of a named broker, when somebody subtracts them outside EDGE (UD1006); left so while the key is the user's alone. A named broker's average price stays open by the user's word (UD1025).
 - **Speed and cost hang on the provider** OpenRouter draws (UD973, UD945).
@@ -271,6 +271,7 @@ history and the same day's money. A change of a question's reading is a change o
 | `apps/screener-table/src/on-chart.ts` | what the question was asked over (`on`: the stock, its candles, the days picked), told to the model in one bracket line **before the question** and never in the rules, so the text the provider keeps stays one text for both pages; `overChart`; `readOf`: the series and the numbers the page reads the days of a chart by |
 | `apps/edge-bff/ai_screener/src/beside-chart.ts`, `apps/edge-bff/ai_screener/src/beside-look.ts` | the field (the stock, the days, ×), the tables of levels, days and brokers in the Terminal's measures, Keep and Clear. A file of its own: the AI Screener's page does not load it |
 | `apps/edge-bff/ai_screener/src/over-days.ts` | the days on which something held over the whole chart, worked out in the reader's browser by the engine's own formulas (`apps/edge-bff/shared/every-bar.ts`, which the engine's round reads too); loaded with the first such answer |
+| `apps/edge-bff/shared/alike.ts` | the one rule of "like this", for the chart and the engine: the average of each indicator over the days and where it went, each no further off than 0.7 of its usual spread. `apps/screener-table/src/alike-now.ts`: the engine's figures nearest to the indicators shown, for the stocks that look so now; `apps/edge-bff/ai_screener/src/beside-alike.ts`: both answers in words and tables |
 | `apps/edge-bff/terminal/src/app/lab/chat/index.ts` and the files beside it | the Terminal's side: the icon and the frame, what is drawn, what is kept. `apps/edge-bff/shared/chart-chat.ts` is all the two say to each other |
 
 **Its rules, in the user's words where there are any:**
@@ -281,9 +282,13 @@ history and the same day's money. A change of a question's reading is a change o
 - **What an answer names is shown first**, dashed, and leaves with the next answer; "Keep on chart" makes it the person's own drawing, one step of Undo. A kept day stays as it was ("Diam seperti gambar biasa").
 - **A level's note is read from the candles in front** (`apps/edge-bff/terminal/src/app/lab/chat/geometry.ts`): "peak of 9 Sep" is the newest candle that made the price; a zone is where other turns lie within half a usual candle's range of it; the trend line runs over the peaks or under the bottoms and is none where the price has crossed it.
 - **The days are counted on the chart's candles**, where the engine keeps 21 days. An event is marked on its own day; a time in the question says how far back to look, and is no reason to mark the days after it (M1701). What has no days on a chart (a pattern, a place among stocks, two dates) says so and gives the engine's.
+- **"Serupa seperti ini, tapi hanya refer ke indikator yang aktif saja. Indikator yang tidak di-hide di terminal."**: only the indicators the person sees on the chart are compared (the eye open, the pane not folded), each by its main line; the hidden ones are named as left out. None shown: the price and its volume, and it says so.
+- **"A by default, tapi B juga bisa kalau ditanyakan."**: "cari kondisi serupa" is other periods of the same stock, as long as the days picked; stocks are looked for only when the question asks for them. A period stands in the list only when **every** indicator is close; none is close: it says so, with the closest one and what parts it.
+  The model writes only which of the two is meant (`alike`); the figures are the chart's own, in the browser, and for the stocks the engine's.
+- **A part of a question is not left out without a word**: days that are picked and have no part in the answer are named under it (`unused`).
 - **IDX shares only**, coins in the third stage; an index or a coin on the chart: the chat says so and answers of stocks by name.
 
 **Not there yet:** a setting the engine's list has not (RSI of 10 days: the nearest is taken and said), notes on the big days, one broker's trail and the boxes of a past test (stage 2), coins (stage 3).
 
-**Its tests:** `apps/screener-table/tests/on-chart.test.ts`; `apps/edge-bff/ai_screener/tests/beside-chart.test.ts`; `apps/edge-bff/tests/test_ai_screener_beside_chart.py` (the page beside a made-up chart); `apps/edge-bff/terminal/tests/app/chat_geometry.test.ts`;
+**Its tests:** `apps/screener-table/tests/on-chart.test.ts`; `apps/edge-bff/ai_screener/tests/beside-chart.test.ts`; `apps/edge-bff/tests/test_ai_screener_beside_chart.py` (the page beside a made-up chart); `apps/edge-bff/ai_screener/tests/beside-alike.test.ts`; `apps/edge-bff/terminal/tests/app/chat_geometry.test.ts`, `chat_alike.test.ts`;
 `verification/terminal_api/terminal_look/chat_check.mjs` (the built Terminal with the page in its panel, at five widths). The paid questions: `verification/screener/ask_trial/chart.mjs`.

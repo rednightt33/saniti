@@ -25852,7 +25852,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root causes:** (1) `apps/screener-table/Dockerfile` copies `shared/screen-columns.ts`, and `.railway/railway.ts` did not watch it: a change of it alone would not have built the engine again. (2) The list of what edge-bff's image copies (`test_backtest.py`) lacked `screener2/src/line.ts`. (3) The planted-items test did not know `press-*.js`, then `beside-*.js` and `days-*.js`; it reads the names of a page's files apart from the page now. `days-*.js` holds the lab's formulas on purpose: allowed while the whole tab is lab, held by a test that nobody without the tab gets any file of the page. A lab page may open another page in a frame (the AI chat). (4) `apps/ai-gateway/tests`: one database for every file of tests; 1,800 trades made up by the engine's tests pushed the gateway's one out of the 200 newest `read_cases` reads. The gateway itself was right: alone the file passed. (5) The new Screener's script is 169,995 characters of its 160,000 since the Columns menu of UD1031.
 - **General class:** a list kept beside the thing it lists (KS-24), and tests that share a store (KS-29).
 - **Solution (permanent):** the three lists; a database for each file of tests (`conftest.py`, scope module): 130 of 130. `AI_MODELS.md` was written again the same day. The watched file goes to Railway with the next `config apply`, at the latest when `live` moves past this commit.
-- **(5):** the budget is 172,000 since 2026-12-29, by the user's word (UD1043: "Kirim dan naikkan batas"); nothing was made smaller. The session of the AI chat has a smaller page on its branch (`0419d00a1`, a file for what a press opens): the budget goes back to 160,000 when that one lands.
+- **(5):** the budget is 172,000 since 2026-12-29, by the user's word (UD1043: "Kirim dan naikkan batas"); for the time until the smaller page came the same evening (M1705, 158,460): 160,000 again, for a page that beats a budget tightens it (PAGE_PERFORMANCE.md).
 - **Does not cover:** a new tab's files, whose lists are still written by hand in `test_backtest.py` and `.railway/railway.ts`: a red test names what is missing.
 - **Lesson:** a red run on `main` is read to its last job by whoever pushes next, whoever made it red.
 ### M1698 — The gateway went on with 1% of risk after the owner's 3% was installed (found 2026-12-29 by the agent in the start log; corrected the same day)
@@ -25897,6 +25897,33 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
+### M1706 — Days picked on the chart had no part in "mirip INDY", and nothing said so (found 2026-12-29 by the agent, trying the user's question "cari kondisi serupa seperti ini" on the engine; fixed in `27be03584`, on the session branch, not deployed; on the beta in the chat since the same day; tested by its author only)
+
+- **Symptom:** asked over INDY with no days picked, with 21 Oct to 17 Nov and with 29 Jul to 28 Aug, the list of stocks like INDY was the same ten, each beside INDY as it was on 23 December.
+- **Verified root cause:** "like a stock" compares the figures of one day; `on-chart.ts` told the model of the days picked, and an answer with no place for them was read and shown as if they had been used.
+- **General class:** a part of a question that the answer's form has no place for goes without a word (as UD985 of the form, here of what the page sends beside the question). Any answer over a chart with days picked: levels, a list of stocks.
+- **Fixed:** "like this" is a question of its own over the chart (other times, or other stocks over as many candles); and whatever else an answer is, days picked that it does not use are named under it (`unused`).
+- **Covers:** every kind of answer. **Not:** a time in the question's own words goes before the days picked, and nothing is said of them then.
+- **Verified:** `tests/on-chart.test.ts` (levels, a list, brokers), `test_days_picked_that_an_answer_leaves_out_are_said`.
+
+### M1705 — The Screener page weighed 169,995 bytes over its budget of 160,000, and CI was red from the deploy of the columns on (found 2026-12-29 by the agent in CI, `edge-bff-pages` since `19e32da3e`; fixed in `0419d00a1`, on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** `screener2/tests/bundle.test.mjs` failed on `main`; the page itself worked.
+- **Verified root cause (both commits built again):** the page stood 630 bytes under its budget (159.37 KB at `567cfd184`), and the columns (UD1031) added 10.8 KB to its one script (170.16 KB at `19e32da3e`). Why the test did not stop that work before its deploy is not verified; it reads a file that was built, so a run without a build before it says nothing of the change (suspected).
+- **General class:** a page that stands at the edge of its budget takes the next feature over it. The AI Screener's page is there too: 148,830 of 149,000.
+- **Fixed (permanent):** the menus of the filter row and the sentence beside a condition's field are a file of their own (`press-*.js`, 13 KB), asked for once the page stands; a press before it is there waits for it. 158,462 bytes. The way of doing so is now one for all pages (`shared/files-apart.mjs`, `shared/load-apart.ts`; the AI Screener uses the same). The same day the user let the budget go to 172,000 in another session (UD1043, "Kirim dan naikkan batas"), before this was known there; that stands until the user says otherwise, and the page is under the old one too.
+- **Covers:** the Screener and the AI Screener. **Not:** the other pages, which are under their budgets.
+- **Verified:** the build and its test, in that order; the two pages' browser tests; a panel that never stood while this was made (a file asked for the name of one it does not know) was found by them and put right.
+
+### M1704 — A length the question does not name was the Screener's usual one, not the one the chart shows (found 2026-12-29 by the agent among three paid questions on the beta; fixed in `0419d00a1`, on the session branch, not deployed; on the beta in the chat since the same day; tested by its author only)
+
+- **Symptom:** "tandai hari ketika net ratio di atas 10% tapi harganya turun" was read with the net ratio of 5 days; a chart whose pane says "Net Ratio (1D)" shows another figure.
+- **Verified root cause:** the model writes only settings that differ from the usual ones of the catalog (5 days for FL58); what the chart shows was never sent.
+- **General class:** a usual value taken where the person sees another one in front of them. Every indicator with a length: RSI, the averages, ATR, every flow figure over so many days.
+- **Fixed (permanent):** the indicators seen on the chart and their settings come with each question, and the program takes the chart's length where the conversation names none (`on-chart.ts` `asShown`). The usual one stays where its number was said, where the indicator stands on the chart more than once, and for a pair of lines. No word more in what the model reads.
+- **Covers:** conditions, the rank and columns, on every timeframe. **Not:** settings that are no length (whose clients, which market); a length the engine's list has not takes the nearest, as before (the chip says it).
+- **Verified:** `tests/on-chart.test.ts`: named, not named, the usual one named, twice on the chart, a follow-up.
+
 ### M1699 — "Reading the chart…" stayed for good where no day of those picked fits (found 2026-12-29 by the agent while it drew a mockup on the built page; fixed in `26c4c6be0`, before it was ever deployed, on the beta since 2026-12-29 (`2af86cea7`); tested by its author only)
 
 - **Symptom:** with days picked with Alt+B and a condition none of them met, the sentence said so and the line "Reading the chart…" went on under it.
@@ -25921,7 +25948,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a name that stands on EDGE's own screen and that the reader was never told. More likely in the Terminal, where the person reads the name off the chart; any indicator, those to come too.
 - **Fixed:** the dictionary is paid for with every question and stays as it is. A name the question holds is told beside it from the catalog (`names.ts` `shownIn`: "net ratio" is FL58), and an answer that says itself that it took it for something else, or that it is not in the data, goes back once (`misnamed`).
 - **Covers:** every name written with a capital in the catalog, of two words or in capitals (HAKA: one of FL58 to FL62). **Not:** words to search by in small letters ("net sell" is rupiah or percent, as the rules say); a wrong reading without a word in the note, which the chips show.
-- **Verified:** 4 of the 1,253 questions of the trials get such a line, and rightly; `tests/on-chart.test.ts`. The reading of the paid model with it is not measured: the five questions of this stage were spent.
+- **Verified:** 4 of the 1,253 questions of the trials get such a line, and rightly; `tests/on-chart.test.ts`. On the beta the paid model reads the same question as FL58 with the day's price change (2026-12-29); one question, asked once.
 
 ### M1693 — Weekly and monthly charts of a coin whose prices are older than its futures data: "Open interest 0", "Long open NaN%", and a tick on the right axis that read as a minus (found 2026-12-29 by an auditor in the browser; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
 

@@ -62,18 +62,29 @@ function bound(S: Screener, def: SeriesDef, tf: string, x: Traded | null): Bound
 const depth = (def: SeriesDef): number => { let n = 0; walk(def.kind === 'line' ? [def.lhs, def.rhs] : { kind: '', ...def.ref }, x => Object.values(x.params ?? {}).forEach(v => { if (typeof v === 'number' && Number.isInteger(v) && v > n && v <= 250) n = v })); return n };
 
 /** what it takes to draw them: the stock's candles of their timeframe, and its broker files where one of them is read from those */
-export async function fetchFor(S: Screener, t: string, rs: readonly Read[], tf: string): Promise<{ bars: TickerBars; traded: Traded | null }> {
+export async function fetchFor(S: Screener, t: string, rs: readonly Read[], tf: string, back = DAYS_BACK): Promise<{ bars: TickerBars; traded: Traded | null }> {
   const flow = rs.filter(r => r.def.group !== 'tech'), day = S.bars!.bars(t, undefined, true), short = tf !== DAY && !(tf in LONG);
-  const [bars, traded] = await Promise.all([short ? S.one!.candles(t, tf, S.frames[tf].window) : tf === DAY ? day : longer(day, LONG[tf].every), flow.length ? S.one!.brokers(t, DAYS_BACK + Math.max(...flow.map(r => depth(r.def))) + 1, flow.some(r => r.def.group === 'trade')) : null]); return { bars, traded };
+  const [bars, traded] = await Promise.all([short ? S.one!.candles(t, tf, S.frames[tf].window) : tf === DAY ? day : longer(day, LONG[tf].every), flow.length ? S.one!.brokers(t, back + Math.max(...flow.map(r => depth(r.def))) + 1, flow.some(r => r.def.group === 'trade')) : null]); return { bars, traded };
+}
+
+/** the series of a figure on every candle, by the reader the table's figures are read with; of a line its two sides */
+function readerOf(S: Screener, r: Read, tf: string, bars: TickerBars, traded: Traded | null): { num?: ArrayLike<unknown>; sides?: [ArrayLike<unknown>, ArrayLike<unknown>] } {
+  const b = bound(S, r.def, tf, traded); if (!b) return {}; const flow = r.def.group !== 'tech', R = traded?.rows, T = traded?.trade, rows = flow && R ? r.c.br ? oneBroker(R as any, r.c.br) : R as any : undefined;
+  const rd = reader({ bars, rows: () => rows, flow: { first: R?.dates[0] ?? null, last: R?.dates.at(-1) ?? null, classification: S.classes(), ...(T?.dates.length ? { trade: () => T, tradeWindow: { first: T.dates[0], last: T.dates.at(-1) } } : {}) } as any }, () => rows, false); return b.num ? { num: rd.full(b.num) as any } : b.above && 'r' in b.above[0] && 'r' in b.above[1] ? { sides: [rd.full((b.above[0] as any).r) as any, rd.full((b.above[1] as any).r) as any] } : {};
+}
+/** the days a broker figure is whole from: before the files read reach far enough back it is of fewer days than it says */
+const wholeFrom = (r: Read, traded: Traded | null): string => { if (r.def.group === 'tech') return ''; const D = r.def.group === 'trade' ? traded?.trade?.dates : traded?.rows.dates; return D?.[Math.min(D.length - 1, depth(r.def))] ?? '9' };
+/** a number of one stock on every candle there is, in its own unit; null where it is no series of a chart */
+export async function valuesOf(S: Screener, t: string, c: Cond): Promise<{ d: readonly string[]; v: (number | null)[] } | null> {
+  const r = drawable(S, c); if (!r || r.def.kind !== 'num') return null; const { bars, traded } = await fetchFor(S, t, [r], c.tf, 250 /* a year: the days picked may lie further back than a card's chart */), num = readerOf(S, r, c.tf, bars, traded).num; if (!num) return null; const scale = scaleOf(unitOf(r.ind, r.ind.f.find(f => f.k === c.f)!, c.p)), first = wholeFrom(r, traded);
+  return { d: bars.dates, v: bars.dates.map((d, k) => { const y = num[k]; return typeof y === 'number' && Number.isFinite(y) && d >= first ? y / scale : null }) };
 }
 
 /** The chart of these figures, or why there is none. `levels`: with its support and resistance on the candles */
 export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, bars: TickerBars, traded: Traded | null, levels = false): { drawing: Drawing | null; bare?: string } {
   const x = oneOf(S, t), lv = levels ? levelsOf(S, x, tf).filter(l => l.k === 'res' || l.k === 'sup') : [], { chart, bare } = chartOf(S, x, lv.map(l => [l.v, l.k === 'res' ? 'h' : 'l'] as const), tf, bars); if (!chart) return { drawing: null, bare };
   const N = bars.dates.length, n = chart.d.length, from = N - n, B = bars.bars as any, cut = (xs: ArrayLike<unknown> | undefined, scale = 1): (number | null)[] => Array.from({ length: n }, (_, k) => { const y = xs?.[from + k]; return typeof y === 'number' ? six(y / scale) : null }), over: Pane[] = [], panes: Pane[] = [], left: string[] = [], blank: string[] = [], had = new Set<string>();
-  /** the figure's own series on every candle shown, by the reader the table's figures are read with; of a line its two sides */
-  const own = (r: Read): { num?: ArrayLike<unknown>; sides?: [ArrayLike<unknown>, ArrayLike<unknown>] } => { const b = bound(S, r.def, tf, traded); if (!b) return {}; const flow = r.def.group !== 'tech', R = traded?.rows, T = traded?.trade, rows = flow && R ? r.c.br ? oneBroker(R as any, r.c.br) : R as any : undefined;
-    const rd = reader({ bars, rows: () => rows, flow: { first: R?.dates[0] ?? null, last: R?.dates.at(-1) ?? null, classification: S.classes(), ...(T?.dates.length ? { trade: () => T, tradeWindow: { first: T.dates[0], last: T.dates.at(-1) } } : {}) } as any }, () => rows, false); return b.num ? { num: rd.full(b.num) as any } : b.above && 'r' in b.above[0] && 'r' in b.above[1] ? { sides: [rd.full((b.above[0] as any).r) as any, rd.full((b.above[1] as any).r) as any] } : {} };
+  const own = (r: Read) => readerOf(S, r, tf, bars, traded);
   for (const r of rs) {
     const { c, ind, def, reg } = r, h = headOf(c, ind), one = plainOf(c, ind, true), id = reg ? `${reg.id} ${JSON.stringify(r.params)}${reg.outs.some(o => o.k === r.output && o.vis) ? '' : r.output}` : r.volume ? 'volume' : S.baseKey(c) + c.br; if (had.has(id)) continue; had.add(id); let p: Pane; const k = Number(c.id.slice(1)) - 1 || 0;
     if (reg?.zone === 'volume' || r.volume) { const w = Number((r.params as any)?.length ?? r.volume ?? 20), ema = reg?.id === 'I36', V = B.V as (number | null)[], avg = calculate(BY_ID[ema ? 'I36' : 'I35'], B, resolveParams(BY_ID[ema ? 'I36' : 'I35'], { length: w }) as any) as any;
@@ -87,7 +98,7 @@ export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, ba
     else { // the one series of the figure, on every candle
       const flow = def.group !== 'tech', mine = own(r), price0 = mine.sides && (def.lhs as any)?.field === 'close', all = mine.num ?? (price0 ? mine.sides![1] : undefined); if (!all) { blank.push(one); continue } const R = traded?.rows, T = traded?.trade, unit = unitOf(ind, ind.f.find(f => f.k === c.f)!, c.p), v = cut(all, price0 ? 1 : scaleOf(unit));
       // before the files read reach far enough back a figure is of fewer days than it says
-      if (flow) { const D = def.group === 'trade' ? T?.dates : R?.dates, first = D?.[Math.min(D.length - 1, depth(def))] ?? '9'; if (R && D !== undefined && D[0] > bars.dates[0]) chart.d.forEach((d, k) => { if (d < first) v[k] = null }) } if (!v.some(y => y !== null)) { blank.push(one); continue }
+      if (flow) { const D = def.group === 'trade' ? T?.dates : R?.dates, first = wholeFrom(r, traded); if (R && D !== undefined && D[0] > bars.dates[0]) chart.d.forEach((d, k) => { if (d < first) v[k] = null }) } if (!v.some(y => y !== null)) { blank.push(one); continue }
       if (price0) { over.push({ k, i: c.i, n: ind.s ?? ind.h, s: h.sub, tf, u: 'Rp', lines: [{ n: ind.s ?? ind.h, r: 'line', v }] }); continue }
       const below = v.some(y => y !== null && y < 0), kind = flow ? FLOWS.get(c.i)?.params.find((q: any) => q.key === 'plot')?.default : 'line', bar = flow && kind !== 'line' && (below || unit.startsWith('Rp') || unit === 'days'); const at = v.findLastIndex(y => y !== null);
       p = { k, i: c.i, n: ind.f.length === 1 ? h.head : `${ind.s ?? ind.h}: ${h.head}`, s: [h.sub, unit && unit !== '%' && unit !== '×' ? unit : ''].filter(Boolean).join(', '), tf, u: unit, lines: [{ n: h.head, r: bar ? 'bar' : 'line', v, ...(bar && below ? { by: 'zero' as const } : {}) }], ...(below || bar ? { guides: [0] } : {}), ...(at < n - 1 ? { to: chart.d[at] } : {}) } }
