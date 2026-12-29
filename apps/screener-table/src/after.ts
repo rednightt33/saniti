@@ -7,7 +7,7 @@
    The figures are those of the Screener, by its own code on the same bars (calc.ts everyBar), and read nothing of a later day (tests/history.test.ts: a day of this is the Screener of that day). The stocks are those listed now: one that left the
    exchange is not here, and its sector and indices are today's. The limits on value a day and price are read on each day as it was. */
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
-import { everyBar, reader, type Bound } from './calc.ts';
+import { everyBar, holdsOn, reader, type Bound, type OnDays } from './calc.ts';
 import { alone, boundTo, isPrice, pause, priceInput } from './history.ts';
 import { INDEX } from './prices.ts';
 import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
@@ -82,15 +82,10 @@ export function reachOf(def: { now?: unknown; ev?: unknown }): number {
   const walk = (x: any): void => { if (!x || typeof x !== 'object') return; if (x.kind === 'pattern') { n = Math.max(n, resolveSignal(x, 'conds', { capBudgetMs: 1e9 } as any).window - 1); return } if (x.kind === 'indicator') own(resolveParams(BY_ID[x.indicator], x.params ?? {}) as Record<string, unknown>); if (x.kind === 'transform') own(x.args ?? {}); Object.values(x).forEach(walk) };
   walk(def.now); walk(def.ev); return Math.min(n, 260);
 }
-/** on which bars a condition holds, as the Screener would say on each of them (screen.ts column, daily) */
-export function onBars(S: Screener, c: Cond, N: number, series: (c: Cond) => Series, bars: () => ReturnType<typeof everyBar>): Uint8Array {
-  const i = S.ind(c.i) as Ind, f = i.f.find((x: Filter) => x.k === c.f)!, now = new Uint8Array(N), cross = c.op[0] === 'x'; let last = c.w ?? 1;
-  if (f.kind === 'number') { const unit = unitOf(i, f, c.p), scale = scaleOf(unit), x0 = series(c); let x: Series = i => { const y = x0(i); return unit === '%' && Math.abs(y) < 1e-9 ? 0 : y }, k = scale;
-    if (c.with) { const o = c.with.c, io = S.ind(o.i) as Ind, ko = scaleOf(unitOf(io, io.f.find((y: Filter) => y.k === o.f)!, o.p)), y = series(o), rp = unit.startsWith('Rp'), own = x; x = c.with.how === 'minus' ? j => own(j) / scale - y(j) / ko * (ko / scale) : j => { const z = y(j) / scale; return z > 0 ? own(j) / scale / z * (rp ? 100 : 1) : NaN }; k = 1 }
-    const lo = Math.fround((c.v ?? 0) * k), hi = Math.fround((c.v2 ?? 0) * k), at = c.sh ? (j: number) => x(j) - x(j - c.sh) : x; let was = NaN;
-    for (let j = c.sh; j < N; j++) { const y = Math.fround(at(j)); if (cross) { now[j] = +(c.op === 'xu' ? was <= lo && y > lo : was >= lo && y < lo); was = y } else now[j] = +(c.op === 'gt' ? y > lo : c.op === 'lt' ? y < lo : c.op === 'bt' ? y >= lo && y <= hi : y < lo || y > hi) } if (cross) last = c.n;
-  } else if (f.kind === 'line') { const b = bars(); for (let j = 0; j < N; j++) now[j] = +(cross ? (c.op === 'xu' ? b.up! : b.down!)(j) : (b.side!(j) & (c.op === 'ab' ? 1 : 2)) !== 0); if (cross) last = c.n }
-  else { const on = bars().on!; for (let j = 0; j < N; j++) now[j] = +on.some(s => !!s[j]); last = c.n }
-  // on one, or on so many, of the newest candles; no signal is none in all of them
-  const out = new Uint8Array(N), need = c.times ?? 1; let n = 0; for (let j = 0; j < N; j++) { n += now[j]; if (j >= last) n -= now[j - last]; out[j] = +(c.op === 'out' ? n === 0 : n >= need) } return out;
+/** on which bars a condition holds, as the Screener would say on each of them (screen.ts column, daily): the reading itself is shared with the page (every-bar.ts) */
+export function onBars(S: Screener, c: Cond, N: number, series: (c: Cond) => Series, bars: () => ReturnType<typeof everyBar>): Uint8Array { const d = onDays(S, c); return holdsOn(d, N, d.kind === 'number' ? series(c) : () => NaN, c.with ? series(c.with.c) : null, bars) }
+/** what of a condition its days are read by */
+export function onDays(S: Screener, c: Cond): OnDays {
+  const of = (x: Cond) => { const i = S.ind(x.i) as Ind; return unitOf(i, i.f.find((y: Filter) => y.k === x.f)!, x.p) }, f = (S.ind(c.i) as Ind).f.find((x: Filter) => x.k === c.f)!, num = f.kind === 'number', unit = num ? of(c) : '';
+  return { kind: f.kind, op: c.op, v: c.v, v2: c.v2, n: c.n, sh: c.sh, scale: num ? scaleOf(unit) : 1, ...(c.w === undefined ? {} : { w: c.w }), ...(c.times ? { times: c.times } : {}), ...(unit === '%' ? { pct: 1 as const } : {}), ...(unit.startsWith('Rp') ? { rp: 1 as const } : {}), ...(c.with ? { with: { how: c.with.how, scale: scaleOf(of(c.with.c)) } } : {}) };
 }
