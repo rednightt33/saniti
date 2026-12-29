@@ -17,6 +17,7 @@ CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another 
 # two groups are compared once each has this many trades; what stands out must be rarer than CHANCE
 LEAST, CHANCE, SHOWN = 8, .01, 12
 MOVED = 25                                                 # and one that went this many places between the entry and the exit has changed
+PROVEN_TRADES, BEST_PCT = 30, 5                             # what the tasks call passed: so many trades on the coin, and a gain also without its best ones. Told where it is missing, never refused
 ODD = 5                                                    # a reading in the outer 5% on either side of its own 30 days was unusual
 
 
@@ -28,21 +29,55 @@ class CoinResult(BaseModel):
     trades: int = Field(ge=0)
     win_rate_pct: float | None = Field(None, ge=0, le=100, description='Needed when there were trades')
     average_net_pct: float | None = Field(None, ge=-100, le=1000, description='Needed when there were trades')
-    first_half_pct: float | None = Field(None, ge=-100, le=1000, description='The average of the first half of the time')
-    second_half_pct: float | None = Field(None, ge=-100, le=1000, description='The average of the second half')
     without_signal_pct: float | None = Field(None, ge=-100, le=1000, description='The average of going in without the signal, on the same coin over the same time')
+    without_best_pct: float | None = Field(None, ge=-100, le=1000, description=f'The average without the best {BEST_PCT}% of its trades, at least one of them left out')
 
 
-def checked(coins, tickers):
-    """every coin of the test once, with its figures where it traded"""
-    given = [c.ticker for c in coins]
-    missing, other = [t for t in tickers if t not in given], [t for t in given if t not in tickers]
-    if missing or other or len(set(given)) < len(given):
-        raise Refused(f'Give one result for each coin of the experiment: {", ".join(tickers)}.' + (f' Missing: {", ".join(missing)}.' if missing else '') + (f' Not in it: {", ".join(other)}.' if other else ''))
-    for c in coins:
-        if (c.trades > 0) != (c.win_rate_pct is not None) or (c.trades > 0) != (c.average_net_pct is not None):
-            raise Refused(f'{c.ticker}: {"with trades it needs win_rate_pct and average_net_pct" if c.trades else "without a trade it has no win_rate_pct and no average_net_pct"}.')
-    return coins
+class RuleResult(BaseModel):
+    """How one rule of the test ended, over all of its data."""
+    model_config = ConfigDict(extra='forbid')
+    rule: str = Field(pattern=r'^\S(.{0,38}\S)?$', description='Its name, as the rules of the experiment call it: "A", "with BTC"')
+    coins: list[CoinResult] = Field(min_length=1, max_length=50, description='Every coin of the experiment by itself')
+
+
+class Stand(BaseModel):
+    """A test a strategy stands on."""
+    model_config = ConfigDict(extra='forbid')
+    experiment: int
+    rule: str | None = Field(None, description='The name of its rule there; needed when that experiment tested several')
+
+
+def checked(results, tickers):
+    """every rule under a name of its own, with every coin of the test once and its figures where it traded"""
+    if len({r.rule for r in results}) < len(results):
+        raise Refused('Give every rule a name of its own.')
+    for r in results:
+        given = [c.ticker for c in r.coins]
+        missing, other = [t for t in tickers if t not in given], [t for t in given if t not in tickers]
+        if missing or other or len(set(given)) < len(given):
+            raise Refused(f'Rule {r.rule}: give one result for each coin of the experiment: {", ".join(tickers)}.' + (f' Missing: {", ".join(missing)}.' if missing else '') + (f' Not in it: {", ".join(other)}.' if other else ''))
+        for c in r.coins:
+            if (c.trades > 0) != (c.win_rate_pct is not None) or (c.trades > 0) != (c.average_net_pct is not None):
+                raise Refused(f'Rule {r.rule}, {c.ticker}: {"with trades it needs win_rate_pct and average_net_pct" if c.trades else "without a trade it has no win_rate_pct and no average_net_pct"}.')
+    return results
+
+
+def rule_of(e, name):
+    """the name under which the test of a strategy is kept; '' for one from before rules had names. A result that belongs to another rule must not follow a strategy (the user 2026-12-29)"""
+    names = [n for n in e['named'] or () if n]
+    if not names and name:
+        raise Refused(f'Experiment {e["experiment_id"]} is from before rules had names: leave rule out.')
+    if names and name is None and len(names) > 1 or name and name not in names:
+        raise Refused(f'Experiment {e["experiment_id"]} tested {", ".join(names)}: say in rule which of them this strategy uses.')
+    return name or (names[0] if names else '')
+
+
+def weak(r):
+    """what a coin whose test is called supported still lacks of what the tasks call passed (task/common.md)"""
+    net, other, rest = r['average_net_pct'], r['without_signal_pct'], r['without_best_pct']
+    said = [f'{r["trades"]} trades, fewer than {PROVEN_TRADES}'] * (r['trades'] < PROVEN_TRADES) + ['no gain after costs'] * (net is None or net <= 0)
+    said += ['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net is not None and net <= other)
+    return said + (['without_best_pct is not given'] if rest is None else [f'no gain without its best {BEST_PCT}% of trades'] * (rest <= 0))
 
 
 def together(coins):
@@ -62,6 +97,9 @@ def trial(rules):
     return rules.lstrip().upper().startswith(TRIAL)
 
 
+UNNAMED = '(That test is from before rules had names: where it held several, the figures may be another rule\'s.)'
+
+
 def one_coin(r):
     return f'{short(r["ticker"])} {signed(r["average_net_pct"])} a trade in {r["trades"]}' if r['trades'] else f'{short(r["ticker"])} no trade'
 
@@ -71,13 +109,15 @@ def short(ticker):
 
 
 def per_coin(tests, traded):
-    """what a strategy did on each coin, in its own tests and then in its trades"""
-    out = []
+    """what a strategy did on each coin, in the tests of its own rule and then in its trades"""
+    out, names = [], ', '.join(dict.fromkeys(r['rule'] for r in tests if r['rule']))
     for verdict, words in (('supported', 'held on'), ('rejected', 'lost on'), ('unclear', 'unclear on')):
         those = [one_coin(r) for r in tests if r['verdict'] == verdict]
         if those:
             out.append(f'{words} {", ".join(those)}')
-    said = f'Tested coin by coin: {"; ".join(out)}.' if out else 'Never tested coin by coin.'
+    said = f'Tested coin by coin{" as " + names if names else ""}: {"; ".join(out)}.' if out else 'Never tested coin by coin.'
+    if any(not r['rule'] for r in tests):
+        said += f' {UNNAMED}'
     if traded:
         said += ' Traded: ' + ', '.join(f'{short(r["ticker"])} {r["trades"]}, {r["average_r"]:+.2f} R a trade' for r in traded) + '.'
     return said
@@ -89,6 +129,8 @@ def lane(rules, test, ticker, risk_pct, others):
         said = [f'it risks {risk_pct:g}% and a trial {TRIAL_RISK_PCT:g}%'] * (risk_pct > TRIAL_RISK_PCT) + [f'it is trial {others + 1} and {TRIAL_OPEN} are open at once'] * (others >= TRIAL_OPEN)
         return f' It is a trial, but {" and ".join(said)}: put it right with adjust or close, or say why in your notes.' if said else f' It is a trial ({others + 1} of at most {TRIAL_OPEN} open).'
     held = test is not None and test['verdict'] == 'supported'
+    if held and risk_pct > TRIAL_RISK_PCT and weak(test):
+        return f' Its test on {short(ticker)} is called supported, but: {"; ".join(weak(test))}. An idea that has not passed risks {TRIAL_RISK_PCT:g}%.'
     return '' if held or risk_pct <= TRIAL_RISK_PCT else f' No test of it held on {short(ticker)} and its rules do not begin with {TRIAL}: at {risk_pct:g}% it goes in as proven. An idea that is not proven risks {TRIAL_RISK_PCT:g}%.'
 
 
@@ -96,7 +138,7 @@ def advice(test, ticker):
     """at an entry: how the strategy's own test ended on this coin. It is told, it holds nothing up (the user 2026-12-29: "ini dalam bentuk instruksi saja dan sifatnya advice")"""
     if test is None:
         return f' This strategy was never tested on {short(ticker)} by itself.'
-    return f' Its own test lost on {one_coin(test)}: if you want to try something there, say what in your notes, else close it.' if test['verdict'] == 'rejected' else ''
+    return f' Its own test lost on {one_coin(test)}: if you want to try something there, say what in your notes, else close it.{"" if test["rule"] else " " + UNNAMED}' if test['verdict'] == 'rejected' else ''
 
 
 # ---- a trade as a case
@@ -134,6 +176,11 @@ def way_text(t, moments):
     return ' '.join(out) or 'EDGE has not measured it yet.'
 
 
+def ended(t, ends):
+    """how a trade ended; one its AI closed, whether the strategy asked for it"""
+    return ends[t['ended_by']] + ({True: ', by its rules', False: ', outside its rules'}.get(t['by_rule'], '') if t['ended_by'] == 'ai' else '')
+
+
 def head(t):
     return f'Trade {t["trade_id"]}, {t["trader"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, {t["result_r"]:+.2f} R'
 
@@ -144,7 +191,7 @@ def lesson_text(n):
 
 def case_text(t, moments, lessons, catalog, ends):
     """one trade whole"""
-    out = [f'# {head(t)}\nIn at {plain(t["entry"], 8)} on {t["entry_at"]:%d %b %H:%M} UTC, first stop {plain(t["first_stop"], 8)}, target {plain(t["target"], 8) if t["target"] else "none"}, out at {plain(t["exit"], 8)} on {t["ended_at"]:%d %b %H:%M}: {ends[t["ended_by"]]}.',
+    out = [f'# {head(t)}\nIn at {plain(t["entry"], 8)} on {t["entry_at"]:%d %b %H:%M} UTC, first stop {plain(t["first_stop"], 8)}, target {plain(t["target"], 8) if t["target"] else "none"}, out at {plain(t["exit"], 8)} on {t["ended_at"]:%d %b %H:%M}: {ended(t, ends)}.',
            f'Why it was opened: {t["reasons"]}', way_text(t, moments)]
     was, then = (flat(given(moments.get(m, {}).get('frames', {}), catalog)) for m in ('entry', 'exit'))
     odd = sorted(((abs(x['pct'] - 50), k) for k, x in was.items() if x.get('pct') is not None and not ODD < x['pct'] < 100 - ODD), reverse=True)

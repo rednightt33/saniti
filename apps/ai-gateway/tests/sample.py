@@ -64,6 +64,9 @@ def write(path, database):
         st.look()
     st.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'Short yang dipaksa tutup membuat harga naik terlalu jauh, lalu turun lagi.', 'Short di open berikutnya sesudah dua candle likuidasi; keluar sesudah 12 candle.', '{CRYPTO:PUMP,CRYPTO:HYPE}', '1h', '{dv_liquidations}')", st.trader)
     st.sql("INSERT INTO ai_trader.experiment_result SELECT experiment_id, trader, now(), 'rejected', 41, 43.9, -0.12, 'Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.' FROM ai_trader.experiment WHERE trader = %s", st.trader)
+    # the strategy uses the second rule of that test: what it shows is that one's
+    st.sql("INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct) SELECT experiment_id, trader, r, t, 'unclear', n, 50, v FROM ai_trader.experiment, (VALUES ('A', 'CRYPTO:PUMP', 41, -0.12), ('B', 'CRYPTO:PUMP', 22, 0.9), ('B', 'CRYPTO:HYPE', 11, 0.3)) x(r, t, n, v) WHERE trader = %s", st.trader)
+    st.sql("UPDATE ai_trader.strategy SET experiments = ARRAY(SELECT experiment_id FROM ai_trader.experiment WHERE trader = %s), experiment_rules = '{B}' WHERE trader = %s", st.trader, st.trader)
     st.sql("INSERT INTO ai_trader.owner_call (trader, due_at, days, message) VALUES ('claude-1', to_timestamp(%s), '{1,2,3,4,5,6,7}', 'Ringkas pasar semalam, lalu cek posisi'), ('claude-1', to_timestamp(%s), NULL, 'Nilai ulang PUMP')", m.now // 86400 * 86400 + 86400, m.now + 100_000)
     # its theme now, and one before that ended in the middle of its trades
     st.sql('DELETE FROM ai_trader.theme WHERE trader = %s', st.trader)

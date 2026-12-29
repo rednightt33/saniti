@@ -32228,6 +32228,15 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   yang memutuskan dan menulis hanya sesi utamanya. Cari di paruh pertama data, buktikan di paruh kedua, paling banyak 6 kombinasi per sesi: instruksi, bukan penolakan sistem. `AI_TRADER_SUB_AGENTS` menyebut siapa saja, untuk halaman dan untuk waktu riset yang lebih panjang (60 menit tanpa kabar, bukan 30).
 - **Ukuran awal keenam ide** (2026-12-29, 11 koin, candle 1 jam, sampai 22 bulan, dibanding hari biasa, sebelum biaya 0,2%): short menutup dan harga naik +0,29% dalam 24 jam dan +0,54% dalam 72 jam; long terjebak ekstrem -0,36% dalam 24 jam; short ramai lalu likuidasi -0,83% (129 kejadian); sisanya tidak jelas. Dari 20 perbandingan; belum bukti.
 
+### Uji di semua data, hasil per aturan, dan alasan keluar (go user 2026-12-29: "OK B")
+
+- **Permintaan user (2026-12-29):** "Karena sampelnya dikit. Kita pakai semua populasi saja review prompt-nya dan lakukan necessary adjustment"; "apakah kriteria masuknya konkret? dan kriteria keluarnya juga"; "OK B" untuk teks yang ditunjukkan dan untuk risiko 1% langsung sesudah lolos uji.
+- **Terukur (323 hasil uji per koin di 32 uji, 2026-12-29 09:06 UTC):** median 28 trade per koin, jadi 14 per paruh. Dari 156 hasil dengan 30 trade atau lebih, 76 (49%) untung dan lebih baik dari tanpa sinyal: hampir sama dengan kebetulan. Karena itu ukuran lolos juga meminta untung tanpa 5% trade terbaiknya.
+- **Akar masalah angka yang salah tempat (terbukti di jurnal Claude 7 dan 8, dan di `experiment_coin`):** satu uji hanya menyimpan satu tabel per koin, sedangkan satu uji bisa berisi beberapa aturan. Dua strategi dari uji yang sama menampilkan angka aturan pertama. Kena juga: Claude 4 (uji 57) dan Claude 10 (uji 51).
+- **Perbaikan (tetap):** migrasi `20261229_130`: hasil disimpan per aturan, strategi menunjuk aturannya, dan semua yang membaca hasil uji sebuah strategi memakai aturan itu. Uji lama tetap tercampur dan diberi tanda.
+- **Alasan keluar:** trade 2 ditutup AI dengan alasan yang tidak tertulis di strateginya. Sekarang setiap penutupan menyebut sesuai aturan atau di luar aturan, dan teksnya meminta semua alasan keluar ditulis dengan angka.
+- **Batas:** `trade.tested` kini per koin dan per aturan; trade sebelum ini tidak diubah. Angka uji tetap dihitung AI sendiri, tidak diperiksa EDGE. Halaman tidak berubah tampilannya. Jalur kembali: `verification/ai_trader/rules_two_halves/`.
+
 ### Stop dan target, alur, Risk Manager, pengingat belajar, dan Positions langsung (go user 2026-12-29: "go")
 
 - **Permintaan user (2026-12-29):** "minimal RR 1,5 - tidak ada maksimal", lalu "RR minimal 1.2 deh kau set, yg penting tidak boleh negatif"; "Pakai confirmed swing high/ low"; "buy on pullback OK jiga untuk di explore, dengan manfaatkan deriv indicator"; "di atur saja flownya"; "rebuker tidak udah ada i think. ganti dengan risk managaememt role saja"; "Untuk positions tambah row last price (harus real time) dan opsi result as percentage return (dengan keterangan R) or as is"; "audit lagi, ada celah apa saja". "Ingat ya, otak di ai, kita hanya kasih advice".

@@ -379,7 +379,7 @@
       "won": 2,
       "average_r": 0.16582797863088972,
       "profit_factor": 1.7679383517944738,
-      "usd": 79.48503245471599
+      "usd": 79.48503245471598
      }
     },
     {
@@ -421,7 +421,7 @@
    ],
    "balance": 9792.869654866525,
    "value": 9792.869654866525,
-   "today_usd": 83.74581260899839,
+   "today_usd": 83.74581260899838,
    "record": {
     "trades": 20,
     "won": 8,
@@ -757,12 +757,12 @@
     ],
     [
      1798650000,
-     9709.123842257526,
+     9709.123842257528,
      48897.40111495886
     ],
     [
      1798653600,
-     9709.123842257526,
+     9709.123842257528,
      48858.42248704137
     ],
     [
@@ -947,16 +947,16 @@
      "tested": false,
      "risk_pct": 1.0,
      "entry": 0.0029082297488685865,
-     "quantity": 2593946.983986254,
-     "risk_usd": 97.09123842257526,
-     "leverage": 0.776979870519678,
+     "quantity": 2593946.9839862543,
+     "risk_usd": 97.09123842257527,
+     "leverage": 0.7769798705196779,
      "stop": 0.002876584639275258,
      "first_stop": 0.002876584639275258,
      "target": 0.0029813994641881216,
      "price": 0.002876584639275258,
      "exit": 0.002876584639275258,
      "ended_by": "stop",
-     "result_usd": -97.09123842257526,
+     "result_usd": -97.09123842257527,
      "result_r": -1.0,
      "strategy": "idea v1",
      "created_at": 1798653906,
@@ -2500,8 +2500,19 @@
      "status": "active",
      "rules": "rules of twenty letters",
      "reason": "reason of twenty letters",
-     "experiments": [],
-     "at": 1798520912
+     "experiments": [
+      1
+     ],
+     "own": [
+      {
+       "experiment_id": 1,
+       "rule": "B",
+       "trades": 33,
+       "win_rate_pct": 50.0,
+       "average_net_pct": 0.7000000000000001
+      }
+     ],
+     "at": 1798536038
     }
    ],
    "experiments": [
@@ -2518,7 +2529,7 @@
      "win_rate_pct": 43.9,
      "average_net_pct": -0.12,
      "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798520928
+     "at": 1798536054
     }
    ]
   }
