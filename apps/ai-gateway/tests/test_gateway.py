@@ -740,6 +740,33 @@ def test_the_entry_rule_of_a_strategy_is_saved_for_edge_to_go_in_by(gateway, dat
     assert 'is saved as retired' in says(gateway, 'save_strategy', **s, retired=True) and 'second_push' not in says(gateway, 'read_account', trader=t).split('# Your alarms')[1], 'its entry rule goes with it'
 
 
+def test_a_target_may_stand_at_a_line_of_the_rule(gateway, database, fake):
+    """the user 2026-12-29: "A", to a target that stands before the last swing where its AI chooses so"""
+    t = 'claude-signal'
+    s = dict(trader=t, name='before_the_line', rules='Short the push, out before the average.', reason='Buyers wait at the average.', entry={**RULE, 'target_at': dict(indicator='sma', timeframe='4h', gap_atr=.1)})
+    refuses(gateway, 'save_strategy', 'is not a price line', **{**s, 'entry': {**RULE, 'target_at': dict(indicator='rsi')}})
+    said = says(gateway, 'save_strategy', **s, launch=True)
+    assert 'Stop 3 ATR, target 3.9 ATR, or 0.1 ATR before SMA on 4h where that is nearer from the entry' in said, said
+    with psycopg.connect(database['owner'], row_factory=dict_row, autocommit=True) as c:
+        x = c.execute("SELECT strategy_id, entry FROM ai_trader.strategy WHERE trader = %s AND name = 'before_the_line'", (t,)).fetchone()
+        assert x['entry']['target_at'] == {'indicator': 'sma', 'output': 'sma', 'timeframe': '4h', 'gap_atr': .1} and 'stop_at' not in x['entry']
+        # by the plan of its rule: the target stays at the line, the stop moves with the price it goes in at
+        own = dict(trader=t, action='open', ticker='CRYPTO:HYPE', strategy='before_the_line', reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')])
+        fake.lines = {'sma': {'sma': {'kind': 'line', 'v': 92.5, 'away': 8.1, 'pct': 50, 'run': 1}}}
+        assert 'Risk Reward 1.22' in says(gateway, 'submit_decision', **own)
+        d = c.execute('SELECT * FROM ai_trader.decision WHERE trader = %s ORDER BY decision_id DESC LIMIT 1', (t,)).fetchone()
+        assert (d['stop'], round(d['target'], 6), d['stop_distance'], d['target_distance']) == (106, 92.7, 6, None)
+        fake.price = 99.
+        refuses(gateway, 'submit_decision', 'leaves less than 1.2 times the stop', **own)
+        fake.price, fake.lines = 100., {}
+        # two signals of it that ended, and one the line kept EDGE out of: counted apart
+        for r, why in ((1.2, 'ran'), (-1., 'ran'), (-1., 'no_room')):
+            c.execute("INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, answer, why_not, answered_at, figures, figures_at, entry, exit, ended_by, ended_at, result_r) VALUES (%s, %s, 'CRYPTO:HYPE', 'short', '1h', now(), 'passed', %s, now(), '{}', now(), 100, 99, 'time', now(), %s)", (t, x['strategy_id'], why, r))
+    account = says(gateway, 'read_account', trader=t)
+    assert '- before_the_line v1: 2 signals, 2 ended, 1 of them won (50%), +0.10 R each; besides, 1 not gone in for since a line stood too near (-1.00 R), by the distances in ATR' in account, account
+    says(gateway, 'save_strategy', trader=t, name='before_the_line', rules='Short the push, out before the average.', reason='Done with it, the test is over.', retired=True)
+
+
 def test_a_distance_in_atr_and_a_price_are_not_both_given(gateway):
     t = 'claude-signal'
     says(gateway, 'save_strategy', trader=t, name='by_hand', rules='Long at the swing low, by hand.', reason='Its entry is a judgement.')

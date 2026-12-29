@@ -26,7 +26,7 @@ async def parts(body):
 class FakeWorker:
     def __init__(self):
         self.fresh, self.down, self.long, self.price, self.asked = True, False, False, 100.0, []
-        self.past, self.busy = PAST, False
+        self.past, self.busy, self.lines = PAST, False, {}
         self.transport = httpx.MockTransport(self.answer)
 
     def answer(self, r):
@@ -52,7 +52,7 @@ class FakeWorker:
         if path == '/v1/sheet':
             if q.get('as') == 'text':
                 return httpx.Response(200, text='x' * 60_000 if self.long else f'# BTC\n## {q["tf"]}')
-            readings = {'atr': {'atr': {'kind': 'figure', 'v': 2.0, 'prev': 2.1, 'pct': 40, 'run': -1}}, 'rsi': {'rsi': {'kind': 'figure', 'v': 55, 'prev': 54, 'pct': 60, 'run': 1}}, 'macd': {'macd': {'kind': 'figure', 'v': 2, 'pct': 50, 'run': 1}, 'signal': {'kind': 'figure', 'v': 1, 'pct': 50, 'run': 1}}}
+            readings = {**self.lines, 'atr': {'atr': {'kind': 'figure', 'v': 2.0, 'prev': 2.1, 'pct': 40, 'run': -1}}, 'rsi': {'rsi': {'kind': 'figure', 'v': 55, 'prev': 54, 'pct': 60, 'run': 1}}, 'macd': {'macd': {'kind': 'figure', 'v': 2, 'pct': 50, 'run': 1}, 'signal': {'kind': 'figure', 'v': 1, 'pct': 50, 'run': 1}}}
             return httpx.Response(200, json={'price': self.price, 'frames': [{'tf': tf, 'fresh': self.fresh, 'closed_at': T, 'candle': {'close': self.price}, 'readings': readings} for tf in q['tf'].split(',')]})
         if path == '/v1/past':
             keys = [k for k in q.get('keys', '').split(',') if k]

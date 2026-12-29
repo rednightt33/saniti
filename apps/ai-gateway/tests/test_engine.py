@@ -25,7 +25,7 @@ T0 = int(datetime(2026, 12, 28, 3, 0, tzinfo=timezone.utc).timestamp())        #
 class Market:
     """asset-indicator-worker's answers: closed 5-minute candles per coin, and sheets with the readings a test sets"""
     def __init__(self):
-        self.now, self.bars, self.readings, self.down, self.gone, self.rate = T0, {}, {}, False, set(), None
+        self.longer, self.now, self.bars, self.readings, self.down, self.gone, self.rate = {}, T0, {}, {}, False, set(), None
         self.behind = {}                                   # {coin: seconds its newest close comes later}
         self.quiet = {}                                    # {coin nobody trades: when something of its contract came last, None: it comes with the candles of the others}
         self.rate_late, self.unlisted = 0, set()           # seconds a candle's funding rate comes after its price; coins that left the list
@@ -58,7 +58,7 @@ class Market:
         self.ok(ticker)
         b, s = self.bars[ticker], {'5m': 300, '1h': 3600}[tfs[0]]
         done = [x for x in b if x[0] + 300 <= self.now // s * s] or b[:1]
-        return {'price': b[-1][4], 'frames': [{'tf': tfs[0], 'fresh': True, 'closed_at': self.now // s * s, 'candle': {'close': done[-1][4]}, 'readings': self.readings.get(ticker, {})}]}
+        return {'price': b[-1][4], 'frames': [{'tf': tfs[0], 'fresh': True, 'closed_at': self.now // s * s, 'candle': {'close': done[-1][4]}, 'readings': self.readings.get(ticker, {})}, *({'tf': tf, 'readings': self.longer.get(tf, {})} for tf in tfs[1:])]}
 
     async def catalog(self):
         self.ok(None)
@@ -1519,6 +1519,43 @@ def test_an_entry_of_the_engine_is_no_answer_of_the_ai(stand):
     stand.hand(check=10_000)
     said = stand.step(106, 106, 106, 106)
     assert 'EDGE WENT IN FOR YOU' in said[0], 'what came during the call is told in the next'
+
+
+SWING = {'indicator': 'alpha_price_structure_v2', 'output': 'swing_high', 'timeframe': '1h'}
+
+
+def test_a_target_stands_before_the_swing_high_of_the_timeframe_its_ai_named(stand):
+    """found by the user 2026-12-29: a long in a downtrend whose target, so many ATR away, stood above the last swing high"""
+    armed(stand, hold=9, target_at={**SWING, 'gap_atr': .25})
+    stand.m.longer = {'1h': {'alpha_price_structure_v2': {'swing_high': {'kind': 'line', 'v': 111.5, 'away': -5.}}}}
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 106, 100, 106)
+    [g], [d] = signals(stand), stand.rows('SELECT * FROM ai_trader.decision WHERE trader = %s AND by_edge', stand.trader)
+    assert (g['answer'], g['stop_distance'], g['target_distance'], d['target'], d['stop_distance'], d['target_distance']) == ('taken', 4, 5, 111, 4, None) and 'The target stands at ' in d['reasons'] and 'on 1h, 111.5.' in d['reasons']
+    stand.step(106, 106, 106, 106)
+    stand.step(107, 107, 107, 107)
+    t = stand.trade
+    assert (t['status'], t['entry'], t['stop'], t['target']) == ('open', 107, 103, 111), 'the stop keeps its distance from the price it went in at, the target its place'
+    stand.step(107, 111, 107, 110)
+    assert (stand.trade['ended_by'], stand.trade['exit']) == ('target', 111)
+
+
+@pytest.mark.parametrize('launched', [True, False])
+def test_without_room_before_the_line_edge_stays_out_and_follows_what_it_left(stand, launched):
+    armed(stand, hold=9, launched=launched, target_at=SWING)
+    stand.m.longer = {'1h': {'alpha_price_structure_v2': {'swing_high': {'kind': 'line', 'v': 110., 'away': -4.}}}}
+    stand.step(100, 100, 100, 100)
+    stand.claude.calls.clear()
+    stand.step(100, 106, 100, 106)                        # 4 to the line, 4 to the stop: Risk Reward 1
+    stand.step(106, 106, 106, 106)
+    [g] = signals(stand)
+    assert (g['answer'], g['why_not'], g['decision_id'], g['stop_distance'], g['target_distance']) == ('passed', 'no_room', None, 4, 6) and not stand.claude.calls
+    assert not stand.rows('SELECT 1 FROM ai_trader.trade WHERE trader = %s', stand.trader)
+    # the price has passed the line: nothing stands in the way any more, and the target in ATR holds alone
+    stand.m.longer['1h']['alpha_price_structure_v2']['swing_high']['v'] = 105.
+    stand.step(106, 106, 100, 100)
+    stand.step(100, 106, 100, 106)
+    assert [(g['why_not'], g['target_distance']) for g in signals(stand)] == [('no_room', 6), (None if launched else 'not_launched', 6)]
 
 
 def test_the_same_rule_goes_in_again_and_the_risk_is_the_rules(stand):
