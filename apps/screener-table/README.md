@@ -5,6 +5,8 @@ tapi DuckDB ini terpisah aja. Untuk AI nanti kalau misalkan mau connect, bisa le
 datanya juga diupdate."). On Railway for the beta since 2026-12-26 (`screener-table`). Every figure the Screener can ask is calculated once per
 publication and kept in a plain file; a question reads the lines it needs from the disk. `CONTRACT.md`: what it answers.
 
+The AI Screener end to end, where an addition starts and the mistakes that come back: `AI_SCREENER.md` at the root.
+
 ## How it works
 
 1. Every minute the server asks terminal-api for the newest publication (`GET /state`). A new one starts `job.ts`, a process
