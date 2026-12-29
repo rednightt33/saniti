@@ -1,10 +1,17 @@
 # Railway changelog
 
+## 2026-12-29 — UD674: the daily candle check looks 45 days before the changed year (ERRORS M1593); `terminal-publisher` `6ad7aa18` on `bbef64676`
+
+- **The user's go (2026-12-29):** "Boleh", to "Boleh saya pasang juga perbaikan pengecekan candle akhir tahun itu?", asked with what the check misses today, that only the publisher changes, and no look and no figure.
+- **Sync (03:33 UTC):** `origin/main` `9056b8599` held whole; the publisher ran `24c4a9a0` (the code of `8274d5920`, the newest change of its folder on `main`); nothing WAITING or BUILDING.
+- **1. `main` `9056b8599` to `bbef64676`** (fast-forward): no service deploys from it, the beta stays as it was. **2. `terminal-publisher` `6ad7aa18`** (CLI upload of `bbef64676`; it was `24c4a9a0`) SUCCESS 03:34 UTC. Run Now 04:10 to 04:18 UTC on it: done, no failed family, no file to write, 3,484 intraday series on their daily scale. The check itself runs with the next prices (the evening of 29 December).
+- **What the live site sees:** its data as before. **Rollback:** redeploy `24c4a9a0`.
+
 ## 2026-12-29 — UD675: Postgres's memory is given back again (ERRORS M1592); `postgres-memory-cron` `09c483bb`, `ai-trader-engine` `bceaa7a3` on `9056b8599`
 
 - **The user's go (2026-12-29):** "Perbaiki pembersihnya" (DATABASE_CHANGELOG of the same day).
 - **Sync (03:11 UTC):** `origin/main` `ecc2f7456` held whole; nothing WAITING or BUILDING.
-- **1.** The migration `20261229_010`. **2. `postgres-memory-cron` `09c483bb`** (`apps/postgres-memory-cron/deploy.sh`; it was `75a5e462`) SUCCESS. **3. `main` `ecc2f7456` to `9056b8599`** (fast-forward): no service deploys from it (`edge-bff` SKIPPED). **4. `ai-trader-engine` `bceaa7a3`** (`apps/ai-gateway/deploy.sh ai-trader-engine`; it was `035467d5`) SUCCESS 03:12 UTC, five AIs connected.
+- **1.** The migration `20261229_010`. **2. `postgres-memory-cron` `09c483bb`** (`apps/postgres-memory-cron/deploy.sh`; it was `75a5e462`) SUCCESS. **3. `main` `ecc2f7456` to `9056b8599`** (fast-forward): no service deploys from it, the beta stays as it was. **4. `ai-trader-engine` `bceaa7a3`** (`apps/ai-gateway/deploy.sh ai-trader-engine`; it was `035467d5`) SUCCESS 03:12 UTC, five AIs connected.
 - **Read back:** the first tick with it (03:15 UTC) logs `evicted`, 2.6 s, with no refusal: 0.71 GB when it decided, 0.31 GB after. The memory had been 1.08 GB two minutes before the tick; what took the first part of the fall is not known. It is the first cache drop since 28 December 04:20 UTC.
 - **What the live site sees:** nothing. A read right after a cache drop comes from the disk, as before 28 December.
 - **Rollback:** redeploy `035467d5` and `75a5e462`; the function may stay.

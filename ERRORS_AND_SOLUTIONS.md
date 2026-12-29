@@ -26541,7 +26541,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Number:** written as M1499 until the merge of `main` `3507338e1`, whose M1499 is another entry; the commits before it say M1499.
 - **First run on new prices (Monday 28 December 2026, 10:18 UTC, `terminal-publisher` `24c4a9a0`):** `daily_scale` over 872 stocks, 0 off; no `daily_scale_skipped`; the runs around it have no failed family, and 3,484 intraday series stand on their daily candles. The day's own candle is judged once two sessions after it have their lots.
 
-### M1593 — The daily candle check would not have seen a wrong candle of the last sessions of a year (found 2026-12-28 by the agent while reading the check's first run; fixed in `d6b87582e`, on the branch, not deployed; tested by its author only)
+### M1593 — The daily candle check would not have seen a wrong candle of the last sessions of a year (found 2026-12-28 by the agent while reading the check's first run; fixed in `d6b87582e`, in `terminal-publisher` `6ad7aa18` since 2026-12-29; tested by its author only)
 
 - **Symptom:** none yet; it would have begun in January 2027. A candle of 30 December 2026 adjusted twice, with an ex date of 4 January, would stand in no report.
 - **Verified cause:** a candle is judged when two sessions on each side of it have their lots (`price_scale.steady`), so two sessions later at the earliest. `publisher.daily_scale` looks at a stock from 1 January of the first year whose prices changed; in January that is the new year alone, and a finding before that date is left out. Reproduced with PUDP's figures moved to the turn of the year: found with 2026 in view, not found with 2027 alone.
