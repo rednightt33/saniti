@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-29 — UD1034: the stocks like the days picked compared on the same days (M1707); `screener-table-beta` `89390f03`, `edge-bff` `ff45cf31` on `010e31a65`
+
+- **The user's go (2026-12-29):** "boleh", to "Boleh saya pasang perbaikan daftar "saham lain" ini ke mesin AI Screener beta dan situs beta sekarang?"
+- **Sync (18:33 UTC):** `origin/main` `98f2fd0e3` (records of another session) merged; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **1. `screener-table-beta` `89390f03`** SUCCESS 18:36 UTC (a CLI upload of `010e31a65`; it was `b958702b`): the same fingerprint, nothing worked out again. **2. `main` `98f2fd0e3` to `010e31a65`** (fast-forward): **`edge-bff` `ff45cf31`** SUCCESS, `/version` `010e31a65` by 18:37:28 UTC, `/ready` 200.
+- **Read back on the beta's engine** (orc-test-runner `35c9ea7b`, one paid question, US$ 0.0003; `4f6d8ad6`, three screens without the model): compared up to 23 December, the broker data's last day, with prices to the 29th. The averages of DMAS, BNBR, ERAA, AKRA and CTRA equal to two decimals those worked out from files that end on the 23rd. CTRA is not in the beta's list: the way of its net ratio is 1.47 times as far off as allowed there and 0.97 here, for what is usual of INDY is counted over up to 250 days there and over the 140 of the files here.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** redeploy `edge-bff` `ce4efad5`, then `screener-table-beta` `b958702b`.
+
 ## 2026-12-29 — UD1043: two test files, the Screener's budget 160,000 again; `edge-bff` `ce4efad5` on `1b55a6464`
 
 - **The user's go (2026-12-29):** "Ok", to "Boleh saya kirim dua berkas uji itu ke main?", told that the beta is built again without a change of what it shows. The live site is not in it.
