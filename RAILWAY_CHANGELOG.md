@@ -1,12 +1,11 @@
 # Railway changelog
 
-## 2026-12-30 — EXEC-AI-TRADER: an entry may wait for its price, and the page sorts, filters and searches; `ai-trader-engine` `85ce43b3` on `8d4195439`, `ai-gateway` `770cc5e9` on `afbcb7d50`, `edge-bff` `5dc10f45` on `b2a6377fa`
+## 2026-12-30 — EXEC-AI-TRADER: an entry may wait for its price; `ai-trader-engine` `85ce43b3` on `8d4195439`, `ai-gateway` `770cc5e9` on `afbcb7d50`
 
-- **The user's go (2026-12-30):** "Boleh.", to "Boleh saya (1) memasang fitur halaman ini ke beta, dan (2) membuat order menunggu di harga serta draf kalimat prompt-nya untuk Anda periksa?"; "Prom oke. Usul kamu sudah oke", with the targets of a short covering as advice and as two trades; then "Oke, ya udah boleh.", to the text and the order of work. The live site is not in it.
-- **1. `edge-bff` `5dc10f45`** SUCCESS 18:16 UTC of the 29th, `/version` `b2a6377fa`, `/ready` 200: heads that sort, long or short alone, a search over the decisions, the AI of a pressed position marked on the board (pictures shown to the user before).
-- **2. Migration `20261229_160`** (`DATABASE_CHANGELOG.md`), **3. `ai-trader-engine` `85ce43b3`** (it was `8f8489b5`) SUCCESS 18:27 UTC, ten slots, all connected; **4. `ai-gateway` `770cc5e9`** (it was `56d184b9`) SUCCESS 18:28 UTC, `/health` ok. The engine first, so that it knows an order before an AI can place one.
-- **5. The ten scheduled tasks** (outside Railway): RENCANA BERIKUTNYA, CONTOH PEMILIK: SHORT COVERING, DUA TRADE and three sentences, from 18:31 UTC on, each compared letter for letter with `apps/ai-gateway/task/text.py N`.
-- **6. The page's row of an order that waits** goes to the beta with this push: without it an order reads as going in at the next candle.
+- **The user's go (2026-12-30):** "Boleh.", to "membuat order menunggu di harga serta draf kalimat prompt-nya untuk Anda periksa?"; "Prom oke. Usul kamu sudah oke", with the targets of a short covering as advice and as two trades; then "Oke, ya udah boleh.", to the text and the order of work. The live site is not in it.
+- **1. Migration `20261229_160`** (`DATABASE_CHANGELOG.md`), **2. `ai-trader-engine` `85ce43b3`** (it was `8f8489b5`) SUCCESS 18:27 UTC, ten slots, all connected; **3. `ai-gateway` `770cc5e9`** (it was `56d184b9`) SUCCESS 18:28 UTC, `/health` ok. The engine first, so that it knows an order before an AI can place one.
+- **4. The ten scheduled tasks** (outside Railway): RENCANA BERIKUTNYA, CONTOH PEMILIK: SHORT COVERING, DUA TRADE and three sentences, from 18:31 UTC on, each compared letter for letter with `apps/ai-gateway/task/text.py N`.
+- **5. The page's row of an order that waits** goes to the beta with this push: without it an order reads as going in at the next candle.
 - **Variable, new service:** none. **Cost:** none expected (a waiting order reads the same candles as an open trade).
 - **Rollback:** the texts of before (without the two sections and the three sentences), `ai-gateway` `56d184b9`, `ai-trader-engine` `8f8489b5` once no order waits, then the migration's rollback block; the page by a revert.
 
@@ -24,6 +23,11 @@
 - **Read back on the beta's engine** (orc-test-runner `6849ec41`, three paid questions, US$ 0.0027): "cari kondisi serupa seperti ini" is other days of INDY; "saham lain yang sekarang mirip" six stocks by RSI 14 and the net ratio of one day; the net ratio now of the chart's one day (ERRORS M1704). 4.7, 6.2 and 24.4 s. **One fault found: M1707**, the price and the broker figures of those stocks compared on different days. Not looked at in the signed-in page by the agent.
 - **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `screener-table` was not touched).
 - **Rollback:** redeploy `edge-bff` `5dc10f45`, then `screener-table-beta` `f0bc6b8c` (the same fingerprint).
+
+## 2026-12-30 — EXEC-AI-TRADER: the page sorts, filters and searches, and marks the AI of a position; `edge-bff` `5dc10f45` on `b2a6377fa`
+
+- **The user's go (2026-12-30):** "Boleh.", to "Boleh saya (1) memasang fitur halaman ini ke beta?", after the pictures; "Oke, ya udah boleh." once more. The live site is not in it.
+- **`edge-bff` `5dc10f45`** SUCCESS 18:16 UTC of the 29th, `/version` `b2a6377fa`, `/ready` 200: heads that sort, long or short alone, a search over the decisions, the AI of a pressed position marked on the board. No migration, no variable. **Rollback:** a revert of `02a264fd3`.
 
 ## 2026-12-29 — EXEC-ASSET-LIVE: a live price no longer holds the Terminal's chart under the pointer; `edge-bff` `e93e0e0d` on `25fc40ce0`
 
