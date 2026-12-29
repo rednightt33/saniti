@@ -5,7 +5,7 @@
 - **The user's go (2026-12-29):** "Perbaiki pembersihnya" (DATABASE_CHANGELOG of the same day).
 - **Sync (03:11 UTC):** `origin/main` `ecc2f7456` held whole; nothing WAITING or BUILDING.
 - **1.** The migration `20261229_010`. **2. `postgres-memory-cron` `09c483bb`** (`apps/postgres-memory-cron/deploy.sh`; it was `75a5e462`) SUCCESS. **3. `main` `ecc2f7456` to `9056b8599`** (fast-forward): no service deploys from it (`edge-bff` SKIPPED). **4. `ai-trader-engine` `bceaa7a3`** (`apps/ai-gateway/deploy.sh ai-trader-engine`; it was `035467d5`) SUCCESS 03:12 UTC, five AIs connected.
-- **Read back:** Postgres 1.09 GB at 03:14, 0.31 GB at 03:16 UTC, the first cache drop since 28 December 04:20 UTC.
+- **Read back:** the first tick with it (03:15 UTC) logs `evicted`, 2.6 s, with no refusal: 0.71 GB when it decided, 0.31 GB after. The memory had been 1.08 GB two minutes before the tick; what took the first part of the fall is not known. It is the first cache drop since 28 December 04:20 UTC.
 - **What the live site sees:** nothing. A read right after a cache drop comes from the disk, as before 28 December.
 - **Rollback:** redeploy `035467d5` and `75a5e462`; the function may stay.
 
