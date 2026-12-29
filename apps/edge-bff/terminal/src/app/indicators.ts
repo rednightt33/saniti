@@ -713,7 +713,7 @@ export function initIndicators(ctx: Ctx) {
   };
   /* EXEC-TERMINAL-FLOW-IND, live: the 39 Flow indicators of flowRegistry.json (the fixture keeps the reference's list) */
   /* EXEC-ASSET-DERIVATIVES (lab build): the indicators of a coin's perpetual contract, which read its figures beside the candles */
-  const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
+  const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, spot:!!ctx.M.perpetual?.spot, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
     again:((life: unknown) => () => { const mine = life === lifeId() ? list.filter(inst => inst.def.reg?.needs) : []; mine.forEach(inst => recompute(inst)); return mine.length > 0 })(lifeId()) };
   const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);
@@ -2168,12 +2168,12 @@ export function initIndicators(ctx: Ctx) {
      sets its side and its lines. One undo step */
   Ind.periodPicked = (f, t, k) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t, k)) };
   /* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "ini adalah ALTB ... kita bisa menghitung range-nya"): a coin has no broker summary for Alt+B to open, so there it
-     picks the period of the coin's own Loaders (lab build, DV12), put on the chart with that period when it is not there yet */
+     picks the period of the coin's own Loaders and Inventory (lab build, DV12, DV18, DV19): of those on the chart, or of Loaders put there with it when none is */
   { const mine = derivApi.live ? DEFS.find(d => d.spanOn) : null;
     if(mine) addEventListener('keydown', (e: KeyboardEvent) => {
       if(!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyB' || e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
       e.preventDefault();
-      ctx.selectRangeOnChart((f, t, k) => { if(list.some(i => i.def === mine)) Ind.periodPicked!(f, t, k); else Ind.addPreset!(mine.id, { params:mine.pickPeriod(f, t, k) }) });
+      ctx.selectRangeOnChart((f, t, k) => { if(list.some(i => i.def.spanOn)) Ind.periodPicked!(f, t, k); else Ind.addPreset!(mine.id, { params:mine.pickPeriod(f, t, k) }) });
     }) }
   /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
@@ -2295,7 +2295,7 @@ export function initIndicators(ctx: Ctx) {
       // QA F2-11: an output names itself only beside another visible output ("Silent Accumulation Silent Accumulation No")
       /* re-test R2-02: an output names itself beside another visible output, or when it is the only one shown but not the
          first (the one the title names: FL27's Net trigger, FL29's Balance %) */
-      const onParts = inst.parts.filter(pt => inst.style.out[pt.o.k]?.on && !pt.o.hidden && !pt.o.mute), many = onParts.length > 1 || (onParts.length === 1 && onParts[0] !== inst.parts[0]);
+      const onParts = inst.parts.filter(pt => inst.style.out[pt.o.k]?.on && !pt.o.hidden && !pt.o.mute), many = onParts.length > 1 || (onParts.length === 1 && (onParts[0] !== inst.parts[0] || !!inst.def.named));
       const reg = inst.def.reg, dir = inst.disp.direction, overlay = reg.zone === 'overlay';
       /* C1207-I03: a growing list (FL23, FL52) on a candle after the broker data (the last candles, the legend's default,
          while the prices run ahead of the brokers) still names its brokers as they read on the newest candle with broker

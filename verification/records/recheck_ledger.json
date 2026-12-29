@@ -73678,6 +73678,1274 @@
     "a7134598a"
    ],
    "from": "feature"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1687"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1687",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1687",
+   "title": "The AI Screener could not add a column",
+   "finding": "Ten stocks like BBCA; \"tambahkan 5 days change\" gave ten others, \"maksudnya saya mau tau perubahan harga 5 hari saham2 tsb\" 5 of the 10 ranked by it, \"tambahkan kolom 5 days change\" was not read at all.",
+   "fix_commits": [
+    "b7b9ef957",
+    "77e3b233c"
+   ],
+   "fix_note": "apps/screener-table/src/screen.ts, chat.ts, ask.ts; apps/edge-bff/ai_screener",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/columns.test.ts, tests/test_ai_screener_browser.py test_columns_*, two paid questions.",
+   "recheck_action": "The conversation of the finding again (4 paid questions); a column on a ranking, on a topic and on a table; one taken away.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1687",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1688"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1688",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1688",
+   "title": "\"Keluarin chartnya bisa?\" after a list was \"cannot\"",
+   "finding": "A list of 27 stocks, then \"keluarin chartnya bisa?\": \"Di luar yang bisa dijawab: grafik atau chart.\"",
+   "fix_commits": [
+    "fb9ab9ca7",
+    "ffcaa1b35"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts chartOf, told1",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/chat.test.ts, three paid questions.",
+   "recheck_action": "After lists of several kinds: \"chartnya\", \"grafiknya dong\", then a code, a code with other candles, \"yang paling atas\" (paid).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1688",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1689"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1689",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1689",
+   "title": "Long heads took the logos from a list on a phone",
+   "finding": "At 390 px a list with \"Peaks and bottoms\" and \"Stochastic\" showed codes alone.",
+   "fix_commits": [
+    "fb9ab9ca7"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/list.ts even",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_no_table_leaves_its_logos_out.",
+   "recheck_action": "Every kind of table at 390 and 360 px with the longest heads and figures: a logo in each row, no text on another.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1689",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1690"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1690",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1690",
+   "title": "A line asked for as a figure was refused and paid for twice",
+   "finding": "\"chart ARCI 4 jam dong\" took two calls: \"Price vs SMA is not a figure\".",
+   "fix_commits": [
+    "ffcaa1b35"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts asNumber",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/chat.test.ts, tests/figures.test.ts.",
+   "recheck_action": "Charts asked with averages, a MACD, peaks and an OBV: one call each (paid).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1690",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/screener-columns",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD1031, UD1033",
+   "title": "Columns beside the stocks, on the Screener and the AI Screener",
+   "finding": "To check: that a column never changes which stocks are found, their order or a count; that its figure is the one a condition on it reads; that the menu, the gear, the chips and \"Open in Screener\" agree; that a saved screen keeps its columns; that a plan is not shown an indicator it does not hold; that at 390 and 360 px the stock stays while the table moves.",
+   "fix_commits": [
+    "b7b9ef957",
+    "db29f0ab3",
+    "77e3b233c",
+    "117611171"
+   ],
+   "fix_note": "apps/edge-bff/shared/screen-columns.ts, apps/screener-table/src/screen.ts, apps/edge-bff/screener2, apps/edge-bff/ai_screener",
+   "runs_on": "beta",
+   "author_test": "By its author: tests/columns.test.ts, cols.test.ts, the browser tests of both pages.",
+   "recheck_action": "",
+   "evidence": "EXEC.md, UD1031",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "feature",
+   "key": "feature/ai-screener-chart-beside",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "UD1032",
+   "title": "The chart above every answer of one stock",
+   "finding": "To check: that the chart is of the stock and the candles the answer is of, and its figures are the answer's; that no list, broker card or filter card has one; that it opens and stays open on a phone and after a turn of the phone; that an answer never waits long for it or fails with it; that the connector gets none.",
+   "fix_commits": [
+    "fb9ab9ca7",
+    "ffcaa1b35"
+   ],
+   "fix_note": "apps/screener-table/src/beside.ts, apps/edge-bff/ai_screener/src/page.ts hang",
+   "runs_on": "beta",
+   "author_test": "By its author: tests/figures.test.ts, test_an_answer_of_one_stock_has_its_chart_above_the_details.",
+   "recheck_action": "",
+   "evidence": "EXEC.md, UD1032",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1691"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1691",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1691",
+   "title": "A page was built from a file its image did not have",
+   "finding": "edge-bff 8a5342074 FAILED: Cannot find module '../../screener2/src/line.ts'.",
+   "fix_commits": [
+    "74a6eb7a9"
+   ],
+   "fix_note": "apps/edge-bff/Dockerfile; tests/test_page_image_files.py",
+   "runs_on": "beta",
+   "author_test": "By its author only: the test, and both pages built from the files of their stages.",
+   "recheck_action": "Take one COPY out of three stages, one at a time: the test names the file.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1691",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/futures-inventory",
+   "finding_id": "UD1040",
+   "title": "Futures & Spot Inventory, in a pane and on the price chart",
+   "errors": [],
+   "finding": "To check: that each line is what was opened less closed since the first candle named, on every timeframe and unit, and longs with shorts the change of open interest; that a missing candle keeps the line and is told; that the count follows the view, a picked period and Alt+B in both; that the box, the eyes, the highlight and the names at the lines' ends agree with the lines; that Loaders and the stocks' Broker Inventory did not move.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/inventory.ts, inventoryDef.ts, period.ts (the period's rules, taken out of entryDef.ts); src/app/indicators.ts (Alt+B)",
+   "author_test": "By its author: inventory.test.ts (8 tests, each line counted another way), the browser path \"what built up since a candle\" (17 checks), pictures of real HYPE hours beside the mockup.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md, UD1040; the audit of 2026-12-29 (agents_20261229-inventory-audit), a row for each finding",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "five agents, 2026-12-29",
+   "status": "checked",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "cd7e4c6d3"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent1-F1",
+   "finding_id": "agent1-F1",
+   "title": "Longs + shorts do not equal the grey open-interest line where 5-minute readings are missing, and nothing says so",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 1, F1, high: shown: BTC, D chart, period 22 May 2021 (coins): Longs +14,383, Shorts +10,720 (sum +25,104 BTC), grey line +1,708 BTC, no footnote. USDT: longs+shorts +939.7M against a grey line of +63.9M. Period 19-22 May 2021 USDT: longs+shorts +596.8M, grey line -513.7M (opposite). PEPE D 6 Mar 2025: longs+shorts -84.9bn coins, grey line +36.0bn. BTC D 1 Jan 2021 - 28 Dec 2026: longs+shorts 152,324 BTC, grey line 83,292. · should be: Either longs+shorts = change of open interest, or the page says how much of the change could not be split. Binance raw: on 22 May 2021 10 readings (04:25-05:10) are missing; -23,395 BTC of the day's change belongs to nobody. On PEPE 6 Mar 2025 one missing reading leaves +121bn coins unattributed.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent1-F2",
+   "finding_id": "agent1-F2",
+   "title": "In USDT (the default) the line called 'Perubahan open interest (tepat)' is not the change of open interest",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 1, F2, high: shown: Grey line in USDT, HYPE 2-29 Nov 2026: -6.0M. BTC 19 Oct - 27 Dec 2026: +1,470M. HYPE 30 Nov - 27 Dec: +36M. · should be: Change of the open interest's USDT value (what the Open Interest indicator DV03 shows with unit USDT, formulas.ts:109 oi x close): HYPE -114.8M (19 times), BTC -1,846M (opposite sign), HYPE Dec +52.6M. In 33-45% of 2,000 random periods (BTC 1h/1D, HYPE 1h, PEPE 1D) the line and the value change have opposite signs. The line itself is a different quantity: coins added or removed, each at its candle",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent1-F3",
+   "finding_id": "agent1-F3",
+   "title": "Futures lines silently start later than the period named; the footnote says 1% is missing when it is 21%",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 1, F3, medium: shown: BTC D chart, period from 1 Jan 2019 to 28 Dec 2026: header 'from 1 Jan 2019', footnote 'Who opened and closed is not known in 1% of the period'; no 'counted from' note. · should be: Longs, shorts and open interest are counted from 1 Sep 2020 (first open interest 31 Aug 2020); 609 of 2,919 days (21%) have none. Spot is counted from 1 Jan 2019, so the spot line covers 20 months more than the futures lines it is compared with (spot -75.7bn USDT, longs -15.5bn).",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent1-F4",
+   "finding_id": "agent1-F4",
+   "title": "Today's split uses TradingView's open interest and differs from the figures the same candles get the next day",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 1, F4, medium: shown: Live candles: open interest = TradingView BINANCE:<pair>.P_OI. 21-27 Dec, what live would have shown vs Binance's file: BTC longs 3,401 vs 3,889 BTC, shorts 2,890 vs 2,410; DATA shorts -697k vs -253k; XMR shorts 292 vs 1,748. · should be: Binance's readings (what the page shows from the next day). Readings are identical on only 0-0.1% of candles; median difference 0.004-0.007% of OI against a typical 5-minute change of 0.023-0.031%; the sign of the 5-minute change differs on 6-12% of candles (so long/short and opened/closed swap). Daily longs/shorts nets differ by a median 4-19%, at worst 90%; 3 of 70 change sign.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent1-F5",
+   "finding_id": "agent1-F5",
+   "title": "USDT figures change with the chart's timeframe, and spot is priced differently from futures",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 1, F5, medium: shown: BTC 30 Nov - 27 Dec 2026, longs: 5m chart 217.5M, 1h 211.4M, D 208.3M, W 124.2M USDT; shorts 829.2 / 822.4 / 780.0 / 729.4M; open interest 1,047 / 1,034 / 988 / 854M. Spot is -154.6M on all. BTC 19 Oct - 27 Dec on W: spot drawn +39.7M, priced like the futures lines it would be -131.1M. · should be: The same period gives the same USDT, or the page says USDT depends on the candle. Futures use each chart candle's CLOSE (a week's whole flow at Sunday's price); spot uses each trade's own USDT.",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent1-F6",
+   "finding_id": "agent1-F6",
+   "title": "A coin with no Binance spot pair says 'No spot data in this period'",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 1, F6, low: shown: XMR, DATA: footnote 'No spot data in this period'; Spot still in the box and colour legend. · should be: The coin has no Binance spot data at all (manifest spot:false); no other period has it.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P1",
+   "finding_id": "agent2-P1",
+   "title": "The period written is not the period counted: whole candles past the picked end (W, M; hour picks on 4h, D, W, M)",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 2, P1, high: shown: HYPE coins, pick 16-20 Nov. W: '16 Nov – 20 Nov 2026', longs -929,172, shorts -85,428, spot -342,701 (counts 16-22 Nov). M: '1 Nov – 20 Nov 2026', longs -1,354,285, shorts +1,073,981 (counts to 30 Nov). Pick 16 Nov 05:00-09:59 made on 1h, then D: '16 Nov 00:00 – 16 Nov 2026 09:59', longs -50,297 (whole day); W: same style of text, longs -929,172 (whole week); 4h: '04:00 – 09:59', longs -15,777 (counts to 11:59). 16-17 Dec on M: '1 Dec – 17 Dec', counts to 28 Dec. · should be: 16-20 Nov: longs -601,327, shorts +72,105, spot -87,301 (as 5m, 1h, D). 16 Nov 05:00-09:59: longs -3,024, shorts -14,225, spot -4,343. If whole candles are counted, the text must name the last moment counted (e.g. '16 Nov – 22 Nov').",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P2",
+   "finding_id": "agent2-P2",
+   "title": "Longs, shorts and open interest start later than the text says, with no note (futures data begins after the chart/period start)",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 2, P2, high: shown: BTC D, From 1 Jan 2020: 'from 1 Jan 2020', longs -266,140, shorts +413,799, OI +79,148, spot -2,106,744; footnote 'not known in 1% of the period'. The first futures figure is 31 Aug 2020; spot really is from 1 Jan 2020. HYPE D, pick 1 Jan-31 May 2025: '1 Jan – 31 May 2025', longs +166,473, shorts +167,725: two days (30-31 May). HYPE D, everything in view: 'from 7 Dec 2024', futures figures from 30 May 2025 (only the spot note is shown). · should be: 'Longs, shorts and open interest counted from 31 Aug 2020: the futures data begins there' (30 May 2025 for HYPE), as the spot line already has and as Loaders says ('Counted from ...').",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P3",
+   "finding_id": "agent2-P3",
+   "title": "'24h' on the daily chart is only today's unfinished candle",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 2, P3, high: shown: D chart, HYPE, newest day 3 hours old: 24h column longs +4,100, shorts +1,878, OI +5,978. · should be: Last 24 hours (the same data on the 1h chart): longs +73,932, shorts +106,976, OI +180,907. Either count 24 hours or head the column '1 candle' on D as on W/M.",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P4",
+   "finding_id": "agent2-P4",
+   "title": "One unknown 5 minutes removes the whole D/W/M candle from longs and shorts; the note's percentage counts candles and does not say what is lo",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 2, P4, medium: shown: HYPE, one 5m without taker figures (28 Dec 04:00, as TradingView-filled candles, ERRORS M1521). From 1 Nov: 5m longs -1,712,528 shorts +2,121,685 ('1%'); D -1,786,459 / +2,016,845 ('2%'); W -1,546,528 / +2,179,234 ('10%'); M -1,354,285 / +1,073,981 ('50%'). From 1 Dec on M: longs 0, shorts 0, OI +691,597 ('100%') against -358,243 / +1,047,704. Computed on the published days: if the unknown 5 minutes fall on the busiest day (3 Dec for longs, 4 Nov for shorts), the D lines from 1 Nov are off 18% ( · should be: Only the unknown 5 minutes should be missing (shorts off by 2,135 in the case above), or the note must name the candles left out ('the whole of December is not in longs and shorts').",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P5",
+   "finding_id": "agent2-P5",
+   "title": "A period in which who opened/closed is unknown shows Longs 0 and Shorts 0, not a dash",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 2, P5, medium: shown: M chart from 1 Dec (case P4): Longs 0, Shorts 0, OI +691,597. · should be: Longs —, Shorts — and 'Who opened and closed is not known in this period' (Loaders already says this when E.gaps = all).",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P6",
+   "finding_id": "agent2-P6",
+   "title": "Longs + shorts do not add up to the open-interest line where open interest has holes, on 15m and longer, with no note",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 2, P6, medium: shown: HYPE D (same on 1h, 4h), 21 Jul 2025: longs -34,598, shorts +5,651 (sum -28,947), OI -21,929, no note. BTC D 22 May 2021: longs +14,383 + shorts +10,720 = +25,103 against OI +1,708, no note. · should be: The box/legend says open interest was not recorded for part of the period (on 5m such candles are counted as unknown). BTC D has 98 days (PEPE 25, HYPE 2) where published xl+xs-yl-ys differs from the day's OI change (net-zero 5 minutes, rare, are part of the count).",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P7",
+   "finding_id": "agent2-P7",
+   "title": "In USDT the grey line 'change of open interest (exact)' can have the opposite sign to the change in open interest, and changes sign between ",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 2, P7, medium: shown: HYPE from 1 Nov 2025, USDT: D -18.1M; W +10.4M. Open interest rose +395,809 HYPE (value +141.6M USDT). BTC from 1 Nov 2022: D +1.88B while OI fell 16,127 BTC. · should be: It is not the change of open interest in USDT: it is the sum of each candle's change in coins x that candle's close, which depends on the candle length. The word 'exact' is true only in coins.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P8",
+   "finding_id": "agent2-P8",
+   "title": "The 24h tooltip 'Change over the last 24 hours' is false for a past period and for a start less than 24 hours ago",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 2, P8, low: shown: Pick 16-20 Nov, read on 29 Dec: 24h shorts +161,130 (it is 20 Nov). Start 28 Dec 19:00 (5 candles): 24h = +19,243, the whole 5-hour net. · should be: 'Last 24 hours of the period (to 20 Nov 23:59)'; with a shorter period 'since the start' or a dash.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent2-P9",
+   "finding_id": "agent2-P9",
+   "title": "Periods typed in Settings: a start after the data counts the newest candle; 'To' without 'From' is ignored; a reversed pick says there is no",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 2, P9, low: shown: D, From 10 Jan 2027: 'from 28 Dec 2026', longs +73,932 (no shading). 5m From 15 Jan 2027: 'from 28 Dec 23:55'. From view + To 5 Nov: counts to the newest day. From 20 Nov To 16 Nov: 'No futures data in this period'. · should be: Dash/'starts after the newest data'; honour To (Loaders does) or say it is ignored; 'the end is before the start'.",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent3-F1",
+   "finding_id": "agent3-F1",
+   "title": "Longs + shorts is not the open interest change where the 5-minute open interest has a hole, and nothing says so",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 3, F1, high: shown: ETH, D, picked 21 Jul 2025, USDT: longs +39.2M, shorts +114.0M (sum 153.3M), Open interest +304.6M; footnote empty. XMR, D, 1 Dec 2021 to 28 Dec 2026, coins: longs +224,569, shorts -218,933 (sum +5,636) while Open interest says -2,086 (opposite sign); footnote empty · should be: Either the two add up, or the person is told the amount that could not be split (ETH that day: 151M USDT, half of the change). Binance's own 5m files: OI change that day +81,000 ETH, split part 40,746 ETH (OI written 0 from 16:25 to 17:10)",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent3-F2",
+   "finding_id": "agent3-F2",
+   "title": "BTC May 2021: 23,000 BTC of longs and shorts that never existed, made from Binance's broken readings",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 3, F2, medium: shown: BTC, D, 22 May 2021 alone, coins: longs +14,383, shorts +10,720, Open interest +1,708. Picked 1-31 May 2021: longs +15,919, shorts +21,038 (sum 36,957), Open interest +5,895; footnote empty · should be: Longs+shorts near +1,708 for that day (Binance wrote OI 0 from 04:25 to 05:10, then 2,772 > 4,413 > 10,390 > 17,850 > 25,848 while the true figure was about 26,168: a restart, not new positions)",
+   "fix_note": "Told as an amount since ERRORS M1694; the rows themselves: UD1042",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD1042",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent3-F3",
+   "finding_id": "agent3-F3",
+   "title": "Futures data that begins after the period's start is not told; 'not known in 1-2% of the period' is then false",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 3, F3, high: shown: XMR, D, picked 1 Jun 2020 - 31 Jan 2022: title of the box says that period, longs -34,795 shorts +51,076; footnote 'Who opened and closed is not known in 2% of the period'. The lines only begin 30 Nov 2021 (90% of the period is not counted). BTC D 1 Jan 2018 - 31 Dec 2020: spot counted over 3 years, longs/shorts from 31 Aug 2020 only, footnote '1%' · should be: 'Futures counted from 30 Nov 2021: its data begins there', as the box already does for spot",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent3-F4",
+   "finding_id": "agent3-F4",
+   "title": "A contract taken off the exchange and listed again (CVX, 434 days) is counted as one, with no word",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 3, F4, medium: shown: CVX, D, picked 1 May 2024 - 31 Jul 2025, coins: longs -97,097, shorts +170,566 (sum +73,469), Open interest -472,961; footnote empty. Longs/shorts lie flat from 15 May 2024 to 22 Jul 2025 · should be: Say there was no contract from 15 May 2024 to 22 Jul 2025; the 585,620 coins open at the delisting were settled by the exchange and are in neither longs nor shorts",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent3-F5",
+   "finding_id": "agent3-F5",
+   "title": "On 5-minute (any intraday) charts, futures figures of periods without a price candle are thrown away",
+   "errors": [
+    "M1692",
+    "M1695"
+   ],
+   "finding": "agent 3, F5, high: shown: XMR 5m from 1 Dec 2026: longs -16,682, shorts -5,183 (sum -21,865) against Open interest -23,246. CVX 5m from 21 Dec: longs -79,807, shorts +11,431. CVX 5m from 1 Dec: sum -66,697 against -112,473 (41% off). Footnote empty (CVX from 1 Dec: '1%') · should be: XMR: longs -17,216, shorts -6,030 (sum = -23,246). CVX from 21 Dec: -75,833 / +14,038 (shorts 19% less shown)",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent3-F6",
+   "finding_id": "agent3-F6",
+   "title": "The '24h' column is not 24 hours",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 3, F6, medium: shown: D chart: '24h' = change since 00:00 UTC of the running day (BTC 28 Dec at 01:00: longs -2, shorts -94 coins). CVX 5m: 288 candles back spans 26.3 h now, up to 38 h; XMR 5m 25.4 h · should be: True last 24h at that moment: longs -329, shorts +1,107 (BTC). On intraday charts the point 24 hours earlier by time, not 288 candles earlier",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent3-F7",
+   "finding_id": "agent3-F7",
+   "title": "When the live figures stop, the box and pane show old figures as current, with no 'live figures are late'",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 3, F7, medium: shown: Futures rows ending 27 Dec 10:00 under a chart that goes to 28 Dec 23:00, contract.late = true: box 'from 20 Dec 2026', Net +110.6M / +121.0M, '24h' +23.4M (all of them 37 hours old); no notice anywhere · should be: 'Live figures are late' (and the time the figures end), as every other derivative indicator says",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F1",
+   "finding_id": "agent4-F1",
+   "title": "Weekly and monthly charts: open interest shows \"0\" and its line is gone, with a false \"not known in 19%\" warning, whenever the chart has can",
+   "errors": [
+    "M1693"
+   ],
+   "finding": "agent 4, F1, high: shown: HYPE W default view: \"Open interest 0\" (legend, box Net and 1 candle), no grey line; \"Who opened and closed is not known in 19% of the period\" (M: 20%); Longs/Shorts drawn flat at 0 over Dec 2024 - May 2025 and read \"Longs 0 Shorts 0\" there · should be: Open interest +210.12M (USDT, weekly, from the first data week), no gap warning, no line and no figure before 30 May 2025",
+   "fix_note": "ERRORS M1693, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1693",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F2",
+   "finding_id": "agent4-F2",
+   "title": "On D, W and M (and 4h) the period label gives the picked end, but whole candles are counted past it",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 4, F2, high: shown: W, period picked on 1h 15 Dec 16:00 - 21 Dec: label \"14 Dec 00:00 - 21 Dec 2026 22:59\", Spot +42.07M. W, dates 14-20 Oct: label \"12 Oct - 20 Oct 2026\", Longs -36.79M, Spot +22.29M. M: label \"1 Oct - 20 Oct 2026\", Spot +30.77M · should be: W counts 14-27 Dec (+42.07M); 14-21 Dec is +29.79M. W 14-20 Oct counts 12-25 Oct (1h/D for 14-20 Oct: Longs -4.81M, Spot +37.97M). M counts all of October (+30.77M). D shows \"15 Dec 00:00 - 21 Dec 22:59\" and counts through 23:59",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F3",
+   "finding_id": "agent4-F3",
+   "title": "\"Open interest ... (exact / tepat)\" is not true in USDT, the default unit",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 4, F3, high: shown: HYPE 1h from 16 Oct: \"Open interest +17.14M\", key \"Perubahan open interest (tepat)\", tooltip \"(exact)\", info \"garis itu tepat\" · should be: Coins: +141.44K (exact). Value of open interest went from 390.53M to 339.17M USDT (-51.37M). The same period reads +17.14M on 1h, +21.06M on 4h, +17.28M on 1D. From 20 Dec: 5m +1.89M, D +1.11M; Longs -1.94M vs -2.55M. 23 of 1,048 tested windows even have the opposite sign to the coins (7 Mar to 28 Dec: -22.83M shown, +64.01K coins)",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F4",
+   "finding_id": "agent4-F4",
+   "title": "\"from <date>\" is claimed for Longs, Shorts and open interest although their data begins later; only spot gets a note",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 4, F4, medium: shown: HYPE D, start 1 Jan 2025: \"from 1 Jan 2025 ... Longs -781.77M Shorts +974.29M Open interest +193.16M\", only note \"Spot counted from 25 Sep 2026\" · should be: These are counted from 30 May 2025; a note \"Futures counted from 30 May 2025\" (or that date as the start)",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F5",
+   "finding_id": "agent4-F5",
+   "title": "Price chart with the box hidden: no \"estimates\" and no spot or gap note",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 4, F5, medium: shown: HYPE D: \"from 21 Apr 2026 · Longs -437.26M · Shorts +423.19M · Open interest -14.07M · Spot +35.31M\" · should be: The pane says for the same figures: \"... · longs and shorts are estimates · Spot counted from 25 Sep 2026: its data begins there\"",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F6",
+   "finding_id": "agent4-F6",
+   "title": "The box column \"24h\" of a period that has ended is the last 24 hours of the period, not of the market",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 4, F6, medium: shown: Pick 15 Dec 16:00 - 21 Dec (data to 28 Dec): \"24h\" Spot +6.04M, Longs +1.12M; head tooltip \"Change over the last 24 hours\" · should be: The real last 24 hours: Spot -573.48K, Longs +5.07M. The column should be named as the last 24h of the period (and on a start less than 24h ago it equals Net, on D it is today so far)",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F7",
+   "finding_id": "agent4-F7",
+   "title": "\"Spot counted from <date>: its data begins there\" gives the candle's start on W and M",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 4, F7, low: shown: W: \"Spot counted from 21 Sep 2026: its data begins there\"; M: \"1 Sep 2026\" · should be: 25 Sep 2026 (what 1h, 4h and D say)",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F8",
+   "finding_id": "agent4-F8",
+   "title": "Price chart: the axis tick before a badge reads as a minus sign on positive values",
+   "errors": [
+    "M1693"
+   ],
+   "finding": "agent 4, F8, low: shown: Right-axis badges \"- 47.20M\", \"- 16.12M\", \"- 3.67M\" (tick drawn as a dash) beside \"- -12.46M\" · should be: Spot +47.20M, Shorts +16.12M, Open interest +3.67M",
+   "fix_note": "ERRORS M1693, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1693",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent4-F9",
+   "finding_id": "agent4-F9",
+   "title": "Show = Spot still says \"longs and shorts are estimates\", and its one figure has no name",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 4, F9, low: shown: Legend: \"+47.20M from 11 Dec 2026 02:00 · longs and shorts are estimates\" · should be: No estimate note when no longs/shorts are shown; \"Spot +47.20M\"",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent5-A5-1",
+   "finding_id": "agent5-A5-1",
+   "title": "'Open interest = longs + shorts' and 'Long = opened less closed' are false as written: the two lines count only the aggressive side",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 5, A5-1, high: shown: info (DV18, DV19): 'Long: yang dibuka dikurangi yang ditutup. Short: sama' and 'perubahan open interest, yaitu long ditambah short'; box group tooltip 'Open interest is longs and shorts together'; row tooltip 'The change of open interest: longs and shorts together (exact)'. · should be: Every contract has one long and one short, so all longs = all shorts = open interest, and all longs opened less closed = the grey line, not the orange one. The orange/navy lines split the SAME open interest change by which side was aggressive.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent5-A5-2",
+   "finding_id": "agent5-A5-2",
+   "title": "In USDT (the default) the grey line is not the change of open interest, yet is labelled 'tepat' / exact; its sign can be opposite",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 5, A5-2, high: shown: Legend 'Perubahan open interest (tepat)'; tooltip 'The change of open interest ... (exact)'; info 'garis itu tepat'. HYPE 1h, 11 Dec 00:00 - 24 Dec 23:00: grey +1.28M USDT. · should be: Open interest went 4,887,057 -> 4,872,706 HYPE (-14,352, down) and its value 294.3M -> 342.8M USDT (+48.5M). +1.28M is neither: it is the sum of (coins of each candle x that candle's price). Exact only in Coins.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent5-A5-3",
+   "finding_id": "agent5-A5-3",
+   "title": "Which line is higher, and each line's sign, are often noise; 'estimate' does not convey it, and 'the longer the period the less certain' poi",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 5, A5-3, high: shown: 'Pembagian long dan short adalah perkiraan ... makin panjang periodenya makin tidak pasti'; legend '(perkiraan)'. Nothing shows how much rests on near-even candles. · should be: HYPE 22-28 Dec (recomputed from Binance's own files): read per 5 min (as shown) Longs -35,041 / Shorts +82,881; the same rule on 1h candles Longs +105,821 / Shorts -57,980: the opposite picture. ETH 7d flips the same way (+13.7K/-10.9K vs -6.5K/+9.3K).",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent5-A5-4",
+   "finding_id": "agent5-A5-4",
+   "title": "Same names and colours as Futures & Spot Loaders, very different numbers, and neither says why",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 5, A5-4, medium: shown: HYPE 7d to 28 Dec: Loaders longs 82.1M, shorts 50.2M, spot buyers 26.3M USDT; Inventory Longs -2.0M, Shorts +5.9M, Spot +11.7M. BTC 7d: 1,588M / 1,206M vs +188M / -110M. · should be: Both are right by their own rules (Loaders: opened inside the period and still open, never below zero; Inventory: all opened less all closed, older positions included). The text has to say so.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent5-A5-5",
+   "finding_id": "agent5-A5-5",
+   "title": "'A line below zero means more was closed than opened' is false for the Spot line; 'who built positions' does not hold for spot",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 5, A5-5, medium: shown: info: 'Garis di bawah nol berarti yang ditutup lebih banyak dari yang dibuka sejak titik awal'; tip 'Siapa yang membangun posisi sejak titik awal: long, short, dan spot'. · should be: Spot has no opening or closing: below zero = aggressive selling exceeded aggressive buying. Each aggressive buy has a passive seller; nobody's holdings are known (only the DV19 box tooltip says so; the DV18 pane never does).",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent5-A5-6",
+   "finding_id": "agent5-A5-6",
+   "title": "Price chart version with the box closed drops 'estimate' and every warning about missing data",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 5, A5-6, medium: shown: Note with box hidden: 'from <date> · Open interest +99M · Longs +47M · Shorts +52M · Spot ...' only. · should be: Also 'longs and shorts are estimates' and the lines of less() ('Who opened and closed is not known in N%...', 'No spot data in this period', 'Spot counted from ...'), as the pane (DV18) writes them. DV19 has no colour legend that would say 'perkiraan'.",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent5-A5-7",
+   "finding_id": "agent5-A5-7",
+   "title": "Column '24h' shows the whole count when the period is shorter than 24 hours, and the period's last day when a past period is picked",
+   "errors": [
+    "M1692"
+   ],
+   "finding": "agent 5, A5-7, low: shown: HYPE 1h, period 28 Dec 18:00-23:00: '24h' = Net = Longs +1.63M, Shorts +0.52M, OI +2.15M, Spot +0.46M; tooltip 'Change over the last 24 hours'. · should be: The last 24 hours by the same rule: Longs +5.07M, Shorts +7.30M, OI +12.38M, Spot -0.57M. A shorter period should show '—' (or head 'Since start'); the tooltip should say 'of the period'.",
+   "fix_note": "ERRORS M1692, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1692",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261229-inventory-audit/agent5-A5-8",
+   "finding_id": "agent5-A5-8",
+   "title": "Opens and closes inside one 5 minutes cancel: forced closes in a cascade can read as 'shorts opened' with no long closed",
+   "errors": [
+    "M1694"
+   ],
+   "finding": "agent 5, A5-8, low: shown: HYPE 14 Nov 21:10: Liquidations shows 307,083 HYPE of longs liquidated; open interest +27,537, taker net -308,789, so this count adds Shorts +27,537 and no long closing. · should be: The lines can only see the net change of each 5 minutes; the text should say so ('yang ditutup' is not every close).",
+   "fix_note": "ERRORS M1694, Solution",
+   "author_test": "By its author only: inventory.test.ts and derivatives.test.ts, the browser path \"what built up since a candle\", and 786 figures of five coins on six timeframes against sums of the published 5-minute rows.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1694",
+   "run": "agents_20261229-inventory-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures & Spot Inventory: audit 29 Desember",
+   "fix_commits": [
+    "d24e2b750"
+   ],
+   "from": "fix"
   }
  ]
 }

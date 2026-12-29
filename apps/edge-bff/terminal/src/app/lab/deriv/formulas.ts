@@ -8,6 +8,7 @@
 import { DEFAULTS, F, type Params } from '../../../calc/indicators';
 import { entries } from './entries';
 import { heldOn, type Held } from './held';
+import { inventory } from './inventory';
 
 type Col = (number | null)[];
 /** the contract on the candles: c its price, f/fu and s/su taker buy minus taker sell on futures and spot (coins, USDT), oi open interest
@@ -177,6 +178,11 @@ add('dv_trap', { show:'USDT', plot:'Histogram', days:PUBLISHED_DAYS, ...PCT }, [
 add('dv_entry', {}, ['in_l', 'in_s', 'in_b'], (D, _p, n) => {
   const at = (v: Col | undefined, i: number) => v?.[i] ?? null, E = entries(Array.from({ length:n }, (_, i) => ({ t:i * HOURS, c:D.c[i], su:D.su[i], oi:D.oi[i], xl:at(D.xl, i), xs:at(D.xs, i), yl:at(D.yl, i), ys:at(D.ys, i) })), 0, n * HOURS);
   return { in_l:E.long.line, in_s:E.short.line, in_b:E.spot.line };
+});
+
+/* the same over the chart's own candles from the first one; the chart counts from a chosen candle (inventoryDef.ts) */
+for (const key of ['dv_inventory', 'dv_inventory_price']) add(key, {}, ['inv_oi', 'inv_l', 'inv_s', 'inv_b'], (D, _p, n) => {
+  const [xl, xs, yl, ys] = [D.xl, D.xs, D.yl, D.ys].map(v => of(v, n)), I = inventory(Array.from({ length:n }, (_, t) => ({ t, c:D.c[t], oi:D.oi[t], xl:xl[t], xs:xs[t], yl:yl[t], ys:ys[t], s:D.s[t], su:D.su[t] })), 0, n, true, 1); return { inv_oi:I.oi, inv_l:I.longs, inv_s:I.shorts, inv_b:I.spot };
 });
 
 /* who hits the offer (HAKA) and who the bid (HAKI) ("siapa yang makan kanan, which is HAKA, how aggressive they are"): the buyers' part of the volume around 50 %, or both sides in USDT */

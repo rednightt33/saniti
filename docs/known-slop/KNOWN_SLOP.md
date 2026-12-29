@@ -1516,6 +1516,14 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1684 | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | KS-21, KS-24 |
 | M1685 | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | KS-44, KS-26, KS-21 |
 | M1686 | The last day of the broker data was told twice in one answer | KS-21 |
+| M1687 | The AI Screener cannot add a column: "tambahkan 5 days change" became a condition, "saham2 tsb" 5 of 10 stocks, and "tambahkan kolom 5 days change" was not read at all | KS-44, KS-26 |
+| M1688 | "Keluarin chartnya bisa?" was answered with "di luar yang bisa dijawab: chart", though one stock can be drawn (the user, 2026-12-29) | KS-26 |
+| M1689 | On a phone two long heads took the logo from every row of a list; then a code lay under the first figure at 360 px | KS-24, KS-08 |
+| M1691 | A page imported a file of another page that its image did not copy: the deploy failed | KS-24, KS-29 |
+| M1692 | A period counted by the chart's candles: weeks for five days, "24h" of three hours, rows between two candles lost (audit of five, 2026-12-29) | KS-16, KS-23 |
+| M1693 | Weeks before the data read 0 and NaN; an axis tick read as a minus (audit of five, 2026-12-29) | KS-14, KS-08 |
+| M1694 | "Exact" said of a sum that is not, and limits of the data not told (audit of five, 2026-12-29) | KS-21 |
+| M1695 | Rows of a contract without a price candle dropped from every sum (audit of five, 2026-12-29) | KS-16 |
 
 ### Checker findings with no ERRORS entry
 

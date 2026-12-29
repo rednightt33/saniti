@@ -3,7 +3,8 @@
 import type * as Cards from './cards.ts';
 import type * as Tips from './pat-tip.ts';
 import type * as Panes from './panes.ts';
-declare const __CARDS__: string, __TIPS__: string, __PANES__: string;
+import type * as Press from './press.ts';
+declare const __CARDS__: string, __TIPS__: string, __PANES__: string, __PRESS__: string;
 let have: typeof Cards | null = null, coming: Promise<typeof Cards> | null = null;
 const file = <T,>(name: string, as: string): Promise<T> => new Promise<T>((ok, no) => { const s = document.createElement('script'); s.src = new URL(`assets/${name}`, document.baseURI).href; s.onload = () => { const x = (globalThis as unknown as Record<string, T | undefined>)[as]; x ? ok(x) : no(new Error(as)) }; s.onerror = () => { s.remove(); no(new Error(as)) }; document.head.append(s) });
 export const cards = (): typeof Cards | null => have;
@@ -12,4 +13,8 @@ let drawn: typeof Panes | null = null, drawing: Promise<typeof Panes> | null = n
 /** the chart of one stock with its indicators (panes.ts) */
 export const panes = (): typeof Panes | null => drawn;
 export const loadPanes = (): Promise<typeof Panes> => drawing ??= file<typeof Panes>(__PANES__, 'aiPanes').then(x => drawn = x).catch(e => { drawing = null; throw e });
+let opened: typeof Press | null = null, pressed: Promise<typeof Press> | null = null;
+export const press = (): typeof Press | null => opened;
+/** what a press opens (press.ts): asked for once the page stands, and by the first press that needs it */
+export const loadPress = (): Promise<typeof Press> => pressed ??= file<typeof Press>(__PRESS__, 'aiPress').then(x => opened = x).catch(e => { pressed = null; throw e });
 export const loadTips = (): Promise<typeof Tips> => file<typeof Tips>(__TIPS__, 'aiTips');

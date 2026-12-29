@@ -46,3 +46,9 @@
 /* a low window: the menu with much over its list scrolls as one, else its list was a line high */
 @media(max-height:760px){#pop .mn.mo.m-more{overflow:auto}#pop .m-more .lsc{flex:none!important;height:auto!important;max-height:none;overflow:visible}}
 .mo-er{margin:-4px 12px 10px;font-size:var(--fs-12);color:var(--red-tag)}
+
+/* the Columns menu (UD1031, "Bangun dengan menu A"): one list in groups under a search of every indicator, ending on a whole row; what a figure stands on is changed from the gear in its head */
+#pop .mn.m-cols{width:320px;padding:10px;overflow:hidden}.m-cols>.srch{margin:0 0 6px;width:100%}.m-cols .menu-title{padding:8px 8px 3px}.m-cols .menu-title:first-child{padding-top:2px}.m-cols .menu-item{min-height:30px;padding:0 8px}.m-cols label.menu-item{grid-template-columns:auto minmax(0,1fr) auto}.m-cols label.menu-item:has(:disabled),.m-cols .menu-item:disabled{color:var(--text-3);cursor:default}.m-cols label.menu-item i{font-size:var(--fs-12);font-style:normal;color:var(--text-3)}.m-cols button.menu-item{grid-template-columns:minmax(0,1fr) auto 16px;width:100%}.m-cols button.menu-item i{font-size:var(--fs-12);font-style:normal;color:var(--text-3)}
+.cl-f{flex:none;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);margin:8px -10px -10px;padding:7px 10px 7px 18px;font-size:var(--fs-12);color:var(--text-2)}
+#pop .mn.cs{width:320px}.cs-b{padding:4px 12px 10px;display:grid;gap:8px;overflow:auto}.cs-r{display:grid;grid-template-columns:minmax(0,1fr) 160px;align-items:center;gap:8px}.cs-r>.sel{width:100%;min-width:0}.cs-b p{margin:2px 0 0;font-size:var(--fs-12);color:var(--text-3)}.cs .pf-f{justify-content:space-between}
+@media(max-width:760px){.m-cols .menu-item{min-height:36px}}

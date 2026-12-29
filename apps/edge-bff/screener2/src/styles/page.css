@@ -96,3 +96,8 @@
 /* what the condition finds, at the field in use (UD949, option E; say-tip.ts) */
 .saytip{position:fixed;z-index:var(--z-toast);pointer-events:none;box-sizing:border-box;width:320px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:var(--r-lg);background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg),0 0 0 1px var(--border);font-size:var(--fs-md);line-height:18px;overflow-wrap:break-word}.saytip[hidden]{display:none}
 .saytip b{font-weight:var(--fw-semibold);color:var(--blue)}.saytip::before{content:"";position:absolute;top:-5px;left:calc(var(--at,50%) - 5px);width:10px;height:10px;background:var(--surface);transform:rotate(45deg);box-shadow:-1px -1px 0 var(--border)}.saytip.up::before{top:auto;bottom:-5px;box-shadow:1px 1px 0 var(--border)}
+
+/* a table with more columns than its box has room for is moved sideways under the tick, the star and the stock, which stay (UD1031) */
+.rs .tw .tbl :is(th,td):nth-child(-n+3){position:sticky;z-index:2;background:var(--surface)}.rs .tw .tbl thead th:nth-child(-n+3){z-index:4;top:0}.rs .tw .tbl :is(th,td):nth-child(1){left:0}.rs .tw .tbl :is(th,td):nth-child(2){left:var(--l2,38px)}.rs .tw .tbl :is(th,td):nth-child(3){left:var(--l3,60px)}
+.rs .tw .tbl tbody tr:hover td:nth-child(-n+3){background:var(--hover)}.rs .tw .tbl tbody tr.on td:nth-child(-n+3){background:color-mix(in srgb,var(--blue) 6%,var(--surface))}.rs .tw.mv .tbl :is(th,td):nth-child(3){box-shadow:6px 0 6px -6px color-mix(in srgb,var(--text) 28%,transparent)}
+.rs .tbl th small{display:block;white-space:nowrap;font-size:var(--fs-2xs);font-weight:400;color:var(--text-3);line-height:1.2}

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 282 item
+## Fitur baru menunggu cek pertama: 284 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -278,6 +278,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-topics` | Topics: "trennya gimana" told with the figures it is read from, or picked by it | `2a5519f0e` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-side` | One side of one stock, tests of the past, past days, weekly and monthly candles, every question in the history | `891e1b634`, `79d656f64` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-panes-and-figures` | A chart with at most three panes of indicators, a table of at most twelve figures, and the average price of foreigners, types of brokers and each broker | `8d385ac7a` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-columns` | Columns beside the stocks, on the Screener and the AI Screener | `b7b9ef957`, `db29f0ab3`, `77e3b233c`, `117611171` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-chart-beside` | The chart above every answer of one stock | `fb9ab9ca7`, `ffcaa1b35` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -308,7 +310,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 | Terminal: indikator futures koin | `feature/futures-reference-line` | The Reference line on every futures indicator it fits | `a7134598a` | beta |
 
-## Menunggu uji ulang: 1548 item
+## Menunggu uji ulang: 1591 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -636,7 +638,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 202 | 21 | 181 | 0 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 207 | 21 | 186 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -670,6 +672,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
+| Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3509,7 +3512,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (202)
+### New Screener: the page (a lab tab) and its way to the figures (207)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3715,6 +3718,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1684` | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | `1251aaaeb` | beta | M1684 | 0 |
 | `errors/M1685` | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | `1251aaaeb` | beta | M1685 | 0 |
 | `errors/M1686` | The last day of the broker data was told twice in one answer | `e974bf446` | beta | M1686 | 0 |
+| `errors/M1687` | The AI Screener could not add a column | `b7b9ef957`, `77e3b233c` | beta | M1687 | 0 |
+| `errors/M1688` | "Keluarin chartnya bisa?" after a list was "cannot" | `fb9ab9ca7`, `ffcaa1b35` | beta | M1688 | 0 |
+| `errors/M1689` | Long heads took the logos from a list on a phone | `fb9ab9ca7` | beta | M1689 | 0 |
+| `errors/M1690` | A line asked for as a figure was refused and paid for twice | `ffcaa1b35` | beta | M1690 | 0 |
+| `errors/M1691` | A page was built from a file its image did not have | `74a6eb7a9` | beta | M1691 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -4000,21 +4008,64 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1669` | The left menu's page icons stood closer together than the icons under them | `50ebb3b62` | beta | M1669 | 0 |
 
+### Futures & Spot Inventory: audit 29 Desember (38)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261229-inventory-audit/agent1-F1` | Longs + shorts do not equal the grey open-interest line where 5-minute readings are missing, and nothing says so | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent1-F2` | In USDT (the default) the line called 'Perubahan open interest (tepat)' is not the change of open interest | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent1-F3` | Futures lines silently start later than the period named; the footnote says 1% is missing when it is 21% | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent1-F4` | Today's split uses TradingView's open interest and differs from the figures the same candles get the next day | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent1-F5` | USDT figures change with the chart's timeframe, and spot is priced differently from futures | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent1-F6` | A coin with no Binance spot pair says 'No spot data in this period' | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent2-P1` | The period written is not the period counted: whole candles past the picked end (W, M; hour picks on 4h, D, W, M) | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent2-P2` | Longs, shorts and open interest start later than the text says, with no note (futures data begins after the chart/period start) | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent2-P3` | '24h' on the daily chart is only today's unfinished candle | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent2-P4` | One unknown 5 minutes removes the whole D/W/M candle from longs and shorts; the note's percentage counts candles and does not say what is lo | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent2-P5` | A period in which who opened/closed is unknown shows Longs 0 and Shorts 0, not a dash | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent2-P6` | Longs + shorts do not add up to the open-interest line where open interest has holes, on 15m and longer, with no note | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent2-P7` | In USDT the grey line 'change of open interest (exact)' can have the opposite sign to the change in open interest, and changes sign between | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent2-P8` | The 24h tooltip 'Change over the last 24 hours' is false for a past period and for a start less than 24 hours ago | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent2-P9` | Periods typed in Settings: a start after the data counts the newest candle; 'To' without 'From' is ignored; a reversed pick says there is no | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent3-F1` | Longs + shorts is not the open interest change where the 5-minute open interest has a hole, and nothing says so | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent3-F3` | Futures data that begins after the period's start is not told; 'not known in 1-2% of the period' is then false | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent3-F4` | A contract taken off the exchange and listed again (CVX, 434 days) is counted as one, with no word | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent3-F5` | On 5-minute (any intraday) charts, futures figures of periods without a price candle are thrown away | `d24e2b750` | beta | M1692, M1695 | 0 |
+| `agents_20261229-inventory-audit/agent3-F6` | The '24h' column is not 24 hours | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent3-F7` | When the live figures stop, the box and pane show old figures as current, with no 'live figures are late' | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent4-F1` | Weekly and monthly charts: open interest shows "0" and its line is gone, with a false "not known in 19%" warning, whenever the chart has can | `d24e2b750` | beta | M1693 | 0 |
+| `agents_20261229-inventory-audit/agent4-F2` | On D, W and M (and 4h) the period label gives the picked end, but whole candles are counted past it | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent4-F3` | "Open interest ... (exact / tepat)" is not true in USDT, the default unit | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent4-F4` | "from <date>" is claimed for Longs, Shorts and open interest although their data begins later; only spot gets a note | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent4-F5` | Price chart with the box hidden: no "estimates" and no spot or gap note | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent4-F6` | The box column "24h" of a period that has ended is the last 24 hours of the period, not of the market | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent4-F7` | "Spot counted from <date>: its data begins there" gives the candle's start on W and M | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent4-F8` | Price chart: the axis tick before a badge reads as a minus sign on positive values | `d24e2b750` | beta | M1693 | 0 |
+| `agents_20261229-inventory-audit/agent4-F9` | Show = Spot still says "longs and shorts are estimates", and its one figure has no name | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent5-A5-1` | 'Open interest = longs + shorts' and 'Long = opened less closed' are false as written: the two lines count only the aggressive side | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent5-A5-2` | In USDT (the default) the grey line is not the change of open interest, yet is labelled 'tepat' / exact; its sign can be opposite | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent5-A5-3` | Which line is higher, and each line's sign, are often noise; 'estimate' does not convey it, and 'the longer the period the less certain' poi | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent5-A5-4` | Same names and colours as Futures & Spot Loaders, very different numbers, and neither says why | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent5-A5-5` | 'A line below zero means more was closed than opened' is false for the Spot line; 'who built positions' does not hold for spot | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent5-A5-6` | Price chart version with the box closed drops 'estimate' and every warning about missing data | `d24e2b750` | beta | M1694 | 0 |
+| `agents_20261229-inventory-audit/agent5-A5-7` | Column '24h' shows the whole count when the period is shorter than 24 hours, and the period's last day when a past period is picked | `d24e2b750` | beta | M1692 | 0 |
+| `agents_20261229-inventory-audit/agent5-A5-8` | Opens and closes inside one 5 minutes cancel: forced closes in a cascade can read as 'shorts opened' with no long closed | `d24e2b750` | beta | M1694 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1548 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1591 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 169 |
+| `open` | belum diperbaiki | 170 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 282 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 123 |
-| **Total** | | **2678** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 284 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
+| **Total** | | **2725** |
 
-Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 170 baris `open`, 103 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

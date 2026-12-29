@@ -12,4 +12,4 @@
 .ind-keys-box button:hover{color:var(--text)}
 @media (pointer:coarse){.ind-keys-box .ldb-eye{margin-right:0}.ind-keys-box button::before{inset:-14px -6px}}
 /* a phone: the period under the title, both from one edge, the switch and the × beside the title */
-@media (max-width:640px){.ind-box[data-def="dv_entry"] .ldb-when{order:3;flex:0 0 100%}}
+@media (max-width:640px){.ind-box:is([data-def="dv_entry"],[data-def="dv_inventory_price"]) .ldb-when{order:3;flex:0 0 100%}}

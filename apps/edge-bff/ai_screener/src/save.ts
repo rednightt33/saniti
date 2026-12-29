@@ -1,7 +1,6 @@
 /* "Save screen" under an answer (UD969, the user 2026-12-27: "supaya nggak bolak-balik, kasih opsi di setiap jawaban AI untuk bisa menambahkan itu sebagai screen user. Jadi user
    bisa melakukan screening secara mandiri"): the conditions and filters of an answer become one of the person's own screens, where the Screener keeps them (its tab Saved; Presets, My screens), by
    the one rule of both pages (shared/saved-screens.ts). No model and no server is asked. */
-import { edge } from '../../shared/edge-session.ts';
 import { keepScreen, nameSays, type Saved } from '../../shared/saved-screens.ts';
 import type { Screen } from './api.ts';
 import { esc, forScreener, svg } from './view.ts';
@@ -17,10 +16,13 @@ export function nameFor(s: Screen): string {
 /** the screen as the Screener keeps it: what its own "Save screen" writes */
 export const defOf = (s: Screen) => { const x = forScreener(s); return { logic: x.logic, need: x.need, cards: x.conds.map((c, k) => ({ ...c, id: 'c' + (k + 1), on: true })), uni: x.uni } };
 
-const RIGHT = 'screener2.change_filters', held = () => !edge.access() || edge.can(RIGHT), most = () => { const n = edge.access() ? edge.limit('screener2.saved_screens') : null; return typeof n === 'number' ? n : Infinity };
+const RIGHT = 'screener2.change_filters';
+/** the part of EDGE's session it asks (shared/edge-session.ts), handed over by the page: this file is one of its own and holds no second one */
+export interface Rights { access(): unknown; can(key: string): boolean; limit(key: string): unknown }
 /** asks for the name and saves; an account without the right gets the shell's box, as in the Screener */
-export function askSave(s: Screen, saved: (x: Saved) => void): void {
-  if (!held()) { try { parent.postMessage({ source: 'ai_screener', type: 'locked', kind: 'feature', id: RIGHT, name: RIGHT }, location.origin) } catch { /* not framed */ } return }
+export function askSave(s: Screen, edge: Rights, saved: (x: Saved) => void): void {
+  const most = () => { const n = edge.access() ? edge.limit('screener2.saved_screens') : null; return typeof n === 'number' ? n : Infinity };
+  if (edge.access() && !edge.can(RIGHT)) { try { parent.postMessage({ source: 'ai_screener', type: 'locked', kind: 'feature', id: RIGHT, name: RIGHT }, location.origin) } catch { /* not framed */ } return }
   const d = document.createElement('dialog'), back = document.activeElement as HTMLElement | null; d.className = 'dialog svd'; d.setAttribute('aria-label', 'Save screen');
   d.innerHTML = `<form method="dialog" novalidate><div class="dialog-head"><strong>Save screen</strong><button type="button" class="iconbtn" aria-label="Close" title="Close">${svg('M4 4l8 8M12 4l-8 8')}</button><p>Its conditions and filters are saved, not the stocks. You find it in the Screener, under Saved.</p></div><div class="dialog-body"><label class="fld"><span>Name</span><input class="inp" type="text" maxlength="${LONG}" autocomplete="off" value="${esc(nameFor(s))}" placeholder="My screen"></label><p class="nt" role="status"></p></div><div class="dialog-foot"><button type="button" class="btn">Cancel</button><button type="submit" class="btn primary">Save screen</button></div></form>`;
   const i = d.querySelector('input')!, n = d.querySelector<HTMLElement>('[role="status"]')!, say = (t: string, bad = false) => { n.textContent = t; n.classList.toggle('bad', bad) };

@@ -25836,6 +25836,100 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1696 — The check to run after every upload of `asset-indicator-worker` could not run since 2026-12-28 (found 2026-12-29 by the agent after the upload; fixed the same day)
+
+- **Symptom:** `verification/ai_trader/stage1/run_check.sh` stopped with "404 Not Found" before it compared anything.
+- **Verified root cause:** `b895cf4b0` took `/v1/series` off the engine; the check still asked it, and nobody ran the check after the uploads that followed.
+- **General class:** a route removed while a caller outside the services' own code still asks it (KS-24): a grep over `apps` alone does not show `verification`.
+- **Solution (permanent):** the check asks `/v1/history`, twelve indicators at a time. 27 of 27 on the engine of today.
+- **Lesson:** a route goes only after `git grep` over the whole repository; the README's "again after every deploy" is a step of the upload, its verdict stands in RAILWAY_CHANGELOG.
+
+### M1695 — Futures indicators of coins that trade little left out every 5 minutes without a price candle: CVD Futures of XMR −7,112 for −5,386 (found 2026-12-29 by an auditor beside M1692; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
+
+- **Symptom:** December on 5 minutes: XMR lacks 173 of 8,064 candles and CVX 1,149; what their contracts traded in them (1.1% and 2.6% of the volume, liquidations too) was in no bar and no running total. CVX −884,926 for −840,406.
+- **Verified root cause:** `Rows.on` (`apps/edge-bff/terminal/src/data/derivativeRows.ts`) gave each candle of the chart the row that opens with it and dropped the others without a word.
+- **General class:** two series joined by time where one has holes: the rows without a partner vanish (KS-16). The same rule feeds the page and the AI traders' indicators (`apps/asset-indicator-worker`).
+- **Solution (permanent; the user 2026-12-29: "Pasang & betulkan semua"):** such a row belongs to the candle after it, summed or read as in a longer candle. Not to the one before: a candle that has closed would change later, and a test of the AI traders would read up to 50 minutes ahead. A contract that trades in every 5 minutes and lacks the candle's own row stays "not known". The inventories place such rows the same way.
+- **Runs:** the page since `d24e2b750`, the AI traders since `asset-indicator-worker` `931360d1` (2026-12-29 16:05 UTC). Old against new on the same rows: 3.4 million figures of coins without holes, none differs.
+- **Lesson:** a join is tested on a coin with holes in one side, by the sum of both sides.
+
+### M1694 — Futures & Spot Inventory said more than its figures do: open interest "exact" in USDT, longs above shorts read as more longs, and nothing told of data that begins later or is missing (found 2026-12-29 by all five auditors; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
+
+- **Symptom:** the grey line in USDT carried "(tepat)": HYPE, 11 to 24 December, +1.30M while 14,352 HYPE went out of open interest and its value rose from 294M to 343M. BTC on days from 1 January 2020 counted longs and shorts from 1 September 2020 and said "not known in 1% of the period". ETH, 21 July 2025: longs and shorts 153M beside an open interest of 305M, without a word. The version on the price chart lost "estimates" and every notice with its box shut; figures of a feed that had stopped stood as new ones.
+- **Verified root cause (the published rows, summed again by the agent):** in USDT each candle's coins are counted at that candle's price, so the sum is neither the change of the coins nor of their value; only spot had a "counted from"; the notice counted candles whose parts are all unknown, while a day with one missing reading has parts that add up to less; "how sure" was said to fall with length, and the order of the two lines turns on one-day periods as well (5-minute rows against hourly ones: HYPE 14 of 57 days, BTC 20 of 57).
+- **General class:** a word that is true of one unit or one version and is shown with all of them, and a limit of the data that is known to the code and not said (KS-21).
+- **Solution (permanent):** the words follow the unit ("tepat" in coins alone); the explanation says that there are always as many longs as shorts and what the two lines split; what could not be split is written as an amount, measured as open interest's change less longs and shorts; futures too say from when they count; a time without a contract, a feed that is late, a coin without a spot pair and an ended period's "Final 24h" are said, with the box open or shut. `inventoryDef.ts` `less`, `registry.json`.
+- **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
+- **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
+
+### M1693 — Weekly and monthly charts of a coin whose prices are older than its futures data: "Open interest 0", "Long open NaN%", and a tick on the right axis that read as a minus (found 2026-12-29 by an auditor in the browser; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
+
+- **Symptom:** HYPE, W: the inventory's open interest 0 and without a line (it is +210M), a false "not known in 19%"; Open Interest Flow "Long open NaN%" on those weeks. On the price chart "– 47.20M" for +47.20M.
+- **Verified root cause:** `Rows.on` (`data/derivativeRows.ts`) folds days into a new array whose places before the data are never written; `map` passes over such places, the columns hold `undefined`, and every formula asks for `null`. The tick: `app/axis.ts` switched the right axis' tick marks on, the left one has none.
+- **General class:** two kinds of "nothing" where the readers know one (KS-14); a mark of the frame that reads as part of a figure (KS-08).
+- **Solution (permanent):** the array is filled when it is made, so every indicator on W and M reads `null`; no tick on the right axis, stocks' charts included.
+- **Lesson:** a coin older than its futures is a case of every W and M check.
+
+### M1692 — Futures & Spot Inventory counted the chart's candles instead of the period: weeks for five days, "24h" that were three hours, rows of coins that trade little left out (found 2026-12-29 by three of five auditors, each alone; fixed in `d24e2b750`, on the beta since 2026-12-29; tested by its author only)
+
+- **Symptom:** HYPE, 16 to 20 November on W: longs −929,172 and shorts −85,428 under "16 Nov – 20 Nov"; the five days are −601,327 and +72,105, another sign. On D the "24h" held the day begun (three hours). XMR on 5 minutes since 1 December: shorts −5,183 for −6,030; one unknown 5 minutes took a whole month out of longs and shorts on M. With futures figures ahead of the prices, everything after the last candle would have stood on it (seen by the agent in the picture of the fix).
+- **Verified root cause (786 figures of five coins against sums of the 5-minute rows):** the count ran over the chart's candles: a candle is whole or not at all, a row that opens between two candles belongs to none, and "24 hours" was a number of candles.
+- **General class:** a count over a period taken from the display's grid. Futures & Spot Loaders had met it (M1524) and reads rows; the new indicator took the grid again. The other futures indicators that add up candles lost the rows between two candles too (M1695).
+- **Solution (permanent):** `inventory.ts` counts the contract's rows in [from, to), the finest that reach back (`period.ts` `finest`, one home with Loaders), and only places them on the candles; the last 24 hours are read from rows of an hour or less on every timeframe, and are "—" in a shorter period; the count ends with the chart's last candle. The rows are read once per version: a drag takes 5 to 13 ms a step.
+- **Lesson:** a new indicator that counts a period is tried on W with a period of five days, and on a coin that trades little, before it ships.
+
+### M1691 — The beta's deploy of the columns failed: the AI Screener's page is built with a file of the Screener that its image did not copy (found 2026-12-29 by the deploy `150e2d2c`; fixed in `74a6eb7a9`, on the beta since 2026-12-29 (`19e32da3e`))
+
+- **Symptom:** edge-bff `8a5342074` FAILED: "src/view.ts(8,26): Cannot find module '../../screener2/src/line.ts'". The beta went on with the version before; the new engine, up a minute earlier, answers it as before.
+- **Verified root cause:** the page's stage of `apps/edge-bff/Dockerfile` lists the files of other pages one by one; `line.ts` (the 30-day line of a column) was imported and not added. Every build and test here ran in the whole repository, where it is there.
+- **General class:** a page built from more than its image holds; the service's image had the same twice (M1667). The image build of CI finds it, after the push.
+- **Fixed:** the file is copied; `apps/edge-bff/tests/test_page_image_files.py` follows every import of every page and fails on one its stage does not copy, read from the Dockerfile, before any push.
+- **Not covered:** a file read by a page's `vite.config.ts` by its path and not by an import.
+- **Status:** on the beta; tested by its author only: both pages were built from exactly the files their stages copy.
+
+### M1690 — A figure asked for as "Price vs SMA" was refused, and the chart was paid for twice (found 2026-12-29 by the agent's trial; fixed in `ffcaa1b35`, on the beta since 2026-12-29 (`19e32da3e`))
+
+- **Symptom:** "chart ARCI 4 jam dong" and "BREN tapi yang harian" took two calls each (8.9 and 16.9 s): "Price vs SMA is not a figure: choose a filter of the kind number."
+- **Verified root cause:** the rules tell the model to take a line "where there is no number"; it took the line of an indicator that has numbers, whose drawing is the same.
+- **General class:** a refusal where only one thing can be meant.
+- **Fixed:** a line of an indicator that has numbers is read as the number in the same place (`chat.ts` `asNumber`); one of two lengths is still refused, one of an indicator without a number (OBV) is drawn as the line it is.
+- **Not covered:** the connector's own figures, refused as before with the way out. **Status:** on the beta; tested by its author only.
+
+### M1689 — On a phone two long heads took the logo from every row of a list (found 2026-12-29 by the agent beside the mockup; fixed in `fb9ab9ca7` and its follow-up, on the beta since 2026-12-29 (`19e32da3e`))
+
+- **Symptom:** at 390 px a list with "Peaks and bottoms" and "Stochastic" showed codes alone; the user had said "ini janga lupa LOGO.. WAJIB" and "jangan kau lupa logo".
+- **Verified root cause:** `list.ts` `even` left the logos out (`nl`) before it tried anything else for a table that did not fit; only tables of figures were spared.
+- **General class:** a rule of the user's kept on the tables it was said about and not on the others (KS-24).
+- **Fixed:** closer together, then a long head in two lines, then sideways under a first column that stays; the logo gives way nowhere but in the window of all rows, last of all. The first try laid "AMMN" on "17 candles ago" at 360 px (the known-slop probe's picture): the table is now as wide as its words.
+- **Status:** on the beta; tested by its author only (`test_no_table_leaves_its_logos_out`).
+
+### M1688 — "keluarin chartnya bisa?" after a list was answered with "Di luar yang bisa dijawab: grafik atau chart", though one stock can be drawn (found 2026-12-29 by the user, with a screenshot of the beta; fixed in `fb9ab9ca7` and `ffcaa1b35`, on the beta since 2026-12-29 (`19e32da3e`))
+
+- **Symptom:** a list of 27 stocks (higher high on 1 hour, stochastic below 40), then "keluarin chartnya bisa?": "Screener belum bisa menjawab itu. Di luar yang bisa dijawab: grafik atau chart."
+- **Verified root causes (code):** the rules the model reads never say "chart" or "grafik", only that the figures of one stock "are drawn" (`chat.ts` TABLES); the sentence of what can be screened (`ask.ts` CAN) does not name the chart; nothing asks which stock is meant.
+- **General class:** a refusal that denies what the page can do, because the thing is described to the model by how it is made and not by the word a person uses.
+- **Fixed (UD1032):** after a list the person is asked "Mau chart saham yang mana?", in one sentence and without buttons, whoever wrote the question (`chat.ts` `chartOf`, `WHICH`); the code they answer with is drawn on the candles and with the figures of the screen above, and no model is asked (`told1`); an answer of one stock has its chart above the details by itself (`beside.ts`), folded behind "See the chart" on a phone; the sentence of what can be screened names the chart.
+- **Would also be covered:** "grafiknya" after a card of one stock, "chart BBCA dan BBRI", a table of figures written by the model where a chart was asked. **Not covered:** a chart of several stocks at once; the index.
+- **Verified:** `tests/chat.test.ts`, `tests/figures.test.ts`, `tests/test_ai_screener_browser.py` (1440, 390, 360 px); three paid questions, after which the model's own question with four buttons was replaced too.
+- **Status:** on the beta; tested by its author only. A first fix, four buttons, was turned down by the user the same day.
+
+### M1687 — The AI Screener cannot add a column: "tambahkan 5 days change" became a condition, "saham2 tsb" 5 of 10 stocks, and "tambahkan kolom 5 days change" was not read at all (found 2026-12-29 by the user; fixed in `b7b9ef957` and `77e3b233c`, on the beta since 2026-12-29 (`19e32da3e`))
+
+- **Symptom (the user's conversation on the beta, 12:28 to 12:32 UTC, with a screenshot: "catat masalah pada SS - root causenya apa?"):** ten stocks like BBCA in trade flow; "yang asing juga beli 3 hari"; "tambahkan 5 days change" gave ten other stocks, those that rose in 5 days; "maksudnya saya mau tau perubahan harga 5 hari saham2 tsb" gave 5 of the 10, ranked by it, with the change in two columns; "tambahkan kolom 5 days change" ended in "Pertanyaan itu belum bisa saya terjemahkan menjadi syarat. Coba tulis lebih singkat". Two of the five questions took 33 and 42 s and US$ 0.0031 and 0.0034, ten times the usual.
+- **Verified root causes:**
+  1. *(code; asked again with the same conversation: the same misreading)* The form of a screen holds conditions, a rank, a likeness and topics, and no figure that is only shown. A table can show figures and cannot keep a rank or a likeness (`chat.ts` `readTable`: `rank: null, like: null`). So on a list of "like" or ranked stocks a column can be asked for only as a condition. The connector has the thing (`figures`: "adds columns and filters nothing"), the AI Screener does not.
+  2. *(the kept conversation, code)* The page tells the model the first five stocks of an answer (`top`), and "those stocks" is written by the model from them. Ten became five without a word.
+  3. *(log, code)* The last question's first reply was cut off at the limit of 12,000 tokens (`model.ts` `LONGEST`), the second was refused at `stocks.only`: a table that names no stock is refused, though the stocks stand right above. Asked again with the same conversation it was read right in 1,302 tokens: that it fails is chance. Suspected, not shown: the second call that is made after 6 s cannot help on Low, for it asks the same thing at the same level.
+  4. *(code)* A list by likeness leaves out the column "5 days" that every other list has (`ai_screener/src/view.ts`), which is why it was asked for; and a rank by the 5-day change stands beside "5 days" as a second column of the same figure.
+  5. *(code)* What cannot be read is always answered with "write it shorter", also where the question is four words long.
+- **General class:** a follow-up that changes how the answer above is shown, and not which stocks are in it: add a column, take one away, "those stocks".
+- **Proposed (UD1033):** shown figures as a part of every screen, filtering nothing, for the model, the page's chips and the history alike; "those stocks" taken by the program from the answer above, never copied by the model; a table without stocks takes those above; a lower limit for a reply; one column for one figure; a sentence that fits what went wrong.
+- **Would also be covered:** "tambahin RSI" on a ranking, "hapus kolom sektor", "saham-saham tadi" of a table or a test. Not covered: a figure that is not in the data.
+- **Found on the way:** `ask_trial/run.sh` staged a list of files of its own and missed two; it now reads the service's Dockerfile (the class of M1667).
+- **Fixed (UD1031, UD1033, approved the same day, "Bangun dengan menu A"):** `cols` of a request (`screen.ts`): figures beside the stocks that pick none, for the model (form field `columns`), the page's chips and menu, the Screener and the history alike; a follow-up that only changes columns keeps the request above whole (`chat.ts` `again`, `from`); a table that names no stock, or copies the five codes told, is of all of them (`ofThose`); one column for one figure (`shared/screen-columns.ts` `ownOf`); a reply on Low ends at 6,000 tokens (12,000 on High and Max); "write it shorter" is said only where every reply was cut off.
+- **Verified:** the user's conversation again on the figures of 23 December: the same ten stocks in the same order as columns, as a table without stocks and with five codes copied; every indicator with a number (135) as a column; two paid questions ("tambahkan kolom 5 days change", "tambahin RSI sama net beli asing 5 hari") read right in one call each, 3.4 and 2.6 s.
+- **Status:** on the beta; tested by its author only.
+
 ### M1686 — The last day of the broker data was told twice in one answer (found 2026-12-29 by the agent asking the last questions again; fixed in `e974bf446`, on `screener-table-beta` since 2026-12-29 (deployment `0366b865`))
 
 - **Symptom:** "foreign flow per sektor minggu ini": "Data broker baru sampai 23 Des, jadi untuk minggu ini belum ada." and right after it the model's own "Data broker terbaru sampai 23 Desember, jadi minggu ini dihitung 21 sampai 23 Desember."

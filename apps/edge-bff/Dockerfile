@@ -195,7 +195,8 @@ COPY catalog/releases.json /build/catalog/releases.json
 COPY pattern_scan/src/model.ts pattern_scan/src/types.ts /build/pattern_scan/src/
 COPY static/model-logos /build/static/model-logos
 # UD969: a screen saved from an answer is kept as the Screener keeps it (shared/saved-screens.ts reads the filter bar's start)
-COPY screener2/src/public.json /build/screener2/src/public.json
+# and the line of 30 days of a column is drawn as the Screener draws it (UD1031)
+COPY screener2/src/public.json screener2/src/line.ts /build/screener2/src/
 COPY ai_screener/ ./
 RUN npm run build
 

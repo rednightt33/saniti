@@ -38,6 +38,11 @@ it in the same commit (user 2026-12-18: "how the machine works, harus well docum
 baru, workflow dan lain-lain untuk build that new pattern harus bisa dilakukan dengan cara yang sama";
 `scripts/tests/test_chart_patterns_doc.py` fails when an engine type has no row there).
 
+Before touching the AI Screener (its engine `apps/screener-table`, the page `apps/edge-bff/ai_screener`, `apps/edge-bff/app/ai_screener.py`, or the Screener's connector for Claude, `apps/edge-bff/app/screener_connector.py`),
+to add something or to find a fault, read `AI_SCREENER.md` whole: how a question becomes an answer, the rules that are not broken, where each kind of addition starts, how a fault is found without paying for questions, the
+mistakes that come back, and what is open. Update it in the same commit (user 2026-12-29: "dituangkan dalam satu dokumen yang harus mention di agents.md. Goalnya adalah ini kayak bisa dipakai sebagai konteks MD";
+`scripts/tests/test_ai_screener_doc.py` fails when the document and the code part). A mistake that comes back a second time gets its row in its section 7.
+
 Before adding or changing a trading strategy or a ticker of the Strategy Monitor (`apps/strategy-worker/setups.json`, its engine in `apps/strategy-worker/src`, the paper account in `apps/edge-bff/app/strategy.py`, the page
 `apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
 setup's version, and no order goes to an exchange without the user's go for it.
