@@ -1,6 +1,7 @@
 /* A test of the past in words (UD1011): what the figures of after.ts say, in both languages, for the AI Screener's page. Figures only: what happened, not what will. */
 import { type After, type Outcome } from './after.ts';
 import type { SaidTest } from './chat.ts';
+import { dayT } from './facts.ts';
 import { MINUS, int, num } from '../../edge-bff/shared/fmt.ts';
 
 /** held so long where a question says nothing of it: a week, two, a month */
@@ -9,10 +10,10 @@ export const heldOf = (t: SaidTest): number[] => t.held?.length ? t.held : t.tar
 const comma = (t: string) => t.replace(/[.,]/g, x => x === '.' ? ',' : '.'), B = (t: string) => `<b>${t}</b>`;
 export interface Tested { says: { id: string; en: string }; /** under the table: how it was counted */ foot: string; warn?: string; next: { id: string[]; en: string[] } }
 export function tellTest(a: After, t: SaidTest, one: string | null, /** the conditions already ask about the volume */ vol = false): Tested {
-  const h = a.held.at(-1) as Outcome, w = a.way, year = a.from.slice(0, 4), pct = (v: number, id: boolean, d = 0) => { const x = num(Math.abs(v), d); return `${id ? comma(x) : x}%` }, sg = (v: number, id: boolean) => { const x = num(Math.abs(v), 1); return `${/[1-9]/.test(x) ? v < 0 ? MINUS : '+' : ''}${id ? comma(x) : x}%` };
+  const h = a.held.at(-1) as Outcome, w = a.way, sinceT = (id: boolean) => a.from.slice(5, 7) === '01' ? a.from.slice(0, 4) : `${dayT(a.from, id).replace(/^\d+ /, '')} ${a.from.slice(0, 4)}` /* the broker data starts within a year */, pct = (v: number, id: boolean, d = 0) => { const x = num(Math.abs(v), d); return `${id ? comma(x) : x}%` }, sg = (v: number, id: boolean) => { const x = num(Math.abs(v), 1); return `${/[1-9]/.test(x) ? v < 0 ? MINUS : '+' : ''}${id ? comma(x) : x}%` };
   const say = (id: boolean): string => {
     const n = (x: number) => id ? comma(int(x)) : int(x), of = one ? id ? ` di ${one}` : ` in ${one}` : id ? ` di ${n(a.stocks)} saham` : ` in ${n(a.stocks)} ${a.stocks === 1 ? 'stock' : 'stocks'}`;
-    if (!a.signals) return id ? `Sejak ${year} itu ${B('belum pernah terjadi')}${one ? ` di ${one}` : ''}.` : `Since ${year} that has ${B('never happened')}${one ? ` in ${one}` : ''}.`; const count = id ? `Sejak ${year} itu terjadi ${B(`${n(a.signals)} kali`)}${of}.` : `Since ${year} that has happened ${B(`${n(a.signals)} ${a.signals === 1 ? 'time' : 'times'}`)}${of}.`;
+    if (!a.signals) return id ? `Sejak ${sinceT(true)} itu ${B('belum pernah terjadi')}${one ? ` di ${one}` : ''}.` : `Since ${sinceT(false)} that has ${B('never happened')}${one ? ` in ${one}` : ''}.`; const count = id ? `Sejak ${sinceT(true)} itu terjadi ${B(`${n(a.signals)} kali`)}${of}.` : `Since ${sinceT(false)} that has happened ${B(`${n(a.signals)} ${a.signals === 1 ? 'time' : 'times'}`)}${of}.`;
     if (w) return !w.n ? `${count} ${id ? `Belum ada yang ${w.most} harinya lengkap.` : `None has been held for ${w.most} days yet.`}` : `${count} ${id ? `${pct(w.hit, id)} kena target ${pct(w.target, id, w.target % 1 ? 1 : 0)} duluan dan ${B(`${pct(w.stopped, id)} kena stop ${pct(w.stop, id, w.stop % 1 ? 1 : 0)} duluan`)}. Supaya impas perlu ${pct(w.even, id)} yang kena target; rata-ratanya ${w.avg < 0 ? 'rugi' : 'untung'} ${pct(w.avg, id, 1)} per sinyal.` : `${pct(w.hit, id)} reached the target of ${pct(w.target, id, w.target % 1 ? 1 : 0)} first and ${B(`${pct(w.stopped, id)} the stop of ${pct(w.stop, id, w.stop % 1 ? 1 : 0)}`)}. To break even ${pct(w.even, id)} have to reach the target; on average ${w.avg < 0 ? 'a loss' : 'a gain'} of ${pct(w.avg, id, 1)} a signal.`}`;
     if (!h.n) return `${count} ${id ? `Belum ada yang ${h.days} harinya lengkap.` : `None has been held for ${h.days} days yet.`}`;
     const mean = id ? `Rata-ratanya ${sg(h.avg, id)} per sinyal; saham yang sama dibeli di hari apa saja ${sg(h.any.avg, id)}.` : `On average ${sg(h.avg, id)} a signal; the same stocks bought on any day ${sg(h.any.avg, id)}.`;

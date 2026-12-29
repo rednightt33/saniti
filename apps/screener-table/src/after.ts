@@ -34,7 +34,7 @@ export interface Over { from?: string; to?: string; days?: number[]; /** in %, a
 /** one test at a time, whoever asks: each is a second or two of one core and some 25 MB (UD999, the user 2026-12-28) */
 export const afterwards = (S: Screener, a: Ask, o: Over = {}): Promise<After> => alone(() => test(S, a, o));
 async function test(S: Screener, a1: Ask, o: Over): Promise<After> {
-  const a0: Ask = { ...a1, conds: a1.conds.map(c => S.asChange(c.with ? { ...c, with: { ...c.with, c: S.asChange(c.with.c) } } : c)) };
+  const a0: Ask = { ...a1, conds: a1.conds.map(c => S.inARow(c)).map(c => S.asChange(c.with ? { ...c, with: { ...c.with, c: S.asChange(c.with.c) } } : c)) };
   const B = S.bars!, D = B.days, held = [...new Set(o.days?.length ? o.days : HELD)].sort((x, y) => x - y), no = (f: string, m: string): never => { throw new Refused(f, m) };
   if (!a0.conds.length) no('conds', 'After what: send at least one condition.'); a0.conds.forEach((c, k) => check(S, c, k)); if (Object.keys(a0.uni.radar).length) no('uni.radar', 'The Radar is kept for its last 20 result days, not for years. Leave it out.');
   if (held.length > 6 || !held.every(d => Number.isInteger(d) && d >= 1 && d <= MOST_HELD)) no('days', `days is how many trading days the stock is held, up to 6 numbers from 1 to ${MOST_HELD}, for example [5, 20].`);

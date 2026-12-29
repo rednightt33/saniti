@@ -7,6 +7,8 @@ import { MINUS, cls, int, num, price, rp } from '../../shared/fmt.ts';
 
 export interface Look { logo: (t: string) => string | null; id: boolean; /** the table stands beside the chart, a row is one line */ wide: boolean; /** pixels a card has */ w: number }
 const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), dayT = (d: string) => `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)) - 1]}`;
+/** a year, or the month in it the data starts */
+const sinceT = (d: string) => `${d.slice(5, 7) === '01' ? '' : `${dayT(d).replace(/^\d+ /, '')} `}${d.slice(0, 4)}`;
 /** "10 to 23 Dec" */
 const days2 = (a: string, b: string) => a === b ? dayT(b) : `${a.slice(0, 7) === b.slice(0, 7) ? Number(a.slice(8, 10)) : dayT(a)} to ${dayT(b)}`;
 const sg = (v: number, d = 1) => { const t = num(Math.abs(v), d); return `${/[1-9]/.test(t) ? v < 0 ? MINUS : '+' : ''}${t}%` }, tint = (v: number, d = 1) => `<span class="${/[1-9]/.test(num(Math.abs(v), d)) ? cls(v) : ''}">${sg(v, d)}</span>`;
@@ -87,7 +89,7 @@ const pc = (v: number) => `${num(v, 0)}%`, X0 = (v: number) => num(v, v % 1 ? 1 
 /** four parts of a bar whose rounded figures add up to a hundred */
 export function hundred(xs: readonly number[]): number[] { const low = xs.map(Math.floor), left = Math.round(xs.reduce((a, b) => a + b, 0)) - low.reduce((a, b) => a + b, 0), by = xs.map((x, k) => [x - low[k], k] as const).sort((a, b) => b[0] - a[0]); for (let j = 0; j < left && j < by.length; j++) low[by[j][1]]++; return low }
 function tested(r: Extract<Reply, { kind: 'test' }>, o: Look): string {
-  const t = r.found as Tested['found'], w = t.way, year = t.from.slice(0, 4), one = r.ask.uni.only?.length === 1 ? r.ask.uni.only[0] as string : '', K = X0(t.least), top = `<b>${int(t.signals)} ${t.signals === 1 ? 'signal' : 'signals'}</b><span class="kx-n">${one ? esc(one) : `${int(t.stocks)} ${t.stocks === 1 ? 'stock' : 'stocks'}`}, since ${year}</span>`; if (!t.signals) return '';
+  const t = r.found as Tested['found'], w = t.way, one = r.ask.uni.only?.length === 1 ? r.ask.uni.only[0] as string : '', K = X0(t.least), top = `<b>${int(t.signals)} ${t.signals === 1 ? 'signal' : 'signals'}</b><span class="kx-n">${one ? esc(one) : `${int(t.stocks)} ${t.stocks === 1 ? 'stock' : 'stocks'}`}, since ${sinceT(t.from)}</span>`; if (!t.signals) return '';
   const gain = (v: number | null) => v === null ? '<span class="kx-mu">—</span>' : tint(v), pf = (v: number | null) => v === null ? '—' : num(v, 2);
   if (w) { if (!w.n) return ''; const xs = hundred([w.hit, w.stopped, w.neither]), part = (k: number, c: string, name: string) => xs[k] ? `<span class="${c}" style="width:${[w.hit, w.stopped, w.neither][k].toFixed(2)}%" title="${name} ${xs[k]}%">${xs[k] >= 8 ? `${name} ${xs[k]}%` : ''}</span>` : '';
     return `<div class="${box(o)}"><div class="kx-h">${top}<span class="kx-l"><span><i class="e3"></i>Target +${X0(w.target)}% first</span><span><i class="e0"></i>Stop ${MINUS}${X0(w.stop)}% first</span><span><i class="e9"></i>Neither in ${int(w.most)} days</span></span></div><div class="kx-e one">${part(0, 'e3', 'Target')}${part(1, 'e0', 'Stop')}${part(2, 'e9', 'Neither')}</div><dl class="kx-g">${[['Average per signal', gain(w.avg).replace(/>[^<]*</, `>${sg(w.avg, 2)}<`)], ['Average gain', gain(w.up)], ['Average loss', gain(w.down)], ['Profit factor', pf(w.factor)], ['To break even', `${pc(w.even)} at target`], ['Half ended by', `day ${int(w.half)}`]].map(([h, v]) => `<div><dt>${h}</dt><dd>${v}</dd></div>`).join('')}</dl></div>` }
@@ -105,7 +107,7 @@ export type Carded = Extract<Reply, { kind: 'stock' | 'test' }>;
 /** the sentence of an answer; its chips, its card and the lines under it */
 export function answer(r: Carded, o: Look): { say: string; html: string } {
   if (r.kind === 'test') { const t = r.found, w = t.way, xs = [...r.words.stocks.map(p => chip(p.text)), ...r.words.conds.map((c, k) => chip((c.say ?? c.text).replace(/, today$/, '') /* of the day of the signal */, k % 6 + 1)), ...(r.test.least ? [chip(`Rises ${X0(r.test.least)}% or more`)] : []), ...(w ? [chip(`Target +${X0(w.target)}%`), chip(`Stop ${MINUS}${X0(w.stop)}%`), chip(`Held ${int(w.most)} days at most`)] : [])];
-    return { say: r.says[r.language], html: `${understood([chip(`Test since ${t.from.slice(0, 4)}`), ...xs])}${tested(r, o)}${r.warn ? `<div class="dt0 wn">${esc(r.warn)}</div>` : ''}<div class="dt0">${esc(r.foot)}</div>` } }
+    return { say: r.says[r.language], html: `${understood([chip(`Test since ${sinceT(t.from)}`), ...xs])}${tested(r, o)}${r.warn ? `<div class="dt0 wn">${esc(r.warn)}</div>` : ''}<div class="dt0">${esc(r.foot)}</div>` } }
   if (!r.facts) return { say: aboutSentence(r.about!, o.id), html: aboutCard({ stock: r.stock, about: r.about! }, o) };
   const f = r.facts, [name, draw] = SIDE[f.part]; return { say: f.says[r.language], html: `${understood([chip(`Only ${f.t}`), chip(name, 1), ...(f.brokers ? [chip(r.over?.includes('..') ? days2(f.brokers.from, f.brokers.to) : f.brokers.days === 1 ? 'Last day' : `Last ${int(f.brokers.days)} days`)] : [])])}${draw(f, o)}<div class="dt0">${esc(f.note)}</div>` };
 }

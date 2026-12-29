@@ -201,6 +201,10 @@ test('an answer about one stock with the stock left empty: the one code in capit
   const b = await go('aaaa mentok di mana', [blank, reply(said({ answer: 'stock', stock: 'AAAA' }))]); assert.deepEqual([b.r.stock, b.n], ['AAAA', 2]); assert.match(b.told, /stock: It is empty\..*AAAA can be read in it/);
   const c = await go('AAAA atau BBBB, mana yang menarik?', [blank, blank]); assert.deepEqual([c.r.kind, c.r.choices.map((x: any) => x.detail), c.n], ['ask', ['AAAA', 'BBBB'], 2]);
   // it goes on from an answer about a stock: named to the model, not assumed, for "kalau bca?" is another one
+  // after a question that found nothing: the stock that one named (the trial of 2026-12-29)
+  const e = await go('kalau support-nya di berapa?', [blank, blank], [{ q: 'P/E AAAA berapa?', kind: 'cannot', said: 'P/E' }]); assert.equal(e.n, 2); assert.match(e.told, /AAAA where it goes on from the answer above/); assert.deepEqual(e.r, { kind: 'stock', stock: 'AAAA', note: '' });
+  // left empty twice with one stock that can be meant: that one, but for an everyday word (the rules are written with it) or beside a word of a company's name
+  const named = Object.assign(Object.create(S), { guess: (w: string) => w === 'INDOFOOD' ? [['BBBB', 'PT Indofood Sukses Makmur Tbk']] : [] }), twice = async (q: string, rules: string) => (await question(q, [], cat, named, async () => blank, rules)).result as any; assert.deepEqual((await twice('siapa yang ngumpulin aaaa', 'naik turun')).stock, 'AAAA'); assert.equal((await twice('kenapa aaaa?', 'kalau aaaa, itu')).kind, 'ask'); assert.equal((await twice('indofood aaaa nggak?', 'naik turun')).kind, 'ask');
   const d = await go('supportnya di berapa?', [blank, reply(said({ answer: 'stock', stock: 'BBBB' }))], [{ q: 'BBBB gimana?', stock: 'BBBB' }]); assert.deepEqual([d.r.stock, d.n], ['BBBB', 2]); assert.match(d.told, /BBBB where it goes on from the answer above/);
 });
 test('one sector alone is compared with that sector, whose average is then told; a figure that is not in the data is refused; a ranking takes a figure divided by another; a note ends with its full stop', () => {

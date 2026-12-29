@@ -125,6 +125,11 @@ export class Screener {
     if (one) return; for (const [c, field] of cs) { const n = this.apart(c); if (n < LEAST_DAYS) throw new Refused(field, `This tells what one broker did on ${n} trading ${n === 1 ? 'day' : 'days'} in many stocks, and that is told over ${LEAST_DAYS} days or more. ${c.with ? `Take two stretches that differ by ${LEAST_DAYS} days or more, for example this week and last week` : c.sh ? `Take a longer window` : `Take a window of ${LEAST_DAYS} days or more`}, or ask for one stock alone.`) }
   }
   /** the change of one day as the price change that is kept for every day: the newest day's own figure has no past */
+  /** "On five days in a row" of days the table does not keep the count for (over the years, on a past day): net buying above nothing, the share of it for whose it can be, on each of so many days, which is the same thing. Any other count of days in a row is told what there is instead (`kindsOver`, `only`) */
+  inARow(c: Cond): Cond {
+    const I = this.inds.get('FL26'), J = this.inds.get('FL11'), up = c.op === 'gt', v = c.v; if (c.i !== 'FL26' || !I || !J || !up && c.op !== 'lt' || typeof v !== 'number' || (up ? v < 0 : v > 0) || c.with || c.avg || c.ref || c.place || c.dates || (c.w ?? 1) > 1 || c.times != null || c.after != null) return c;
+    const word = (k: string) => { const q = I.p.find(x => x.k === k); return q?.o[c.p?.[k] ?? q.d]?.t }, p: Record<string, number> = {}; for (const q of J.p) { const t = q.k === 'window' ? '1 day' : word(q.k), n = t === undefined ? q.d : q.o.findIndex(o => o.t === t); if (n < 0) return c; p[q.k] = n } const days = Math.floor(Math.abs(v)) + 1; return { ...c, i: J.id, f: 'n1', p, v: 0, v2: null, n: 1, ...(days > 1 ? { w: days, times: days } : {}) };
+  }
   asChange(c: Cond): Cond { const i = this.inds.get(CHANGED); return c.i !== 'chg_1d_pct' || !i ? c : { ...c, i: CHANGED, f: 'n1', p: Object.fromEntries(i.p.map(q => [q.k, q.o.findIndex(o => o.t === '1')])) } }
 
   /* ---- the request ---- */
@@ -171,7 +176,7 @@ export class Screener {
   private daysOf(key: string): number { const w = this.wide(key); if (w !== DAYS_KEPT) return w; let n = this.kept1.get(key); if (n === undefined) { const b = this.got(key, w); n = 0; if (b) for (let d = b.days - 1; d >= 0 && !n; d--) for (let k = 0; k < b.n; k++) if (Number.isFinite(b.v[d * b.n + k])) { n = d + 1; break } if (this.kept1.size > 5000) this.kept1.clear(); this.kept1.set(key, n = n || (b?.n ? 1 : w)) } return n }
   private cond(c: any, at: string): Cond {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!c || typeof c !== 'object') no('', 'A condition is an object {id, i, f, op, v, n, p}.');
-    if (c.i === 'chg_1d_pct' && c.f === 'n1' && (c.w > 1 || c.times != null || c.after != null || c.dates != null || c.op === 'xu' || c.op === 'xd' || (c.tf ?? DAY) !== DAY)) c = this.asChange(c);
+    if (c.i === 'chg_1d_pct' && c.f === 'n1' && (c.w > 1 || c.times != null || c.after != null || c.dates != null || c.op === 'xu' || c.op === 'xd' || (c.tf ?? DAY) !== DAY)) c = this.asChange(c); if (this.on) c = this.inARow(c);
     if (typeof c.id !== 'string' || !c.id || c.id.length > 40) no('id', 'Give the condition an id of 1 to 40 characters, for example "a".');
     const i = this.inds.get(c.i) ?? no('i', `There is no indicator ${show(c.i)}. Use an id of the catalog, for example "I13" (RSI).`) as never, f = (i as Ind).f.find(x => x.k === c.f) ?? no('f', `${(i as Ind).n} has no filter ${show(c.f)}. It has: ${(i as Ind).f.map(x => `${x.k} (${x.l})`).join(', ')}.`) as never;
     const I = i as Ind, F = f as Filter, ops = OPS[F.kind], op = c.op; if (typeof op !== 'string' || !Object.hasOwn(ops, op) || ((op === 'xu' || op === 'xd') && F.kind === 'number' && !F.x)) no('op', `op is ${show(op)}. For ${I.n}, ${F.l} use ${Object.entries(ops).filter(([k]) => F.kind !== 'number' || F.x || (k !== 'xu' && k !== 'xd')).map(([k, t]) => `"${k}" (${t})`).join(', ')}.`);

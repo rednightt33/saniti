@@ -1,0 +1,7 @@
+[
+ {"id": "br1", "q": "siapa yang ngumpulin barang di bren", "kind": "stock brokers"},
+ {"id": "br2", "q": "kalau 5 hari?", "turns": [{"q": "siapa yang ngumpulin barang di bren", "stock": "BREN", "part": "brokers"}], "kind": "stock brokers 5"},
+ {"id": "fu1", "q": "kalau support-nya di berapa?", "turns": [{"q": "P/E BBCA berapa?", "kind": "cannot", "said": "P/E"}], "kind": "stock levels"},
+ {"id": "te5", "q": "asing beli bersih 5 hari berturut-turut, sebulan kemudian biasanya naik nggak? yang naiknya minimal 10%", "kind": "test"},
+ {"id": "pd3", "q": "tanggal 30 November saham bank apa yang RSI-nya di bawah 40?", "kind": "screen as_of"}
+]
