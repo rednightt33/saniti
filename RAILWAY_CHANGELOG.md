@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: tests over all of the data, kept rule by rule, and a close that says whether the rules asked for it; `ai-gateway` `08159ac7`, `ai-trader-engine` `78f27c45`, `edge-bff` `2217682f` on `cac554dc1`
+
+- **The user's go (2026-12-29):** "OK B", to the texts shown, to the results per rule and to 1% at risk once a test has passed. `dev` and the beta; the live site is not in it.
+- **Sync (09:26 UTC):** `origin/main` `ccd3f0381` merged. Migration `20261229_130` applied before the services (`DATABASE_CHANGELOG.md`). No variable set, no new service.
+- **1. `ai-gateway` `08159ac7`** SUCCESS (it was `c640dfe8`), **2. `ai-trader-engine` `78f27c45`** SUCCESS (it was `b92e7d36`), both uploaded 09:26 UTC from `cac554dc1`.
+- **3. `edge-bff` `2217682f`** SUCCESS 09:28 UTC on `cac554dc1`: the text copied of a strategy names the rule it uses. Nothing looks different.
+- **4. The ten scheduled tasks** (outside Railway): the prompt alone replaced, 09:27 to 09:34 UTC, each read back equal to `apps/ai-gateway/task/text.py N`; the connectors stand as they were.
+- **Read back:** the gateway's `/health` ok; the beta's `/version` is `cac554dc1`; the journal of claude-8 marks the figures of its two strategies as from a test before rules had names. Not seen yet: a test finished in the new form, a strategy at 1%, a close with `by_rule`, all of them by a real call.
+- **Rollback:** redeploy `ai-gateway` `c640dfe8`, `ai-trader-engine` `b92e7d36` and the `edge-bff` before this one; the texts of before: `verification/ai_trader/rules_two_halves/`. The migration may stay.
+
+## 2026-12-29 — UD1024 A: one spacing for every icon of the left menu; `edge-bff` `c1338423` on `3263164f0`
+
+- **The user's go (2026-12-29):** "A", to "Pakai pilihan mana: A, B, atau C, dan boleh langsung saya bangun dan pasang ke beta?" (with a mockup of the three; told that it goes to the beta first and that the live site does not change).
+- **Sync (09:07 UTC):** `origin/main` `e5f49e1ed` merged; nothing WAITING or BUILDING. No migration, no variable; the shell's two files only (`static/index.html`, `static/edge-app.js`).
+- **`main` `e5f49e1ed` to `3263164f0`** (fast-forward): **`edge-bff` `c1338423`** SUCCESS 09:10 UTC; `/version` `3263164f0`, `/ready` 200, both bots ready, no error in its log; the page as served holds the new rules. Not seen signed in on the beta.
+- **What the live site sees:** nothing (`/version` `4355db7fa`); it takes the same menu when `live` moves past this commit.
+- **Rollback:** redeploy `edge-bff` `a7aea2a6` (`9a6e35c96`).
+
 ## 2026-12-29 — UD1013, UD1014, UD1016, UD1018 to UD1020: one stock drawn with its indicators, figures side by side, average prices, the watchers, the connector's limits; `screener-table-beta` `6de05095`, `edge-bff` `a7aea2a6` on `9a6e35c96`, `telegram-monitor` `6ede830f`, `terminal-publisher` `ac10ba07`
 
 - **The user's go (2026-12-29):** "Ok", to the question that named the beta's page and engine, the Telegram sender and the publisher (the data of both sites). While it ran: "jangan kau lupa logo", "untuk broker saya lebih suka pakai versi yang kiri / also liat tanda panah 1.. itu bordernya tebal sendiri lagi": put into the same deploy (M1668).

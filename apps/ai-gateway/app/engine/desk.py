@@ -205,10 +205,12 @@ class Desk:
         n = (await self.one(c, "SELECT count(*) AS n FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open')", acc['trader']))['n']
         if n >= acc['max_open']:
             raise rules.NotOpened(f'{n} positions are open, the most allowed')
-        tested = (await self.one(c, '''SELECT EXISTS (SELECT 1 FROM ai_trader.strategy s JOIN ai_trader.experiment_result r ON r.experiment_id = ANY(s.experiments) AND r.trader = s.trader
-            WHERE s.strategy_id = %s AND r.verdict = 'supported') AS ok''', d['strategy_id']))['ok']
+        # the newest test of the rule it uses, on this coin: a test that held on another coin or for another rule is not its own
+        test = await self.one(c, '''SELECT x.verdict FROM ai_trader.strategy s CROSS JOIN LATERAL unnest(s.experiments, s.experiment_rules) AS e(id, rule) JOIN ai_trader.experiment_coin x ON x.experiment_id = e.id AND x.rule = coalesce(e.rule, '')
+            WHERE s.strategy_id = %s AND x.ticker = %s ORDER BY x.experiment_id DESC LIMIT 1''', d['strategy_id'], d['ticker'])
+        tested = test is not None and test['verdict'] == 'supported'
         if acc['must_be_tested'] and not tested:
-            raise rules.NotOpened('its strategy does not stand on a supported experiment, and the owner asks for one')
+            raise rules.NotOpened(f'no test of its strategy held on {d["ticker"]}, and the owner asks for one')
         risk = min(d['risk_pct'], acc['risk_pct'])
         await c.execute('''INSERT INTO ai_trader.trade (trader, decision_id, created_at, ticker, side, strategy_id, tested, status, risk_pct, stop, first_stop, target) VALUES (%s, %s, %s, %s, %s, %s, %s, 'entering', %s, %s, %s, %s)''',
                         (acc['trader'], d['decision_id'], d['created_at'], d['ticker'], d['side'], d['strategy_id'], tested, risk, d['stop'], d['stop'], d['target']))
@@ -221,8 +223,8 @@ class Desk:
         if t['status'] == 'entering' and d['created_at'] < first_open(t['created_at']):
             await c.execute("UPDATE ai_trader.trade SET status = 'not_entered', not_entered = 'taken back by the AI before its candle' WHERE trade_id = %s", (t['trade_id'],))
             return 'Taken back before it was entered.'
-        await c.execute('UPDATE ai_trader.trade SET close_from = coalesce(close_from, %s) WHERE trade_id = %s', (d['created_at'], t['trade_id']))
-        return 'Closed at the open of the next 5-minute candle.'
+        await c.execute('UPDATE ai_trader.trade SET close_from = coalesce(close_from, %s), by_rule = %s WHERE trade_id = %s', (d['created_at'], d['by_rule'], t['trade_id']))
+        return 'Closed at the open of the next 5-minute candle' + {True: ', as the rules of its strategy say.', False: ', outside the rules of its strategy.'}.get(d['by_rule'], '.')
 
     async def adjust(self, c, acc, d):
         t = await self.held(c, acc['trader'], d['ticker'])

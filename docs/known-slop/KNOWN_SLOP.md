@@ -755,7 +755,8 @@ names what to measure.
 - **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
 - **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
   perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
-  tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1067 (the Screener mockup's results
+  tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1669 (a column of icons: the left menu's
+  pages 34 px apart, the group under them 40, on a window too short for both); M1067 (the Screener mockup's results
   table left `width:100%` with automatic layout: a wide strip after Stock).
 
 ### KS-41 A window opened from an object that forgets the object
@@ -1497,6 +1498,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1666 | Support and resistance on 1-hour, 4-hour and 15-minute candles came without a chart, and one or a few figures of a stock stood in a bare table | KS-44 |
 | M1667 | The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list | KS-24 |
 | M1668 | The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup | KS-38 |
+| M1669 | The left menu's page icons 34 px apart, the icons under them 40, on a window too short for both (the user, 2026-12-29) | KS-40 |
 
 ### Checker findings with no ERRORS entry
 

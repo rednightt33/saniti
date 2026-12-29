@@ -71215,6 +71215,31 @@
    "step8_key": null
   },
   {
+   "key": "feature/ai-trader-rule-results",
+   "finding_id": "AI Trader rule results",
+   "title": "A test keeps what each of its rules made over all of its data, a strategy follows one of them, and a close says whether the rules asked for it",
+   "errors": [],
+   "finding": "To check: that two strategies from one test show the figures of their own rule in the journal, at an entry, in trade.tested and in the text copied from the page; that a test from before says it may hold another rule's figures; that a strategy cannot be saved on a test of several rules without naming one; that the figures of the whole test are its first rule's; that a coin called supported that lacks one of the four figures is told and never refused; that no half of the data is asked for anywhere; that a close without by_rule is refused and an entry with it too; that a trade its stop ended first is not shown as closed outside its rules.",
+   "fix_note": "database/migrations/20261229_130_ai_trader_rule_results.sql; apps/ai-gateway/app/cases.py (RuleResult, Stand, rule_of, weak, ended), store.py (tested, finish_experiment), tools.py, engine/desk.py (open, close), engine/state.py (own); apps/ai-gateway/task/; apps/edge-bff/strategy_monitor/src/ai-copy.ts",
+   "author_test": "123 tests of the gateway and the engine with a real PostgreSQL, 71 of the page and its look check for the tab (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Uji di semua data, hasil per aturan, dan alasan keluar\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "8c7659006"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "feature/ai-trader-lessons",
    "finding_id": "AI Trader lessons",
    "title": "A target at least 1.2 times as far as the stop, what the AI traders are reminded of, the flow of a call, and the positions at the price of the moment",
@@ -73116,6 +73141,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1668",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1669",
+   "finding_id": "M1669",
+   "title": "The left menu's page icons stood closer together than the icons under them",
+   "errors": [
+    "M1669"
+   ],
+   "finding": "On the beta 790 px high the 14 page icons of the left menu stand 34 px from one to the next, the five under them 40 px; the shorter the window, the closer.",
+   "fix_note": "ERRORS M1669, Solution (UD1024 A)",
+   "author_test": "By its author only: test_terminal_room_browser.py (9), the browser tests of the tabs, the first paint, the addresses, the Alerts, the Sector and the Strategy Monitor, the build beside the mockup, the wide menu on the Terminal by eye.",
+   "recheck_action": "The menu at every height from 480 to 1080 px, as the admin, a paid account and a visitor, light and dark, on the Terminal shown, pinned and wide: one gap everywhere, the logo and the group still, the open page in view, every tooltip and the account menu whole; by keyboard and by touch.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1669",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-NAV-LEFT",
+   "area": "Shell: menu kiri",
+   "fix_commits": [
+    "50ebb3b62"
+   ],
+   "from": "fix"
   }
  ]
 }

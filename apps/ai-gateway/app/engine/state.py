@@ -111,6 +111,11 @@ async def of(c, trader, desk, late, catalog=None):
     eng = (await rows(c, 'SELECT * FROM ai_trader.engine WHERE trader = %s', trader))[0]
     strategies = await rows(c, 'SELECT strategy_id, name, version, status, rules, reason, experiments, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY strategy_id DESC', trader)
     names = {s['strategy_id']: f'{s["name"]} v{s["version"]}' for s in strategies}
+    # what the rule a strategy uses made in its tests: the figures of the test itself are those of its first rule
+    own = {}
+    for r in await rows(c, '''SELECT s.strategy_id, x.experiment_id, x.rule, sum(x.trades)::int AS trades, sum(x.trades * x.win_rate_pct) / nullif(sum(x.trades), 0) AS win_rate_pct, sum(x.trades * x.average_net_pct) / nullif(sum(x.trades), 0) AS average_net_pct
+            FROM ai_trader.strategy s CROSS JOIN LATERAL unnest(s.experiments, s.experiment_rules) AS e(id, rule) JOIN ai_trader.experiment_coin x ON x.experiment_id = e.id AND x.rule = e.rule AND x.rule <> '' WHERE s.trader = %s GROUP BY 1, 2, 3 ORDER BY 2 DESC''', trader):
+        own.setdefault(r.pop('strategy_id'), []).append(r)
     alive = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open') ORDER BY trade_id DESC", trader)
     closed = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status = 'closed' ORDER BY ended_at DESC, trade_id DESC", trader)
     decisions = await rows(c, f'''SELECT d.*, h.done, coalesce('Not entered: ' || t.not_entered || '.', h.words) AS words, t.status AS became, r.run_id, r.reasons AS woke, r.session_url FROM ai_trader.decision d LEFT JOIN ai_trader.handled h USING (decision_id)
@@ -156,5 +161,5 @@ async def of(c, trader, desk, late, catalog=None):
                        # a link of the page: the AI's own session and nothing else
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,
                        'strategy': names.get(d['strategy_id']), 'coin': d['ticker'] or rang.get(d['run_id']) or next((w['ticker'] for w in d.get('watch') or []), None)} for d in decisions],
-        'strategies': [{**{k: s[k] for k in ('name', 'version', 'status', 'rules', 'reason', 'experiments')}, 'at': secs(s['created_at'])} for i, s in enumerate(strategies) if s['name'] not in {q['name'] for q in strategies[:i]}],
+        'strategies': [{**{k: s[k] for k in ('name', 'version', 'status', 'rules', 'reason', 'experiments')}, 'own': own.get(s['strategy_id'], []), 'at': secs(s['created_at'])} for i, s in enumerate(strategies) if s['name'] not in {q['name'] for q in strategies[:i]}],
         'experiments': [{**{k: e[k] for k in ('experiment_id', 'hypothesis', 'tickers', 'timeframe', 'verdict', 'trades', 'win_rate_pct', 'average_net_pct', 'note')}, 'at': secs(e['created_at'])} for e in tests]}

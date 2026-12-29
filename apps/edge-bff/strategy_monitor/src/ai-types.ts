@@ -10,7 +10,7 @@ export interface AiAlarm { name: string; version: number; coins: string[] | null
 /** a call the owner planned; days: 1 Monday to 7 Sunday (WIB), null: once */
 export interface AiOwnerCall { id: number; due: number; days: number[] | null; message: string | null }
 export interface AiRecord { trades: number; won: number; average_r: Nn; profit_factor: Nn }
-export interface AiStrategy { name: string; version: number; status: 'active' | 'retired'; rules: string; reason: string; experiments: number[]; at: number }
+export interface AiStrategy { name: string; version: number; status: 'active' | 'retired'; rules: string; reason: string; experiments: number[]; /** what the rule it uses made in each of them; none for a test from before rules had names */ own?: { experiment_id: number; rule: string; trades: number; win_rate_pct: Nn; average_net_pct: Nn }[]; at: number }
 export interface AiTest { experiment_id: number; hypothesis: string; tickers: string[]; timeframe: string; verdict: 'supported' | 'rejected' | 'unclear' | null; trades: Nn; win_rate_pct: Nn; average_net_pct: Nn; note: string | null; at: number }
 /** what an AI begins from, in its owner's words, with what the trades it decided on under it made; `end`: null while it is in force */
 export interface AiTheme { name: string; words: string; at: number; end: Nn; record: AiRecord & { usd: number } }

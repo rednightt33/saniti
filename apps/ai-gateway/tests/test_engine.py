@@ -142,11 +142,11 @@ class Stand:
                 self.e.pool = self.e.desk.pool = type(self.e.pool)(self.s.database_url, min_size=0, max_size=4, open=False, kwargs={'row_factory': dict_row})
         return asyncio.run(run())
 
-    def decide(self, action, ticker=A, side=None, stop=None, target=None, risk=1.0, check=None, ago=0):
+    def decide(self, action, ticker=A, side=None, stop=None, target=None, risk=1.0, check=None, ago=0, by_rule=None):
         price = self.m.bars[ticker][-1][4]
-        self.sql('INSERT INTO ai_trader.decision (trader, created_at, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons, next_check_minutes) VALUES (%s, to_timestamp(%s), %s, %s, %s, %s, %s, '
-                 'to_timestamp(%s), %s, %s, %s, %s, %s)', self.trader, self.m.now + 1 - ago, action, ticker, side, self.strategy if action == 'open' else None, price, self.m.now, stop, target, risk if action == 'open' else None,
-                 'reasons of twenty letters', check)
+        self.sql('INSERT INTO ai_trader.decision (trader, created_at, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons, next_check_minutes, by_rule) VALUES (%s, to_timestamp(%s), %s, %s, %s, %s, %s, '
+                 'to_timestamp(%s), %s, %s, %s, %s, %s, %s)', self.trader, self.m.now + 1 - ago, action, ticker, side, self.strategy if action == 'open' else None, price, self.m.now, stop, target, risk if action == 'open' else None,
+                 'reasons of twenty letters', check, by_rule)
         self.m.now += 2
 
     def hand(self, check=None, saw='Nothing stands out on any coin.', watch=()):
@@ -632,10 +632,12 @@ def test_a_trade_carries_its_reasons_however_many_decisions_came_after_it(stand)
     stand.sql("INSERT INTO ai_trader.handoff (trader, created_at, saw) SELECT %s, to_timestamp(%s), 'What this call saw of the market.' FROM generate_series(1, 120)", stand.trader, stand.m.now + 1)
     why, decisions = told()
     assert why['opened'] == 'Alasan masuk yang ditulis AI.' and {d['action'] for d in decisions} == {'handoff'}
-    stand.decide('close', check=10_000)
+    stand.decide('close', check=10_000, by_rule=False)
     write('Alasan keluar yang ditulis AI.')
     stand.taken()
+    assert stand.words == 'Closed at the open of the next 5-minute candle, outside the rules of its strategy.'
     stand.step(103, 104, 102, 104)
+    assert stand.trade['by_rule'] is False
     assert stand.trade['ended_by'] == 'ai' and told()[0] == {'opened': 'Alasan masuk yang ditulis AI.', 'confirmed_by': ['RSI on 1h 31'], 'closed': 'Alasan keluar yang ditulis AI.'}
     stand.m.now += 3 * 86400
     assert told()[0] is None, 'long over: nothing is told of it any more'
@@ -669,7 +671,7 @@ def test_the_limits_are_the_engines(stand):
     stand.set(paused=True)
     refused('paused')
     stand.set(paused=False, must_be_tested=True)
-    refused('supported experiment')
+    refused('no test of its strategy held on')
     stand.set(must_be_tested=False, max_open=1)
     refused('Goes in')
     refused('already')
@@ -690,8 +692,14 @@ def test_a_strategy_that_was_tested_marks_its_trades(stand):
     stand.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'hypothesis of twenty letters', 'rules of twenty letters', '{CRYPTO:BTC}', '1h', '{}')", stand.trader)
     n = stand.rows('SELECT experiment_id AS n FROM ai_trader.experiment WHERE trader = %s', stand.trader)[0]['n']
     stand.sql("INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, note) VALUES (%s, %s, 'supported', 40, 'a note of twenty letters')", n, stand.trader)
-    stand.sql('UPDATE ai_trader.strategy SET experiments = %s WHERE trader = %s', [n], stand.trader)
+    held = lambda rule, verdict, ticker: stand.sql("INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct) VALUES (%s, %s, %s, %s, %s, 40, 60, 1)", n, stand.trader, rule, ticker, verdict)  # noqa: E731
+    held('A', 'supported', 'CRYPTO:BTC'), held('B', 'rejected', 'CRYPTO:BTC'), held('B', 'supported', 'CRYPTO:HYPE')
+    stand.sql("UPDATE ai_trader.strategy SET experiments = %s, experiment_rules = '{B}' WHERE trader = %s", [n], stand.trader)
     stand.set(must_be_tested=True)
+    stand.decide('open', side='long', stop=98., check=10_000)
+    stand.look()
+    assert 'no test of its strategy held on CRYPTO:BTC' in stand.words, 'what held was another rule of that test, and another coin'
+    stand.sql("UPDATE ai_trader.strategy SET experiment_rules = '{A}' WHERE trader = %s", stand.trader)
     stand.decide('open', side='long', stop=98., check=10_000)
     stand.look()
     assert stand.trade['tested'] is True
