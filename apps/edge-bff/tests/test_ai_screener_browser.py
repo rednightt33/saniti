@@ -889,5 +889,5 @@ def test_no_table_leaves_its_logos_out(page, monkeypatch):
         page.set_viewport_size({'width': width, 'height': 844})
         page.wait_for_timeout(200)
         m = page.locator('.an').last.evaluate("""e => { const w = e.querySelector('.rt-w'), t = w.querySelector('table'), r = e.querySelector('tr[data-t]'); return { nl: t.classList.contains('nl'), logo: r.querySelector('.fc').getBoundingClientRect().width,
-            room: w.scrollWidth - w.clientWidth, stay: getComputedStyle(r.cells[0]).position, page: document.documentElement.scrollWidth - innerWidth } }""")
-        assert not m['nl'] and m['logo'] >= 16 and m['page'] <= 0 and (m['room'] <= 1 or m['stay'] == 'sticky'), (width, m)
+            touch: [...e.querySelectorAll('tr[data-t]')].some(r => { const g = document.createRange(), b = r.cells[0].querySelector('b'), c = [...r.cells].slice(1).find(x => !x.hidden); g.selectNodeContents(b); const right = g.getBoundingClientRect().right; g.selectNodeContents(c); return g.getBoundingClientRect().left < right + 3 }), room: w.scrollWidth - w.clientWidth, stay: getComputedStyle(r.cells[0]).position, page: document.documentElement.scrollWidth - innerWidth } }""")
+        assert not m['nl'] and not m['touch'] and m['logo'] >= 16 and m['page'] <= 0 and (m['room'] <= 1 or m['stay'] == 'sticky'), (width, m)
