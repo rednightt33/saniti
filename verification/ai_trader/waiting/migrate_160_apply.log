@@ -1,0 +1,8 @@
+Starting Container
+OUT {"q": "alive", "ms": 4, "part": 0, "rows": [[4]]}
+OUT {"q": "decisions", "ms": 4, "part": 0, "rows": [[35]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+JOB_DECLARED db_long_job
+MIG APPLY 20261229_160_ai_trader_waiting.sql sha256=5848881d6d0c6c71e277dc2a140000ada9161bf19b22e55e0feb381ea50e9c09
+OUT {"q": "columns", "ms": 8, "part": 0, "rows": [["decision", "enter_at"], ["decision", "enter_until"], ["trade", "enter_at"], ["trade", "enter_until"]]}

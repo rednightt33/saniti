@@ -25897,7 +25897,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1707 — "Which stocks look so now" compared the price figures and the broker figures on different days (found 2026-12-29 by the agent, reading the first answers of the beta; fixed in `7b5f0245c`, on the session branch, not deployed; tested by its author only)
+### M1707 — "Which stocks look so now" compared the price figures and the broker figures on different days (found 2026-12-29 by the agent, reading the first answers of the beta; fixed in `7b5f0245c`, on the beta since 2026-12-29 (`010e31a65`); tested by its author only)
 
 - **Symptom:** over INDY, on 29 December with broker data to the 23rd, RSI was averaged over 16 to 29 December and the net ratio over 10 to 23 December, and the answer said "dalam 10 hari terakhir (sampai 29 Des)". Six stocks came; the answer beside the chart's own periods (the same stock) was right.
 - **Verified root cause (code):** `screen.ts` `likeThen` took the newest `n` candles of each figure, counted from that figure's own newest day. The trial and the pictures were made on data that ended on one day for both, so nothing showed it.

@@ -841,7 +841,9 @@
       "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     }
    ],
    "closed": [
@@ -877,7 +879,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 20,
@@ -911,7 +915,9 @@
       "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
       "confirmed_by": [],
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 19,
@@ -945,7 +951,9 @@
       "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 18,
@@ -979,7 +987,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 17,
@@ -1013,7 +1023,9 @@
       "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk long dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
       "confirmed_by": [],
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 16,
@@ -1047,7 +1059,9 @@
       "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 15,
@@ -1081,7 +1095,9 @@
       "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
       "confirmed_by": [],
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 14,
@@ -1115,7 +1131,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 13,
@@ -1149,7 +1167,9 @@
       "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 12,
@@ -1183,7 +1203,9 @@
       "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 11,
@@ -1217,7 +1239,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 10,
@@ -1251,7 +1275,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 8,
@@ -1281,7 +1307,9 @@
      "entry_at": 1798497600,
      "ended_at": 1798502100,
      "closing": false,
-     "why": null
+     "why": null,
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 7,
@@ -1311,7 +1339,9 @@
      "entry_at": 1798482000,
      "ended_at": 1798484100,
      "closing": false,
-     "why": null
+     "why": null,
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 6,
@@ -1341,7 +1371,9 @@
      "entry_at": 1798481100,
      "ended_at": 1798481700,
      "closing": false,
-     "why": null
+     "why": null,
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 5,
@@ -1371,7 +1403,9 @@
      "entry_at": 1798460100,
      "ended_at": 1798466100,
      "closing": false,
-     "why": null
+     "why": null,
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 4,
@@ -1401,7 +1435,9 @@
      "entry_at": 1798456800,
      "ended_at": 1798459800,
      "closing": false,
-     "why": null
+     "why": null,
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 3,
@@ -1431,7 +1467,9 @@
      "entry_at": 1798456200,
      "ended_at": 1798456500,
      "closing": false,
-     "why": null
+     "why": null,
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 2,
@@ -1461,7 +1499,9 @@
      "entry_at": 1798441500,
      "ended_at": 1798448700,
      "closing": true,
-     "why": null
+     "why": null,
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 1,
@@ -1491,7 +1531,9 @@
      "entry_at": 1798440000,
      "ended_at": 1798441200,
      "closing": false,
-     "why": null
+     "why": null,
+     "enter_at": null,
+     "enter_until": null
     }
    ],
    "decisions": [
