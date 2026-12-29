@@ -1,0 +1,86 @@
+/* EXEC-ASSET-DERIVATIVES UD1030 (the user 2026-12-29: "indikator absorption ini kenapa belum ada standard deviation percentile dan lain-lain ya?", "Semuanya harus ada sih kotak kayak gini",
+   "kalau applicable"): the Reference line on every futures indicator it fits, against a plain computation written another way */
+import { describe, expect, it } from 'vitest';
+import { DEFAULTS, F } from '../../src/calc/indicators';
+import '../../src/app/lab/deriv/formulas';
+import { derivHooks } from '../../src/app/derivHooks';
+import { said } from '../../src/app/lab/deriv/index';
+import { migrateParams } from '../../src/data/typeChoice';
+import REG from '../../src/app/lab/deriv/registry.json';
+
+const rnd = (() => { let s = 23; return () => (s = s * 16807 % 2147483647) / 2147483647 })(), N = 620, line = (f: (i: number) => number | null) => Array.from({ length:N }, (_, i) => f(i));
+const c: number[] = [100]; for (let i = 1; i < N; i++) c.push(c[i - 1] * (1 + (rnd() - .5) * .01));
+const D: any = { c, f:line(() => (rnd() - .5) * 1e4), fu:line(() => (rnd() - .5) * 1e6), s:line(() => rnd() - .5), su:line(() => rnd() * 100 - 50), oi:[] as number[], ls:line(() => .8 + rnd()), fr:line(() => (rnd() - .4) * 1e-4), lo:line(i => i % 3 ? rnd() * 10 : 0), sh:line(i => i % 4 ? rnd() * 10 : 0), paid:line(() => 1e-4), tp:line(() => 1 + rnd()),
+  xl:line(() => rnd() * 50), xs:line(() => rnd() * 40), yl:line(() => rnd() * 45), ys:line(() => rnd() * 30), fv:line(() => 2e6 + rnd() * 1e5), sv:line(() => 120 + rnd() * 9), tl:line(() => rnd() ** 4 * 1e6), ts:line(() => rnd() ** 4 * 1e6), el:line(() => 100), es:line(() => 100), gap:line(() => 8), step:3600, lsBefore:[] };
+let open = 1e6; for (let i = 0; i < N; i++) { D.oi.push(open += D.xl[i] + D.xs[i] - D.yl[i] - D.ys[i]); D.fu[i] += (c[i] / (c[i - 1] ?? 100) - 1) * 4e7 }       // the price follows the flow, so that there is a usual move
+const run = (key: string, p: any): any => F[key]({ C:c, D } as any, p), close = (a: any, b: number) => expect(a).toBeCloseTo(b, 6 - Math.ceil(Math.log10(Math.abs(b) + 1)));
+/** the line over the last n values up to i, in the plain way */
+const over = (v: number[], i: number, p: any) => { const n = p.ref === 'Average' ? p.ref_avg : p.ref_len, w = v.slice(i - n + 1, i + 1), mean = w.reduce((a, x) => a + x, 0) / n; if (p.ref === 'Average') return mean; if (p.ref === 'Standard deviation') return mean + p.ref_sd * Math.sqrt(w.reduce((a, x) => a + (x - mean) ** 2, 0) / n);
+  const s = [...w].sort((a, b) => a - b), f = (n - 1) * p.ref_pct / 100, g = Math.floor(f); return s[g] + (s[Math.min(n - 1, g + 1)] - s[g]) * (f - g) };
+const REFS = [{ ref:'Average', ref_avg:20 }, { ref:'Percentile', ref_pct:90, ref_len:80 }, { ref:'Standard deviation', ref_sd:1.5, ref_len:60 }], AT = [200, 333, 480, N - 1];
+const own = REG as any[], api = { symbol:'CRYPTO:BTC', tf:'1h', live:false, keys:['2026-12-27 00:00'], run:() => ({}), again:() => true, hold:() => {}, view:() => [0, 0], hl:() => undefined, price:String } as any;
+const def = (key: string, inputs: any[] = []) => derivHooks.def!(own.find(r => r.key === key), { inputs }, api) as any;
+
+describe('the reference line', () => {
+  it('is offered by every futures indicator it fits, with the same choices and any number', () => {
+    const without = own.filter(r => !r.params.some((q: any) => q.k === 'ref')).map(r => r.key); expect(without).toEqual(['dv_ls_zscore', 'dv_entry']);       // one is a distance in standard deviations itself, the other counts a period
+    for (const r of own.filter(x => !without.includes(x.key))) { const q = Object.fromEntries(r.params.map((x: any) => [x.k, x])); expect(q.ref.opts, r.id).toEqual(['Off', 'Average', 'Percentile', 'Standard deviation']); for (const k of ['ref_avg', 'ref_pct', 'ref_sd', 'ref_len']) expect(q[k] && q[k].max === undefined, `${r.id} ${k}`).toBe(true);
+      if (r.key !== 'dv_bubbles') expect(r.outs.filter((o: any) => o.mute).map((o: any) => o.k), r.id).toEqual(['up', 'lo']) }
+  });
+  it('of two sizes stands on either side of zero, each over its own', () => {
+    for (const p of REFS) {
+      const l = run('dv_liquidations', p), o = run('dv_oi_flow', { ...p, unit:'USDT' }), t = run('dv_trap', p), v = run('dv_taker_futures', { ...p, show:'Value (USDT)' }), s = run('dv_strength', { ...p, big_len:50 });
+      const usd = (a: any[], b?: any[]) => a.map((x, i) => (x + (b ? b[i] : 0)) * c[i]), sum = (sign: number) => D.fv.map((x: number, i: number) => (x + sign * D.fu[i]) / 2);
+      for (const i of AT) for (const [got, up, lo] of [[l, usd(D.sh), usd(D.lo)], [o, usd(D.xl, D.xs), usd(D.yl, D.ys)], [t, D.ts, D.tl], [v, sum(1), sum(-1)], [s, s.up_s, s.dn_s.map((x: any) => x === null ? null : -x)]]) { close(got.up[i], over(up as number[], i, p)); close(got.lo[i], -over(lo as number[], i, p)) }
+    }
+  });
+  it('of a comparison stands around its middle, and marks the same candles in both views of the trap', () => {
+    for (const p of REFS) { const t = run('dv_taker_spot', p), pct = D.sv.map((v: number, i: number) => 50 + 50 * D.su[i] / v), a = run('dv_trap', { ...p, show:'Long %' }), b = run('dv_trap', { ...p, show:'Long ÷ short' }), part = D.tl.map((x: number, i: number) => 100 * x / (x + D.ts[i]));
+      for (const i of AT) { close(t.up[i], over(pct, i, p) - 50); const y = Math.min(100, over(part, i, p)); close(a.up[i], y - 50); close(b.up[i], Math.min(1, Math.log10(y / (100 - y)))) } expect(a.tone).toEqual(b.tone); if (p.ref !== 'Average') expect(t.lo[AT[0]]).toBeLessThan(t.up[AT[0]]) }
+    const top = run('dv_ls_top', { ...REFS[1] }), all = run('dv_ls_top', { ...REFS[1], ref_of:'All accounts' }); for (const i of AT) { close(top.up[i], over(top.top, i, REFS[1])); close(all.up[i], over(all.all, i, REFS[1])) }
+  });
+  it('of absorption is one size for both directions; without it the two limits mark as before, and the bubbles mark the same candles', () => {
+    const off = run('dv_absorption', {}), limits = run('dv_absorption', { big_pct:60, moved:90 }); expect(off.up.every((x: any) => x === null)).toBe(true); expect(limits.big.filter((x: any) => x === 1).length).toBeGreaterThan(off.big.filter((x: any) => x === 1).length);
+    for (const q of REFS) { const p = { ...q, big_len:100 }, a = run('dv_absorption', p), size = a.took.map((x: any) => x === null ? null : Math.abs(x)), from = size.findIndex((x: any) => x !== null), i = N - 1; expect(from).toBeGreaterThan(99); close(a.up[i], over(size, i, p)); expect(a.lo[i]).toBe(-a.up[i]); expect(run('dv_bubbles', p).shown).toEqual(a.big); expect(a.big).toEqual(size.map((x: any, k: number) => x === null ? null : a.up[k] !== null && x > a.up[k] ? 1 : 0));
+      expect(run('dv_absorption', { ...p, big_pct:60, moved:90 }).big).toEqual(a.big) }                                                  // the two limits rest while a line marks
+  });
+  it('a bar is in full colour exactly where it stands beyond the line drawn, in every indicator and view', () => {
+    let seen = 0, full = 0; const views = (r: any) => r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined];
+    for (const r of own.filter(x => ['dv_liquidations', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_absorption'].includes(x.key))) for (const show of views(r)) for (const q of [{ ref:'Off' }, ...REFS]) {
+      const p = { ...DEFAULTS[r.key], ...q, big_len:100, plot:'Histogram', ...(show ? { show } : {}) }, raw = run(r.key, p), outs = def(r.key).outsOf(p), bars = outs.filter((o: any) => o.r === 'histogram'); expect(outs.some((o: any) => o.mute), `${r.id} ${show} ${q.ref}`).toBe(q.ref !== 'Off');
+      if (r.key === 'dv_absorption' && q.ref === 'Off') continue;
+      for (const o of bars) for (let i = 150; i < N; i++) { const v = raw[o.k][i], state = raw[o.paletteFrom][i]; if (v === null || !v || state === null || o.k === 'ratio' && Math.abs(v) === 1) continue;      // at 10× the bar and its line both stop
+        const is = state % 2 === 1, past = q.ref === 'Off' || raw.up[i] !== null && (v > 0 ? v > raw.up[i] + 1e-9 : v < (raw.lo[i] ?? raw.up[i]) - 1e-9); seen++; if (is) full++; if (is !== past) expect(`${r.id} ${show} ${q.ref} ${o.k} ${i}: ${v} ${raw.up[i]} ${raw.lo[i]}`).toBe(is) }
+    }
+    expect(seen).toBeGreaterThan(15_000); expect(full).toBeGreaterThan(1000);
+  });
+  it('a layout saved before keeps its numbers under the new names, and its colours without any', () => {
+    const reg = (key: string) => own.find(r => r.key === key).params; expect(migrateParams({ big_pct:85, big_len:150, plot:'Line' }, reg('dv_trap'))).toEqual({ ref_pct:85, ref_len:150, plot:'Line' }); expect(migrateParams({ big_pct:85, ref_pct:90 }, reg('dv_taker_spot'))).toEqual({ ref_pct:90 });
+    expect(migrateParams({ big_pct:85, big_len:200 }, reg('dv_absorption'))).toEqual({ big_pct:85, big_len:200 });                                               // there they are still settings of their own
+    const t = run('dv_trap', {}), k = run('dv_taker_futures', {}), pct = D.fv.map((v: number, i: number) => 50 + 50 * D.fu[i] / v), q = { ref:'Percentile', ref_pct:95 };
+    for (let i = 320; i < N; i++) { expect(t.big_l[i]).toBe(D.tl[i] > over(D.tl, i, { ...q, ref_len:300 }) ? 1 : 0); expect(k.big_b[i]).toBe(pct[i] > over(pct, i, { ...q, ref_len:100 }) ? 1 : 0) }
+  });
+});
+
+describe('what the pane says of it', () => {
+  const up = (t: string) => `<b class="up">${t}</b>`, down = (t: string) => `<b class="down">${t}</b>`, pc = { ref:'Percentile' }, avg = { ref:'Average', ref_avg:20 }, off = { ref:'Off' }, say = (key: string, raw: any, p: any) => said(key, 0, raw, p, 3, 'ready', false);
+  it('names what is beyond its line, by the line that was chosen', () => {
+    const trap = { trap_l:[-9], trap_s:[2], big_l:[1], big_s:[0], in_l:[90], in_s:[80], px:[87.3], share:[-30], ratio:[-.6], tone:[3] }; expect([pc, avg, off].map(p => say('dv_trap', trap, p).split(' · ')[0])).toEqual([up('Longs at a loss, unusually many'), up('Longs at a loss, above the average of 20'), up('Longs at a loss')]);
+    expect([pc, avg, off].map(p => say('dv_trap', trap, { ...p, show:'Long %' }).split(' · ')[0])).toEqual([down('More shorts at a loss, unusual'), down('More shorts at a loss, below the average of 20'), down('More shorts at a loss')]);
+    const tk = { pct:[40], share:[-10], buy:[1], sell:[-2], big_b:[0], big_s:[1] }; expect([pc, avg, off].map(p => say('dv_taker_futures', tk, { ...p, show:'Buyers %' }))).toEqual([down('Sellers ahead, unusual'), down('Sellers ahead, below the average of 20'), down('Sellers ahead')]); expect(say('dv_taker_futures', tk, { ...avg, show:'Value (USDT)' })).toBe(down('Sellers 60.0%, above the average of 20'));
+    const ab = { took_l:[5], took_s:[0], took:[5], big:[1], net:[-22e6], ret:[-.7], usual:[-3] }; expect([pc, avg, off].map(p => say('dv_absorption', ab, p).split(' · ')[0])).toEqual([up('Selling absorbed, unusual'), up('Selling absorbed, above the average of 20'), up('Selling absorbed')]);
+    const oi = { xl:[1], open_l:[1], far_a:[1], far_b:[1] }; expect([pc, avg, off, { ...pc, plot:'Line' }].map(p => say('dv_oi_flow', oi, p))).toEqual(['<b>Opened unusually much</b> · <b>Closed unusually much</b>', '<b>Opened above the average of 20</b> · <b>Closed above the average of 20</b>', '', '']);
+    expect(say('dv_ls_top', { all:[60], top:[66], st:[1] }, { ...pc, ref_of:'Top traders' })).toBe(`Top traders ${up('unusually high')}`); expect(say('dv_ls_top', { all:[60], top:[66], st:[1] }, off)).toBe('');
+  });
+  it('shows a setting only where it does something', () => {
+    const shown = (key: string, p: any) => def(key, own.find(r => r.key === key).params.map((q: any) => ({ key:q.k }))).inputs.filter((q: any) => !q.when || q.when(p)).map((q: any) => q.key).filter((k: string) => k !== 'legend');
+    expect(shown('dv_absorption', { ...off })).toEqual(['plot', 'roll', 'ref', 'big_pct', 'moved', 'big_len']); expect(shown('dv_absorption', { ref:'Standard deviation' })).toEqual(['plot', 'roll', 'ref', 'ref_sd', 'ref_len', 'big_len']); expect(shown('dv_absorption', avg)).toEqual(['plot', 'roll', 'ref', 'ref_avg', 'big_len']);
+    expect(shown('dv_oi_flow', { ...pc, plot:'Line' })).toEqual(['plot', 'unit', 'roll']); expect(shown('dv_oi_flow', { ...pc, plot:'Histogram' })).toEqual(['plot', 'unit', 'roll', 'ref', 'ref_pct', 'ref_len']); expect(shown('dv_ls_top', off)).toEqual(['plot', 'ref']); expect(shown('dv_ls_top', pc)).toEqual(['plot', 'ref', 'ref_of', 'ref_pct', 'ref_len']);
+    expect(def('dv_oi_flow').outsOf({ ...pc, plot:'Line' }).some((o: any) => o.mute)).toBe(false); expect(def('dv_trap').outsOf({ ...avg, plot:'Histogram' }).filter((o: any) => o.mute).map((o: any) => o.label)).toEqual(['Average line', 'Average line below zero']); expect(def('dv_trap').outsOf({ ...avg, show:'Long %' }).filter((o: any) => o.mute)).toHaveLength(1);
+  });
+  it('and its colours in words', () => {
+    const keys = (key: string, p: any) => def(key).keys({ plot:'Histogram', ...p }).map((x: any) => x[2]);
+    expect(keys('dv_absorption', pc)).toEqual(['Jual ditahan pembeli, luar biasa', 'Jual ditahan, wajar', 'Beli ditahan penjual, luar biasa', 'Beli ditahan, wajar']); expect(keys('dv_trap', off)).toEqual(['Long terjebak', 'Short terjebak']); expect(keys('dv_trap', avg)).toEqual(['Long terjebak, di atas rata-rata', 'Long terjebak, di bawahnya', 'Short terjebak, di atas rata-rata', 'Short terjebak, di bawahnya']);
+    expect(keys('dv_taker_spot', { ...avg, show:'Buyers %' })).toEqual(['Pembeli unggul, di atas rata-rata', 'Pembeli unggul', 'Penjual unggul, di bawah rata-rata', 'Penjual unggul']);
+  });
+});

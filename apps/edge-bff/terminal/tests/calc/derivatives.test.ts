@@ -31,7 +31,7 @@ describe('the indicators', () => {
   }, 30_000);                                                 // 0.8 s alone; over the default 5 s beside three other parts of the suite
   it('every setting offered changes the figure', () => {
     for (const r of rows) for (const q of r.params) {
-      const base = { ...DEFAULTS[r.key], ref_len:60, big_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : {}) }, was = JSON.stringify(F[r.key](B, base));
+      const base = { ...DEFAULTS[r.key], ref_len:60, big_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : q.k === 'ref_of' ? { ref:'Percentile' } : {}) }, was = JSON.stringify(F[r.key](B, base));
       if (q.k !== 'plot' && q.k !== 'legend' && !(q.k === 'show' && /taker|trap/.test(r.key))) for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' || q.k === 'big_pct' ? 80 : q.k === 'big_len' ? 25 : q.k === 'moved' ? 1e4 : q.k === 'days' ? 5 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
     }
   });
