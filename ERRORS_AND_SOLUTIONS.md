@@ -25836,6 +25836,21 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1687 — The AI Screener cannot add a column: "tambahkan 5 days change" became a condition, "saham2 tsb" 5 of 10 stocks, and "tambahkan kolom 5 days change" was not read at all (found 2026-12-29 by the user; open, not fixed)
+
+- **Symptom (the user's conversation on the beta, 12:28 to 12:32 UTC, with a screenshot: "catat masalah pada SS - root causenya apa?"):** ten stocks like BBCA in trade flow; "yang asing juga beli 3 hari"; "tambahkan 5 days change" gave ten other stocks, those that rose in 5 days; "maksudnya saya mau tau perubahan harga 5 hari saham2 tsb" gave 5 of the 10, ranked by it, with the change in two columns; "tambahkan kolom 5 days change" ended in "Pertanyaan itu belum bisa saya terjemahkan menjadi syarat. Coba tulis lebih singkat". Two of the five questions took 33 and 42 s and US$ 0.0031 and 0.0034, ten times the usual.
+- **Verified root causes:**
+  1. *(code; asked again with the same conversation: the same misreading)* The form of a screen holds conditions, a rank, a likeness and topics, and no figure that is only shown. A table can show figures and cannot keep a rank or a likeness (`chat.ts` `readTable`: `rank: null, like: null`). So on a list of "like" or ranked stocks a column can be asked for only as a condition. The connector has the thing (`figures`: "adds columns and filters nothing"), the AI Screener does not.
+  2. *(the kept conversation, code)* The page tells the model the first five stocks of an answer (`top`), and "those stocks" is written by the model from them. Ten became five without a word.
+  3. *(log, code)* The last question's first reply was cut off at the limit of 12,000 tokens (`model.ts` `LONGEST`), the second was refused at `stocks.only`: a table that names no stock is refused, though the stocks stand right above. Asked again with the same conversation it was read right in 1,302 tokens: that it fails is chance. Suspected, not shown: the second call that is made after 6 s cannot help on Low, for it asks the same thing at the same level.
+  4. *(code)* A list by likeness leaves out the column "5 days" that every other list has (`ai_screener/src/view.ts`), which is why it was asked for; and a rank by the 5-day change stands beside "5 days" as a second column of the same figure.
+  5. *(code)* What cannot be read is always answered with "write it shorter", also where the question is four words long.
+- **General class:** a follow-up that changes how the answer above is shown, and not which stocks are in it: add a column, take one away, "those stocks".
+- **Proposed (UD1030):** shown figures as a part of every screen, filtering nothing, for the model, the page's chips and the history alike; "those stocks" taken by the program from the answer above, never copied by the model; a table without stocks takes those above; a lower limit for a reply; one column for one figure; a sentence that fits what went wrong.
+- **Would also be covered:** "tambahin RSI" on a ranking, "hapus kolom sektor", "saham-saham tadi" of a table or a test. Not covered: a figure that is not in the data.
+- **Found on the way:** `ask_trial/run.sh` staged a list of files of its own and missed two; it now reads the service's Dockerfile (the class of M1667).
+- **Status:** open, the user's word on UD1030.
+
 ### M1686 — The last day of the broker data was told twice in one answer (found 2026-12-29 by the agent asking the last questions again; fixed in `e974bf446`, on `screener-table-beta` since 2026-12-29 (deployment `0366b865`))
 
 - **Symptom:** "foreign flow per sektor minggu ini": "Data broker baru sampai 23 Des, jadi untuk minggu ini belum ada." and right after it the model's own "Data broker terbaru sampai 23 Desember, jadi minggu ini dihitung 21 sampai 23 Desember."
