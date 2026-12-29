@@ -25836,7 +25836,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1686 — The last day of the broker data was told twice in one answer (found 2026-12-29 by the agent on the beta; fixed in `e974bf446`, on `screener-table-beta` since 2026-12-29 (deployment `0366b865`))
+### M1686 — The last day of the broker data was told twice in one answer (found 2026-12-29 by the agent asking the last questions again; fixed in `e974bf446`, on `screener-table-beta` since 2026-12-29 (deployment `0366b865`))
 
 - **Symptom:** "foreign flow per sektor minggu ini": "Data broker baru sampai 23 Des, jadi untuk minggu ini belum ada." and right after it the model's own "Data broker terbaru sampai 23 Desember, jadi minggu ini dihitung 21 sampai 23 Desember."
 - **Verified root cause (code):** `behind()` is put before the note without reading it; since M1685 the model knows the days to count and says so itself.
