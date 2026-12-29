@@ -35,7 +35,7 @@ BARS_SECONDS, MOST_BARS = 20, 40            # a chart's candles serve everybody 
 KEEP_SECONDS, LOOK_SECONDS = 3, 15          # an answer serves everybody who asks this long; the messages are looked for this often
 TELL_WITHIN = 24 * 3600                     # what happened longer ago is not told any more. Counted from its candle, and a stop may be found hours later, when the engine or the prices were away; each is sent once
 SILENT_SECONDS = 900                        # an engine that has not looked at a trader, or has not answered, for this long stands still
-WHY_MOST = 600                              # characters of a reason in a message; the whole of it is on the page
+WHY_MOST = 1500                             # characters of a reason in a message; the whole of it is on the page
 ENDS = {'stop': 'the stop', 'target': 'the target', 'ai': 'closed by the AI', 'gap': 'opened past the stop'}
 
 

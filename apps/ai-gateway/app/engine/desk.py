@@ -15,6 +15,7 @@ from ..reading import plain, seconds_of
 from ..worker import Unavailable
 from . import rules
 from .caller import NotTaken
+from .study import Study
 
 WIB, STEP = timezone(timedelta(hours=7)), timedelta(minutes=5)
 ANSWER_MINUTES, AFTER_SILENCE_MINUTES = 15, 60              # an AI that has neither handed over nor decided by then gave no answer; called again after this long, twice as long after each further one
@@ -81,6 +82,10 @@ def price(v):
 LATEST = 'SELECT * FROM ai_trader.ended WHERE trader = %s ORDER BY created_at DESC LIMIT 1'
 
 
+# the rings no call was told of yet. One whose alarm the AI took away since is no reason to call it: what it was to say, the AI does not want to hear any more
+UNTOLD = '''r.trader = %s AND r.run_id IS NULL AND NOT EXISTS (SELECT 1 FROM ai_trader.alarm a JOIN ai_trader.alarm b ON b.trader = a.trader AND b.name = a.name AND b.version > a.version AND b.status = 'removed' WHERE a.alarm_id = r.alarm_id)'''
+
+
 class Desk:
     def __init__(self, pool, worker, caller, clock=time.time, log=lambda event, **f: None):
         self.pool, self.worker, self.caller, self.clock, self.log = pool, worker, caller, clock, log
@@ -88,6 +93,7 @@ class Desk:
         self.judged = {}                                    # {(alarm id, coin): the close it was last judged at}
         self.coins = ()                                     # every coin the indicator service reads or is about to (main.py prices)
         self.failed = set()                                 # what does not work now: (trader, part of a look), ('trade', its id)
+        self.study = Study(self)
         self.off_since = {}                                 # {trader: when its alarms were last judged before this process}
 
     def now(self):
@@ -398,7 +404,7 @@ class Desk:
 
     async def untold(self, c, trader):
         """the rings no call was told of yet: the newest in words, how often the ones before rang"""
-        rows = await (await c.execute('SELECT r.words, a.name FROM ai_trader.alarm_ring r JOIN ai_trader.alarm a USING (alarm_id) WHERE r.trader = %s AND r.run_id IS NULL ORDER BY r.ring_id DESC', (trader,))).fetchall()
+        rows = await (await c.execute(f'SELECT r.words, a.name FROM ai_trader.alarm_ring r JOIN ai_trader.alarm a USING (alarm_id) WHERE {UNTOLD} ORDER BY r.ring_id DESC', (trader,))).fetchall()
         out = []
         while rows and len(out) < RINGS_TOLD and sum(map(len, out)) + len(rows[0]['words']) <= RINGS_CHARS:
             out.append(rows.pop(0)['words'])
@@ -508,7 +514,7 @@ class Desk:
                 for o in asked:                             # not made: due as before, and tried again until its hour has passed
                     await c.execute("UPDATE ai_trader.owner_call SET status = 'active', due_at = %s, last_run_id = %s WHERE owner_call_id = %s AND status <> 'removed'", (o['due_at'], o['last_run_id'], o['owner_call_id']))
             else:
-                await c.execute('UPDATE ai_trader.alarm_ring SET run_id = %s WHERE trader = %s AND run_id IS NULL', (run['run_id'], trader))
+                await c.execute(f'UPDATE ai_trader.alarm_ring r SET run_id = %s WHERE {UNTOLD}', (run['run_id'], trader))
                 await c.execute('UPDATE ai_trader.run SET session_url = %s WHERE run_id = %s', (url, run['run_id']))
             await c.execute("UPDATE ai_trader.engine SET hold_until = %s, trouble = %s, pending = CASE WHEN %s THEN pending ELSE '[]' END WHERE trader = %s", (held, trouble, trouble is not None, trader))
         return None if trouble else reasons
