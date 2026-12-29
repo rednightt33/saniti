@@ -717,11 +717,16 @@ export function initIndicators(ctx: Ctx) {
   const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, spot:!!ctx.M.perpetual?.spot, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
     /* the coin's new futures figures (every 10 s, all of them at once): one indicator between two frames, so the pointer is answered in between (UD1044, ERRORS M1698). Asked again
        meanwhile, one that waits is computed once, with the newest figures; before the page is shown all of them, for its first picture */
-    again:((life: unknown) => { const due = new Set<any>(); let walking = false;
-      const walk = () => { const inst = due.values().next().value; if(!inst || life !== lifeId()) { walking = false; due.clear(); return }
-        due.delete(inst); if(list.includes(inst)) { try { recompute(inst) } catch(e) { console.error('Terminal: a futures indicator could not be computed', e) } } betweenFrames(walk) };
+    again:((life: unknown) => { const due = new Set<any>(), filled = new WeakSet<any>(); let walking = false;
+      /* one that has no figures yet is waited for: those are filled for 60 ms between two frames, fifteen panes in a moment; one that has them is refreshed for 8 */
+      const walk = () => { const t0 = performance.now(); let first = false;
+        do { const inst = due.values().next().value; if(!inst || life !== lifeId()) { walking = false; due.clear(); return }
+          due.delete(inst); first = !filled.has(inst); if(!list.includes(inst)) continue;
+          try { recompute(inst) } catch(e) { console.error('Terminal: a futures indicator could not be computed', e) } filled.add(inst);
+        } while(performance.now() - t0 < (first ? 60 : 8));
+        betweenFrames(walk) };
       return () => { const mine = life === lifeId() ? list.filter(inst => inst.def.reg?.needs) : [];
-        if(viewWaits()) mine.forEach(inst => recompute(inst)); else { mine.forEach(inst => due.add(inst)); if(!walking && mine.length) { walking = true; betweenFrames(walk) } }
+        if(viewWaits()) mine.forEach(inst => { recompute(inst); filled.add(inst) }); else { mine.forEach(inst => due.add(inst)); if(!walking && mine.length) { walking = true; betweenFrames(walk) } }
         return mine.length > 0 } })(lifeId()) };
   const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);

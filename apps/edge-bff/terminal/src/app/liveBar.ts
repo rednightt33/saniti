@@ -31,7 +31,7 @@ import { inCell } from './gridHooks';
 import { quoteAt, tellPrice } from './tab';
 import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, WIB, type CandleChange } from '../data/liveCandles';
-import { between, closesIn, countdownText, flatAt, GLIDE_MS, GLIDE_REST_MS, offGrid, realOf, tooSlow, type Shape } from '../data/liveMotion';
+import { between, closesIn, countdownText, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../data/liveMotion';
 import type { Timeframe } from '../data/timeframe';
 
 export const FOLLOW_MS = 3000;            // the indicators, Statistics and the added assets: at most once per FOLLOW_MS
@@ -41,7 +41,6 @@ const BUSY_RETRY_MS = 1000;
 /* live bars that do not join the stored candles: the files are asked for again, at most this often */
 const REFUSED_MS = 5 * 60_000;
 let refusedAt = 0;
-let glideRests = 0, slowGlides = 0;       // no glide before this moment of the page's clock, after two slow ones in a row (kept across the builds)
 let lastRebuild = 0;                      // the page's clock at the last build for new candles (kept across the builds)
 let newestSeen: { id: string; key: string } | null = null;   // the newest candle of the last build (a newer one grows in)
 /** what a build in place would close or drop now: a dialog, a menu, a list, the ticker search */
@@ -78,17 +77,13 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     ctx.mainLine.update({ time:b.time, value:drawn }, old);
     onWay = s ? [[s.c, b.close], [drawn, real]] : [];
   }
-  /* every frame of the way draws every pane again. Where this computer cannot draw them at 30 a second (many panes, a slow one) a glide is a row of stops, for the pointer too: the
-     candle jumps instead, and a glide is tried again after GLIDE_REST_MS (ERRORS M1698) */
-  let gaps: number[] = [], lastFrame = 0;
   function step(now: number) {
     raf = 0;
     if (gone() || !glide) return;
-    if (lastFrame) gaps.push(now - lastFrame); lastFrame = now;
     const t0 = performance.now(), k = (now - glide.at) / GLIDE_MS, done = k >= 1 || still();
     paint(glide.i, done ? null : between(glide.from, glide.to, k));
     probe.glide.frames++; probe.glide.maxMs = Math.max(probe.glide.maxMs, performance.now() - t0);
-    if (done) { glide = null; probe.glide.ended++; slowGlides = tooSlow(gaps) ? slowGlides + 1 : 0; if (slowGlides > 1) glideRests = performance.now() + GLIDE_REST_MS; gaps = []; lastFrame = 0 } else raf = requestAnimationFrame(step);
+    if (done) { glide = null; probe.glide.ended++ } else raf = requestAnimationFrame(step);
   }
   /** whether the way from `from` can be seen: a pixel of the candle or of its volume. Every frame of a glide draws every pane again: fifteen drawings for a move nobody sees (ERRORS M1698) */
   const seenMove = (from: Shape, to: Shape) => { const far = (s: any, a: number, b: number) => { const p = s.priceToCoordinate(a), q = s.priceToCoordinate(b); return p != null && q != null && Math.abs(p - q) >= 1 };
@@ -111,7 +106,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     const vp = volumePoint({ d:b.time, o:k.o, c:k.c, v:k.v }), vol = volume[i];
     vol.value = vp.value; vol.color = vp.color;
     if (vp.none) vol.none = true; else delete vol.none;
-    const glides = i === ctx.N - 1 && !still() && performance.now() >= glideRests && !(ctx.displayMode === 'return' && i === 0);
+    const glides = i === ctx.N - 1 && !still() && !(ctx.displayMode === 'return' && i === 0);
     if (glides && seenMove(from, realShape(i))) setOut(i, from);
     else { if (glide && glide.i === i) glide = null; paint(i, null) }
     return true;

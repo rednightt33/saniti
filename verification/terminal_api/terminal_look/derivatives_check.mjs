@@ -71,9 +71,11 @@ async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({
   await page.addInitScript(([t, f, l]) => { if (localStorage.getItem('ml.symbol')) return; localStorage.setItem('ml.symbol', t); localStorage.setItem('ml.tf', f); localStorage.setItem('ml.stats.collapsed', '1'); localStorage.setItem('ml.ind.v1', l) },
     [ticker, tf, JSON.stringify([{ def:'VOL', params:{} }, ...list])]);
   await page.goto(`${s.origin}/terminal-app/`); await page.waitForFunction(() => !document.querySelector('.ml-boot') && !document.documentElement.classList.contains('view-pending'), null, { timeout:30000 });
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(900); await settled(page);
   return { page, errors, context };
 }
+/** the figures of a contract reach its panes one after another, between two frames (UD1044): until none says Loading, and what the legends say stands still */
+async function settled(page, ms = 4000) { await page.evaluate(ms => new Promise(ok => { const t0 = performance.now(), say = () => [...document.querySelectorAll('.ind-row')].map(r => r.innerText).join('|'); let was = say(), since = t0; const f = () => { const now = say(), t = performance.now(); if (now !== was) { was = now; since = t } if (t - t0 > ms || t - since > 250 && !/Loading/.test(now)) ok(); else requestAnimationFrame(f) }; f() }), ms) }
 const legends = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ind-row')].filter(r => /^dv_/.test(r.dataset.def || '')).map(r => [r.dataset.def, r.innerText.replace(/\s+/g, ' ').trim()])));
 const setTf = async (page, tf) => { await page.click(`#timeframeGroup [data-timeframe="${tf}"]`); await page.waitForFunction(t => document.querySelector('#timeframeGroup .active, #timeframeGroup [aria-pressed="true"]')?.dataset.timeframe === t && !document.querySelector('.ml-switch'), tf, { timeout:15000 }).catch(() => {}); await page.waitForTimeout(900); await page.waitForFunction(() => ![...document.querySelectorAll('.ind-row')].some(r => /Loading/.test(r.innerText)), null, { timeout:15000 }).catch(() => {}) };
 const pick = async (page, label) => { await page.click('#symbolPill'); await page.locator('.gp-dialog').waitFor(); await page.locator('.gp-mk[data-m="All"]').click().catch(() => {}); await page.keyboard.type(label.replace('USDT', '')); await page.waitForTimeout(250); await page.click(`.gp-row >> text=${label}`);
@@ -108,7 +110,7 @@ const paths = {
   async 'live'() {
     const { page, errors } = await open({ tf:'1h' }), before = await legends(page), last = [...madeUp('CRYPTO:BTC').at(-1)], canvas = await page.evaluate(() => (window.__c = document.querySelector('#chart canvas'), 1));
     const asked = asks.live; last[2] += 5e6; last[3] = last[12] * .4; last[7] = 2.345; state.extra = [last];
-    await page.waitForFunction(() => document.querySelector('.ind-row[data-def="dv_long_short"]')?.innerText.includes('70.1%'), null, { timeout:14000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('.ind-row[data-def="dv_long_short"]')?.innerText.includes('70.1%'), null, { timeout:14000 }).catch(() => {}); await settled(page);
     const now = await legends(page);
     check('a live change reaches the panes by itself', now.dv_long_short.includes('70.1%') && now.dv_cvd_futures !== before.dv_cvd_futures && now.dv_taker_futures !== before.dv_taker_futures && now.dv_oi_flow !== before.dv_oi_flow, now);
     check('without building the chart again', canvas && await page.evaluate(() => window.__c === document.querySelector('#chart canvas')));
@@ -130,7 +132,7 @@ const paths = {
     const files = asks.files, live = asks.live, none = await open({ ticker:'CRYPTO:PEPE', list:[] }); check('a coin\'s chart without them asks nothing more', asks.files === files && asks.live === live); await none.context.close();
     state.fail = true; const { page, errors, context } = await open({ ticker:'CRYPTO:PEPE' }), l = await legends(page); state.fail = false;
     check('a failed read says so and the chart stands', Object.values(l).every(t => /Could not be loaded: trying again/.test(t)) && await page.locator('#chart canvas').count() > 0, l);
-    await page.waitForFunction(() => !document.querySelector('.ind-row[data-def="dv_funding"]')?.innerText.includes('Could not'), null, { timeout:8000 }).catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('.ind-row[data-def="dv_funding"]')?.innerText.includes('Could not'), null, { timeout:8000 }).catch(() => {}); await settled(page);
     check('and is mended by itself', !Object.values(await legends(page)).some(t => /Could not/.test(t)), await legends(page)); check('no error on the page (failure)', !errors.length, errors); await context.close();
   },
   /* DV12: a period picked with Alt+B, its figures against a computation of this check's own, hiding, highlighting, and the same figures on another timeframe (the user 2026-12-27) */
