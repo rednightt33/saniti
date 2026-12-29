@@ -246,6 +246,8 @@ Where Railway no longer keeps a deployment, the same is made from its commit.
 
 - **It may not go to the live site as it is** (UD1022): its answers pass no check of a plan or of the number of stocks a plan shows (M1665); one person can use the whole day's money in 4.4 hours (UD1027); the live engine's volume of 5 GB is too small for the newer
   engine; a kept question needs the shape of the catalog it was asked with (M1614).
+- **Before the engine goes to the live site**, the live service's watch paths get what its image copies and they lack: `apps/edge-bff/shared/every-bar.ts`, `apps/edge-bff/shared/screen-columns.ts` (`.railway/railway.ts`, `screener-table`); without them a change of one of the two alone would not deploy it (M1543). The beta's
+  copy is uploaded by hand and has no such paths.
 - **The connector:** two allowed answers that differ by one day still tell that day of a named broker, when somebody subtracts them outside EDGE (UD1006); left so while the key is the user's alone. A named broker's average price stays open by the user's word (UD1025).
 - **Speed and cost hang on the provider** OpenRouter draws (UD973, UD945).
 - **A price day that came in part** is taken as whole (UD1017, "abaikan dulu").
