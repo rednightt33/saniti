@@ -86,4 +86,21 @@ code3, w, took3 = ask('/v1/said/after', {'ask': form['ask'], 'days': [20], 'targ
 if code3 != 200 or abs(w['way']['hit'] + w['way']['stopped'] + w['way']['neither'] - 100) > .02 or not w['apart']['traits']:
     bad.append('target and stop')
 out('test', the_page_and_the_connector_agree=same, signals=a.get('signals'), ms=took, with_what_worked_ms=took3, traits=len(w['apart']['traits']) if code3 == 200 else None)
+# the bars of the ten topics for some stocks: each on its scale, and which topics have none
+TOPICS, bars = ('trend', 'momentum', 'volume', 'foreign', 'brokers', 'volatility', 'position', 'sector', 'breakout', 'reversal'), {}
+for k, topic in enumerate(TOPICS):
+    n_bars, lines = 0, 0
+    for t in stocks[::max(1, len(stocks) // 12)][:12]:
+        code, a, _ = ask('/v1/ask/screen', {'conds': [], 'uni': {'only': [t]}, 'topics': [{'t': topic}]}, f'{k + 40:016x}')
+        for line in (a['answer']['topics'].get('card') or {}).get('lines', []) if code == 200 else []:
+            lines += 1
+            b = line[5] if len(line) > 5 else None
+            if b:
+                n_bars += 1
+                if not 0 <= b['a'] <= b['b'] <= 100 or any(not 0 <= p[0] < p[1] <= 100 for p in b.get('in', [])):
+                    bad.append(f'{t} {topic}: a bar off its scale')
+        if code != 200:
+            bad.append(f'{t} {topic}: {code}')
+    bars[topic] = f'{n_bars} of {lines}'
+out('bars', **bars)
 out('RESULT', wrong=bad[:30], how_many=len(bad))

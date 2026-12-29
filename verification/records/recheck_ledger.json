@@ -70965,7 +70965,7 @@
     "b194f3944"
    ],
    "fix_note": "apps/screener-table/src/ask.ts (knownWhole), topics.ts, config.ts, server.ts, chat.ts, said.ts (the switch SCREENER_TABLE_TOPICS); the beta's engine runs it since 2026-12-29 (screener-table-beta 162ffb64)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/topics.test.ts (switched off, and a request with a field of a later version), the service test 35; the old engine run on the same figures.",
    "recheck_action": "Switch the topics off on a copy: ask, open a kept conversation with a topic and one without, use the connector; then on again. Send a kept request with a field no version knows.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1591",
@@ -70987,7 +70987,7 @@
    "errors": [
     "M1593"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "d6b87582e"
    ],
@@ -71012,7 +71012,7 @@
    "errors": [
     "M1592"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "c3380fc94"
    ],
@@ -71043,7 +71043,7 @@
     "79d656f64"
    ],
    "fix_note": "apps/screener-table/src/chat.ts (theStock)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/chat.test.ts, the 8 recorded replies read again (before: 8 refused; after: 6 answered, 2 asked with the right stock as the choice), the service test 35. Then five more questions of the model: three about one stock left empty, all three answered with the right one after the second time.",
    "recheck_action": "Give the engine replies with stock empty for: a code in capitals, in small letters, two codes, a follow-up, a company name; see that no wrong stock is ever answered.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1594",
@@ -71073,7 +71073,7 @@
     "79d656f64"
    ],
    "fix_note": "apps/screener-table/src/facts.ts, tested.ts, after.ts, apart.ts, topics.ts (barsOf), chat.ts, ask.ts, screen.ts (inARow), flows.ts; apps/edge-bff/ai_screener/src/cards.ts, cards-load.ts, page.ts, view.ts, history.ts; apps/edge-bff/app/ai_screener_history.py, ai_screener.py, screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author: tests/facts.test.ts (each figure by another road), history.test.ts (ends, touch, target and stop, what worked, by hand), chat.test.ts, service.test.ts, topics.test.ts, cards.test.ts, test_ai_screener_browser.py (1440 px small and large, 390 px), test_ai_screener.py, test_screener_connector.py; every side of all 862 stocks (facts_probe.ts); the build beside the mockups, light and dark; five questions to the paid AI.",
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-SCREENER-SIMPLE UD1011; verification/screener/new_screener/facts_probe.ts, facts_check.py",
@@ -71101,7 +71101,7 @@
     "79d656f64"
    ],
    "fix_note": "apps/screener-table/src/screen.ts (days, inARow), after.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/history.test.ts (the days of a change; days in a row by hand from the broker days).",
    "recheck_action": "Ask the days of one stock for the change of a day, up and down; days in a row of foreigners, domestic investors and one broker over the years and on a past day; count some by hand.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1588",
@@ -71128,7 +71128,7 @@
     "891e1b634"
    ],
    "fix_note": "apps/edge-bff/app/ai_screener_history.py (WORDS, replies), ai_screener.py; ai_screener/src/page.ts (turns), history.ts; apps/screener-table/src/ask.ts, chat.ts (turns)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_ai_screener.py, test_ai_screener_browser.py, ai_screener/tests/history.test.ts, chat.test.ts.",
    "recheck_action": "Ask one question of each kind in one conversation, go on from each, leave, open it again: order, words and the next question; a history from before the change; a question while the model does not answer.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1595",
@@ -71155,7 +71155,7 @@
     "891e1b634"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/cards.ts (topicCard), styles/page.css; apps/screener-table/topics.json, src/topics.ts (barsOf)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/topics.test.ts, view.test.ts, test_ai_screener_browser.py; side by side with the mockup \"B\".",
    "recheck_action": "The ten topics of a few stocks at 360 to 1536 px, small and large card, light and dark: nothing cut, the bar the way of its sign, its limits where the text under the card says; the Sector topic, which had no figures where it was built.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1596",
@@ -71188,6 +71188,33 @@
    "from": "feature"
   },
   {
+   "run": "",
+   "errors": [
+    "M1597"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1597",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1597",
+   "title": "The connector refuses a field by a name the caller did not write",
+   "finding": "test_condition with worked \"10\" (as text) is refused as \"goal: goal is ...\", a field the tool does not have.",
+   "fix_commits": [
+    "6ec3ca685"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py (call_tool, numbered)",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_screener_connector.py.",
+   "recheck_action": "Send each field of each tool wrong, as text and out of range: the refusal names the field as the tool does and says how to put it right.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1597",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/ai-trader-themes",
    "finding_id": "AI Trader themes",
    "title": "The theme of each AI trader, set on the page and read in its journal; the Leaderboard by theme; five AI traders that divide their research among sub-agents",
@@ -71207,7 +71234,9 @@
    "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
-   "fix_commits": [],
+   "fix_commits": [
+    "09c20066a"
+   ],
    "from": "feature"
   }
  ]

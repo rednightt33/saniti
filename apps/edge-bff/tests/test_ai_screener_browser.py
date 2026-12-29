@@ -14,6 +14,7 @@ import pytest
 
 playwright = pytest.importorskip('playwright.sync_api')
 
+from app.main import WATCHLIST_CSP  # noqa: E402
 from e2e_people import CHROMIUM  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[1] / 'static'
@@ -41,6 +42,7 @@ FIGURE = {'i': 'fnet', 'text': 'Foreign net buying (1–23 Dec)', 'unit': 'Rp B'
 RANKED = {'id': 'f1', 'i': 'fnet', 'f': 'n1', 'op': 'gt', 'v': 0, 'v2': None, 'n': 1, 'p': {}, 'sh': 0, 'br': '', 'two': 0, 'pick': '', 'tf': 'daily'}
 SCREENS = []
 SENT = []
+POLICY = {}
 HISTORY = ['P/E BBCA berapa?', 'support AAXX', 'yang dipakai apa saja']
 
 
@@ -135,7 +137,7 @@ def serve(route):
         return route.fulfill(json=[] if path.endswith('/names') else {})
     f = STATIC / path.lstrip('/')
     f = f / 'index.html' if path.endswith('/') else f
-    return route.fulfill(body=f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream') if f.is_file() else route.fulfill(status=404)
+    return route.fulfill(body=f.read_bytes(), headers={'content-type': mimetypes.guess_type(f.name)[0] or 'application/octet-stream', **POLICY}) if f.is_file() else route.fulfill(status=404)
 
 
 @pytest.fixture(params=[(1440, 900), (390, 844)], ids=['desktop', 'phone'])
@@ -519,3 +521,16 @@ def test_the_history_holds_every_question_and_the_next_one_goes_on_from_it(page)
     SENT.clear()
     ask(page, 'lalu?')
     assert [t['q'] for t in SENT[0]['turns']] == HISTORY
+
+
+def test_the_cards_run_under_the_policy_the_site_sends(page):
+    """The file of the cards is a script the page adds itself: the site's Content-Security-Policy (app/main.py) lets it."""
+    POLICY['content-security-policy'] = WATCHLIST_CSP
+    try:
+        page.reload()
+        page.fill('.cp textarea', 'support AAXX')
+        page.press('.cp textarea', 'Enter')
+        page.locator('.kx-c').wait_for()
+        assert page.locator('.kx-lv tbody tr').count() == 4
+    finally:
+        POLICY.clear()

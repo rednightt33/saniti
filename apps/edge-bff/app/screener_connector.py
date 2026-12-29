@@ -326,6 +326,14 @@ def pct(v):
 USUAL = ' (the usual limits; give stocks to change them)'
 
 
+def numbered(v):
+    """A number written as text ("10"), as a caller with an older list of the tools sends it."""
+    try:
+        return float(v) if isinstance(v, str) and re.fullmatch(r'\s*\d+(\.\d+)?\s*', v) else v
+    except ValueError:
+        return v
+
+
 def with_a_stop(w):
     """A target beside a stop, whichever came first (the service's after.ts Way)."""
     if not w:
@@ -515,7 +523,11 @@ class Connector:
         except Said as e:
             refused, text = 'SAID', str(e)
         except Screener2Error as e:
-            refused, text = e.error['code'], (f'{e.error["field"].replace("conds[", "conditions[")}: ' if e.error.get('field') else '') + e.error['message']
+            # told by the names this caller writes (ERRORS M1597)
+            field, message = e.error.get('field') or '', e.error['message']
+            if field == 'goal':
+                field, message = 'worked', re.sub(r'^goal\b', 'worked', message)
+            refused, text = e.error['code'], (f'{field.replace("conds[", "conditions[")}: ' if field else '') + message
         except Refusal as e:
             refused, text = e.code, e.message or words(e.code, e.status, e.details)
         log.info(json.dumps({'event': 'screener_connector_call', 'tool': params.name[:40], 'ms': round(1000 * (time.monotonic() - began)), 'characters': len(text), **({'refused': refused} if refused else {})}))
@@ -615,7 +627,7 @@ class Connector:
         if name == 'test_condition':
             if not whole:
                 raise p.refusal(AI)                         # a second or two of the engine a call, until a plan says how many
-            return tested(await ask('POST', route, {'ask': q, **over}, timeout=TEST_S))
+            return tested(await ask('POST', route, {'ask': q, **{k: numbered(v) for k, v in over.items()}}, timeout=TEST_S))
         if name == 'when_did_it_pass':
             return on_days(await ask('POST', route, {'stock': form['stock'], 'ask': q}), most)
         s = await ask('POST', route, q)
