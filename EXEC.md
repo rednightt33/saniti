@@ -32255,6 +32255,15 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Ditemukan saat memasang:** mesin berhenti satu menit sesudah kolom dihapus (M1697; perbaikan tetapnya diusulkan, belum dibangun), dan batas risiko lama 1% di variabel gateway (M1698; sudah 3).
 - **Panggilan pertama dengan teks baru** (Claude 1, 23:50 WIB): dua strategi diluncurkan, tiga tetap Draft. **Belum terlihat:** posisi pertama yang dibuka mesin, panggilan karena mendekati stop. Tingkat berpikir sepuluh tugas hanya bisa disetel user di aplikasi. Jalur kembali: `verification/ai_trader/rules_before_auto/`.
 
+### Rencana berikutnya dan order yang menunggu harganya (user 2026-12-30: "trade tidak hanya solely berdasarkan satu ideas, tapi juga harus bisa project what happen next", "di ticker yang sama, dia juga buat limit sell di atas", lalu "Usul kamu sudah oke" dan "Oke, ya udah boleh")
+
+- **Akar masalah (terbukti dari prompt, aturan, dan alarm AI 6-10):** prompt meminta kelanjutan hanya saat riset, tidak saat membuka posisi; EDGE bisa memegang long dan short di koin yang sama, tetapi tidak punya entry yang menunggu harga. Kelanjutan yang sudah ditemukan (`k1_short_dorongan_kedua` milik Claude 7) berdiri sendiri, dan tidak ada AI yang menyambungnya ke trade pertama.
+- **Order menunggu (tetap):** `submit_decision` dengan `enter_at`, dan `wait_hours` bila AI ingin batas waktu. EDGE masuk saat candle 5 menit menyentuh harga itu, dari bawah atau dari atas, lalu memanggil AI-nya. Bukan posisi sampai masuk; stop dan target boleh digeser selama menunggu; dibatalkan lewat close.
+- **Syarat pemilik tetap, tidak ada yang baru:** RR 1,2, risiko 3%, stop 0,2%, dan konfirmasi teknikal dihitung dari harga yang ditunggu, saat order dipasang atau digeser; Pause dan 25x saat ia masuk; 48 jam sejak masuk. Lama menunggu tidak dibatasi EDGE.
+- **Asumsi hitungan** (`engine/rules.py`): candle yang dibuka melewati harganya masuk di harga pembukaan. Di candle tempat order masuk, target dihitung hanya bila pasti terjadi sesudahnya, dan stop dihitung bila mungkin terjadi sesudahnya.
+- **Prompt sepuluh AI:** RENCANA BERIKUTNYA (sampai mana, siapa yang habis di sana, apa sesudahnya, bila meleset; menulisnya wajib, menyiapkan langkah kedua pilihan AI) dan CONTOH PEMILIK: SHORT COVERING, DUA TRADE (saran: long ikut pantulan dengan target di bawah swing high, lalu short dengan target di bawah swing low).
+- **Diuji:** 170 tes gateway dan mesin dengan PostgreSQL asli, 9 pemeriksaan order di browser. **Belum terlihat:** order pertama dari AI.
+
 ### Halaman: urutan, pencarian, sorot AI (user 2026-12-30: "tabel harus bisa di-sort", "tambahin filter long atau short", "search bar yang bisa melakukan search berdasarkan keyword, ticker", "langsung ke selected state di Claude yang memanage posisi tersebut")
 
 - **Urutan:** judul kolom Leaderboard, Themes, Positions, dan Closed (aturan T9 yang sama dengan halaman lain). Entry diurutkan menurut waktu masuk; Stop, target menurut jarak harga ke stop atau target yang terdekat.
