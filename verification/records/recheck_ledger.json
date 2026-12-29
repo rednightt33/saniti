@@ -74980,7 +74980,7 @@
    "tested_out_by": "",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "",
@@ -75000,6 +75000,115 @@
   },
   {
    "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-alike",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1034",
+   "title": "\"Find what is like this\" beside the Terminal's chart",
+   "finding": "To check: that only the indicators seen on the chart are compared (the eye open, the pane not folded) and the hidden ones are named; that each period named is as long as the days picked, over none of their candles, and close in every indicator by its average and where it went, against sums of your own; that none is named where none is close, with the closest and what parts it; that the price in it and after it is right on 15 minutes to a month; that stocks are looked for only when asked for, and are close by the same rule; that a kept period is a rectangle of the person's own, one step of Undo.",
+   "fix_commits": [
+    "27be03584",
+    "d756cb704",
+    "6c562646a",
+    "0419d00a1"
+   ],
+   "fix_note": "apps/edge-bff/shared/alike.ts, apps/screener-table/src/alike-now.ts, apps/edge-bff/ai_screener/src/beside-alike.ts, apps/edge-bff/terminal/src/app/lab/chat/",
+   "author_test": "By its author: chat_alike.test.ts, beside-alike.test.ts, tests/on-chart.test.ts, tests/test_ai_screener_beside_chart.py, chat_check.mjs; INDY's real figures against a prototype made apart from it.",
+   "evidence": "EXEC.md, UD1034"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1704"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Charts with other lengths than the usual ones, with and without a number in the question, and follow-ups.",
+   "key": "agent_20261229-terminal-chat/M1704",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1704",
+   "title": "A length that is not named was not the chart's",
+   "finding": "\"tandai hari ketika net ratio di atas 10% tapi harganya turun\" was read with the net ratio of 5 days, where the pane of the chart says \"Net Ratio (1D)\".",
+   "fix_commits": [
+    "0419d00a1"
+   ],
+   "fix_note": "ERRORS M1704, Fixed",
+   "author_test": "tests/on-chart.test.ts",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1704"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1705"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The Screener page",
+   "recheck_action": "Open every menu of the filter row at once after the page stands, on a slow line too, and with the file missing; the sentence beside a field; the example.",
+   "key": "agent_20261229-terminal-chat/M1705",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1705",
+   "title": "The Screener page over its budget",
+   "finding": "screener2/tests/bundle.test.mjs failed on main: 169,995 bytes over 160,000.",
+   "fix_commits": [
+    "0419d00a1"
+   ],
+   "fix_note": "ERRORS M1705, Fixed",
+   "author_test": "tests/bundle.test.mjs after a build; the browser tests",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1705"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1706"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Every kind of answer over a chart with days picked: is each day used or named?",
+   "key": "agent_20261229-terminal-chat/M1706",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1706",
+   "title": "Days picked that an answer does not use",
+   "finding": "Over INDY the list of stocks \"mirip INDY\" was the same ten with no days picked, with 21 Oct to 17 Nov and with 29 Jul to 28 Aug.",
+   "fix_commits": [
+    "27be03584"
+   ],
+   "fix_note": "ERRORS M1706, Fixed",
+   "author_test": "tests/on-chart.test.ts, tests/test_ai_screener_beside_chart.py",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1706"
+  },
+  {
+   "run": "",
    "errors": [
     "M1700"
    ],
@@ -75008,7 +75117,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Ask with names read off the Terminal's own chart (Net Ratio, HAKA, Transaction Size, Buy VWAP), of the paid model.",
@@ -75035,7 +75144,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Signals, crosses and numbers with and without a time, on 1 hour to a month, against sums of your own.",
@@ -75062,7 +75171,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Conditions never met, with and without days picked, on every timeframe.",

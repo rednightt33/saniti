@@ -14,7 +14,7 @@ Object.assign(made.data, { day: JSON.parse(rd(path.join(E, '../screener-table/sr
 const boot = { data: made.data, published: '24 Dec, 07:42 WIB', catalog: pageCatalog(withClients(cat)) };
 // what the page's own build gives it: the names its vite.config.ts defines and the sheets its entry imports, so the mockup follows the page (ERRORS M1264)
 const app = path.join(E, 'screener2'), { define } = (await import(pathToFileURL(path.join(app, 'vite.config.ts')).href)).default(), sheets = [...rd(path.join(app, 'src/main.ts')).matchAll(/^import '([^']+\.css)';/gm)].map(m => path.join(app, 'src', m[1])); if (!sheets.length) throw new Error('src/main.ts imports no sheet');
-const js = inline((await esbuild.build({ ...common, define, entryPoints: [path.join(here, 'main.ts')], platform: 'browser', format: 'iife', target: 'es2022', minify: !process.argv.includes('--plain') })).outputFiles[0].text);
+const js = inline((await esbuild.build({ ...common, define: { ...define, __PRESS__: '""' }, entryPoints: [path.join(here, 'main.ts')], platform: 'browser', format: 'iife', target: 'es2022', minify: !process.argv.includes('--plain') })).outputFiles[0].text);
 // the page's own sheet and document (apps/edge-bff/screener2): the mockup adds its grey strip and the invented data, nothing else
 const css = [(await esbuild.build({ stdin: { contents: sheets.map(x => `@import ${JSON.stringify(x)};`).join('\n'), resolveDir: here, loader: 'css' }, bundle: true, write: false, minify: true, logLevel: 'warning', target: ['chrome111', 'safari16.4', 'firefox113'] })).outputFiles[0].text, await minCss(rd(path.join(here, 'mock.css')))];
 const doc = rd(path.join(app, 'index.html')), body = doc.slice(doc.indexOf('<body>') + 6, doc.indexOf('<script type="module"'));

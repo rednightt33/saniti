@@ -44,6 +44,8 @@ def turn_of(question, answer):
         return turn
     if answer['kind'] != 'screen':
         turn.update(stock=answer.get('stock'), top=[answer.get('stock')], **{k: answer[k] for k in ('part', 'over') if isinstance(answer.get(k), str)})
+        if isinstance(answer.get('alike'), dict):
+            turn['alike'] = {k: v for k, v in answer['alike'].items() if k in ('from', 'to', 'after', 'ids')}       # the times like the days picked on the Terminal's chart (UD1034)
         return turn
     found, like = answer.get('answer') or {}, (answer.get('words') or {}).get('like') or {}
     rows = [r for r in found.get('rows') or [] if r.get('t') != like.get('t')]
