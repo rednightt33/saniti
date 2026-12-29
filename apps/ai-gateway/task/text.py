@@ -10,7 +10,7 @@ ALONE = 5                                                  # 1 to 5 work alone; 
 def text(n):
     part = lambda name: (HERE / f'{name}.md').read_text().strip()  # noqa: E731
     return (part('common').replace('{thinking}', '' if n == 1 else f'\n{part("market_maker")}\n').replace('{n}', str(n)).replace('{connector}', '' if n == 1 else f' {n}')
-            .replace('{helpers}', 'Sub-agent wajib dipakai untuk riset; aturannya di bagian SUB-AGENT.' if n > ALONE else 'Sub-agent boleh dipakai bila memang perlu. Tidak wajib.')
+            .replace('{helpers}', 'Sub-agent wajib dipakai untuk riset (lihat RISET DENGAN SUB-AGENT); untuk yang lain boleh.' if n > ALONE else 'Sub-agent boleh dipakai bila memang perlu. Tidak wajib.')
             .replace('{roles}', part('subagents') + '\n\n' if n > ALONE else ''))
 
 

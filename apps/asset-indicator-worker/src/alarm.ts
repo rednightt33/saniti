@@ -12,13 +12,13 @@ import { itemOf } from './catalog.ts';
 import type { Item } from './catalog.ts';
 import type { Values } from './compute.ts';
 import { sig } from './read.ts';
-import { comparedOf, place, pointsOf } from './relative.ts';
-import type { Point } from './relative.ts';
+import { comparedOf, place, pointAt, pointsOf } from './relative.ts';
+import type { Point, Window } from './relative.ts';
 
 export const PRICE = 'price', PRICES = ['close', 'open', 'high', 'low', 'volume'] as const, COMPARE = ['value', 'average', 'sd', 'percentile'] as const, OPS = ['above', 'below', 'crosses_above', 'crosses_below'] as const;
 export const HOW = ['change', 'sum', 'mean', 'min', 'max', 'place'] as const;
 /** a figure over its last `n` candles, this one among them: its change since the one n before, their sum (of a flag: how often it was on), mean, lowest, highest, or its place between those two (0 to 100; the price's between the lowest
-    low and the highest high). A figure read so, or beside another, is taken as it stands: a line is its own price, a running sum its sum */
+    low and the highest high). A figure read so, or beside another, is taken as it stands: a line is its own price, a running sum its sum. With `compare` it stands beside what it was at the candles before, as an indicator's own figure does */
 export interface Over { how: typeof HOW[number]; n: number }
 /** another figure of the same coin and timeframe in place of a level: `before` candles earlier, or at the candle of the alarm's setup; the level is then added to it */
 export interface Than { indicator: string; output: string | null; over?: Over; before?: number; setup?: boolean }
@@ -48,8 +48,8 @@ export function alarmOf(x: any): Alarm | string {
     if (!COMPARE.includes(c?.compare) || !OPS.includes(c.op)) return bad('a condition compares value, average, sd or percentile, and is above, below, crosses_above or crosses_below.');
     if (c.compare === 'average' ? c.level !== null : !(c.than !== undefined && c.level === null || Number.isFinite(c.level))) return bad('a condition has a level, and none with average.');
     const it = c.indicator === PRICE ? null : itemOf(c.indicator), wrong = outOf(c) ?? overOf(c.over) ?? (c.than === undefined ? null : outOf(c.than) ?? overOf(c.than?.over)); if (wrong) return bad(wrong);
-    if (c.compare !== 'value' && (!it || ['state', 'flag'].includes(it.outs.find(o => o.k === c.output)!.kind))) return bad(`${c.indicator}.${c.output ?? 'close'} has no average, deviation or percentile here: compare its value.`);
-    if (c.compare !== 'value' && (c.over !== undefined || c.than !== undefined)) return bad('over and than compare the value.');
+    if (c.compare !== 'value' && c.over === undefined && (!it || ['state', 'flag'].includes(it.outs.find(o => o.k === c.output)!.kind))) return bad(`${c.indicator}.${c.output ?? 'close'} has no average, deviation or percentile here: compare its value.`);
+    if (c.compare !== 'value' && c.than !== undefined) return bad('than compares the value.');
     if (c.within !== undefined && !whole(c.within, 2, MOST_WITHIN) || c.times !== undefined && !whole(c.times, 1, c.within ?? 1)) return bad(`within is 2 to ${MOST_WITHIN} candles, times how many of them.`);
     if (c.than?.before !== undefined && !whole(c.than.before, 0, MOST_WITHIN)) return bad(`before is up to ${MOST_WITHIN} candles.`);
     if (c.than?.setup && (!setup || k >= x.conditions.length || c.timeframe !== undefined || c.ticker !== undefined || c.than.before)) return bad("than reads the setup's candle in a condition of the alarm's own coin and timeframe, where the alarm has a setup.");
@@ -91,12 +91,19 @@ function figure(t: Track, r: { indicator: string; output: string | null; over?: 
   return 2 * seen < o.n ? null : o.how === 'sum' ? sum : o.how === 'mean' ? sum / seen : o.how === 'min' ? lo : o.how === 'max' ? hi : hi > lo ? 100 * (x - lo) / (hi - lo) : null;
 }
 const asItStands = (c: Condition) => c.over !== undefined || c.than !== undefined || c.indicator === PRICE;
+/** a figure over candles beside its own past: the sum of 6 candles at percentile 95 of the sums before it (the user 2026-12-29: "bisa derive atau create. Kalkulasi sendiri") */
+const besideItself = (c: Condition) => c.over !== undefined && c.compare !== 'value';
+/** the window such a figure stands beside: the indicator's own; of the price, that of an indicator without one */
+const windowOfIts = (c: Condition): Window => itemOf(c.indicator)?.window ?? { avg: 20, len: 100 };
 /** what is judged at candle i of the alarm, for one coin. `tracks`: one a condition (all()) */
 export function judge(a: Alarm, tracks: readonly Track[]): { at: (i: number) => Seen; known: (i: number) => boolean } {
   const list = all(a), own = a.conditions.length, held = list.map(() => new Map<number, boolean>()), ready = new Map<number, boolean>();
+  /** a figure over candles, kept: the next candle stands beside the same ones. Read back as far as twice its window, for a hole is no figure */
+  const sums = list.map(() => new Map<number, number | null>()), sum = (n: number, q: number) => { let v = sums[n].get(q); if (v === undefined) sums[n].set(q, v = figure(tracks[n], list[n], q)); return v };
+  const beside = (n: number, k: number): Point | null => { const w = windowOfIts(list[n]), from = Math.max(0, k - 2 * w.len); return sum(n, k) === null ? null : pointAt(i => sum(n, i + from), k - from, 1, w) };
   /** the two numbers of a condition at its candle k; j: the candle of the setup */
   const pair = (n: number, k: number, j: number): [number | null, number | null] => { const c = list[n], t = tracks[n], y = c.than; return [figure(t, c, k), y ? add(figure(t, y, y.setup ? j : k - (y.before ?? 0)), c.level ?? 0) : c.level] };
-  const on = (n: number, k: number, j: number): boolean | null => { const c = list[n]; if (!asItStands(c)) return stands(c, tracks[n].point(k)); const [x, y] = pair(n, k, j); return x === null || y === null ? null : c.op === 'above' || c.op === 'crosses_above' ? x > y : x < y };
+  const on = (n: number, k: number, j: number): boolean | null => { const c = list[n]; if (besideItself(c)) return stands(c, beside(n, k)); if (!asItStands(c)) return stands(c, tracks[n].point(k)); const [x, y] = pair(n, k, j); return x === null || y === null ? null : c.op === 'above' || c.op === 'crosses_above' ? x > y : x < y };
   const once = (n: number, k: number, j: number) => { const c = list[n]; return asItStands(c) ? on(n, k, j) === true && (!c.op.startsWith('crosses') || on(n, k - 1, j) === false) : truth(c, tracks[n].point(k), tracks[n].point(k - 1)) };
   const holds = (n: number, k: number, j: number): boolean => {
     const c = list[n], one = (q: number) => { if (c.than?.setup) return once(n, q, j); let v = held[n].get(q); if (v === undefined) held[n].set(q, v = once(n, q, j)); return v }; if (!c.within) return one(k);
@@ -108,8 +115,8 @@ export function judge(a: Alarm, tracks: readonly Track[]): { at: (i: number) => 
     at: i => {
       const spots = a.conditions.map((_, n) => tracks[n].spot(i)), seen = (j: number) => a.conditions.map((_, n) => holds(n, spots[n], j)); let each = seen(-1), last = -1, set = !a.setup, ok = set && met(a, each);
       if (a.setup) for (let j = i - 1, first = true; !ok && j >= 0 && j >= i - a.setup.within; j--) if (setUp(j)) { const e = seen(j); if (first || met(a, e)) { each = e; last = j } first = false; set = true; ok = met(a, e) }
-      const two = a.conditions.map((c, n) => asItStands(c) ? pair(n, spots[n], last) : [shown(c, tracks[n].point(spots[n])), null]), short = (v: number | null) => v === null ? null : sig(v, 6);
-      return { met: ok, each: a.setup ? [...each, set] : each, now: [...two.map(([x], n) => asItStands(a.conditions[n]) ? short(x) : x), ...(a.setup ? [null] : [])], beside: [...two.map(([, y], n) => a.conditions[n].than ? short(y) : null), ...(a.setup ? [null] : [])] };
+      const two = a.conditions.map((c, n) => besideItself(c) ? [shown(c, beside(n, spots[n])), null] : asItStands(c) ? pair(n, spots[n], last) : [shown(c, tracks[n].point(spots[n])), null]), short = (v: number | null) => v === null ? null : sig(v, 6);
+      return { met: ok, each: a.setup ? [...each, set] : each, now: [...two.map(([x], n) => asItStands(a.conditions[n]) && !besideItself(a.conditions[n]) ? short(x) : x), ...(a.setup ? [null] : [])], beside: [...two.map(([, y], n) => a.conditions[n].than ? short(y) : null), ...(a.setup ? [null] : [])] };
     },
   };
 }

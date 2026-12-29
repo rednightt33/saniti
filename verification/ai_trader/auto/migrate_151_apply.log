@@ -1,0 +1,7 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261229_151_ai_trader_auto_limits_gone.sql sha256=f11038128823cfa0240c06afe358a64d0de7b675d3e57515203b316d171b86da
+OUT {"q": "columns", "ms": 8, "part": 0, "rows": [["trader, created_at, updated_at, paused, start_balance, risk_pct, max_leverage, rest_minutes, calls_per_day, must_confirm, least_leverage, hold_hours"]]}
+OUT {"q": "a_move_without_its_trade", "ms": 1, "part": 0, "rows": [[0]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import '@edge-lab';
 import { alarmOf, judge, met, rings, truth } from '../src/alarm.ts';
 import type { Alarm, Past } from '../src/alarm.ts';
-import { itemOf } from '../src/catalog.ts';
+import { itemOf, ITEMS, MARKS } from '../src/catalog.ts';
 import { compute, yearBarsOf } from '../src/compute.ts';
 import { comparedOf, pointAt } from '../src/relative.ts';
 import { frame } from './made.ts';
@@ -64,6 +64,10 @@ const RULES: Record<string, [any, (i: number) => boolean]> = {
     i => [0, 1, 2, 3].reduce((a, k) => a + val('dv_cvd_futures', 'delta')[i - k], 0) > 0 && 100 * (B.c[i] - low(B.l, i, 72)) / (top(B.h, i, 72) - low(B.l, i, 72)) > 60 && some(i, 8, k => val('rsi', 'rsi')[k] < 50, 2)],
   'first a low RSI at a new low, then within 6 candles a close over that candle': [{ conditions: [{ ...c('price', null, 'value', 'above'), than: { ...px('high'), setup: true } }], setup: { within: 6, conditions: [c('rsi', 'rsi', 'value', 'below', 45), { ...c('price', 'low', 'value', 'below'), than: { ...px('low'), over: { how: 'min', n: 10 }, before: 1 } }] } },
     i => [1, 2, 3, 4, 5, 6].some(k => val('rsi', 'rsi')[i - k] < 45 && B.l[i - k] < low(B.l, i - k - 1, 10) && B.c[i] > B.h[i - k])],
+  'the shorts liquidated in 6 candles together more than on nine of ten of the 300 before': [{ conditions: [{ ...c('dv_liquidations', 'short', 'percentile', 'above', 90), over: { how: 'sum', n: 6 } }] },
+    i => { const sum = (z: number) => [0, 1, 2, 3, 4, 5].reduce((a, k) => a + (val('dv_liquidations', 'short')[z - k] ?? 0), 0), x = sum(i); let below = 0; for (let k = 0; k < 300; k++) if (sum(i - k) < x) below++; return 100 * below / 299 > 90 }],
+  'a rise over 12 candles two deviations over what it was in the 100 before': [{ conditions: [{ ...c('price', null, 'sd', 'above', 2), over: { how: 'change', n: 12 } }] },
+    i => { const d = Array.from({ length: 100 }, (_, k) => B.c[i - k] - B.c[i - k - 12]), m = d.reduce((a, b) => a + b, 0) / 100; return (d[0] - m) / Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / 100) > 2 }],
   'a cross of the RSI over its mean of 10, at any of the last 5 candles': [{ conditions: [{ ...c('rsi', 'rsi', 'value', 'crosses_above'), than: { indicator: 'rsi', output: 'rsi', over: { how: 'mean', n: 10 } }, within: 5 }] },
     i => some(i, 5, k => { const m = (z: number) => val('rsi', 'rsi').slice(z - 9, z + 1).reduce((a, b) => a + b, 0) / 10; return val('rsi', 'rsi')[k] > m(k) && !(val('rsi', 'rsi')[k - 1] > m(k - 1)) })],
 };
@@ -82,9 +86,16 @@ test('a hole is left out of a figure over candles, and more than half of them mi
 });
 test('what is wrong with the new forms is said', () => {
   const ok = { id: 'x', tickers: null, timeframe: '1h', match: 'all' }, r = c('rsi', 'rsi', 'value', 'above', 70), than = px('high'), S1 = { conditions: [r], within: 6 };
-  for (const [x, words] of [[{ ...r, within: 1 }, /2 to 100/], [{ ...r, within: 5, times: 6 }, /how many/], [{ ...r, times: 2 }, /how many/], [{ ...r, over: { how: 'median', n: 3 } }, /over is one of/], [{ ...r, over: { how: 'sum', n: 301 } }, /300/], [{ ...c('rsi', 'rsi', 'sd', 'above', 1), over: { how: 'sum', n: 3 } }, /compare the value/],
+  for (const [x, words] of [[{ ...r, within: 1 }, /2 to 100/], [{ ...r, within: 5, times: 6 }, /how many/], [{ ...r, times: 2 }, /how many/], [{ ...r, over: { how: 'median', n: 3 } }, /over is one of/], [{ ...r, over: { how: 'sum', n: 301 } }, /300/], [{ ...c('rsi', 'rsi', 'sd', 'above', 1), than: px('high') }, /than compares the value/],
     [{ ...c('price', 'close', 'value', 'above'), than: px('mid') }, /the price is its/], [{ ...c('price', 'close', 'value', 'above'), than: { indicator: 'dv_ls_top', output: 'top' } }, /a day late/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, before: 101 } }, /before/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }, /where the alarm has a setup/]] as [any, RegExp][])
     assert.match(String(alarmOf({ ...ok, conditions: [x] })), words, JSON.stringify(x));
   assert.match(String(alarmOf({ ...ok, conditions: Array(5).fill(r), setup: { conditions: Array(4).fill(r), within: 3 } })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: [r], setup: { ...S1, within: 0 } })), /1 to 100/);
   assert.match(String(alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true }, timeframe: '4h' }], setup: S1 })), /own coin and timeframe/); assert.equal(typeof alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }], setup: S1 }), 'object');
+});
+test('every mark of the unusual is a condition the judge takes, and every flag and line of the contract is among them', () => {
+  for (const m of MARKS) assert.equal(typeof alarmOf({ id: 'x', tickers: null, timeframe: '15m', match: 'all', conditions: [m] }), 'object', JSON.stringify(m));
+  const has = (key: string, k: string) => MARKS.some(m => m.indicator === key && m.output === k); assert.equal(new Set(MARKS.map(m => JSON.stringify(m))).size, MARKS.length);
+  for (const x of ITEMS) if (x.source === 'contract' && x.outs.some(o => !o.late)) { assert.ok(MARKS.some(m => m.indicator === x.key), x.key); for (const o of x.outs) if (o.kind === 'flag') assert.ok(has(x.key, o.k), `${x.key}.${o.k}`); if (x.line) assert.ok(has(x.key, x.line.k), x.key) }
+  // what each names is there: an output that is renamed would drop out unseen
+  for (const m of MARKS) assert.ok(itemOf(m.indicator)!.outs.some(o => o.k === m.output), `${m.indicator}.${m.output}`);
 });

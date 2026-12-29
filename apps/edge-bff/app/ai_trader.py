@@ -37,7 +37,7 @@ KEEP_SECONDS, LOOK_SECONDS = 3, 15          # an answer serves everybody who ask
 TELL_WITHIN = 24 * 3600                     # what happened longer ago is not told any more. Counted from its candle, and a stop may be found hours later, when the engine or the prices were away; each is sent once
 SILENT_SECONDS = 900                        # an engine that has not looked at a trader, or has not answered, for this long stands still
 WHY_MOST = 1500                             # characters of a reason in a message; the whole of it is on the page
-ENDS = {'stop': 'the stop', 'target': 'the target', 'ai': 'closed by the AI', 'gap': 'opened past the stop'}
+ENDS = {'stop': 'the stop', 'target': 'the target', 'ai': 'closed by the AI', 'gap': 'opened past the stop', 'time': 'its time was over'}
 
 
 def not_ready(message='The AI Trader engine does not answer right now. The page asks again by itself.'):
@@ -79,14 +79,13 @@ def why(x, *wanted):
 
 def messages(state, now):
     """[(id, message)] of what happened lately: a trade that began or ended, prices or an engine that stopped, and a call Claude did not take. The outbox sends each id once."""
-    out = []
+    out, late = [], {}
     for t in state['traders']:
         who = t['trader']
         for x in t['open']:
             if x['status'] == 'open' and now - x['entry_at'] < TELL_WITHIN:
                 out.append((f'ai:{who}:in:{x["trade_id"]}', {'ticker': coin(x['ticker']), 'name': f'AI Trader {who}: {"bought" if x["side"] == "long" else "sold short"} (paper)',
-                            'text': f'In at {price(x["entry"])}, stop {price(x["stop"])}, target {price(x["target"]) if x["target"] else "none"}. {money(x["risk_usd"])} at risk, {x["leverage"]:.1f}x. '
-                                    f'{x["strategy"]}{"" if x["tested"] else ", not tested"}.', **why(x, ('Why', 'opened'), ('Confirmed by', 'confirmed_by'))}))
+                            'text': f'In at {price(x["entry"])}, stop {price(x["stop"])}, target {price(x["target"]) if x["target"] else "none"}. {money(x["risk_usd"])} at risk, {x["leverage"]:.1f}x. {x["strategy"]}.', **why(x, ('Why', 'opened'), ('Confirmed by', 'confirmed_by'))}))
         for x in t['closed']:
             if now - x['ended_at'] < TELL_WITHIN:
                 out.append((f'ai:{who}:out:{x["trade_id"]}', {'ticker': coin(x['ticker']), 'name': f'AI Trader {who}: {"profit" if x["result_usd"] > 0 else "loss"} (paper)',
@@ -94,15 +93,20 @@ def messages(state, now):
                                     **why(x, ('Why the AI closed it', 'closed') if x['ended_by'] == 'ai' else ('Why it was opened', 'opened'))}))
         # what leaves an open trade without its stop is told at once, whatever the reason; each time it begins, once
         if t['prices_late']:
-            p = t['prices_late']
-            out.append((f'ai:{who}:prices:{p["since"] // 3600}{"".join(":" + coin(x) for x in p["tickers"][:8])}', {'ticker': '', 'name': 'AI Trader: prices stopped', 'text': f'No new candle of {", ".join(coin(x) for x in p["tickers"]) or "any coin"} since {wib(p["since"])}. '
-                        'Stops and targets are not followed until prices are back; then every candle missed is read.'}))
+            for x in t['prices_late']['tickers'] or ['']:
+                late[x] = min(t['prices_late']['since'], late.get(x, now))
         elif t['read_at'] and now - t['read_at'] > SILENT_SECONDS:
             out.append((f'ai:{who}:still:{t["read_at"] // 3600}', stopped(t['read_at'])))
         if t['trouble'] and t.get('silent', 0) > 1:            # its session does not reach EDGE, or stops half way: once a day while it lasts
             out.append((f'ai:{who}:silent:{int(now // 86400)}', {'ticker': '', 'name': f'AI Trader {who} gives no answer', 'text': f'{t["trouble"][0].upper()}{t["trouble"][1:]}. Open trades keep their stop and target.'}))
         elif t['trouble'] and t['hold_until'] and t['hold_until'] > now:
             out.append((f'ai:{who}:trouble:{t["trouble"]}:{int(now // 86400)}', {'ticker': '', 'name': f'AI Trader {who} cannot be called', 'text': f'{t["trouble"][0].upper()}{t["trouble"][1:]}. Open trades keep their stop and target.'}))
+    # prices that stopped are one message, however many AI traders hold or wait for the coin (2026-12-29: seven came for one)
+    if late:
+        since = min(late.values())
+        named = ', '.join(sorted(coin(x) for x in late if x))
+        out.append((f'ai:all:prices:{since // 3600}:{named.replace(", ", "+")[:60]}', {'ticker': '', 'name': 'AI Trader: prices stopped', 'text': f'No new prices of {named or "any coin"} since {wib(since)}. '
+                    'Stops and targets are not followed until they are back; then every candle missed is read.'}))
     return out
 
 

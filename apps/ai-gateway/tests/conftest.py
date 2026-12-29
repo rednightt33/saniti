@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 MIGRATIONS = sorted((Path(__file__).resolve().parents[3] / 'database' / 'migrations').glob('*_ai_trader_*.sql'))
-KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal')}
+KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal', 'holds', 'report')}
 
 
 @pytest.fixture(scope='session')

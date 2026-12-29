@@ -1,11 +1,14 @@
 """The ai-gateway (EXEC-AI-TRADER stage 2): the one door of the AI traders, one key per trader:
 
    POST /mcp                 the tools (app/tools.py), Model Context Protocol over Streamable HTTP, without sessions: a connector of the trader's Claude account
+   GET  /data/report.csv     every signal and trade of the AI, what came of it, and every indicator at the entry
    GET  /data/history.csv    the past data of an open experiment, for the code the AI runs in its own session: it does not pass through the AI's reading
    GET, PUT /data/file       what it keeps for its next sessions. These two are reached over addresses signed for a while (links.py): the session's shell holds no key
    GET  /health              open: whether the database answers, nothing else
 """
+import asyncio
 import contextlib
+import gzip
 import json
 import logging
 import sys
@@ -23,7 +26,7 @@ from .checks import Refused
 from .door import Door, trader_of_request
 from .links import Links
 from .store import Store
-from .tools import FILE_PATH, MOST_FILE, MOST_FILES, build
+from .tools import FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, build, report_csv
 from .worker import Unavailable, Worker
 
 here: ContextVar[str] = ContextVar('here', default='')
@@ -117,6 +120,11 @@ def create_app(settings=None, store=None, worker=None):
                 await store.note_call(trader, 'history.csv', asked, wrong is None, wrong, round(1000 * (time.monotonic() - began)), size)
         return StreamingResponse(parts(), media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), None
 
+    async def report(trader, request, q):
+        body, packed = report_csv(await store.report(trader)).encode(), 'gzip' in request.headers.get('accept-encoding', '')
+        body = await asyncio.to_thread(gzip.compress, body, 6) if packed else body
+        return Response(body, media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), len(body)
+
     async def file(trader, request, q):
         if 'sig' not in q:                                  # its name and what it is were checked when the address was made
             raise Refused('keep_file gives the address to send a file to, read_journal the one to fetch it from.')
@@ -147,5 +155,5 @@ def create_app(settings=None, store=None, worker=None):
         await worker.close()
 
     logging.basicConfig(stream=sys.stdout, level=logging.WARNING)
-    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Mount('/', mcp)], lifespan=lifespan)
+    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Mount('/', mcp)], lifespan=lifespan)
     return Door(Here(app), s.traders, links=links)

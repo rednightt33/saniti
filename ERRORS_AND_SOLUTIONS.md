@@ -25836,6 +25836,22 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1698 — The gateway went on with 1% of risk after the owner's 3% was installed (found 2026-12-29 by the agent in the start log; corrected the same day)
+
+- **Symptom:** the new `ai-gateway` logged `max_risk_pct` 1 while the accounts, the code's default and the prompt said 3. An entry of more than 1% would have been refused.
+- **Verified root cause:** the variable `AI_TRADER_MAX_RISK_PCT` had been set on the service in stage 2; a set variable wins over the default in `app/config.py`, and the change of the limit went to the default and to `ai_trader.account.risk_pct` alone.
+- **General class:** one limit kept in two places, the older of which wins without a word. The same can happen to every number that is both in a service's variables and in a table or a default.
+- **Solution:** the variable set to 3 and read back in the log.
+- **Lesson:** before a limit is changed, list where it stands (code, table, variables of the service) and read the value in use after the deploy.
+
+### M1697 — The AI traders' engine stood still for a minute after a column was dropped (found 2026-12-29 by the agent in the log; running again the same minute, the permanent fix is proposed and not built)
+
+- **Symptom:** from 16:36:49 to 16:37:57 UTC every look of `ai-trader-engine` ended in "cached plan must not change result type" (SQLSTATE 0A000). No stop, target or alarm was judged in that time; the next look read the candles since: the one entry decided before it went in at its own candle, and the other open positions stood between their stop and target.
+- **Verified root cause:** psycopg prepares a statement on the server after its fifth use on a connection. The engine keeps its connections open and reads `SELECT *`; migration `20261229_151` took columns off that table, and PostgreSQL refuses a prepared statement whose columns changed.
+- **General class:** a table whose columns change (added or dropped) while a service holds prepared statements that name no columns. It concerns every always-on service with a pool, not this table.
+- **Stopgap (done):** the engine and the gateway started again after the migration.
+- **Permanent fix (proposed to the user, not built):** the two pools prepare no statements (`prepare_threshold=None`), so that any later migration leaves them running.
+
 ### M1696 — The check to run after every upload of `asset-indicator-worker` could not run since 2026-12-28 (found 2026-12-29 by the agent after the upload; fixed the same day)
 
 - **Symptom:** `verification/ai_trader/stage1/run_check.sh` stopped with "404 Not Found" before it compared anything.

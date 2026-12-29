@@ -7,7 +7,7 @@ import { grid } from './view.ts';
 
 /** opened: no trade came of it ('no'), or its candle is not there yet ('soon') */
 export interface Shown { id: string; ticker: string; at: number; trade: { side: Side; /** null: not known before its candle opens */ entry: Nn; /** the price it was decided at, where it was never entered */ then?: true; stop: number; target: Nn; from: number; out: { t: number; price: number; words: string; won: boolean } | null; opened: 'yes' | 'soon' | 'no' } | null }
-const WHY = { stop: 'Stop loss', target: 'Take profit', ai: 'Closed by the AI', gap: 'Opened past the stop' }, SOON_S = 600;
+const WHY = { stop: 'Stop loss', target: 'Take profit', ai: 'Closed by the AI', gap: 'Opened past the stop', time: 'Its time was over' }, SOON_S = 600;
 export function shownTrade(x: AiTrade): Shown {
   // the stop of a closed trade is the one that held when it ended, moved or not
   const closed = x.status === 'closed';

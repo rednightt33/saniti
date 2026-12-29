@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: a launched strategy goes in by itself, and the limits the owner named are the only ones
+
+- **The user's go (2026-12-29):** "Sisanya oke", to "bolehkah saya membangun yang belum jadi, lalu memasang semuanya di dev dan beta untuk sepuluh AI, termasuk prompt barunya?", with the sub-agents on another model and the open positions first. `dev` and the beta; the live site is not in it.
+- **`20261229_150_ai_trader_auto.sql`** (sha256 `890a7586…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied (16:34 UTC), before the services. The ten accounts and the defaults: risk 3%, all positions together 25x, at least 1x each, 48 hours, 30 calls a day; `strategy.launched` (none of the 114 versions was: every strategy starts as a draft); `decision.by_edge`, `trade_id` and the calls near a stop or a target; `trade.hold_hours`, `ended_by` takes `time`; more than one position on a coin (the index `trade_one_a_coin` dropped); a test of up to 500 indicators and its verdict from the four figures; the engine's role may write a decision.
+- **`20261229_151_ai_trader_auto_limits_gone.sql`** (sha256 `f1103812…`): applied 16:37 UTC, after the services that no longer read them: `account.max_open`, `day_loss_pct`, `calls_per_hour`, `must_be_tested` dropped.
+- **The engine stood still for a minute after 151** (ERRORS M1697): a column dropped from a table that an open connection had read by a prepared `SELECT *`. The engine and the gateway were started again.
+- **Read back:** the account's columns as the file has them; 0 closes or moves without their trade. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/auto/migrate_*.log`. Rollback: the block at the end of each file, 151 before 150.
+
 ## 2026-12-29 — EXEC-AI-TRADER, the pilot: every signal of the AI traders is a row, taken or passed over
 
 - **The user's go (2026-12-29):** "both a", to the package of five fixes that came out of the audit of that day and its two questions (8 positions at once; only what to avoid is shared). `dev` and the beta; the live site is not in it.
