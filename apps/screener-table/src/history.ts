@@ -53,12 +53,12 @@ export class Made {
   }
   /** the newest value of one stock alone: a card of one stock waits for no other's (seven series on weekly candles: 7 seconds for all of them, some milliseconds for one) */
   lone(key: string, name: string): number {
-    const had = this.has.get(key), j = this.names.indexOf(name); if (had) { const at = had.t.indexOf(j); return at < 0 ? NaN : had.v[at] } const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], day = this.bars.bars(name, this.to), x = tf ? longer(day, LONG[tf].every) : day; if (!b || !x.dates.length) return NaN;
+    const had = this.has.get(key), j = this.names.indexOf(name); if (had) { const at = had.t.indexOf(j); return at < 0 ? NaN : had.v[at] } const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], day = this.bars.bars(name, this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (!b || !x.dates.length) return NaN;
     const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); return out[0];
   }
   make(key: string): Promise<void> { return alone(async () => {
     if (this.has.has(key)) return; const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
-    if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
+    if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
     const m = all.length, v = new Float32Array(m * (b?.width ?? 0)); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(key, m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: b.width } : null) }) }
 }
 /** answers a question, making what it lacks: it is asked again for each series that was not there */

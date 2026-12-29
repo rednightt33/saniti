@@ -25,7 +25,7 @@ COPY apps/edge-bff/terminal/src/lab ./apps/edge-bff/terminal/src/lab
 COPY apps/edge-bff/terminal/src/data/indRegistry.json ./apps/edge-bff/terminal/src/data/indRegistry.json
 COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/src/data/flowRegistry.json
 COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
-COPY apps/edge-bff/screener2/src/keys.ts apps/edge-bff/screener2/src/line.ts ./apps/edge-bff/screener2/src/
+COPY apps/edge-bff/screener2/src/keys.ts apps/edge-bff/screener2/src/line.ts apps/edge-bff/screener2/src/tf.ts ./apps/edge-bff/screener2/src/
 COPY apps/edge-bff/ai_screener/src/names.ts apps/edge-bff/ai_screener/src/table-words.ts apps/edge-bff/ai_screener/src/without.ts ./apps/edge-bff/ai_screener/src/
 COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts
 COPY apps/edge-bff/broker_pnl/src/model.ts apps/edge-bff/broker_pnl/src/types.ts ./apps/edge-bff/broker_pnl/src/

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { periodsIn, type Range } from './flows.ts';
+import { RESTART_GAP, RESTART_HORIZON } from '../../edge-bff/screener/src/core/restart.ts';
 
 const FORM = 1, FIELDS = ['o', 'h', 'l', 'c', 'v'] as const, HEAD = { o: 0, h: 1, l: 2, c: 3, v: 4 }; export type Field = (typeof FIELDS)[number]; export const INDEX = 'IHSG';
 interface Kept { form: number; sha256: string; file: string; days: string[]; stocks: string[] }
@@ -47,10 +48,11 @@ export class Bars {
   /** one stock's column over all days */
   column(t: string, f: Field): Float64Array { const D = this.k.days.length, out = new Float64Array(D), s = this.place.get(t); if (s === undefined) return out.fill(NaN); this.read(bytes(out), (s * FIELDS.length + HEAD[f]) * D * 8); return out }
   private read(b: Uint8Array, at: number): void { let n = 0; while (n < b.length) { const k = fs.readSync(this.fd, b, n, b.length - n, at + n); if (!k) throw new Error('the kept prices end early'); n += k } }
-  /** a stock's bars up to a day of the market (all without one), as the figures read them */
-  bars(t: string, to = this.k.days.length - 1): TickerBars {
+  /** a stock's bars up to a day of the market (all without one). `fresh`: as the figures of the table read them, from its first day after a long suspension while that is not a year ago (restart.ts; ERRORS M1625: the weekly, monthly
+      and past figures counted over it) */
+  bars(t: string, to = this.k.days.length - 1, fresh = false): TickerBars {
     const D = this.k.days, all = new Float64Array(FIELDS.length * D.length).fill(NaN), s = this.place.get(t); if (s !== undefined) this.read(bytes(all), s * FIELDS.length * D.length * 8);
-    const at: number[] = []; for (let k = 0; k <= to; k++) if (Number.isFinite(all[HEAD.c * D.length + k])) at.push(k); const col = (f: Field) => at.map(k => { const y = all[HEAD[f] * D.length + k]; return Number.isFinite(y) ? y : null }), T = at.map(k => D[k]);
+    const at: number[] = []; for (let k = 0; k <= to; k++) if (Number.isFinite(all[HEAD.c * D.length + k])) at.push(k); if (fresh) for (let i = at.length - 1; i > 0 && at.length - i < RESTART_HORIZON; i--) if (at[i] - at[i - 1] - 1 > RESTART_GAP) { at.splice(0, i); break } const col = (f: Field) => at.map(k => { const y = all[HEAD[f] * D.length + k]; return Number.isFinite(y) ? y : null }), T = at.map(k => D[k]);
     return { ticker: t, dates: T, bars: { T, O: col('o'), H: col('h'), L: col('l'), C: col('c'), V: col('v') } } as unknown as TickerBars;
   }
   /** each stock's last close on or before a market day, NaN where it had none yet; a stock that has not traded for `stale` market days by then has none */

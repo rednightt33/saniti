@@ -12,7 +12,7 @@ import { Refused, type Cond, type Screener } from './screen.ts';
 import { LONG, lengthOf, sumsOf } from './sums.ts';
 import { readings, TOPICS } from './topics.ts';
 import type { Range } from './flows.ts';
-import { dayT, stopped } from './idle.ts';
+import { dayT, gapT, stopped, tornOf, tornT } from './idle.ts';
 import { MINUS, int, num, price, rp } from '../../edge-bff/shared/fmt.ts';
 import { esc, spoken } from '../../edge-bff/ai_screener/src/table-words.ts';
 
@@ -66,12 +66,12 @@ const signed = (v: number, d = 1): string => { const t = num(Math.abs(v), d); re
 /** a move that reads 0.0% is none */
 const moved = (v: number | null): number => v === null || Math.abs(v) < .05 ? 0 : Math.sign(v);
 
-interface One { k: number; t: string; name: string; last: number | null; chg: number | null; day: string | null; /** the day of the market, where the stock did not trade on it */ idle: string | null; /** the day of the data */ now: string; /** the newest day of its broker figures: never after it last traded */ flow: string | null }
+interface One { k: number; t: string; name: string; last: number | null; chg: number | null; day: string | null; /** the day of the market, where the stock did not trade on it */ idle: string | null; /** the day of the data */ now: string; /** the newest day of its broker figures: never after it last traded */ flow: string | null; /** the day of a split or another corporate action its prices do not carry yet, in the year its figures reach over */ torn: string | null; /** where its last 21 trading days start, of one that did not trade for long */ gap: string | null }
 function oneOf(S: Screener, t: string): One {
   const k = S.at(t), r = S.stock(k) as any, M = S.table.file.meta as any, now = (M.price ?? null) as string | null, on = (r.last_bar ?? now) as string | null, idle = on && now && on < now ? now : null;
-  const flow = (S.flows?.last ?? M.broker ?? null) as string | null; return { k, t, name: r.name, last: r.last, chg: r.chg_1d_pct, day: on, idle, now: now ?? '', flow: idle && flow && flow > on! ? on : flow };
+  const flow = (S.flows?.last ?? M.broker ?? null) as string | null; return { k, t, name: r.name, last: r.last, chg: r.chg_1d_pct, day: on, idle, now: now ?? '', flow: idle && flow && flow > on! ? on : flow, torn: tornOf(S, k), gap: S.gap(k) };
 }
-const head = (x: One) => ({ t: x.t, name: x.name, last: x.last, chg: x.chg, day: x.day, ...(x.idle ? { idle: x.idle } : {}) }), old = (x: One, id: boolean) => x.idle ? stopped(x.t, x.day, x.now, id) : '';
+const head = (x: One) => ({ t: x.t, name: x.name, last: x.last, chg: x.chg, day: x.day, ...(x.idle ? { idle: x.idle } : {}) }), old = (x: One, id: boolean) => (x.idle ? stopped(x.t, x.day, x.now, id) : '') + tornT(x.t, x.torn, x.now, id) + gapT(x.t, x.gap, x.now, id);
 /** the broker data is of an earlier day than the price */
 const later = (x: One): string => x.flow && x.day && x.flow < x.day ? ` Broker data to ${dayT(x.flow, false, x.now)}.` : '';
 
@@ -80,7 +80,7 @@ const later = (x: One): string => x.flow && x.day && x.flow < x.day ? ` Broker d
 const NAME = (n: string) => n.replace(/^52-week high$/, 'tertinggi 52 minggu').replace(/^52-week low$/, 'terendah 52 minggu').replace(/^(\d+)-(day|week|month|candle) average$/, (_, k, u) => `rata-rata ${k} ${{ day: 'hari', week: 'minggu', month: 'bulan', candle: 'candle' }[u as 'day']}`).replace(/^Resistance$/, 'resistance');
 /** The candles of a chart, or why there are none: every price is there, no body stands outside its candle, and the last close is the price the table has */
 export function chartOf(S: Screener, x: One, /** prices it has to show where they come from */ marks: readonly (readonly [number, 'h' | 'l'])[], /** weekly and monthly: the day's candles put together */ tf = DAY): { chart: Chart | null; bare?: string } {
-  const own = S.bars?.bars(x.t), b = own && tf !== DAY ? longer(own, LONG[tf].every) : own, no = (bare: string) => ({ chart: null, bare }); if (!b) return no('The prices of past days are being prepared.'); const { O, H, L, C } = b.bars as unknown as Record<string, (number | null)[]>, N = b.dates.length, torn = S.breaks(x.k).filter(d => d <= (b.dates.at(-1) ?? '')).sort().at(-1);
+  const own = S.bars?.bars(x.t, undefined, true), b = own && tf !== DAY ? longer(own, LONG[tf].every) : own, no = (bare: string) => ({ chart: null, bare }); if (!b) return no('The prices of past days are being prepared.'); const { O, H, L, C } = b.bars as unknown as Record<string, (number | null)[]>, N = b.dates.length, torn = S.breaks(x.k).filter(d => d <= (b.dates.at(-1) ?? '')).sort().at(-1);
   if (N && x.last !== null && Math.abs(C[N - 1]! - x.last) > 1e-6 * x.last) return no('The prices of past days are being prepared.');
   let from = Math.max(0, N - SHOWN); const start = torn ? b.dates.findIndex(d => d >= torn) : 0;
   // a level older than the chart: it goes back to the candle the level is of
@@ -133,7 +133,7 @@ function why(S: Screener, x: One): Facts {
   const wide = Number.isFinite(atr) && chg !== null && Math.abs(chg) > atr; if (Number.isFinite(atr)) mine.push({ n: 'Usual daily range', small: '', text: `${num(atr, 1)}%`, word: chg === null ? '' : wide ? 'More than it' : 'Within it', tone: 0 });
   const say = (id: boolean): string => {
     if (chg === null || !x.day) return id ? `${B(x.t)} belum punya perubahan harga.` : `${B(x.t)} has no price change yet.`; const d = dayT(x.day, id, x.now), go = (v: number) => moved(v) ? id ? `${v < 0 ? 'turun' : 'naik'} ${pc(v, id)}` : `${v < 0 ? 'fell' : 'rose'} ${pc(v, id)}` : id ? 'tetap' : 'did not move', far = ihsg !== null && moved(ihsg) && way && moved(ihsg) !== way;
-    const first = `${x.t} ${way ? go(chg).replace(/[\d.,]+%$/, m => B(m)) : B(go(chg))} ${id ? 'pada' : 'on'} ${d}${ihsg === null ? '' : far ? `, ${id ? 'padahal' : 'while'} IHSG ${go(ihsg)}` : `; IHSG ${go(ihsg)}`}.`, idle = x.idle ? id ? ` Itu hari terakhir sahamnya diperdagangkan, sebelum ${dayT(x.idle, id)}.` : ` That was the last day it traded, before ${dayT(x.idle)}.` : '';
+    const first = `${tornT(x.t, x.torn, x.now, id)}${x.t} ${way ? go(chg).replace(/[\d.,]+%$/, m => B(m)) : B(go(chg))} ${id ? 'pada' : 'on'} ${d}${ihsg === null ? '' : far ? `, ${id ? 'padahal' : 'while'} IHSG ${go(ihsg)}` : `; IHSG ${go(ihsg)}`}.`, idle = x.idle ? id ? ` Itu hari terakhir sahamnya diperdagangkan, sebelum ${dayT(x.idle, id)}.` : ` That was the last day it traded, before ${dayT(x.idle)}.` : '';
     const stood = [Number.isFinite(net) && !flat && !late && (Math.abs(pct) >= 10 || streak >= 5) ? `${B(id ? `asing ${net < 0 ? 'jual' : 'beli'} bersih ${spoken(Math.abs(net), 'Rp B', id, false)}` : `foreigners net ${net < 0 ? 'sold' : 'bought'} ${spoken(Math.abs(net), 'Rp B', id, false)}`)}${streak > 1 && Math.sign(row) === Math.sign(net) ? id ? `, hari ke-${streak} berturut-turut` : `, the ${nth(streak)} day in a row` : ''}` : '',
       Number.isFinite(top) && !late && Math.abs(top) >= 20 ? id ? `3 broker ${top < 0 ? 'penjual' : 'pembeli'} terbesar unggul ${pc(top, id)} dari nilai transaksi` : `its 3 biggest ${top < 0 ? 'sellers' : 'buyers'} led by ${pc(top, id)} of the value traded` : '',
       vol > 1.5 ? id ? `volumenya ${comma(num(vol, 1))}× biasanya` : `its volume was ${num(vol, 1)}× the usual` : '', sec && way && sec.n > 4 && sec.with >= .7 * sec.n ? id ? `${sec.with} dari ${sec.n} saham sektornya ikut ${down ? 'turun' : 'naik'}` : `${sec.with} of ${sec.n} stocks of its sector ${verb} too` : '',

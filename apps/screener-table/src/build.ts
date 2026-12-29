@@ -39,7 +39,7 @@ export function newest(desc: SnapshotDesc, n: number): SnapshotDesc { const w = 
 /** what a kept figure was computed with: the formulas, the list of series and how they are read */
 export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'past.ts', 'calc-thread.ts', '../../edge-bff/screener2/src/keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f)))), JSON.stringify(readPast().map(d => [d.key, d.past]))].join()).slice(0, 16);
 /** what a stock's own row holds beside the figures, and how other pages' figures are taken from their files; another form makes the table again from the kept figures, without calculating them */
-export const ROWS = `6.${sha([...FORMULAS.map(f => sha(fs.readFileSync(path.join(HERE, f)))), JSON.stringify(pageInds(readCatalog()))].join()).slice(0, 8)}`;
+export const ROWS = `7.${sha([...FORMULAS.map(f => sha(fs.readFileSync(path.join(HERE, f)))), JSON.stringify(pageInds(readCatalog()))].join()).slice(0, 8)}`;
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc), brokerClasses: desc.brokerClasses }) as any;
 
@@ -114,7 +114,7 @@ export function calendarOf(desc: SnapshotDesc, stocks: readonly number[], series
 }
 /** The figures of a stock's own row (the Screener's: snapshot.ts) and its rank by return, as series of one day; `lines`: the newest closes as a line, and their change in % */
 function ownFigures(desc: SnapshotDesc): { own: [string, number[]][]; lines: { line: string; d30: number | null }[] } {
-  const E = desc.data.evaluation_date, num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) ? x : NaN, out: [string, number[]][] = ['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap'].map(k => [`${k}.n1`, desc.rows.map(r => num((r as any)[k]))]);
+  const E = desc.data.evaluation_date, num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) ? x : NaN, out: [string, number[]][] = ['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap'].map(k => [`${k}.n1`, desc.rows.map(r => num((r as any)[k]) + (k === 'bars' ? desc.older?.[r.ticker] ?? 0 : 0))]);
   const at = new Map(desc.tickers.map((t, j) => [t, j])), closes = new Map(desc.rows.map(r => { const b = materialize(desc, at.get(r.ticker)!); return [r.ticker, { at: evaluationBar(b.dates, E), close: b.bars.C as ArrayLike<number | null> }] }));
   const lines = desc.rows.map(r => { const { at: k, close } = closes.get(r.ticker)!, xs = Array.from(close).slice(Math.max(0, k - LINE_DAYS), k + 1).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)); return { line: lineOf(xs), d30: xs.length > LINE_DAYS && xs[0] > 0 ? Number(((xs[xs.length - 1] / xs[0] - 1) * 100).toPrecision(6)) : null } });
   const rank = readCatalog().indicators.find(i => i.id === 'return_rank'); rank?.p[0].o.forEach((o, n) => { const { ranks } = returnRankAll(desc.rows, closes, o.s.window as number, E); out.push([seriesKey(rank, { f: 'n1', p: { [rank.p[0].k]: n } }), desc.rows.map(r => num(ranks.get(r.ticker)))]) }); return { own: out, lines };
