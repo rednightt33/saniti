@@ -5,10 +5,11 @@
 import crypto from 'node:crypto';
 import { about } from './about.ts';
 import { afterwards, type After } from './after.ts';
-import { MAX_QUESTION, MAX_TURNS, isDistance, question, schemaOf, stockOf, systemPrompt, testOf, WhichStock, type Asked, type SaidTest, type TableAsk, type Turn } from './chat.ts';
+import { MAX_QUESTION, MAX_TURNS, behind, isDistance, question, schemaOf, stockOf, systemPrompt, testOf, WhichStock, type Asked, type SaidTest, type TableAsk, type Turn } from './chat.ts';
 import { CANDLES, PARTS, candlesOf, factsOf, readFrom, type Part } from './facts.ts';
 import { ready } from './history.ts';
 import { heldOf, tellTest } from './tested.ts';
+import { today } from './clock.ts';
 import { FORM, WRITES, exampleOf, explain, usedOf, type Explained } from './explain.ts';
 import { MODELS, ModelError, Prices, callSoon, type Client, type Message, type Reply } from './model.ts';
 import { Refused, type Ask, type Screener } from './screen.ts';
@@ -23,9 +24,16 @@ export class NoAnswer extends Error { readonly status: number; readonly code: st
 const SAID: Record<string, [number, string]> = { MODEL_KEY: [424, 'The AI cannot be asked: its key is refused. The key OPENROUTER_API_KEY has to be renewed.'], MODEL_BUSY: [424, 'The AI is busy. Ask again in a minute.'], MODEL_TIMEOUT: [424, 'The AI took too long. Ask again, or choose a lower reasoning.'], MODEL_UNREACHABLE: [424, 'The AI cannot be reached. Ask again in a minute.'], MODEL_REFUSED: [424, 'The AI could not answer. Ask again, or choose the other model.'] };
 /** whether a kept request is known whole by this version. What a later one added (topics, after a way back to the version before them) would otherwise be left out without a word, and other stocks be shown as that answer */
 export const knownWhole = (kept: any, now: any): boolean => kept == null || (typeof kept !== 'object' ? now !== undefined : now != null && typeof now === 'object' && Object.keys(kept).every(k => knownWhole(kept[k], now[k])));
+/** the day (WIB) and the dollars asked for on it, in a file beside the table: a deploy began the day's limit anew (ERRORS M1632) */
+export interface Spending { read(): { day: string; usd: number } | null; write(x: { day: string; usd: number }): void }
+/** what a call is taken to cost while it runs, and when no answer of it says: one that was given up may be billed all the same */
+const A_CALL = 0.004;
 export class Questions {
+  private kept?: Spending; private going = 0; private dear = A_CALL;
+  /** a call's cost, known or taken */
+  private cost(usd: number): void { this.spent += usd; this.kept?.write({ day: this.day, usd: this.spent }) }
   private client: Client | null; private prices: Prices; private usd: number; private asked = new Map<string, number[]>(); private day = ''; private spent = 0; private prompt: { of: unknown; text: string } | null = null; /** by its hash: what a question was read as, or is being read as */ private held = new Map<string, Promise<Asked>>(); /** what a thing means, in the words written for it, kept the same way */ private told = new Map<string, Promise<Explained & { calls: Reply[] }>>(); private cat: any; private inds: Map<string, any>; /** tests of the past worked out for the table in use: asked again by a history, or with other words */ private tests = new Map<string, Promise<After>>(); /** the Screener of a past day */ private past: (day: string, S: Screener) => Promise<Screener>;
-  constructor(cat: any, model: { url: string; key: string } | null, usd: number, fetcher?: typeof fetch, past: (day: string, S: Screener) => Promise<Screener> = async (_, S) => S) { this.cat = cat; this.past = past; this.inds = new Map(cat.indicators.map((i: any) => [i.id, i])); this.usd = usd; this.client = model ? { ...model, timeoutMs: WHOLE_MS, ...(fetcher ? { fetch: fetcher } : {}) } : null; this.prices = new Prices({ url: model?.url ?? 'https://openrouter.ai/api/v1', ...(fetcher ? { fetch: fetcher } : {}) }) }
+  constructor(cat: any, model: { url: string; key: string } | null, usd: number, fetcher?: typeof fetch, past: (day: string, S: Screener) => Promise<Screener> = async (_, S) => S, /** what the questions of a day have cost, kept over a restart */ kept?: Spending) { this.kept = kept; const was = kept?.read(); if (was) { this.day = was.day; this.spent = was.usd } this.cat = cat; this.past = past; this.inds = new Map(cat.indicators.map((i: any) => [i.id, i])); this.usd = usd; this.client = model ? { ...model, timeoutMs: WHOLE_MS, ...(fetcher ? { fetch: fetcher } : {}) } : null; this.prices = new Prices({ url: model?.url ?? 'https://openrouter.ai/api/v1', ...(fetcher ? { fetch: fetcher } : {}) }) }
   /** the days of the data an answer is of */
   /** `flow`: whether the screen reads broker data, whose day the page then names as well */
   private dates(S: Screener, a?: Ask, /** figures told beside it */ seen: readonly { tf?: string }[] = []) { const M = S.table.file.meta, candles = S.candles([...a?.conds ?? [], ...(a?.rank ? [a.rank.c] : []), ...(a?.like?.of ?? []), ...seen]), of = new Set<string>([...M.kinds?.flow ?? [], ...M.kinds?.broker ?? []]), used = a ? [...a.conds, ...(a.rank ? [a.rank.c] : []), ...(a.like?.of ?? []), ...condsOf(S.made1, a.topics)] : []; return { price: M.price, broker: M.broker, ...(M.trade && used.some(c => (M.kinds?.trade ?? []).includes(c.i)) ? { trade: M.trade as string } : {}) /* aggressive buys and sells have a day of their own (ERRORS M1608) */, ...(Object.keys(candles).length ? { candles } : {}), ...(a ? { flow: used.some(c => of.has(c.i)) } : {}), patterns: Object.fromEntries(Object.entries(S.scans).map(([tf, x]) => [tf, { as_of: x.as_of, finished_at: x.finished_at }])) } }
@@ -51,7 +59,7 @@ export class Questions {
   /** the Screener a request is of: a past day's, or the one in use */
   private async of(S: Screener, a: { as_of?: unknown } | null | undefined): Promise<Screener> { return a?.as_of ? this.past(String(a.as_of), S) : S }
   private run(S: Screener, a: Ask, t: SaidTest): Promise<After> {
-    if (!S.bars) throw new Refused('test', 'The prices of past days are being prepared here. Ask again in a few minutes.'); const key = JSON.stringify([S.table.file.id, a, t]); let x = this.tests.get(key);
+    if (!S.bars) throw new Refused('test', 'The prices of past days are being prepared here. Ask again in a few minutes.'); const key = JSON.stringify([S.table.file.id, S.bars.id, S.flows?.id, a, t]); let x = this.tests.get(key);
     if (!x) { this.tests.set(key, x = afterwards(S, a, { ...t, from: t.from ?? undefined, to: t.to ?? undefined, days: heldOf(t) })); x.catch(() => this.tests.delete(key)); if (this.tests.size > MOST_TESTS) this.tests.delete(this.tests.keys().next().value!) } return x;
   }
   /** what prices did after a condition was met, in words and figures; the newest signals and the years are the connector's */
@@ -70,7 +78,7 @@ export class Questions {
   }
   /** what may be asked for the money: the person's minute, and the day's dollars */
   private may(owner: string) { const now = Date.now(), xs = (this.asked.get(owner) ?? []).filter(t => now - t < 60_000); if (xs.length >= A_MINUTE) throw new NoAnswer(429, 'RATE_LIMITED', `${A_MINUTE} questions a minute at most. Ask again in ${Math.ceil((xs[0] + 60_000 - now) / 1000)} seconds.`, Math.ceil((xs[0] + 60_000 - now) / 1000)); if (this.asked.size > 5000) this.asked.clear(); this.asked.set(owner, [...xs, now]);
-    const d = new Date(now + 7 * 3600_000).toISOString().slice(0, 10); if (d !== this.day) { this.day = d; this.spent = 0 } if (this.spent >= this.usd) throw new NoAnswer(429, 'ASK_BUDGET', `The questions of today have cost the US$ ${this.usd} set for a day. Ask again tomorrow, or build the screen in the Screener.`) }
+    const d = today(); if (d !== this.day) { this.day = d; this.spent = 0 } if (this.spent + this.going >= this.usd) throw new NoAnswer(429, 'ASK_BUDGET', `The questions of today have cost the US$ ${this.usd} set for a day. Ask again tomorrow, or build the screen in the Screener.`) }
   /** kept while it is read, so the same question asked twice at once is one call; not kept when it failed or was not understood: asking again is then a new try */
   private hold(key: string, a: Promise<Asked>) { const drop = () => { if (this.held.get(key) === a) this.held.delete(key) }; this.held.set(key, a); a.then(x => { if (x.result.kind === 'unread') drop() }, drop); if (this.held.size > HELD) this.held.delete(this.held.keys().next().value!) }
   /** the rows of a table that are no stock: a sector, an industry, an index, a group (ERRORS M1622) */
@@ -83,10 +91,10 @@ export class Questions {
     const selected = body.selected == null ? '' : typeof body.selected === 'string' && body.selected.length <= MAX_SELECTED ? body.selected.replace(/\s+/g, ' ').trim() : (() => { throw new Refused('selected', `selected must be the text chosen, at most ${MAX_SELECTED} characters.`) })();
     if (!this.client) throw new NoAnswer(424, 'ASK_DISABLED', 'The AI Screener is switched off here: no model key is set.');
     // the dictionary is made once for a table: the same text each time, which the provider keeps (a kept word costs a third)
-    if (this.prompt?.of !== S.table) { this.prompt = { of: S.table, text: systemPrompt(this.cat, S) }; this.held.clear(); this.told.clear(); this.tests.clear() } const t0 = performance.now(), c = this.client;
+    const of = `${S.table.file.id} ${S.flows?.id ?? ''} ${S.bars?.id ?? ''} ${today()}` /* the sums and the prices come a moment after their table (ERRORS M1633) */; if (this.prompt?.of !== of) { this.prompt = { of, text: systemPrompt(this.cat, S) }; this.held.clear(); this.told.clear(); this.tests.clear() } const t0 = performance.now(), c = this.client;
     const key = crypto.createHash('sha256').update(JSON.stringify([m.id, level, q.replace(/\s+/g, ' ').toLowerCase(), turns, selected])).digest('base64'), known = this.held.get(key); let used = level; if (!known) this.may(owner);
     try {
-      const call = (lv: string, form: unknown) => async (ms: Message[]) => { const { reply, level: read } = await callSoon({ ...c, timeoutMs: WHOLE_MS - (performance.now() - t0) }, form === FORM ? { ...m, again: lv } : m, lv, ms, form); if (form !== FORM) used = read; this.spent += reply.usd; return reply };
+      const call = (lv: string, form: unknown) => async (ms: Message[]) => { const est = this.dear; this.going += est; const { reply, level: read, given } = await callSoon({ ...c, timeoutMs: WHOLE_MS - (performance.now() - t0) }, form === FORM ? { ...m, again: lv } : m, lv, ms, form).catch(e => { this.cost(est); throw e }).finally(() => { this.going -= est }); if (form !== FORM) used = read; this.dear = Math.max(A_CALL, .8 * this.dear + .2 * reply.usd); this.cost(reply.usd * (given ? 2 : 1)); return reply };
       const reading = known ?? question(q, turns, this.cat, S, call(level, schemaOf()), this.prompt.text, selected, (b, t) => tabled(S, this.cat, b, t), { day: d => this.past(d, S), test: (b, t) => this.run(S, b, t) }); if (!known) this.hold(key, reading); const a = await reading, r = a.result, calls = known ? [] : [...a.calls], tries = calls.length, sum = (f: (r: Reply) => number) => calls.reduce((s, r) => s + f(r), 0); let said: Explained | null = null; const card = turns.findLast(t => t.ask && !t.table || t.stock) ?? {} as Partial<Turn> /* what stands above: a screen, or the card of one stock */;
       // what something means: the program's own text and a figure of the screen above, written again in the language of the question by a second, short call
       // what the screen above used is the program's to tell: no second call
@@ -99,7 +107,7 @@ export class Questions {
         const going = have ?? explain(r.things, ex, q, a.language, S, async ms => { const x = await call(WRITES, FORM)(ms); mine.push(x); return x }).then(x => ({ ...x, calls: mine })); if (!have) { this.told.set(k2, going); going.then(x => { if (x.plain) this.told.delete(k2) }, () => this.told.delete(k2)); if (this.told.size > HELD) this.told.delete(this.told.keys().next().value!) }
         const { calls: more, ...x } = await going; if (!have) calls.push(...more); said = x }
       const by = { model: m.id, name: m.name, level: used, ms: Math.round(performance.now() - t0), usd: sum(r => r.usd), tokens: { in: sum(r => r.tokens.in), cached: sum(r => r.tokens.cached), out: sum(r => r.tokens.out) }, tries };
-      return { language: a.language, by, refused: a.refused.length, ...(r.kind === 'screen' ? { kind: r.kind, note: r.note, ...await this.of(S, r.ask).then(X => ready(X, () => this.screen(X, r.ask))) } : r.kind === 'test' ? { kind: r.kind, note: r.note, ...await this.test(S, r.ask, r.test) } : r.kind === 'table' ? { kind: r.kind, note: r.note, ...await this.table(S, r.ask, r.table) } : r.kind === 'days' ? { kind: r.kind, note: r.note, ...this.days(S, r.stock, r.ask) } : r.kind === 'stock' ? { kind: r.kind, note: r.note, ...await this.stock(S, r.stock, r.part, r.over) } : r.kind === 'explain' ? said! : r.kind === 'cannot' ? { ...r, ...this.named(S, q) } : r) };
+      const out = { language: a.language, by, refused: a.refused.length, ...(r.kind === 'screen' ? { kind: r.kind, note: r.note, ...await this.of(S, r.ask).then(X => ready(X, () => this.screen(X, r.ask))) } : r.kind === 'test' ? { kind: r.kind, note: r.note, ...await this.test(S, r.ask, r.test) } : r.kind === 'table' ? { kind: r.kind, note: r.note, ...await this.table(S, r.ask, r.table) } : r.kind === 'days' ? { kind: r.kind, note: r.note, ...this.days(S, r.stock, r.ask) } : r.kind === 'stock' ? { kind: r.kind, note: r.note, ...await this.stock(S, r.stock, r.part, r.over) } : r.kind === 'explain' ? said! : r.kind === 'cannot' ? { ...r, ...this.named(S, q) } : r) } as any, late = out.dates?.flow || out.facts?.brokers ? behind(q, S, a.language) : ''; return late ? { ...out, behind: late } : out;
     } catch (e) { if (!(e instanceof ModelError)) throw e; const [status, words] = SAID[e.code] ?? SAID.MODEL_REFUSED; throw new NoAnswer(status, e.code, words) }
   }
 }

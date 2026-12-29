@@ -10,6 +10,8 @@ import { CLIENTS, LEAST_DAYS, LONG, isTime } from './sums.ts';
 import { INDEX } from './prices.ts';
 import { ABOVE, thingsOf, type Thing } from './explain.ts';
 import { inForm } from './form.ts';
+import { askedOn } from './clock.ts';
+import { dayT } from './idle.ts';
 import { optT } from '../../edge-bff/screener2/src/tf.ts';
 import { CANDLES, PARTS, stretch, type Part } from './facts.ts';
 import { MAX_TOPICS, TOPICS, topicLines, topicsAre, type TopicPick } from './topics.ts';
@@ -72,8 +74,8 @@ export function dictionary(cat: Cat, S: Screener): string {
 const lastOf = (now: string, every: 'week' | 'month'): { from: string; to: string; next: string } => { const t = Date.parse(now), D = 864e5, day = (x: number) => new Date(x).toISOString().slice(0, 10); if (every === 'week') { const mon = t - ((new Date(t).getUTCDay() + 6) % 7) * D; return { from: day(mon - 7 * D), to: day(mon - 3 * D), next: day(mon) } } const first = Date.parse(`${now.slice(0, 7)}-01`); return { from: `${day(first - D).slice(0, 7)}-01`, to: day(first - D), next: day(first) } };
 /** "minggu ini", "bulan lalu" as dates: from the calendar and not from the model's head, a holiday left out by the figure itself */
 function spansOf(now: string, S: Screener): string {
-  if (Number.isNaN(Date.parse(now))) return ''; const w = lastOf(now, 'week'), m = lastOf(now, 'month'), W = S.flows, late = W && W.last < w.next;
-  return `As dates: "minggu ini" ${w.next}..${now}, "minggu lalu" ${w.from}..${w.to}, "bulan ini" ${m.next}..${now}, "bulan lalu" ${m.from}..${m.to}, "tahun ini" ${now.slice(0, 4)}-01-01..${now}${late ? `; of this week there is no broker data yet` : ''}. `;
+  if (Number.isNaN(Date.parse(now))) return ''; const on = askedOn(now), w = lastOf(on, 'week'), m = lastOf(on, 'month'), W = S.flows, late = W && W.last < w.next, y = `${on.slice(0, 4)}-01-01`, to = (from: string) => from > now ? 'has no data yet' : `${from}..${now}`;
+  return `As dates${on > now ? ` (it is ${on} now)` : ''}: "minggu ini" ${to(w.next)}, "minggu lalu" ${w.from}..${w.to}, "bulan ini" ${to(m.next)}, "bulan lalu" ${m.from}..${m.to}, "tahun ini" ${to(y)}${late ? `; of this week there is no broker data yet` : ''}. `;
 }
 /** the end of the dictionary: every name a form can hold that is not an indicator's, what is not in the data, and its days */
 export function listsOf(cat: Cat, S: Screener): string[] {
@@ -474,7 +476,7 @@ export function either(q: string, a: Ask): Refused | null {
 const LAST: [RegExp, 'week' | 'month'][] = [[/\b(?:minggu|pekan) (?:lalu|kemarin|kemaren)\b|\blast week\b/i, 'week'], [/\bbulan (?:lalu|kemarin|kemaren)\b|\blast month\b/i, 'month']];
 export function timeless(q: string, a: Ask, S: Screener): Refused | null {
   const hit = LAST.find(([w]) => w.test(q)), days = (S.table.file.meta.days ?? []) as string[]; if (!hit || !days.length) return null; const of = [...a.conds, ...(a.rank ? [a.rank.c] : []), ...(a.like?.of ?? [])]; if (!of.length || of.some(c => c.dates || c.with?.c.dates || (c.w ?? 1) > 1 || c.op[0] === 'x' || c.sh || c.past || c.ref?.d || c.op === 'in' && c.n > 1)) return null;
-  const r = lastOf(days[0], hit[1]), n = days.filter(d => d >= r.from).length; return new Refused(`conditions[0].dates`, `The question says "${hit[0].exec(q)![0]}", ${r.from} to ${r.to}, and the screen is of the newest day alone. Where the figure takes dates (net buying, a price change) write "dates":"${r.from}..${r.to}"; ${n <= WITHIN ? `any other takes "within":${n}, which reaches back to ${r.from}, and note says that this week is in it` : `any other is kept for ${DAYS_KEPT} days: write "within":${WITHIN} and say since when in note`}. Where the words mean something else, write the same screen again.`);
+  const r = lastOf(askedOn(days[0]), hit[1]), n = days.filter(d => d >= r.from).length; return new Refused(`conditions[0].dates`, `The question says "${hit[0].exec(q)![0]}", ${r.from} to ${r.to}, and the screen is of the newest day alone. Where the figure takes dates (net buying, a price change) write "dates":"${r.from}..${r.to}"; ${n <= WITHIN ? `any other takes "within":${n}, which reaches back to ${r.from}, and note says that this week is in it` : `any other is kept for ${DAYS_KEPT} days: write "within":${WITHIN} and say since when in note`}. Where the words mean something else, write the same screen again.`);
 }
 /** what was asked besides, by its name alone: "average pricenya berapa" was answered with the same card of net buying, and nothing said that the price is not in it (ERRORS M1604) */
 const absent = (xs: unknown, text: (x: unknown) => string, l: 'id' | 'en'): string => { const ys = (Array.isArray(xs) ? xs : []).map(text).map(x => x.replace(/[.!?]+$/, '')).filter(Boolean).slice(0, 3); return ys.length ? l === 'id' ? `Belum ada di jawaban ini: ${ys.join(', ')}.` : `Not in this answer: ${ys.join(', ')}.` : '' };
@@ -505,3 +507,6 @@ export function nearby(q: string, a: Ask, cat: Cat): Refused | null {
 /** the JSON of an answer, also from inside a code block */
 const KINDS = (SCHEMA as any).properties.answer.enum as string[] /* the form's own list: a new kind of answer is read as soon as it can be written */;
 const parse = (t: string): Said => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new SyntaxError('no object'); const x = JSON.parse(t.slice(a, b + 1)); if (!KINDS.includes(x?.answer)) throw new Refused('answer', `answer is ${show(x?.answer)}. Write ${KINDS.map(k => `"${k}"`).join(', ')}.`); return inForm(x, SCHEMA, '', false) };
+/** What the question asks of a time that the broker data has not come to: told by the program, for "minggu ini" was answered with the week before and nothing said so (ERRORS M1637) */
+const NOW: [RegExp, (on: string) => string, [string, string]][] = [[/\b(?:hari ini|today)\b/i, on => on, ['hari ini', 'today']], [/\b(?:minggu|pekan) ini\b|\bthis week\b/i, on => lastOf(on, 'week').next, ['minggu ini', 'this week']], [/\bbulan ini\b|\bthis month\b/i, on => lastOf(on, 'month').next, ['bulan ini', 'this month']]];
+export function behind(q: string, S: Screener, l: 'id' | 'en'): string { const M = S.table.file.meta as any, last = (S.flows?.last ?? M.broker) as string | null, x = NOW.find(([w]) => w.test(q)); if (!x || !last || !M.price || last >= x[1](askedOn(M.price))) return ''; return l === 'id' ? `Data broker baru sampai ${dayT(last, true)}, jadi untuk ${x[2][0]} belum ada.` : `Broker data goes to ${dayT(last)} only, so there is none for ${x[2][1]} yet.` }

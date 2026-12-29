@@ -19,9 +19,12 @@ export interface Block { t: Uint16Array; v: Float32Array; n: number; days: numbe
 /** a series that has to be made before the question can be answered */
 export class Later extends Error { readonly key: string; constructor(key: string) { super(`${key} is not made yet`); this.key = key } }
 const MOST = 80, SLICE_MS = 12, DAYS = 260;
-let turn: Promise<unknown> = Promise.resolve();
-/** one at a time, whoever asks: a series is work for one core */
-export const alone = <T,>(work: () => Promise<T>): Promise<T> => { const x = turn.then(work, work); turn = x.catch(() => undefined); return x };
+/** too much is asked for at once: the caller may ask again in a moment */
+export class Busy extends Error { readonly retryS = 10; constructor() { super('Several tests of the past are being worked out here. Ask again in 10 seconds.') } }
+const queue: { go: () => Promise<void>; long: boolean }[] = []; let busy = false; /** tests that may wait for their turn; more are told to ask again (ERRORS M1631: 30 of them, their callers gone, held a weekly figure up for 18 seconds) */ const MOST_WAITING = 6;
+const next1 = async (): Promise<void> => { if (busy) return; busy = true; for (let x; (x = queue.shift());) await x.go(); busy = false };
+/** one at a time, whoever asks: a series is work for one core. A `long` one, a test of the past, waits behind the series asked for after it: those take a moment and a page stands waiting for them */
+export const alone = <T,>(work: () => Promise<T>, long = false): Promise<T> => { if (long && queue.filter(x => x.long).length >= MOST_WAITING) return Promise.reject(new Busy()); return new Promise<T>((ok, no) => { const x = { long, go: () => work().then(ok, no) }, at = long ? -1 : queue.findIndex(y => y.long); if (at < 0) queue.push(x); else queue.splice(at, 0, x); void next1() }) };
 /** gives others their turn when a slice of work is over */
 export const pause = () => { let t = performance.now(); return async (): Promise<void> => { if (performance.now() - t > SLICE_MS) { await new Promise(next => setImmediate(next)); t = performance.now() } } };
 

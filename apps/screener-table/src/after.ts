@@ -34,7 +34,7 @@ type Series = (i: number) => number;
 export const LEAST = 5, WAIT = 20;
 export interface Over { from?: string; to?: string; days?: number[]; /** in %, above 0 */ least?: number | null; target?: number | null; stop?: number | null; /** every signal there is, for the tests */ every?: (t: string, day: string, /** what it returned over each of the days held, null where that is not known yet */ ret: (number | null)[]) => void }
 /** one test at a time, whoever asks: each is a second or two of one core and some 25 MB (UD999, the user 2026-12-28) */
-export const afterwards = (S: Screener, a: Ask, o: Over = {}): Promise<After> => alone(() => test(S, a, o));
+export const afterwards = (S: Screener, a: Ask, o: Over = {}): Promise<After> => alone(() => test(S, a, o), true);
 async function test(S: Screener, a1: Ask, o: Over): Promise<After> {
   const a0: Ask = { ...a1, conds: a1.conds.map(c => S.inARow(c)).map(c => S.asChange(c.with ? { ...c, with: { ...c.with, c: S.asChange(c.with.c) } } : c)) };
   const B = S.bars!, D = B.days, held = [...new Set(o.days?.length ? o.days : HELD)].sort((x, y) => x - y), no = (f: string, m: string): never => { throw new Refused(f, m) };

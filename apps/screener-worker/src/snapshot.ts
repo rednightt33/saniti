@@ -138,7 +138,6 @@ export interface SnapshotDesc {
   brokerClasses: Record<string, string>;   // P5a: broker code -> classification (reference file `brokers`; {} when not published)
   brokerList: BrokerRef[];                 // EXEC-SCREENER-BROKER-PICK: code, name, domicile of the same file (catalog data.brokers)
   stockLists: StockListsBlock;             // EXEC-SCREENER-STOCK-LISTS: catalog stock_lists (REQUIRES_DATA without a readable file)
-  older?: Record<string, number>;          // of a stock whose bars start again (restarts): how many were before; its age counts them (ERRORS M1625)
   restarts: Record<string, string>;        // UD670: ticker -> its first bar after a suspension of more than RESTART_GAP market days (restart.ts), whatever its age
   flowBasis: Record<string, string[]>;     // EXEC-PRICE-DISTORTION D-5: ticker -> ex dates whose lots are not on one basis (universe.ts flowBasisDates)
   unusable: string[];                      // EXEC-MCAP check D-02: optional files read but refused by their check (left out; their metrics not available)
@@ -376,7 +375,7 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   let at = 0, w = 0, dropped = 0, nActions = 0;
   const afterE: string[] = [];
   // UD670: the market's days, for the stocks whose windows start again after a long suspension (restart.ts)
-  const restarts: Record<string, string> = {}, older: Record<string, number> = {};
+  const restarts: Record<string, string> = {};
   const market = priceSeries(INDEX_TICKER, [sliceDoc(doc, entries[index], entries.slice(0, index).reduce((n, e) => n + e.rows, 0))]).dates;
   for (let j = 0; j < T; j++) {
     const e = entries[j];
@@ -391,7 +390,6 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
       restarts[e.t] = s.dates[back];
       if (s.dates.length - back < RESTART_HORIZON) {
         if (back === s.dates.length - 1) changeOver = universeAttributes(tickerCalc({ ticker: e.t, dates: s.dates, bars: s.bars }), E).chg_1d_pct;
-        older[e.t] = back;
         s.dates.splice(0, back);
         for (const k of FIELDS) (s.bars[k] as unknown[]).splice(0, back);
       }
@@ -503,7 +501,7 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
     brokerClasses: { ...(input.ref.brokerClasses ?? {}) },
     brokerList: [...(input.ref.brokerList ?? [])],
     stockLists,
-    restarts, older, flowBasis,
+    restarts, flowBasis,
     unusable: unusable.map(u => u.file),
     trade,
   };

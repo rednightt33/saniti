@@ -31,11 +31,11 @@ export async function callModel(c: Client, model: string, level: string, message
 export const SLOW_MS = 6000;
 /** An answer that does not come for a while is thought over at length, now and then, by chance (UD937: one question took 215 tokens once and 5,846 another time; 8 in 100 answers took more than 6 s and a fifth of the cost). The same
     model is then asked once more (`again`), and the first answer is taken; the other call is given up. `level`: the reasoning of the answer taken. */
-export async function callSoon(c: Client, m: Model, level: string, messages: Message[], schema: unknown, slowMs = SLOW_MS): Promise<{ reply: Reply; level: string }> {
+export async function callSoon(c: Client, m: Model, level: string, messages: Message[], schema: unknown, slowMs = SLOW_MS): Promise<{ reply: Reply; level: string; /** a second call was made and given up */ given?: 1 }> {
   const t0 = performance.now(), ask = (l: string) => { const stop = new AbortController(); return { stop, answer: callModel({ ...c, timeoutMs: c.timeoutMs - (performance.now() - t0), stop: stop.signal }, m.id, l, messages, schema).then(reply => ({ reply: { ...reply, ms: Math.round(performance.now() - t0) }, level: l })) } };
   const first = ask(level); let timer: ReturnType<typeof setTimeout>;
   const late = new Promise<null>(ok => { timer = setTimeout(() => ok(null), slowMs) }), soon = await Promise.race([first.answer, late]).finally(() => clearTimeout(timer)); if (soon) return soon;
-  const second = ask(m.again); try { return await Promise.any([first.answer, second.answer]) } catch (e) { throw (e as AggregateError).errors[0] } finally { first.stop.abort(); second.stop.abort() }
+  const second = ask(m.again); try { return { ...await Promise.any([first.answer, second.answer]), given: 1 } } catch (e) { throw (e as AggregateError).errors[0] } finally { first.stop.abort(); second.stop.abort() }
 }
 
 /** US dollars per million tokens of the models offered, from OpenRouter's public list (no key is sent), read again after some hours; null where it cannot be read: the page then shows no price */

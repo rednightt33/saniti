@@ -91,6 +91,7 @@ export class Screener {
   private nets(): string { return this.between().replace(/^I17 [^;]*; /, '') }
   private wide(key: string): number { return this.made?.width(key) || this.table.width(key) }
   private got(key: string, days: number) { return this.made?.width(key) ? this.made.read(key, days) : this.table.read(key, days) }
+  /** the bars of each stock before its figures start again (prices.ts older), counted when they are first asked for */ private ages?: Uint16Array;
   readonly table: Table; private catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }; readonly n: number; private rows: any[]; private broken: Uint8Array; private inds: Map<string, Ind>; /** as the table names their series: without the setting the sums alone have */ private own1: Map<string, Ind>; private brokers: Set<string>; private same: Record<string, string>; private place: Map<string, number>; private day: Record<string, string>; frames: Record<string, FrameInfo>;
   constructor(table: Table, catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }) {
     this.table = table; this.catalog = catalog; const M = table.file.meta; this.rows = M.rows; this.n = this.rows.length; this.same = M.same; this.brokers = new Set(M.brokers.map((b: any) => b.code)); this.place = table.at; this.day = M.day ?? {}; this.frames = M.frames ?? {}; const r = M.radar;
@@ -314,7 +315,7 @@ export class Screener {
     if (f.kind === 'number') {
       const a = Math.fround((c.v ?? 0) * scale), z = Math.fround((c.v2 ?? 0) * scale);
       // a billionth is what arithmetic leaves of nothing (a Money Flow Index of -1e-13), as a percent of a billionth is of a price that stands on its average: it is on it, not above
-      for (let k = 0; k < X.length; k++) if (Math.abs(X[k]) < 1e-9) X[k] = 0;
+      for (let k = 0; k < X.length; k++) if (Math.abs(X[k]) < 1e-9) X[k] = 0; if (c.i === 'bars' && this.bars && !this.on) { const more = this.ages ??= Uint16Array.from(this.rows, r => this.bars!.older(r.ticker)); for (let k = 0; k < X.length; k++) X[k] += more[b.t[k % n]] }
       for (let k = 0; k < n; k++) {
         const s = b.t[k], now = X[k]; if (cross) { v[s] = now / scale; for (let d = 0; d < c.n; d++) { const x = X[d * n + k], y = X[(d + 1) * n + k]; if (c.op === 'xu' ? y <= a && x > a : y >= a && x < a) { ok[s] = 1; ago[s] = d; break } } continue }
         // on one of the newest W candles: the nearest one on which it held is told, with its figure; where it held on none, the newest figure
