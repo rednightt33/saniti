@@ -74,7 +74,7 @@ def gateway(database, fake):
     # the whole file asks as one trader within seconds; the pace itself is tested in test_checks.py
     with pytest.MonkeyPatch.context() as m:
         m.setattr(door, 'CALLS', 100_000)
-        app = create_app(Settings(database['url'], 'http://127.0.0.1:1', 'w' * 32, tuple(KEYS.items())), worker=Worker('http://worker', 'w' * 32, transport=fake.transport))
+        app = create_app(Settings(database['url'], 'http://127.0.0.1:1', 'w' * 32, tuple(KEYS.items())), worker=Worker('http://worker', 'w' * 32, transport=fake.transport, longest='4h'))
     url, stop = serve(app)
     yield url
     stop()

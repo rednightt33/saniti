@@ -6,11 +6,14 @@ INDICATOR_WORKER_KEY      its key, as a reference
 AI_TRADER_KEY_<NAME>      one per AI trader: its key (at least 43 characters, as `openssl rand -base64 32` or longer gives). The name after the prefix, lower case with '-' for '_', is the trader:
                           every row it writes carries it, so one AI can neither read nor write as another
 AI_TRADER_MAX_RISK_PCT    the most of the paper balance one trade may lose at its stop (default 1)
+AI_TRADER_LONGEST_TIMEFRAME  the longest candle an AI trader reads, tests and sets an alarm on (default 4h, the user 2026-12-29: "maksimal timeframe yg dipakai 4H saja ya"; 1D gives the daily candle back)
 """
 import os
 import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
+
+from .reading import seconds_of
 
 KEY_PREFIX = 'AI_TRADER_KEY_'
 TRADER = re.compile(r'^[a-z0-9][a-z0-9-]{0,30}$')          # as the domain ai_trader.trader_name
@@ -25,6 +28,7 @@ class Settings:
     worker_key: str
     traders: tuple[tuple[str, str], ...]                   # (trader, key)
     max_risk_pct: float = 1.0
+    longest: str = '4h'                                    # the longest timeframe the AI traders are given
 
     def __repr__(self):
         return f'Settings(traders={[t for t, _ in self.traders]}, max_risk_pct={self.max_risk_pct})'
@@ -80,7 +84,12 @@ def load(environ=os.environ) -> Settings:
         risk = 0
     if not 0 < risk <= 5:
         raise ValueError('AI_TRADER_MAX_RISK_PCT must be above 0 and at most 5 (percent of the balance)')
-    return Settings(database_url, url, worker_key, tuple(traders), risk)
+    longest = environ.get('AI_TRADER_LONGEST_TIMEFRAME', '').strip() or '4h'
+    try:
+        seconds_of(longest)
+    except AttributeError:
+        raise ValueError('AI_TRADER_LONGEST_TIMEFRAME must be a timeframe, for example 4h or 1D') from None
+    return Settings(database_url, url, worker_key, tuple(traders), risk, longest)
 
 
 @dataclass(frozen=True)

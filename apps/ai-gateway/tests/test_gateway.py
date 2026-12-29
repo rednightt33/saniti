@@ -223,10 +223,24 @@ def test_an_alarm_is_tried_on_the_past_set_changed_and_removed(gateway, database
     assert other == mine
 
 
+def test_no_ai_trader_is_given_a_candle_longer_than_four_hours(gateway):
+    """the user 2026-12-29: "maksimal timeframe yg dipakai 4H saja ya". One list decides it (worker.py catalog), so every way in refuses it"""
+    market = says(gateway, 'read_market')
+    assert '4h: nothing unusual' in market and '1D: ' not in market and 'Timeframes: 5m, 15m, 1h, 4h. ' in says(gateway, 'list_indicators')
+    said = '5m, 15m, 1h, 4h'
+    refuses(gateway, 'read_sheet', said, ticker=BTC, timeframes=['4h', '1D'])
+    refuses(gateway, 'read_recent', said, ticker=BTC, timeframe='1D', indicators=['rsi'])
+    refuses(gateway, 'register_experiment', said, hypothesis='The daily trend decides.', rules='Long above the SMA of the day.', tickers=[BTC], timeframe='1D', indicators=['sma'])
+    refuses(gateway, 'hand_over', said, saw='Nothing stands out.  Really.', watch=[dict(ticker=BTC, indicator='rsi', timeframe='1D')])
+    alarm = dict(name='day', timeframe='1D', conditions=[dict(indicator='rsi', op='above', level=70)], reason='A daily close decides it.', try_only=True)
+    refuses(gateway, 'save_alarm', said, **alarm)
+    refuses(gateway, 'save_alarm', said, **{**alarm, 'timeframe': '1h', 'conditions': [dict(indicator='rsi', op='above', level=70, timeframe='1D')]})
+
+
 def test_what_a_call_hands_over_is_the_first_the_next_one_reads(gateway, database, fake):
     """the user 2026-12-28: "informasi apa yang ada yang akan di-hand off ke sesi selanjutnya" """
     assert says(gateway, 'read_journal', trader='claude-2').split('\n\n')[1].startswith('# What your last call handed over\nNothing')
-    watch = [dict(ticker='CRYPTO:HYPE', indicator='rsi', timeframe='1h'), dict(ticker=BTC, indicator='price', timeframe='4h'), dict(ticker=BTC, indicator='sma', timeframe='1D')]
+    watch = [dict(ticker='CRYPTO:HYPE', indicator='rsi', timeframe='1h'), dict(ticker=BTC, indicator='price', timeframe='4h'), dict(ticker=BTC, indicator='sma', timeframe='15m')]
     refuses(gateway, 'hand_over', 'not a coin', saw='Nothing stands out.  Really.', watch=[{**watch[0], 'ticker': 'CRYPTO:NO'}])
     refuses(gateway, 'hand_over', 'has several outputs', saw='Nothing stands out.  Really.', watch=[{**watch[0], 'indicator': 'macd'}])
     assert 'by 0 alarms' in says(gateway, 'hand_over', trader='claude-2', saw='The first look: nothing.  ' * 40, waiting_for='HYPE under 90.')
@@ -238,7 +252,7 @@ def test_what_a_call_hands_over_is_the_first_the_next_one_reads(gateway, databas
     finally:
         fake.price = 100.0
     assert '# What your last call handed over, 20' in mine and 'What it saw: HYPE fell 4% on no volume.\nWaiting for: Longs that give up on HYPE.\nLooked at and ruled out: BTC: nothing moves.\n' in mine
-    assert 'figure,then,p then,now,p now\n"RSI of HYPE on 1h",55,p60,55,p60\n"Price of BTC on 4h",100,,90,\n"SMA of BTC on 1D, the price\'s distance from it",,,,' in mine
+    assert 'figure,then,p then,now,p now\n"RSI of HYPE on 1h",55,p60,55,p60\n"Price of BTC on 4h",100,,90,\n"SMA of BTC on 15m, the price\'s distance from it",,,,' in mine
     before = mine[mine.index('# The calls before it'):].splitlines()[1]
     assert len(before) < 500 and before.endswith('… Waiting for: HYPE under 90.') and 'HYPE fell' not in says(gateway, 'read_journal')
     fake.down = True                                       # what it was told is there though nothing can be read now
@@ -442,7 +456,7 @@ def test_a_trade_that_ended_becomes_a_case_and_what_follows_from_it_is_read_by_a
     assert '- right in the end, the stop stood too near: 1 trades, -1.00 R together' in every and 'Too few to compare: it begins at 8 of each.' in every
     # with enough of both, what stood apart is named, with what chance alone would show
     for i in range(9):
-        case(database, 'claude-2', 1.5, {'1h': {'rsi.rsi': {'v': 30.0 + i, 'pct': 10.0 + i}, 'macd.macd': {'v': 1.0, 'pct': 40.0 + 5 * i}}})
-        case(database, 'claude-2', -1.0, {'1h': {'rsi.rsi': {'v': 70.0 + i, 'pct': 90.0 + i}, 'macd.macd': {'v': 1.0, 'pct': 42.0 + 5 * i}}})
+        case(database, 'claude-2', 1.5, {'1h': {'rsi.rsi': {'v': 30.0 + i, 'pct': 10.0 + i}, 'macd.macd': {'v': 1.0, 'pct': 40.0 + 5 * i}}, '1D': {'rsi.rsi': {'v': 30.0 + i, 'pct': 10.0 + i}}})
+        case(database, 'claude-2', -1.0, {'1h': {'rsi.rsi': {'v': 70.0 + i, 'pct': 90.0 + i}, 'macd.macd': {'v': 1.0, 'pct': 42.0 + 5 * i}}, '1D': {'rsi.rsi': {'v': 70.0 + i, 'pct': 90.0 + i}}})  # what was kept of the daily candle is not compared
     every = says(gateway, 'read_cases')
     assert '- RSI on 1h: middle of the winners p14, of the losers p94' in every and '- MACD' not in every and '2 readings were compared; about 0 would differ this much by chance alone, and 1 do.' in every

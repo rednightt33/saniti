@@ -1,9 +1,13 @@
 """asset-indicator-worker, asked over the private network. What exists (coins, timeframes, indicators and their outputs) is read from it at run time, so a new coin or indicator is known here
 without a change."""
+import re
 import time
 
 import httpx
 
+from .reading import seconds_of
+
+FRAME = re.compile(r'(\d+[mhDW]): ')
 KEY_HEADER, CATALOG_S, PAST_S = 'x-indicator-worker-key', 600, 600     # a past waits for those asked for before it, each some seconds
 
 
@@ -12,9 +16,10 @@ class Unavailable(Exception):
 
 
 class Worker:
-    def __init__(self, url, key, transport=None, clock=time.monotonic, seconds=60):
+    def __init__(self, url, key, transport=None, clock=time.monotonic, seconds=60, longest=None):
         self.http = httpx.AsyncClient(base_url=url, headers={KEY_HEADER: key}, timeout=httpx.Timeout(seconds, connect=5), transport=transport, trust_env=False)
         self.clock, self.held, self.held_at = clock, None, 0
+        self.longest = longest                             # the timeframes above it are not told of: what is checked against the catalog, which is all an AI asks for, then refuses them
 
     @staticmethod
     def _read(r):
@@ -49,8 +54,12 @@ class Worker:
 
     async def catalog(self):
         if self.held is None or self.clock() - self.held_at > CATALOG_S:
-            self.held, self.held_at = (await self._get('/v1/catalog')).json(), self.clock()
+            held = (await self._get('/v1/catalog')).json()
+            self.held, self.held_at = {**held, 'timeframes': [tf for tf in held['timeframes'] if self.given(tf)]}, self.clock()
         return self.held
+
+    def given(self, tf):
+        return self.longest is None or seconds_of(tf) <= seconds_of(self.longest)
 
     async def coins(self):
         return [c['ticker'] for c in (await self._get('/health')).json()['coins']]
@@ -60,7 +69,8 @@ class Worker:
         return {c['ticker']: f['past'] for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
 
     async def map_text(self):
-        return (await self._get('/v1/map', **{'as': 'text'})).text
+        text = (await self._get('/v1/map', **{'as': 'text'})).text     # a line a timeframe under each coin, which begins with it
+        return '\n'.join(x for x in text.split('\n') if not (tf := FRAME.match(x)) or self.given(tf[1]))
 
     async def sheet_text(self, ticker, timeframes):
         return (await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes), **{'as': 'text'})).text

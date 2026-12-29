@@ -32217,6 +32217,15 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   yang memutuskan dan menulis hanya sesi utamanya. Cari di paruh pertama data, buktikan di paruh kedua, paling banyak 6 kombinasi per sesi: instruksi, bukan penolakan sistem. `AI_TRADER_SUB_AGENTS` menyebut siapa saja, untuk halaman dan untuk waktu riset yang lebih panjang (60 menit tanpa kabar, bukan 30).
 - **Ukuran awal keenam ide** (2026-12-29, 11 koin, candle 1 jam, sampai 22 bulan, dibanding hari biasa, sebelum biaya 0,2%): short menutup dan harga naik +0,29% dalam 24 jam dan +0,54% dalam 72 jam; long terjebak ekstrem -0,36% dalam 24 jam; short ramai lalu likuidasi -0,83% (129 kejadian); sisanya tidak jelas. Dari 20 perbandingan; belum bukti.
 
+### Dua jalur trade dan candle paling panjang 4 jam (go user 2026-12-29: "Ok, maksimal timeframe yg dipakai 4H saja ya")
+
+- **Permintaan user (2026-12-29):** "gimana agar tidak over conservative?", lalu "catat aturan existing untun jalur fallback".
+- **Yang terukur sebelumnya** (05:50 UTC, dibaca dari `dev`): 48 uji selesai, 0 terbukti, 16 belum jelas, 32 ditolak; 4 trade, semuanya oleh Claude 1 dan 3, tiga di antaranya tepat sesudah alarm berbunyi. Keputusan user "hasilnya belum jelas boleh trade" (2026-12-29) belum tertulis di teks tugas.
+- **Dua jalur** (`apps/ai-gateway/task/`): percobaan 0,25% dan paling banyak 2 posisi, untuk ide baru atau yang belum jelas; terbukti sampai 1%. Dinilai sesudah 10 dan 20 trade. "Belum terbukti" saja tidak menolak percobaan. Sekurangnya satu alarm yang langsung menuju posisi. Tidak ada target jumlah trade. Hanya instruksi, sistem tidak menolak apa pun.
+- **Paling panjang 4 jam:** `AI_TRADER_LONGEST_TIMEFRAME` (bawaan `4h`) memotong satu daftar timeframe yang dipakai semua alat `ai-gateway`; ringkasan pasar dan perbandingan trade juga tanpa candle harian. Mesin tetap mencatat candle harian di trade yang selesai.
+- **Jalur kembali:** `verification/ai_trader/rules_before_two_lanes/` (teks lama utuh, tabel sebelum dan sesudah, cara kembali).
+- **Diperiksa sesudah 24 jam:** jumlah trade tiap AI, bagian alarm yang menjadi trade, hasil percobaan terpisah dari yang terbukti.
+
 ### Alarms dan Strategies yang terbaca, batas panel yang ditarik, alasan di Telegram (go user 2026-12-28: "ok, go mockup go telegram"); terpasang 2026-12-28 di `dev` dan beta
 
 - **Permintaan user (2026-12-28):** alarm dirapikan dengan hover; batas panel bisa ditarik seperti Pattern Scan; header AI menyala saat barisnya disentuh dan bisa dilipat; warna abu-abu dikurangi; grup Strategies dan Ideas sama bentuk dan ikut menyala; satu ide dibuka di jendela tegak yang teksnya bisa dibesarkan; alarm bisa diurutkan; tombol salin "jadi gampang kalau mau drop ke AI lain"; alasan trade di pesan Telegram. Mockup yang disetujui: `verification/ai_trader/page/`.

@@ -43,7 +43,7 @@ class FakeWorker:
             self.rehearsed = json.loads(r.content)
             return httpx.Response(200, json=self.past)
         if path == '/v1/map':
-            return httpx.Response(200, text='# All coins\n## BTC: 100')
+            return httpx.Response(200, text='# All coins\n## BTC: 100\n4h: nothing unusual\n1D: Open interest p99.2')
         if q.get('ticker') not in ('CRYPTO:BTC', 'CRYPTO:HYPE'):
             return httpx.Response(404, json={'error': {'code': 'NO_SHEET', 'message': f'{q.get("ticker")} has no sheet. Held: CRYPTO:BTC, CRYPTO:HYPE.'}})
         if path == '/v1/sheet':
