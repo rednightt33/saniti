@@ -235,7 +235,7 @@ def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, serv
     service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'screen', 'ask': ASK}, {'kind': 'gone'}]}, {})
     again = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()
     assert service.calls[-1]['path'] == '/v1/ask/again' and service.calls[-1]['body'] == {
-        'turns': [{'kind': 'screen', 'ask': ASK}] * 2}
+        'turns': [{'kind': 'screen', 'ask': ASK}] * 2, 'charts': True}
     assert [(t['q'], t['n'], t['answer']['kind'], t['answer']['language']) for t in again['turns']] == [('RSI di bawah 30', 4, 'screen', 'id'), ('yang mirip BBCA', 2, 'gone', 'id')]
 
 
@@ -255,7 +255,7 @@ def test_a_table_is_kept_by_what_was_asked_and_asked_again_whole(app, service, s
     assert '1.5' not in json.dumps(kept['turns']), 'no figure is kept'
     got, = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns']
     assert got['answer']['kind'] == 'table' and got['n'] is None
-    assert service.calls[-1]['body'] == {'turns': [{'kind': 'table', 'ask': ASK, 'table': table}]}
+    assert service.calls[-1]['body'] == {'turns': [{'kind': 'table', 'ask': ASK, 'table': table}], 'charts': True}
 
 
 def test_every_question_of_a_conversation_is_kept_and_stands_in_its_order(app, service, store):     # noqa: F811
@@ -274,7 +274,7 @@ def test_every_question_of_a_conversation_is_kept_and_stands_in_its_order(app, s
     service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'stock', 'stock': 'BREN'}, {'kind': 'test'}]}, {})
     got = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns']
     # the service works out those with a request; the others stand between them as they were said
-    assert service.calls[-1]['body'] == {'turns': [{'kind': 'stock', 'stock': 'BREN', 'part': 'brokers', 'over': '5'}, {'kind': 'test', 'ask': {**ASK, 'uni': {'only': ['BBCA']}}, 'test': {'least': 5}}]}
+    assert service.calls[-1]['body'] == {'turns': [{'kind': 'stock', 'stock': 'BREN', 'part': 'brokers', 'over': '5'}, {'kind': 'test', 'ask': {**ASK, 'uni': {'only': ['BBCA']}}, 'test': {'least': 5}}], 'charts': True}
     assert [(t['q'], t['answer']['kind']) for t in got] == [(f'q {kind}', kind) for kind, _ in told]
     cannot, _, back, word, _, unread = (t['answer'] for t in got)
     assert cannot == {'kind': 'cannot', 'missing': ['P/E'], 'note': 'x' * 300, 'language': 'id'} and unread == {'kind': 'unread', 'language': 'id', 'note': ''}

@@ -115,7 +115,22 @@ def side_by_side(q):
     return tabled('figures', [], {}, cols=cols, rows=[{'t': r['t'], 'name': r['name'], 'last': r['last'], 'v': [(k * 7 + j * 3) % 50 - 20.4 for j in range(len(cols))]} for k, r in enumerate(ROWS[:5])], of=5, next={'id': [], 'en': []}, notes=['Under it.']) | {'says': {'id': 'Ini angkanya.', 'en': 'x'}}
 
 
+def with_chart(q):
+    """An answer of one stock with the chart above it (UD1032): one side of it, a list of one, the days it met a condition (none), and which stock is meant."""
+    base, drawn = {'language': 'id', 'by': BY, 'note': '', 'dates': DATES}, {**side_by_side('panel')['data']['chart']}
+    drawn['panes'] = drawn['panes'][:1]
+    if 'satu saham' in q:
+        return {**base, 'kind': 'screen', 'ask': ASK, 'words': WORDS, 'answer': {'rows': ROWS[:1], 'match': 1, 'eligible': 900, 'total': 900}, 'beside': drawn}
+    if 'kapan' in q:
+        return {**base, 'kind': 'days', 'stock': 'AAXX', 'ask': ASK, 'words': WORDS, 'beside': drawn, 'found': {'days': [], 'from': '2026-11-25', 'to': '2026-12-23', 'closest': None, 'counted': 21}}
+    if 'keluarin' in q:
+        return {**base, 'kind': 'ask', 'question': 'Mau chart saham yang mana?', 'choices': []}
+    return {**on_topic('tren BBCA'), 'beside': drawn, 'by': {**BY, 'tries': 0, 'usd': 0, 'none': 1}}
+
+
 def answer(q):
+    if 'berchart' in q:
+        return with_chart(q)
     if 'panel' in q or 'angka' in q:
         return side_by_side(q)
     if 'support' in q or 'broker' in q or 'uji' in q:
@@ -822,3 +837,57 @@ def test_the_columns_menu_says_so_when_it_cannot_be_read(page):
     page.click('.an [data-a="cols"]')                            # shut
     page.click('.an [data-a="cols"]')
     page.locator('.cp0 label').first.wait_for()
+
+
+def test_an_answer_of_one_stock_has_its_chart_above_the_details(page):
+    """UD1032 (the user 2026-12-29: "Chart otomatis", "Kalau di HP, dikasih drop down aja, see the chart misalkan. Chart di atas."): in the card under the stock's name, under the one row of a list; a phone folds it, and it stays as it was left."""
+    phone = page.viewport_size['width'] < 500
+    shape = """e => { const h = e.querySelector('.hg'), c = h?.querySelector('.kx-c'), b = x => x.getBoundingClientRect(), t = e.querySelector('table'); return h && { fold: h.tagName, open: h.open ?? true, seen: c.checkVisibility(), under: !!e.querySelector('.kx-h') && b(h).top >= b(e.querySelector('.kx-h')).bottom - 1,
+        over: !t || b(h).bottom <= b(t).top + 1, wide: b(c).width <= b(e).width, logo: !!e.querySelector('.fc'), page: document.documentElement.scrollWidth - innerWidth } }"""
+    ask(page, 'berchart tren')
+    card = page.locator('.an').last
+    card.locator('.hg').wait_for()
+    m = card.evaluate(shape)
+    assert m['under'] and m['over'] and m['wide'] and m['logo'] and m['page'] <= 0 and m['fold'] == ('DETAILS' if phone else 'DIV') and m['seen'] is (not phone), m
+    assert card.locator('.by').inner_text() == 'No AI was asked, no cost'
+    if phone:
+        fold = card.locator('.hg>summary')
+        assert fold.inner_text() == 'See the chart' and fold.bounding_box()['height'] >= 36
+        fold.click()
+        page.wait_for_timeout(100)
+        assert fold.inner_text() == 'Hide the chart' and card.evaluate(shape)['seen']
+        page.set_viewport_size({'width': 360, 'height': 844})
+        page.wait_for_timeout(200)
+        assert card.evaluate(shape)['open'], 'drawn again for another width it stays open'
+        page.set_viewport_size({'width': 390, 'height': 844})
+    # the pointer reads the candles, as on every chart of the page
+    c = card.locator('.kx-c')
+    c.scroll_into_view_if_needed()
+    before, box = card.locator('.kx-o').inner_text(), c.bounding_box()
+    page.mouse.move(box['x'] + box['width'] * .3, box['y'] + 40)
+    assert card.locator('.kx-o').inner_text() != before
+    # a list of one: under its row, over the buttons; no day found: the chart alone; which stock is meant: a sentence, no button
+    ask(page, 'berchart satu saham')
+    where = page.locator('.an').last.evaluate("e => [...e.querySelector('.rt').children].map(x => x.className.split(' ').at(-1))")
+    assert where == ['rt-w', 'hg', 'rt-f'], where
+    ask(page, 'berchart kapan')
+    last = page.locator('.an').last
+    assert last.locator('table').count() == 0 and last.locator('.kx .hg').count() == 1 and last.locator('.kx-h .fc').count() == 1
+    ask(page, 'berchart keluarin')
+    assert page.locator('.an').last.locator('button:not(.wy)').count() == 0 and page.locator('.an').last.locator('p').first.inner_text() == 'Mau chart saham yang mana?'
+
+
+def test_no_table_leaves_its_logos_out(page, monkeypatch):
+    """The user 2026-12-29: "ini janga lupa LOGO.. WAJIB", "jangan kau lupa logo": two long heads at 390 and 360 px took the logos from every row; now a long head has two lines, and what still has no room is a swipe away."""
+    head = lambda k, t: {'id': f'c{k}', 'text': t, 'head': t, 'kind': 'number', 'unit': '', 'tf': '1h'}        # noqa: E731
+    monkeypatch.setitem(WORDS, 'conds', [head(1, 'Peaks and bottoms'), head(2, 'Stochastic'), head(3, 'Average volume of days')])
+    monkeypatch.setitem(ASK, 'conds', [{**ASK['conds'][0], 'id': f'c{k}'} for k in (1, 2, 3)])
+    for r in ROWS:
+        monkeypatch.setitem(r, 'cells', {f'c{k}': {'ok': True, 'v': 123456.5, 'ago': None} for k in (1, 2, 3)})
+    ask(page, 'RSI di bawah 40')
+    for width in (page.viewport_size['width'], 390, 360):
+        page.set_viewport_size({'width': width, 'height': 844})
+        page.wait_for_timeout(200)
+        m = page.locator('.an').last.evaluate("""e => { const w = e.querySelector('.rt-w'), t = w.querySelector('table'), r = e.querySelector('tr[data-t]'); return { nl: t.classList.contains('nl'), logo: r.querySelector('.fc').getBoundingClientRect().width,
+            room: w.scrollWidth - w.clientWidth, stay: getComputedStyle(r.cells[0]).position, page: document.documentElement.scrollWidth - innerWidth } }""")
+        assert not m['nl'] and m['logo'] >= 16 and m['page'] <= 0 and (m['room'] <= 1 or m['stay'] == 'sticky'), (width, m)

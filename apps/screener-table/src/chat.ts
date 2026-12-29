@@ -52,16 +52,22 @@ export const SCHEMA = obj({ answer: one('screen', 'test', 'table', 'days', 'stoc
   columns: { type: 'array', items: obj({ i: T, f: T, set: L, broker: S0, tf: one(DAY, '4h', '1h', '15m', ...Object.keys(LONG)), dates: S0, off: { type: 'boolean' } }) },
   question: T, choices: { type: 'array', items: obj({ title: T, detail: T }) }, missing: L });
 
-/** "Keluarin chartnya bisa?" after a list (ERRORS M1688): a chart is there, of one stock, and the answer was that it is outside what can be told. Of one stock above, or named, it is drawn with the figures the screen above is of; of several the person says
-    which. A chart pattern is no chart */
+/** "Keluarin chartnya bisa?" after a list (ERRORS M1688): a chart is there, of one stock, and the answer was that it is outside what can be told. Of one stock above, or named, it is drawn with the figures the screen above is of; of several the person is
+    asked which, in a sentence and with no buttons, for it may be any of them (the user 2026-12-29, UD1032: "kalau ambigu, AI bisa tanya aja"). A chart pattern is no chart */
 const CHART = /\b(?:charts?|grafik|graphs?)(?:nya)?\b/i, PATTERNS = /\b(?:pola|patterns?)\b/i;
+export const WHICH = { id: 'Mau chart saham yang mana? Satu chart untuk satu saham, sebut saja kodenya.', en: 'The chart of which stock? One chart is of one stock: its code is enough.' };
+/** "BREN", as the reply to that question: what it asks for is known, so no model is needed. A reply that says more ("BREN di harian", "yang paling atas") is the model's to read */
+const FILL = /^(?:saham|yang|yg|aja|saja|dong|ya|deh|coba|kode|kodenya|please|the|stock)$/i;
+function told1(q: string, turns: readonly Turn[], cat: Cat, S: Screener): { result: Result; language: 'id' | 'en' } | null {
+  const last = turns.at(-1), ws = q.match(/[\p{L}\d]+/gu) ?? [], code = ws.filter(w => !FILL.test(w)); if (!last?.said || last.ask || last.stock || last.kind || !CHART.test(last.said) || PATTERNS.test(last.said) || code.length !== 1 || S.at(code[0].toUpperCase()) < 0) return null;
+  const language = last.said === WHICH.en ? 'en' as const : 'id' as const, result = chartOf(`chart ${code[0].toUpperCase()}`, turns, cat, S, language); return result && { result, language };
+}
 export function chartOf(q: string, turns: readonly Turn[], cat: Cat, S: Screener, l: 'id' | 'en'): Result | null {
   const last = turns.findLast(t => t.ask || t.stock); if (!last || !CHART.test(q) || PATTERNS.test(q)) return null; const by = new Map(cat.indicators.map(i => [i.id, i]));
   const of = (last.ask ? [...last.ask.conds, ...(last.ask.rank ? [last.ask.rank.c as Cond] : [])] : []).filter(c => by.get(c.i)?.f.find((f: any) => f.k === c.f)?.kind === 'number' && !c.with && !c.dates && !['last', 'cap', 'adv20_idr', 'chg_1d_pct'].includes(c.i)).slice(0, 3), sma = by.get('I01')!, length = (t: string) => ({ i: 'I01', f: 'n1', p: { [sma.p[0].k]: sma.p[0].o.findIndex((o: any) => o.t === t) } }), tf = (last.ask ? allOf(last.ask) : []).find(c => c.tf !== DAY)?.tf ?? DAY;
   const named = [...new Set((q.match(/\b[A-Z]{4}\b/g) ?? []).filter(t => /[a-z]/.test(q) && S.at(t) >= 0))], top = (last.top ?? []).filter(t => S.at(t) >= 0), one = named.length === 1 ? named[0] : named.length ? '' : last.stock || (last.ask?.uni.only.length === 1 ? last.ask.uni.only[0] : top.length === 1 ? top[0] : '');
   if (one) { const figures = S.ask({ conds: [], uni: {}, like: { t: one, d: 0, n: 1, of: (of.length ? of.map(({ i, f, p, br, tf }) => ({ i, f, p, br, tf })) : [length('20'), length('50')].map(x => ({ ...x, tf }))) } }).like!.of; return { kind: 'table', ask: S.ask({ conds: [], uni: { only: [one] } }), table: { shape: 'figures', figures }, note: '' } }
-  const some = (named.length ? named : top).slice(0, 4); if (some.length < 2) return null; const id = l === 'id', on = tf === DAY ? '' : ` ${CANDLES[tf]?.[l] ?? tf}`, what = [...new Set(of.map(c => by.get(c.i)!.s ?? by.get(c.i)!.h))].join(id ? ' dan ' : ' and ');
-  return { kind: 'ask', question: id ? 'Chart saham yang mana? Satu chart untuk satu saham.' : 'The chart of which stock? One chart is of one stock.', choices: some.map(t => ({ title: `Chart ${t}${on}${what ? `${id ? ' dengan' : ' with'} ${what}` : ''}`, detail: S.name(t) })) };
+  return (named.length ? named : top).length < 2 ? null : { kind: 'ask', question: WHICH[l], choices: [] };
 }
 
 /** the names of the form, from the form itself: they are no words for a person. In quotes any of them, bare those written with a line ("value_of"), which no language has */
@@ -493,6 +499,7 @@ export const testOf = (t: any): SaidTest => { const x = t && typeof t === 'objec
 /** One question: the model's answer read and checked; one more try, with the refusal's words, when it cannot be read. */
 export async function question(q: string, turns: readonly Turn[], cat: Cat, S: Screener, call: (messages: Message[]) => Promise<Reply>, prompt = systemPrompt(cat, S), selected = '', /** works a table out, so that what it refuses goes back to the model */ probe?: (a: Ask, t: TableAsk) => unknown, /** the Screener of a past day, and a test of the past worked out */ more: { day?: (d: string) => Promise<Screener>; test?: (a: Ask, t: SaidTest) => unknown } = {}): Promise<Asked> {
   const messages: Message[] = [{ role: 'system', content: prompt }], calls: Reply[] = [], refused: string[] = []; let language: 'id' | 'en' = 'id';
+  const known = selected ? null : told1(q, turns, cat, S); if (known) return { ...known, calls, refused };
   let off = ''; for (const t of turns.slice(-MAX_TURNS)) { messages.push({ role: 'user', content: off + told(t.q, S, cat) + t.q }, { role: 'assistant', content: JSON.stringify(t.table && t.ask ? tellTable(t.ask, t.table, cat) : t.test && t.ask ? { ...tell(t.ask, cat), answer: 'test', test: t.test } : t.stock ? { ...(t.ask ? tell(t.ask, cat) : { part: t.part ?? 'all', ...(t.over ? { over: t.over } : {}) }), answer: t.ask ? 'days' : 'stock', stock: t.stock } : t.kind ? { answer: t.kind, note: t.said ?? '' } : t.ask ? tell(t.ask, cat) : { answer: 'ask', question: t.said ?? '' }) }); off = t.gone?.length ? `[Taken off by hand from the screen above: ${t.gone.join('; ')}]\n` : '' }
   // what the screen above holds, right before the question: a short one ("semua radar") narrows it, "coba lagi" asks for it again. A fact, no rule: where it said "kept unless ..." the model weighed it against the rules for thousands of words, and kept what a new question had not asked (ERRORS M1504)
   const now = turns.findLast(t => t.kind !== 'explain'); if ((now?.ask?.conds.length || now?.ask?.topics) && !now.stock && !now.table && !now.test && !selected) off += `[The screen above holds: ${[...now.ask.conds.map(c => cat.indicators.find(i => i.id === c.i)!.n), ...(now.ask.topics ?? []).map(t => `topic ${t.t}${t.is ? ` ${t.is.join(' or ')}` : ' shown'}`), ...Object.entries(tell(now.ask, cat).stocks).filter(([, v]) => v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `stocks.${k} ${Array.isArray(v) ? v.map((x: any) => x.list ?? x).join(', ') : v}`)].join('; ')}]\n`;
@@ -503,7 +510,9 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
     try {
-      const said = await ofThose(nearest(parse(r.text), q, S), q, turns, S, more.day); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => plainly(x, cat, n);
+      const near = nearest(parse(r.text), q, S), said = await ofThose(near, q, turns, S, more.day); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => plainly(x, cat, n);
+      // a chart asked of several stocks: a table of their figures, or those as columns beside them, is none
+      if ((near.answer === 'table' && near.table?.shape === 'figures' && !near.table.by || near.answer === 'screen' && near.same && !near.conditions?.length) && near.stocks?.only?.length !== 1) { const c = chartOf(q, turns, cat, S, language); if (c?.kind === 'ask') return { result: c, language, calls, refused } }
       if (said.answer === 'cannot') { const c = chartOf(q, turns, cat, S, language); if (c) return { result: c, language, calls, refused } }
       if (said.answer === 'cannot') return { result: { kind: 'cannot', missing: (said.missing ?? []).map(x => text(x, 80)).filter(Boolean).slice(0, 6), note: text(said.note) }, language, calls, refused };
       if (said.answer === 'explain') { const ids = said.what ?? [], above = ids.some(x => same(x, ABOVE)), rest = ids.filter(x => !same(x, ABOVE)); if (above && !turns.some(t => t.ask || t.stock)) throw new Refused('what', `There is no screen and no card of a stock above this question, so "${ABOVE}" stands for nothing. Write the id of what is asked about ("I13"), or answer "cannot".`);
