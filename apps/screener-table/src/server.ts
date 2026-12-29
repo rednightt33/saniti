@@ -140,6 +140,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   }
   /** GET /v1/ai: the DuckDB file's name and size; GET /v1/ai/<name>: the file, or a part of it (Range), as DuckDB reads it over HTTP */
   function ai(req: http.IncomingMessage, res: http.ServerResponse, url: URL): void {
+    if (!cfg.duckdb) throw new Answered(404, { code: 'NOT_FOUND', message: 'The DuckDB file is switched off here (SCREENER_TABLE_DUCKDB).' });
     const dir = path.join(cfg.dir, 'ai'), name = url.pathname.slice('/v1/ai'.length).replace(/^\//, ''), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^screener-[0-9a-f-]+\.duckdb$/.test(f)).sort() : [];
     if (!name) { const f = files.pop(); if (!f) throw new Answered(503, { code: 'SCREENER_NOT_READY', message: 'The DuckDB file is not made yet. Try again in a minute.' }, 60); return send(req, res, 200, { file: f, bytes: fs.statSync(path.join(dir, f)).size, path: `/v1/ai/${f}`, table: f.slice('screener-'.length, -'.duckdb'.length) }) }
     if (!files.includes(name)) throw new Answered(404, { code: 'NOT_FOUND', message: 'That file was replaced by a newer one. Ask GET /v1/ai for its name.' });
