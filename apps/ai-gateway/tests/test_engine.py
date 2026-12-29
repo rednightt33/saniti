@@ -1422,7 +1422,7 @@ def test_the_owner_sets_its_theme_and_what_each_theme_made_is_kept_apart(stand):
 
 
 def test_a_long_research_is_no_silence_and_its_answer_counts(stand):
-    """sub-agents test one after another, an hour without a word (the first session of claude-6, 2026-12-29); an answer belongs to the call before it, however late, unless another call was made since"""
+    """sub-agents work one after another and ask one another, an hour without a word, for all ten the same (the user 2026-12-29); an answer belongs to the call before it, however late, unless another call was made since"""
     state = lambda: [r['state'] for r in stand.rows('SELECT state FROM ai_trader.run WHERE trader = %s ORDER BY run_id', stand.trader)]  # noqa: E731
     used = lambda: stand.sql("INSERT INTO ai_trader.call (trader, created_at, name, asked, ok, ms, characters) VALUES (%s, to_timestamp(%s), 'history.csv', '{}', true, 5, 5)", stand.trader, stand.m.now)  # noqa: E731
     def call():
@@ -1430,20 +1430,16 @@ def test_a_long_research_is_no_silence_and_its_answer_counts(stand):
             assert page('/v1/call', {'trader': stand.trader})[0] == 200
         assert stand.look()
     call()
-    stand.e.desk.sub_agents = (stand.trader,)               # asking the page starts the engine anew
     used()
     stand.m.now += 55 * 60
     stand.look()
-    assert state() == ['answered', 'called'], 'with sub-agents it may test for an hour'
-    stand.e.desk.sub_agents = ()
-    stand.look()
-    assert state()[1] == 'silent'
-    stand.m.now += 9 * 60
+    assert state() == ['answered', 'called'], 'it may work for an hour'
     stand.hand(check=10_000)
     stand.look()
-    assert state()[1] == 'answered', 'more than an hour after its call'
+    assert state()[1] == 'answered', 'however late'
     call()
-    stand.m.now += 95 * 60
+    used()
+    stand.m.now += 61 * 60
     stand.look()
     assert state()[2:] == ['silent', 'called'], 'after a silence of an hour it is called again'
     stand.m.now += 60

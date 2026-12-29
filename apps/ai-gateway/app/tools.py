@@ -1,6 +1,8 @@
 """What an AI trader can do here: read the market as EDGE's indicators see it, and write down what it thinks. No tool places an order, moves money or changes an earlier row."""
+import csv
 import functools
 import inspect
+import io
 import json
 import re
 import time
@@ -22,9 +24,9 @@ from .reading import plain, seconds_of, value_of
 from .worker import Unavailable
 
 # an answer longer than this does not fit what a Claude session takes from one tool (25,000 tokens; figures are 2 to 3 characters a token)
-MOST_CHARACTERS, MOST_FRAMES, MOST_RECENT, MOST_INDICATORS = 50_000, 3, 200, 12
+MOST_CHARACTERS, MOST_FRAMES, MOST_RECENT = 50_000, 3, 200
 FILE_NAME = r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$'
-FILE_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/file', 6, 5, 2 * 1024 * 1024
+REPORT_PATH, FILE_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', 6, 5, 2 * 1024 * 1024
 READS = dict(readOnlyHint=True, openWorldHint=False)
 WRITES = dict(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 
@@ -303,13 +305,41 @@ def why_text(t, catalog):
     return f'\n  {"Why EDGE went in" if t["by_edge"] else "Why you opened it"}: {cut(t["reasons"], 1500)}' + (f'\n  Confirmed by: {stood}' if stood else '')
 
 
+AFTER = ('h24', 'h48', 'h72', 'best_r', 'worst_r', 'target_hours')
+
+
+def report_csv(rows):
+    """every signal and every trade of an AI trader as one table, for its own code: what came of each, and each indicator at the entry by timeframe, with its percentile among the coin's own 30 days"""
+    plain_columns = [k for k in (rows[0] if rows else {}) if k not in ('way', 'after', 'frames', 'btc')]
+    figures, names = [], {}
+    for r in rows:
+        f = {}
+        for where, frames in (('', r['frames']), ('btc.', {tf: v for tf, v in (r['btc'] or {}).items()})):
+            for tf, outs in (frames or {}).items():
+                for k, x in outs.items():
+                    f[f'{where}{tf}.{k}'] = int(x['on']) if 'on' in x else x.get('v')
+                    if x.get('pct') is not None:
+                        f[f'{where}{tf}.{k}.pct'] = x['pct']
+        names.update(dict.fromkeys(f))
+        figures.append(f)
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator='\n')
+    w.writerow([*plain_columns, 'way_hours', 'way_best_r', 'way_worst_r', *(f'after_{k}' for k in AFTER), *names])
+    said = lambda v: v.strftime('%Y-%m-%dT%H:%M:%SZ') if isinstance(v, datetime) else int(v) if isinstance(v, bool) else v      # noqa: E731
+    for r, f in zip(rows, figures):
+        way, after = r['way'] or {}, r['after'] or {}
+        w.writerow([*(said(r[k]) for k in plain_columns), way.get('hours'), way.get('best_r'), way.get('worst_r'), *(after.get(k) for k in AFTER), *(f.get(k) for k in names)])
+    return out.getvalue()
+
+
 def signals_text(a):
     """what the entry rules made by themselves, and the chances the AI left"""
     out = []
     r = lambda v: '' if v is None else f' ({v:+.2f} R)'      # noqa: E731
     if a['signals_made']:
         out.append('# What your entry rules make left alone: followed to stop, target or time, whatever you did with the trade\n' + '\n'.join(
-            f'- {m["name"]} v{m["version"]}: {m["signals"]} signals, {m["taken"]} gone in for{r(m["taken_r"])}, {m["passed"]} not{r(m["passed_r"])}; {m["ended"]} ended{"" if m["average_r"] is None else f", {m["average_r"]:+.2f} R each"}' for m in a['signals_made']))
+            f'- {m["name"]} v{m["version"]}{"" if m["launched"] else ", NOT LAUNCHED"}: {m["signals"]} signals, {m["ended"]} ended' + (f', {m["won"]} of them won ({100 * m["won"] / m["ended"]:.0f}%), {m["average_r"]:+.2f} R each' if m['ended'] else '')
+            + (f'; {m["taken"]} gone in for{r(m["taken_r"])}, {m["passed"]} not{r(m["passed_r"])}' if m['taken'] and m['passed'] else '') for m in a['signals_made']))
     if a['passed']:
         out.append('# Chances you left, and how each ended by the rule\n' + '\n'.join(f'- {g["side"]} {g["ticker"].split(":")[1]}, {when(g["at"])}{", " + g["name"] if g["name"] else ""}: left for "{g["why_not"]}", {g["ended_by"]}, {g["result_r"]:+.2f} R' for g in a['passed']))
     return out
@@ -391,6 +421,8 @@ def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> M
 
     async def items(indicators):
         by = {x['key']: x for x in (await worker.catalog())['indicators']}
+        if 'all' in indicators:
+            return [k for k, x in by.items() if x['outs']]
         for key in indicators:
             if key not in by:
                 raise Refused(f'{key!r} is not an indicator. list_indicators names them.')
@@ -468,7 +500,8 @@ def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> M
             catalog = await worker.catalog()
         except Unavailable:                                 # the account is there without the indicators' names
             catalog = None
-        return account_text(a, catalog=catalog)
+        return account_text(a, catalog=catalog) + (f'\n\n# Your report, to learn from: a CSV with a row for every signal of your rules, launched or not, and every trade, what came of it, and every indicator as it stood at the entry (the address works for {FILE_HOURS} hours: curl -sS --compressed -o FILE \'ADDRESS\')\n'
+                                                       + links.make(public_url(), trader, 'GET', REPORT_PATH, 60 * FILE_HOURS))
 
     @tool('Learn from trades that ended', READS)
     async def read_cases(trader, trade: Annotated[int | None, Field(description='The number of one trade, to have it whole: why it was opened, the way of the price, what was unusual at the entry, what changed until the exit')] = None) -> str:
@@ -568,7 +601,7 @@ def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> M
     async def register_experiment(trader, hypothesis: Annotated[str, Field(min_length=20, max_length=2000, description='What you expect and why it should be so')],
                                   rules: Annotated[str, Field(min_length=20, max_length=4000, description='When it goes in, when it goes out, how it is judged: exact enough for another to repeat it. Several rules in one test: give each a name')],
                                   tickers: Annotated[list[str], Field(min_length=1, max_length=50)], timeframe: Timeframe,
-                                  indicators: Annotated[list[str], Field(max_length=MOST_INDICATORS, description=f'The keys the rules read, at most {MOST_INDICATORS}')] = []) -> str:
+                                  indicators: Annotated[list[str], Field(description='The keys the rules read, any number of them; ["all"]: every indicator, to see which matter most')] = []) -> str:
         """Write an idea down before testing it, and get the address of the past data for it: the whole published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, longer ones as far as there is data; the last day is not in it yet. Without an open experiment there is no past data."""
         coins, [tf], keys = await worker.coins(), await frames([timeframe]), await items(indicators)
         for t in tickers:
@@ -577,12 +610,12 @@ def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> M
         n = await store.add_experiment(trader, hypothesis, rules, tickers, tf, keys)
         held, step = await worker.past(tickers, tf), seconds_of(tf)
         files = '\n'.join(links.make(public_url(), trader, 'GET', '/data/history.csv', 60 * FILE_HOURS, experiment=n, ticker=t) + (f' ({held[t]:,} candles, {held[t] * step / 86400:.0f} days)' if t in held else '') for t in tickers)
-        return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'):\n{files}\n'
+        return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n'
                 f'A value stands at the close of its candle: go in at the next open. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
                 'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out.')
 
     @tool('Finish an experiment', WRITES)
-    async def finish_experiment(trader, experiment_id: int, results: Annotated[list[cases.RuleResult], Field(min_length=1, max_length=12, description='Each rule of the test, with its figures on every coin')],
+    async def finish_experiment(trader, experiment_id: int, results: Annotated[list[cases.RuleResult], Field(min_length=1, max_length=60, description='Each rule of the test, with its figures on every coin')],
                                 note: Annotated[str, Field(min_length=20, max_length=4000, description='What was seen, and what speaks against it')]) -> str:
         """Write down the figures of an experiment, rule by rule and coin by coin, once. EDGE counts which meet the owner's four figures; what is launched is yours to decide. An idea that does not hold may be changed and tested again as a new experiment, as often as it is worth it."""
         e = await store.experiment(trader, experiment_id)

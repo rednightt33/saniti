@@ -6,6 +6,7 @@
 --   ai_trader.ended            an entry of the engine is no answer of the AI: it ends no call and sets no next check
 --   ai_trader.trade            several of a coin; hold_hours, when the engine closes it itself (null: never, those of before);  ended_by 'time'; + near_stop_pct, near_target_pct, how near the price comes before its AI is called, with whether it was
 --   ai_trader.decision         + by_edge, an entry the engine made for a signal; + trade_id, which of several positions a close or an adjust means; + near_stop_pct, near_target_pct
+--   ai_trader.experiment       any number of indicators in a test, not 12: which of them matter most can only be asked of all
 --   ai_trader.experiment_coin  verdict by the user's four conditions, counted from the figures (cases.judged); what the AI had said itself stays in `said`
 --   ai_trader.experiment_result the same of the test as a whole
 --
@@ -59,6 +60,8 @@ CREATE OR REPLACE VIEW ai_trader.ended AS
     SELECT trader, created_at, next_check_minutes FROM ai_trader.decision WHERE action <> 'pass' AND NOT by_edge UNION ALL SELECT trader, created_at, next_check_minutes FROM ai_trader.handoff;
 -- the engine writes the entry it makes; what an AI wrote it cannot change
 GRANT INSERT ON ai_trader.decision TO ai_trader_engine;
+
+ALTER TABLE ai_trader.experiment DROP CONSTRAINT experiment_indicators_check, ADD CONSTRAINT experiment_indicators_check CHECK (cardinality(indicators) <= 500);
 
 -- the user's four conditions: 30 trades, a gain after costs, more than without the signal, a gain without its best 5 %. As app/cases.py `judged` counts them for every test from now on (tests/test_checks.py holds the two together)
 CREATE FUNCTION pg_temp.judged(trades integer, net double precision, other double precision, rest double precision) RETURNS text LANGUAGE sql IMMUTABLE AS $$

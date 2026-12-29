@@ -39,8 +39,16 @@ HOLDS = f"SELECT * FROM ({OF_TESTS} x.verdict = 'supported' AND {NOT_TRADED} ORD
 ALMOST = f'''SELECT * FROM ({OF_TESTS} x.rule <> '' AND x.verdict <> 'supported' AND (x.trades >= 30)::int + (x.average_net_pct > 0)::int + (x.average_net_pct > x.without_signal_pct)::int + (x.without_best_pct > 0)::int = 3 AND {NOT_TRADED}
     ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY trades >= 30 DESC, trades DESC LIMIT 10'''
 # what the entry rule of each strategy made, whatever its AI did with it
-SIGNALS_MADE = '''SELECT s.name, s.version, count(*) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed') AS passed, count(g.ended_by) AS ended, avg(g.result_r) AS average_r,
-    avg(g.result_r) FILTER (WHERE g.answer = 'taken') AS taken_r, avg(g.result_r) FILTER (WHERE g.answer = 'passed') AS passed_r FROM ai_trader.signal g JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s GROUP BY 1, 2 ORDER BY max(g.signal_id) DESC LIMIT 12'''
+SIGNALS_MADE = '''SELECT s.name, s.version, count(*) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed') AS passed, count(g.ended_by) AS ended, count(*) FILTER (WHERE g.result_r > 0) AS won, bool_or(s.launched) AS launched, avg(g.result_r) AS average_r,
+    avg(g.result_r) FILTER (WHERE g.answer = 'taken') AS taken_r, avg(g.result_r) FILTER (WHERE g.answer = 'passed') AS passed_r FROM ai_trader.signal g JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s GROUP BY 1, 2 ORDER BY max(g.signal_id) DESC LIMIT 40'''
+# all there is to learn from: a row for each signal of its rules, traded or not, and for each trade, with the indicators as they stood at the entry (tools.py report)
+REPORT = '''SELECT g.signal_id, t.trade_id, coalesce(s.name, '') AS strategy, s.version, coalesce(g.ticker, t.ticker)::text AS ticker, coalesce(g.side, t.side) AS side, coalesce(g.timeframe, s.entry->>'timeframe') AS timeframe, coalesce(g.at, t.created_at) AS at,
+    CASE WHEN t.trade_id IS NOT NULL THEN t.status WHEN g.why_not = 'not_launched' THEN 'draft' ELSE 'left' END AS status, d.by_edge, g.why_not, t.entry_at, t.entry, t.first_stop, t.stop, t.target, t.risk_pct, t.leverage, t.ended_at, t.exit, t.ended_by, t.by_rule, t.result_r, t.result_usd,
+    g.stop_distance, g.target_distance, g.entry AS rule_entry, g.ended_by AS rule_ended_by, g.ended_at AS rule_ended_at, g.result_r AS rule_result_r, g.best_r AS rule_best_r, g.worst_r AS rule_worst_r, x.figures->'way' AS way, a.figures - 'frames' AS after,
+    coalesce(g.figures->'frames', e.figures->'frames') AS frames, g.figures->'btc' AS btc
+    FROM (SELECT * FROM ai_trader.signal WHERE trader = %(t)s) g FULL JOIN (SELECT * FROM ai_trader.trade WHERE trader = %(t)s) t ON t.decision_id = g.decision_id LEFT JOIN ai_trader.strategy s ON s.strategy_id = coalesce(t.strategy_id, g.strategy_id) LEFT JOIN ai_trader.decision d ON d.decision_id = t.decision_id
+    LEFT JOIN ai_trader.trade_moment e ON e.trade_id = t.trade_id AND e.moment = 'entry' LEFT JOIN ai_trader.trade_moment x ON x.trade_id = t.trade_id AND x.moment = 'exit' LEFT JOIN ai_trader.trade_moment a ON a.trade_id = t.trade_id AND a.moment = 'after'
+    ORDER BY coalesce(g.at, t.created_at), g.signal_id, t.trade_id'''
 PASSED = '''SELECT g.signal_id, g.ticker::text AS ticker, g.side, g.at, g.why_not, g.ended_by, g.result_r, s.name FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s AND g.answer = 'passed' AND g.why_not <> 'not_launched' AND g.ended_by IS NOT NULL ORDER BY g.ended_at DESC LIMIT 8'''
 
 
@@ -103,6 +111,9 @@ class Store:
         for m in await self._all('SELECT trade_id, moment, figures FROM ai_trader.trade_moment WHERE trade_id = ANY(%s)' + ('' if trade_id else " AND moment IN ('exit', 'after')"), ([r['trade_id'] for r in rows],)):
             moments.setdefault(m['trade_id'], {})[m['moment']] = m['figures']
         return [{**r, 'moments': moments.get(r['trade_id'], {})} for r in rows]
+
+    async def report(self, trader):
+        return await self._all(REPORT, {'t': trader})
 
     async def entries(self, trades):
         """{trade: every reading at its entry}"""

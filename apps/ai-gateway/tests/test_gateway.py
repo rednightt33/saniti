@@ -232,7 +232,7 @@ def test_an_alarm_is_tried_on_the_past_set_changed_and_removed(gateway, database
         from fake_worker import PAST
         fake.past = PAST
     assert rows(database, "SELECT version, status, cardinality(tickers), quiet_minutes, past->>'per_day' FROM ai_trader.alarm WHERE name = 'Longs give up' ORDER BY 1") == [(1, 'active', None, 240, '1.4'), (2, 'active', 1, 60, '1.4')]
-    assert other == mine
+    assert other.split('# Your report')[0] == mine.split('# Your report')[0]
 
 
 def test_no_ai_trader_is_given_a_candle_longer_than_four_hours(gateway):
@@ -612,6 +612,40 @@ def test_the_account_says_the_limits_and_each_trade_by_its_number(gateway, datab
     assert f'Why this version (after trade {n}, {late}): Both were stopped' in says(gateway, 'read_journal', trader=t) and 'v2 (active' in says(gateway, 'read_journal', trader=t, strategy='covering') and 'holds 24 h at most' in says(gateway, 'read_journal', trader=t, strategy='covering')
     account = says(gateway, 'read_account', trader=t)
     assert '- covering v1: 2 trades' in account and 'covering v2' not in account and 'its time was over' in account, 'what an earlier version made is not the new one\'s'
+
+
+def test_a_test_may_ask_for_every_indicator(gateway):
+    """which of them matter most can only be asked of all; it was 12 at most, a limit nobody had been told of (2026-12-29)"""
+    n = int((text := says(gateway, 'register_experiment', trader='claude-ten', **{**IDEA, 'indicators': ['all']})).split()[1])
+    from fake_worker import OUTS
+    assert set(httpx.get(fetch(text)).text.splitlines()[0].split(',')) == {'time', 'open', 'high', 'low', 'close', 'volume', *(f'{k}.{o["k"]}' for k, outs in OUTS.items() for o in outs if not o.get('late'))}
+    many = [dict(rule=f'rule {i}', coins=[one(BTC, 41, 43.9, -.12)]) for i in range(30)]
+    assert 'is finished: rejected' in says(gateway, 'finish_experiment', trader='claude-ten', experiment_id=n, results=many, note='Thirty distances of the stop side by side.')
+
+
+def test_the_report_holds_every_signal_and_trade_with_what_stood_at_the_entry(gateway, database):
+    """the user 2026-12-29: "Ini kan semuanya harus ditinjau dan direview kembali. Untuk biar bisa belajar AI-nya", drafts too"""
+    import csv
+    import io
+    t = 'claude-report'
+    says(gateway, 'save_strategy', trader=t, name='the_draft', rules='Short the second push once longs were liquidated.', reason='Shorts that were trapped have closed.')
+    s = strategy_of(database, t, 'the_draft')
+    old, held = traded(database, t, s, opened='80 hours', ended='70 hours', r=1.5), traded(database, t, s, 'CRYPTO:HYPE')
+    frames = lambda v: json.dumps({'frames': {'15m': {'rsi.rsi': {'v': v, 'pct': 91.5}, 'dv_trap.bar_l': {'on': True}}}, 'btc': {'15m': {'rsi.rsi': {'v': 50}}}})          # noqa: E731
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute("INSERT INTO ai_trader.trade_moment (trade_id, moment, at, figures) VALUES (%s, 'entry', now(), %s), (%s, 'exit', now(), %s), (%s, 'after', now(), %s)",
+                  (old, frames(31), old, json.dumps({'frames': {}, 'way': {'hours': 10, 'best_r': 2.1, 'worst_r': -.4}}), old, json.dumps({'frames': {}, 'h24': 3.5, 'best_r': 4})))
+        c.execute("INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, answer, answered_at, decision_id, figures, figures_at) SELECT %s, %s, 'CRYPTO:HYPE', 'long', '15m', now(), 'taken', now(), decision_id, %s, now() FROM ai_trader.trade WHERE trade_id = %s", (t, s, frames(40), held))
+        c.execute("INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, answer, why_not, answered_at, figures, figures_at, entry, exit, ended_by, ended_at, result_r) VALUES (%s, %s, 'CRYPTO:BTC', 'short', '15m', now(), 'passed', 'not_launched', now(), %s, now(), 100, 97, 'target', now(), 1.2)", (t, s, frames(66)))
+    account = says(gateway, 'read_account', trader=t)
+    assert '- the_draft v1, NOT LAUNCHED: 2 signals, 1 ended, 1 of them won (100%), +1.20 R each; 1 gone in for, 1 not (+1.20 R)' in account and '# Your report, to learn from' in account
+    link = fetch(account)
+    got = list(csv.DictReader(io.StringIO(httpx.get(link).text)))
+    assert [(r['status'], r['ticker'], r['strategy'], r['15m.rsi.rsi'], r['15m.rsi.rsi.pct'], r['15m.dv_trap.bar_l'], r['btc.15m.rsi.rsi']) for r in got] == [
+        ('closed', 'CRYPTO:BTC', 'the_draft', '31', '91.5', '1', ''), ('open', 'CRYPTO:HYPE', 'the_draft', '40', '91.5', '1', '50'), ('draft', 'CRYPTO:BTC', 'the_draft', '66', '91.5', '1', '50')]
+    assert (got[0]['result_r'], got[0]['way_best_r'], got[0]['after_h24'], got[2]['rule_result_r'], got[2]['why_not'], got[1]['trade_id']) == ('1.5', '2.1', '3.5', '1.2', 'not_launched', str(held))
+    assert httpx.get(link, headers={'accept-encoding': 'gzip'}).headers['content-encoding'] == 'gzip' and httpx.get(link.replace('by=' + t, 'by=claude-1')).status_code == 401
+    assert httpx.get(fetch(says(gateway, 'read_account', trader='claude-lane'))).status_code == 200, 'also where nothing came of anything yet'
 
 
 def test_what_is_unusual_is_told_with_the_condition_to_write(gateway):

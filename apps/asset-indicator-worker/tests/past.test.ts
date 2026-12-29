@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type http from 'node:http';
 import type net from 'node:net';
 import { slice, STEP } from '../src/bars.ts';
-import { itemOf } from '../src/catalog.ts';
+import { ITEMS, itemOf } from '../src/catalog.ts';
 import { framesFor } from '../src/past.ts';
 import { KEY_HEADER, makeServer, askPast } from '../src/server.ts';
 import { fold, KEY, START } from './fakes.ts';
@@ -23,6 +23,12 @@ test('the published past is every candle of the files with the values of a sheet
   const i = t.rows.length - 1, last = t.rows[i], then = (await s.room.then(A, end, ['5m']))!.frames[0]; assert.equal(then.closed_at, end); assert.equal(+t.at(last, 'close'), five.c[i]);
   for (const [k, o] of [['rsi', 'rsi'], ['dv_cvd_futures', 'delta'], ['dv_trap', 'share']]) assert.equal(+t.at(last, `${k}.${o}`), (then.readings.get(k)!.find(x => x.k === o)!.r as any).v, k);
   assert.ok(Math.abs(+t.at(last, 'dv_cvd_futures.delta') / made[i][2]! - 1) < 1e-5);
+});
+test('a past may hold every indicator there is: which of them matter most is asked of all', async () => {
+  const every = ITEMS.filter(x => x.outs.length).map(x => x.key), r = await get(`/v1/past?ticker=${A}&tf=1h&keys=${every.join()}`), t = table(await r.text()); assert.equal(r.status, 200); assert.ok(every.length > 60);
+  const parts = new Map<string, string>(); for (let i = 0; i < every.length; i += 12) { const p = table(await (await get(`/v1/past?ticker=${A}&tf=1h&keys=${every.slice(i, i + 12).join()}`)).text()); p.head.forEach(h => parts.set(h, p.at(p.rows.at(-1)!, h))) }
+  assert.deepEqual(new Set(t.head), new Set(parts.keys()), 'the columns that parts of twelve give'); for (const [h, v] of parts) assert.equal(t.at(t.rows.at(-1)!, h), v, h);
+  assert.equal((await get(`/v1/history?ticker=${A}&tf=1h&keys=${every.join()}`)).status, 422, 'what is held in the service itself is asked for in small parts');
 });
 test('the share of the trap is the longs\' part of both, in points from half', async () => {
   const r = (await s.room.then(A, end, ['1h']))!.frames[0].readings.get('dv_trap')!, v = (k: string) => (r.find(x => x.k === k)!.r as any).v, l = -v('trap_l'), h = v('trap_s'); assert.ok(l > 0 && h > 0); assert.ok(Math.abs(v('share') - (100 * l / (l + h) - 50)) < .01); assert.ok(!itemOf('dv_trap')!.outs.some(o => o.k === 'ratio'), 'the same once more');

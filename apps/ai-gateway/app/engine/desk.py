@@ -22,7 +22,7 @@ WIB, STEP = timezone(timedelta(hours=7)), timedelta(minutes=5)
 ANSWER_MINUTES, AFTER_SILENCE_MINUTES = 15, 60              # an AI that has neither handed over nor decided by then gave no answer; called again after this long, twice as long after each further one
 MOST_SILENCE_MINUTES = 480
 STILL_AT_IT = timedelta(seconds=90)                         # its session goes on after that while it uses the gateway: another call waits this long after the last use
-TESTING = timedelta(minutes=30)                             # before that it may test an idea in its own shell this long without a word; twice as long where sub-agents do it, one after another (2026-12-29: 40 minutes in the first such session)
+TESTING = timedelta(minutes=60)                             # before that it may work this long in its own shell, or with sub-agents that ask one another, without a word (the user 2026-12-29: the same for all ten)
 SETTLE_S = 150                                              # a close is judged for all coins of an alarm at once: those that come later are waited for this long (the contract's last values take 70 s)
 MOST_REASONS, MOST_REASON, MOST_BYTES = 20, 400, 9000       # what is kept of the reasons of a call; ai_trader.run holds 10,000 bytes
 OWNER_CHARS = 1100                                          # and of its owner's words all of them: they are told again, and its journal shows them
@@ -505,7 +505,7 @@ class Desk:
             AND d.created_at > r2.called_at AND d.created_at < r2.called_at + make_interval(mins => %s) AND NOT EXISTS (SELECT 1 FROM ai_trader.run n WHERE n.trader = r2.trader AND n.state <> 'refused' AND n.called_at > r2.called_at AND n.called_at < d.created_at) WHERE r2.trader = %s AND (r2.state = 'called' OR r2.state = 'silent' AND r2.called_at > %s) GROUP BY r2.run_id) d WHERE d.run_id = r.run_id''',
                         (MOST_SILENCE_MINUTES, trader, now - timedelta(days=1)))
         await c.execute("UPDATE ai_trader.run SET state = 'silent', ended_at = %s WHERE trader = %s AND state = 'called' AND called_at < %s AND NOT EXISTS (SELECT 1 FROM ai_trader.call u WHERE u.trader = %s AND u.created_at > %s)",
-                        (now, trader, now - timedelta(minutes=ANSWER_MINUTES), trader, now - TESTING * (2 if trader in self.sub_agents else 1)))
+                        (now, trader, now - timedelta(minutes=ANSWER_MINUTES), trader, now - TESTING))
 
     async def silent(self, c, trader):
         """how many of its newest calls in a row brought nothing, and what the last of them was made for"""
