@@ -39,7 +39,7 @@ export function initAxis(ctx: Ctx) {
       let on = false;
       try{ on = chart.panes()[0].getSeries().some(s => { const o: any = s.options(); return o.visible !== false && (o.priceScaleId || 'right') === 'right' && s.data().length > 0 }) }catch(e){}
       if(on === shown) return; shown = on;
-      chart.priceScale('right', 0).applyOptions({ textColor:on ? chart.options().layout.textColor : 'rgba(0,0,0,0)', ticksVisible:on });
+      chart.priceScale('right', 0).applyOptions({ textColor:on ? chart.options().layout.textColor : 'rgba(0,0,0,0)', ticksVisible:false });       // none, as on the left: a tick before a signed figure read as its minus ("– 47.20M" for +47.20M; ERRORS M1693)
     };
     watchEvery(check, 300); requestAnimationFrame(check);
   }

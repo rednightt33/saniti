@@ -1520,6 +1520,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1688 | "Keluarin chartnya bisa?" was answered with "di luar yang bisa dijawab: chart", though one stock can be drawn (the user, 2026-12-29) | KS-26 |
 | M1689 | On a phone two long heads took the logo from every row of a list; then a code lay under the first figure at 360 px | KS-24, KS-08 |
 | M1691 | A page imported a file of another page that its image did not copy: the deploy failed | KS-24, KS-29 |
+| M1692 | A period counted by the chart's candles: weeks for five days, "24h" of three hours, rows between two candles lost (audit of five, 2026-12-29) | KS-16, KS-23 |
+| M1693 | Weeks before the data read 0 and NaN; an axis tick read as a minus (audit of five, 2026-12-29) | KS-14, KS-08 |
+| M1694 | "Exact" said of a sum that is not, and limits of the data not told (audit of five, 2026-12-29) | KS-21 |
+| M1695 | Rows of a contract without a price candle dropped from every sum (audit of five, 2026-12-29) | KS-16 |
 
 ### Checker findings with no ERRORS entry
 

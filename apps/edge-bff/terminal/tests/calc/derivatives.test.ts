@@ -175,12 +175,14 @@ describe('the contract on the chart\'s candles', () => {
     const lots = (gone: number) => trapped(Array.from({ length:1000 }, (_, i) => ({ t:T0 + i * 300, c:50, moved:1, before:1000, net:i >= 100 && i < 100 + gone ? null : 1 }))); expect([lots(10)[900] === null, lots(40)[900], lots(40)[999] === null]).toEqual([false, null, false]);
   });
   it('a hole in the live candles is no smaller sum: the file\'s row, or none (audit-3, A3-2)', () => {
-    const live = (gone: (i: number) => boolean, more: (i: number) => any = () => ({})) => Array.from({ length:288 }, (_, i) => i).filter(i => !gone(i)).map(i => [T0 + i * 300, ...row(1, more(i)).slice(0, 13)]), hour = (h: number) => T0 + h * 3600;
+    const live = (gone: (i: number) => boolean, more: (i: number) => any = () => ({})) => Array.from({ length:288 }, (_, i) => i).filter(i => !gone(i)).map(i => [T0 + i * 300, ...row(1, more(i)).slice(0, 13)]), hour = (h: number) => T0 + h * 3600, day = Array.from({ length:24 }, (_, h) => hour(h));
+    /** a chart with every hour of the day, read at some of them */
+    const at = (r: Rows, hours: number[]) => Object.fromEntries(Object.entries(r.on(day, false)).map(([k, v]) => [k, hours.map(h => v[h])]));
     const file = (futures: boolean, spot: boolean, t: number[] = []) => ({ ...doc(t, () => row(7)), every:{ futures, spot } });
-    const r = new Rows(3600); r.addFile(file(true, true, [hour(2)])); r.addLive(live(i => (i >= 26 && i < 30) || i === 65 || i >= 282), null); const on = r.on([hour(2), hour(5), hour(6), hour(23)], false);
+    const r = new Rows(3600); r.addFile(file(true, true, [hour(2)])); r.addLive(live(i => (i >= 26 && i < 30) || i === 65 || i >= 282), null); const on = at(r, [2, 5, 6, 23]);
     expect([on.f, on.fv, on.lo]).toEqual([[7, null, 12, 6], [7, null, 12, 6], [7, null, 12, 6]]); expect(on.c[1]).toBe(1);                                              // hour 2 is the file's, 5 has a hole, 23 is running
     const quiet = new Rows(3600); quiet.addFile(file(false, false)); quiet.addLive(live(i => i % 3 === 1), null); expect(quiet.on([hour(3)], false).f).toEqual([8]);    // a coin nobody trades every 5 minutes
-    const spotOf = (always: boolean, gone: (i: number) => boolean) => { const r = new Rows(3600); r.addFile(file(true, always)); r.addLive(live(() => false, i => gone(i) ? { s:null, su:null, sv:null } : {}), null); return [r.on([hour(3), hour(4), hour(23)], false).s, r.on([hour(3)], false).f] };
+    const spotOf = (always: boolean, gone: (i: number) => boolean) => { const r = new Rows(3600); r.addFile(file(true, always)); r.addLive(live(() => false, i => gone(i) ? { s:null, su:null, sv:null } : {}), null); return [at(r, [3, 4, 23]).s, r.on([hour(3)], false).f] };
     expect(spotOf(true, i => i === 40 || i === 287)).toEqual([[null, 12, 11], [12]]);                                                                                   // the newest 5 minutes: spot's first trade is still to come
     expect(spotOf(false, i => i === 40)).toEqual([[11, 12, 12], [12]]);                                                                                                 // RAY and CVX: nobody traded in it
   });
@@ -195,6 +197,13 @@ describe('the contract on the chart\'s candles', () => {
     { const r = new Rows(3600), t = Array.from({ length:12 }, (_, i) => T0 + i * 3600), d: any = doc(t, () => row(1), [[T0, 1e-4], [T0 + 28800, 1e-4]]); d.paid.h = [4, 4]; r.addFile(d); expect([r.on(t, false).gap[0], r.on(t, false).gap[9]]).toEqual([4, 4]) }      // the settlement between them is missing in the source: the hours are its own
     const r = new Rows(3600), day = Array.from({ length:30 }, (_, i) => T0 + i * 3600); r.addFile(doc(day, () => row(1), [[T0 - 28800, 1e-4], [T0, 1e-4], [T0 + 14400, 5e-5], [T0 + 18000, 1e-5]]));
     const g = r.on(day, false).gap; expect([g[0], g[3], g[4], g[5], g[29]]).toEqual([8, 8, 4, 1, 1]); const q = new Rows(3600); q.addFile(doc(day, () => row(1), [[T0, 1e-4], [T0 + 57600, 1e-4]])); expect([q.on(day, false).gap[1], q.on(day, false).gap[20]]).toEqual([null, 8]);
+  });
+  it('gives the rows of a coin without a price candle to the candle after them, and never changes a candle that has closed (UD1041, ERRORS M1695)', () => {
+    const t = Array.from({ length:12 }, (_, i) => T0 + i * 300), r = new Rows(300), nth = (x: number) => (x - T0) / 300; r.addFile({ ...doc(t, x => row(nth(x), { f:nth(x) + 1, fu:10 * (nth(x) + 1), oi:100 + nth(x), lo:1 })), every:{ futures:true, spot:true } }); const seen = [0, 1, 4, 5, 9].map(i => t[i]), on = r.on(seen, false);
+    expect([on.f, on.fu, on.lo]).toEqual([[1, 2, 3 + 4 + 5, 6, 7 + 8 + 9 + 10], [10, 20, 120, 60, 340], [1, 1, 3, 1, 4]]); expect([on.oi, on.c]).toEqual([[100, 101, 104, 105, 109], [0, 1, 4, 5, 9]]);        // what is summed, and what is read at the end
+    for (let k = 1; k < seen.length; k++) { const then = r.on(seen.slice(0, k), false); expect(then.f).toEqual(on.f.slice(0, k)) }                                     // as it was read when each candle was the last
+    const hole = new Rows(300); hole.addFile({ ...doc(t.filter((_, i) => i !== 4), x => row(nth(x), { f:1 })), every:{ futures:true, spot:true } }); expect(hole.on(seen, false).f).toEqual([1, 1, null, 1, 4]);        // its own row is missing: a hole, not a smaller sum
+    const quiet = new Rows(300); quiet.addFile({ ...doc(t.filter((_, i) => i !== 4), x => row(nth(x), { f:1 })), every:{ futures:false, spot:false } }); expect(quiet.on(seen, false).f).toEqual([1, 1, 2, 1, 4]);
   });
   it('keeps the last reading of a candle and never a gap as a zero', () => {
     expect(sumRows([row(2), row(3, { oi:null, s:null })])).toEqual(row(5, { c:3, oi:2, ls:3, fr:3, tp:3, s:2, tl:3, ts:3, el:3, es:3 }));
