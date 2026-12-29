@@ -36,7 +36,7 @@ export function overChart(o: On, q: string, a: Ask, goesOn: boolean): Refused | 
 /** a condition as the page reads it on the candles of its chart */
 export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** within how many of its newest candles, where the question named a time */ back?: number; with?: { def: SeriesDef; br: string } }
 export interface DaysRead { /** the candles they are read on: the chart's own, or the day's where one of them has no others (what brokers did) */ tf: string; conds: ReadCond[]; logic: Ask['logic']; need: number; /** which conditions are one part: joined, they hold together */ parts: number[][]; /** the class of each broker, for the figures of a class */ classes: Record<string, string> }
-/** what happens on one candle: a signal, or a figure or a line that crosses. Its day is that one; "within 20" of it says how far back to look, and is no reason to mark the nineteen after it (ERRORS M1698) */
+/** what happens on one candle: a signal, or a figure or a line that crosses. Its day is that one; "within 20" of it says how far back to look, and is no reason to mark the nineteen after it (ERRORS M1701) */
 const event = (how: OnDays): boolean => how.kind === 'signal' || how.op[0] === 'x';
 /** the conditions of a form about days as they are asked over a chart: an event without a time is looked for on all of it, where a screen looks back so many candles */
 export const everTime = <T extends { op: string; within: number | null }>(xs: readonly T[] | undefined): T[] => (xs ?? []).map(c => c.within === null && (c.op === 'is' || c.op === 'is_not' || c.op.startsWith('crosses')) ? { ...c, within: 1 } : c);

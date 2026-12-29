@@ -208,7 +208,7 @@ Read before you build; each cost a deploy, a day or the user's trust at least tw
 | Answers are suddenly twice as slow and dear | OpenRouter drew another provider for the new text | not the rules' fault before it is measured at one provider; open as UD973 | M1504, M1545 |
 | Two columns under one head | what tells them apart stands elsewhere: the broker, the timeframe, the days | the head takes what differs | M1506, M1512, M1683 |
 | Logos gone, text cut, one line thicker | a table that does not fit gives something up; two borders meet | sideways under a first column that stays; the logo gives way last; look at 360 px and at a side panel | M1484, M1550, M1644, M1668, M1689 |
-| A name on EDGE's own screen is read as another figure | the dictionary holds our plain name, not the Terminal's; every name in it is paid for with every question | such a name is told beside the question that holds it: `shownIn`, `misnamed` in `names.ts`, from the catalog's own list | M1697 |
+| A name on EDGE's own screen is read as another figure | the dictionary holds our plain name, not the Terminal's; every name in it is paid for with every question | such a name is told beside the question that holds it: `shownIn`, `misnamed` in `names.ts`, from the catalog's own list | M1700 |
 | Raising a limit "to be safe" | a longer reply only lets a lost model run on | look at the longest right answer first (5,846 tokens of 6,000) | M1687 |
 
 ## 8. Tests, deploy, way back
@@ -280,7 +280,7 @@ history and the same day's money. A change of a question's reading is a change o
 - **"Tidak boleh."**: the AI adds no indicator and changes no timeframe and no ticker.
 - **What an answer names is shown first**, dashed, and leaves with the next answer; "Keep on chart" makes it the person's own drawing, one step of Undo. A kept day stays as it was ("Diam seperti gambar biasa").
 - **A level's note is read from the candles in front** (`apps/edge-bff/terminal/src/app/lab/chat/geometry.ts`): "peak of 9 Sep" is the newest candle that made the price; a zone is where other turns lie within half a usual candle's range of it; the trend line runs over the peaks or under the bottoms and is none where the price has crossed it.
-- **The days are counted on the chart's candles**, where the engine keeps 21 days. An event is marked on its own day; a time in the question says how far back to look, and is no reason to mark the days after it (M1698). What has no days on a chart (a pattern, a place among stocks, two dates) says so and gives the engine's.
+- **The days are counted on the chart's candles**, where the engine keeps 21 days. An event is marked on its own day; a time in the question says how far back to look, and is no reason to mark the days after it (M1701). What has no days on a chart (a pattern, a place among stocks, two dates) says so and gives the engine's.
 - **IDX shares only**, coins in the third stage; an index or a coin on the chart: the chat says so and answers of stocks by name.
 
 **Not there yet:** a setting the engine's list has not (RSI of 10 days: the nearest is taken and said), notes on the big days, one broker's trail and the boxes of a past test (stage 2), coins (stage 3).

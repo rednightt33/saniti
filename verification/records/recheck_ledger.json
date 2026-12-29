@@ -74976,7 +74976,7 @@
   {
    "run": "",
    "errors": [
-    "M1697"
+    "M1700"
    ],
    "open_row": "",
    "recheck": [],
@@ -74987,23 +74987,23 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Ask with names read off the Terminal's own chart (Net Ratio, HAKA, Transaction Size, Buy VWAP), of the paid model.",
-   "key": "agent_20261229-terminal-chat/M1697",
+   "key": "agent_20261229-terminal-chat/M1700",
    "from": "fix",
    "status": "waiting",
-   "finding_id": "M1697",
+   "finding_id": "M1700",
    "title": "\"Net ratio\" read as the net buying of foreigners",
    "finding": "\"tandai hari ketika net ratio di atas 10% tapi harganya turun\" used FL11 (foreign net buying, % of value) with the note \"Net ratio dibaca sebagai net buying asing\"; the Terminal shows FL58 as \"Trade Flow · Net Ratio\".",
    "fix_commits": [
     "2ce51ec71"
    ],
-   "fix_note": "ERRORS M1697, Fixed",
+   "fix_note": "ERRORS M1700, Fixed",
    "author_test": "tests/on-chart.test.ts; the paid model not asked again",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1697"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1700"
   },
   {
    "run": "",
    "errors": [
-    "M1698"
+    "M1701"
    ],
    "open_row": "",
    "recheck": [],
@@ -75014,18 +75014,18 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Signals, crosses and numbers with and without a time, on 1 hour to a month, against sums of your own.",
-   "key": "agent_20261229-terminal-chat/M1698",
+   "key": "agent_20261229-terminal-chat/M1701",
    "from": "fix",
    "status": "waiting",
-   "finding_id": "M1698",
+   "finding_id": "M1701",
    "title": "160 days marked for 8 golden crosses",
    "finding": "\"tandai kapan golden cross MA20 sama MA50\" on INDY marked every one of the 20 days after each cross: \"160 hari sejak 26 Mar 2024\".",
    "fix_commits": [
     "2ce51ec71"
    ],
-   "fix_note": "ERRORS M1698, Fixed",
+   "fix_note": "ERRORS M1701, Fixed",
    "author_test": "tests/on-chart.test.ts; the eight days against the raw closes",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1698"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1701"
   },
   {
    "run": "",

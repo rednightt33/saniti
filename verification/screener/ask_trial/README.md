@@ -179,4 +179,4 @@ In all 8 answers about one stock its code was left out (one provider, Alchemy, w
 ## Asked over the Terminal's chart (`chart.mjs`, 29 December 2026; params `"set": "chart"`)
 
 Five questions as the Terminal's chat sends them, the stock, its candles and the days picked in a line before the question. DeepSeek V4.1 Flash 1214, Low: four right (the brokers of the days picked, levels on the 1 hour candles, the days of a golden cross, foreigners of the chart's stock although the answer above was of ADRO);
-"net ratio" was read as the net buying of foreigners (ERRORS M1697, put right since, not asked again). US$ 0.0006 for all five, the first 0.0004 for the whole text; 2.3 to 5.9 s.
+"net ratio" was read as the net buying of foreigners (ERRORS M1700, put right since, not asked again). US$ 0.0006 for all five, the first 0.0004 for the whole text; 2.3 to 5.9 s.

@@ -39,7 +39,7 @@ export function told(q: string, S: Screener, cat: any): string {
 }
 
 /* A name EDGE shows for an indicator, on the Terminal's chart or among the Screener's other words for it, that the text the model reads does not hold: 339 of the catalog's 814 on 2026-12-29. "Net ratio" is what the Terminal calls FL58; the
-   dictionary says "Aggressive buys − sells", so the model took it for the net buying of foreigners (ERRORS M1697). The dictionary is paid for with every question and stays as it is: such a name is said beside the question that holds it. */
+   dictionary says "Aggressive buys − sells", so the model took it for the net buying of foreigners (ERRORS M1700). The dictionary is paid for with every question and stays as it is: such a name is said beside the question that holds it. */
 export interface Shown { /** as it stands in the question */ n: string; /** the indicators that are called so */ ids: string[]; /** what the dictionary calls it, where it is one */ is: string }
 const plain = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, ' ').trim()} `, MOST = 5;
 const hid = new WeakMap<object, { text: string; names: Map<string, string[]> }>();

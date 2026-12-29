@@ -4057,8 +4057,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agent_20261229-terminal-chat/M1697` | "Net ratio" read as the net buying of foreigners | `2ce51ec71` | branch | M1697 | 0 |
-| `agent_20261229-terminal-chat/M1698` | 160 days marked for 8 golden crosses | `2ce51ec71` | branch | M1698 | 0 |
+| `agent_20261229-terminal-chat/M1700` | "Net ratio" read as the net buying of foreigners | `2ce51ec71` | branch | M1700 | 0 |
+| `agent_20261229-terminal-chat/M1701` | 160 days marked for 8 golden crosses | `2ce51ec71` | branch | M1701 | 0 |
 | `agent_20261229-terminal-chat/M1699` | "Reading the chart…" stayed for good | `26c4c6be0` | branch | M1699 | 0 |
 
 ## Hitungan per status

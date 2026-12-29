@@ -25870,7 +25870,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Fixed:** an answer about days without rows takes its card away. **Covers:** both. **Not:** nothing known.
 - **Verified:** `test_days_picked_that_hold_none_say_so_and_nothing_is_waited_for`.
 
-### M1698 — "Mark when the golden cross was" marked 160 days for 8 crosses (found 2026-12-29 by the agent with the model's own answer on INDY's real chart; fixed in `2ce51ec71`, on the session branch, before it was ever deployed; tested by its author only)
+### M1701 — "Mark when the golden cross was" marked 160 days for 8 crosses (found 2026-12-29 by the agent with the model's own answer on INDY's real chart; fixed in `2ce51ec71`, on the session branch, before it was ever deployed; tested by its author only)
 
 - **Symptom:** the Terminal's chat marked every one of the 20 days after each cross of SMA 20 and 50, "160 hari sejak 26 Mar 2024".
 - **Verified root cause:** `within` says of a screen on how many of the newest candles something may have been so, 20 where nobody says; `on-chart.ts` `readOf` gave it to the page as it was, and `holdsOn` then holds on every candle that has the event within the 20 before it. The service's own days (`Screener.days`) use it only to say how far back to look.
@@ -25879,7 +25879,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every signal, cross and number with a time, on every timeframe. **Not:** a kept conversation of the AI Screener opened in the Terminal keeps its 20 days, as its chip says.
 - **Verified:** the eight days against a sum of the raw closes made apart from it; `tests/on-chart.test.ts` against its own averages.
 
-### M1697 — "Net ratio", as the Terminal calls it, was read as the net buying of foreigners (found 2026-12-29 by the agent among five paid questions; fixed in `2ce51ec71`, on the session branch, not deployed; the AI Screener on the beta has it too; tested by its author only, the paid model not asked again)
+### M1700 — "Net ratio", as the Terminal calls it, was read as the net buying of foreigners (found 2026-12-29 by the agent among five paid questions; fixed in `2ce51ec71`, on the session branch, not deployed; the AI Screener on the beta has it too; tested by its author only, the paid model not asked again)
 
 - **Symptom:** "tandai hari ketika net ratio di atas 10% tapi harganya turun" used FL11 with the note "Net ratio dibaca sebagai net buying asing persen dari nilai transaksi"; the Terminal shows FL58 as "Trade Flow · Net Ratio".
 - **Verified root cause:** the dictionary the model reads holds our plain name of an indicator ("Aggressive buys − sells") and not the names EDGE shows on its charts: 339 of the catalog's 814 names stand nowhere in it. Only the connector's search and the names after an @ knew them.
