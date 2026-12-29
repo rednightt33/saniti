@@ -1,11 +1,11 @@
 /* EXEC-INDICATOR-BOARD stage 3 (the agreed mockup v17, verification/strategy_monitor/mockup/indicators): the Indicators tab of the Strategy Monitor: which tickers are extreme now, on the
    indicators the user chose. The alias '@edge-lab-board' of the lab build only (vite.config.ts). Its worker (worker.ts) reads the coins and computes; here is what is seen. */
 import './board.css';
-import { edge } from '../../../shared/edge-session.ts';
 import { onSeen, seen } from '../../../shared/seen.ts';
 import { makeSplit } from '../../../pattern_scan/src/split.ts';
 import type { Asset } from '../../../terminal/src/app/lab/board/door.ts';
 import { hhmm } from '../model.ts';
+import type { Api } from '../types.ts';
 import { esc } from '../tables.ts';
 import { addIndicator, addTicker } from './add.ts';
 import { makeChart } from './chart.ts';
@@ -29,7 +29,7 @@ const PANEL = `<section class="pn ind-top" aria-label="Indicators"><div class="p
 /** a price candle of 5 minutes, and two more for it to come */
 const LATE_S = 420, HEARD_MS = 180_000, LISTS_MS = 1000;
 
-export function makeBoard(api: { terminal(ticker: string): void }, toast: (words: string, undo?: () => void) => void) {
+export function makeBoard(api: Pick<Api, 'terminal' | 'ask'>, toast: (words: string, undo?: () => void) => void) {
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector(q) as T;
   document.querySelector('#tabs')!.insertAdjacentHTML('beforeend', '<button role="tab" type="button" data-t="ind">Indicators</button>'); $('.head').insertAdjacentHTML('beforeend', '<div class="actions" id="actInd" hidden><span class="pill" id="indP"></span></div>');
   const root = document.createElement('div'); root.id = 'tabInd'; root.hidden = true; root.innerHTML = PANEL; $('#view').append(root);
@@ -45,7 +45,7 @@ export function makeBoard(api: { terminal(ticker: string): void }, toast: (words
     worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); worker.onerror = () => { broken = true; pill() };
     worker.onmessage = ({ data: m }: MessageEvent<FromWorker>) => {
       if ('frame' in m) { if (m.frame.of !== asked) return; const drawn = 'drawn' in m.frame; F = { ...m.frame, drawn: drawn ? m.frame.drawn : F?.drawn }; took(drawn) }
-      else if ('ask' in m) void edge.send(m.path, m.body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m.body) }).then(async r => ({ ok: r.ok, status: r.status, text: await r.text() }), () => ({ ok: false, status: 0, text: '' })).then(answer => tell({ said: m.ask, answer }));
+      else if ('ask' in m) void api.ask(m.path, m.body).then(answer => tell({ said: m.ask, answer }));
       else { coins = m.assets; for (const f of find) f(coins); find = [] }
     };
     want();

@@ -32508,7 +32508,8 @@ kolom paling sempit 76 px, tanda terlambat 7 dan 3 menit.
 
 Mundur: `asset-publisher` `c349eb25`, `terminal-api` `501317b7`, `edge-bff` `b848aab9` (commit `0040f0a4a`), kebalikan urutannya. Berkas ringkas yang tertinggal tidak dibaca siapa pun.
 
-Sesi ini berjalan di lingkungan "AI Trader", yang sengaja tanpa kunci Railway, jadi langkah 1 dan 2 tidak bisa dijalankan darinya.
+Sesi ini berjalan di lingkungan "AI Trader", yang sengaja tanpa kunci Railway, jadi langkah 1 dan 2 tidak bisa dijalankan darinya. User 2026-12-29: "Ok", menjawab "Boleh saya buka satu sesi baru di lingkungan "Default" untuk memasang `asset-publisher` dan `terminal-api`
+setelah pemeriksaan GitHub lulus?" (pilihan lain: kunci Railway di lingkungan ini, yang juga dipakai jadwal AI Trader). Sesi baru itu hanya mengerjakan langkah 1 dan 2.
 
 ### Menunggu user
 

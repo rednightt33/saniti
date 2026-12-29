@@ -34,4 +34,5 @@ export interface PaneAnswer { n: number; /** of a condition that must be active:
 export interface ChartAnswer { ticker: string; setup: string; side: Side | null; candle_t: number; from_t: number; panes: PaneAnswer[]; lines: { name: string; tf_s: number; t: number[]; v: Nn[] }[]; levels: { n: number; active?: true; v: number; word: string }[]; facts: Facts }
 export interface Api { state(): Promise<State>; past(): Promise<Past>; bars(ticker: string, trade: number | null): Promise<BarsAnswer>; chart(ticker: string, setup: string, trade: number | null): Promise<ChartAnswer>;
   save(settings: Settings, revision: number): Promise<{ settings: Settings; revision: number }>; pause(side: Side, paused: boolean): Promise<Switched>; trade(ticker: string, setup: string, on: boolean): Promise<Switched>; terminal(ticker: string): void;
+  /** any route of this origin, its answer as it came; status 0: none came */ ask(path: string, body?: unknown): Promise<{ ok: boolean; status: number; text: string }>;
   telegram(): Promise<Telegram>; telegramLink(): Promise<LinkCode>; telegramTest(): Promise<unknown>; telegramOff(): Promise<Telegram> }
