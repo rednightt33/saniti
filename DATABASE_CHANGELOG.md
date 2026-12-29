@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: what each rule of a test made, and whether a close was asked for by the rules
+
+- **The user's go (2026-12-29):** "OK B", to the texts shown and to the results kept rule by rule. `dev` and the beta; the live site is not in it.
+- **`20261229_130_ai_trader_rule_results.sql`** (sha256 `cfe19084…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 09:22 UTC), then applied (09:24 UTC). `ai_trader.experiment_coin` has `rule` (now in its key) and `without_best_pct`; `ai_trader.strategy` has `experiment_rules`; `ai_trader.decision` and `ai_trader.trade` have `by_rule`. 353 results of 34 tests and 32 versions of strategies kept, all without a rule's name: they are from before.
+- **Read back:** the gateway's role is refused at a change of a result; the key, the check on `by_rule` and the rights as the file has them. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/rules_*.log`. Rollback: the block at the end of the file.
+
 ## 2026-12-29 — EXEC-AI-TRADER: what the AI traders are reminded of, and what the price did after a ring
 
 - **The user's go (2026-12-29):** "go", to the gaps found after "audit lagi, ada celah apa saja". `dev` and the beta; the live site is not in it.
