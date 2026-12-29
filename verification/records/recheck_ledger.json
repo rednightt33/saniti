@@ -75026,6 +75026,33 @@
    "fix_note": "ERRORS M1698, Fixed",
    "author_test": "tests/on-chart.test.ts; the eight days against the raw closes",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1698"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1699"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Conditions never met, with and without days picked, on every timeframe.",
+   "key": "agent_20261229-terminal-chat/M1699",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1699",
+   "title": "\"Reading the chart…\" stayed for good",
+   "finding": "Days picked with Alt+B and a condition none of them met: the sentence said so and \"Reading the chart…\" went on under it.",
+   "fix_commits": [
+    "26c4c6be0"
+   ],
+   "fix_note": "ERRORS M1699, Fixed",
+   "author_test": "tests/test_ai_screener_beside_chart.py",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1699"
   }
  ]
 }

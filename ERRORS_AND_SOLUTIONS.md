@@ -25862,6 +25862,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
+### M1699 — "Reading the chart…" stayed for good where no day of those picked fits (found 2026-12-29 by the agent while it drew a mockup on the built page; fixed in `26c4c6be0`, on the session branch, before it was ever deployed; tested by its author only)
+
+- **Symptom:** with days picked with Alt+B and a condition none of them met, the sentence said so and the line "Reading the chart…" went on under it.
+- **Verified root cause:** `beside-chart.ts` `dress` puts the new table in place of what stands there and does nothing when there is no table; the line that waits was then never taken away.
+- **General class:** a place holder that only a result replaces. Every answer without rows had it here: days picked that hold none, a condition a stock never met.
+- **Fixed:** an answer about days without rows takes its card away. **Covers:** both. **Not:** nothing known.
+- **Verified:** `test_days_picked_that_hold_none_say_so_and_nothing_is_waited_for`.
+
 ### M1698 — "Mark when the golden cross was" marked 160 days for 8 crosses (found 2026-12-29 by the agent with the model's own answer on INDY's real chart; fixed in `2ce51ec71`, on the session branch, before it was ever deployed; tested by its author only)
 
 - **Symptom:** the Terminal's chat marked every one of the 20 days after each cross of SMA 20 and 50, "160 hari sejak 26 Mar 2024".
