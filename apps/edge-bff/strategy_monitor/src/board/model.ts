@@ -34,9 +34,10 @@ export function inksOf(c: Pick<Column, 'key' | 'k' | 'p'>): { up: Ink; down: Ink
   if (['alpha_volatile', 'alpha_stochastic', 'rsi', 'stochastic', 'ema'].includes(c.key) || c.key === 'alpha_price_structure_v2' && c.p.show === 'Support') return { up: 'r', down: 'g' };
   return { up: figureOf(c).one && !LONGS.has(figureOf(c).k) ? 'r' : 'g', down: 'r' };
 }
-let last = 0;
+/** a name of its own for a column, on every device a person has open (store.ts) */
+const fresh = () => `c${Math.random().toString(36).slice(2, 10)}`;
 export function column(key: string, k: string, tf: string, p: Params = {}, only: string[] | null = null): Column {
-  const c = { key, k, tf, only, p: { ...defaultsOf(key), ...p }, side: 'both' as Side, also: [], keep: KEEP, own: {}, u: `c${++last}` }; c.k = figureOf(c).k; return { ...c, ...inksOf(c) };
+  const c = { key, k, tf, only, p: { ...defaultsOf(key), ...p }, side: 'both' as Side, also: [], keep: KEEP, own: {}, u: fresh() }; c.k = figureOf(c).k; return { ...c, ...inksOf(c) };
 }
 /** changes a column's setting. What it shows decides its figure and its colours too, also those of a ticker with settings of its own, unless they were chosen by hand */
 export function setParam(c: Column, k: string, v: unknown): void {
@@ -48,7 +49,7 @@ export const ownOf = (c: Column): Rule => structuredClone({ p: ownPart(c.p), sid
 export const ruleOf = (c: Column, ticker: string): Column => { const o = c.own[ticker]; return o ? { ...c, ...o, p: { ...c.p, ...o.p } } : c };
 /** the first columns of the table (the user 2026-12-29: the futures ones, then "Price Structure V2, edge volatility, edge price action, alpha extract, edge stochastic ... EMA, across time frame. Stochastic, RSI") */
 export const FIRST = (): Column[] => ([['dv_absorption', 'took_l', '5m'], ['dv_liquidations', 'short', '15m'], ['dv_liquidations', 'long', '15m'], ['dv_trap', 'share', '15m', { show: 'Long %', days: 2 }], ['dv_short_interest', 'short', '1h'], ['dv_funding', 'rate', '1h'], ['dv_open_interest', 'change', '1h', { show: 'Change %' }],
-  ['alpha_price_structure_v2', 'away', '1h'], ['alpha_volatile', 'signal', '1h'], ['price_action_buy', 'signal', '1h'], ['alpha_extract', 'signal', '1h'], ['alpha_stochastic', 'wt1', '1h'], ['stochastic', 'k', '1h'], ['rsi', 'rsi', '1h'], ['ema', 'away', '15m'], ['ema', 'away', '1h'], ['ema', 'away', '4h']] as [string, string, string, Params?][]).map(a => column(...a));
+  ['alpha_price_structure_v2', 'away', '1h'], ['alpha_volatile', 'signal', '1h'], ['price_action_buy', 'signal', '1h'], ['alpha_extract', 'signal', '1h'], ['alpha_stochastic', 'wt1', '1h'], ['stochastic', 'k', '1h'], ['rsi', 'rsi', '1h'], ['ema', 'away', '15m'], ['ema', 'away', '1h'], ['ema', 'away', '4h']] as [string, string, string, Params?][]).map((a, i) => ({ ...column(...a), u: `f${i + 1}` }));
 
 /* ---- the settings in words: short under a title, whole in a sentence ---- */
 const nth = (n: number) => { const a = Math.abs(n), t = a % 100, u = a % 10; return n + (Number.isInteger(a) ? t > 10 && t < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][u] ?? 'th' : 'th') }, rest = (n: number) => +(100 - n).toFixed(2);

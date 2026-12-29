@@ -15,6 +15,7 @@ import { makeMenus } from './menus.ts';
 import { ago, alsoColumn, alsoText, type Column, FIRST, limitText, nameOf, ruleOf, signal, TFS, when, yesNo } from './model.ts';
 import type { Frame, FromWorker, ToWorker } from './protocol.ts';
 import { openSettings } from './rule.ts';
+import { boardStore, type Kept } from './store.ts';
 import { makeTable } from './table.ts';
 import { icon, item, makeMenu } from './ui.ts';
 
@@ -32,7 +33,11 @@ export function makeBoard(api: { terminal(ticker: string): void }, toast: (words
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector(q) as T;
   document.querySelector('#tabs')!.insertAdjacentHTML('beforeend', '<button role="tab" type="button" data-t="ind">Indicators</button>'); $('.head').insertAdjacentHTML('beforeend', '<div class="actions" id="actInd" hidden><span class="pill" id="indP"></span></div>');
   const root = document.createElement('div'); root.id = 'tabInd'; root.hidden = true; root.innerHTML = PANEL; $('#view').append(root);
-  const columns = FIRST(), st: Shown = { tickers: [...FIRST_TICKERS], columns, keys: [], only: false, last: false, pick: { ticker: FIRST_TICKERS[0], u: columns[0].u }, tf: null, list: 'ev', one: false, event: null, eventKeys: [] };
+  /** the table of a person who changed nothing yet */
+  const first = (): Kept => ({ tickers: [...FIRST_TICKERS], columns: FIRST(), keys: [], last: false, aside: [] });
+  /* a table changed on another device or in another tab takes this one's place; the shell has put the changes of both together (store.ts) */
+  const store = boardStore(() => { menu.close(); Object.assign(st, store.get() ?? first()); settle(); want(); if (on) { table.draw(); head() } }), begin = store.get() ?? first();
+  const st: Shown = { ...begin, unkept: '', only: false, pick: { ticker: begin.tickers[0] ?? '', u: begin.columns[0]?.u ?? '' }, tf: null, list: 'ev', one: false, event: null, eventKeys: [] };
   let F: Frame | null = null, worker: Worker | null = null, asked = 0, on = false, broken = false, coins: Asset[] | null = null, listed = 0, find: ((a: Asset[] | null) => void)[] = []; const tell = (m: ToWorker) => worker?.postMessage(m), modal = () => $('#modal');
 
   /* ---- the worker: it starts with the tab, and rests while the tab is not seen ---- */
@@ -50,14 +55,16 @@ export function makeBoard(api: { terminal(ticker: string): void }, toast: (words
   const shownNow = () => tell({ seen: on && seen() }); onSeen(shownNow);
 
   /* ---- the parts ---- */
-  const x: Ctx = { st, frame: () => F, toast, terminal: api.terminal, changed, pick, assets: () => coins ? Promise.resolve(coins) : new Promise(done => { find.push(done); if (find.length === 1) tell({ assets: true }) }) };
+  const x: Ctx = { st, frame: () => F, toast, terminal: api.terminal, changed, save, pick, assets: () => coins ? Promise.resolve(coins) : new Promise(done => { find.push(done); if (find.length === 1) tell({ assets: true }) }) };
   const table = makeTable(x, $('#indT'), $('.ind-top'), { note: $('#indN'), filter: $('#indF'), warn: $('#indW') }), chart = makeChart($('#indC'), $('#indK')), menu = makeMenu(new AbortController().signal);
-  const settings = (u: string, ticker: string | null) => openSettings(x, modal(), u, ticker, () => { changed(); toast('Settings saved') }), menus = makeMenus(x, menu, { settings, addIndicator: () => addIndicator(x, modal()), addTicker: () => addTicker(x, modal()), draw: () => table.draw() });
+  const settings = (u: string, ticker: string | null) => openSettings(x, modal(), u, ticker, () => { changed(); toast('Settings saved') }), menus = makeMenus(x, menu, { settings, addIndicator: () => addIndicator(x, modal()), addTicker: () => addTicker(x, modal()), reset, draw: () => { table.draw(); save() } });
   const lists = makeLists(x, $('#indB'), $('#indL'), $('#indE'), e => { pick(e.ticker, e.u); st.event = e.at; chart.open(e.ago); lists.draw() });
 
   /** the picked cell stands on a column and a ticker that are there */
   function settle(): void { if (!st.tickers.includes(st.pick.ticker)) st.pick.ticker = st.tickers[0] ?? ''; const c = columnOf(st, st.pick.u) ?? st.columns[0]; if (c) { st.pick.u = c.u; if (!shows(x, c, st.pick.ticker)) st.pick.ticker = st.tickers.find(t => shows(x, c, t)) ?? st.pick.ticker } st.keys = st.keys.filter(k => ['t', 'c'].includes(k.k) || columnOf(st, k.k.replace('x:', ''))) }
-  function changed(): void { settle(); want(); table.draw(); head() }
+  function changed(): void { settle(); save(); want(); table.draw(); head() }
+  function save(): void { const { tickers, columns, keys, last, aside } = st, was = st.unkept; st.unkept = store.put({ tickers, columns, keys, last, aside }); if (was !== st.unkept) table.fill() }
+  function reset(): void { const { tickers, columns, keys, last, aside } = st; Object.assign(st, first()); changed(); toast('The table is as it was at first', () => { Object.assign(st, { tickers, columns, keys, last, aside }); changed() }) }
   function pick(ticker: string, u: string, focus = false): void { const added = !$(`#indT th[data-u="${u}"]`); st.pick = { ticker, u }; st.tf = null; st.event = null; chart.open(); want(); if (added) table.draw(); else table.fill(); head(); if (focus || added) { const e = table.focus(); if (focus) e?.focus({ preventScroll: true }); e?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } }
   function took(drawn: boolean): void { table.take(); pill(); head(); detail(); if (drawn) chart.draw(F!.drawn ?? null); const t = Date.now(); if (drawn || t - listed >= LISTS_MS) { listed = t; lists.draw() } }
 
@@ -81,7 +88,7 @@ export function makeBoard(api: { terminal(ticker: string): void }, toast: (words
   $('#indTf').addEventListener('click', e => { const f = (e.target as HTMLElement).closest<HTMLElement>('button')?.dataset.f; if (f) { st.tf = f === picked()?.tf ? null : f; st.event = null; chart.open(); want(); head(); lists.draw() } });
   $('#indC').addEventListener('contextmenu', e => { e.preventDefault(); const b = $('#indC').getBoundingClientRect(); menu.open(e.clientX || b.left + 12, e.clientY || b.top + 12, () => item('rst', 'Reset chart view', 'Alt + R') + item('term', `Open ${code(st.pick.ticker)} in Terminal`), ([k]) => { if (k === 'rst') chart.reset(); else api.terminal(st.pick.ticker) }) });
   document.addEventListener('keydown', e => { if (on && e.altKey && e.code === 'KeyR') { e.preventDefault(); chart.reset() } });
-  const redraw = () => { if (on) { table.draw(); lists.resized() } };
+  settle(); const redraw = () => { if (on) { table.draw(); lists.resized() } };
   makeSplit($('.ind-low'), root, $('#indSv'), $('#indSh'), (_, rests) => { if (rests) redraw() }, 'edge.pattern_split.ind', { chart: 300, table: 420, chartH: 170, heat: 240 });
   let size = ''; new ResizeObserver(() => { const now = `${root.clientWidth}x${root.clientHeight}`; if (now !== size && root.clientWidth) { size = now; redraw() } }).observe(root); void document.fonts.ready.then(redraw);
 

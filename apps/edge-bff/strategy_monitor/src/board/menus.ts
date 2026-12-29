@@ -21,7 +21,7 @@ function quick(c: Column, own: boolean): string {
 /** a value a menu gives back as text, in the form the setting has */
 const typed = (p: Record<string, any>, k: string, v: string) => typeof p[k] === 'number' ? +v : v;
 
-export function makeMenus(x: Ctx, menu: ReturnType<typeof makeMenu>, act: { settings(u: string, ticker: string | null): void; addIndicator(): void; addTicker(): void; draw(): void }) {
+export function makeMenus(x: Ctx, menu: ReturnType<typeof makeMenu>, act: { settings(u: string, ticker: string | null): void; addIndicator(): void; addTicker(): void; reset(): void; draw(): void }) {
   const { st } = x, soon = (f: () => void) => { setTimeout(f) };
   function column(u: string, px: number, py: number): void {
     menu.open(px, py, () => { const c = columnOf(st, u)!, own = Object.keys(c.own), by = (k: string) => st.keys[0]?.k === k ? st.keys[0].dir : 0;
@@ -47,7 +47,7 @@ export function makeMenus(x: Ctx, menu: ReturnType<typeof makeMenu>, act: { sett
       else if (k === 'term') x.terminal(t); else if (k === 'add') soon(act.addTicker); else { const was = st.tickers; st.tickers = was.filter(q => q !== t); x.changed(); x.toast(`${name} removed`, () => { st.tickers = was; x.changed() }) } });
   }
   function sheet(px: number, py: number): void {
-    menu.open(px, py, () => `${item('ai', 'Add indicator')}${item('at', 'Add ticker')}<hr>${item('only', 'Show coloured only', st.only)}${item('last', 'Show last close', st.last)}${st.keys.length ? item('clr', 'Clear sort') : ''}`, ([k]) => { if (k === 'ai') soon(act.addIndicator); else if (k === 'at') soon(act.addTicker); else { if (k === 'only') st.only = !st.only; else if (k === 'last') st.last = !st.last; else st.keys = []; act.draw() } });
+    menu.open(px, py, () => `${item('ai', 'Add indicator')}${item('at', 'Add ticker')}<hr>${item('only', 'Show coloured only', st.only)}${item('last', 'Show last close', st.last)}${st.keys.length ? item('clr', 'Clear sort') : ''}<hr>${item('first', 'Reset table')}`, ([k]) => { if (k === 'ai') soon(act.addIndicator); else if (k === 'at') soon(act.addTicker); else if (k === 'first') act.reset(); else { if (k === 'only') st.only = !st.only; else if (k === 'last') st.last = !st.last; else st.keys = []; act.draw() } });
   }
   /** a right-click, or the keyboard's menu key, anywhere on the table's card */
   function open(e: MouseEvent): void {

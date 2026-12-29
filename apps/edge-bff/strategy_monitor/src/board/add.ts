@@ -23,7 +23,7 @@ export function addIndicator(x: Ctx, host: HTMLElement) {
   on('click', e => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!b || !box.contains(b)) return; const d = b.dataset;
     if (d.i) { key = d.i; k = figs(key)[0].k; box.querySelectorAll<HTMLElement>('.ls button').forEach(q => { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', String(q === b)) }); right() } else if (d.tf) { if (!tfs.delete(d.tf)) tfs.add(d.tf); right(`[data-tf="${d.tf}"]`) } else if (d.co) { all = d.co === '1'; right(`[data-co="${d.co}"]`) }
-    else if (d.add) { const L = TFS.filter(f => tfs.has(f)).map(f => column(key, k, f, {}, all ? null : [st.pick.ticker])); st.columns = [...st.columns, ...L]; close(); x.pick(has(x, L[0], st.pick.ticker) ? st.pick.ticker : st.tickers.find(t => has(x, L[0], t)) ?? st.pick.ticker, L[0].u, true); x.toast(`${nameOf(L[0])} added`) }
+    else if (d.add) { const L = TFS.filter(f => tfs.has(f)).map(f => column(key, k, f, {}, all ? null : [st.pick.ticker])); st.columns = [...st.columns, ...L]; x.save(); close(); x.pick(has(x, L[0], st.pick.ticker) ? st.pick.ticker : st.tickers.find(t => has(x, L[0], t)) ?? st.pick.ticker, L[0].u, true); x.toast(`${nameOf(L[0])} added`) }
   });
   list(); right(); box.querySelector<HTMLElement>('input')!.focus({ preventScroll: true });
 }

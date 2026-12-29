@@ -32353,7 +32353,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.
 
-## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", dan untuk tahap 3: "Lanjut ke tahap 3"; tahap 0 diukur, tahap 1 sampai 3 di branch `claude/indicator-board`, belum dipasang di mana pun)
+## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", untuk tahap 3: "Lanjut ke tahap 3", dan untuk tahap 4: "boleh"; tahap 0 diukur, tahap 1 sampai 4 di branch `claude/indicator-board`, belum dipasang di mana pun)
 
 ### Kata-kata user (2026-12-29)
 
@@ -32379,7 +32379,7 @@ Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.te
 | 1 | Mesin hitung bersama Terminal, dengan tes | di branch |
 | 2 | Data: riwayat dan live, cara B | di branch, hasil di bawah; pemasangan menunggu go tersendiri |
 | 3 | Tabel, menu klik kanan, jendela setting, chart, Latest, 24h map; syarat "Only if also" | di branch, hasil di bawah |
-| 4 | Kolom dan setting disimpan di akun (`/api/v1/preferences`) | belum |
+| 4 | Kolom dan setting disimpan di akun (`/api/v1/preferences`) | di branch, hasil di bawah |
 | 5 | Beta, dengan konfirmasi user untuk deploy itu | belum |
 | 6 | Saham IDX dengan 8 indikator teknikal | belum |
 
@@ -32395,7 +32395,7 @@ Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.te
 | Latest dan 24h map | 24 jam | usulan |
 | Lebar kolom tersempit | 76 px, lalu tabel digeser | usulan |
 | Jumlah kolom dan ticker | tidak dibatasi | usulan |
-| Ukuran setting tersimpan | 64 KB (batas `preferences.py`); terukur 7 KB untuk 26 kolom | sudah ada |
+| Ukuran setting tersimpan | 64 KB (batas `preferences.py`); tabel awal di bawah 6 KB, 60 kolom dan 50 ticker dengan seperlima selnya punya setting sendiri masih muat | sudah ada |
 | Bukan kolom | DV12, DV18, DV19 (dihitung sejak titik pilihan user), DV17 (angka Absorption); indikator harga selain delapan itu | sifatnya; user |
 
 ### Tahap 0: hasil ukur (2026-12-29, 11 koin, 17 kolom mockup)
@@ -32450,7 +32450,6 @@ Go itu menjawab pertanyaan "Boleh saya lanjut ke tahap 3, membuat tampilannya di
 - **Kata-kata, setting dan bentuk pane milik Terminal** dibaca dari definisinya sendiri: bagian `app/lab/deriv/index.ts` yang tidak meminta data dipindah apa adanya ke `look.ts`, dan `lab/board/words.ts` memakainya. Chart Terminal tidak berubah.
 - **Yang diberitahukan ke user di tab itu:** riwayat yang berakhir lebih dari 3 hari lalu (`Coin.hole`), riwayat yang gagal dibaca, harga atau angka futures yang terlambat.
 - `asset-publisher`: daftar koin (`ref/assets`) bertambah satu kolom, `contract`; dipakai jendela Add ticker untuk "Price only".
-- **Pilihan kolom, ticker dan setting belum disimpan:** hilang saat halaman dimuat ulang, sampai tahap 4.
 - **"Only if also" dengan candle lebih panjang** dibaca dari candle panjang yang memuat saat itu (sama dengan mockup). Untuk candle yang sudah lewat, itu nilai penutupannya, yang saat itu belum diketahui. Jadi Latest dan "Price since" pada kolom seperti itu bukan hasil uji.
 
 | Diukur di Chromium (11 koin, 17 kolom, data buatan, mesin sandbox) | Hasil |
@@ -32472,6 +32471,20 @@ Go itu menjawab pertanyaan "Boleh saya lanjut ke tahap 3, membuat tampilannya di
 Satu harga baru menghitung ulang kolom koin itu saja, di worker, paling sering 4 kali per detik untuk semua koin sekaligus; halaman menulis sel yang berubah, menggambar chart hanya bila koin yang dipilih berubah, dan di Latest hanya angka yang berubah.
 
 Pemeriksaan: `strategy_monitor/tests/look/board.mjs` (8 bagian: live, cells, menus, windows, lists, states, widths, dan pointer yang berjalan sendiri; server tiruan `board-serve.mjs`, data buatan), `tests/board.test.ts`, `terminal/tests/lab/board/words.test.ts`.
+
+### Tahap 4 (user 2026-12-29: "boleh")
+
+"boleh" itu menjawab "Boleh saya lanjut ke tahap 4, menyimpan kolom dan setting di akunmu, tetap di branch tanpa memasang ke beta?".
+
+- **Yang disimpan:** ticker dan urutannya, kolom dan urutannya, semua setting kolom dan setting milik satu ticker, urutan sortir, dan "Show last close". Yang tidak: sel terpilih, "Coloured only", pilihan Latest atau 24h map.
+- **Caranya sudah ada di EDGE:** satu kunci browser, `edge.board` (`shared/edge-session.ts`, `user`, `sync`, `merge`, hanya untuk pemegang `strategy_monitor.view`), disalin shell ke akun dan dipulihkan di perangkat lain. Tidak ada rute atau tabel database baru.
+  Kode: `strategy_monitor/src/board/store.ts`.
+- **Dua perangkat terbuka bersamaan:** perubahan keduanya digabung per kolom dan per ticker (`mergeById`), bukan salah satu menang. Bila keduanya mengubah kolom yang sama, yang terakhir menyimpan yang berlaku. Perangkat yang sudah terbuka melihat perubahan perangkat lain
+  saat ia sendiri menyimpan atau dimuat ulang; tab lain di browser yang sama langsung.
+- **Tabel yang belum diubah tidak ditulis,** jadi ikut tabel awal halaman bila itu berubah nanti.
+- **Tidak ada yang dibuang diam-diam:** kolom yang tidak dikenal versi halaman itu disebutkan di atas tabel dan tetap disimpan; tabel yang melewati 64 KB, atau browser yang tidak menyimpan, juga diberitahukan.
+- **Ditambahkan, tidak ada di mockup:** "Reset table" di klik kanan bagian kosong tabel, dengan Undo. Sebelum ada penyimpanan, memuat ulang halaman sudah mengembalikan tabel awal.
+- Pemeriksaan: `strategy_monitor/tests/store.test.ts`, `tests/look/board.mjs` bagian kept, dan `tests/test_strategy_browser.py` (dua perangkat satu akun lewat shell, server dan database sungguhan).
 
 ### Menunggu user
 

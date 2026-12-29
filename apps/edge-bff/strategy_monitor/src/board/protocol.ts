@@ -10,7 +10,7 @@ export interface Want { /** a picture says which of these it answers */ id: numb
 
 /** `no`: not shown for this ticker; `wait`: its files are on their way; `lost`: they could not be read */
 export interface Cell { s: 'ok' | 'no' | 'wait' | 'lost'; text: string; /** as it stood at the last close */ last: string; x: Extreme; /** what the column is sorted by */ v: number | null; /** how unusual among its last 300, 0 to 1 */ r: number | null }
-export interface About { name: string; decimals: number | null; /** has futures and spot figures; null: not known yet */ contract: boolean | null; price: number | null; change: number | null; /** its files end before the live candles begin */ hole: boolean }
+export interface About { name: string; decimals: number | null; /** has futures and spot figures; null: not known yet */ contract: boolean | null; price: number | null; change: number | null; /** today's candles, and its contract's, have come after the files */ live: boolean; /** its files end before the live candles begin */ hole: boolean }
 /** a candle a column became extreme on */
 export interface Found { ticker: string; u: string; ago: number; side: 1 | -1; /** when it opened */ at: number; /** what the price did since, in % */ since: number | null; text: string }
 export interface HourRow { ticker: string; side: (0 | 1 | -1)[]; /** extreme candles in the hour */ n: number[] }

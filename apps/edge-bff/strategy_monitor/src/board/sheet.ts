@@ -56,7 +56,7 @@ export class Sheet {
     const x = this.extreme(column, ticker), far = this.place(column, ticker); return { s: 'ok', text: this.text(c, ticker, s, 0, x), last: signal(c) ? '' : this.text(c, ticker, s, 1), x, v: this.value(column, ticker), r: far && Math.abs(far.above - far.below) };
   }
   about(ticker: string, now: number): About {
-    const c = this.coins.get(ticker), p = this.price(ticker); return { name: c?.name ?? '', decimals: c?.decimals ?? null, contract: c?.from ? c.contract : null, price: p?.now ?? null, change: p?.change ?? null, hole: !!c?.hole(now) };
+    const c = this.coins.get(ticker), p = this.price(ticker); return { name: c?.name ?? '', decimals: c?.decimals ?? null, contract: c?.from ? c.contract : null, price: p?.now ?? null, change: p?.change ?? null, live: !!c && c.priced() > 0 && (!c.contract || c.newest() >= c.from), hole: !!c?.hole(now) };
   }
   /** the candles a column became extreme on since `from`, the newest first, and what the price has done since */
   events(column: Column, ticker: string, from: number): Found[] {
