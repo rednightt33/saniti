@@ -75034,7 +75034,7 @@
    "tested_out_by": "",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "",
@@ -75365,7 +75365,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
@@ -75392,7 +75392,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [

@@ -16,4 +16,5 @@ export const Q = [
   ['h10', 'kalo net ratio di atas 10% tapi harganya turun, 5 hari kemudian biasanya gimana?', 'test INDY, held 5: FL58 of 1 day above 10 and the price change of the day below 0', undefined, '', undefined, chart('INDY')],
   ['h11', 'kalau target 10% stop 5%?', 'the same, target 10 and stop 5', undefined, '', 'h10', chart('INDY')],
   ['h12', 'tandai hari RSI 10 di bawah 30', 'days INDY: I13 of period 10, exactly, below 30', undefined, '', undefined, chart('INDY')],
+  ['h13', 'kalau RSI 10 di bawah 30, 10 hari kemudian biasanya naik nggak?', 'test INDY, held 10: I13 of period 10 below 30; stocks.without empty (it was refused there once, on 2026-12-30)', undefined, '', undefined, chart('INDY')],
 ];

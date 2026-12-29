@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-30 — UD1034, stage 2 of the Terminal's chat: big days, a broker's trail, a test of the past, settings by their number; `screener-table-beta` `1c7f4435`, `edge-bff` `12cdb835` on `d7d4cbb71`
+
+- **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang tahap 2 chat Terminal ini ke beta sekarang?", with the build beside the mockup sent. The live site is not in it.
+- **Sync (20:08 UTC of the 29th):** `origin/main` `f0cbdbf51` merged (the AI trader session's `edge-bff` `abd6e516` on `1b66664b2` and `62324698` on `f0cbdbf51` were running already; the first was not recorded when read); nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **1. `screener-table-beta` `1c7f4435`** SUCCESS 20:09:20 UTC (a CLI upload of `d7d4cbb71`; it was `89390f03`): the same fingerprint, the table `2026-12-29-7ca274977156` in use at once, nothing worked out again, 158 MB at the start. **2. `main` `f0cbdbf51` to `d7d4cbb71`** (fast-forward): **`edge-bff` `12cdb835`** SUCCESS, `/version` `d7d4cbb71` by 20:10:15 UTC, `/ready` 200.
+- **Read back on the beta's engine** (orc-test-runner `dd5f57b4`, three paid questions, US$ 0.0045): all foreigners in BBRI, RSI of exactly 10 in INDY with ten days after, and moves of three times a usual day in BUMI. The second took two readings (13.5 s): the model's first answer was refused at `stocks.without` (what it wrote there is not logged, so why is not known; asked once more with its words kept, it was right at the first call and left that empty: `chart.mjs` h13, US$ 0.0026). The figures and the drawings are the reader's browser's: seen on the built page with INDY's real rows, not on the signed-in beta.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Rollback:** `screener-table-beta` to `89390f03`, a revert of `9897ff32e` and `be89c60be` on `main`.
+
 ## 2026-12-30 — EXEC-AI-TRADER: the page lists an order that waits; `edge-bff` `b848aab9` on `0040f0a4a`
 
 - **The user's go (2026-12-30):** "Oke, ya udah boleh.", to orders that wait; without this row the page wrote of one that it goes in at the next candle. The live site is not in it.
