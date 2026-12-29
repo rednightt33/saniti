@@ -19,7 +19,8 @@ import { Flows } from './flows.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, readCurrent } from './table.ts';
 import { NoAnswer, Questions } from './ask.ts';
-import { explained, figures, formOf, lists, lookUp, readForm } from './said.ts';
+import { explained, figures, formOf, list, lists, lookUp, readForm } from './said.ts';
+import { inForm } from './form.ts';
 import { grouped } from './groups.ts';
 import { unusual } from './unusual.ts';
 import { afterwards } from './after.ts';
@@ -38,6 +39,8 @@ export const KEY_HEADER = 'x-screener-table-key', OWNER_HEADER = 'x-screener-own
 /** what one owner may ask in ten seconds, counted in conditions read (a full screen of 20 is a few milliseconds) */
 /** how many past days are held at a time */
 const PAST_DAYS = 4;
+/** which end first, of the months: any other word was read as the highest (ERRORS M1612) */
+const orderOf = (x: unknown): string => x === null || x === undefined ? 'highest' : inForm(x, { type: 'string', enum: ['highest', 'lowest'] }, 'order');
 export const OWNER_BUDGET = 3_000, OWNER_WINDOW_MS = 10_000;
 const catalog = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))), PAGE = pageCatalog(catalog);
 export interface Service { server: http.Server; look(): Promise<void>; close(): Promise<void>; screener(): Screener | null }
@@ -123,8 +126,8 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'POST /v1/said/unusual') { const b = await body(req) as any; spend(owner, 30); const s = S, x = await unusual(s.ask(b?.ask), catalog, s), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, stocks: x.stocks.slice(0, n), ...questions.asks(s, x.ask) } }
     if (at === 'POST /v1/said/groups') { const b = await body(req) as any; spend(owner, 2 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0) + (Array.isArray(b?.figures) ? b.figures.length : 0)); const s = await dayOf(b?.ask?.as_of, S); return ready(s, () => ({ ...grouped(b, catalog, s), ...questions.asks(s, s.ask(b.ask), Array.isArray(b.figures) ? b.figures : []) })) }
     // what happened after a condition came true, over every stock and day there is; what prices did in each month
-    if (at === 'POST /v1/said/after') { const b = await body(req) as any, s = whole(S); spend(owner, 600); const a = s.ask(b?.ask, 'ask.'), how = { ...(b?.from ? { from: day1(b.from, 'from') } : {}), ...(b?.to ? { to: day1(b.to, 'to') } : {}), ...(Array.isArray(b?.days) && b.days.length ? { days: b.days } : {}), ...Object.fromEntries(['least', 'target', 'stop'].flatMap(k => b?.[k] === undefined || b[k] === null ? [] : [[k, b[k]]])) }, x = b?.goal !== undefined && b.goal !== null ? await apart(s, a, { ...how, goal: b.goal === true ? null : b.goal }) : await afterwards(s, a, how); return { ...x, ...questions.asks(s, x.ask) } }
-    if (at === 'POST /v1/said/seasons') { const b = await body(req) as any, s = whole(S); spend(owner, 5); const x = await seasons(s, s.ask(b?.ask, 'ask.'), b?.month ?? undefined, b?.order === 'lowest', b?.index === true), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, ...(x.stocks ? { stocks: x.stocks.slice(0, n) } : {}), ...questions.asks(s, x.ask) } }
+    if (at === 'POST /v1/said/after') { const b = await body(req) as any, s = whole(S); spend(owner, 600); const a = s.ask(b?.ask, 'ask.'), how = { ...(b?.from ? { from: day1(b.from, 'from') } : {}), ...(b?.to ? { to: day1(b.to, 'to') } : {}), ...((xs => xs.length ? { days: xs as number[] } : {})(typeof b?.days === 'number' ? [b.days] : list(b?.days, 'days'))), ...Object.fromEntries(['least', 'target', 'stop'].flatMap(k => b?.[k] === undefined || b[k] === null ? [] : [[k, b[k]]])) }, x = b?.goal !== undefined && b.goal !== null ? await apart(s, a, { ...how, goal: b.goal === true ? null : b.goal }) : await afterwards(s, a, how); return { ...x, ...questions.asks(s, x.ask) } }
+    if (at === 'POST /v1/said/seasons') { const b = await body(req) as any, s = whole(S); spend(owner, 5); const x = await seasons(s, s.ask(b?.ask, 'ask.'), b?.month ?? undefined, orderOf(b?.order) === 'lowest', b?.index === true), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, ...(x.stocks ? { stocks: x.stocks.slice(0, n) } : {}), ...questions.asks(s, x.ask) } }
     throw new Answered(404, { code: 'NOT_FOUND', message: `There is no ${at}. CONTRACT.md lists the routes.` });
   }
   /** GET /v1/ai: the DuckDB file's name and size; GET /v1/ai/<name>: the file, or a part of it (Range), as DuckDB reads it over HTTP */

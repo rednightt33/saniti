@@ -100,7 +100,7 @@ test('the stocks of the answer above keep their place, and what they were found 
 });
 test('the connector writes a topic by its name, with or without readings', () => {
   const f = (x: object) => readForm(x, cat, S).ask; assert.deepEqual(f({ topics: [{ name: 'trend', is: ['up'] }] }).topics, [{ t: 'trend', is: ['Up'] }]); assert.deepEqual(f({ topics: [{ name: 'trend' }], stocks: { only: ['T001', 'T002'] } }).topics, [{ t: 'trend' }]);
-  no({ topics: ['trend'] }, 'topics[0]', /Write a topic as/, f); no({ topics: [{ name: 'trend', look: 1 }] }, 'topics[0].look', /Write a topic as/, f); no({ by: ['sector'], topics: [{ name: 'trend' }] }, 'topics', /no part here/, f); assert.throws(() => f({ topics: [{ name: 'trend' }] }), (e: any) => /^Of which stocks/.test(e.message) && !/same true/.test(e.message));
+  no({ topics: ['trend'] }, 'topics[0]', /Write a topic as/, f); no({ topics: [{ name: 'trend', look: 1 }] }, 'topics[0].look', /It takes name, is/, f); no({ by: ['sector'], topics: [{ name: 'trend' }] }, 'topics', /no part here/, f); assert.throws(() => f({ topics: [{ name: 'trend' }] }), (e: any) => /^Of which stocks/.test(e.message) && !/same true/.test(e.message));
 });
 test('the way back: switched off, nothing tells of topics, one that is sent is refused with the way out, and a conversation from before, or of another version, is not answered as something else', async () => {
   const on = [systemPrompt(cat, S), JSON.stringify(schemaOf())]; assert.equal(schemaOf(), SCHEMA); topicsAre.on = false;

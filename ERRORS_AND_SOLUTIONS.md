@@ -25968,7 +25968,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta since 2026-12-29 (`ce874ad71`; the engine `screener-table-beta` `8370dfd7`); tested by its author only.
 - **Lesson:** what the question itself says is read by the program before the person is asked for it.
 
-### M1591 — A version put back answers a kept conversation of the newer one as something else (found 2026-12-29 by its author, trying the way back from the topics; fixed in `b194f3944`, on the branch)
+### M1591 — A version put back answers a kept conversation of the newer one as something else (found 2026-12-29 by its author, trying the way back from the topics; fixed in `b194f3944`, on the beta since 2026-12-29 (the engine `screener-table-beta` `162ffb64`))
 
 - **Symptom:** the engine of `1c3791176`, the version before the topics, given the kept question "yang trennya naik": 271 stocks in place of 12, and no word of it. A condition with a topic beside it: 410 stocks in place of 11.
 - **Verified root cause (code, both versions run on the same figures):** `screen.ts` `ask` reads the fields it knows and says nothing of others. `ask.ts` `again` and `turns` hand it a request that a newer version wrote.

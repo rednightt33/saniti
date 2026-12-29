@@ -156,7 +156,7 @@ THEN = 'Sectors, indices, owner groups, broker types and share counts are those 
 
 def days_of(d, patterns=()):
     late = [f'{"1D" if tf == "daily" else tf} to {d["patterns"][tf]["as_of"]}' for tf in dict.fromkeys(patterns) if d['patterns'].get(tf)]
-    return f'Prices to {d["price"]}, broker data to {d["broker"] or "no day: it starts later"}' + (f', chart patterns on {", ".join(late)}' if late else '') + '.'
+    return f'Prices to {d["price"]}, broker data to {d["broker"] or "no day: it starts later"}' + (f', trade data to {d["trade"]}' if d.get('trade') else '') + (f', chart patterns on {", ".join(late)}' if late else '') + '.'
 
 
 def asked(ask, told):
@@ -366,14 +366,20 @@ def tested(t):
     days = lambda n: f'{n} day{"" if n == 1 else "s"}'        # noqa: E731
     out = ['Test: ' + re.sub(r', today\b', '', asked(t['ask'], t['words'])) + (USUAL if t.get('usual') else ''),
            f'{t["from"]} to {t["to"]}: {t["signals"]:,} signals in {t["stocks"]} of {t["of"]} stocks, on {t["days"]:,} trading days. A signal is the first day on which everything holds.',
-           'Bought at the open of the next trading day, sold at the close of the day named, before costs. Sectors and indices are those of today; stocks that have left the exchange are not in it.']
+           "Bought at the open of the stock's next trading day, sold at the close of the day named, before costs. Stocks that have left the exchange are not in it." + (f' The list of stocks is that of today ({t["lists"]}), not of then: one that has left it since is not counted.' if t.get('lists') else ' Sectors are those of today.')]
+    if t.get('torn'):
+        out.append(f'{t["torn"]["n"]} signals of {", ".join(t["torn"]["stocks"][:8])} are left out: the price was split or changed shortly before and is not adjusted for it.')
     if t.get('since'):
         out.append(f'It starts on {t["since"]}, not on the day asked for: net buying is known from then on.')
     if not t['signals']:
         return '\n'.join(out)
-    if t['held'][0]['n'] < FEWEST:
-        out.append(f'Fewer than {FEWEST} signals: too few to conclude anything from.')
-    out += ['', table(['held', 'signals', 'rose %', 'unchanged %', 'average % (expectancy)', 'median %', 'average gain %', 'average loss %', 'profit factor', 'best %', 'worst %', 'IHSG the same days %', 'same stocks on any day %'],
+    late = [h['days'] for h in t['held'] if not h['n']]
+    if late:
+        out.append(f'No signal has been held for {" or ".join(map(days, late))} yet.')
+    few = [h for h in t['held'] if 0 < h['n'] < FEWEST]
+    if few:
+        out.append(f'Fewer than {FEWEST} signals' + (f' held for {" or ".join(days(h["days"]) for h in few)}' if len(few) < len(t['held']) else '') + ': too few to conclude anything from.')
+    out += [] if len(late) == len(t['held']) else ['', table(['held', 'signals', 'rose %', 'unchanged %', 'average % (expectancy)', 'median %', 'average gain %', 'average loss %', 'profit factor', 'best %', 'worst %', 'IHSG the same days %', 'same stocks on any day %'],
                       [[days(h['days']), f'{h["n"]:,}', number(h['win']), number(h['flat']), pct(h['avg']), pct(h['median']), pct(h['up']), pct(h['down']), '-' if h['factor'] is None else number(h['factor']), pct(h['best']), pct(h['worst']), pct(h['ihsg']), f'{pct(h["any"]["avg"])} (rose {number(h["any"]["win"])})'] for h in t['held'] if h['n']])]
     up = f'{t["least"]:g}' if t.get('least') else None
     if up and all('ends' in h for h in t['held']):
@@ -410,6 +416,10 @@ def by_month(s):
 def on_days(s, most):
     f, told = s['found'], s['words']['conds']
     out = [f'{f["t"]} ({f["name"]}): {asked(s["ask"], s["words"])}', dated(s['dates']), f'True on {len(f["days"])} of the {f["of"]} trading days searched, {f["from"]} to {f["to"]}.']
+    if f.get('idle'):
+        out.append(f'{f["t"]} last traded on {f["idle"]}: it has not traded since, so "since then" ends there.')
+    if f.get('torn'):
+        out.append(f'Its price was split or changed on {", ".join(f["torn"])} and the prices before are not adjusted for it: a change over that day, and figures worked out over it, are not true.')
     if not f['days'] and f.get('best'):
         out.append(f'The nearest it came: {number(f["best"]["v"])} on {f["best"]["day"]}.')
     if f['days']:
@@ -455,6 +465,7 @@ INSTRUCTIONS = """EDGE's stock screener for the Indonesian exchange (IDX): about
 
 Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, screen for the stocks, compare_groups for sectors, industries, owners or kinds of investors, test_condition for whether a condition has worked, seasonality for months of the year, and whats_unusual when nothing particular is looked for. A question may need several calls: do them.
 Answer in the person's language. Say which conditions you used and the day of the data: the figures are of the last trading day that is closed, never live. Give only figures that stand in an answer. What is not in the data (P/E, news, a forecast) is said to be not there, not guessed; whether to buy is the person's to decide."""
+CALL_S = 90                    # seconds a whole call may take, however many times it asks the service
 TEST_S = 60                    # seconds: tests wait for one another in the service (one at a time, a second or two each)
 MOST_WORDS, EACH, FEWEST = 6, 4, 30        # texts looked up in one call, and how many indicators are told of each
 # the kinds of names, by how the service heads their part of the text
@@ -492,6 +503,7 @@ TOOLS = {
 class Connector:
     def __init__(self, settings, screener2, auth):
         self.screener2, self.auth = screener2, auth
+        self.form = None                                        # the form as it was last read
         self.server = Server('edge-screener', title='EDGE Screener', instructions=INSTRUCTIONS, on_list_tools=self.list_tools, on_call_tool=self.call_tool)
         self.app = self.server.streamable_http_app(streamable_http_path=PATH, stateless_http=True, json_response=True, max_request_body_size=MOST_BODY,
                                                    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))        # the key is the check, before this is reached
@@ -509,9 +521,12 @@ class Connector:
 
     async def list_tools(self, ctx, params):
         try:
-            told = await self.screener2.data(await self.reader(), 'GET', '/v1/said/form')
+            told = self.form = await self.screener2.data(await self.reader(), 'GET', '/v1/said/form')
             form, groups = told['schema'], {**told['schema'], **told['groups']}
-        except (Screener2Error, Refusal):
+        except (Screener2Error, Refusal) as e:
+            told = None if isinstance(e, Refusal) else self.form                              # the last one read, while the service is away
+            form, groups = (told['schema'], {**told['schema'], **told['groups']}) if told else ({}, {})
+        if not form:
             form = groups = {}                              # the tools are named all the same; a call says why it cannot be answered
         ro = types.ToolAnnotations(read_only_hint=True, open_world_hint=False)
         return types.ListToolsResult(tools=[types.Tool(name=n, title=title, description=what, annotations=ro, input_schema={
@@ -522,7 +537,8 @@ class Connector:
         try:
             if params.name not in TOOLS:
                 raise Said(f'There is no tool {params.name[:40]!r}. There are: {", ".join(TOOLS)}.')
-            text = await self.tool(await self.reader(), params.name, dict(params.arguments or {}))
+            async with asyncio.timeout(CALL_S):
+                text = await self.tool(await self.reader(), params.name, dict(params.arguments or {}))
         except Said as e:
             refused, text = 'SAID', str(e)
         except Screener2Error as e:
@@ -533,6 +549,11 @@ class Connector:
             refused, text = e.error['code'], (f'{field.replace("conds[", "conditions[")}: ' if field else '') + message
         except Refusal as e:
             refused, text = e.code, e.message or words(e.code, e.status, e.details)
+        except TimeoutError:
+            refused, text = 'TIMEOUT', f'The Screener did not finish within {CALL_S} seconds. Nothing was changed: ask again, or ask for less at once.'
+        except Exception as e:                                   # noqa: BLE001 - what was not foreseen is told in words, its kind in the log (ERRORS M1613)
+            log.exception(json.dumps({'event': 'screener_connector_failed', 'tool': params.name[:40], 'error': type(e).__name__}))
+            refused, text = 'FAILED', 'This call could not be worked out: one of its fields is written in a way this tool does not know. Read how_to_ask for the form, and send it again with plain texts, numbers and lists.'
         log.info(json.dumps({'event': 'screener_connector_call', 'tool': params.name[:40], 'ms': round(1000 * (time.monotonic() - began)), 'characters': len(text), **({'refused': refused} if refused else {})}))
         return types.CallToolResult(content=[types.TextContent(type='text', text=text)], is_error=refused is not None)
 
@@ -549,6 +570,8 @@ class Connector:
         most = ROWS if most is None else most
         if not isinstance(most, int) or isinstance(most, bool) or not 1 <= most <= MOST_ROWS:
             raise Said(f'rows is a whole number, 1 to {MOST_ROWS}.')
+        if name == 'screen' and given.get('stock') is not None:
+            raise Said(f'A screen is of many stocks and takes no stock. For {str(given["stock"])[:20]} alone write "stocks": {{"only": [{json.dumps(str(given["stock"])[:20])}]}}; one stock through every filter is the tool look_at_stock.')
         if name == 'screen' and 'by' in given:
             raise Said('A screen tells of stocks. By sector, industry, index, owner\'s group, size or kind of investor is the tool compare_groups: the same form, with by.')
         whole = served.holds_originals(p)
@@ -561,7 +584,7 @@ class Connector:
             text, kind = (await ask('GET', route))['text'], given.get('kind')
             if kind is None:
                 return text
-            if kind not in KINDS:
+            if not isinstance(kind, str) or kind not in KINDS:
                 raise Said(f'kind is {str(kind)[:40]!r}. It is one of {", ".join(KINDS)}, or left out for all.')
             return next((f'## {x}' for x in text.removeprefix('## ').split('\n## ') if x.startswith(KINDS[kind])), f'There is nothing of the kind {kind} now.')
         if name == 'find_indicators':

@@ -5,7 +5,7 @@ import { BULAN, MON, MONTH, NAMES, NONE, best, flow, money, moves, share, sides 
 import { companyName } from '../../shared/company-name.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
 import type { Figure, Season, Tabled } from './api.ts';
-import { chips, col, esc, face, figure, grid, lay, leftAside, tone, type Col, type Lay, type Logo, type Rows } from './view.ts';
+import { chips, col, esc, face, figure, grid, lay, leftAside, sorted, tone, type Col, type Lay, type Logo, type Rows } from './view.ts';
 
 interface O { wide: boolean; logo: Logo; sort?: SortKey[]; /** in the window: every column */ whole?: boolean }
 type Of<S> = Extract<Tabled['data'], { shape: S }>;
@@ -83,6 +83,8 @@ export function table(m: Tabled, o: O): string {
 }
 /** all of it, in the window */
 export const all = (m: Tabled, q: string, o: O, second = false): Lay => lay({ ...rowsOf(m, { ...o, whole: true }, second), ...(q ? { keep: (r: any) => `${r.t ?? ''} ${r.name}`.toLowerCase().includes(q) } : {}) }, o.sort);
+/** the first five rows by name, as they stand: what "the top one" of the next question is */
+export const top = (m: Tabled, o: O): string[] => { const r = rowsOf(m, o); return sorted(r.all, r.cols, o.sort ?? []).slice(0, 5).map(x => x.t ?? x.name).filter(Boolean) };
 /** what a row is, one and more */
 export const of = (m: Tabled): [string, string] => { const x = m.data; return x.shape !== 'groups' ? ['stock', 'stocks'] : x.by[0] === 'investor' ? ['kind of investor', 'kinds of investors'] : [NAMES[x.by[0]][0].toLowerCase(), NAMES[x.by[0]][1]] };
 export const count = (m: Tabled, second = false): number => rowsOf(m, { wide: true, logo: () => null }, second).all.length, finds = (m: Tabled) => m.data.shape !== 'groups';

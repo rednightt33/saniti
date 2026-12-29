@@ -11,6 +11,7 @@ import { presetAsk } from './about.ts';
 import { topicsAre } from './topics.ts';
 import { meaning, thingsOf, type Thing } from './explain.ts';
 import { titleOf, unitIn } from './words.ts';
+import { inForm } from './form.ts';
 
 /* What this caller can do is what the AI Screener can do, and stays so (the user 2026-12-28: "connector ini harus berubah selaras dengan kemampuan AI kita di new screener menjawab"): the form is SCHEMA itself, the rules are the
    parts of the AI Screener's own prompt, the texts are the catalog's. Nothing of them is written here a second time. A new kind of answer is a new entry below (tests/said.test.ts fails without it), and edge-bff's
@@ -67,12 +68,14 @@ function filled(x: unknown, form: any, cat: any, S: Screener, at: string): any {
   // a figure or a ranking is a number: where the indicator's first filter is a line, its first number
   const nums = (i?.f ?? []).filter((x: any) => x.kind === 'number'), f = known.f ?? (form === COND_ON ? undefined : (nums.find((x: any) => x.k === i.d) ?? nums[0])?.k) ?? i?.d; return { ...usual(form), ...known, ...(f === undefined ? {} : { f }), ...Object.fromEntries((['minus', 'per'] as const).filter(k => known[k]).map(k => [k, filled(known[k], OTHER, cat, S, `${at}.${k}`)])) };
 }
-const list = (x: unknown, at: string): unknown[] => { if (x == null) return []; if (!Array.isArray(x)) throw new Refused(at, `${at} must be a list.`); return x };
+export const list = (x: unknown, at: string): unknown[] => { if (x == null) return []; if (!Array.isArray(x)) throw new Refused(at, `${at} must be a list.`); return x };
 export interface Form extends Partial<Pick<GroupAsk, 'by' | 'first' | 'order'>> { ask: Ask; /** the one stock asked about, when there is one */ stock?: string; /** numbers wanted beside the answer, as conditions without a side; `last`: on each of the newest so many candles */ figures?: Seen[] }
 type Every = 'week' | 'month'; type Seen = Cond & { last?: number; /** of each week or month of `dates` */ every?: Every; /** of groups (groups.ts) */ how?: string };
 /** A form as the request the pages send. Nothing is screened yet. */
 export function readForm(b: any, cat: any, S: Screener, /** of groups: no condition is every stock */ any = false): Form {
   if (!isObject(b)) throw new Refused('body', 'Send the form as an object: {"conditions": [...], "stocks": {...}, "rank": {...}}.');
+  // every field of the kind it takes, or refused; what is meant by one word where a list goes is taken so
+  b = inForm(b, { type: 'object', properties: { ...FORM_OF.schema, stock: { type: 'string' }, ...(b.by != null ? { ...FIELDS, figures: { ...FORM_OF.schema.figures, items: { ...FIGURE_ON, properties: { ...FIGURE_ON.properties, last: LAST, every: EVERY, how: HOW } } } } : {}) } });
   // a form of groups is a screen's with fields of its own; what is ranked or alike is a list of stocks, not a group
   if (b.by != null) { for (const k of ['rank', 'like', 'topics', 'stock']) if (b[k] != null) throw new Refused(k, `Groups are told of every stock that matches: ${k} has no part here.${k === 'rank' ? ' The first stocks of each group are "first".' : ''}`); const { hows, ...own } = ownOf(b), { by: _, first: _1, order: _2, ...rest } = b, form = readForm({ ...rest, figures: list(b.figures, 'figures').map(x => isObject(x) ? { ...x, how: undefined } : x) }, cat, S, true); return { ...form, ...own, ...(form.figures ? { figures: form.figures.map((c, k) => hows[k] ? { ...c, how: hows[k] } : c) } : {}) } }
   const odd = Object.keys(b).find(k => k !== 'stock' && !(k in FORM_OF.schema)); if (odd) throw new Refused(odd, `There is no ${JSON.stringify(odd.slice(0, 40))} in the form. It takes ${Object.keys(FORM_OF.schema).join(', ')}.`);

@@ -25,6 +25,7 @@ import gzip
 import hashlib
 import json
 import re
+from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from fastapi import Depends, Request
@@ -58,11 +59,12 @@ def routes(app, auth, screener2, store, candles):
 
     @app.post(BASE + '/ask')
     async def ai_screener_ask(request: Request, p: Principal = Depends(writer)):
+        began = datetime.now(UTC)
         body = await screener2.body(request)
         chat = body.pop('chat', None) if isinstance(body, dict) else None       # the page's id of this conversation, for the history alone
         answer = await screener2.ask(request, p, 'POST', '/v1/ask', body, timeout=TIMEOUT)
         if isinstance(chat, str) and ID.match(chat):
-            answer.background = BackgroundTask(history.write, p.owner_key, chat, body.get('q'), answer)
+            answer.background = BackgroundTask(history.write, p.owner_key, chat, body.get('q'), answer, began)
         return answer
 
     @app.post(BASE + '/screen')
@@ -100,10 +102,10 @@ def routes(app, auth, screener2, store, candles):
 
     @app.get(BASE + '/history/{history_id}')
     async def ai_screener_history_open(history_id: str, request: Request, p: Principal = Depends(reader)):
-        turns = await run_in_threadpool(history.turns, p.owner_key, history_id)
+        turns, earlier = await run_in_threadpool(history.turns, p.owner_key, history_id)
         again = [{k: t[k] for k in ('kind', 'ask', 'stock', 'table', 'part', 'over', 'test') if t.get(k) is not None} for t in turns if t['kind'] in KINDS]
         answers = replies(turns, said(await screener2.ask(request, p, 'POST', '/v1/ask/again', {'turns': again}))['answers'] if again else [])
-        return {'id': history_id, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
+        return {'id': history_id, 'earlier': earlier, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
                                             for t, a in zip(turns, answers)]}
 
     @app.delete(BASE + '/history')

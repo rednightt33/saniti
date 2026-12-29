@@ -52,13 +52,13 @@ def turn_of(question, answer):
 
 
 def clipped(x, depth=7):
-    """Words as they are kept: no longer than an answer needs, a list of ten at most."""
+    """Words as they are kept: no longer than an answer needs, a list of twenty at most: a screen has up to twenty conditions, and one cut here was reopened as if there were no more (ERRORS M1614)."""
     if isinstance(x, str):
         return x[:600]
     if isinstance(x, list):
-        return [clipped(y, depth - 1) for y in x[:10]] if depth else []
+        return [clipped(y, depth - 1) for y in x[:20]] if depth else []
     if isinstance(x, dict):
-        return {str(k)[:40]: clipped(v, depth - 1) for k, v in list(x.items())[:10]} if depth else {}
+        return {str(k)[:40]: clipped(v, depth - 1) for k, v in list(x.items())[:40]} if depth else {}
     return x if x is None or isinstance(x, (bool, int, float)) else None
 
 
@@ -89,8 +89,9 @@ class History:
     def connect(self):
         return self.store.connect()
 
-    def write(self, owner, history_id, question, response):
-        """After the answer (a background task): one question more of a conversation, its first one makes the row."""
+    def write(self, owner, history_id, question, response, began=None):
+        """After the answer (a background task): one question more of a conversation, its first one makes the row. `began`: when it was asked. A conversation removed while its answer was on the way stays
+        removed; one asked on in after its removal (another tab) begins anew, without what was removed (ERRORS M1615)."""
         try:
             turn = turn_of(question, said(response))
             if turn is None:
@@ -101,8 +102,9 @@ class History:
                 c.execute(f'''INSERT INTO edge_bff.ai_screener_history AS h (history_id, owner_key, turns)
                     VALUES (%(id)s, %(owner)s, jsonb_build_array(%(turn)s::jsonb || jsonb_build_object('at', now())))
                     ON CONFLICT (history_id) DO UPDATE SET asked_at = now(), removed_at = NULL,
-                        turns = CASE WHEN jsonb_array_length(h.turns) >= {TURNS} THEN h.turns - 0 ELSE h.turns END || EXCLUDED.turns
-                    WHERE h.owner_key = EXCLUDED.owner_key''', {'id': history_id, 'owner': owner, 'turn': Jsonb(turn)})
+                        turns = CASE WHEN h.removed_at IS NOT NULL THEN '[]'::jsonb WHEN jsonb_array_length(h.turns) >= {TURNS} THEN h.turns - 0 ELSE h.turns END || EXCLUDED.turns
+                    WHERE h.owner_key = EXCLUDED.owner_key AND (h.removed_at IS NULL OR %(began)s::timestamptz IS NULL OR h.removed_at < %(began)s)''',
+                          {'id': history_id, 'owner': owner, 'turn': Jsonb(turn), 'began': began})
                 c.execute('''DELETE FROM edge_bff.ai_screener_history WHERE owner_key = %s AND history_id IN (SELECT history_id
                     FROM edge_bff.ai_screener_history WHERE owner_key = %s ORDER BY asked_at DESC OFFSET %s)''', (owner, owner, MOST))
         except (psycopg.Error, ValueError, KeyError, TypeError, OSError) as e:
@@ -125,7 +127,7 @@ class History:
                             (owner, history_id)).fetchone() if ID.match(history_id) else None
         if not row:
             raise failure(404, 'NOT_FOUND', 'This search is no longer in your history.')
-        return row['turns'][-SHOWN:]
+        return row['turns'][-SHOWN:], max(0, len(row['turns']) - SHOWN)
 
     def remove(self, owner, history_id=None):
         """One conversation, or all; the ids removed, which `put_back` takes within the hour."""
