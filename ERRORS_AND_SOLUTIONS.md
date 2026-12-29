@@ -25836,6 +25836,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1697 — Five tests red on `main` for a day, left by work of other sessions: lists that were not told of new files, one database for all test files, a page over its budget (found 2026-12-29 by the agent reading CI; four fixed the same day, the budget asked: UD1043)
+
+- **Symptom:** "Backend tests" red on every commit since 11:33 UTC and "Generated files" since 14:52; each session read its own part and passed the rest by.
+- **Verified root causes:** (1) `apps/screener-table/Dockerfile` copies `shared/screen-columns.ts`, and `.railway/railway.ts` did not watch it: a change of it alone would not have built the engine again. (2) The list of what edge-bff's image copies (`test_backtest.py`) lacked `screener2/src/line.ts`. (3) The planted-items test did not know `press-*.js`, a file apart that holds no registry. (4) `apps/ai-gateway/tests`: one database for every file of tests; 1,800 trades made up by the engine's tests pushed the gateway's one out of the 200 newest `read_cases` reads. The gateway itself was right: alone the file passed. (5) The new Screener's script is 169,995 characters of its 160,000 since the Columns menu of UD1031.
+- **General class:** a list kept beside the thing it lists (KS-24), and tests that share a store (KS-29).
+- **Solution (permanent):** the three lists; a database for each file of tests (`conftest.py`, scope module): 130 of 130. `AI_MODELS.md` was written again the same day. The watched file goes to Railway with the next `config apply`, at the latest when `live` moves past this commit.
+- **Does not cover:** (5): a budget is loosened with the user's word alone (PAGE_PERFORMANCE.md), or the page is split.
+- **Lesson:** a red run on `main` is read to its last job by whoever pushes next, whoever made it red.
+
 ### M1696 — The check to run after every upload of `asset-indicator-worker` could not run since 2026-12-28 (found 2026-12-29 by the agent after the upload; fixed the same day)
 
 - **Symptom:** `verification/ai_trader/stage1/run_check.sh` stopped with "404 Not Found" before it compared anything.

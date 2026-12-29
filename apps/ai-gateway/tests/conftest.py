@@ -16,8 +16,9 @@ MIGRATIONS = sorted((Path(__file__).resolve().parents[3] / 'database' / 'migrati
 KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal')}
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def database():
+    """one for each file of tests: 1,800 trades one file made up pushed another's one out of the 200 newest that read_cases reads (ERRORS M1697)"""
     admin = os.environ.get('AI_TRADER_TEST_POSTGRES_URL')
     if not admin:
         if os.environ.get('AI_TRADER_TEST_REQUIRE_POSTGRES'):
@@ -65,7 +66,7 @@ def fake():
     return FakeWorker()
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def gateway(database, fake):
     from app import door
     from app.config import Settings
