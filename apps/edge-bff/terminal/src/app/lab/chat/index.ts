@@ -7,7 +7,7 @@ import './chat.css';
 import { CHAT_HOST, type ChatChart, type ChatHost, type Shape } from '../../../../../shared/chart-chat';
 import { labelOf, type Ctx } from '../../context';
 import { gridHooks, inCell } from '../../gridHooks';
-import { onDispose } from '../../life';
+import { onDispose, onEveryDispose } from '../../life';
 import { pickTicker } from '../../pick';
 import { railHooks, type RailPlace } from '../../railHooks';
 import { askLocked } from '../../locked';
@@ -45,8 +45,8 @@ function hear(c: Ctx): void {
 /* ---- what the chat asks of it ---- */
 const chartNow = (): ChatChart | null => { const c = front(); if (!c) return null; const t = tf(c), M = c.M as any; return { t:c.SYMBOL, name:labelOf(c.SYMBOL), tf:SCREENER_TF[t] ?? t, tfName:SCREENER_TF[t] ? `1${t}` : tfText(t), to:day(c.endDates?.[c.N - 1] ?? c.dates[c.N - 1] ?? ''), chg:c.N > 1 ? (c.closes[c.N - 1] / c.closes[c.N - 2] - 1) * 100 : 0, idx:M.mode === 'live' && !M.market && !M.fixedIncome && !M.index, ...(picked && picked.t === c.SYMBOL ? { days:{ from:picked.from, to:picked.to } } : {}) } };
 const host: ChatHost = {
-  chart:chartNow, go:route => { try { window.parent.postMessage({ type:'edge-nav', route }, location.origin) } catch { /* not in EDGE's frame */ } }, watch:fn => { hearers.add(fn) }, fold:() => place?.fold(), key:e => front()?.container.ownerDocument.dispatchEvent(new KeyboardEvent('keydown', { key:e.key, code:e.code, altKey:e.altKey, ctrlKey:e.ctrlKey, metaKey:e.metaKey, shiftKey:e.shiftKey, bubbles:true, cancelable:true })),
-  pick:() => { const c = front(); if (!c) return; const d = c.container.ownerDocument, ask = () => { mine = true; c.selectRangeOnChart(() => { /* heard above */ }) }; frame?.blur(); d.dispatchEvent(new KeyboardEvent('keydown', { key:'b', code:'KeyB', altKey:true, bubbles:true })); if (!d.querySelector('.rs-layer')) ask() /* Broker activity is not ready, or holds no broker data */ },
+  chart:chartNow, go:route => { try { window.parent.postMessage({ type:'edge-nav', route }, location.origin) } catch { /* not in EDGE's frame */ } }, watch:fn => { hearers.add(fn) }, fold:() => place?.fold(), key:e => { const d = front()?.container.ownerDocument; if (e.key === 'Escape' && !d?.querySelector('.rs-layer')) return /* the chat's own: a menu of it that closes */; if (e.key !== 'Escape' && document.activeElement === frame) { frame?.blur(); window.focus() } /* what it begins hears the keys that follow */ d?.dispatchEvent(new KeyboardEvent('keydown', { key:e.key, code:e.code, altKey:e.altKey, ctrlKey:e.ctrlKey, metaKey:e.metaKey, shiftKey:e.shiftKey, bubbles:true, cancelable:true })) },
+  pick:() => { const c = front(); if (!c) return; const d = c.container.ownerDocument, ask = () => { mine = true; c.selectRangeOnChart(() => { /* heard above */ }) }; frame?.blur(); window.focus(); d.dispatchEvent(new KeyboardEvent('keydown', { key:'b', code:'KeyB', altKey:true, bubbles:true })); if (!d.querySelector('.rs-layer')) ask() /* Broker activity is not ready, or holds no broker data */ },
   unpick:() => { picked = null; paint(); tell() },
   open:t => { const c = front(); if (!c || c.SYMBOL === t) return; const w = c.container.ownerDocument.defaultView as any; if (c === main) pickTicker(t, c.SYMBOL); else w?.__mcChart?.pick(t) },
   levels:xs => { const c = front(); if (!c) return []; const b = bars(c), ss = turns(b); return xs.map((x): Shape => { const l = level(b, x.v, x.tone === 'down', ss); return { id:x.id, kind:'level', v:x.v, tone:x.tone, label:x.label, note:l.touches > 1 ? `turned ${l.touches} times` : l.at < 0 ? '' : `${l.high ? 'peak' : 'bottom'} of ${at(c, l.at)}`, ...(l.lo !== undefined ? { lo:l.lo, hi:l.hi, at:c.dates[l.from!] } : {}) } }) },
@@ -77,9 +77,10 @@ const toTime = (c: Ctx, key: string) => { const i = candleOf(c, key), k = i < 0 
 /* ---- the frame over the panel's place ---- */
 let moving = 0;
 function fit(): void {
-  if (!frame) return; const r = place?.shown() ? place.body.getBoundingClientRect() : null, on = !!r && r.width > 40 && r.height > 40; frame.classList.toggle('on', on); if (!on) return;
+  if (!frame || !place) return /* between two builds it stands as it stood */; const r = place.shown() ? place.body.getBoundingClientRect() : null, on = !!r && r.width > 40 && r.height > 40; frame.classList.toggle('on', on); if (!on) return;
   const z = parseInt(getComputedStyle(document.getElementById('brokerPanel')!).zIndex) || 0; frame.style.cssText = `left:${r!.left}px;top:${r!.top}px;width:${r!.width}px;height:${r!.height}px;z-index:${z + 1}`;
 }
+onEveryDispose(() => { place = null });
 /** while a panel opens or folds its place moves for a moment */
 const follow = () => { cancelAnimationFrame(moving); const until = performance.now() + 450, go = () => { fit(); if (performance.now() < until) moving = requestAnimationFrame(go) }; go() };
 function open(): void {
