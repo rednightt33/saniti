@@ -1499,6 +1499,18 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1667 | The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list | KS-24 |
 | M1668 | The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup | KS-38 |
 | M1669 | The left menu's page icons 34 px apart, the icons under them 40, on a window too short for both (the user, 2026-12-29) | KS-40 |
+| M1670 | Who bought was read narrower than asked: "tiap broker" refused twice, "asing lewat broker apa" told of every client, a broker or a condition beside it dropped; OBV and the like could not be drawn | KS-44, KS-26 |
+| M1671 | The connector's rule on a named broker could be got round: two stretches a day apart, a second stock beside twelve brokers, a table of groups naming 104 stocks | KS-24, KS-22 |
+| M1672 | Two periods under one label: "10 days" by clients, of several brokers, by investor or on a past day were the market's, all others the stock's own | KS-21, KS-23 |
+| M1673 | From January a longer question about a stock would be answered from the few days a shorter one had read | KS-20 |
+| M1674 | After a chart or a table "itu timeframe berapa?" was answered with the screen before it, and what cannot be answered ended there | KS-11, KS-26 |
+| M1675 | What fails or goes missing behind the Screener was not told, or with another failure's reason; and the publisher read every series' whole history again each load day | KS-26, KS-13, KS-20 |
+| M1676 | A test of the past counted days on which nobody could buy, and "any day" from before a signal could exist | KS-18, KS-21 |
+| M1677 | The month a stock rose most often was one of two equals, and only one was named | KS-21 |
+| M1678 | A note named days the figures are not of, and broker data of one day was joined with prices of another without a word | KS-21, KS-44 |
+| M1679 | Supertrend "2,807% below": a line under nothing taken for a price | KS-14 |
+| M1680 | The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of | KS-24, KS-21 |
+| M1681 | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | KS-08, KS-15, KS-01, KS-10, KS-42 |
 
 ### Checker findings with no ERRORS entry
 

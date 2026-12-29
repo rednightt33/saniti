@@ -640,6 +640,7 @@ def test_figures_side_by_side_keep_every_column_and_every_logo(page):
     page.reload()
     for width in (page.viewport_size['width'], 1040, 800, 360):
         page.set_viewport_size({'width': width, 'height': 844})
+        page.wait_for_timeout(200)                                              # 80 ms after the last change of width the page draws its tables anew: a table taken before that is no longer in it
         ask(page, 'semua angka')
         table = page.locator('.rt').last
         # the pictures come after the rows: they are counted once each has come (or has not, which fails here)
@@ -667,6 +668,13 @@ def test_one_stock_is_drawn_with_its_panes_under_one_pointer(page, q):
     # two lines on one pane are told apart: each by its name, with the colour it is drawn in (ERRORS M1681)
     named = card.locator('.kx-nm').nth(1).evaluate("e => [...e.querySelectorAll('.ln')].map(x => [x.textContent, x.querySelector('.sq') && getComputedStyle(x.querySelector('.sq')).backgroundColor])")
     assert len(named) == 2 and all(t for t, _ in named) and len({c for _, c in named if c}) == len([c for _, c in named if c]), named
+    # a name that does not fit in its row is not there, never half of it ("Histog" at 360 px)
+    size = page.viewport_size
+    page.set_viewport_size({'width': 300, 'height': 844})
+    half = card.evaluate("e => [...e.querySelectorAll('.kx-nm')].flatMap(n => { const N = n.getBoundingClientRect(); return [...n.children].filter(c => { const r = c.getBoundingClientRect(); return r.top < N.bottom - 1 && r.right > N.right + .5 }).map(c => c.textContent) })")
+    assert half == [], half
+    page.set_viewport_size(size)
+    page.wait_for_timeout(250)
     newest, b = line.inner_text(), chart.bounding_box()
     assert not mark.is_visible() and card.locator('.pv').all_text_contents() == [''] * 4
     page.mouse.move(b['x'] + 3, b['y'] + b['height'] - 40)                    # over the lowest pane: the line goes through all of them, and each says its figure of that candle
@@ -714,6 +722,7 @@ def test_a_far_column_sorted_stays_in_view_and_no_head_is_cut(page):
     page.add_init_script(LOGOS)
     page.reload()
     page.set_viewport_size({'width': 800, 'height': 844})
+    page.wait_for_timeout(200)
     ask(page, 'semua angka')
     box = page.locator('.rt').last.locator('.rt-w')
     at = box.evaluate('e => { e.scrollLeft = 9999; return e.scrollLeft }')
