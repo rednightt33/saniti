@@ -1,0 +1,48 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261229_140_ai_trader_signals.sql"
+ ],
+ "probes": [
+  [
+   "accounts",
+   null,
+   "SELECT count(*), min(max_open), max(max_open) FROM ai_trader.account"
+  ],
+  [
+   "alarms_kept",
+   null,
+   "SELECT count(*), count(strategy_id), count(setup) FROM ai_trader.alarm"
+  ],
+  [
+   "strategies_kept",
+   null,
+   "SELECT count(*), count(entry) FROM ai_trader.strategy"
+  ],
+  [
+   "decisions_kept",
+   null,
+   "SELECT count(*), count(signal_id), count(why_not) FROM ai_trader.decision"
+  ],
+  [
+   "gateway_reads_signals",
+   "ai_trader_runtime",
+   "SELECT count(*) FROM ai_trader.signal"
+  ],
+  [
+   "gateway_may_not_write_one",
+   "ai_trader_runtime",
+   "INSERT INTO ai_trader.signal (trader, ticker, side, timeframe, at) VALUES ('claude-1', 'CRYPTO:BTC', 'long', '1h', now())"
+  ],
+  [
+   "engine_reads_the_view",
+   "ai_trader_engine",
+   "SELECT count(*) FROM ai_trader.ended"
+  ],
+  [
+   "engine_may_not_delete",
+   "ai_trader_engine",
+   "DELETE FROM ai_trader.signal"
+  ]
+ ]
+}
