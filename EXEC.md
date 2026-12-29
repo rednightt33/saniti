@@ -32363,7 +32363,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.
 
-## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", untuk tahap 3: "Lanjut ke tahap 3", dan untuk tahap 4: "boleh"; tahap 0 diukur, tahap 1 sampai 4 di branch `claude/indicator-board`, belum dipasang di mana pun)
+## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", untuk tahap 3: "Lanjut ke tahap 3", untuk tahap 4: "boleh", dan untuk tahap 5: "Ok"; tahap 0 diukur, tahap 1 sampai 4 di branch `claude/indicator-board`, belum dipasang di mana pun)
 
 ### Kata-kata user (2026-12-29)
 
@@ -32390,7 +32390,7 @@ Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.te
 | 2 | Data: riwayat dan live, cara B | di branch, hasil di bawah; pemasangan menunggu go tersendiri |
 | 3 | Tabel, menu klik kanan, jendela setting, chart, Latest, 24h map; syarat "Only if also" | di branch, hasil di bawah |
 | 4 | Kolom dan setting disimpan di akun (`/api/v1/preferences`) | di branch, hasil di bawah |
-| 5 | Beta, dengan konfirmasi user untuk deploy itu | belum |
+| 5 | Beta, dengan konfirmasi user untuk deploy itu | go user 2026-12-29, sesudah pemeriksaan GitHub lulus; belum dijalankan |
 | 6 | Saham IDX dengan 8 indikator teknikal | belum |
 
 ### Batasan dan asalnya
@@ -32495,6 +32495,20 @@ Pemeriksaan: `strategy_monitor/tests/look/board.mjs` (8 bagian: live, cells, men
 - **Tidak ada yang dibuang diam-diam:** kolom yang tidak dikenal versi halaman itu disebutkan di atas tabel dan tetap disimpan; tabel yang melewati 64 KB, atau browser yang tidak menyimpan, juga diberitahukan.
 - **Ditambahkan, tidak ada di mockup:** "Reset table" di klik kanan bagian kosong tabel, dengan Undo. Sebelum ada penyimpanan, memuat ulang halaman sudah mengembalikan tabel awal.
 - Pemeriksaan: `strategy_monitor/tests/store.test.ts`, `tests/look/board.mjs` bagian kept, dan `tests/test_strategy_browser.py` (dua perangkat satu akun lewat shell, server dan database sungguhan).
+
+### Tahap 5: pemasangan ke beta (user 2026-12-29: "Ok")
+
+"Ok" itu menjawab "Boleh saya pasang tab Indicators ke beta (`asset-publisher`, `terminal-api`, lalu `edge-bff`) setelah pemeriksaan GitHub lulus semua?", dengan daftar batasan di atasnya: 6 sambungan harga per akun, 64 KB per tabel, persentil 50 sampai 99,9,
+kolom paling sempit 76 px, tanda terlambat 7 dan 3 menit.
+
+1. `asset-publisher` (unggahan CLI, `apps/asset-publisher/deploy.sh`), lalu satu putaran jadwalnya (menit ke-35) yang menulis 11 berkas ringkas. Dicek: manifest ke-11 koin punya `derivatives.files.board`, dan `ref/assets` punya kolom `contract`.
+2. `terminal-api` (unggahan CLI dari `apps/terminal-api`). Dicek: `/bundle` dengan `"derivatives": "board"` menjawab satu berkas untuk admin.
+3. `main` (fast-forward branch ini): hanya `edge-bff` yang berganti karenanya; `edge-bff-live` dan `terminal-api-live` mengikuti branch `live`.
+4. Sesudahnya: tab dibuka di beta, angka beberapa koin dicocokkan dengan chart Terminal, log dibaca, `RAILWAY_CHANGELOG.md` dan `verification/records/deployed_commits.json` ditulis.
+
+Mundur: `asset-publisher` `c349eb25`, `terminal-api` `501317b7`, `edge-bff` `b848aab9` (commit `0040f0a4a`), kebalikan urutannya. Berkas ringkas yang tertinggal tidak dibaca siapa pun.
+
+Sesi ini berjalan di lingkungan "AI Trader", yang sengaja tanpa kunci Railway, jadi langkah 1 dan 2 tidak bisa dijalankan darinya.
 
 ### Menunggu user
 
