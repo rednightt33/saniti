@@ -25890,14 +25890,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** the reading of all 88 modules is held against TypeScript's own scanner, token by token; every module that is loaded and left out has its reason in the test (`tests/engine.test.ts`), so a new one fails until it is put in or explained.
 - **Status:** fixed in `0d6d39cf8`, on the beta since 2026-12-29 (`f02e5a237`); tested by its author only. The deploy that carries it calculates every figure once more.
 
-### M1661 — The publisher reads all 3,484 intraday series again on every run after the day's load: about 6 of its 8 minutes, nothing written (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ce4f3c261`, on the beta and the live site since 2026-12-29 (`terminal-publisher` `ac10ba07`))
+### M1661 — The publisher reads all 3,484 intraday series again on every run after the day's load: about 6 of its 8 minutes, nothing written (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ce4f3c261`, on the beta since 2026-12-29 (`f02e5a237`), on terminal-publisher, one service for the data of both sites, since `ac10ba07`)
 
 - **Symptom:** Every publisher run after the day's intraday load reads all 3,484 intraday series and 5.3 million bars again and writes nothing: about 6 of its 8 minutes. (findings daily-5)
 - **Verified root cause (code and the log of 29 December 04:10 UTC):** rows changed within 6 hours of the newest change are read again, and the newest change is the last load itself; 352 of 485 seconds.
 - **Solution (permanent; `apps/terminal-publisher/publisher.py` `INTRADAY_CHANGES_SQL`, UD1018 as the user approved it: "4 OK"):** the six hours were read again for one reason: a loader's statement that commits after the publisher read the table carries an earlier time. PostgreSQL itself can say which transactions a reader could not see yet, so the snapshot of each run is kept in state.json (one short text) and only what that run could not see comes back, with what is newer.
 - **Covers / does not cover:** every daily run. The first run after the deploy has no snapshot and reads as before; a run that failed keeps the old one. After a restored database what is written later comes by its time.
 - **Verified:** on a real PostgreSQL with two connections, a statement that commits late among them (`tests/test_intraday_changes_sql.py`). What it saves (about 6 of 8 minutes) is measured after the deploy.
-- **Status:** fixed in `ce4f3c261`, on the beta and the live site since 2026-12-29 (`terminal-publisher` `ac10ba07`); tested by its author only.
+- **Status:** fixed in `ce4f3c261`, on the beta since 2026-12-29 (`f02e5a237`), on terminal-publisher, one service for the data of both sites, since `ac10ba07`; tested by its author only.
 
 ### M1660 — A price day with a part of the market is taken as whole; the rest is said not to have traded (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
 
