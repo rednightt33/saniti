@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-29 — UD1043: two test files, the Screener's budget 160,000 again; `edge-bff` `ce4efad5` on `1b55a6464`
+
+- **The user's go (2026-12-29):** "Ok", to "Boleh saya kirim dua berkas uji itu ke main?", told that the beta is built again without a change of what it shows. The live site is not in it.
+- **Sync:** `origin/main` `6f4e28da6` held whole; nothing WAITING or BUILDING. **`edge-bff` `ce4efad5`** (it was `647db8a2`) SUCCESS, `/version` `1b55a6464`, `/ready` 200. What the live site sees: nothing (`/version` `4355db7fa`).
+- **Cost:** none. **Rollback:** none needed, no code that is served changed.
+
 ## 2026-12-29 — EXEC-ASSET-LIVE: a live price no longer holds the Terminal's chart under the pointer; `edge-bff` `e93e0e0d` on `25fc40ce0`
 
 - **The user's go (2026-12-29):** "Kirim dan naikkan batas nanti setelah kita tahu penyebabnya dan ini diperbaiki", said of the four mended tests and the Screener's budget (UD1043) with the freeze under the pointer (UD1044). The live site is not in it.
