@@ -32242,7 +32242,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   yang memutuskan dan menulis hanya sesi utamanya. Cari di paruh pertama data, buktikan di paruh kedua, paling banyak 6 kombinasi per sesi: instruksi, bukan penolakan sistem. `AI_TRADER_SUB_AGENTS` menyebut siapa saja, untuk halaman dan untuk waktu riset yang lebih panjang (60 menit tanpa kabar, bukan 30).
 - **Ukuran awal keenam ide** (2026-12-29, 11 koin, candle 1 jam, sampai 22 bulan, dibanding hari biasa, sebelum biaya 0,2%): short menutup dan harga naik +0,29% dalam 24 jam dan +0,54% dalam 72 jam; long terjebak ekstrem -0,36% dalam 24 jam; short ramai lalu likuidasi -0,83% (129 kejadian); sisanya tidak jelas. Dari 20 perbandingan; belum bukti.
 
-### Masuk otomatis: AI meluncurkan strategi, EDGE yang masuk (go user 2026-12-29: "go", lalu "Sisanya oke"); terpasang 2026-12-29 di `dev`
+### Masuk otomatis: AI meluncurkan strategi, EDGE yang masuk (go user 2026-12-29: "go", lalu "Sisanya oke"); terpasang 2026-12-29 di `dev` dan beta
 
 - **Permintaan user (2026-12-29):** "Hanya syart ini ya", "Tidak, jangan." (AI tidak disuruh memasang yang lolos), "strategi itu harus AI yang menentukan boleh diluncurkan atau tidak. Tapi once strategi AI sudah setuju, green check, maka strategi itu akan otomatis applied ketika ada kondisi yang met", "tetap berlaku 3%.", "yang paling utama adalah posisi".
 - **Syarat masuk, semuanya dari user:** risk reward 1,2; risiko 3% per trade; tiap posisi minimal 1x, dan batas 3% yang menang; semua posisi 25x; stop minimal 0,2%; candle paling panjang 4 jam; konfirmasi teknikal untuk posisi yang dibuka AI sendiri; 48 jam; tombol Pause; 30 panggilan sehari. Tidak ada batas jumlah posisi, posisi per koin, percobaan, alarm, dan panggilan per jam. Bentuk syarat: 8 syarat dan 300 candle ke belakang ("Okay."); sinyal yang sama masuk satu kali sampai sempat tidak benar ("Oke.").
@@ -32251,7 +32251,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Bahan belajar:** rapor (`/data/report.csv`): satu baris per sinyal dan trade dengan semua indikator saat masuk; data uji dengan semua indikator sekaligus; `read_unusual`; peran Statistician dan Reviewer, dan sub-agent yang saling bertanya lewat sesi utama. Vonis uji dihitung EDGE dari empat angka user dan hanya informasi.
 - **Diuji:** 144 tes gateway dan mesin dengan PostgreSQL asli, 81 tes worker, 71 tes halaman, 13 tes edge-bff, dan migrasi yang dibatalkan lalu diulang (2026-12-29).
 - **Ditemukan saat memasang:** mesin berhenti satu menit sesudah kolom dihapus (M1697; perbaikan tetapnya diusulkan, belum dibangun), dan batas risiko lama 1% di variabel gateway (M1698; sudah 3).
-- **Belum terlihat saat dipasang:** peluncuran pertama, posisi pertama yang dibuka mesin, panggilan karena mendekati stop. Tingkat berpikir sepuluh tugas hanya bisa disetel user di aplikasi. Jalur kembali: `verification/ai_trader/rules_before_auto/`.
+- **Panggilan pertama dengan teks baru** (Claude 1, 23:50 WIB): dua strategi diluncurkan, tiga tetap Draft. **Belum terlihat:** posisi pertama yang dibuka mesin, panggilan karena mendekati stop. Tingkat berpikir sepuluh tugas hanya bisa disetel user di aplikasi. Jalur kembali: `verification/ai_trader/rules_before_auto/`.
 
 ### Pilot sinyal: aturan masuk dinilai EDGE, setiap sinyal dicatat (go user 2026-12-29: "both a")
 
