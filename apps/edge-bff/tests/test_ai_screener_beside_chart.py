@@ -130,6 +130,14 @@ def test_the_days_are_read_over_the_whole_chart_and_a_row_shows_its_day(chat):
     assert f.locator('[data-c="all"]').count() == 0                                                # six rows are all of them
 
 
+def test_days_picked_that_hold_none_say_so_and_nothing_is_waited_for(chat):
+    p, f = chat
+    p.evaluate("window.move({ days: { from: '2026-11-04', to: '2026-11-06' } })")
+    ask(f, 'tandai hari turun')
+    assert f.locator('.an p').last.inner_text() == 'AAXX tidak pernah mengalaminya di chart ini, 4 Nov sampai 6 Nov.'
+    assert f.locator('.an .wt').count() == 0 and f.locator('.an .own').count() == 0 and told(p, 'show')[-1:] in ([], [[]])
+
+
 def test_another_stock_is_never_drawn_on_this_chart(chat):
     p, f = chat
     ask(f, 'support ABXX')
