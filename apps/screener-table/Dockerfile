@@ -27,7 +27,7 @@ COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/
 COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
 COPY apps/edge-bff/screener2/src/keys.ts apps/edge-bff/screener2/src/line.ts apps/edge-bff/screener2/src/tf.ts ./apps/edge-bff/screener2/src/
 COPY apps/edge-bff/ai_screener/src/names.ts apps/edge-bff/ai_screener/src/table-words.ts apps/edge-bff/ai_screener/src/without.ts ./apps/edge-bff/ai_screener/src/
-COPY apps/edge-bff/shared/broker-entries.ts apps/edge-bff/shared/every-bar.ts ./apps/edge-bff/shared/
+COPY apps/edge-bff/shared/alike.ts apps/edge-bff/shared/broker-entries.ts apps/edge-bff/shared/every-bar.ts ./apps/edge-bff/shared/
 COPY apps/edge-bff/broker_pnl/src/model.ts apps/edge-bff/broker_pnl/src/types.ts ./apps/edge-bff/broker_pnl/src/
 COPY apps/edge-bff/leaderboard/src/model.ts apps/edge-bff/leaderboard/src/types.ts apps/edge-bff/leaderboard/src/fmt.ts ./apps/edge-bff/leaderboard/src/
 COPY apps/edge-bff/sector/src/model.ts apps/edge-bff/sector/src/types.ts ./apps/edge-bff/sector/src/

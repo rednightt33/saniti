@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 286 item
+## Fitur baru menunggu cek pertama: 289 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -307,12 +307,15 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-themes` | The theme of each AI trader, set on the page and read in its journal; the Leaderboard by theme; five AI traders that divide their research among sub-agents | `09c20066a` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-signals` | The entry rule of a strategy is judged by EDGE at every close; each time it comes true is a signal, taken or left with its reason, photographed and followed to its end; stop and target from the price it goes in at | `b4efa8b59` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-auto` | A strategy the AI launched is entered by EDGE at every signal, then the AI is called; a draft is only followed; the owner's limits are the only ones | `962e4ed7f` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-lines` | A stop and a target of an entry rule may stand at a line of an indicator; without room for 1.2 times the stop EDGE stays out | `b94806dd4`, `90bba2030` | branch |
+| AI Trader: the paper engine and its page | `feature/ai-trader-find` | The AI Trader page: heads that sort, long or short alone, a search over the decisions, the AI of a pressed position marked on the board | `02a264fd3` | branch |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 | Terminal: indikator futures koin | `feature/futures-reference-line` | The Reference line on every futures indicator it fits | `a7134598a` | beta |
-| The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-1` | The AI chat beside the Terminal's chart, stage 1 | `16cc8abb6`, `2ce51ec71` | branch |
+| The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-1` | The AI chat beside the Terminal's chart, stage 1 | `16cc8abb6`, `2ce51ec71` | beta |
+| The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-alike` | "Find what is like this" beside the Terminal's chart | `27be03584`, `d756cb704`, `6c562646a`, `0419d00a1` | branch |
 
-## Menunggu uji ulang: 1594 item
+## Menunggu uji ulang: 1597 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -675,7 +678,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
-| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 3 | 0 | 0 | 3 | 0 | 0 |
+| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 5 | 0 | 3 | 2 | 0 | 0 |
+| The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 0 | 1 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4054,19 +4058,27 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261229-inventory-audit/agent5-A5-7` | Column '24h' shows the whole count when the period is shorter than 24 hours, and the period's last day when a past period is picked | `d24e2b750` | beta | M1692 | 0 |
 | `agents_20261229-inventory-audit/agent5-A5-8` | Opens and closes inside one 5 minutes cancel: forced closes in a cascade can read as 'shorts opened' with no long closed | `d24e2b750` | beta | M1694 | 0 |
 
-### The AI chat in the Terminal's right panel (a lab module) (3)
+### The AI chat in the Terminal's right panel (a lab module) (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agent_20261229-terminal-chat/M1700` | "Net ratio" read as the net buying of foreigners | `2ce51ec71` | branch | M1700 | 0 |
-| `agent_20261229-terminal-chat/M1701` | 160 days marked for 8 golden crosses | `2ce51ec71` | branch | M1701 | 0 |
-| `agent_20261229-terminal-chat/M1699` | "Reading the chart…" stayed for good | `26c4c6be0` | branch | M1699 | 0 |
+| `agent_20261229-terminal-chat/M1704` | A length that is not named was not the chart's | `0419d00a1` | branch | M1704 | 0 |
+| `agent_20261229-terminal-chat/M1706` | Days picked that an answer does not use | `27be03584` | branch | M1706 | 0 |
+| `agent_20261229-terminal-chat/M1700` | "Net ratio" read as the net buying of foreigners | `2ce51ec71` | beta | M1700 | 0 |
+| `agent_20261229-terminal-chat/M1701` | 160 days marked for 8 golden crosses | `2ce51ec71` | beta | M1701 | 0 |
+| `agent_20261229-terminal-chat/M1699` | "Reading the chart…" stayed for good | `26c4c6be0` | beta | M1699 | 0 |
+
+### The Screener page (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agent_20261229-terminal-chat/M1705` | The Screener page over its budget | `0419d00a1` | branch | M1705 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1594 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1597 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4074,9 +4086,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 170 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 286 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 289 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2730** |
+| **Total** | | **2736** |
 
 Dari 170 baris `open`, 103 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

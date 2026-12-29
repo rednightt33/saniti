@@ -2,8 +2,9 @@
    the models, the names after an @ and every kind of answer are the page's own (page.ts). What stands here is what a chart beside it adds: the stock in front goes with each question (`on`), the field names it and the days picked with Alt+B,
    an answer that names prices or days draws them on the chart until the person keeps or clears them, and another stock's are never drawn on this one's: a button opens it. The look is the Terminal's panels' (beside-look.ts). A file of its own
    (cards-load.ts), so the page itself does not carry it. */
-import { CHAT_HOST, type ChatChart, type ChatHost, type Shape } from '../../shared/chart-chat.ts';
+import { CHAT_HOST, type ChatChart, type ChatHost, type Likeness, type Shape } from '../../shared/chart-chat.ts';
 import { cls, int, num, pct, price } from '../../shared/fmt.ts';
+import { alikeNote, alikeSaid, comparedBy, isLike, nameOf, periods, stocks, stocksNote, stocksSaid } from './beside-alike.ts';
 import { LOOK } from './beside-look.ts';
 import { type Net, netBy } from './broker-sides.ts';
 import type { Api, Reply, Turn } from './api.ts';
@@ -14,7 +15,7 @@ import { FIRST, daysSentence, esc, face, figure, svg } from './view.ts';
 type Of<K extends Reply['kind']> = Extract<Reply, { kind: K }>;
 interface Mark { at: string; v: Record<string, number | null>; chg: number | null; later: number | null }
 /** what an answer has to do with a chart */
-interface State { r: Reply; q: string; last: boolean; /** the stock it is of, where it is of one */ t: string | null; /** the chart it was asked over, and the days picked then; null of an answer from the history */ on: ChatChart | null; shapes: Shape[] | null; /** lines taken off one by one */ off: Set<string>; at: 'on' | 'kept' | 'off'; /** all rows of its table are shown */ all?: boolean; marks?: { on: Mark[]; from: string; to: string; tf: string } | null; reading?: Promise<void>; sides?: Map<string, Net> | null }
+interface State { r: Reply; q: string; last: boolean; /** the stock it is of, where it is of one */ t: string | null; /** the chart it was asked over, and the days picked then; null of an answer from the history */ on: ChatChart | null; shapes: Shape[] | null; /** lines taken off one by one */ off: Set<string>; at: 'on' | 'kept' | 'off'; /** all rows of its table are shown */ all?: boolean; marks?: { on: Mark[]; from: string; to: string; tf: string } | null; reading?: Promise<void>; sides?: Map<string, Net> | null; /** the times like the days picked, found once on the chart as it stood; which of them is looked at */ like?: Likeness | null; sel?: number; /** the names of the indicators shown when it was asked, by their ids; how many candles were picked */ names?: Map<string, string>; picked?: number | null }
 const host = (): ChatHost | null => { try { return (window.parent as any)[CHAT_HOST] ?? null } catch { return null } };
 export const besideChart = (): boolean => window.parent !== window && !!host() && new URLSearchParams(location.search).has('chart');
 
@@ -45,14 +46,19 @@ export function open(base: Api, Said: new (m: string) => Error): Api & { stands(
   const mine = () => { const of = `${chart?.t} ${chart?.tf} ${chart?.to}`; if (data?.of !== of) data = { of, x: H.data() }; return data.x };
 
   /* ---- what is drawn ---- */
+  /** the times like the days picked, found once on the chart as it stood when it was asked, or opened again */
+  const likeOf = (s: State): Likeness | null => { const r = s.r; if (r.kind !== 'days' || !r.alike) return null; const a = r.alike; return s.like === undefined ? s.like = H.alike(a.from && a.to ? { from: a.from, to: a.to } : null, a.after ?? 5, a.ids) : s.like };
   /** the drawings of an answer on the chart in front, or none: it names no price and no day, or is of another stock */
   function shapesOf(s: State): Shape[] {
     const r = s.r; if (!s.t || s.t !== chart?.t) return []; const trend = () => { const x = H.trend(); return x ? [x] : [] };
     if (r.kind === 'stock' && r.part === 'levels') return [...H.levels(lines(r.facts!)), ...(TREND.test(s.q) ? trend() : [])];
+    if (r.kind === 'days' && r.alike) return (likeOf(s)?.near ?? []).map((p, k): Shape => ({ id: `p${k + 1}`, kind: 'span', tone: 'ink', label: '', note: '', from: p.from, to: p.to, n: k + 1 }));
     if (r.kind === 'days') return H.marks(s.marks ? s.marks.on.map(m => m.at) : r.found.days.map(d => d.day).reverse()); if ((r.kind === 'screen' || r.kind === 'stock') && TREND.test(s.q)) return trend(); return [];
   }
   const live = (s: State) => (s.shapes ?? []).filter(x => !s.off.has(x.id));
-  function draw(): void { const s = cur && states.get(cur); H.show(s && s.at === 'on' && s.t === chart?.t ? live(s) : []) }
+  /** the one of its drawings that stands out without a pointer: the period looked at */
+  const steady = () => { const s = cur && states.get(cur); return s && s.like?.near.length && s.at === 'on' && s.t === chart?.t ? `p${(s.sel ?? 0) + 1}` : null };
+  function draw(): void { const s = cur && states.get(cur); H.show(s && s.at === 'on' && s.t === chart?.t ? live(s) : []); if (steady()) H.light(steady()) }
   const buttons = (s: State): string => {
     const far = s.t !== chart?.t, b = (a: string, t: string, p = false) => `<button type="button" class="bt${p ? ' p' : ''}" data-c="${a}">${t}</button>`; if (far) return named(s) ? `<div class="kp">${b('open', `Open ${esc(s.t!)} and draw`, true)}</div>` : ''; if (!s.shapes?.length) return '';
     return `<div class="kp">${s.at === 'kept' ? `<span class="st">${svg('M3.5 8.5l3 3 6-7')}Kept on the chart</span>` : s.at === 'on' && live(s).length ? b('keep', 'Keep on chart', true) + b('clear', 'Clear') : b('draw', 'Draw on chart')}</div>`;
@@ -90,11 +96,25 @@ export function open(base: Api, Said: new (m: string) => Error): Api & { stands(
   async function sides(e: HTMLElement, s: State): Promise<void> { const b = (s.r as Of<'stock'>).facts!.brokers!, x = await mine().catch(() => null); s.sides = x?.rows ? netBy(x.rows as any, x.dates, b.from, b.to) : null; dress(e) }
   function dress(e: HTMLElement): void {
     const s = states.get(e); if (!s) return; const r = s.r, id = r.language === 'id', here = s.t === chart?.t, card = () => e.querySelector<HTMLElement>('.own,.kx,.rt,.wt'); e.querySelector('.who')?.remove(); e.querySelector('.kp')?.remove(); let own = '';
+    e.querySelector('.un0')?.remove(); if (r.unused) e.querySelector('.by')?.insertAdjacentHTML('beforebegin', `<div class="dt0 un0">The days picked on the chart, ${span(r.unused.from, r.unused.to)}, are no part of this answer.</div>`);
+    if (r.kind === 'days' && r.alike && here || isLike(r)) { alikeDress(e, s); return tail(e, s, here) }
     if (r.kind === 'stock' && r.part === 'levels' && r.facts?.levels?.length) own = levels(s); else if (r.kind === 'stock' && r.part === 'brokers' && r.facts?.brokers && (r.facts.brokers.buy.length || r.facts.brokers.sell.length)) { own = brokers(s); if (here && s.sides === undefined) { s.sides = null; void sides(e, s) } }
     else if (r.kind === 'days') { own = s.marks === undefined && here && (r as any).read ? '<span class="wt" role="status"><i></i><span>Reading the chart…</span></span>' : days(s); const p = e.querySelector('p'); if (p && s.marks) p.innerHTML = marksSentence(s.marks, r.stock, id); else if (p && !r.found.of && !s.marks) p.innerHTML = here ? id ? 'Syarat ini belum bisa dibaca di timeframe chart ini. Coba di 1D.' : 'This cannot be read on the candles of this chart. Try 1D.' : id ? `Hari-harinya dibaca di chart ${esc(s.t!)}.` : `Its days are read on the chart of ${esc(s.t!)}.`; else if (p) p.innerHTML = daysSentence(r, id, false); if (s.marks === undefined && here && !s.reading) s.reading = overDays(e, s); e.querySelector('.few')?.remove(); if (here && s.marks === null && r.found.of) e.querySelector('.by')?.insertAdjacentHTML('beforebegin', '<div class="dt0 few">The last 21 trading days. On a 1D chart all of it is read.</div>') }
-    if (own) { const chips = e.querySelector('.un'), note = e.querySelector('.dt0'); if (r.kind === 'days' && here) [...(chips?.querySelectorAll('.uc') ?? [])].find(c => c.querySelector('.hy-g'))?.remove() /* the stock of the chart */; if (r.kind === 'stock') { chips?.remove(); if (r.part === 'levels' && note) note.textContent = here ? 'Levels of the past, not a price to buy or sell at. A line you keep is your own drawing: move it, delete it, or put an alert on it.' : 'Levels of the past, not a price to buy or sell at.' } const c = card(), box = document.createElement('div'); box.className = 'own'; box.innerHTML = own; if (c) c.replaceWith(box); else (e.querySelector('.by') ?? e.lastElementChild)?.before(box) } else if (r.kind === 'days') card()?.remove() /* no day at all: nothing stands where the reading of the chart was waited for */;
-    const p = e.querySelector('p'), far = !!s.t && (!here || s.on !== null && s.on.t !== s.t); if (far && p) p.insertAdjacentHTML('beforebegin', `<div class="who">${pic(s.t!)}<b>${esc(s.t!)}</b><em>${r.kind === 'stock' && r.facts?.brokers ? span(r.facts.brokers.from, r.facts.brokers.to) : r.kind === 'stock' && r.facts?.candles && r.facts.candles !== 'daily' ? esc(r.facts.candles) : '1D'}</em></div>`);
+    if (own) { const chips = e.querySelector('.un'), note = e.querySelector('.dt0:not(.un0)'); if (r.kind === 'days' && here) [...(chips?.querySelectorAll('.uc') ?? [])].find(c => c.querySelector('.hy-g'))?.remove() /* the stock of the chart */; if (r.kind === 'stock') { chips?.remove(); if (r.part === 'levels' && note) note.textContent = here ? 'Levels of the past, not a price to buy or sell at. A line you keep is your own drawing: move it, delete it, or put an alert on it.' : 'Levels of the past, not a price to buy or sell at.' } const c = card(), box = document.createElement('div'); box.className = 'own'; box.innerHTML = own; if (c) c.replaceWith(box); else (e.querySelector('.by') ?? e.lastElementChild)?.before(box) } else if (r.kind === 'days') card()?.remove() /* no day at all: nothing stands where the reading of the chart was waited for */;
+    tail(e, s, here);
+  }
+  /** whose it is, where that is not plain, and what can be done with its drawings */
+  function tail(e: HTMLElement, s: State, here: boolean): void {
+    const r = s.r, p = e.querySelector('p'), far = !!s.t && (!here || s.on !== null && s.on.t !== s.t); if (far && p) p.insertAdjacentHTML('beforebegin', `<div class="who">${pic(s.t!)}<b>${esc(s.t!)}</b><em>${r.kind === 'stock' && r.facts?.brokers ? span(r.facts.brokers.from, r.facts.brokers.to) : r.kind === 'stock' && r.facts?.candles && r.facts.candles !== 'daily' ? esc(r.facts.candles) : '1D'}</em></div>`);
     const b = buttons(s); if (b) { const at = e.querySelector('.own') ?? e.querySelector('.kx,.rt') ?? p; at?.insertAdjacentHTML('afterend', b) }
+  }
+  /** the times that were like the days picked, or the stocks that look so now (beside-alike.ts), in place of the page's own card */
+  function alikeDress(e: HTMLElement, s: State): void {
+    const r = s.r, id = r.language === 'id', p = e.querySelector('p'), more = (t: string) => `<button type="button" class="al" data-c="all">${t}</button>`; let own = '', by = '', note = ''; if (!s.names) { s.names = new Map(H.shown().map(x => [x.id, x.name])) }
+    if (r.kind === 'days') { const x = likeOf(s); if (p) p.innerHTML = alikeSaid(x, r.stock, id); if (x) { own = periods(x, s.sel ?? 0, !!s.all, more); by = comparedBy(x); note = alikeNote(x) } }
+    else if (isLike(r)) { const l = r.ask.like!, colors = H.alike(null, 5)?.by ?? []; s.picked ??= l.t === chart?.t ? H.alike({ from: l.span!.from, to: l.span!.to }, 5)?.n ?? null : null; if (p) p.innerHTML = stocksSaid(r, id); own = r.answer.rows.length || r.answer.like?.row ? stocks(r, s.names, t => pic(t), !!s.all, more) : ''; note = stocksNote(r, s.names, s.picked);
+      const chips = [...e.querySelectorAll('.un .uc')].filter(c => c.querySelector('[data-x]') && !c.querySelector('[data-x="like"]')).map(c => c.outerHTML).join(''); by = `<div class="un lk"><span>Compared by</span>${l.of.map((c, k) => `<span class="uc"><i class="rd" style="background:${colors.find(b => b.id === c.i)?.color ?? '#171717'}"></i>${esc(nameOf(r, k, s.names!))}</span>`).join('')}${chips}</div>` }
+    e.querySelectorAll('.un,.own,.rt,.kx,.wt,.dt0:not(.un0),.few,.ld0').forEach(x => x.remove()); (p ?? e.firstElementChild)?.insertAdjacentHTML('afterend', `${by}${own ? `<div class="own">${own}</div>` : ''}${note ? `<div class="dt0">${note}</div>` : ''}`);
   }
   const shown = (e: HTMLElement, r: Reply, q: string, last: boolean): void => {
     let s = states.get(e); if (!s || s.r !== r) { s = { r, q, last, t: stockOf(r), on: asking, shapes: null, off: new Set(), at: 'on' }; states.set(e, s); s.shapes = shapesOf(s);
@@ -111,7 +131,7 @@ export function open(base: Api, Said: new (m: string) => Error): Api & { stands(
   }
   const hello = (): { html: string; next: string[] } => {
     const c = chart, n = c?.name ?? '', D = c?.days, chg = c?.chg ?? 0; return idx() ? { html: `<p><b>Ask about ${esc(n)}.</b> Answers come from EDGE's own data, to ${d1(c!.to)} ${c!.to.slice(0, 4)}.</p><table class="t hi"><thead><tr><th>Data</th><th>For example</th></tr></thead><tbody>${[['Price, indicators', 'support, RSI, averages'], ['Brokers, foreigners', 'who bought, how much'], ['Trade flow', 'aggressive buying, selling'], ['Other stocks', 'which ones, or @ADRO']].map(([a, b]) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</tbody></table>`,
-      next: D ? ['Siapa broker yang paling banyak akumulasi di sini?', 'Tandai hari asing beli bersih di sini'] : ['Siapa broker yang akumulasi 5 hari terakhir?', 'Gambar support dan resistance', 'Tandai hari Net Ratio di atas 10% tapi harganya turun', `Kenapa ${n} ${chg < 0 ? 'turun' : 'naik'}?`] } : { html: `<p><b>${esc(n)} is not in this chat yet.</b> It answers about IDX stocks for now; coins come later.</p>`, next: ['Saham apa yang RSI-nya di bawah 30?', 'Support dan resistance BBCA'] };
+      next: D ? ['Siapa broker yang paling banyak akumulasi di sini?', 'Cari kondisi serupa seperti ini', 'Tandai hari asing beli bersih di sini'] : ['Siapa broker yang akumulasi 5 hari terakhir?', 'Gambar support dan resistance', 'Tandai hari Net Ratio di atas 10% tapi harganya turun', `Kenapa ${n} ${chg < 0 ? 'turun' : 'naik'}?`] } : { html: `<p><b>${esc(n)} is not in this chat yet.</b> It answers about IDX stocks for now; coins come later.</p>`, next: ['Saham apa yang RSI-nya di bawah 30?', 'Support dan resistance BBCA'] };
   };
   /** the chart in front is another, or stands otherwise */
   const moved = (): void => {
@@ -124,15 +144,17 @@ export function open(base: Api, Said: new (m: string) => Error): Api & { stands(
   function take(e: HTMLElement, s: State): void { if (cur && cur !== e) { const w = states.get(cur); if (w && w.at === 'on') { w.at = 'off'; dress(cur) } } s.at = 'on'; s.off.clear(); if (!s.shapes?.length) s.shapes = shapesOf(s); cur = e; dress(e); draw() }
   const press = (b: HTMLElement): void => {
     const a = b.dataset.c!, e = b.closest<HTMLElement>('.an'), s = e ? states.get(e) : undefined; if (a === 'pick') return H.pick(); if (a === 'unpick') return H.unpick(); if (a === 'back') { field = null; box(); ta()?.focus(); return } if (!e || !s) return;
-    if (a === 'all') s.all = !s.all; else if (a === 'off') { const k = b.dataset.k!; s.off.has(k) ? s.off.delete(k) : s.off.add(k) } else if (a === 'keep') { if (!H.keep(live(s))) return; s.at = 'kept' } else if (a === 'clear') s.at = 'off'; else if (a === 'draw') return take(e, s); else if (a === 'open') { wait = e; return H.open(s.t!) } dress(e); draw();
+    if (a === 'all') s.all = !s.all; else if (a === 'off') { const k = b.dataset.k!; s.off.has(k) ? s.off.delete(k) : s.off.add(k) } else if (a === 'keep') { if (!H.keep(live(s))) return; s.at = 'kept' } else if (a === 'clear') s.at = 'off'; else if (a === 'draw') return take(e, s); else if (a === 'go') return H.open(b.dataset.t!); else if (a === 'open') { wait = e; return H.open(s.t!) } dress(e); draw();
   };
 
   /** once the page stands: the field with its row of what is asked about, the keys and the presses */
   function stands(): void {
     const cp = $('form.cp')!; ctx = document.createElement('div'); ctx.className = 'cxr'; cp.prepend(ctx); kept.observe($('.cp [type=submit]')!, { attributes: true, attributeFilter: ['aria-disabled'] }); box(); H.watch(moved);
-    document.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('[data-c]'); if (b) { e.stopImmediatePropagation(); e.preventDefault(); return press(b) } if (stop && (e.target as Element).closest('.cp [type=submit]')) { e.stopImmediatePropagation(); e.preventDefault(); stop() } const row = (e.target as Element).closest<HTMLElement>('tr[data-k]'); if (row && row.closest('.dy')) H.light(row.dataset.k!, true) }, true);
-    const lit = (e: Event) => { const row = (e.target as Element).closest?.<HTMLElement>('.own tr[data-k]'), an = row?.closest<HTMLElement>('.an'); H.light(row && an === cur ? row.dataset.k! : null) }; document.addEventListener('pointerover', lit); document.addEventListener('focusin', lit); document.documentElement.addEventListener('pointerleave', () => H.light(null));
-    document.addEventListener('keydown', e => { if (e.altKey && ['KeyB', 'KeyT', 'KeyW'].includes(e.code) || (e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && e.target !== ta() /* a drawing just kept is taken back */) { e.preventDefault(); e.stopImmediatePropagation(); H.key(e) } else if (e.key === 'Escape') H.key(e) /* a pick on the chart ends */; else if (e.key === 'Enter') { const row = (e.target as Element).closest?.<HTMLElement>('.dy tr[data-k]'); if (row) H.light(row.dataset.k!, true) } }, true);
+    document.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('[data-c]'); if (b) { e.stopImmediatePropagation(); e.preventDefault(); return press(b) } if (stop && (e.target as Element).closest('.cp [type=submit]')) { e.stopImmediatePropagation(); e.preventDefault(); stop() } const row = (e.target as Element).closest<HTMLElement>('tr[data-k]'); if (row && row.closest('.dy')) look(row) }, true);
+    /** a day or a period is brought into view; of a period its figures stand beside those of the picked one */
+    const look = (row: HTMLElement) => { const e = row.closest<HTMLElement>('.an'), s = e && states.get(e), k = row.dataset.k!; if (e && s?.like && k[0] === 'p') { s.sel = Number(k.slice(1)) - 1; dress(e); e.querySelector<HTMLElement>(`tr[data-k="${k}"]`)?.focus({ preventScroll: true }) } if (e === cur) H.light(k, true) };
+    const lit = (e: Event) => { const row = (e.target as Element).closest?.<HTMLElement>('.own tr[data-k]'), an = row?.closest<HTMLElement>('.an'); H.light(row && an === cur ? row.dataset.k! : steady()) }; document.addEventListener('pointerover', lit); document.addEventListener('focusin', lit); document.documentElement.addEventListener('pointerleave', () => H.light(steady()));
+    document.addEventListener('keydown', e => { if (e.altKey && ['KeyB', 'KeyT', 'KeyW'].includes(e.code) || (e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && e.target !== ta() /* a drawing just kept is taken back */) { e.preventDefault(); e.stopImmediatePropagation(); H.key(e) } else if (e.key === 'Escape') H.key(e) /* a pick on the chart ends */; else if (e.key === 'Enter') { const row = (e.target as Element).closest?.<HTMLElement>('.dy tr[data-k],tr[data-c]'); if (row?.dataset.c) press(row); else if (row) look(row) } }, true);
     void base.logos().then(x => { logos = x; box(); document.querySelectorAll<HTMLElement>('.an').forEach(dress) }).catch(() => { /* its two letters stand */ });
   }
   /** the send button stops while a question is under way; the page itself takes it for one that waits for words */
@@ -142,7 +164,7 @@ export function open(base: Api, Said: new (m: string) => Error): Api & { stands(
   return { ...base, hello, shown, stands, start: () => base.start().then(s => ({ ...s, models: s.models.map(m => ({ ...m, name: short(m.name) })) })), suggest: xs => xs[0] === FIRST[0] ? hello().next.slice(0, 3) : xs,
     ask: async (q: string, turns: Turn[], model: string, level: string, selected: string, chat: string) => {
       const o = on(); asking = chart; const me = [...document.querySelectorAll<HTMLElement>('.me')].pop(); if (me && o && 'from' in o && o.from) me.insertAdjacentHTML('afterbegin', `<small><i class="sq"></i>${span(o.from, o.to!)}</small>`);
-      busy(true); try { return await Promise.race([base.ask(q, turns, model, level, selected, chat, o).then(r => (r.by ? { ...r, by: { ...r.by, name: short(r.by.name) } } : r)), new Promise<never>((_, no) => { stop = () => no(new Said('Stopped. The answer was not waited for.')) })]) } finally { stop = null; busy(false) } },
+      busy(true); try { return await Promise.race([base.ask(q, turns, model, level, selected, chat, o && { ...o, shown: H.shown().map(({ id, params }) => ({ id, params })) } as typeof o).then(r => (r.by ? { ...r, by: { ...r.by, name: short(r.by.name) } } : r)).then(r => r.kind === 'days' && r.alike && r.next && r.stock === chart?.t && !likeOf({ r } as State)?.near.length ? { ...r, next: { id: r.next.id.slice(0, 1), en: r.next.en.slice(0, 1) } } /* none: nothing came after them */ : r), new Promise<never>((_, no) => { stop = () => no(new Said('Stopped. The answer was not waited for.')) })]) } finally { stop = null; busy(false) } },
     go: route => { if (route === 'terminal') { let t = ''; try { t = localStorage.getItem('ml.symbol') ?? '' } catch { /* storage off */ } if (t) H.open(t) } else H.go(route) } };
 }
 const TREND = /\b(?:tren(?:d|nya|d-?nya)?|trend\s?line|garis tren\w*)\b/i;

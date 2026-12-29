@@ -74980,7 +74980,7 @@
    "tested_out_by": "",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "",
@@ -75000,6 +75000,115 @@
   },
   {
    "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-alike",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1034",
+   "title": "\"Find what is like this\" beside the Terminal's chart",
+   "finding": "To check: that only the indicators seen on the chart are compared (the eye open, the pane not folded) and the hidden ones are named; that each period named is as long as the days picked, over none of their candles, and close in every indicator by its average and where it went, against sums of your own; that none is named where none is close, with the closest and what parts it; that the price in it and after it is right on 15 minutes to a month; that stocks are looked for only when asked for, and are close by the same rule; that a kept period is a rectangle of the person's own, one step of Undo.",
+   "fix_commits": [
+    "27be03584",
+    "d756cb704",
+    "6c562646a",
+    "0419d00a1"
+   ],
+   "fix_note": "apps/edge-bff/shared/alike.ts, apps/screener-table/src/alike-now.ts, apps/edge-bff/ai_screener/src/beside-alike.ts, apps/edge-bff/terminal/src/app/lab/chat/",
+   "author_test": "By its author: chat_alike.test.ts, beside-alike.test.ts, tests/on-chart.test.ts, tests/test_ai_screener_beside_chart.py, chat_check.mjs; INDY's real figures against a prototype made apart from it.",
+   "evidence": "EXEC.md, UD1034"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1704"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Charts with other lengths than the usual ones, with and without a number in the question, and follow-ups.",
+   "key": "agent_20261229-terminal-chat/M1704",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1704",
+   "title": "A length that is not named was not the chart's",
+   "finding": "\"tandai hari ketika net ratio di atas 10% tapi harganya turun\" was read with the net ratio of 5 days, where the pane of the chart says \"Net Ratio (1D)\".",
+   "fix_commits": [
+    "0419d00a1"
+   ],
+   "fix_note": "ERRORS M1704, Fixed",
+   "author_test": "tests/on-chart.test.ts",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1704"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1705"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The Screener page",
+   "recheck_action": "Open every menu of the filter row at once after the page stands, on a slow line too, and with the file missing; the sentence beside a field; the example.",
+   "key": "agent_20261229-terminal-chat/M1705",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1705",
+   "title": "The Screener page over its budget",
+   "finding": "screener2/tests/bundle.test.mjs failed on main: 169,995 bytes over 160,000.",
+   "fix_commits": [
+    "0419d00a1"
+   ],
+   "fix_note": "ERRORS M1705, Fixed",
+   "author_test": "tests/bundle.test.mjs after a build; the browser tests",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1705"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1706"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Every kind of answer over a chart with days picked: is each day used or named?",
+   "key": "agent_20261229-terminal-chat/M1706",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1706",
+   "title": "Days picked that an answer does not use",
+   "finding": "Over INDY the list of stocks \"mirip INDY\" was the same ten with no days picked, with 21 Oct to 17 Nov and with 29 Jul to 28 Aug.",
+   "fix_commits": [
+    "27be03584"
+   ],
+   "fix_note": "ERRORS M1706, Fixed",
+   "author_test": "tests/on-chart.test.ts, tests/test_ai_screener_beside_chart.py",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1706"
+  },
+  {
+   "run": "",
    "errors": [
     "M1700"
    ],
@@ -75008,7 +75117,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Ask with names read off the Terminal's own chart (Net Ratio, HAKA, Transaction Size, Buy VWAP), of the paid model.",
@@ -75035,7 +75144,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Signals, crosses and numbers with and without a time, on 1 hour to a month, against sums of your own.",
@@ -75062,7 +75171,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Conditions never met, with and without days picked, on every timeframe.",
@@ -75078,6 +75187,57 @@
    "fix_note": "ERRORS M1699, Fixed",
    "author_test": "tests/test_ai_screener_beside_chart.py",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1699"
+  },
+  {
+   "key": "feature/ai-trader-lines",
+   "finding_id": "AI Trader lines",
+   "title": "A stop and a target of an entry rule may stand at a line of an indicator; without room for 1.2 times the stop EDGE stays out",
+   "errors": [],
+   "finding": "To check: that a target stands so far before its line, and a stop so far behind it, long and short, also of a shorter and a longer timeframe than the rule's; that the farther of line and ATR is never taken; that a line the price has passed, or without a reading, leaves the target in ATR; that a trade keeps the line's price when it goes in at another price than the one judged at; that with less than 1.2 times the stop nothing is traded and nobody is called, and the signal is followed and counted apart; that an output that is no price line is refused; that strategies saved before go in as they did; that a table that changes under the running engine and gateway stops neither.",
+   "fix_note": "apps/ai-gateway/app/checks.py (laid), alarms.py (Level, level), reading.py (stands_at), pool.py, engine/desk.py (signals), tools.py, store.py; apps/ai-gateway/task/common.md",
+   "author_test": "156 tests of the gateway and the engine with a real PostgreSQL, and two rules in use over all of their past with both targets (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Stop dan target di garis harga\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "b94806dd4",
+    "90bba2030"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-find",
+   "finding_id": "AI Trader find",
+   "title": "The AI Trader page: heads that sort, long or short alone, a search over the decisions, the AI of a pressed position marked on the board",
+   "errors": [],
+   "finding": "To check: that each head of the leaderboard, the themes, the positions and the closed trades sorts its own column, a missing figure last, and that the third press gives the order of before; that positions sorted by a figure that moves stay in order while prices move; that long or short alone changes the running result and not the count of the tab; that a search finds every word typed, what a decision is about before what only mentions it, and Claude 1 not as Claude 10; that a pressed position, decision or closed trade marks the row of its AI on the board, in view, without filtering the lists; that all of it fits from 360 pixels on.",
+   "fix_note": "apps/edge-bff/strategy_monitor/src/ai-find.ts, ai.ts, styles/ai.css, index.html",
+   "author_test": "9 tests of the search and 45 checks in a browser (tests/look/check.mjs aifind), beside all the others of the page (2026-12-30).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Halaman: urutan, pencarian, sorot AI\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "02a264fd3"
+   ],
+   "from": "feature"
   }
  ]
 }

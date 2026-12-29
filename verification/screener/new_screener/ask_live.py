@@ -70,7 +70,7 @@ def unpack(lines):
 
 def main():
     p = json.load(open('params.json'))
-    qs = p['questions']
+    qs = p['questions']                                           # `chart`: the chart of the Terminal it is asked over (EXEC UD1034)
     assert len(qs) <= MOST
     done, turns = {x['id']: Event() for x in qs}, {}
 
@@ -81,7 +81,7 @@ def main():
             done[x['on']].wait(200)
             before = turns.get(x['on'], [])
         try:
-            status, r, ms = call('/v1/ask', {'q': x['q'], 'turns': before, 'level': p.get('level', 'low'), **({'model': p['model']} if p.get('model') else {})}, f'{n + 256:016x}')
+            status, r, ms = call('/v1/ask', {'q': x['q'], 'turns': before, 'level': p.get('level', 'low'), **({'model': p['model']} if p.get('model') else {}), **({'on': x['chart']} if x.get('chart') else {})}, f'{n + 256:016x}')
             t = turn(x['q'], r) if status == 200 else None
             turns[x['id']] = [*before, *([t] if t else [])]
             pack(x['id'], {'status': status, 'ms': ms, 'r': r})

@@ -17,10 +17,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import alarms, cases
 from .cases import BEST_PCT, PROVEN_TRADES
-from .checks import FEE_PCT, HANDED, PLAN_ATR, PRICE, WHY_NOT, Refused, known, reward, trade
+from .checks import FEE_PCT, HANDED, LEAST_REWARD, PLAN_ATR, PRICE, WHY_NOT, Refused, known, laid, reward, trade
 from .door import trader_of_request
 from .engine.rules import moved_too_far, open_value, past, risk_at
-from .reading import plain, seconds_of, value_of
+from .reading import plain, seconds_of, stands_at, value_of
 from .worker import Unavailable
 
 # an answer longer than this does not fit what a Claude session takes from one tool (25,000 tokens; figures are 2 to 3 characters a token)
@@ -41,7 +41,7 @@ You may go in yourself too (submit_decision), with a technical indicator that co
 For anything else save_alarm names conditions on any indicator, for one coin or every coin, also of a longer timeframe or another coin, and calls you when they become true: an anomaly that appears, or one that is over. An alarm stays until you change or remove it. next_check_minutes of your handoff calls you at the latest.
 You are also called when the price comes as near to the stop or the target of a trade as you asked for (near_stop_pct, near_target_pct), when a trade ends, and when your owner asks. A day holds only so many calls (read_account).
 
-A trade goes in at the open of the next 5-minute candle. It has a stop and a target, the target at least LEAST_REWARD times as far away as the stop. Given in ATR they are laid from the price it goes in at. Its size follows from its risk and the distance of the stop: the risk is yours to choose, up to the most in read_account, and a position is worth at
+A trade goes in at the open of the next 5-minute candle. It has a stop and a target, the target at least {LEAST_REWARD:g} times as far away as the stop. Given in ATR they are laid from the price it goes in at; in an entry rule they may stand at a line instead (stop_at, target_at: a swing, a VWAP, an average, of the timeframe you name) where that is nearer. Its size follows from its risk and the distance of the stop: the risk is yours to choose, up to the most in read_account, and a position is worth at
 least 1x the balance unless its stop is so far that this would risk more. Where stop and target stand is yours to choose, also later and also farther away, as long as the trade loses no more than that most at its stop.
 
 read_market shows every coin in a few lines; read_unusual what stands outside its own habit now, coin by coin, how often that begins and the condition to write for it; read_sheet every indicator of one coin beside its own last 30 days. Only closed candles are read.
@@ -178,7 +178,7 @@ HALVES = re.compile(r'\bparuh|\bseparuh|\bhal(f|ves)\b', re.IGNORECASE)
 
 def entry_text(e, catalog):
     """the entry rule of a strategy as EDGE judges it"""
-    return f'{e["side"]} {", ".join(t.split(":")[1] for t in e["coins"]) if e["coins"] else "every coin"} at the {e["timeframe"]} close where all of this is true: {"; ".join(alarms.rule_said(e, catalog))}. Stop {e["stop_atr"]:g} ATR, target {e["target_atr"]:g} ATR from the entry, {risk_text(e)}.'
+    return f'{e["side"]} {", ".join(t.split(":")[1] for t in e["coins"]) if e["coins"] else "every coin"} at the {e["timeframe"]} close where all of this is true: {"; ".join(alarms.rule_said(e, catalog))}. Stop {alarms.level_said(e, "stop", catalog)}, target {alarms.level_said(e, "target", catalog)} from the entry, {risk_text(e)}.'
 
 
 def risk_text(e):
@@ -339,7 +339,8 @@ def signals_text(a):
     if a['signals_made']:
         out.append('# What your entry rules make left alone: followed to stop, target or time, whatever you did with the trade\n' + '\n'.join(
             f'- {m["name"]} v{m["version"]}{"" if m["launched"] else ", NOT LAUNCHED"}: {m["signals"]} signals, {m["ended"]} ended' + (f', {m["won"]} of them won ({100 * m["won"] / m["ended"]:.0f}%), {m["average_r"]:+.2f} R each' if m['ended'] else '')
-            + (f'; {m["taken"]} gone in for{r(m["taken_r"])}, {m["passed"]} not{r(m["passed_r"])}' if m['taken'] and m['passed'] else '') for m in a['signals_made']))
+            + (f'; {m["taken"]} gone in for{r(m["taken_r"])}, {m["passed"]} not{r(m["passed_r"])}' if m['taken'] and m['passed'] else '')
+            + (f'; besides, {m["no_room"]} not gone in for since a line stood too near{r(m["no_room_r"])}, by the distances in ATR' if m['no_room'] else '') for m in a['signals_made']))
     if a['passed']:
         out.append('# Chances you left, and how each ended by the rule\n' + '\n'.join(f'- {g["side"]} {g["ticker"].split(":")[1]}, {when(g["at"])}{", " + g["name"] if g["name"] else ""}: left for "{g["why_not"]}", {g["ended_by"]}, {g["result_r"]:+.2f} R' for g in a['passed']))
     return out
@@ -380,9 +381,9 @@ def strict(tool):
     tool.parameters['additionalProperties'] = False
 
 
-def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> MCPServer:
+def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
     """`public_url()`: this gateway's own address as its caller wrote it; `links`: addresses that need no key (links.py)"""
-    server = MCPServer('edge-ai-gateway', title='EDGE AI trader desk', instructions=INSTRUCTIONS.replace('LEAST_REWARD', f'{least_reward:g}'), version='1', log_level='WARNING')
+    server = MCPServer('edge-ai-gateway', title='EDGE AI trader desk', instructions=INSTRUCTIONS, version='1', log_level='WARNING')
 
     def tool(title, annotations):
         """A tool that knows its trader from the key, says a refusal in words, and is written down in ai_trader.call."""
@@ -650,7 +651,7 @@ def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> M
         before, held = next((x for x in await store.strategies(trader) if x['name'] == name), None), await store.alarms(trader)
         mine, armed, said = next((x for x in held if x['name'] == name), None), None, []
         kept = entry is None and before is not None and before['entry']
-        judged = None if retired else alarms.entry(entry, await worker.catalog(), await worker.coins(), least_reward, max_risk_pct) if entry else before and before['entry']
+        judged = None if retired else alarms.entry(entry, await worker.catalog(), await worker.coins(), max_risk_pct) if entry else before and before['entry']
         launched = not retired and bool(before and before['launched'] if launch is None else launch)
         if launched and not judged:
             raise Refused('To launch it give entry: EDGE goes in by the conditions it can judge itself.')
@@ -674,7 +675,7 @@ def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> M
     async def submit_decision(trader, action: Annotated[Literal['open', 'close', 'adjust'], Field(description='adjust: another stop or target for an open position, or how near to them you are called')], ticker: Ticker,
                               reasons: Annotated[str, Field(min_length=20, max_length=4000, description='The evidence for it, the evidence against it, and what would prove it wrong')], side: Literal['long', 'short'] | None = None,
                               strategy: Annotated[str | None, Field(description='The name of a saved strategy; needed to open')] = None, stop: Annotated[float | None, Field(gt=0, description='A price. To open, none of stop and stop_atr takes that of the entry rule; the same of target')] = None,
-                              target: Annotated[float | None, Field(gt=0, description=f'A price, at least {least_reward:g} times as far from the entry as the stop; there is no most. With adjust: none keeps the one there is')] = None,
+                              target: Annotated[float | None, Field(gt=0, description=f'A price, at least {LEAST_REWARD:g} times as far from the entry as the stop; there is no most. With adjust: none keeps the one there is')] = None,
                               risk_pct: Annotated[float | None, Field(ge=.01, description=f'Percent of the balance lost if the stop is hit, at most {max_risk_pct:g}. A position worth less than the least one is raised to it. None: that of the entry rule, else the least one')] = None,
                               confirmed_by: Annotated[list[alarms.Reading], Field(max_length=6, description='With open: the technical indicators that confirm the entry, of this coin, any family but "Contract". Their values are read for you')] = [],
                               by_rule: Annotated[bool | None, Field(description='Needed to close: true when a rule of its strategy says to get out now, false when this is outside them. Both are allowed; the reasons say which rule, or why without one')] = None,
@@ -705,6 +706,7 @@ def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> M
         if stop is not None and stop_atr is not None or target is not None and target_atr is not None:
             raise Refused('Give the stop and the target each once: as a price, or in ATR.')
         plan = (chosen or {}).get('entry') if action == 'open' else None
+        lines = alarms.lines_of(plan) if plan and (stop, target, stop_atr, target_atr) == (None,) * 4 else {}               # stop and target are its rule's, whole: at the lines it names
         if action == 'open':
             if plan:
                 side, timeframe = side or plan['side'], timeframe or plan['timeframe']
@@ -735,9 +737,14 @@ def build(store, worker, max_risk_pct, public_url, links, least_reward=1.2) -> M
                 far = {k: v * atr for k, v in (('stop_distance', stop_atr), ('target_distance', target_atr)) if v}
                 d = 1 if side == 'long' else -1
                 stop, target = price - d * far['stop_distance'] if stop_atr else stop, price + d * far['target_distance'] if target_atr else target
+                if lines:
+                    away, there, room = laid({**plan, 'side': side}, price, atr, stands_at(await worker.sheet(ticker, await frames([l['timeframe'] for l in lines.values()])), lines))
+                    if not room:
+                        raise Refused(f'The line its target stands at, {alarms.named({**lines["target"], "raw": True}, catalog)}, leaves less than {LEAST_REWARD:g} times the stop. Wait, or give a stop and a target of your own.')
+                    stop, target, far = price - d * away['stop'], price + d * away['target'], {f'{k}_distance': v for k, v in away.items() if k not in there}
             if action == 'open' and risk_pct is None and stop:
                 risk_pct = min(max_risk_pct, (plan or {}).get('risks', {}).get(ticker) or (plan or {}).get('risk_pct') or risk_at(acc['least_leverage'] if acc else 1, price, stop))
-            trade(action, side, chosen, stop, target, risk_pct, price, sheet['frames'][0]['fresh'], min(max_risk_pct, acc['risk_pct']) if acc else max_risk_pct, least_reward)
+            trade(action, side, chosen, stop, target, risk_pct, price, sheet['frames'][0]['fresh'], min(max_risk_pct, acc['risk_pct']) if acc else max_risk_pct)
             if action == 'open' and acc and acc['paused']:
                 raise Refused('Trading is paused by the owner: nothing can be opened.')
             if action == 'open':

@@ -20,14 +20,13 @@ import time
 from datetime import datetime, timezone
 
 import psycopg
-from psycopg.rows import dict_row
-from psycopg_pool import AsyncConnectionPool
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .. import config
 from ..alarms import for_worker
+from ..pool import pool
 from ..worker import Unavailable, Worker
 from . import state
 from .caller import Caller
@@ -52,8 +51,7 @@ def log(event, **fields):
 class Engine:
     def __init__(self, s, worker=None, caller=None, clock=time.time):
         self.s, self.clock = s, clock
-        self.pool = AsyncConnectionPool(s.database_url, min_size=0, max_size=4, open=False, timeout=10, max_idle=300,
-                                        kwargs={'row_factory': dict_row, 'connect_timeout': 5, 'options': '-c statement_timeout=10000 -c lock_timeout=5000 -c idle_in_transaction_session_timeout=90000'})
+        self.pool = pool(s.database_url, '-c statement_timeout=10000 -c lock_timeout=5000 -c idle_in_transaction_session_timeout=90000')
         self.worker, self.caller = worker or Worker(s.worker_url, s.worker_key, seconds=20), caller or Caller(s.tasks)
         self.desk = Desk(self.pool, self.worker, self.caller, clock, log)
         self.desk.sub_agents = s.sub_agents

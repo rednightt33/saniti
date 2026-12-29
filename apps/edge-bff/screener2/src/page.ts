@@ -4,7 +4,9 @@
      a line    "Price vs SMA (50) crosses above, 5 days"    above, below, crosses above or below
      a signal  "Hammer, 5 days"                             seen within the last n days
    It knows the catalog and the calls of api.ts, nothing else. */
-import { MENUS, menuOf } from './menus.ts';
+import { MENUS } from './menus.ts';
+import { apart } from '../../shared/load-apart.ts';
+import type * as Press from './press.ts';
 import { equalColumns } from './columns.ts';
 import { esc, fmtValue, hue, nf, slug, type ValueFormat } from '../../screener/src/format.ts';
 import { cls, pct, rp } from '../../shared/fmt.ts';
@@ -20,8 +22,6 @@ import { DAY, PAST_WHEN, atTf, fits, pastKey, seriesKey, unitOf as unitIn, type 
 import { LINE_DAYS, falls, pointsOf } from './line.ts';
 import { after, holds, markOf, partsOf, ranks, sideOf, untied } from '../../shared/screen-parts.ts';
 import { TF, inTf, optT, step } from './tf.ts';
-import { sayOf } from './say.ts';
-import { hideSay, sayTips } from './say-tip.ts';
 import { FULL, lockOf, type May } from './rights.ts';
 import { GROUPS, MENU, figureOf, firstOf, keyOf as figKey, named, ownOf, startOf, told as figT, toneOf, type ColTold, type Figure } from '../../shared/screen-columns.ts';
 import { keepScreen, nameSays, putSaved, savedScreens, whole } from '../../shared/saved-screens.ts';
@@ -31,7 +31,8 @@ import { Said, type Answer, type Api, type Ask, type Catalog, type Cell, type Co
 const $ = (id: string) => document.getElementById(id) as HTMLElement, NMAX = 20, NEW = 'Untitled screen';
 const store = { get: <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k)!) ?? d } catch { return d } }, /** whether the browser took it */ set: (k: string, v: unknown): boolean => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } } };
 
-declare const __EDGE_IDS__: string[];                   // vite.config.ts
+declare const __EDGE_IDS__: string[], __PRESS__: string;                   // vite.config.ts
+const P2 = apart<typeof Press>(() => __PRESS__, 'scPress');
 
 /** `may`: what the account may do here, asked at every use (rights.ts; the server holds it); `opening`: the ready-made screen it opens on */
 export async function start(api: Api, cat: Catalog, edge?: Edge, may: () => May = () => FULL, opening = PUBLIC.opening) {
@@ -364,7 +365,7 @@ function detail() {
 /* ---- menus ---- */
 let popA: HTMLElement | null = null, popK = '', popQ = '', looks: [string, string][] = [];
 const closePop = (back = false) => { if (!popK) return; const k = popK, a = popA, held = $('pop').contains(document.activeElement); popK = ''; wipe($('pop')); document.querySelectorAll(`[data-a="menu:${k}"]`).forEach(x => x.setAttribute('aria-expanded', 'false')); if (back || held) { const b = a?.isConnected ? a : document.querySelector<HTMLElement>(`[data-a="menu:${k}"]`); b ? b.focus({ preventScroll: true }) : land(null) } };
-function menu(k: string, el: HTMLElement) { if (popK === k) return closePop(); closePop(); V.out = {}; popK = k; popQ = ''; popA = el; drawPop(); el.setAttribute('aria-expanded', 'true'); ($('pop').querySelector<HTMLElement>('.srch input') ?? stops($('pop')).find(e => e.offsetParent && e.tagName !== 'SELECT') /* a list box in use looks chosen */)?.focus({ preventScroll: true }) }
+function menu(k: string, el: HTMLElement) { if (popK === k) return closePop(); closePop(); if (MENUS.includes(k) && !P2.now()) return void P2.load().then(() => { const b = el.isConnected ? el : document.querySelector<HTMLElement>(`[data-a="menu:${k}"]`); if (b && !popK) menu(k, b) }, () => toast('This menu could not be opened. Check your connection, then press it again.')); V.out = {}; popK = k; popQ = ''; popA = el; drawPop(); el.setAttribute('aria-expanded', 'true'); ($('pop').querySelector<HTMLElement>('.srch input') ?? stops($('pop')).find(e => e.offsetParent && e.tagName !== 'SELECT') /* a list box in use looks chosen */)?.focus({ preventScroll: true }) }
 function drawPop() {
   const mi = (a: string, t: string, i = '', on = false) => `<button type="button" class="menu-item${on ? ' on' : ''}" data-a="${esc(a)}"><span>${esc(t)}</span><i>${i}</i></button>`, ti = (t: string) => `<div class="menu-title">${t}</div>`, q = popQ.trim().toLowerCase(), hit = (t: string) => !q || t.toLowerCase().includes(q), u = S.uni;
   const mc = (a: string, t: string, on: boolean) => `<label class="menu-item"><input type="checkbox" data-m="${esc(a)}"${on ? ' checked' : ''}><span>${esc(t)}</span><i></i></label>`;
@@ -387,7 +388,7 @@ function drawPop() {
   if (MENUS.includes(popK)) {
     const caps = CAPS.map(([k, a, b]) => ({ k, range: a == null ? `< ${b}T` : b == null ? `≥ ${a}T` : `${a}–${b}T`, on: u.cap[0] === a && u.cap[1] === b })), now = presetOf()?.id;
     const presets = cat.presets.map(p => ({ id: p.id, n: p.n, cat: p.cat, why: p.why, count: counts[p.id] ?? null, on: p.id === now, conds: p.c.map((x: any, j: number) => ({ h: byId.get(x.i)!.h, c: `var(--c${j % 6 + 1})` })) }));
-    draw($('pop'), `<div class="pop mn mo m-${popK}" role="dialog" aria-label="${popK === 'presets' ? 'Presets' : 'Filter'}">${menuOf(popK, { u, M, q, left: left(), out: { idx: outOf('idx'), sec: outOf('sec'), grp: V.out.grp ?? (V.mtab === 'grp' ? outOf('grp') : outOf('ind')), ind: outOf('ind') }, caps, presets, mine: saved.map(x => ({ id: x.id, n: x.name, on: S.src?.id === x.id })), tab: V.mtab, esc, nf, ic, slug, seg, srch, sw })}</div>`); return placePop() }
+    draw($('pop'), `<div class="pop mn mo m-${popK}" role="dialog" aria-label="${popK === 'presets' ? 'Presets' : 'Filter'}">${P2.now()!.menuOf(popK, { u, M, q, left: left(), out: { idx: outOf('idx'), sec: outOf('sec'), grp: V.out.grp ?? (V.mtab === 'grp' ? outOf('grp') : outOf('ind')), ind: outOf('ind') }, caps, presets, mine: saved.map(x => ({ id: x.id, n: x.name, on: S.src?.id === x.id })), tab: V.mtab, esc, nf, ic, slug, seg, srch, sw })}</div>`); return placePop() }
   draw($('pop'), `<div class="pop mn m-${popK}" role="dialog" aria-label="${({ radar: 'Radar', cols: 'Columns', na: 'Not available yet', look: 'Stocks found' } as Record<string, string>)[popK] ?? 'Menu'}">${P[popK]()}</div>`); placePop();
 }
 function placePop() { const p = $('pop').firstElementChild as HTMLElement | null; if (!p) return; const a = popA?.isConnected ? popA : document.querySelector<HTMLElement>(popK === 'look' ? '.dt .srch' : `[data-a="menu:${popK}"]`); if (!a) return; popA = a; const r = a.getBoundingClientRect(); if (popK === 'look') p.style.width = r.width + 'px'; p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + 'px'; const below = innerHeight - r.bottom - 12, h = p.scrollHeight, down = h <= below || below > r.top; p.style.top = (down ? r.bottom + 4 : Math.max(8, r.top - Math.min(h, r.top - 12) - 4)) + 'px'; p.style.maxHeight = Math.max(down ? below : r.top - 12, 160) + 'px'; if (p.matches('.mo,.m-radar,.m-cols')) { p.style.maxHeight = Math.min(parseFloat(p.style.maxHeight), p.matches('.m-radar') ? 720 : 600) + 'px'; wholeMenu(p) } }
@@ -592,13 +593,13 @@ function changeCol(k: string, q: string, v: string) {
 }
 const endRename = (keep: boolean) => { const i = $('rn') as HTMLInputElement | null; if (!V.rename || !i) return; V.rename = false; const n = i.value.trim(); if (keep && n && n !== S.name) { S.name = n; if (S.src) { S.dirty = true; V.base = '' } } head(); builder() };
 document.addEventListener('focusout', e => { if ((e.target as HTMLElement).id === 'rn') setTimeout(() => endRename(true)) });
-whyTips(); sayTips(el => { const c = cardIn(el.dataset.c ?? el.dataset.a!.split(':')[2]); return c && !popK.startsWith('br:') ? sayOf(c, ind(c), cat, c.br) : '' }); document.addEventListener('scroll', e => { if ((e.target as HTMLElement).matches?.('.scr,.dt-b')) more(); if (popK && !$('pop').contains(e.target as Node)) placePop() }, true);   // a menu's own scroll moves nothing under it
+whyTips(); P2.load().then(({ sayTips, sayOf }) => sayTips(el => { const c = cardIn(el.dataset.c ?? el.dataset.a!.split(':')[2]); return c && !popK.startsWith('br:') ? sayOf(c, ind(c), cat, c.br) : '' }), () => { /* the conditions stand without their sentences; a menu asks again */ }); document.addEventListener('scroll', e => { if ((e.target as HTMLElement).matches?.('.scr,.dt-b')) more(); if (popK && !$('pop').contains(e.target as Node)) placePop() }, true);   // a menu's own scroll moves nothing under it
 document.addEventListener('keydown', e => {
   // Alt with a letter by its place on the keyboard, not in a field that takes words: there it may type a letter. The page's own Alt+T wins over the shell's new tab (tests/test_shell_keys.py)
   const words = /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement).tagName) && /^(text|search|)$/.test((e.target as HTMLInputElement).type ?? ''), key = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.repeat && !words ? e.code : '';
   const t = e.target as HTMLElement, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && (t as HTMLInputElement).type !== 'checkbox';
   if (t.id === 'rn' && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); return endRename(e.key === 'Enter') }
-  if (e.key === 'Escape') { if (hideWhy() || hideSay()) return; if (popK) return closePop(true); if (dlg) return closeDlg(); if (A.on) return closeAdd(); return }
+  if (e.key === 'Escape') { if (hideWhy() || P2.now()?.hideSay()) return; if (popK) return closePop(true); if (dlg) return closeDlg(); if (A.on) return closeAdd(); return }
   if (t.id === 'pq' && e.key === 'Enter' && popK.startsWith('br:')) return $('pop').querySelector<HTMLElement>('.brow')?.click();
   // Tab past either end of a menu closes it, back on what opened it
   if (popK && e.key === 'Tab' && $('pop').contains(t)) { const xs = stops($('pop')).filter(x => x.offsetParent), i = xs.indexOf(t); if (e.shiftKey ? i <= 0 : i === xs.length - 1) { e.preventDefault(); return closePop(true) } }

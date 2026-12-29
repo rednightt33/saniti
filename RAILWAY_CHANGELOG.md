@@ -1,5 +1,27 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: a stop and a target may stand at a line, and a changed table stops nobody; `ai-trader-engine` `8f8489b5`, `ai-gateway` `56d184b9` on `90bba2030`
+
+- **The user's go (2026-12-29):** "A" (its AI chooses by strategy), then "ok", to "boleh saya pasang fitur target di garis harga di ai-trader-engine dan ai-gateway (dev), menambahkan kalimatnya ke prompt sepuluh AI, dan sekaligus membuat serta memasang perbaikan supaya mesin tidak berhenti saat tabel berubah?" The live site is not in it.
+- **Sync:** `origin/main` held whole. No migration, no variable, no new service; the indicator service and the page unchanged.
+- **1. `ai-trader-engine` `8f8489b5`** (it was `c7930627`) SUCCESS 17:23 UTC, started with ten slots, all connected. **2. `ai-gateway` `56d184b9`** (it was `247ae925`) SUCCESS 17:23 UTC. The engine first, so that it knows a line before an AI can name one.
+- **3. The ten scheduled tasks** (outside Railway): four sentences in STOP DAN TARGET, 17:26 to 17:33 UTC, each equal letter for letter to `apps/ai-gateway/task/text.py N`.
+- **`AI_TRADER_LEAST_REWARD` is no variable any more:** it was set nowhere; the 1.2 stands in `app/checks.py` alone (ERRORS M1698, the same class).
+- **Seen the same evening:** the platform took 7 to about 20 minutes to start containers of `edge-bff` and `orc-test-runner` whose images were ready; these two came up at once.
+- **Cost:** none expected (one more timeframe in a question the engine asks at a signal). **Rollback:** the texts of before (four sentences), `ai-gateway` `247ae925`, `ai-trader-engine` `c7930627`; a strategy that names a line is saved again without it first, for the engine of before does not read it.
+
+## 2026-12-29 — UD1034, stage 1: the AI chat beside the Terminal's chart; `screener-table-beta` `f0bc6b8c`, `edge-bff` `4d1c9899` on `2af86cea7`
+
+- **The user's go (2026-12-29):** "Bangun dan pasang beta", to "Boleh saya bangun mockup ini, dan boleh saya pasang mesin AI Screener beta serta situs beta sekarang?", with the recalculation told in it. What the mockup shows ("find what is like this") is not in this deploy.
+- **Sync:** `origin/main` `0494be04f` merged before; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **1. `screener-table-beta` `f0bc6b8c`** SUCCESS (a CLI upload of `f78bf3ab5`; it was `2efe703e`): its formulas moved into a file the browser reads too, so its fingerprint is another and everything was worked out again once, 822 s, the old table answering meanwhile; table `2026-12-29-7ca274977156`. The live site's `screener-table` was not touched.
+- **2. `main` `0494be04f` to `2af86cea7`** (fast-forward): **`edge-bff` `4d1c9899`** SUCCESS 17:34:55 UTC, `/version` `2af86cea7`, `/ready` 200. Its image stood ready at 17:15 and nothing of the container was seen for 19 minutes (seven at the deploy before it); the deployment before went on serving. The platform's side is suspected, not shown.
+- **Read back on the beta's engine** (orc-test-runner `638a1758`, three paid questions, US$ 0.0076): the days with the net ratio over 10% while the price fell are read as FL58 and the day's change (ERRORS M1700); brokers of the days picked; levels on 1 hour. 31 s, 6.9 s and 6.3 s: the first is the model's own thinking, 4,127 tokens. One fault found: M1704. Not looked at in the signed-in page by the agent.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; the chat is a lab module).
+- **Known red:** `edge-bff-pages` since `19e32da3e` (ERRORS M1705), not of this deploy.
+- **Rollback:** redeploy `edge-bff` `c69f4d28`, then `screener-table-beta` `2efe703e` (it works everything out again).
+
+
 ## 2026-12-29 — EXEC-AI-TRADER: a strategy the AI launched goes in by itself; `asset-indicator-worker` `fb698274`, `ai-trader-engine` `c7930627`, `ai-gateway` `247ae925` on `962e4ed7f`, `edge-bff` `c69f4d28` on `0494be04f`
 
 - **The user's go (2026-12-29):** "Sisanya oke", to "bolehkah saya membangun yang belum jadi, lalu memasang semuanya di dev dan beta untuk sepuluh AI, termasuk prompt barunya?", with the sub-agents on another model and the open positions first. The live site is not in it.

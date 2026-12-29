@@ -17,6 +17,12 @@ def seconds_of(tf):
     return int(n) * UNIT[unit]
 
 
+def stands_at(sheet, lines):
+    """{'stop' or 'target': the price its line stands at now, None: no reading} for the lines an entry rule names (alarms.py lines_of)"""
+    frames = {f['tf']: f for f in sheet['frames']}
+    return {kind: ((frames[l['timeframe']]['readings'].get(l['indicator']) or {}).get(l['output']) or {}).get('v') for kind, l in lines.items()}
+
+
 def value_of(frame, indicator, output):
     """(value, percentile) of one figure in a frame of a sheet; None: it has no such reading now. Of a price line it is how far the price stands from it in %, of a running sum its change over 20 candles, of a flag 1 or 0"""
     if indicator == PRICE:

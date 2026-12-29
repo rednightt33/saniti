@@ -11,6 +11,7 @@ import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ASSET_END, ASSET_TIMEFRAMES } from './asset_shelf.mjs';
 
 const STATIC = fileURLToPath(new URL('../../../apps/edge-bff/static/', import.meta.url)), build = mkdtempSync(join(tmpdir(), 'deriv-')), OUT = process.argv[2];
 cpSync(join(STATIC, 'terminal-app'), build, { recursive:true }); cpSync(join(STATIC, 'terminal-app-lab'), join(build, 'lab'), { recursive:true }); cpSync(join(STATIC, 'terminal-app-lab', 'index.html'), join(build, 'index.html'));
@@ -43,7 +44,7 @@ const CONTRACT = { 'CRYPTO:BTC':true, 'CRYPTO:PEPE':true, 'CRYPTO:TRX':false }; 
 const asks = { files:0, live:0, since:[] }, state = { fail:false, extra:[] };
 
 const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short', 'dv_short_interest', 'dv_ls_zscore', 'dv_ls_top', 'dv_oi_flow', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption'], PRICE = ['dv_entry', 'dv_bubbles'], COUNTS = ['dv_inventory', 'dv_inventory_price'];
-async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({ def, params:{} })), width = 1440, height = 1000, dpr = 1, touch = false }) {
+async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({ def, params:{} })), width = 1440, height = 1000, dpr = 1, touch = false, now = null }) {
   const context = await browser.newContext({ viewport:{ width, height }, deviceScaleFactor:dpr, hasTouch:touch, isMobile:touch }), page = await context.newPage(), errors = [], bodies = new Map();
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()) });
   await page.route('**/bucket/deriv/**', r => r.fulfill({ body:bodies.get(new URL(r.request().url()).pathname), contentType:'application/gzip' }));
@@ -66,12 +67,15 @@ async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({
     const held = new Map(rows.filter(x => x[0] >= from).map(x => [x[0], x])); state.extra.forEach(x => held.set(x[0], x));
     return r.fulfill({ json:{ ticker:q.get('ticker'), columns:COLUMNS.slice(0, LIVE), rows:[...held.values()].filter(x => x[0] >= +q.get('since')).sort((a, b) => a[0] - b[0]).map(x => x.slice(0, LIVE).map((v, k) => k === 11 ? null : v)), paid:paidOf([...held.values()]), at:Math.floor(Date.now() / 1000), poll_s:10 } });
   });
+  if (now) await context.addInitScript(shift => { const D = Date, real = D.now.bind(D); globalThis.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(real() + shift) } static now() { return real() + shift } } }, now * 1000 - Date.now());
   await page.addInitScript(([t, f, l]) => { if (localStorage.getItem('ml.symbol')) return; localStorage.setItem('ml.symbol', t); localStorage.setItem('ml.tf', f); localStorage.setItem('ml.stats.collapsed', '1'); localStorage.setItem('ml.ind.v1', l) },
     [ticker, tf, JSON.stringify([{ def:'VOL', params:{} }, ...list])]);
   await page.goto(`${s.origin}/terminal-app/`); await page.waitForFunction(() => !document.querySelector('.ml-boot') && !document.documentElement.classList.contains('view-pending'), null, { timeout:30000 });
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(900); await settled(page);
   return { page, errors, context };
 }
+/** the figures of a contract reach its panes one after another, between two frames (UD1044): until none says Loading, and what the legends say stands still */
+async function settled(page, ms = 4000) { await page.evaluate(ms => new Promise(ok => { const t0 = performance.now(), say = () => [...document.querySelectorAll('.ind-row')].map(r => r.innerText).join('|'); let was = say(), since = t0; const f = () => { const now = say(), t = performance.now(); if (now !== was) { was = now; since = t } if (t - t0 > ms || t - since > 250 && !/Loading/.test(now)) ok(); else requestAnimationFrame(f) }; f() }), ms) }
 const legends = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ind-row')].filter(r => /^dv_/.test(r.dataset.def || '')).map(r => [r.dataset.def, r.innerText.replace(/\s+/g, ' ').trim()])));
 const setTf = async (page, tf) => { await page.click(`#timeframeGroup [data-timeframe="${tf}"]`); await page.waitForFunction(t => document.querySelector('#timeframeGroup .active, #timeframeGroup [aria-pressed="true"]')?.dataset.timeframe === t && !document.querySelector('.ml-switch'), tf, { timeout:15000 }).catch(() => {}); await page.waitForTimeout(900); await page.waitForFunction(() => ![...document.querySelectorAll('.ind-row')].some(r => /Loading/.test(r.innerText)), null, { timeout:15000 }).catch(() => {}) };
 const pick = async (page, label) => { await page.click('#symbolPill'); await page.locator('.gp-dialog').waitFor(); await page.locator('.gp-mk[data-m="All"]').click().catch(() => {}); await page.keyboard.type(label.replace('USDT', '')); await page.waitForTimeout(250); await page.click(`.gp-row >> text=${label}`);
@@ -106,7 +110,7 @@ const paths = {
   async 'live'() {
     const { page, errors } = await open({ tf:'1h' }), before = await legends(page), last = [...madeUp('CRYPTO:BTC').at(-1)], canvas = await page.evaluate(() => (window.__c = document.querySelector('#chart canvas'), 1));
     const asked = asks.live; last[2] += 5e6; last[3] = last[12] * .4; last[7] = 2.345; state.extra = [last];
-    await page.waitForFunction(() => document.querySelector('.ind-row[data-def="dv_long_short"]')?.innerText.includes('70.1%'), null, { timeout:14000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('.ind-row[data-def="dv_long_short"]')?.innerText.includes('70.1%'), null, { timeout:14000 }).catch(() => {}); await settled(page);
     const now = await legends(page);
     check('a live change reaches the panes by itself', now.dv_long_short.includes('70.1%') && now.dv_cvd_futures !== before.dv_cvd_futures && now.dv_taker_futures !== before.dv_taker_futures && now.dv_oi_flow !== before.dv_oi_flow, now);
     check('without building the chart again', canvas && await page.evaluate(() => window.__c === document.querySelector('#chart canvas')));
@@ -128,7 +132,7 @@ const paths = {
     const files = asks.files, live = asks.live, none = await open({ ticker:'CRYPTO:PEPE', list:[] }); check('a coin\'s chart without them asks nothing more', asks.files === files && asks.live === live); await none.context.close();
     state.fail = true; const { page, errors, context } = await open({ ticker:'CRYPTO:PEPE' }), l = await legends(page); state.fail = false;
     check('a failed read says so and the chart stands', Object.values(l).every(t => /Could not be loaded: trying again/.test(t)) && await page.locator('#chart canvas').count() > 0, l);
-    await page.waitForFunction(() => !document.querySelector('.ind-row[data-def="dv_funding"]')?.innerText.includes('Could not'), null, { timeout:8000 }).catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('.ind-row[data-def="dv_funding"]')?.innerText.includes('Could not'), null, { timeout:8000 }).catch(() => {}); await settled(page);
     check('and is mended by itself', !Object.values(await legends(page)).some(t => /Could not/.test(t)), await legends(page)); check('no error on the page (failure)', !errors.length, errors); await context.close();
   },
   /* DV12: a period picked with Alt+B, its figures against a computation of this check's own, hiding, highlighting, and the same figures on another timeframe (the user 2026-12-27) */
@@ -278,6 +282,34 @@ const paths = {
     await pick(page, 'TRXUSDT'); await page.waitForTimeout(700); check('a coin without spot says so and still counts its futures', /No Binance spot pair for this coin/.test((await legends(page)).dv_inventory), (await legends(page)).dv_inventory);
     check('no error on the page (inventory)', !errors.length, errors); await context.close();
     const small = await open({ tf:'1h', width:390, height:844, list:COUNTS.map(def => ({ def, params:{} })) }); await shoot(small.page, 'inventory_phone'); check('a phone: no sideways scroll, no error', await small.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !small.errors.length, small.errors); await small.context.close();
+  },
+  async 'a moving price under the pointer'() {
+    /* UD1044 (the user 2026-12-29: "Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth"; ERRORS M1703). The price moves every second and the contract's figures with it, while the pointer
+       goes to and fro: no frame waits long, and what was given point by point is, pixel by pixel, what a page opened now draws from nothing */
+    const NOW = ASSET_END + 14 * 3600 + 130, LEN = { ...ASSET_TIMEFRAMES, D:DAY }, TFS = Object.keys(LEN), T = 'CRYPTO:BTC', feed = s.live, rows = s.shelf.rows(T, '5m').filter(r => r[0] >= ASSET_END - 2 * DAY).map(r => [...r]), kept = state.extra; let seq = 1_798_207_000_000_000;
+    for (let b = ASSET_END, k = 0, c = rows.at(-1)[4]; b <= NOW; b += 300, k++) { const o = c; c += ((k * 7919) % 5 - 2) * 10; rows.push([b, o, Math.max(o, c) + 10, Math.min(o, c) - 10, c, 10 + k % 7]) }
+    const bar = (tf, b) => { const p = rows.filter(r => r[0] >= b && r[0] < b + LEN[tf]); return { tf, t:T, b, o:p[0][1], h:Math.max(...p.map(r => r[2])), l:Math.min(...p.map(r => r[3])), c:p.at(-1)[4], v:p.reduce((n, r) => n + r[5], 0), st:rows.at(-1)[0] >= b + LEN[tf] ? 'closed' : 'live', seq:seq++, p:b - LEN[tf], e:b + LEN[tf] } };
+    feed.on = true; feed.bars = TFS.flatMap(tf => [...new Set(rows.map(r => r[0] - r[0] % LEN[tf]))].map(b => bar(tf, b)));
+    const last = madeUp(T).at(-1); state.extra = rows.filter(r => r[0] >= ASSET_END).map((r, i) => { const f = r[5] * .2 * Math.sin(i), q = last.slice(0, 14); q[0] = r[0]; q[1] = r[4]; q[2] = f; q[3] = f * r[4]; q[4] = f / 3; q[5] = f * r[4] / 3; q[6] = 5e4 + 30 * i; return q });
+    const trade = k => { const r = rows.at(-1), q = state.extra.at(-1); r[4] = +(r[4] + (k % 2 ? 47 : -36)).toFixed(2); r[2] = Math.max(r[2], r[4]); r[3] = Math.min(r[3], r[4]); r[5]++; feed.push(TFS.map(tf => bar(tf, r[0] - r[0] % LEN[tf]))); q[1] = r[4]; q[2] += k % 3 - 1; q[6] += k % 2 ? 3 : -2 };
+    try {
+      for (const [name, defs] of [['price', ['ema', 'bollinger', 'rsi', 'macd', 'supertrend', 'alpha_volatile']], ['futures', ['dv_oi_flow', 'dv_trap', 'dv_cvd_futures', 'dv_entry', 'dv_inventory', 'dv_strength']]]) {
+        const { page, errors, context } = await open({ tf:'5m', list:defs.map(def => ({ def, params:{} })), now:NOW }), at = await page.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return [r.left + 160, r.top + 200, r.width - 340] });
+        check(`${name}: all are on the live chart`, await page.evaluate(() => document.querySelectorAll('.ind-row').length) === 7 && await page.evaluate(() => /Live · updated/.test(document.querySelector('.tf-note.live-note')?.textContent)));
+        await page.evaluate(() => { window.__f = []; let p = performance.now(); const f = t => { __f.push(t - p); p = t; requestAnimationFrame(f) }; requestAnimationFrame(f) });
+        for (let k = 0, m = 0, next = Date.now(), end = next + 12_000; Date.now() < end; m++) { if (Date.now() >= next) { trade(k++); next += 1000 } const x = m % 400; await page.mouse.move(at[0] + (x < 200 ? x : 400 - x) * at[2] / 200, at[1] + 40 * Math.sin(m / 30)); await page.waitForTimeout(6) }
+        const f = (await page.evaluate(() => __f.slice(5))).sort((a, b) => a - b), late = f.filter(x => x > 100).length; console.log(`     ${name}: ${f.length} frames, nine in ten within ${f[Math.floor(.9 * f.length)].toFixed(0)} ms, the longest ${f.at(-1).toFixed(0)} ms`);
+        check(`${name}: no frame waits (before: 40 to 60 over 33 ms, 20 over 100 ms, one of 750)`, f.at(-1) < 200 && late <= 2, { late, longest:f.slice(-5) });
+        /* the picture: this page after its last figures came, and one opened now with the same */
+        const plot = async p => { await p.mouse.move(5, 5); await p.waitForTimeout(700); return p.evaluate(() => { for (const e of document.querySelectorAll('.ind-box, .tf-notes')) e.style.visibility = 'hidden'; const cs = [...document.querySelectorAll('#chart canvas')].filter(c => c.width > 600 && c.height > 40).filter((c, i) => i % 2 === 0); return cs.map(c => c.toDataURL()) }) };
+        await page.waitForTimeout(11_500); const mine = await plot(page), legend = await legends(page); await shoot(page, `moving_${name}`); await context.close();
+        const fresh = await open({ tf:'5m', list:defs.map(def => ({ def, params:{} })), now:NOW }), theirs = await plot(fresh.page), words = await legends(fresh.page); await shoot(fresh.page, `moving_${name}_fresh`);
+        const far = await fresh.page.evaluate(async ([a, b]) => { const px = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height) };
+          return Promise.all(a.map(async (u, k) => { const [p, q] = [await px(u), await px(b[k])]; if (p.width !== q.width || p.height !== q.height) return `${p.width}x${p.height} ${q.width}x${q.height}`; let n = 0; for (let i = 0; i < p.data.length; i += 4) if (Math.abs(p.data[i] - q.data[i]) + Math.abs(p.data[i + 1] - q.data[i + 1]) + Math.abs(p.data[i + 2] - q.data[i + 2]) > 24) n++; return n })) }, [mine, theirs]);
+        check(`${name}: every pane as a page opened now draws it`, mine.length === theirs.length && mine.length > 3 && far.every(n => typeof n === 'number' && n <= 40), far); check(`${name}: and every legend`, JSON.stringify(legend) === JSON.stringify(words), [legend, words]);
+        check(`${name}: no error on the page`, !errors.length && !fresh.errors.length, errors); await fresh.context.close();
+      }
+    } finally { feed.on = false; state.extra = kept }
   },
   async 'settings and widths'() {
     const FEW = IND.slice(0, 4).map(def => ({ def, params:{} })), { page, context } = await open({ dpr:2, list:FEW }); await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_open_interest"] [data-act="cfg"]').click()); await page.waitForTimeout(500); await shoot(page, 'settings');
