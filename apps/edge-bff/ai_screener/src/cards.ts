@@ -15,7 +15,7 @@ const sg = (v: number, d = 1) => { const t = num(Math.abs(v), d); return `${/[1-
 const TONE = ['d2', 'd1', 'm', 'u1', 'u2'], word = (t: string, tone: number) => `<span class="kx-r ${TONE[tone + 2]}">${esc(t)}</span>`, B = 1e9;
 const chip = (t: string, n = 0) => `<span class="uc">${n ? `<i class="sq" style="background:var(--c${n})"></i>` : ''}${esc(t)}</span>`, understood = (xs: string[]) => `<div class="un"><span>Understood as</span>${xs.join('')}</div>`;
 /** a card, as wide as its table (`fit`) or as the answer; `sm`: in the small panel and on a phone */
-const box = (o: Pick<Look, 'wide'>, fit = false) => `kx${fit ? ' fit' : ''}${o.wide ? '' : ' sm'}`;
+const box = (o: Pick<Look, 'wide'> & { w?: number }, fit = false) => `kx${fit ? ' fit' : ''}${o.wide ? '' : ' sm'}${o.w && o.w < 350 ? ' xs' : ''}`;
 const card = (f: Facts, o: Look, right: string[], body: string) => `<div class="${box(o, f.part === 'sides' || f.part === 'levels' && !f.chart)}"><div class="kx-h">${face(f.t, o.logo(f.t))}<b>${esc(f.t)}</b><span class="kx-n">${esc(f.name)}</span><span class="kx-d">${right.map(x => `<span>${x}</span>`).join('')}</span></div>${body}</div>`;
 
 /* ---- the chart ---- */

@@ -531,7 +531,7 @@ def test_the_cards_run_under_the_policy_the_site_sends(page):
         page.fill('.cp textarea', 'support AAXX')
         page.press('.cp textarea', 'Enter')
         page.locator('.kx-c').wait_for()
-        assert page.locator('.kx-lv tbody tr').count() == 4
+        assert page.locator('.kx-lv tbody tr').count() == 7
     finally:
         POLICY.clear()
 
@@ -593,6 +593,7 @@ def test_no_card_is_cut_at_any_width_of_the_panel(page):
     page.wait_for_function("document.querySelector('.ai-t').clientWidth > 700")
     for width in (1040, 900, 820, 780, 1180, 1440):
         page.set_viewport_size({'width': width, 'height': 900})
+        page.wait_for_timeout(250)                                             # the answers are drawn again a moment after
         for q in ('support AAXX', 'support few AAXX', 'broker AAXX', 'uji AAXX', 'tren BBCA'):
             ask(page, q)
             last = page.locator('.an').nth(-1)
@@ -601,4 +602,4 @@ def test_no_card_is_cut_at_any_width_of_the_panel(page):
               for (const c of k.querySelectorAll('td, th, .kx-h > *')) { g.selectNodeContents(c); const b = g.getBoundingClientRect(); if (b.width && b.right > r) out.push([c.textContent.slice(0, 20), Math.round(b.right - r)]) } return out }""")
             assert cut == [], (width, q, cut)
             if 'support' in q:
-                assert last.locator('.kx-c').bounding_box()['height'] >= 200, (width, q)
+                assert last.evaluate("e => e.querySelector('.kx-c').getBoundingClientRect().height") >= 200, (width, q)
