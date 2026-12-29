@@ -5,6 +5,7 @@ import { two, type Span, type Two, type Was } from '../../edge-bff/shared/alike.
 import { DAY } from './keys.ts';
 import { drawable, valuesOf } from './panes.ts';
 import { Refused, type Cond, type Screener } from './screen.ts';
+import { CLIENTS } from './sums.ts';
 
 /** an indicator of the Terminal's chart, with its settings there */
 export interface Shown { id: string; params: Record<string, unknown> }
@@ -18,7 +19,10 @@ export function figuresOf(S: Screener, shown: readonly Shown[], tf: string): { o
   const of: Cond[] = [], other: string[] = [], bare: string[] = [];
   for (const x of shown) {
     let i: any; try { i = S.ind(x.id) } catch { i = undefined } const f = i?.f.find((y: any) => y.kind === 'number'); if (!i || !f || of.length >= 12) { bare.push(x.id); continue }
-    const p: Record<string, number> = {}; let br = '', off = false; for (const q of i.p) { const by = q.o.map((o: any, k: number) => ({ k, o, d: away(o.s, x.params) })).filter((y: any) => y.d !== null).sort((a: any, b: any) => a.d - b.d || Object.keys(b.o.s).length - Object.keys(a.o.s).length || +(b.k === q.d) - +(a.k === q.d)); if (!by.length) { off = true; continue } p[q.k] = by[0].k; if (by[0].d > 1e-9) off = true; if (by[0].o.b) { const b = [x.params.brokers ?? []].flat().map(String); if (b.length !== 1) off = true; br = b[0] ?? '' } }
+    const p: Record<string, number> = {}, hits = (s: object) => Object.keys(s).filter(k => x.params[k] !== undefined).length; let br = '', off = false, many = false; for (const q of i.p) { const by = q.o.map((o: any, k: number) => ({ k, o, d: away(o.s, x.params) })).filter((y: any) => y.d !== null).sort((a: any, b: any) => a.d - b.d || hits(b.o.s) - hits(a.o.s) || +(b.k === q.d) - +(a.k === q.d)); if (!by.length) { off = true; continue } p[q.k] = by[0].k; if (by[0].d > 1e-9) off = true; if (by[0].o.b) { const b = [x.params.brokers ?? []].flat().map(String); if (b.length !== 1) many = true; br = b[0] ?? '' } }
+    if (many) { bare.push(x.id); continue } /* a line for each of several brokers is no one figure */
+    // whose clients: a setting of its own here, beside a broker or a class of brokers; where the buyer is "Foreign" it is said already
+    if (CLIENTS in p) p[CLIENTS] = i.p.some((q: any) => q.k !== CLIENTS && q.o[p[q.k]]?.s.investors) ? 0 : Math.max(0, ['', 'Foreign', 'Domestic'].indexOf(list(x.params.investors)));
     const one = (t: string) => S.ask({ conds: [], uni: {}, like: { t: S.stocks()[0][0], d: 0, n: 1, of: [{ i: i.id, f: f.k, p, br, tf: t }] } }).like!.of[0]; let c: Cond | null = null; for (const t of [tf, DAY]) try { c = one(t); break } catch (e) { if (!(e instanceof Refused)) throw e }
     if (!c || !drawable(S, c)) { bare.push(x.id); continue } if (c.tf !== tf) off = true; if (off) other.push(x.id); of.push({ ...c, id: `f${of.length + 1}` });
   }

@@ -37,7 +37,7 @@ export interface ChatHost {
   /** the times that were like these days (none: the newest ten candles), and what the price did in so many candles after; `ids`: of the indicators shown these alone. null: the chart has not enough */
   alike(days: { from: string; to: string } | null, after: number, ids?: readonly string[]): Likeness | null;
   /** the indicators shown on the chart in front, as the service is told of them */
-  shown(): { id: string; params: Record<string, unknown> }[];
+  shown(): { id: string; params: Record<string, unknown>; name: string }[];
   /** these stand on the chart in front, in place of those before; [] takes them off */
   show(xs: readonly Shape[]): void;
   /** these become the person's own drawings; false where the plan holds none */
