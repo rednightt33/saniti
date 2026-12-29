@@ -36,6 +36,8 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `GET`, `HEAD /v1/ai/<file>` | the file, whole or a part (`Range`) |
 
 **Days** (ERRORS M1672): a length ("10 days") is of the days a stock itself was traded, by the table's figures and by the broker sums alike (clients, several brokers, by investor, a past day: `screen.ts` `ownDays`); a stretch between two dates is of the market's days.
+Broker data has a last day of its own, and a stock that did not trade then an older one: a signal of it says its day unless that is the newest of the prices, a row's `late.broker` and `note` say an older one, and `POST /v1/figures` gives `flow: 1` where a figure is of it (ERRORS M1684).
+A question of the AI Screener that says "today", "this week" or "this month" of days without broker data yet is answered with the newest day, week or month that has some; `note` says which, `behind` why (M1685). The connector's caller writes the days itself: `list_names` "days" names them.
 `GET /health` besides `ok`, `why`: `missing`, of "sums" (net buying between two days), "prices" (the daily bars) and "files" (files of the publication that could not be read after every try); app/table_health.py words them.
 
 **A form** (UD979; `src/said.ts`) is what the AI Screener's own model writes (`src/chat.ts` `SCHEMA`), with only what differs from the usual: `{logic?, need?, conditions?, stocks?, rank?, like?}`, and besides `dates` ("2026-03-01..2026-05-31", in a condition, a figure or the ranking; the AI Screener's model does not have it yet), `stock` (the one asked about), `figures` (columns that filter nothing, at most 12) and `preset` (a ready-made screen the rest comes

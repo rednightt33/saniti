@@ -73189,7 +73189,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/chat.ts, average.ts, figures.ts, panes.ts, ask.ts, server.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/figures.test.ts` (each broker, whose, by hand from the rows), `tests/chat.test.ts`, `tests/service.test.ts` (through the service with a made-up model).",
    "recheck_action": "the five requests of answers-1 on real data against the broker rows; \"asing jualan BBCA lewat broker apa 10 hari ini\" and \"OBV AMRT\" as paid questions.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1670",
@@ -73216,7 +73216,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/given.ts, said.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/given.test.ts`, `tests/history.test.ts` (11 forms refused in many stocks and told in one), on real data `w3/gaps.ts`.",
    "recheck_action": "ask the beta's connector for flow-1, flow-2, flow-3 again and try to rebuild a day in one call.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1671",
@@ -73243,7 +73243,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/screen.ts, flows.ts, prices.ts, groups.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: on real data all clients = foreign + domestic for 849 of 849 stocks in 7 figures; `verification/screener/new_screener/chain_check.py` (the database against the answers, 841 stocks, 11 figures: every stock but two that were suspended for more than a year, whose days lie before what the check reads); `tests/history.test.ts`.",
    "recheck_action": "chain_check.py on the beta; MORA AK 10 days by clients.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1672",
@@ -73270,7 +73270,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/one.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/figures.test.ts`: two year files, a short question, a long one, equal to the long one alone, and nothing read again after it.",
    "recheck_action": "in the first week of January: an average price over 5 days, then over 60, of one stock, against the broker rows.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1673",
@@ -73297,7 +73297,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/ask.ts, explain.ts, chat.ts; ai_screener/src/view.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/service.test.ts`.",
    "recheck_action": "a chart, then \"itu timeframe berapa?\" (paid).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1674",
@@ -73324,7 +73324,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/server.ts, build.ts, ask.ts; edge-bff/app/table_health.py; telegram-monitor; terminal-publisher/publisher.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/test_table_health.py`, `tests/test_intraday_changes_sql.py` on PostgreSQL, `tests/engine.test.ts`.",
    "recheck_action": "the publisher's second run after a load day: `intraday_first` moved, the step's seconds.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1675",
@@ -73351,7 +73351,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/after.ts, tested.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/history.test.ts`: by hand on a small market, and the reach of every signal of the list.",
    "recheck_action": "p05, p06, p07 of the paid questions beside a backtest from raw prices.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1676",
@@ -73378,7 +73378,7 @@
     "32f779cd0"
    ],
    "fix_note": "ai_screener/src/table-words.ts, tables.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `ai_screener/tests/tables.test.ts`.",
    "recheck_action": "ANTM's months.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1677",
@@ -73405,7 +73405,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/chat.ts, ask.ts; edge-bff/app/screener_connector.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/chat.test.ts`, `tests/service.test.ts`.",
    "recheck_action": "f06, f09, f18 of the paid questions.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1678",
@@ -73432,7 +73432,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/screen.ts, panes.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/figures.test.ts`; on real data MANG, PRDL.",
    "recheck_action": "rank Supertrend monthly lowest on the beta.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1679",
@@ -73459,7 +73459,7 @@
     "32f779cd0"
    ],
    "fix_note": "src/figures.ts, panes.ts, facts.ts; catalog.json",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/figures.test.ts`, the pictures of 11 answers at 1180, 401 and 390 px.",
    "recheck_action": "VOKS RSI, BBCA resistance, AKKU monthly (paid).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1680",
@@ -73487,7 +73487,7 @@
     "ec67926d3"
    ],
    "fix_note": "ai_screener/src/panes.ts, tables.ts, page.ts, styles/page.css",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `tests/test_ai_screener_browser.py` (46 at two sizes), pictures at 1180, 401, 390, 360 px on real figures.",
    "recheck_action": "the probe on the wide table, the heatmaps and the charts at 1440, 1024, 390, 360.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1681",
@@ -73514,10 +73514,91 @@
     "1777b7c68"
    ],
    "fix_note": "apps/edge-bff/terminal/tests/lab/public-entries.test.mjs",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the four files that plant or list, together, three times.",
    "recheck_action": "The Terminal suite in CI stays green; no other test writes under a src folder.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1682",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1683"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1683",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1683",
+   "title": "A ranking stood in a column without its broker beside conditions on others: \"Net buying (CC)\" and \"Net buying\"",
+   "finding": "the connector tried on the beta: YP and CC above 0, ranked by YP: the head of the ranked column did not say whose.",
+   "fix_commits": [
+    "1251aaaeb"
+   ],
+   "fix_note": "src/words.ts; edge-bff/app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: `tests/service.test.ts` (brokers, candles, the same figure, another one).",
+   "recheck_action": "rank by one broker with a condition on another, on the page and by the connector.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1683",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1684"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1684",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1684",
+   "title": "A stock back after a pause had a broker signal \"today\" that was 18 days old, and figures of broker data beside a screen did not say their last day",
+   "finding": "VOKS, traded on 10 December and again on the 28th: \"Big-trade day, today\" was of the 10th; for every stock such a signal was of the 23rd. With broker figures as columns alone the line \"Broker figures end on\" was missing.",
+   "fix_commits": [
+    "1251aaaeb"
+   ],
+   "fix_note": "src/screen.ts, about.ts, said.ts; edge-bff/app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: `tests/figures.test.ts`, `tests/test_screener_connector.py`.",
+   "recheck_action": "look_at_stock VOKS; figures of FL11 of VOKS and BBCA.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1684",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1685"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1685",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1685",
+   "title": "\"Foreign flow per sektor minggu ini\" on a Monday was \"cannot\", and \"minggu ini\" of institutions one day; four smaller ones of the last 30 questions",
+   "finding": "v23 and f22, both refused once (`dates`): the broker data ended on 23 December, the week began on the 28th. v28: \"siapa yang akumulasi ADMR 10 hari dan harga rata-ratanya berapa\" gave the brokers without a price and no word on it. v25: \"4,0% di bawah VWAP: Distance in % (This month)\". p21 said the day of its broker data twice. p24: what can be asked of brokers was not among the ways on.",
+   "fix_commits": [
+    "1251aaaeb"
+   ],
+   "fix_note": "src/chat.ts, ask.ts, panes.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: `tests/figures.test.ts`, `tests/service.test.ts`; two of them as paid questions after the deploy.",
+   "recheck_action": "v23, f22, v28, v25 asked again (paid).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1685",
    "step8_fate": null,
    "step8_key": null
   }

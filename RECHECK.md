@@ -306,7 +306,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 
-## Menunggu uji ulang: 1544 item
+## Menunggu uji ulang: 1547 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -634,7 +634,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 198 | 21 | 164 | 13 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 201 | 21 | 177 | 3 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3507,7 +3507,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (198)
+### New Screener: the page (a lab tab) and its way to the figures (201)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3696,19 +3696,22 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1666` | Support and resistance on 1-hour, 4-hour and 15-minute candles came without a chart, and one or a few figures of a stock stood in a bare table | `8d385ac7a` | beta | M1666 | 0 |
 | `errors/M1667` | The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list | `8d385ac7a` | beta | M1667 | 0 |
 | `errors/M1668` | The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup | `9f9927cb9` | beta | M1668 | 0 |
-| `errors/M1670` | Who bought was read narrower than asked: "tiap broker" refused twice, "asing lewat broker apa" told of every client, a broker or a condition beside it dropped; OBV and the like could not be drawn | `32f779cd0` | branch | M1670 | 0 |
-| `errors/M1671` | The connector's rule on a named broker could be got round: two stretches a day apart, a second stock beside twelve brokers, a table of groups naming 104 stocks | `32f779cd0` | branch | M1671 | 0 |
-| `errors/M1672` | Two periods under one label: "10 days" by clients, of several brokers, by investor or on a past day were the market's, all others the stock's own | `32f779cd0` | branch | M1672 | 0 |
-| `errors/M1673` | From January a longer question about a stock would be answered from the few days a shorter one had read | `32f779cd0` | branch | M1673 | 0 |
-| `errors/M1674` | After a chart or a table "itu timeframe berapa?" was answered with the screen before it, and what cannot be answered ended there | `32f779cd0` | branch | M1674 | 0 |
-| `errors/M1675` | What fails or goes missing behind the Screener was not told, or with another failure's reason; and the publisher read every series' whole history again each load day | `32f779cd0` | branch | M1675 | 0 |
-| `errors/M1676` | A test of the past counted days on which nobody could buy, and "any day" from before a signal could exist | `32f779cd0` | branch | M1676 | 0 |
-| `errors/M1677` | The month a stock rose most often was one of two equals, and only one was named | `32f779cd0` | branch | M1677 | 0 |
-| `errors/M1678` | A note named days the figures are not of, and broker data of one day was joined with prices of another without a word | `32f779cd0` | branch | M1678 | 0 |
-| `errors/M1679` | Supertrend "2,807% below": a line under nothing taken for a price | `32f779cd0` | branch | M1679 | 0 |
-| `errors/M1680` | The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of | `32f779cd0` | branch | M1680 | 0 |
-| `errors/M1681` | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | `32f779cd0`, `ec67926d3` | branch | M1681 | 0 |
-| `errors/M1682` | edge-bff-pages red once on main: one test read a file another test had planted in terminal/src and taken away | `1777b7c68` | branch | M1682 | 0 |
+| `errors/M1670` | Who bought was read narrower than asked: "tiap broker" refused twice, "asing lewat broker apa" told of every client, a broker or a condition beside it dropped; OBV and the like could not be drawn | `32f779cd0` | beta | M1670 | 0 |
+| `errors/M1671` | The connector's rule on a named broker could be got round: two stretches a day apart, a second stock beside twelve brokers, a table of groups naming 104 stocks | `32f779cd0` | beta | M1671 | 0 |
+| `errors/M1672` | Two periods under one label: "10 days" by clients, of several brokers, by investor or on a past day were the market's, all others the stock's own | `32f779cd0` | beta | M1672 | 0 |
+| `errors/M1673` | From January a longer question about a stock would be answered from the few days a shorter one had read | `32f779cd0` | beta | M1673 | 0 |
+| `errors/M1674` | After a chart or a table "itu timeframe berapa?" was answered with the screen before it, and what cannot be answered ended there | `32f779cd0` | beta | M1674 | 0 |
+| `errors/M1675` | What fails or goes missing behind the Screener was not told, or with another failure's reason; and the publisher read every series' whole history again each load day | `32f779cd0` | beta | M1675 | 0 |
+| `errors/M1676` | A test of the past counted days on which nobody could buy, and "any day" from before a signal could exist | `32f779cd0` | beta | M1676 | 0 |
+| `errors/M1677` | The month a stock rose most often was one of two equals, and only one was named | `32f779cd0` | beta | M1677 | 0 |
+| `errors/M1678` | A note named days the figures are not of, and broker data of one day was joined with prices of another without a word | `32f779cd0` | beta | M1678 | 0 |
+| `errors/M1679` | Supertrend "2,807% below": a line under nothing taken for a price | `32f779cd0` | beta | M1679 | 0 |
+| `errors/M1680` | The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of | `32f779cd0` | beta | M1680 | 0 |
+| `errors/M1681` | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | `32f779cd0`, `ec67926d3` | beta | M1681 | 0 |
+| `errors/M1682` | edge-bff-pages red once on main: one test read a file another test had planted in terminal/src and taken away | `1777b7c68` | beta | M1682 | 0 |
+| `errors/M1683` | A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" | `1251aaaeb` | branch | M1683 | 0 |
+| `errors/M1684` | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | `1251aaaeb` | branch | M1684 | 0 |
+| `errors/M1685` | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | `1251aaaeb` | branch | M1685 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3998,7 +4001,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1544 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1547 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4008,7 +4011,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 280 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 123 |
-| **Total** | | **2672** |
+| **Total** | | **2675** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

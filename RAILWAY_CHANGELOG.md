@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-29 — UD1029: the audit's fixes (M1670 to M1682); `screener-table-beta` `a1564e0b`, `terminal-publisher` `0df73cc2`, `edge-bff` `7d8c922c` and `telegram-monitor` `72d8b534` on `d604d22ba`
+
+- **The user's go (2026-12-29):** "Ok, pasang sekarang", to the question that named the beta (AI Screener, connector, its engine), the Telegram sender and the publisher (the data of both sites).
+- **Sync (10:10 UTC):** `origin/main` `c8c38926f` held whole; nothing WAITING or BUILDING; the beta ran `cac554dc1`, the live site `4355db7fa`. No migration, no variable.
+- **1. `screener-table-beta` `a1564e0b`** SUCCESS 10:12 UTC (a CLI upload of the Dockerfile's paths of `d604d22ba`; it was `6de05095`). The same fingerprint (`fa222c80c71edbc9`): nothing calculated; the table was made again from the figures kept, 44 s (read 11.5, rows 6.6, written 25.5), the old one answering meanwhile.
+- **2. `terminal-publisher` `0df73cc2`** SUCCESS 10:12 UTC (a CLI upload of `apps/terminal-publisher` of `d604d22ba` without its tests; it was `ac10ba07`; `publisher.py` alone differs). No run was started; the next is 12:00 UTC.
+- **3. `main` `c8c38926f` to `d604d22ba`:** `edge-bff` `7d8c922c` (it was `2217682f`) and `telegram-monitor` `72d8b534` (it was `6ede830f`), both SUCCESS 10:13 UTC.
+- **What the live site sees:** nothing on its pages; its data comes from the new publisher from 12:00 UTC on, the same files.
+- **Read back:** the connector refuses the three ways round the rule on a named broker (flow-1, flow-2, flow-3) and five others tried; MORA's clients add up; the last 30 paid questions of UD1029, US$ 0.0157, second tries 2 of 30 (before the fixes 9 of 60); of TLKM the 20-day volatility 33.26 and the ATR 67.7, of ADRO on 1 hour RSI 50.7, Stochastic 36.67, CCI -6.67, Williams -75 equal what TradingView's candles give. What was found: M1683 to M1685.
+- **Not known yet:** what the publisher saves (its runs of 12:00 and 12:30 UTC).
+- **Rollback:** redeploy `edge-bff` `2217682f`, `telegram-monitor` `6ede830f`, `screener-table-beta` `6de05095` (the table is made again, nothing calculated), `terminal-publisher` `ac10ba07`.
+
 ## 2026-12-29 — EXEC-AI-TRADER: tests over all of the data, kept rule by rule, and a close that says whether the rules asked for it; `ai-gateway` `08159ac7`, `ai-trader-engine` `78f27c45`, `edge-bff` `2217682f` on `cac554dc1`
 
 - **The user's go (2026-12-29):** "OK B", to the texts shown, to the results per rule and to 1% at risk once a test has passed. `dev` and the beta; the live site is not in it.

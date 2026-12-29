@@ -25836,122 +25836,149 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1682 — `edge-bff-pages` red once on main: one test read a file another test had planted in `terminal/src` and taken away (found 2026-12-29 by the CI of `47ad19bf4`; fixed in `1777b7c68`, on the branch)
+### M1685 — "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the branch)
+
+- **Symptom:** v23 and f22, both refused once (`dates`): the broker data ended on 23 December, the week began on the 28th. v28: "siapa yang akumulasi ADMR 10 hari dan harga rata-ratanya berapa" gave the brokers without a price and no word on it. v25: "4,0% di bawah VWAP: Distance in % (This month)". p21 said the day of its broker data twice. p24: what can be asked of brokers was not among the ways on.
+- **Verified root cause (code):** the calendar in the prompt said "of this week there is no broker data yet" and not which days to write, and days without data are refused; the card of the brokers has no prices; `plainOf` did not know a name with a setting in brackets behind it.
+- **General class:** words of time counted from today, over data that ends before today; it would have been so on the first days of every month ("bulan ini").
+- **Solution (permanent):** the calendar names the days to take; `nearest()` puts the newest week or month that has broker data in place of days that have none, the note says which days were counted and why; not for a price, nor where two weeks are set against each other. Brokers with an average price asked are the table by broker. A line is named with its setting (Supertrend, SMA Band, Bollinger too). Not covered: "tahun ini" in the first days of January is still told as not there.
+- **Verified:** `tests/figures.test.ts`, `tests/service.test.ts`; two of them as paid questions after the deploy.
+- **Status:** fixed in `1251aaaeb`, on the branch; tested by its author only.
+
+### M1684 — A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the branch)
+
+- **Symptom:** VOKS, traded on 10 December and again on the 28th: "Big-trade day, today" was of the 10th; for every stock such a signal was of the 23rd. With broker figures as columns alone the line "Broker figures end on" was missing.
+- **Verified root cause (code):** `about.ts` words every signal as of today; the row's note on a stock's own last broker day was made for conditions alone, not for a ranking, a likeness or the columns asked beside a screen.
+- **General class:** data that comes later than the prices, told with the prices' day.
+- **Solution (permanent):** `screen.ts` `brokerDay`: the day a broker figure of a stock is of; a signal says it ("on 10 Dec") unless it is the newest day of the prices; the note stands for rankings and likenesses too, and the connector names the stocks with an older last day.
+- **Verified:** `tests/figures.test.ts`, `tests/test_screener_connector.py`.
+- **Status:** fixed in `1251aaaeb`, on the branch; tested by its author only.
+
+### M1683 — A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" (found 2026-12-29 by the agent on the beta; fixed in `1251aaaeb`, on the branch)
+
+- **Symptom:** the connector tried on the beta: YP and CC above 0, ranked by YP: the head of the ranked column did not say whose.
+- **Verified root cause (code):** `words.ts` `apart()` told columns of one head apart among the conditions alone; the figure ranked by is worded on its own.
+- **General class:** a rule for columns that leaves out one that is made elsewhere: another setting ("RSI 14" and "RSI 7"), days or candles, on the page and in the connector.
+- **Solution (permanent):** the ranked figure is told apart together with the conditions; by the very figure of a condition it has that one's head. "1 stocks" is "1 stock".
+- **Verified:** `tests/service.test.ts` (brokers, candles, the same figure, another one).
+- **Status:** fixed in `1251aaaeb`, on the branch; tested by its author only.
+
+### M1682 — `edge-bff-pages` red once on main: one test read a file another test had planted in `terminal/src` and taken away (found 2026-12-29 by the CI of `47ad19bf4`; fixed in `1777b7c68`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom:** `terminal/tests/data/pick.test.ts` "no part of the page reloads it": ENOENT of `terminal/src/.planted-whmIti/main.ts`; green on the commits before and after.
 - **Verified root cause (the run's log, code):** `tests/lab/public-entries.test.mjs` made a folder in `terminal/src` for its self-test and removed it; vitest runs files side by side, and `pick.test.ts`, `seen.test.ts` and `life.test.ts` list `src` and read what they find.
 - **General class:** a test that writes into a folder other tests read.
 - **Solution (permanent):** the self-test plants its entry beside itself, in `tests/lab`, which no test lists; it reaches the lab module as before.
 - **Verified:** the four files together, three times.
-- **Status:** fixed in `1777b7c68`, on the branch; tested by its author only.
+- **Status:** fixed in `1777b7c68`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1681 — The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1681 — The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (visual-1, visual-2, visual-6 to visual-8, visual-10 to visual-13, visual-15 to visual-17):** sector names lay over the first week; 81 of 180 cells of a heatmap said 0 where foreigners had traded; "Volume vs SMA 20: Ave…" lost its 1D; four lines on a price made the date unreadable; the tag of a MACD was its histogram; months of several stocks ran into each other; a far column sorted was out of sight; white on orange; the grip over the history; the focus lost. Found by the probe of KNOWN SLOP afterwards: "Histog" at 360 px, half a name.
 - **Verified root cause (code):** rules of `page.css` won by a more special one; one number of decimals for a sheet; the badge inside the part that is cut; `.an p` over `.kx-o`.
 - **General class:** a card tried with the shortest names and the largest figures.
 - **Solution (permanent):** each at its rule; a small amount keeps its digits; lines are named with their colours, and the tag is of the line the sentence tells; heads take two lines. A name of a line that has no room in its row is left out, never half shown. And a browser test took a table 80 ms before the page drew it anew after a change of width (red once in 23): it waits for that.
 - **Verified:** `tests/test_ai_screener_browser.py` (46 at two sizes), pictures at 1180, 401, 390, 360 px on real figures.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1680 — The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1680 — The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (data-2, data-3, data-4, data-8, visual-3, visual-4, visual-5, visual-9, visual-14; answers-12, answers-14):** VOKS, last traded 10 December, was "overbought" today; PRDA fell 83.8%; "3 angka untuk 1 saham" over three empty places; SMA 200 of a stock with 45 days was not drawn "for a chart has three panels"; "4,0% di bawah Support & resistance" was under the resistance; a 20-day low was headed "52-week low"; two rules of the candle patterns were told differently from what is computed.
 - **Verified root cause (code):** `figures.ts` never asked `facts.ts` what is wrong with a stock; `plainOf` cut the name of the line off; short names carried a length.
 - **General class:** a second way to an answer that starts without the warnings of the first.
 - **Solution (permanent):** the same sentences stand before chart, table and figures; empty places and undrawn figures have their own reason; a week or month that runs is said to; a figure is called by its line; heads carry the length that was asked; the pattern texts say what the code does (the trend of the day before, every day three steps).
 - **Verified:** `tests/figures.test.ts`, the pictures of 11 answers at 1180, 401 and 390 px.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1679 — Supertrend "2,807% below": a line under nothing taken for a price (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1679 — Supertrend "2,807% below": a line under nothing taken for a price (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (data-1):** on weekly and monthly candles 16 to 17 stocks stood -148% to -21,188% from their Supertrend and led every list by it.
 - **Verified root cause (code):** the line is three usual ranges under the middle of the candle, which is below 0 for a price that swings by half of itself (the Terminal's formula, left as it is); close / line - 1 of a negative line is always under -100%.
 - **General class:** a percent of something that can be nothing or less.
 - **Solution (permanent):** a distance from a line of prices is never -100% or less: such a one is no figure, wherever it is read, and the chart draws no line at or below 0. No figure was calculated again. Not covered: the line in the Terminal itself.
 - **Verified:** `tests/figures.test.ts`; on real data MANG, PRDL.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1678 — A note named days the figures are not of, and broker data of one day was joined with prices of another without a word (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1678 — A note named days the figures are not of, and broker data of one day was joined with prices of another without a word (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (answers-5, answers-6, answers-13, data-5, flow-6, flow-9):** "Bulan ini dihitung 1–28 Desember" stood over figures of 1 to 23 December; "asing jualan 4 hari tapi harganya naik" listed 32 stocks of which 10 had risen while foreigners sold; "10 hari ini" was read as today; the gap to a broker's price stood beside a newer price.
 - **Verified root cause (code):** the note is the model's own and the days are cut afterwards; each condition reads its own newest day.
 - **General class:** a sentence written before the figures are known, and two clocks in one answer.
 - **Solution (permanent):** where days were cut the model's sentence goes and the program says to which day; a screen with both kinds says both days, and at which close a gap is measured (page and connector); "10 hari ini" is no today.
 - **Verified:** `tests/chat.test.ts`, `tests/service.test.ts`.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1677 — The month a stock rose most often was one of two equals, and only one was named (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1677 — The month a stock rose most often was one of two equals, and only one was named (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (answers-7):** ANTM rose in 8 of 9 years in April and in July; the sentence named April.
 - **Verified root cause (code):** `table-words.ts` `best()` let the average decide without a word.
 - **General class:** a winner told where there are several.
 - **Solution (permanent):** equals are all named (at most four), those of the best average first, and marked in the table.
 - **Verified:** `ai_screener/tests/tables.test.ts`.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1676 — A test of the past counted days on which nobody could buy, and "any day" from before a signal could exist (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1676 — A test of the past counted days on which nobody could buy, and "any day" from before a signal could exist (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (answers-8, answers-9, answers-10):** a breakout of one year: 36 of 2,866 signals had a next day held at the upper limit, on average +36.7% later; they lifted the result from +4.24% to +4.65%. "Any day" read +0.08% where +0.30% is right, and the test said "since 2018" for a signal that needs a year of prices first. That stocks which left the exchange are not in it was said by the connector alone.
 - **Verified root cause (code):** `after.ts` bought at every open with volume; a signal counted as known from the first bar.
 - **General class:** a comparison whose two sides are not of the same days, or not possible to do.
 - **Solution (permanent):** a day of one price, 9% or more above the close before, is not bought, by a signal or on "any day", and how many is said under the test; a signal is known from the length of the pattern itself (`resolveSignal(...).window`). Not covered: the sale on a day held at the lower limit.
 - **Verified:** `tests/history.test.ts`: by hand on a small market, and the reach of every signal of the list.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1675 — What fails or goes missing behind the Screener was not told, or with another failure's reason; and the publisher read every series' whole history again each load day (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1675 — What fails or goes missing behind the Screener was not told, or with another failure's reason; and the publisher read every series' whole history again each load day (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (process-2 to process-7):** a table made without a file (market cap, trade flow) was "ok"; missing broker sums or prices were "tidak sehat" with the log names of another failure; an evening edge-bff did not read left a missing price day untold; a failed model call stood in no log and was charged to the day's budget; a change of a page's shared module left old rows in use. The publisher's record of changed bars pointed at months before for 893 of 907 series of 15 minutes (measured 2026-12-29), so the archive of each was read and encoded every load day.
 - **Verified root cause (code and data):** `well()` did not know of files left out; `table_health.py` passed on numbers alone; `ROWS` named eight files by hand; `intraday_update.py` keeps the earliest bar of 14 days and is written every day, so it never moves.
 - **General class:** a failure whose watcher is the thing that failed, and a record that only grows.
 - **Solution (permanent):** `/health` names what is missing (sums, prices, files), Telegram says it with the right log lines; an evening not read is made good the next morning, and prices a week old with no newer live day are told once (a long holiday looks the same, and the message says so); model failures are logged by code, those the provider turned away cost nothing; `ROWS` is made of every module that is loaded; the publisher asks which bar of a series its last snapshot could not see and starts there (2.3 s for 1.5 million rows on a test database). The scan grows with the days since the record began: UD1028.
 - **Verified:** `tests/test_table_health.py`, `tests/test_intraday_changes_sql.py` on PostgreSQL, `tests/engine.test.ts`.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1674 — After a chart or a table "itu timeframe berapa?" was answered with the screen before it, and what cannot be answered ended there (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1674 — After a chart or a table "itu timeframe berapa?" was answered with the screen before it, and what cannot be answered ended there (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (answers-4; the paid questions p10, p11, p13, p19):** under a weekly chart the daily RSI of an older screen was explained; with a chart alone above it the question was unread. "apa risikonya kalau beli GOTO" ended in "cannot" with nothing to go on with; "kenapa ANTM naik minggu ini" was answered for one day without saying so.
 - **Verified root cause (code):** `ask.ts` looked for the last screen or card and left tables out.
 - **General class:** a new kind of answer that the follow-up does not know.
 - **Solution (permanent):** the table or chart right above tells its own candles, days, settings and conditions (`explain.ts` `usedInTable`); "cannot" offers two or three questions of the same stock or industry that can be answered; a cause of a stretch of days says it reads the newest day alone.
 - **Verified:** `tests/service.test.ts`.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1673 — From January a longer question about a stock would be answered from the few days a shorter one had read (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1673 — From January a longer question about a stock would be answered from the few days a shorter one had read (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (process-1):** with the year files of mid January the average price over 60 days was Rp 2,000 instead of 1,166.67 after a question of 10 days, and nothing said so. Not seen by anybody yet: until 31 December one year's file holds enough days.
 - **Verified root cause (code):** `one.ts` kept a stock's broker rows under its name and "deep or not", not under how many days were read.
 - **General class:** a kept answer named by less than what decides it, and one that shows only when the year turns.
 - **Solution (permanent):** `one.ts` keeps how far back what is held reaches, and reads again when more is asked; 60 days are read at least.
 - **Verified:** `tests/figures.test.ts`: two year files, a short question, a long one, equal to the long one alone, and nothing read again after it.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1672 — Two periods under one label: "10 days" by clients, of several brokers, by investor or on a past day were the market's, all others the stock's own (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1672 — Two periods under one label: "10 days" by clients, of several brokers, by investor or on a past day were the market's, all others the stock's own (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (flow-5, part of answers-11):** MORA, broker AK, 10 days: all clients -0.007%, foreign -1.176%, domestic 0. 21 to 47 of 857 stocks had another stretch, up to 6 with another sign.
 - **Verified root cause (code):** the table's figures count the days with a candle, the kept sums (`flows.ts` `ending`, `every`) the market's. Shown on all stocks: with a stock's own days the database, the table and the sums agree.
 - **General class:** one word for a length that two stores count differently.
 - **Solution (permanent):** `screen.ts` `ownDays`: the broker days on which a stock has a candle, asked once a table (23 ms for 862 stocks); `flows.ts` `over` and `every` take them. Stretches between two dates stay the market's, as their dates say.
 - **Verified:** on real data all clients = foreign + domestic for 849 of 849 stocks in 7 figures; `verification/screener/new_screener/chain_check.py` (the database against the answers, 841 stocks, 11 figures: every stock but two that were suspended for more than a year, whose days lie before what the check reads); `tests/history.test.ts`.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1671 — The connector's rule on a named broker could be got round: two stretches a day apart, a second stock beside twelve brokers, a table of groups naming 104 stocks (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1671 — The connector's rule on a named broker could be got round: two stretches a day apart, a second stock beside twelve brokers, a table of groups naming 104 stocks (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (flow-1, flow-2, flow-3 (both sites' data, the beta's connector alone)):** one call with twelve stretches of days told YP's single days in 100 stocks (1,099 of 1,100 rebuilt); with a second stock beside it twelve brokers of a stock came in one question; `compare_groups` named all 104 stocks of a one-day condition, not ten.
 - **Verified root cause (code):** `given.ts` judged every figure by itself, counted brokers only where one stock is named, and was not asked for the conditions of a table of groups.
 - **General class:** a limit kept field by field while the answer is read as a whole; any rule on what may be told (plans, rights of other data later).
 - **Solution (permanent):** `given.ts`: at most 3 named brokers a question whatever the stocks; the ends of all stretches of one broker (weeks, months and brokers added up as one included) cut the days into parts, and no part a stretch holds may be shorter than 5 days; a table of groups takes a named broker over 5 days or more. The rule, a right and a wrong example stand in the connector's guide, the refusals name the way out. Not covered: the same subtraction over two calls (UD1006), and a named broker's average price (UD1025).
 - **Verified:** `tests/given.test.ts`, `tests/history.test.ts` (11 forms refused in many stocks and told in one), on real data `w3/gaps.ts`.
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
-### M1670 — Who bought was read narrower than asked: "tiap broker" refused twice, "asing lewat broker apa" told of every client, a broker or a condition beside it dropped; OBV and the like could not be drawn (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
+### M1670 — Who bought was read narrower than asked: "tiap broker" refused twice, "asing lewat broker apa" told of every client, a broker or a condition beside it dropped; OBV and the like could not be drawn (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`))
 
 - **Symptom (answers-1, answers-2, answers-3; the 60 paid questions v11, v14, p18):** "harga rata-rata beli tiap broker di ANTM 5 hari" was refused twice and ended unread; "asing jualan BBCA lewat broker apa" gave the brokers of all clients; "who=Foreign" beside by "broker", a named broker beside "who=Foreign", a second window and conditions were taken and left out without a word (five different requests, one table); "OBV sama ADL AMRT" was "cannot".
 - **Verified root cause (code):** `figures.ts` `brokers()` read `clients` alone of an average (never who, broker, a second one), and returned before the conditions were matched; `averageOf` wanted a code with "One broker"; a table took numbers alone, and an OBV is a line against its average. Why a reply was refused stood nowhere (process-7), so the cause was found by running each form.
 - **General class:** a field a reader accepts and does not use: every new shape of answer (tables of brokers, groups, months) that takes the whole form.
 - **Solution (permanent):** `chat.ts` `ofEach`: by "broker" is each broker, foreigners and domestic investors are the clients, a type is its brokers; a broker, a second stretch or a condition beside it is refused with the way out. "asing lewat YP" is that broker's foreign clients. A question of whose trades beside the brokers card gives the table by broker (`clientsIn`; "broker asing" is a kind of broker and stays). A line without a number is drawn for one stock and said by its side; of several stocks refused. The log names the field of a refused reply, never its words.
 - **Verified:** `tests/figures.test.ts` (each broker, whose, by hand from the rows), `tests/chat.test.ts`, `tests/service.test.ts` (through the service with a made-up model).
-- **Status:** fixed in `32f779cd0`, on the branch; tested by its author only.
+- **Status:** fixed in `32f779cd0`, on the beta since 2026-12-29 (`d604d22ba`); tested by its author only.
 
 ### M1669 — The left menu's page icons stood closer together than the icons under them (found 2026-12-29 by the user: "nomor 1 kayaknya perlu di benerin, jaraknya dempet2 tidak seperti nomor 2"; fixed in `50ebb3b62`, on the beta since 2026-12-29 (`3263164f0`))
 
