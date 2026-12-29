@@ -32255,6 +32255,12 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Ditemukan saat memasang:** mesin berhenti satu menit sesudah kolom dihapus (M1697; perbaikan tetapnya diusulkan, belum dibangun), dan batas risiko lama 1% di variabel gateway (M1698; sudah 3).
 - **Panggilan pertama dengan teks baru** (Claude 1, 23:50 WIB): dua strategi diluncurkan, tiga tetap Draft. **Belum terlihat:** posisi pertama yang dibuka mesin, panggilan karena mendekati stop. Tingkat berpikir sepuluh tugas hanya bisa disetel user di aplikasi. Jalur kembali: `verification/ai_trader/rules_before_auto/`.
 
+### Halaman: urutan, pencarian, sorot AI (user 2026-12-30: "tabel harus bisa di-sort", "tambahin filter long atau short", "search bar yang bisa melakukan search berdasarkan keyword, ticker", "langsung ke selected state di Claude yang memanage posisi tersebut")
+
+- **Urutan:** judul kolom Leaderboard, Themes, Positions, dan Closed (aturan T9 yang sama dengan halaman lain). Entry diurutkan menurut waktu masuk; Stop, target menurut jarak harga ke stop atau target yang terdekat.
+- **Pencarian** di Decisions: setiap kata harus ada. Yang memang tentang kata itu (AI, koin, arah) di atas, yang hanya menyebutnya di bawah. Jangkauannya yang dimuat halaman: 100 keputusan dan handoff terbaru per AI (`engine/state.py` DECISIONS).
+- **Sorot AI:** menekan posisi, keputusan, atau trade selesai menandai baris AI-nya di Leaderboard dan menggulir ke sana; daftarnya tidak disaring.
+
 ### Stop dan target di garis harga (user 2026-12-29: "dia nge-long hype, trend lagi turun, tapi dia ambil TP di atas previous swing high", lalu "A" dan "ok"); terpasang 2026-12-29 di `dev`
 
 - **Akar masalah (terbukti):** aturan masuk hanya mengenal jarak dalam ATR. Long HYPE Claude 6: masuk 68,35, target 70,27, swing high 15 menit terakhir 69,51 (1 jam: 70,69). Kena di semua strategi yang targetnya seharusnya berdiri di sebuah harga, bukan hanya swing.

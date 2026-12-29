@@ -75213,6 +75213,31 @@
     "90bba2030"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-find",
+   "finding_id": "AI Trader find",
+   "title": "The AI Trader page: heads that sort, long or short alone, a search over the decisions, the AI of a pressed position marked on the board",
+   "errors": [],
+   "finding": "To check: that each head of the leaderboard, the themes, the positions and the closed trades sorts its own column, a missing figure last, and that the third press gives the order of before; that positions sorted by a figure that moves stay in order while prices move; that long or short alone changes the running result and not the count of the tab; that a search finds every word typed, what a decision is about before what only mentions it, and Claude 1 not as Claude 10; that a pressed position, decision or closed trade marks the row of its AI on the board, in view, without filtering the lists; that all of it fits from 360 pixels on.",
+   "fix_note": "apps/edge-bff/strategy_monitor/src/ai-find.ts, ai.ts, styles/ai.css, index.html",
+   "author_test": "9 tests of the search and 45 checks in a browser (tests/look/check.mjs aifind), beside all the others of the page (2026-12-30).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Halaman: urutan, pencarian, sorot AI\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "02a264fd3"
+   ],
+   "from": "feature"
   }
  ]
 }
