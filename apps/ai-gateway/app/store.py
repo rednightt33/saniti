@@ -13,7 +13,7 @@ READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdi
          'SELECT tested, close_from FROM ai_trader.trade LIMIT 0', 'SELECT calls_per_hour FROM ai_trader.account LIMIT 0', 'SELECT words FROM ai_trader.handled LIMIT 0',
          'SELECT quiet_minutes FROM ai_trader.alarm LIMIT 0', 'SELECT run_id FROM ai_trader.alarm_ring LIMIT 0', 'SELECT owner FROM ai_trader.run LIMIT 0', 'SELECT calls_per_day, must_confirm FROM ai_trader.account LIMIT 0',
          'SELECT watch FROM ai_trader.handoff LIMIT 0', 'SELECT size FROM ai_trader.file LIMIT 0',
-         'SELECT verdict FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0')
+         'SELECT verdict FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0')
 # the newest version of each name
 STRATEGIES = 'SELECT DISTINCT ON (name) strategy_id, name, version, status, rules, reason, experiments, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY name, version DESC'
 
@@ -148,6 +148,7 @@ class Store:
                                          'LEFT JOIN ai_trader.trade t USING (decision_id) '
                                          'WHERE d.trader = %s ORDER BY decision_id DESC LIMIT %s', (trader, newest)),
             'notes': await self._all("SELECT created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s AND kind NOT IN ('avoid', 'idea') ORDER BY note_id DESC LIMIT %s", (trader, newest)),
+            'themes': await self._all('SELECT created_at, name, words, retired FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT 2', (trader,)),
             'tested': await self.tested(trader), 'traded': await self.traded(trader),
             # what no later note corrected
             'shared': await self._all("SELECT n.note_id, n.created_at, n.trader, n.kind, n.ticker::text AS ticker, n.text FROM ai_trader.note n WHERE n.kind IN ('avoid', 'idea') AND NOT EXISTS (SELECT 1 FROM ai_trader.note b WHERE b.replaces = n.note_id) ORDER BY n.note_id DESC LIMIT 60"),

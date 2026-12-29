@@ -1,4 +1,5 @@
 /* The window of one AI trader (the user 2026-12-28: pause and continue each, call it now, the most calls a day, scheduled calls): every button acts at once. The engine judges each change; its refusal is shown where it was asked. */
+import { themeTab } from './ai-theme.ts';
 import type { AiApi, AiOne, AiOwnerCall } from './ai-types.ts';
 import { aiLogo } from './logo.ts';
 import { day, hhmm } from './model.ts';
@@ -15,13 +16,13 @@ export const dateOf = (t: number): string => new Date((t + WIB) * 1000).toISOStr
 
 export interface Panel { /** the engine has said something new */ refresh(): void; close(): void }
 /** `one`: the AI as it stands, null when it is gone. `changed`: ask the engine again now */
-export function openPanel(m: HTMLElement, api: AiApi, one: () => AiOne | null, now: () => number, changed: () => Promise<void>, closed: () => void, focus: 'call' | 'all' = 'all'): Panel {
+export function openPanel(m: HTMLElement, api: AiApi, one: () => AiOne | null, now: () => number, changed: () => Promise<void>, closed: () => void, focus: 'call' | 'all' = 'all', all: () => readonly AiOne[] = () => [], known: () => readonly { name: string; words: string }[] = () => []): Panel {
   const back = document.activeElement as HTMLElement | null, off = new AbortController(), $ = <T extends HTMLElement>(q: string) => m.querySelector(q) as T, name = (t: AiOne) => t.trader.split('-').map(w => w[0]?.toUpperCase() + w.slice(1)).join(' ');
   let busy = false, form: { edit: AiOwnerCall | null; repeat: Repeat } | null = null; const first = one(); if (!first) return { refresh() {}, close() {} };
-  m.innerHTML = `<div class="backdrop"><div class="dialog setg aid" role="dialog" tabindex="-1" aria-modal="true" aria-label="Settings of ${esc(name(first))}"><div class="wh"><span class="who">${aiLogo(first.trader, 18)}<b>${esc(name(first))}</b></span><span class="pill" id="adS"></span><span class="sp"></span><button class="btn sm" type="button" data-a="pause"></button><button class="x" type="button" data-a="close" aria-label="Close">${icon('x')}</button></div><div class="bd">
+  m.innerHTML = `<div class="backdrop"><div class="dialog setg aid" role="dialog" tabindex="-1" aria-modal="true" aria-label="Settings of ${esc(name(first))}"><div class="wh"><span class="who">${aiLogo(first.trader, 18)}<b>${esc(name(first))}</b></span><span class="pill" id="adS"></span><span class="sp"></span><button class="btn sm" type="button" data-a="pause"></button><button class="x" type="button" data-a="close" aria-label="Close">${icon('x')}</button></div><div class="ptabs" role="tablist"><button type="button" role="tab" data-a="tab" data-v="calls">Calls</button><button type="button" role="tab" data-a="tab" data-v="theme">Theme</button></div><div class="bd" id="adK">
     <section><h4>Call now</h4><label class="f" for="adM">Message for this call, optional</label><div class="rw"><input class="inp sm" id="adM" maxlength="1000" autocomplete="off"><button class="btn sm primary" type="button" data-a="call">${icon('bolt')}Call now</button></div><p class="h" id="adC"></p></section>
     <section><h4>Daily limit</h4><div class="lim"><div><label class="f" for="adL">Calls a day, at most</label><div class="rw"><input class="inp sm" id="adL" inputmode="numeric" autocomplete="off"><button class="btn sm" type="button" data-a="limit" hidden>Save</button></div></div><div><span class="f">Used today</span><div class="v" id="adU"></div><div class="bar"><i></i></div></div><div><span class="f">Called by you today</span><div class="v" id="adO"></div></div></div><p class="h">A new day starts at 00:00 WIB. At the limit, stops and targets keep working.</p></section>
-    <section><h4>Scheduled calls</h4><div id="adP"></div><div id="adF"></div></section></div><p class="ferr" id="adE" role="alert" hidden></p></div></div>`;
+    <section><h4>Scheduled calls</h4><div id="adP"></div><div id="adF"></div></section></div><div class="bd" id="adH" hidden></div><p class="ferr" id="adE" role="alert" hidden></p></div></div>`;
   const err = (t: string) => { const e = $('#adE'); e.hidden = !t; e.textContent = t }, limit = $<HTMLInputElement>('#adL'), typed = () => /^\d{1,3}$/.test(limit.value.trim()) ? +limit.value.trim() : NaN;
   function plans(t: AiOne) {
     const key = JSON.stringify([t.owner_calls, form?.edit?.id ?? null, form?.repeat ?? null]), box = $('#adP'); if (box.dataset.key === key) return; box.dataset.key = key; const list = t.owner_calls.filter(c => c.days || c.due > now());
@@ -44,11 +45,14 @@ export function openPanel(m: HTMLElement, api: AiApi, one: () => AiOne | null, n
     // today's time may have passed: the call comes back on its next day
     void act(async () => { await api.aiCall(t.trader, { at: days && at <= now() ? at + 86400 : at, ...(days ? { days } : {}), ...(message ? { message } : {}) }); if (old) await api.aiUncall(t.trader, old.id) }, () => { form = null; delete $('#adP').dataset.key });
   }
+  const theme = themeTab($('#adH'), api, one, all, known, n => n.split('-').map(w => w[0]?.toUpperCase() + w.slice(1)).join(' '), act, err);
+  function show(tab: string) { err(''); $('#adK').hidden = tab !== 'calls'; $('#adH').hidden = tab !== 'theme'; m.querySelectorAll<HTMLElement>('.ptabs button').forEach(b => { b.classList.toggle('on', b.dataset.v === tab); b.setAttribute('aria-selected', String(b.dataset.v === tab)) }); if (tab === 'theme') theme.refresh() }
   let down: EventTarget | null = null; on('pointerdown', e => { down = e.target });
   on('click', e => {
-    const el = e.target as HTMLElement, b = el.closest<HTMLElement>('[data-a]'), t = one(); if (el.classList.contains('backdrop') && down === el) return close(); if (!b || !t || busy) return; const id = Number(b.dataset.id);
+    const el = e.target as HTMLElement, b = el.closest<HTMLElement>('[data-a]'), t = one(); if (el.classList.contains('backdrop') && down === el) return close(); if (!b || !t || busy || theme.press(b)) return; const id = Number(b.dataset.id);
     switch (b.dataset.a) {
       case 'close': return close();
+      case 'tab': return show(b.dataset.v!);
       case 'pause': return void act(() => api.aiPause(t.trader, !t.paused));
       case 'call': return void act(() => api.aiCall(t.trader, { message: $<HTMLInputElement>('#adM').value.trim() || undefined }), () => { $<HTMLInputElement>('#adM').value = ''; $('#adC').textContent = '' });
       case 'limit': { const n = typed(); if (!(n >= 1 && n <= 200)) { err('Enter 1 to 200 calls a day.'); limit.focus(); return } return void act(() => api.aiLimit(t.trader, n), () => { $('[data-a=limit]').hidden = true }) }
@@ -60,9 +64,9 @@ export function openPanel(m: HTMLElement, api: AiApi, one: () => AiOne | null, n
       case 'remove': return void act(() => api.aiUncall(t.trader, id));
     }
   });
-  on('input', e => { if (e.target === limit) { const t = one(); $('[data-a=limit]').hidden = !t || limit.value.trim() === String(t.limits.calls_per_day); err('') } });
+  on('input', e => { theme.typed(e); if (e.target === limit) { const t = one(); $('[data-a=limit]').hidden = !t || limit.value.trim() === String(t.limits.calls_per_day); err('') } });
   on('keydown', e => { const id = (e.target as HTMLElement).id; if (e.key === 'Enter' && id === 'adM') $('[data-a=call]').click(); if (e.key === 'Enter' && id === 'adL') $('[data-a=limit]').click(); if (e.key === 'Enter' && id === 'adW') $('[data-a=plan]').click();
-    if (e.key === 'Tab') { const f = [...m.querySelectorAll<HTMLElement>('button:not(:disabled):not([hidden]),input')].filter(x => x.offsetParent), a = document.activeElement as HTMLElement, k = f.indexOf(a); if (k < 0 || k === (e.shiftKey ? 0 : f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() } } });
+    if (e.key === 'Tab') { const f = [...m.querySelectorAll<HTMLElement>('button:not(:disabled):not([hidden]),input,textarea')].filter(x => x.offsetParent), a = document.activeElement as HTMLElement, k = f.indexOf(a); if (k < 0 || k === (e.shiftKey ? 0 : f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() } } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !busy) { e.preventDefault(); close() } }, { signal: off.signal });
-  paint(); $(focus === 'call' && !first.paused ? '#adM' : '.x').focus(); return { refresh: () => { if (!busy) paint() }, close };
+  show('calls'); paint(); $(focus === 'call' && !first.paused ? '#adM' : '.x').focus(); return { refresh: () => { if (busy) return; paint(); if (!$('#adH')?.hidden) theme.refresh() }, close };
 }

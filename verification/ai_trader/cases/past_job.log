@@ -1,0 +1,20 @@
+JOB_DECLARED db_long_job
+OUT {"health": {"rss_mb": 347, "coins": 11, "errors": []}}
+Starting Container
+OUT {"past": {"coin": "CRYPTO:BTC", "tf": "15m", "candles": 15876, "said": 15876, "from": "2026-07-16", "contract_from": "2026-07-16", "to": "2026-12-28T23:45:00Z", "sent_kb": 1009, "seconds": 6.3, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:BTC", "tf": "1h", "candles": 15948, "said": 15948, "from": "2025-03-04", "contract_from": "2025-03-04", "to": "2026-12-28T23:00:00Z", "sent_kb": 1074, "seconds": 6.1, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:BTC", "tf": "4h", "candles": 13823, "said": 13823, "from": "2020-09-07", "contract_from": "2020-09-07", "to": "2026-12-28T20:00:00Z", "sent_kb": 948, "seconds": 5.6, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:ETH", "tf": "1h", "candles": 15948, "said": 15948, "from": "2025-03-04", "contract_from": "2025-03-04", "to": "2026-12-28T23:00:00Z", "sent_kb": 1026, "seconds": 5.8, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:HYPE", "tf": "1h", "candles": 15948, "said": 15948, "from": "2025-03-04", "contract_from": "2025-05-30", "to": "2026-12-28T23:00:00Z", "sent_kb": 938, "seconds": 5.5, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:XMR", "tf": "1h", "candles": 15930, "said": 15930, "from": "2025-03-04", "contract_from": "2025-03-04", "to": "2026-12-28T23:00:00Z", "sent_kb": 984, "seconds": 5.6, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:GRAM", "tf": "1h", "candles": 15923, "said": 15923, "from": "2025-03-04", "contract_from": "2026-07-02", "to": "2026-12-28T23:00:00Z", "sent_kb": 589, "seconds": 4.8, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:PEPE", "tf": "15m", "candles": 15876, "said": 15876, "from": "2026-07-16", "contract_from": "2026-07-16", "to": "2026-12-28T23:45:00Z", "sent_kb": 881, "seconds": 4.8, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:PEPE", "tf": "1h", "candles": 15948, "said": 15948, "from": "2025-03-04", "contract_from": "2025-03-04", "to": "2026-12-28T23:00:00Z", "sent_kb": 970, "seconds": 5.7, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:PEPE", "tf": "4h", "candles": 8101, "said": 8101, "from": "2023-04-18", "contract_from": "2023-05-05", "to": "2026-12-28T20:00:00Z", "sent_kb": 520, "seconds": 3.8, "compared": 31499, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:PUMP", "tf": "1h", "candles": 12776, "said": 12776, "from": "2025-07-10", "contract_from": "2025-07-10", "to": "2026-12-28T23:00:00Z", "sent_kb": 806, "seconds": 5.5, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:LIT", "tf": "1h", "candles": 8727, "said": 8727, "from": "2025-12-30", "contract_from": "2025-12-30", "to": "2026-12-28T23:00:00Z", "sent_kb": 524, "seconds": 5.9, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:RAY", "tf": "1h", "candles": 15948, "said": 15948, "from": "2025-03-04", "contract_from": "2025-03-04", "to": "2026-12-28T23:00:00Z", "sent_kb": 933, "seconds": 6.5, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:CVX", "tf": "1h", "candles": 15948, "said": 15948, "from": "2025-03-04", "contract_from": "2025-07-23", "to": "2026-12-28T23:00:00Z", "sent_kb": 831, "seconds": 5.7, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"past": {"coin": "CRYPTO:DATA", "tf": "1h", "candles": 15259, "said": 15259, "from": "2025-03-26", "contract_from": "2026-07-03", "to": "2026-12-28T23:00:00Z", "sent_kb": 619, "seconds": 4.4, "compared": 31500, "differ": 0, "worst": []}}
+OUT {"health": 318}
+JOB_EXIT 0

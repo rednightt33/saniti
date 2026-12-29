@@ -4,7 +4,7 @@ from ..checks import HANDED
 from .desk import LATEST, midnight
 from .rules import open_value
 
-CLOSED, DECISIONS, SILENT = 200, 100, 2                     # SILENT: so many calls in a row that brought nothing are a trouble the owner is told of
+CLOSED, DECISIONS, SILENT, THEMES = 200, 100, 2, 30                     # SILENT: so many calls in a row that brought nothing are a trouble the owner is told of
 WHY_DAYS = 2                                                # a trade carries its reasons while it lives and this long after its end: what is told of it (edge-bff's messages) needs no list of decisions, which holds only the newest
 NOT_FOLLOWED_S = 900                                        # an open trade whose candles were not read for this long, whatever the cause
 
@@ -88,6 +88,21 @@ WOKE = """LEFT JOIN LATERAL (SELECT run_id, reasons, session_url FROM ai_trader.
         ORDER BY r.run_id DESC LIMIT 1) r ON true"""
 
 
+def themes_out(themes, closed):
+    """the themes of an AI, newest first, each with what the trades it decided on under it made"""
+    out, end = [], None
+    for t in themes:
+        mine = [x for x in closed if x['created_at'] >= t['created_at'] and (end is None or x['created_at'] < end)]
+        out.append({'name': t['name'], 'words': t['words'], 'at': secs(t['created_at']), 'end': secs(end), 'record': {**record(mine), 'usd': sum(x['result_usd'] for x in mine)}})
+        end = t['created_at']
+    return out
+
+
+async def known_themes(c):
+    """every theme any AI ever had, by its name, in its newest words: what a new one is chosen from"""
+    return await rows(c, 'SELECT name, words FROM (SELECT DISTINCT ON (name) name, words, min(theme_id) OVER (PARTITION BY name) AS first FROM ai_trader.theme ORDER BY name, theme_id DESC) t ORDER BY first')
+
+
 async def of(c, trader, desk, late, catalog=None):
     acc = (await rows(c, 'SELECT * FROM ai_trader.account WHERE trader = %s', trader))
     if not acc:
@@ -113,6 +128,7 @@ async def of(c, trader, desk, late, catalog=None):
     mine = await alarms.in_force(lambda statement, args: rows(c, statement, *args), trader)
     tests = await rows(c, 'SELECT e.experiment_id, e.hypothesis, e.tickers::text[] AS tickers, e.timeframe, e.created_at, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note FROM ai_trader.experiment e LEFT JOIN ai_trader.experiment_result r '
                        'USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT 50', trader)
+    themes = await rows(c, 'SELECT * FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT %s', trader, THEMES)
     due, free = await desk.next_check(c, acc, latest), await desk.free(c, acc, eng, hour, day)
     silent, _ = await desk.silent(c, trader)
     trouble = eng['trouble'] or (f'its last {silent} calls ended without a handoff' if silent >= SILENT and not acc['paused'] and desk.caller.connected(trader) else None)
@@ -128,6 +144,7 @@ async def of(c, trader, desk, late, catalog=None):
         # day: its own calls today (WIB); owner: those the owner asked for
         'calls': {'hour': hour, 'day': day, 'owner': calls['owner'], 'last': secs(calls['last']), 'thinking': thinking, 'free': secs(free)}, 'next_check': secs(due[0]),
         'alarms': [alarm_out(a, desk, catalog) for a in mine],
+        'themes': themes_out(themes, closed), 'sub_agents': trader in desk.sub_agents,
         'owner_calls': [{'id': o['owner_call_id'], 'due': secs(o['due_at']), 'days': o['days'], 'message': o['message']} for o in await rows(c, "SELECT * FROM ai_trader.owner_call WHERE trader = %s AND status = 'active' ORDER BY due_at, owner_call_id", trader)],
         'balance': balance, 'value': balance + sum(t['result_usd'] for t in live if t['status'] == 'open'), 'today_usd': sum(t['result_usd'] for t in closed if t['ended_at'] >= today),
         'record': record(closed), 'record_tested': record([t for t in closed if t['tested']]), 'record_untested': record([t for t in closed if not t['tested']]),

@@ -20,7 +20,7 @@ One key per trader for the tools; what its session's shell fetches or keeps goes
 | `read_sheet` | every indicator of one coin on up to 3 timeframes, about 15,000 characters each |
 | `list_indicators` | the keys and outputs; one of them explained, or a whole family: `Contract` says what each futures and spot figure measures, what high and low mean, and which are counted from the same data |
 | `read_recent` | the last candles (open, high, low, close) with up to 6 indicators |
-| `read_journal` | first what the last call handed over, with the figures it named then and now, and the five before it in short; what the owner said in his last ten calls; the files it kept; then its strategies, experiments, decisions with what became of each trade, and notes; always short enough to be read, whatever was written into it. With a strategy's name, every version of it whole |
+| `read_journal` | first its theme, in its owner's words (`ai_trader.theme`, set on the page), and whether it is new; then what the last call handed over, with the figures it named then and now, and the five before it in short; what the owner said in his last ten calls; the files it kept; then its strategies, experiments, decisions with what became of each trade, and notes; always short enough to be read, whatever was written into it. With a strategy's name, every version of it whole |
 | `write_note` | keeps something for the next call. A `lesson` may name a trade of its own and the `cause` of its end; `avoid` and `idea` are read by every AI trader, until a later one `replaces` them |
 | `read_cases` | the trades of every AI trader that ended (`app/cases.py`): why, in their own judgement, what stood apart at the entry between winners and losers, what the price did in the 72 hours after; with a number, one of them whole |
 | `register_experiment` | an idea and its rules, before any past data is handed out |
@@ -67,7 +67,7 @@ prices are back, so a stop touched meanwhile still counts at its price.
 **Ten slots** (the user 2026-12-28: "siapkan sampai dengan 10 slots"). `AI_TRADERS` names them; one without a task and its token (or with the word `empty` for them) has no account, is not called and is not on the page. One filled in part stops nobody else: the engine names the variable in its log when it starts (`not_ready`). An AI that lost its task later is followed
 and never called. To fill a slot: "A new AI trader" below.
 
-`GET /v1/state` is what the page shows (the tab AI Trader of the Strategy Monitor, through `apps/edge-bff/app/ai_trader.py`) and `/v1/bars` its candles; `POST /v1/pause`, `/v1/limit`, `/v1/call` and `/v1/uncall` are the owner's (`app/engine/main.py`).
+`GET /v1/state` is what the page shows (the tab AI Trader of the Strategy Monitor, through `apps/edge-bff/app/ai_trader.py`) and `/v1/bars` its candles; `POST /v1/pause`, `/v1/limit`, `/v1/call`, `/v1/uncall` and `/v1/theme` (what an AI begins from; `retire` puts its strategies and alarms away, `ai_trader.retire_all`) are the owner's (`app/engine/main.py`).
 
 
 **What a trade was** (`app/engine/study.py`, the user 2026-12-29: "Perlu ada pemantauan yang gagal, kenapa gagal"): once a trade has ended the engine writes down every indicator as it stood at the entry and at the exit on 15m, 1h, 4h and 1D, the way of the
@@ -84,7 +84,7 @@ The winners are held against the losers with a rank test per reading once there 
 ## Settings
 
 `app/config.py` lists every variable. The gateway's: `AI_GATEWAY_DATABASE_URL`, `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, one `AI_TRADER_KEY_<NAME>` per trader, optional `AI_TRADER_MAX_RISK_PCT` (1).
-The engine's: `AI_ENGINE_DATABASE_URL` (login `ai_trader_engine_login`), `AI_ENGINE_KEY` (edge-bff holds the same as `AI_TRADER_ENGINE_KEY`), `AI_TRADERS` (the slots, comma-separated), `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, and per trader `AI_TRADER_TASK_<NAME>` with `AI_TRADER_FIRE_TOKEN_<NAME>`.
+The engine's: `AI_ENGINE_DATABASE_URL` (login `ai_trader_engine_login`), `AI_ENGINE_KEY` (edge-bff holds the same as `AI_TRADER_ENGINE_KEY`), `AI_TRADERS` (the slots, comma-separated), optional `AI_TRADER_SUB_AGENTS` (those whose task has them divide their research: told on the page, and an hour without a word is no silence), `INDICATOR_WORKER_URL`, `INDICATOR_WORKER_KEY`, and per trader `AI_TRADER_TASK_<NAME>` with `AI_TRADER_FIRE_TOKEN_<NAME>`.
 
 ## Tests
 
@@ -122,7 +122,7 @@ The handoffs and the five AIs, in this order: the migration `20261228_130_ai_tra
 A new AI trader, once a slot is there: its text (`task/`), a scheduled task in the environment `AI Trader 2-5` (the gateway's host and package registries, no key), its key from Railway into a connector of its own in the Claude account ("EDGE AI Trader 2", at `https://<domain>/mcp?trader=claude-2`: Claude takes one connector per address, and a key of another AI is refused there), that connector alone on the task, then the task's id and its API
 token into the engine's two variables. Two tasks that share a connector write as one trader.
 
-The scheduled task of `claude-1` is `trig_01SSQPAbDPFHWg8T8Ls6irmU`. The texts, agreed with the user on 2026-12-28, are made of `task/common.md`, `task/market_maker.md` (every AI but the first) and `task/focus.json`; `python3 apps/ai-gateway/task/text.py 3` gives one whole. A change is made there and in the task. What it needs (code.claude.com/docs/en/routines, read 2026-12-28):
+The scheduled task of `claude-1` is `trig_01SSQPAbDPFHWg8T8Ls6irmU`. The texts, agreed with the user on 2026-12-28, are made of `task/common.md`, `task/market_maker.md` (every AI but the first) and `task/subagents.md` (6 to 10); what an AI begins from is its theme (`ai_trader.theme`), no part of the text; `python3 apps/ai-gateway/task/text.py 3` gives one whole. A change is made there and in the task. What it needs (code.claude.com/docs/en/routines, read 2026-12-28):
 - **switched on**: a paused task answers 400 to the engine's call; one whose only schedule was a one-off switches itself off after it, so it has the API trigger alone;
 - **the environment `AI Trader`** (`env_01EfMY2Qe9fCqZmWS9nTtQaC`): the gateway's host and package registries, no variable (its network secret, the key of `claude-1`, is not needed any more). Never the account's `Default`, which holds the Railway tokens (the rehearsal ran there);
 - **the connector "EDGE AI Trader" alone**;

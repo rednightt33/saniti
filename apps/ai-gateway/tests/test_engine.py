@@ -1244,3 +1244,60 @@ def test_a_trade_that_ended_is_measured_then_and_three_days_later(stand):
     n = len(asked)
     stand.study()
     assert len(asked) == n and len(moments()) == 3, 'once'
+
+
+def test_the_owner_sets_its_theme_and_what_each_theme_made_is_kept_apart(stand):
+    """the user 2026-12-29: "tambah juga fitur atur tema di EDGE, liat historical tema" """
+    theme = lambda page, **b: page('/v1/theme', {'trader': stand.trader, 'name': 'Momentum', 'words': 'Follow those who are forced out.', **b})  # noqa: E731
+    mine = lambda page: page('/v1/state')[1]['traders'][0]  # noqa: E731
+    stand.look()
+    stand.alarm()
+    with stand.page() as page:
+        assert mine(page)['themes'] == [] and mine(page)['sub_agents'] is False
+        for wrong in ({'name': 'x'}, {'name': 'n' * 41}, {'name': None}, {'words': 'short'}, {'words': 'w' * 2001}, {'words': 7}, {'retire': 'yes'}):
+            assert theme(page, **wrong)[0] == 422, wrong
+        assert page('/v1/theme', {'trader': 'nobody', 'name': 'Momentum', 'words': 'w' * 20})[0] == 422
+        assert theme(page, name='  Free   choice ')[1] == {'trader': stand.trader, 'name': 'Free choice', 'retired': 0} and theme(page, name='Free choice')[0] == 409
+    stand.m.now += 5
+    stand.decide('open', side='long', stop=98, target=106)
+    stand.taken()
+    stand.step(100, 107, 100, 107)
+    stand.m.now += 5
+    with stand.page() as page:
+        assert len(mine(page)['alarms']) == 1
+        assert theme(page, retire=True)[1]['retired'] == 2, 'its strategy and its alarm'
+        a = mine(page)
+        assert a['alarms'] == [] and [s['status'] for s in a['strategies']] == ['retired'] and 'Free choice' in a['strategies'][0]['reason']
+        assert [(t['name'], t['record']['trades'], t['end'] is None) for t in a['themes']] == [('Momentum', 0, True), ('Free choice', 1, False)] and a['themes'][1]['record']['won'] == 1
+        assert {'Free choice', 'Momentum', 'Short covering'} <= {t['name'] for t in page('/v1/state')[1]['themes']}, 'chosen from every theme any AI had'
+
+
+def test_a_long_research_is_no_silence_and_its_answer_counts(stand):
+    """sub-agents test one after another, an hour without a word (the first session of claude-6, 2026-12-29); an answer belongs to the call before it, however late, unless another call was made since"""
+    state = lambda: [r['state'] for r in stand.rows('SELECT state FROM ai_trader.run WHERE trader = %s ORDER BY run_id', stand.trader)]  # noqa: E731
+    used = lambda: stand.sql("INSERT INTO ai_trader.call (trader, created_at, name, asked, ok, ms, characters) VALUES (%s, to_timestamp(%s), 'history.csv', '{}', true, 5, 5)", stand.trader, stand.m.now)  # noqa: E731
+    def call():
+        with stand.page() as page:
+            assert page('/v1/call', {'trader': stand.trader})[0] == 200
+        assert stand.look()
+    call()
+    stand.e.desk.sub_agents = (stand.trader,)               # asking the page starts the engine anew
+    used()
+    stand.m.now += 55 * 60
+    stand.look()
+    assert state() == ['answered', 'called'], 'with sub-agents it may test for an hour'
+    stand.e.desk.sub_agents = ()
+    stand.look()
+    assert state()[1] == 'silent'
+    stand.m.now += 9 * 60
+    stand.hand(check=10_000)
+    stand.look()
+    assert state()[1] == 'answered', 'more than an hour after its call'
+    call()
+    stand.m.now += 95 * 60
+    stand.look()
+    assert state()[2:] == ['silent', 'called'], 'after a silence of an hour it is called again'
+    stand.m.now += 60
+    stand.hand(check=10_000)
+    stand.look()
+    assert state() == ['answered', 'answered', 'silent', 'answered'], 'the answer belongs to the newest call before it'

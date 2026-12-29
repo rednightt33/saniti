@@ -71186,6 +71186,29 @@
     "993b4feeb"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-themes",
+   "finding_id": "AI Trader themes",
+   "title": "The theme of each AI trader, set on the page and read in its journal; the Leaderboard by theme; five AI traders that divide their research among sub-agents",
+   "errors": [],
+   "finding": "To check: that a theme holds from the next call on and that the journal says it is new exactly once; that the trades stand under the theme they were decided in, also one that ends under the next; that putting the old work away makes a new version of each strategy in use and each alarm and touches no other AI; that a refused or late answer never loses what was typed; that the form is not redrawn by the engine's answers while it is filled in; that no AI can change its own theme; that an answer more than an hour after its call counts for that call and not when another was made since; that sub-agents get an hour without a word and the others half.",
+   "fix_note": "apps/ai-gateway/app/engine/main.py (theme), state.py (themes_out, known_themes), desk.py (answers, sub_agents), tools.py (theme_text), config.py; database/migrations/20261229_110_ai_trader_themes.sql; apps/edge-bff/app/ai_trader.py; apps/edge-bff/strategy_monitor/src/ai-theme.ts, ai-panel.ts, ai.ts, styles/ai.css; apps/ai-gateway/task/",
+   "author_test": "113 tests of the gateway and the engine with a real PostgreSQL, 13 of edge-bff, 71 of the page and its look check for the tab, 390 to 1920 wide (2026-12-29).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Uji per koin, belajar dari trade yang selesai, tema dan sepuluh AI\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [],
+   "from": "feature"
   }
  ]
 }

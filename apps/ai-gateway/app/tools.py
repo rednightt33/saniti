@@ -28,7 +28,7 @@ WRITES = dict(readOnlyHint=False, destructiveHint=False, idempotentHint=False, o
 
 INSTRUCTIONS = f"""EDGE's desk for an AI trader of crypto. Paper only: nothing here places an order.
 
-You remember nothing between calls: each is a new session. Start with read_journal (what your last call handed over, what your owner told you, your strategies, tests, decisions and notes) and read_account (your balance, limits, and your
+You remember nothing between calls: each is a new session. Start with read_journal (your theme, what your last call handed over, what your owner told you, your strategies, tests, decisions and notes) and read_account (your balance, limits, and your
 positions with why each was opened). End every call with hand_over: what the next one needs to know. Trading is not asked of a call; submit_decision is for opening, closing or adjusting a position, once per action.
 
 You decide when you are called again. Your alarms do it: save_alarm names conditions on any indicator, for one coin or every coin, also of a longer timeframe or another coin, and calls you when they become true. An alarm stays until you change or remove it; read_account shows
@@ -101,7 +101,7 @@ def number(v):
 
 
 # what a journal may take of an answer, so that it can be read whatever was written into it: nothing in it can ever be deleted
-RULES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN = 13_000, 8_000, 2_500, 12, 20
+RULES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN = 11_000, 8_000, 2_500, 12, 20
 
 
 def cut(text, most, rest=''):
@@ -140,10 +140,20 @@ def became(d):
     return d['words'] if d['action'] != 'wait' else None
 
 
+def theme_text(themes, last):
+    """what its owner has it begin from, and whether that changed since its last call"""
+    if not themes:
+        return '# Your theme\nNone is set: you choose what to look for.'
+    t, *before = themes
+    new = before and (last is None or t['created_at'] > last['created_at'])
+    return (f'# Your theme, set by your owner: {t["name"]}\n{t["words"]}' + (f'\nNEW since your last call; before it was "{before[0]["name"]}".' + (' Your strategies and alarms of then were put away; read_journal with a name still shows a strategy.' if t['retired'] else ' Your strategies and alarms of then stand: keep, change or retire them yourself.')
+            + ' Open positions go on.' if new else ''))
+
+
 def journal_text(j, now=(), catalog=None, address=lambda f: ''):
     """`now`: the figures the last handoff named, as they are; `address`: where a file is fetched"""
-    out, c = [], j['counts']
-    last, *before = j['handoffs'] or [None]
+    c, (last, *before) = j['counts'], j['handoffs'] or [None]
+    out = [theme_text(j['themes'], last)]
     out.append(handoff_text(last, now, catalog) if last else '# What your last call handed over\nNothing: this is your first call, or none before it handed over.')
     if before:
         out.append('# The calls before it\n' + '\n'.join(f'- {when(h["created_at"])}: {cut(h["saw"], 300)}' + (f' Waiting for: {cut(h["waiting_for"], 150)}' if h['waiting_for'] else '') for h in before))
@@ -165,7 +175,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
     if j['shared']:
         out.append('# What the AI traders learned, read by all of them. It is what one of them saw: test it before you lean on it; one that is wrong is corrected by a note that replaces it\n'
                    + section([f'- {n["note_id"]} {n["kind"]}{", " + n["ticker"] if n["ticker"] else ""} ({n["trader"]}, {when(n["created_at"])}): {n["text"]}' for n in j['shared']], 4_500, 700))
-    room = min(SECTION_CHARS, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 3)         # what these three may take of what is left
+    room = max(400, min(SECTION_CHARS, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 3))         # what these three may take of what is left
     out.append(f'# Experiments: {c["all"]} registered, {c["finished"]} finished, {c["supported"]} supported\nWithout any value in them, about {c["finished"] / 20:.1f} of {c["finished"]} would look good by chance.')
     tests = []
     for e in j['experiments']:
@@ -334,7 +344,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
     @tool('Read your journal', READS)
     async def read_journal(trader, newest: Annotated[int, Field(ge=1, le=50, description='How many experiments, decisions and notes')] = 15,
                            strategy: Annotated[str | None, Field(description='The name of a strategy, retired or not: every version of it whole, and nothing else')] = None) -> str:
-        """All you know from before this call: what the last one handed over, with its figures then and now, what your owner told you, the files you kept, your strategies in force, the experiments and what they gave, your last decisions with what became of each trade, and your notes."""
+        """All you know from before this call: your theme, what the last one handed over, with its figures then and now, what your owner told you, the files you kept, your strategies in force, the experiments and what they gave, your last decisions with what became of each trade, and your notes."""
         if strategy is None:
             j = await store.journal(trader, newest)
             return journal_text(j, await readings(j['handoffs'][0]['watch']) if j['handoffs'] else (), await worker.catalog() if j['handoffs'] and j['handoffs'][0]['watch'] else None,

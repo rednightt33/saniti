@@ -91,6 +91,7 @@ class EngineSettings:
     key: str
     traders: tuple[str, ...]
     tasks: dict[str, tuple[str, str]]                      # {trader: (its scheduled task, the token that may call it)}
+    sub_agents: tuple[str, ...] = ()                       # those whose scheduled task has them divide their research among sub-agents (task/subagents.md); told on the page
     unready: tuple[str, ...] = ()                          # variables of a slot that is filled in part: that AI is not called, the others are
 
     def __repr__(self):
@@ -122,4 +123,4 @@ def load_engine(environ=os.environ) -> EngineSettings:
             unready += wrong
         else:
             tasks[t] = (task, token)
-    return EngineSettings(database_of(environ, 'AI_ENGINE_DATABASE_URL'), url, worker_key, key, traders, tasks, tuple(unready))
+    return EngineSettings(database_of(environ, 'AI_ENGINE_DATABASE_URL'), url, worker_key, key, traders, tasks, tuple(t for t in traders if t in environ.get('AI_TRADER_SUB_AGENTS', '').replace(' ', '').split(',')), tuple(unready))
