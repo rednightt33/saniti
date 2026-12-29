@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-AI-TRADER: stop and target, the flow of a call, the reminders to learn, live prices in Positions; `ai-gateway` `c640dfe8`, `ai-trader-engine` `b92e7d36`, `edge-bff` `3a9fb194` on `37ed1daa9`
+
+- **The user's go (2026-12-29):** "go", to the package told before it (Risk Reward at least 1.2, the texts, the flow, the Risk Manager in place of the Rebuker, Positions by the mockup, the gaps found in the audit). `dev` and the beta; the live site is not in it.
+- **Sync (08:30 UTC):** `origin/main` `f02e5a237` merged. Migration `20261229_120` applied before the services (`DATABASE_CHANGELOG.md`). No variable set: `AI_TRADER_LEAST_REWARD` stands at its default, 1.2. No new service.
+- **1. `ai-gateway` `c640dfe8`** SUCCESS (it was `35c63e3c`), **2. `ai-trader-engine` `b92e7d36`** SUCCESS (it was `8f4465b4`), both uploaded 08:31 UTC from `a12c1fd6e`.
+- **3. `edge-bff` `3a9fb194`** SUCCESS 08:34 UTC on `37ed1daa9` (it was `5be57ebe`). Another session's `a7aea2a6` on `9a6e35c96` followed at 08:36 UTC and carries it.
+- **4. The ten scheduled tasks** (outside Railway): the prompt alone replaced, 08:34 to 08:39 UTC, each read back equal to `apps/ai-gateway/task/text.py N`; the connectors stand as they were. Claude 1 to 5 have no division among sub-agents.
+- **Read back:** the gateway's `/health` ok; the engine tells all ten connected and called three of them after the change; the journal of claude-3 names trade 1 under "Trades to judge"; the beta's `/version` is `9a6e35c96`, `/ready` 200. Not seen yet: an entry refused for its Risk Reward by a real call, a ring measured (the first is due 72 hours after it rang), the page with the user's own account.
+- **Rollback:** redeploy `ai-gateway` `35c63e3c`, `ai-trader-engine` `8f4465b4`, `edge-bff` `5be57ebe`; the texts of before: `verification/ai_trader/rules_two_lanes/`. The migration may stay.
+
 ## 2026-12-29 — UD1015: 97 of 108 findings of the audit by ten sub-agents put right (M1606 to M1657); `screener-table-beta` `251e1e9c` and `edge-bff` `44fa7f97` on `1ec050389`
 
 - **The user's go (2026-12-29):** "Setiap temuan kamu verifikasi --> you fix it --> you test it and you deploy.", the beta alone.
