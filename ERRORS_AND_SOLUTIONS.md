@@ -25836,6 +25836,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1682 — `edge-bff-pages` red once on main: one test read a file another test had planted in `terminal/src` and taken away (found 2026-12-29 by the CI of `47ad19bf4`; fixed in `1777b7c68`, on the branch)
+
+- **Symptom:** `terminal/tests/data/pick.test.ts` "no part of the page reloads it": ENOENT of `terminal/src/.planted-whmIti/main.ts`; green on the commits before and after.
+- **Verified root cause (the run's log, code):** `tests/lab/public-entries.test.mjs` made a folder in `terminal/src` for its self-test and removed it; vitest runs files side by side, and `pick.test.ts`, `seen.test.ts` and `life.test.ts` list `src` and read what they find.
+- **General class:** a test that writes into a folder other tests read.
+- **Solution (permanent):** the self-test plants its entry beside itself, in `tests/lab`, which no test lists; it reaches the lab module as before.
+- **Verified:** the four files together, three times.
+- **Status:** fixed in `1777b7c68`, on the branch; tested by its author only.
+
 ### M1681 — The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones (found 2026-12-29 by the audit of five sub-agents and the paid questions; fixed in `32f779cd0`, on the branch)
 
 - **Symptom (visual-1, visual-2, visual-6 to visual-8, visual-10 to visual-13, visual-15 to visual-17):** sector names lay over the first week; 81 of 180 cells of a heatmap said 0 where foreigners had traded; "Volume vs SMA 20: Ave…" lost its 1D; four lines on a price made the date unreadable; the tag of a MACD was its histogram; months of several stocks ran into each other; a far column sorted was out of sight; white on orange; the grip over the history; the focus lost. Found by the probe of KNOWN SLOP afterwards: "Histog" at 360 px, half a name.

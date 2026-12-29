@@ -1511,6 +1511,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1679 | Supertrend "2,807% below": a line under nothing taken for a price | KS-14 |
 | M1680 | The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of | KS-24, KS-21 |
 | M1681 | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | KS-08, KS-15, KS-01, KS-10, KS-42 |
+| M1682 | `edge-bff-pages` red once on main: one test read a file another test had planted in `terminal/src` and taken away | KS-29 |
 
 ### Checker findings with no ERRORS entry
 
