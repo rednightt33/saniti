@@ -97,6 +97,11 @@ def reading(x):
     return f'{plain(x["v"], 5)}' + (f' (p{x["pct"]:.0f})' if x.get('pct') is not None else '')
 
 
+def given(frames, catalog):
+    """of what was kept, the timeframes the AI traders are given (worker.py catalog)"""
+    return frames if catalog is None else {tf: f for tf, f in frames.items() if tf in catalog['timeframes']}
+
+
 def flat(frames):
     return {(tf, k): x for tf, f in frames.items() for k, x in f.items()}
 
@@ -125,7 +130,7 @@ def case_text(t, moments, lessons, catalog, ends):
     """one trade whole"""
     out = [f'# {head(t)}\nIn at {plain(t["entry"], 8)} on {t["entry_at"]:%d %b %H:%M} UTC, first stop {plain(t["first_stop"], 8)}, target {plain(t["target"], 8) if t["target"] else "none"}, out at {plain(t["exit"], 8)} on {t["ended_at"]:%d %b %H:%M}: {ends[t["ended_by"]]}.',
            f'Why it was opened: {t["reasons"]}', way_text(t, moments)]
-    was, then = (flat(moments.get(m, {}).get('frames', {})) for m in ('entry', 'exit'))
+    was, then = (flat(given(moments.get(m, {}).get('frames', {}), catalog)) for m in ('entry', 'exit'))
     odd = sorted(((abs(x['pct'] - 50), k) for k, x in was.items() if x.get('pct') is not None and not ODD < x['pct'] < 100 - ODD), reverse=True)
     if odd:
         out.append(f'# Unusual at the entry (in the outer {ODD}% of the coin\'s own 30 days)\n' + '\n'.join(f'- {named(k, tf, catalog)}: {reading(was[tf, k])}' for _, (tf, k) in odd[:40]))
@@ -167,7 +172,7 @@ def told_apart(won, lost):
 
 def compared_text(cases, catalog):
     """winners against losers over every AI trader, with how much of it chance alone would show"""
-    won, lost = ([c['frames'] for c in cases if c['frames'] and (c['result_r'] > 0) == w] for w in (True, False))
+    won, lost = ([given(c['frames'], catalog) for c in cases if c['frames'] and (c['result_r'] > 0) == w] for w in (True, False))
     title = f'# Winners against losers at the entry, all AI traders: {len(won)} won, {len(lost)} lost'
     if len(won) < LEAST or len(lost) < LEAST:
         return f'{title}\nToo few to compare: it begins at {LEAST} of each.'

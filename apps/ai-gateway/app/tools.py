@@ -37,7 +37,7 @@ what each one brought. next_check_minutes of your handoff calls you at the lates
 A trade goes in at the open of the next 5-minute candle. Its stop and target work without you. Its size follows from risk_pct and the distance of the stop, so a near stop means leverage; leverage is allowed, never needed.
 An open position can be closed, or adjusted: a stop only moves towards the price.
 
-read_market shows every coin in a few lines; read_sheet every indicator of one coin beside its own last 30 days (1D: 180). Only closed candles are read.
+read_market shows every coin in a few lines; read_sheet every indicator of one coin beside its own last 30 days. Only closed candles are read.
 What to look for is yours to find. One indicator alone is weak evidence, indicators of one family are one piece of evidence, and on an ordinary day about one candle in 15 looks unusual on a given indicator.
 list_indicators explains them; with family "Contract" it says what every futures and spot figure measures, what high and low mean, and which of them are counted from the same data. All settings are fixed.
 
@@ -49,7 +49,7 @@ Every trade that ended is a case. read_cases shows those of all AI traders, why 
 What should be avoided, or is worth testing, goes to all of them: write_note avoid or idea."""
 
 Ticker = Annotated[str, Field(description='The coin as read_market names it, for example CRYPTO:BTC')]
-Timeframe = Annotated[str, Field(description='For example 5m, 15m, 1h, 4h or 1D')]
+Timeframe = Annotated[str, Field(description='For example 5m, 15m, 1h or 4h')]
 
 
 def when(t):
@@ -456,7 +456,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                                   rules: Annotated[str, Field(min_length=20, max_length=4000, description='When it goes in, when it goes out, how it is judged: exact enough for another to repeat it')],
                                   tickers: Annotated[list[str], Field(min_length=1, max_length=50)], timeframe: Timeframe,
                                   indicators: Annotated[list[str], Field(max_length=MOST_INDICATORS, description=f'The keys the rules read, at most {MOST_INDICATORS}')] = []) -> str:
-        """Write an idea down before testing it, and get the address of the past data for it: the whole published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, 4h and 1D as far as there is data; the last day is not in it yet. Without an open experiment there is no past data."""
+        """Write an idea down before testing it, and get the address of the past data for it: the whole published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, longer ones as far as there is data; the last day is not in it yet. Without an open experiment there is no past data."""
         coins, [tf], keys = await worker.coins(), await frames([timeframe]), await items(indicators)
         for t in tickers:
             known(t, coins, 'coin that is read')

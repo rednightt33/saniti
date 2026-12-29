@@ -48,7 +48,7 @@ class Here:
 
 def create_app(settings=None, store=None, worker=None):
     s = settings or config.load()
-    store, worker = store or Store(s.database_url), worker or Worker(s.worker_url, s.worker_key)
+    store, worker = store or Store(s.database_url), worker or Worker(s.worker_url, s.worker_key, longest=s.longest)
     links = Links(s.traders)
     server = build(store, worker, s.max_risk_pct, here.get, links)
     # the key is the check (app/door.py), before this is reached: a host or origin of a browser adds nothing to it

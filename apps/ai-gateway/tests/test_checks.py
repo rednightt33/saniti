@@ -17,11 +17,12 @@ ENV = {'AI_GATEWAY_DATABASE_URL': 'postgresql://u:p@h/d', 'INDICATOR_WORKER_URL'
 
 def test_the_settings_name_what_is_wrong_and_never_its_value():
     s = config.load(ENV)
+    assert s.longest == '4h' and config.load({**ENV, 'AI_TRADER_LONGEST_TIMEFRAME': '1D'}).longest == '1D', 'the way back to the daily candle is a variable'
     assert config.load({**ENV, 'AI_TRADER_KEY_CLAUDE_2': 'empty', 'AI_TRADER_KEY_CLAUDE_3': ''}).traders == s.traders, 'a slot to be filled later'
     assert s.traders == (('claude-1', 'a' * 43),) and s.max_risk_pct == 1 and 'a' * 43 not in repr(s) and 'u:p' not in repr(s)
     for change, said in (({'AI_GATEWAY_DATABASE_URL': ''}, 'AI_GATEWAY_DATABASE_URL'), ({'INDICATOR_WORKER_URL': 'https://example.com'}, 'private'), ({'INDICATOR_WORKER_URL': 'http://evil.com/x.railway.internal'}, 'private'),
                          ({'INDICATOR_WORKER_KEY': 'secretvalue'}, 'INDICATOR_WORKER_KEY'), ({'AI_TRADER_KEY_CLAUDE_1': 'secretvalue'}, 'AI_TRADER_KEY_CLAUDE_1'), ({'AI_TRADER_KEY_CLAUDE_1': ''}, 'nobody'),
-                         ({'AI_TRADER_KEY_CLAUDE_2': 'a' * 43}, 'of its own'), ({'AI_TRADER_MAX_RISK_PCT': '50'}, 'at most 5')):
+                         ({'AI_TRADER_KEY_CLAUDE_2': 'a' * 43}, 'of its own'), ({'AI_TRADER_MAX_RISK_PCT': '50'}, 'at most 5'), ({'AI_TRADER_LONGEST_TIMEFRAME': 'a day'}, 'AI_TRADER_LONGEST_TIMEFRAME')):
         with pytest.raises(ValueError, match=said) as e:
             config.load({**ENV, **change})
         assert 'secretvalue' not in str(e.value) and 'aaaa' not in str(e.value)
