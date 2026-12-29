@@ -3707,7 +3707,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1678` | A note named days the figures are not of, and broker data of one day was joined with prices of another without a word | `32f779cd0` | branch | M1678 | 0 |
 | `errors/M1679` | Supertrend "2,807% below": a line under nothing taken for a price | `32f779cd0` | branch | M1679 | 0 |
 | `errors/M1680` | The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of | `32f779cd0` | branch | M1680 | 0 |
-| `errors/M1681` | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | `32f779cd0` | branch | M1681 | 0 |
+| `errors/M1681` | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | `32f779cd0`, `ec67926d3` | branch | M1681 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 

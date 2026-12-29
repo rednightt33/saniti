@@ -73483,7 +73483,8 @@
    "title": "The page: names over figures, \"0\" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones",
    "finding": "visual-1, visual-2, visual-6 to visual-8, visual-10 to visual-13, visual-15 to visual-17: sector names lay over the first week; 81 of 180 cells of a heatmap said 0 where foreigners had traded; \"Volume vs SMA 20: Ave…\" lost its 1D; four lines on a price made the date unreadable; the tag of a MACD was its histogram; months of several stocks ran into each other; a far column sorted was out of sight; white on orange; the grip over the history; the focus lost.",
    "fix_commits": [
-    "32f779cd0"
+    "32f779cd0",
+    "ec67926d3"
    ],
    "fix_note": "ai_screener/src/panes.ts, tables.ts, page.ts, styles/page.css",
    "runs_on": "branch",
