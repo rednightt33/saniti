@@ -25836,7 +25836,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1703 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed, sent with the user's go of the same day)
+### M1703 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed in `25fc40ce0`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** 5M chart of a coin, the pointer moved without rest: smooth while the price stands, smooth without indicators; with six futures indicators and a price a second frames of 116 to 750 ms, about 20 over 100 ms in 14 seconds (1.9 s at half the processor's speed).
 - **Verified root causes (profiles of the page, each measured again after its cure):** (1) a new price changes the newest candle, and `refreshMulti` gave every line of every indicator its 10,000 points again: 80 to 130 ms an indicator, of which the formula was 10. (2) The contract's figures, every 10 s, computed every futures indicator in one block (250 to 600 ms). (3) The same indicators were computed again every 3 s with the price, which they do not read. (4) The library says "the crosshair moved" for each series that gets data while the pointer rests: every legend was written for each line. (5) It also looks for the line under the pointer at each point and each option given: 3 of the 3.5 ms of one; options that were so already were set again. (6) The futures rows were made anew from names and values (40 ms) and what is trapped counted for five days where the last candle was asked.
@@ -25846,13 +25846,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** the library draws all panes at each change: with many panes a slow computer still drops frames while the price glides (C17, the user's own rule: a jump there would need a word of the user). `view_work_check.mjs` W6 asks for a count that the kept answers no longer give (red before this change too; what it guards, no long task at a live change, holds).
 - **Lesson:** a live chart is tried with a moving pointer and a moving price together, with indicators on.
 
-### M1702 — Five tests red on `main` for a day, left by work of other sessions: lists that were not told of new files, one database for all test files, a page over its budget (found 2026-12-29 by the agent reading CI; four fixed the same day, the budget asked: UD1043)
+### M1702 — Five tests red on `main` for a day, left by work of other sessions: lists that were not told of new files, one database for all test files, a page over its budget (found 2026-12-29 by the agent reading CI; fixed in `25fc40ce0`, on `main` since 2026-12-29, the budget raised by the user: UD1043; tested by its author only)
 
 - **Symptom:** "Backend tests" red on every commit since 11:33 UTC and "Generated files" since 14:52; each session read its own part and passed the rest by.
 - **Verified root causes:** (1) `apps/screener-table/Dockerfile` copies `shared/screen-columns.ts`, and `.railway/railway.ts` did not watch it: a change of it alone would not have built the engine again. (2) The list of what edge-bff's image copies (`test_backtest.py`) lacked `screener2/src/line.ts`. (3) The planted-items test did not know `press-*.js`, then `beside-*.js` and `days-*.js`; it reads the names of a page's files apart from the page now. `days-*.js` holds the lab's formulas on purpose: allowed while the whole tab is lab, held by a test that nobody without the tab gets any file of the page. A lab page may open another page in a frame (the AI chat). (4) `apps/ai-gateway/tests`: one database for every file of tests; 1,800 trades made up by the engine's tests pushed the gateway's one out of the 200 newest `read_cases` reads. The gateway itself was right: alone the file passed. (5) The new Screener's script is 169,995 characters of its 160,000 since the Columns menu of UD1031.
 - **General class:** a list kept beside the thing it lists (KS-24), and tests that share a store (KS-29).
 - **Solution (permanent):** the three lists; a database for each file of tests (`conftest.py`, scope module): 130 of 130. `AI_MODELS.md` was written again the same day. The watched file goes to Railway with the next `config apply`, at the latest when `live` moves past this commit.
-- **Does not cover:** (5): a budget is loosened with the user's word alone (PAGE_PERFORMANCE.md), or the page is split.
+- **(5):** the budget is 172,000 since 2026-12-29, by the user's word (UD1043: "Kirim dan naikkan batas"); nothing was made smaller. The session of the AI chat has a smaller page on its branch (`0419d00a1`, a file for what a press opens): the budget goes back to 160,000 when that one lands.
+- **Does not cover:** a new tab's files, whose lists are still written by hand in `test_backtest.py` and `.railway/railway.ts`: a red test names what is missing.
 - **Lesson:** a red run on `main` is read to its last job by whoever pushes next, whoever made it red.
 ### M1698 — The gateway went on with 1% of risk after the owner's 3% was installed (found 2026-12-29 by the agent in the start log; corrected the same day)
 
@@ -25896,7 +25897,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1699 — "Reading the chart…" stayed for good where no day of those picked fits (found 2026-12-29 by the agent while it drew a mockup on the built page; fixed in `26c4c6be0`, on the session branch, before it was ever deployed; tested by its author only)
+### M1699 — "Reading the chart…" stayed for good where no day of those picked fits (found 2026-12-29 by the agent while it drew a mockup on the built page; fixed in `26c4c6be0`, before it was ever deployed, on the beta since 2026-12-29 (`2af86cea7`); tested by its author only)
 
 - **Symptom:** with days picked with Alt+B and a condition none of them met, the sentence said so and the line "Reading the chart…" went on under it.
 - **Verified root cause:** `beside-chart.ts` `dress` puts the new table in place of what stands there and does nothing when there is no table; the line that waits was then never taken away.
@@ -25904,7 +25905,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Fixed:** an answer about days without rows takes its card away. **Covers:** both. **Not:** nothing known.
 - **Verified:** `test_days_picked_that_hold_none_say_so_and_nothing_is_waited_for`.
 
-### M1701 — "Mark when the golden cross was" marked 160 days for 8 crosses (found 2026-12-29 by the agent with the model's own answer on INDY's real chart; fixed in `2ce51ec71`, on the session branch, before it was ever deployed; tested by its author only)
+### M1701 — "Mark when the golden cross was" marked 160 days for 8 crosses (found 2026-12-29 by the agent with the model's own answer on INDY's real chart; fixed in `2ce51ec71`, before it was ever deployed, on the beta since 2026-12-29 (`2af86cea7`); tested by its author only)
 
 - **Symptom:** the Terminal's chat marked every one of the 20 days after each cross of SMA 20 and 50, "160 hari sejak 26 Mar 2024".
 - **Verified root cause:** `within` says of a screen on how many of the newest candles something may have been so, 20 where nobody says; `on-chart.ts` `readOf` gave it to the page as it was, and `holdsOn` then holds on every candle that has the event within the 20 before it. The service's own days (`Screener.days`) use it only to say how far back to look.
@@ -25913,7 +25914,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every signal, cross and number with a time, on every timeframe. **Not:** a kept conversation of the AI Screener opened in the Terminal keeps its 20 days, as its chip says.
 - **Verified:** the eight days against a sum of the raw closes made apart from it; `tests/on-chart.test.ts` against its own averages.
 
-### M1700 — "Net ratio", as the Terminal calls it, was read as the net buying of foreigners (found 2026-12-29 by the agent among five paid questions; fixed in `2ce51ec71`, on the session branch, not deployed; the AI Screener on the beta has it too; tested by its author only, the paid model not asked again)
+### M1700 — "Net ratio", as the Terminal calls it, was read as the net buying of foreigners (found 2026-12-29 by the agent among five paid questions; fixed in `2ce51ec71`, on the beta since 2026-12-29 (`2af86cea7`), the AI Screener's page too; tested by its author only)
 
 - **Symptom:** "tandai hari ketika net ratio di atas 10% tapi harganya turun" used FL11 with the note "Net ratio dibaca sebagai net buying asing persen dari nilai transaksi"; the Terminal shows FL58 as "Trade Flow · Net Ratio".
 - **Verified root cause:** the dictionary the model reads holds our plain name of an indicator ("Aggressive buys − sells") and not the names EDGE shows on its charts: 339 of the catalog's 814 names stand nowhere in it. Only the connector's search and the names after an @ knew them.

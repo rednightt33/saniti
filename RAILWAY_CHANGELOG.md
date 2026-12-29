@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-29 — EXEC-ASSET-LIVE: a live price no longer holds the Terminal's chart under the pointer; `edge-bff` `e93e0e0d` on `25fc40ce0`
+
+- **The user's go (2026-12-29):** "Kirim dan naikkan batas nanti setelah kita tahu penyebabnya dan ini diperbaiki", said of the four mended tests and the Screener's budget (UD1043) with the freeze under the pointer (UD1044). The live site is not in it.
+- **Sync:** `origin/main` `807bacae4` held whole; nothing WAITING or BUILDING. `main` `807bacae4` to `25fc40ce0` (fast-forward). No migration, no variable, no new service.
+- **`edge-bff` `e93e0e0d`** (it was `4d1c9899` on `2af86cea7`) SUCCESS, `/version` `25fc40ce0`, `/ready` 200; the Terminal's script it serves is byte for byte the one tested. What the live site sees: nothing (`/version` `4355db7fa`).
+- **Not applied:** `.railway/railway.ts` watches two more files for `screener-table` (`shared/screen-columns.ts`, `shared/every-bar.ts`; ERRORS M1702): with the next `config apply`. **Not deployed:** `asset-indicator-worker` shares `derivativeRows.ts`; its figures are the same, only the reading is faster.
+- **Not seen:** the beta with the user's own session (it asks a login): measured in the browser on made-up candles. **Cost:** none. **Rollback:** `edge-bff` `4d1c9899`.
+
 ## 2026-12-29 — EXEC-AI-TRADER: a stop and a target may stand at a line, and a changed table stops nobody; `ai-trader-engine` `8f8489b5`, `ai-gateway` `56d184b9` on `90bba2030`
 
 - **The user's go (2026-12-29):** "A" (its AI chooses by strategy), then "ok", to "boleh saya pasang fitur target di garis harga di ai-trader-engine dan ai-gateway (dev), menambahkan kalimatnya ke prompt sepuluh AI, dan sekaligus membuat serta memasang perbaikan supaya mesin tidak berhenti saat tabel berubah?" The live site is not in it.

@@ -1524,6 +1524,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1693 | Weeks before the data read 0 and NaN; an axis tick read as a minus (audit of five, 2026-12-29) | KS-14, KS-08 |
 | M1694 | "Exact" said of a sum that is not, and limits of the data not told (audit of five, 2026-12-29) | KS-21 |
 | M1695 | Rows of a contract without a price candle dropped from every sum (audit of five, 2026-12-29) | KS-16 |
+| M1702 | Five tests red on `main` for a day: lists not told of new files, test files sharing one database (the agent in CI, 2026-12-29) | KS-24, KS-29 |
 | M1703 | A live price made every indicator draw its whole history again: the pointer stood still up to 0.75 s (the user, 2026-12-29) | KS-13 |
 
 ### Checker findings with no ERRORS entry

@@ -74980,7 +74980,7 @@
    "tested_out_by": "",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "",
@@ -75008,7 +75008,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Ask with names read off the Terminal's own chart (Net Ratio, HAKA, Transaction Size, Buy VWAP), of the paid model.",
@@ -75035,7 +75035,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Signals, crosses and numbers with and without a time, on 1 hour to a month, against sums of your own.",
@@ -75062,7 +75062,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Conditions never met, with and without days picked, on every timeframe.",
@@ -75096,7 +75096,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
@@ -75104,6 +75104,60 @@
     "90bba2030"
    ],
    "from": "feature"
+  },
+  {
+   "key": "session_20261229-freeze/UD1044",
+   "finding_id": "UD1044",
+   "title": "The chart stands still under the pointer at every live price of a coin",
+   "errors": [
+    "M1703"
+   ],
+   "finding": "The user, 2026-12-29: \"Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth. Ini berlaku juga bukan hanya kalau hover chartnya ya, tapi hover crosshair-nya juga freeze kalau ada yang update di chart. Entah itu update harga, harganya bergerak, indikator lain bergerak.\"",
+   "fix_note": "ERRORS M1703, Solution",
+   "author_test": "By its author only: series_points.test.ts (400 random changes), derivatives_check.mjs \"a moving price under the pointer\" (red on the page of before), live_check.mjs, live_check_assets.mjs, look_check11, ticker_switch_check, chat_check.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1703",
+   "run": "session_20261229-freeze",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-LIVE",
+   "area": "Terminal: harga live di bawah kursor",
+   "fix_commits": [
+    "25fc40ce0"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "session_20261229-freeze/UD1043",
+   "finding_id": "UD1043",
+   "title": "Five tests red on main: lists not told of new files, a shared test database, a page over its budget",
+   "errors": [
+    "M1702"
+   ],
+   "finding": "\"Backend tests\" and \"Generated files\" red on every commit of main since 2026-12-29 11:33 UTC, none read to its last job.",
+   "fix_note": "ERRORS M1702, Solution",
+   "author_test": "By its author only: each of the five tests, and the gateway suite of 156, on the merged tree.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1702",
+   "run": "session_20261229-freeze",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "Tes otomatis",
+   "fix_commits": [
+    "25fc40ce0"
+   ],
+   "from": "fix"
   }
  ]
 }
