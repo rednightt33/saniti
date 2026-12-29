@@ -9,6 +9,14 @@
 - **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `screener-table` was not touched).
 - **Rollback:** redeploy `edge-bff` `5dc10f45`, then `screener-table-beta` `f0bc6b8c` (the same fingerprint).
 
+## 2026-12-29 — EXEC-ASSET-LIVE: a live price no longer holds the Terminal's chart under the pointer; `edge-bff` `e93e0e0d` on `25fc40ce0`
+
+- **The user's go (2026-12-29):** "Kirim dan naikkan batas nanti setelah kita tahu penyebabnya dan ini diperbaiki", said of the four mended tests and the Screener's budget (UD1043) with the freeze under the pointer (UD1044). The live site is not in it.
+- **Sync:** `origin/main` `807bacae4` held whole; nothing WAITING or BUILDING. `main` `807bacae4` to `25fc40ce0` (fast-forward). No migration, no variable, no new service.
+- **`edge-bff` `e93e0e0d`** (it was `4d1c9899` on `2af86cea7`) SUCCESS, `/version` `25fc40ce0`, `/ready` 200; the Terminal's script it serves is byte for byte the one tested. What the live site sees: nothing (`/version` `4355db7fa`). Two deploys of other sessions followed within the half hour (`5dc10f45`, `647db8a2`), recorded by them; both hold this one.
+- **Not applied:** `.railway/railway.ts` watches two more files for `screener-table` (`shared/screen-columns.ts`, `shared/every-bar.ts`; ERRORS M1702): with the next `config apply`. **Not deployed:** `asset-indicator-worker` shares `derivativeRows.ts`; its figures are the same, only the reading is faster.
+- **Not seen:** the beta with the user's own session (it asks a login): measured in the browser on made-up candles. **Cost:** none. **Rollback:** `edge-bff` `4d1c9899`.
+
 ## 2026-12-29 — EXEC-AI-TRADER: a stop and a target may stand at a line, and a changed table stops nobody; `ai-trader-engine` `8f8489b5`, `ai-gateway` `56d184b9` on `90bba2030`
 
 - **The user's go (2026-12-29):** "A" (its AI chooses by strategy), then "ok", to "boleh saya pasang fitur target di garis harga di ai-trader-engine dan ai-gateway (dev), menambahkan kalimatnya ke prompt sepuluh AI, dan sekaligus membuat serta memasang perbaikan supaya mesin tidak berhenti saat tabel berubah?" The live site is not in it.
@@ -29,7 +37,6 @@
 - **What the live site sees:** nothing (`/version` `4355db7fa`; the chat is a lab module).
 - **Known red:** `edge-bff-pages` since `19e32da3e` (ERRORS M1705), not of this deploy.
 - **Rollback:** redeploy `edge-bff` `c69f4d28`, then `screener-table-beta` `2efe703e` (it works everything out again).
-
 
 ## 2026-12-29 — EXEC-AI-TRADER: a strategy the AI launched goes in by itself; `asset-indicator-worker` `fb698274`, `ai-trader-engine` `c7930627`, `ai-gateway` `247ae925` on `962e4ed7f`, `edge-bff` `c69f4d28` on `0494be04f`
 
@@ -873,7 +880,6 @@ The user, 2026-12-29: "saklar fallback Ok". Only the engine the beta alone uses;
   Not signed in: `/ai_screener` 404, its routes 401; on the live site 404.
 - **Not read back:** the page as a signed-in user (the companies' logos in the pills), a real phone; a late answer in the service itself (seen in the trial, three times in 28).
 - **What the live site sees:** nothing (`6c739f7f`).
-
 
 ## 2026-12-27 — UD640, UD547, UD668: the Stockbit round keeps Trade Flow current, its short date search has a margin, Feature 02 and 06 delete by date; stockbit-updater `a71391e6`, telegram-monitor `d454d2c1` (`main` `36418d1c0`)
 
