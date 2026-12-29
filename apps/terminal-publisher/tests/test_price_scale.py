@@ -34,7 +34,7 @@ def test_what_is_no_second_adjustment():
 
 
 def test_a_candle_of_the_last_sessions_of_a_year_is_judged_in_the_next():
-    """ERRORS M1568: an ex date of early January; the sessions after the candle come when only the new year's prices change."""
+    """ERRORS M1593: an ex date of early January; the sessions after the candle come when only the new year's prices change."""
     dates = ['2026-12-22', '2026-12-23', '2026-12-28', '2026-12-29', '2026-12-30', '2027-01-04', '2027-01-05']
     rows = [('PUDP', d, k, 1 / k) for d, k in zip(dates, (2, 2, 2, 2, 4, 1, 1))]
     assert S.check(lambda *_: rows, {'PUDP': S.first_day(2027)}) == [{'ticker': 'PUDP', 'date': '2026-12-30', 'factor': 2.0}]

@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-29 — UD675: Postgres's memory is given back again (ERRORS M1592); `postgres-memory-cron` `09c483bb`, `ai-trader-engine` `bceaa7a3` on `9056b8599`
+
+- **The user's go (2026-12-29):** "Perbaiki pembersihnya" (DATABASE_CHANGELOG of the same day).
+- **Sync (03:11 UTC):** `origin/main` `ecc2f7456` held whole; nothing WAITING or BUILDING.
+- **1.** The migration `20261229_010`. **2. `postgres-memory-cron` `09c483bb`** (`apps/postgres-memory-cron/deploy.sh`; it was `75a5e462`) SUCCESS. **3. `main` `ecc2f7456` to `9056b8599`** (fast-forward): no service deploys from it (`edge-bff` SKIPPED). **4. `ai-trader-engine` `bceaa7a3`** (`apps/ai-gateway/deploy.sh ai-trader-engine`; it was `035467d5`) SUCCESS 03:12 UTC, five AIs connected.
+- **Read back:** Postgres 1.09 GB at 03:14, 0.31 GB at 03:16 UTC, the first cache drop since 28 December 04:20 UTC.
+- **What the live site sees:** nothing. A read right after a cache drop comes from the disk, as before 28 December.
+- **Rollback:** redeploy `035467d5` and `75a5e462`; the function may stay.
+
 ## 2026-12-29 — UD1011: the way back from the topics on the beta's engine; `screener-table-beta` `162ffb64`
 
 The user, 2026-12-29: "saklar fallback Ok". Only the engine the beta alone uses; no push of `main`, `edge-bff` and the live site as they were.

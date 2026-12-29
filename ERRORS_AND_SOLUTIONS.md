@@ -26541,7 +26541,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Number:** written as M1499 until the merge of `main` `3507338e1`, whose M1499 is another entry; the commits before it say M1499.
 - **First run on new prices (Monday 28 December 2026, 10:18 UTC, `terminal-publisher` `24c4a9a0`):** `daily_scale` over 872 stocks, 0 off; no `daily_scale_skipped`; the runs around it have no failed family, and 3,484 intraday series stand on their daily candles. The day's own candle is judged once two sessions after it have their lots.
 
-### M1568 — The daily candle check would not have seen a wrong candle of the last sessions of a year (found 2026-12-28 by the agent while reading the check's first run; fixed in `d6b87582e`, on the branch, not deployed; tested by its author only)
+### M1593 — The daily candle check would not have seen a wrong candle of the last sessions of a year (found 2026-12-28 by the agent while reading the check's first run; fixed in `d6b87582e`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** none yet; it would have begun in January 2027. A candle of 30 December 2026 adjusted twice, with an ex date of 4 January, would stand in no report.
 - **Verified cause:** a candle is judged when two sessions on each side of it have their lots (`price_scale.steady`), so two sessions later at the earliest. `publisher.daily_scale` looks at a stock from 1 January of the first year whose prices changed; in January that is the new year alone, and a finding before that date is left out. Reproduced with PUDP's figures moved to the turn of the year: found with 2026 in view, not found with 2027 alone.
@@ -26550,13 +26550,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** lots more than 45 days late.
 - **Lesson:** a check with a look-back border is tried across the border, not only inside a year.
 
-### M1592 — Postgres's memory is no longer given back: the automatic cache drop takes an always-on service for a running job (found 2026-12-29 on the user's question "Memory postgres kenapa naik dan tidak pernah tidur?"; OPEN, the fix proposed as UD675)
+### M1592 — Postgres's memory is no longer given back: the automatic cache drop takes an always-on service for a running job (found 2026-12-29 on the user's question "Memory postgres kenapa naik dan tidak pernah tidur?"; fixed in `c3380fc94`, UD675, installed the same day 03:12 UTC; tested by its author only)
 
 - **Symptom:** 0.33 GB at rest, 2.0 GB (the limit) after the evening's loads (28 December, 10:00 UTC) and the morning's (23:00 UTC), and 1.1 GB four hours later with nothing running. The last cache drop is of 28 December 04:20 UTC; before it one or more ran on every day.
 - **Verified cause:** `ai-trader-engine` (first deployed 28 December 04:52 UTC) holds an advisory lock on this database for as long as it lives, so that two copies never work at once (`apps/ai-gateway/app/engine/main.py`, `alone`). The guard of `scripts/restart_postgres.py` and `public.evict_file_cache()` read any advisory lock of a client as "a job is working" and refuse. `postgres-memory-cron`'s log names it as the holder in every refusal since 10:17 UTC, 16 in a row by 02:45 UTC of the 29th; the refusals of 02:19 and 02:45 have no other reason. The Telegram button "Restart Postgres" waits for the same lock and would refuse too.
 - **What the memory is:** Linux's file cache of what the loads read and wrote, given up when another program needs it; no leak, nothing is slower. Railway bills it.
 - **General class:** one sign for two meanings: "I am working now" (a loader, the publisher, a job) and "I am the only copy" (an engine that never stops). Every always-on service that takes such a lock on this database.
-- **Proposed (UD675):** the only-copy lock gets a class of its own, which the guard and the function leave out; a test fails when an always-on service takes the plain one.
+- **Solution (permanent; the user: "Perbaiki pembersihnya"):** the lock "I am the only copy" has a class of its own, `pg_try_advisory_lock(hashtext('only_copy'), hashtext(<name>))`, which `evict_file_cache()` (migration `20261229_010`) and the guard (`restart_postgres.JOB_LOCK`, one text for both, a test compares them) leave out; every other advisory lock counts as before. `ai-trader-engine` takes it, and asks for the old lock within the statement, so that it waited for the version before it.
+- **For the next service that does the same:** a lock held by a session older than 12 hours is told in Telegram once a day (the tick of 09:15 WIB, `held_long`); before, only the cron's log said so. AGENTS.md "Postgres memory" names the class.
+- **Read back:** the first tick with it, 03:15 UTC: 1.09 GB to 0.31 GB within three minutes; the engine started once, its five AIs connected.
+- **Does not cover:** `Postgres-Assets` has the older function; no always-on service holds a lock there (read in the code on 2026-12-29).
 
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the live site since 2026-12-27 (`live` `5827ebeaf`), before that on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 

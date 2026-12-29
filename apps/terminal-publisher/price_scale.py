@@ -14,7 +14,7 @@ import trade_flow
 
 STEADY = 3e-3       # two sessions side by side on one ratio
 OFF = 0.015         # a day further than this from both sides is off
-LATE_DAYS = 45      # a day is judged once two sessions after it have their lots: in January the last ones of December still are (ERRORS M1568)
+LATE_DAYS = 45      # a day is judged once two sessions after it have their lots: in January the last ones of December still are (ERRORS M1593)
 MARGIN_DAYS = 20    # calendar days read before the first date looked at, for the sessions beside it
 SQL = f"""
 SELECT p.ticker, p.date::text, p.volume::float8 / (100 * (f.buy_lots + f.sell_lots))::float8 AS ratio,
