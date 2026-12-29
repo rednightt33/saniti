@@ -22,7 +22,8 @@ import { floatDialog } from '../ui/floatDialog';
 import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
 import { $, chartNote, labelOf, nfCompact, rupiah, store, visibleBars } from './context';
-import { besideView, drawOnce, holdView, viewWaits, whenShown, nextFrameOnce } from './firstView';
+import { besideView, betweenFrames, drawOnce, holdView, viewWaits, whenShown, nextFrameOnce } from './firstView';
+import { setOptions, setPoints } from './seriesPoints';
 import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
 import { derivHooks } from './derivHooks';
@@ -714,7 +715,14 @@ export function initIndicators(ctx: Ctx) {
   /* EXEC-TERMINAL-FLOW-IND, live: the 39 Flow indicators of flowRegistry.json (the fixture keeps the reference's list) */
   /* EXEC-ASSET-DERIVATIVES (lab build): the indicators of a coin's perpetual contract, which read its figures beside the candles */
   const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, spot:!!ctx.M.perpetual?.spot, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
-    again:((life: unknown) => () => { const mine = life === lifeId() ? list.filter(inst => inst.def.reg?.needs) : []; mine.forEach(inst => recompute(inst)); return mine.length > 0 })(lifeId()) };
+    /* the coin's new futures figures (every 10 s, all of them at once): one indicator between two frames, so the pointer is answered in between (UD1044, ERRORS M1698). Asked again
+       meanwhile, one that waits is computed once, with the newest figures; before the page is shown all of them, for its first picture */
+    again:((life: unknown) => { const due = new Set<any>(); let walking = false;
+      const walk = () => { const inst = due.values().next().value; if(!inst || life !== lifeId()) { walking = false; due.clear(); return }
+        due.delete(inst); if(list.includes(inst)) { try { recompute(inst) } catch(e) { console.error('Terminal: a futures indicator could not be computed', e) } } betweenFrames(walk) };
+      return () => { const mine = life === lifeId() ? list.filter(inst => inst.def.reg?.needs) : [];
+        if(viewWaits()) mine.forEach(inst => recompute(inst)); else { mine.forEach(inst => due.add(inst)); if(!walking && mine.length) { walking = true; betweenFrames(walk) } }
+        return mine.length > 0 } })(lifeId()) };
   const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);
   DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });
@@ -1398,7 +1406,7 @@ export function initIndicators(ctx: Ctx) {
     }
     /* EXEC-INV-SYNC (user 2026-11-01: "Ditambahin juga ... nama brokernya di sebelah kanannya ... KZ - 234.1K"): a line whose
        name comes from the data (Broker Inventory's brokers) names itself beside its value on the axis */
-    if(inst.raw._labels && !inst.def.endLabels) inst.parts.forEach(pt => { if(pt.series && pt.kind !== 'marker') pt.series.applyOptions({ title:pt.o.k === 'total' ? 'Total' : pt.o.label || '' }) });
+    if(inst.raw._labels && !inst.def.endLabels) inst.parts.forEach(pt => { if(pt.series && pt.kind !== 'marker') setOptions(pt.series, { title:pt.o.k === 'total' ? 'Total' : pt.o.label || '' }) });
     paintLoaders(inst);
     if(inst.def.endLabels) { const host = inst.parts.find(pt => pt.series)?.series;
       if(inst.endPrim && inst.endHost !== host) { try { inst.endHost.detachPrimitive(inst.endPrim) } catch(e) {} inst.endPrim = null }
@@ -1428,7 +1436,7 @@ export function initIndicators(ctx: Ctx) {
          colour, white text, also when the prices run past the broker data): the series' own label stays off */
       /* ERRORS M1411 (B1-F6): a line on the volume's own scale (Vol SMA, Vol EMA) has no axis of its own: its label stood among the prices and
          again in the right margin; the legend has the figure */
-      if(pt.series && r.zone !== 'volume' && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells' && !pt.o.noBadge) pt.series.applyOptions({ lastValueVisible:inst.def.grow || (stack && own2.includes(pt)) ? false : a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
+      if(pt.series && r.zone !== 'volume' && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells' && !pt.o.noBadge) setOptions(pt.series, { lastValueVisible:inst.def.grow || (stack && own2.includes(pt)) ? false : a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
       if(pt.kind === 'bubble') {
         /* CHK1210-A3-5: on an intraday chart the session's figure is on every candle of the session: its mark goes on the
            session's last candle only */
@@ -1438,8 +1446,8 @@ export function initIndicators(ctx: Ctx) {
         if(pt.plugin && pt.host !== host) { pt.plugin.detach(); pt.plugin = null }
         if(!pt.plugin) { pt.plugin = L.createSeriesMarkers(host, []); pt.host = host }
         pt.series.priceScale().applyOptions({ scaleMargins:{ top:0, bottom:0 }, visible:false });
-        pt.series.setData(vis && column ? inRange(a, (v, i) => on[i] === 1 && isN(v) ? [{ time:T(i), value:1, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao * (.1 + .22 * share(v))) }] : [{ time:T(i) }]) : []);
-        pt.series.applyOptions({ visible:vis && column });
+        setPoints(pt.series, vis && column ? inRange(a, (v, i) => on[i] === 1 && isN(v) ? [{ time:T(i), value:1, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao * (.1 + .22 * share(v))) }] : [{ time:T(i) }]) : []);
+        setOptions(pt.series, { visible:vis && column });
         pt.plugin.setMarkers(keyedMarkers(vis ? inRange(a, (v, i) => on[i] === 1 && isN(v) && v !== 0 ? [{ time:T(i), position:v >= 0 ? 'belowBar' : 'aboveBar',
           color:alpha(v >= 0 ? s.color : (s.color2 || s.color), column ? ao : ao * .7), shape:column ? (v >= 0 ? 'arrowUp' : 'arrowDown') : 'circle', size:column ? .6 : .6 + 2.6 * share(v) }] : []) : []));
         return;
@@ -1473,13 +1481,13 @@ export function initIndicators(ctx: Ctx) {
          data. Sending the data (setData of every bar) is the cost of a recompute; the numbers themselves (inst.disp, above,
          which the legend reads) are cheap and stay current, so the legend never shows an old value. Every path that shows
          it again (eye, unfold, the output's switch, a setting) runs refresh, which sends the data then. */
-      if(!vis) { [pt.series, pt.series2].filter(Boolean).forEach(se => se.applyOptions({ visible:false })); return }
+      if(!vis) { [pt.series, pt.series2].filter(Boolean).forEach(se => setOptions(se, { visible:false })); return }
       if(pt.kind === 'hist' && pt.o.quad) {
         /* EXEC-DQ-SIZE (FL49): the quadrant's colour, the bar as tall as |Foreign| + |Domestic| */
         const size = (inst.raw && inst.raw[pt.o.size]) || [];
-        pt.series.setData(inRange(a, (v, i) => v === null || v === undefined || size[i - off] == null ? [{ time:T(i) }]
+        setPoints(pt.series, inRange(a, (v, i) => v === null || v === undefined || size[i - off] == null ? [{ time:T(i) }]
           : [{ time:T(i), value:size[i - off], color:alpha(quadColor(s, pt.o, v), op) }]));
-        pt.series.applyOptions({ visible:vis });
+        setOptions(pt.series, { visible:vis });
       } else if(pt.kind === 'hist') {
         const rising = /rising/.test(pt.o.rule), states = s.states && /optional_state/.test(pt.o.rule), V = BARS.V;
         /* EXEC-ALPHA-INDICATORS: a bar coloured from a palette by another output's index (registry `palette` and
@@ -1492,30 +1500,30 @@ export function initIndicators(ctx: Ctx) {
         const palColor = (i: number) => { const k = pal ? pal[i] : null; if(pt.o.contrast && (k === 0 || k === 1)) return alpha(k ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0]), op); if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return alpha(k % 2 ? (s.color2 || s.color) : s.color, op * (k >= 2 ? .4 : 1));
           return isN(k) && pt.o.palette[k] ? alpha(palInk(s, pt.o, k), op) : null };
         /* EXEC-QA5-FIX (QA 2026-11-07, agent 5 F1): a day without a value is a gap (whitespace), never bridged */
-        pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:pt.o.mirror ? -v : v,   // UD186: a Sell bar down
+        setPoints(pt.series, inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:pt.o.mirror ? -v : v,   // UD186: a Sell bar down
           color: palColor(i) || (pt.o.lineInk ? c1 : states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
                : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2)) }]));
-        pt.series.applyOptions({ visible:vis });
+        setOptions(pt.series, { visible:vis });
       } else if(pt.kind === 'strip') {
         /* the strength: the value's size against the largest size in the data (a fixed scale, so panning does not
            change a cell's shade); at least a faint cell for a value of 1 */
         const m = Math.max(1, ...a.filter(v => v !== null && v !== undefined).map(v => Math.abs(v)));
         /* EXEC-FLOW-NEW-3 (FL49): a code's own colour (the quadrant), at full strength */
         const q = pt.o.quad;
-        if(pt.o.r === 'blocks') pt.series.setData(inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:v, color:alpha(softInk(v >= 0 ? s.color : (s.color2 || s.color)), op) }));
-        else pt.series.setData(inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:1,
+        if(pt.o.r === 'blocks') setPoints(pt.series, inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:v, color:alpha(softInk(v >= 0 ? s.color : (s.color2 || s.color)), op) }));
+        else setPoints(pt.series, inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:1,
           color:q ? alpha(quadColor(s, pt.o, v), op) : alpha(v >= 0 ? s.color : (s.color2 || s.color), op * (.18 + .82 * Math.abs(v) / m)) }));
-        pt.series.applyOptions({ visible:vis });
+        setOptions(pt.series, { visible:vis });
       } else if(pt.kind === 'cells') {
-        pt.series.setData(inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:v, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), op) }));
-        pt.series.applyOptions({ visible:vis });
+        setPoints(pt.series, inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:v, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), op) }));
+        setOptions(pt.series, { visible:vis });
       } else if(pt.kind === 'seg') {
         const data = want => gapped(inRange(a, (v, i) => v === null || dir[i] !== want ? { time:T(i) } : { time:T(i), value:conv(v) }));   // a transparent segment at every trend flip (whitespace alone is joined)
-        pt.series.setData(data(1)); pt.series2.setData(data(-1));
-        pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width, lineStyle:ls }); pt.series2.applyOptions({ visible:vis, color:c2, lineWidth:s.width, lineStyle:ls });
+        setPoints(pt.series, data(1)); setPoints(pt.series2, data(-1));
+        setOptions(pt.series, { visible:vis, color:c1, lineWidth:s.width, lineStyle:ls }); setOptions(pt.series2, { visible:vis, color:c2, lineWidth:s.width, lineStyle:ls });
       } else if(pt.kind === 'dots') {
-        pt.series.setData(inRange(a, (v, i) => v === null ? [] : [{ time:T(i), value:conv(v), color:dir && dir[i] === -1 ? c2 : c1 }]));
-        pt.series.applyOptions({ visible:vis, color:c1, pointMarkersRadius:Math.max(1, s.width) });
+        setPoints(pt.series, inRange(a, (v, i) => v === null ? [] : [{ time:T(i), value:conv(v), color:dir && dir[i] === -1 ? c2 : c1 }]));
+        setOptions(pt.series, { visible:vis, color:c1, pointMarkersRadius:Math.max(1, s.width) });
       } else {
         /* EXEC-PINE-INDICATORS: a line coloured per bar from a palette by another output's index (registry `palette` and
            `paletteFrom`: EDGE KAMA's 20 colours) */
@@ -1529,14 +1537,14 @@ export function initIndicators(ctx: Ctx) {
            B is found, EDGE KAMA's first bars); every other line keeps the gap */
         const gap = (i: number) => pt.o.join ? [] : [{ time:T(i) }];
         const mv = (v: number) => cv(pt.o.mirror ? -v : v);   // UD186: a Sell reference line beside its bars, down
-        pt.series.setData(gapped(inRange(a, (v, i) => v === null ? gap(i) : [breaks.has(i + 1) ? { time:T(i), value:mv(v), color:GAP } : { time:T(i), value:mv(v), ...tint(i) }])))   // a gap, not a bridge (agent 5 F1);
+        setPoints(pt.series, gapped(inRange(a, (v, i) => v === null ? gap(i) : [breaks.has(i + 1) ? { time:T(i), value:mv(v), color:GAP } : { time:T(i), value:mv(v), ...tint(i) }])))   // a gap, not a bridge (agent 5 F1);
         /* D25: an output with dashes of its own (`dash`, the deviation bands) is painted by DashLine while its style is Dashed */
         const own1 = !!pt.o.dash && lineStyleOf(s) === 'Dashed';
         if(own1 && !pt.dashPrim) { pt.dashPrim = new DashLine(); pt.series.attachPrimitive(pt.dashPrim) }
         pt.dashPrim?.set(own1 ? { v:a.map(v => v === null ? null : mv(v)), color:c1, width:s.width + hw + .2, dash:pt.o.dash.map(d => d * s.width), breaks } : null);
-        pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width + hw, lineStyle:ls, ...(pt.o.dash ? { lineVisible:!own1 } : {}) });
+        setOptions(pt.series, { visible:vis, color:c1, lineWidth:s.width + hw, lineStyle:ls, ...(pt.o.dash ? { lineVisible:!own1 } : {}) });
       }
-      if(r.zone === 'overlay' && !own(pt)) [pt.series, pt.series2].filter(Boolean).forEach(se => se.applyOptions({ priceFormat:ctx.formatMode() }));
+      if(r.zone === 'overlay' && !own(pt)) [pt.series, pt.series2].filter(Boolean).forEach(se => setOptions(se, { priceFormat:ctx.formatMode() }));
     });
     /* reference levels (optional guides from the workbook), drawn on the pane's first series */
     (inst.guideLines || []).forEach(([se, pl]) => { try{ se.removePriceLine(pl) }catch(e){} }); inst.guideLines = [];
@@ -2041,10 +2049,10 @@ export function initIndicators(ctx: Ctx) {
     };
     /* U2: a hidden or folded indicator gets its data when it is shown again (eye and unfold run refresh) */
     if(drawn(inst)) { const pts = inst.vals.flatMap((v, i) => v === null ? [{ time:ohlc[i].time }] : [point(v, i)]);
-      inst.series.setData(inst.sType === 'line' ? gapped(pts) : pts) }   // a gap, not a bridge
+      setPoints(inst.series, inst.sType === 'line' ? gapped(pts) : pts) }   // a gap, not a bridge
     const o = { visible:drawn(inst) };
     if(inst.sType === 'line') Object.assign(o, { color:inst.style.color, lineWidth:inst.style.width || 2, lineStyle:LINE_STYLES[inst.style.lineStyle || 'Solid'] });
-    inst.series.applyOptions(o);
+    setOptions(inst.series, o);
     paintRow(inst);
   }
   /* a Flow indicator whose plot changed (histogram or line) gets new series in its own pane, then the old ones go */
@@ -2231,13 +2239,14 @@ export function initIndicators(ctx: Ctx) {
     for(let i = Math.max(0, from); i < ohlc.length; i++){
       BARS.O[i] = ohlc[i].open; BARS.H[i] = ohlc[i].high; BARS.L[i] = ohlc[i].low; BARS.C[i] = ohlc[i].close; BARS.V[i] = volume[i].value;
     }
-    const run = ++liveRun, todo = list.filter(inst => inst.def.reg && !(DAY && dailyOnly(inst.def.reg)));
+    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again) */
+    const run = ++liveRun, todo = list.filter(inst => inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
     const life = lifeId();
     const next = () => {
       if(run !== liveRun || life !== lifeId()) return;           // a newer change, or the page was built again
       const inst = todo.shift(); if(!inst) return;
       if(list.includes(inst)) { try { recompute(inst) } catch(e) { console.error('Terminal: a live indicator could not be computed', e) } }
-      if(todo.length) setTimeout(next, 0);
+      if(todo.length) betweenFrames(next);
     };
     next();
   };

@@ -1,6 +1,6 @@
 /* How a live candle moves (CHART_INTERACTIONS.md C17, the user 2026-12-11: "Opsi 2 ya"): the pure part of the glide. */
 import { describe, expect, it } from 'vitest';
-import { between, easeOut, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../../src/data/liveMotion';
+import { between, easeOut, flatAt, GLIDE_MS, offGrid, realOf, type Shape, tooSlow } from '../../src/data/liveMotion';
 
 const from: Shape = { o:4100, h:4125, l:4075, c:4100, v:1000 };
 const to: Shape = { o:4100, h:4175, l:4075, c:4150, v:3000 };
@@ -75,3 +75,5 @@ describe('the countdown to the candle close', () => {
     expect(countdownText(5 * 3600 + 53 * 60 + 35)).toBe('05:53:35');
   });
 });
+
+it('a glide whose frames came slower than 30 a second is told from one with a late frame in it (ERRORS M1698)', () => { expect([[16, 17, 17, 16], [33, 33, 33, 33], [17, 17, 90, 17], [50, 50, 66], [80, 80], []].map(tooSlow)).toEqual([false, false, false, true, false, false]) });

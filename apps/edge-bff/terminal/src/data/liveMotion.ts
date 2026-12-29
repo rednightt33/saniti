@@ -4,6 +4,10 @@
    the axis label reads the real price while its box follows the candle (realOf). Pure: app/liveBar.ts runs the frames. */
 
 export const GLIDE_MS = 250;
+/** a glide whose frames came slower than 30 a second is not tried again for this long */
+export const GLIDE_REST_MS = 30_000;
+/** the frames of a glide (`gaps`: ms between them) came too slowly to be a movement: half of them later than 34 ms. A glide of fewer than 3 says nothing */
+export const tooSlow = (gaps: readonly number[]): boolean => gaps.length >= 3 && [...gaps].sort((a, b) => a - b)[gaps.length >> 1] > 34;
 /** fast at first, slow at the end, never past the target */
 export const easeOut = (k: number) => { const r = 1 - Math.min(1, Math.max(0, k)); return 1 - r * r * r };
 

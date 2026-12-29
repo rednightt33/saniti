@@ -36,9 +36,9 @@ export function positions(moved: number | null, net: number | null): Row {
 }
 /** what is left of the longs and shorts opened in 3 days, at the end of each 5 minutes of `rows` (oldest first; `moved`: the change of open interest, `net`: taker buy minus taker
     sell) -> [longs at a loss, shorts at a loss, the longs' mean price, the shorts'], the rule of apps/asset-publisher/derivatives.py `trapped`; null until 3 days are known, and
-    while more than UNKNOWN_MOST of what open interest moved in them is of candles whose buyers and sellers are not known */
+    while more than UNKNOWN_MOST of what open interest moved in them is of candles whose buyers and sellers are not known; and before `from`, where nobody asks */
 export const HELD_BARS = 864, UNKNOWN_MOST = .02;
-export function trapped(rows: { t: number; c: number | null; moved: number | null; before: number | null; net: number | null }[]): (Row | null)[] {
+export function trapped(rows: { t: number; c: number | null; moved: number | null; before: number | null; net: number | null }[], from = -Infinity): (Row | null)[] {
   const lots: [number, number, number, number][][] = [[], []], kept = [0, 0], first = rows[0]?.t ?? 0, all: [number, number, number][] = [], sum = [0, 0]; let old = 0;
   return rows.map(({ t, c, moved, before, net }) => {
     if (moved) { const a = Math.abs(moved), u = net === null ? a : 0; all.push([t, a, u]); sum[0] += a; sum[1] += u }
@@ -47,7 +47,7 @@ export function trapped(rows: { t: number; c: number | null; moved: number | nul
       const side = (moved > 0) === (net > 0) ? 0 : 1;        // opened: buyers are longs; closed: sellers were longs
       if (moved > 0) lots[side].push([t, c, moved, kept[side]]); else kept[side] += Math.log1p(-Math.min(-moved / before, .999));
     }
-    if (c === null || t - first < (HELD_BARS - 1) * STEP || sum[1] > UNKNOWN_MOST * sum[0]) return null;
+    if (t < from || c === null || t - first < (HELD_BARS - 1) * STEP || sum[1] > UNKNOWN_MOST * sum[0]) return null;
     const [l, s] = [1, -1].map((sign, side) => {
       const held = lots[side]; while (held.length && held[0][0] <= t - HELD_BARS * STEP) held.shift();
       let loss = 0, value = 0, coins = 0;
@@ -59,6 +59,9 @@ export function trapped(rows: { t: number; c: number | null; moved: number | nul
 }
 /** a candle's start from its key ('2026-12-27' or '2026-12-27 08:05', the coin's clock: UTC) */
 export const startOf = (key: string) => Date.parse(key.length > 10 ? `${key.slice(0, 10)}T${key.slice(11, 16)}:00Z` : `${key}T00:00:00Z`) / 1000;
+
+/** a row by the names of its columns, in the order of COLUMNS (derivatives.test.ts). Written out: 17,000 of them made from pairs of name and value took 40 ms at every new figure (ERRORS M1698) */
+const named = (t: number, r: Row): Record<Name, number | null> & { t: number } => ({ c:r[0], f:r[1], fu:r[2], s:r[3], su:r[4], oi:r[5], ls:r[6], fr:r[7], lo:r[8], sh:r[9], tp:r[10], fv:r[11], sv:r[12], xl:r[13], xs:r[14], yl:r[15], ys:r[16], tl:r[17], ts:r[18], el:r[19], es:r[20], t });
 
 /** the rows of a contract in one length, the live ones laid over the published */
 export class Rows {
@@ -98,7 +101,7 @@ export class Rows {
   private lay(moved: number[]): void {
     if (!moved.length) return;
     /* what is open is carried from candle to candle, so every live one from the first that moved on is made again */
-    const since = Math.min(...moved), all = [...this.live].sort((a, b) => a[0] - b[0]), lots = trapped(all.map(([t, r]) => ({ t, c:r[0], moved:this.moved(t, r), before:this.before(t), net:r[NET] })));
+    const since = Math.min(...moved), all = [...this.live].sort((a, b) => a[0] - b[0]), lots = trapped(all.map(([t, r]) => ({ t, c:r[0], moved:this.moved(t, r), before:this.before(t), net:r[NET] })), since - since % this.step);
     const held = new Map(all.map(([t], i) => [t, lots[i]]));
     /* a contract that trades every 5 minutes and lacks some in a candle has a hole there, not a quiet moment: the file's row where there is one, else no sum (audit-3 A3-2; the
        files' rule is apps/asset-publisher/derivatives.py wants_all). The same of spot, whose figures can be missing beside the futures'; not in the 5 minutes just begun, where
@@ -152,10 +155,15 @@ export class Rows {
   ratiosBefore(start: number): Col { const k = COLUMNS.indexOf('ls'); return [...this.rows.keys()].filter(t => t < start).sort((a, b) => a - b).map(t => this.rows.get(t)![k]) }
   /** the rows that open in [from, to), oldest first, by the names of their columns */
   between(from: number, to: number): (Record<Name, number | null> & { t: number })[] {
-    return [...this.rows.keys()].filter(t => t >= from && t < to).sort((a, b) => a - b).map(t => { const r = this.rows.get(t)!; return Object.assign(Object.fromEntries(COLUMNS.map((name, k) => [name, r[k]])), { t }) as Record<Name, number | null> & { t: number } });
+    const out: (Record<Name, number | null> & { t: number })[] = [];
+    for (const t of this.times()) if (t >= from && t < to) out.push(named(t, this.rows.get(t)!));
+    return out;
   }
   /** the first row there is */
-  begins(): number { let a = Infinity; for (const t of this.rows.keys()) if (t < a) a = t; return a }
+  begins(): number { return this.times()[0] ?? Infinity }
+  /** when the rows open, oldest first: put in order again only when there is another one */
+  private times(): number[] { if (this.inOrder?.length !== this.rows.size) this.inOrder = [...this.rows.keys()].sort((a, b) => a - b); return this.inOrder! }
+  private inOrder: number[] | null = null;
   newest(): number { return Math.max(0, ...this.live.keys()) }
 }
 
