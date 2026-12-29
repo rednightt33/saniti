@@ -13555,7 +13555,7 @@ terminal-api mengecek koneksi sebelum dipakai.)
 
 ## EXEC-NAV-LEFT — tab Monitor, Terminal, Backtest, Screener pindah ke menu kiri dengan ikon (go 2026-11-09, dirilis ke dev)
 
-### Jarak ikon menu kiri: satu jarak untuk semua (UD1024 A, 2026-12-29)
+### Jarak ikon menu kiri: satu jarak untuk semua (UD1024 A, 2026-12-29): di beta (`3263164f0`)
 
 User (dengan gambar menu kiri): "nomor 1 kayaknya perlu di benerin, jaraknya dempet2 tidak seperti nomor 2", lalu "A" atas mockup tiga pilihan (`verification/shell_menu/spacing/mockup_jarak_menu.png`).
 
