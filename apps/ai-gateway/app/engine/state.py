@@ -25,8 +25,8 @@ def record(closed):
 
 
 def trade_out(t, names, why):
-    out = {k: t[k] for k in ('trade_id', 'decision_id', 'ticker', 'side', 'status', 'tested', 'risk_pct', 'hold_hours', 'near_stop_pct', 'near_target_pct', 'entry', 'quantity', 'risk_usd', 'leverage', 'stop', 'first_stop', 'target', 'price', 'exit', 'ended_by', 'result_usd', 'result_r')}
-    out.update(strategy=names.get(t['strategy_id']), created_at=secs(t['created_at']), entry_at=secs(t['entry_at']), ended_at=secs(t['ended_at']), closing=t['close_from'] is not None, why=why.get(t['trade_id']))
+    out = {k: t[k] for k in ('trade_id', 'decision_id', 'ticker', 'side', 'status', 'tested', 'risk_pct', 'hold_hours', 'near_stop_pct', 'near_target_pct', 'enter_at', 'entry', 'quantity', 'risk_usd', 'leverage', 'stop', 'first_stop', 'target', 'price', 'exit', 'ended_by', 'result_usd', 'result_r')}
+    out.update(strategy=names.get(t['strategy_id']), created_at=secs(t['created_at']), enter_until=secs(t['enter_until']), entry_at=secs(t['entry_at']), ended_at=secs(t['ended_at']), closing=t['close_from'] is not None, why=why.get(t['trade_id']))
     if t['status'] == 'open':
         out['result_usd'] = open_value(t['side'], t['quantity'], t['entry'], t['price'], t['funding_usd'])
         out['result_r'] = out['result_usd'] / t['risk_usd']

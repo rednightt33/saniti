@@ -740,6 +740,44 @@ def test_the_entry_rule_of_a_strategy_is_saved_for_edge_to_go_in_by(gateway, dat
     assert 'is saved as retired' in says(gateway, 'save_strategy', **s, retired=True) and 'second_push' not in says(gateway, 'read_account', trader=t).split('# Your alarms')[1], 'its entry rule goes with it'
 
 
+def test_an_entry_that_waits_for_its_price(gateway, database, fake):
+    """the user 2026-12-30: "di ticker yang sama, dia juga buat limit sell di atas": the owner's list is counted from the price it waits for, not from the one of the moment"""
+    t, coin = 'claude-order', 'CRYPTO:HYPE'
+    s = dict(trader=t, name='after_the_bounce', rules='Short where the bounce ends.', reason='Forced buyers are done there.', entry=RULE)
+    says(gateway, 'save_strategy', **s)
+    with psycopg.connect(database['owner'], row_factory=dict_row, autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (t,))
+        c.execute('INSERT INTO ai_trader.engine (trader, ticked_at) VALUES (%s, now())', (t,))
+        own = dict(trader=t, action='open', ticker=coin, strategy='after_the_bounce', reasons=WHY, confirmed_by=[dict(indicator='rsi', timeframe='1h')])
+        said = says(gateway, 'submit_decision', **own, enter_at=104., wait_hours=6)
+        assert 'open short CRYPTO:HYPE at 100. It waits for 104, 4.00% above the price of now, for at most 6 hours; read_account shows it. Risk Reward 1.30.' in said, said
+        d = c.execute('SELECT *, enter_until - created_at AS waits FROM ai_trader.decision WHERE trader = %s ORDER BY decision_id DESC LIMIT 1', (t,)).fetchone()
+        assert (d['price'], d['enter_at'], d['stop'], round(d['target'], 6), d['stop_distance'], round(d['waits'].total_seconds() / 3600, 2)) == (100, 104, 110, 96.2, 6, 6)
+        # its target may stand on this side of the price of now: a long that waits far below
+        assert 'It waits for 90, 10.00% below the price of now, until you take it back with close; ' in says(gateway, 'submit_decision', **{**own, 'side': 'long'}, enter_at=90., stop=88., target=95.)
+        assert c.execute('SELECT enter_until FROM ai_trader.decision WHERE trader = %s ORDER BY decision_id DESC LIMIT 1', (t,)).fetchone()['enter_until'] is None
+        refuses(gateway, 'submit_decision', 'Risk Reward is 1.00', **own, enter_at=104., stop=106., target=102.)
+        refuses(gateway, 'submit_decision', 'the stop of a short is above it', **own, enter_at=104., stop=103., target=95.)
+        refuses(gateway, 'submit_decision', 'The stop is 0.10% away', **own, enter_at=100., stop=100.1, target=95.)
+        refuses(gateway, 'submit_decision', 'at most 3%', **own, enter_at=104., risk_pct=4)
+        refuses(gateway, 'submit_decision', 'at least one technical indicator', **{**own, 'confirmed_by': []}, enter_at=104.)
+        refuses(gateway, 'submit_decision', 'wait_hours to an enter_at', **own, wait_hours=3)
+        # as the engine keeps it: no position, shown apart, taken back without naming a rule, not moved
+        n = c.execute("""INSERT INTO ai_trader.trade (trader, decision_id, created_at, ticker, side, strategy_id, tested, status, risk_pct, stop, first_stop, target, enter_at, enter_until, price) SELECT trader, decision_id, created_at, ticker, side, strategy_id, false, 'entering', 2, stop, stop, target, enter_at, enter_until, 101
+            FROM ai_trader.decision WHERE decision_id = %s RETURNING trade_id""", (d['decision_id'],)).fetchone()['trade_id']
+        account = says(gateway, 'read_account', trader=t)
+        assert '# Open positions, 0\nNone.' in account and f'# Orders that wait for their price, 1\n- Trade {n}: short CRYPTO:HYPE by after_the_bounce v1 waits for 104, now 101, stop 110, target 96.2, until ' in account and 'Why you placed it: ' in account, account
+        order = dict(trader=t, ticker=coin, reasons=WHY)
+        refuses(gateway, 'submit_decision', 'Risk Reward is 0.52', **order, action='adjust', stop=119.)
+        refuses(gateway, 'submit_decision', 'the stop of a short is above it', **order, action='adjust', stop=103.)
+        says(gateway, 'submit_decision', **order, action='adjust', stop=108., target=99.)
+        refuses(gateway, 'submit_decision', 'enter_at belongs to an entry', **order, action='close', enter_at=100.)
+        assert 'Handed over' in says(gateway, 'hand_over', trader=t, saw='The bounce goes on for now.'), 'an order need not be named among the positions'
+        assert 'unless the price touched it before' in says(gateway, 'submit_decision', **order, action='close')
+        x = c.execute('SELECT action, trade_id, by_rule FROM ai_trader.decision WHERE trader = %s ORDER BY decision_id DESC LIMIT 1', (t,)).fetchone()
+        assert (x['action'], x['trade_id'], x['by_rule']) == ('close', n, None)
+
+
 def test_a_target_may_stand_at_a_line_of_the_rule(gateway, database, fake):
     """the user 2026-12-29: "A", to a target that stands before the last swing where its AI chooses so"""
     t = 'claude-signal'
