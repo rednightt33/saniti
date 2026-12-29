@@ -1,0 +1,59 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261229_150_ai_trader_auto.sql",
+  "20261229_151_ai_trader_auto_limits_gone.sql"
+ ],
+ "probes": [
+  [
+   "limits",
+   null,
+   "SELECT count(*), min(risk_pct), max(risk_pct), min(least_leverage), min(max_leverage), max(max_leverage), min(hold_hours), min(calls_per_day), max(calls_per_day), count(*) FILTER (WHERE NOT must_confirm) FROM ai_trader.account"
+  ],
+  [
+   "verdicts_of_coins",
+   null,
+   "SELECT said, verdict, count(*) FROM ai_trader.experiment_coin GROUP BY 1, 2 ORDER BY 1, 2"
+  ],
+  [
+   "verdicts_of_tests",
+   null,
+   "SELECT said, verdict, count(*) FROM ai_trader.experiment_result GROUP BY 1, 2 ORDER BY 1, 2"
+  ],
+  [
+   "decisions",
+   null,
+   "SELECT action, count(*), count(trade_id), count(*) FILTER (WHERE by_edge) FROM ai_trader.decision GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "trades",
+   null,
+   "SELECT status, count(*), count(hold_hours) FROM ai_trader.trade GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "rules",
+   null,
+   "SELECT count(*), count(entry) FROM (SELECT DISTINCT ON (trader, name) * FROM ai_trader.strategy ORDER BY trader, name, version DESC) s WHERE status = 'active'"
+  ],
+  [
+   "engine_writes_an_entry_only_for_a_signal",
+   "ai_trader_engine",
+   "INSERT INTO ai_trader.decision (trader, action, by_edge, ticker, side, strategy_id, price, candle_closed_at, stop, risk_pct, reasons) SELECT trader, 'open', true, 'CRYPTO:BTC', 'long', strategy_id, 100, now(), 90, 1, 'reasons of twenty letters' FROM ai_trader.strategy LIMIT 1"
+  ],
+  [
+   "engine_may_not_change_a_decision",
+   "ai_trader_engine",
+   "UPDATE ai_trader.decision SET reasons = reasons"
+  ],
+  [
+   "gateway_may_not_change_a_verdict",
+   "ai_trader_runtime",
+   "UPDATE ai_trader.experiment_coin SET verdict = verdict"
+  ],
+  [
+   "engine_reads_the_view",
+   "ai_trader_engine",
+   "SELECT count(*) FROM ai_trader.ended"
+  ]
+ ]
+}
