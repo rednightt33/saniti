@@ -34,7 +34,7 @@ export interface Spending { read(): { day: string; usd: number } | null; write(x
 /** what a call is taken to cost while it runs, and when no answer of it says: one that was given up may be billed all the same */
 const A_CALL = 0.004;
 /** what can be screened, told beside what cannot be answered */
-const CAN = { id: 'Yang bisa disaring sekarang: harga, volume, indikator teknikal, arus asing dan broker, pola candle, pola chart, dan Radar.', en: 'What can be screened now: prices, volume, technical indicators, foreign and broker flow, candle and chart patterns, and the Radar.' };
+const CAN = { id: 'Yang bisa disaring sekarang: harga, volume, indikator teknikal, arus asing dan broker, pola candle, pola chart, dan Radar. Untuk satu saham juga ada chart-nya, misalnya "chart BBCA dengan RSI".', en: 'What can be screened now: prices, volume, technical indicators, foreign and broker flow, candle and chart patterns, and the Radar. Of one stock there is a chart too, for example "chart BBCA with RSI".' };
 /** whether a question names a list of one word: "saham bank", "perbankan" of Banks */
 const inWords = (name: string, q: string): boolean => /^[A-Za-z0-9-]{4,}$/.test(name) && new RegExp(`\\b(?:per)?${name.replace(/s$/, '').replace(/[^A-Za-z0-9]/g, '\\$&')}(?:s|an)?\\b`, 'i').test(q);
 export class Questions {

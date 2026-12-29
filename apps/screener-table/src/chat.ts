@@ -52,6 +52,18 @@ export const SCHEMA = obj({ answer: one('screen', 'test', 'table', 'days', 'stoc
   columns: { type: 'array', items: obj({ i: T, f: T, set: L, broker: S0, tf: one(DAY, '4h', '1h', '15m', ...Object.keys(LONG)), dates: S0, off: { type: 'boolean' } }) },
   question: T, choices: { type: 'array', items: obj({ title: T, detail: T }) }, missing: L });
 
+/** "Keluarin chartnya bisa?" after a list (ERRORS M1688): a chart is there, of one stock, and the answer was that it is outside what can be told. Of one stock above, or named, it is drawn with the figures the screen above is of; of several the person says
+    which. A chart pattern is no chart */
+const CHART = /\b(?:charts?|grafik|graphs?)(?:nya)?\b/i, PATTERNS = /\b(?:pola|patterns?)\b/i;
+export function chartOf(q: string, turns: readonly Turn[], cat: Cat, S: Screener, l: 'id' | 'en'): Result | null {
+  const last = turns.findLast(t => t.ask || t.stock); if (!last || !CHART.test(q) || PATTERNS.test(q)) return null; const by = new Map(cat.indicators.map(i => [i.id, i]));
+  const of = (last.ask ? [...last.ask.conds, ...(last.ask.rank ? [last.ask.rank.c as Cond] : [])] : []).filter(c => by.get(c.i)?.f.find((f: any) => f.k === c.f)?.kind === 'number' && !c.with && !c.dates && !['last', 'cap', 'adv20_idr', 'chg_1d_pct'].includes(c.i)).slice(0, 3), sma = by.get('I01')!, length = (t: string) => ({ i: 'I01', f: 'n1', p: { [sma.p[0].k]: sma.p[0].o.findIndex((o: any) => o.t === t) } }), tf = (last.ask ? allOf(last.ask) : []).find(c => c.tf !== DAY)?.tf ?? DAY;
+  const named = [...new Set((q.match(/\b[A-Z]{4}\b/g) ?? []).filter(t => /[a-z]/.test(q) && S.at(t) >= 0))], top = (last.top ?? []).filter(t => S.at(t) >= 0), one = named.length === 1 ? named[0] : named.length ? '' : last.stock || (last.ask?.uni.only.length === 1 ? last.ask.uni.only[0] : top.length === 1 ? top[0] : '');
+  if (one) { const figures = S.ask({ conds: [], uni: {}, like: { t: one, d: 0, n: 1, of: (of.length ? of.map(({ i, f, p, br, tf }) => ({ i, f, p, br, tf })) : [length('20'), length('50')].map(x => ({ ...x, tf }))) } }).like!.of; return { kind: 'table', ask: S.ask({ conds: [], uni: { only: [one] } }), table: { shape: 'figures', figures }, note: '' } }
+  const some = (named.length ? named : top).slice(0, 4); if (some.length < 2) return null; const id = l === 'id', on = tf === DAY ? '' : ` ${CANDLES[tf]?.[l] ?? tf}`, what = [...new Set(of.map(c => by.get(c.i)!.s ?? by.get(c.i)!.h))].join(id ? ' dan ' : ' and ');
+  return { kind: 'ask', question: id ? 'Chart saham yang mana? Satu chart untuk satu saham.' : 'The chart of which stock? One chart is of one stock.', choices: some.map(t => ({ title: `Chart ${t}${on}${what ? `${id ? ' dengan' : ' with'} ${what}` : ''}`, detail: S.name(t) })) };
+}
+
 /** the names of the form, from the form itself: they are no words for a person. In quotes any of them, bare those written with a line ("value_of"), which no language has */
 const NAMES = [...new Set((JSON.stringify(SCHEMA).match(/"properties":\{|"(\w+)":(?=\{)/g) ?? []).map(x => x.slice(1, x.indexOf('"', 1))).filter(x => x.length > 1 && !['properties', 'items'].includes(x)))], FORM = new RegExp(`['"\u2018\u201c\`](?:${NAMES.join('|')})['"\u2019\u201d\`]|\\b(?:${NAMES.filter(x => x.includes('_')).join('|')})\\b`, 'g');
 
@@ -219,7 +231,7 @@ Answer "table" fills table; conditions and stocks narrow what it counts, rank an
   Right: "hari apa saja institusi beli saham bank di atas 10% nilai transaksi, 10 hari terakhir": industries ["Banks"], FL11 with ["who=Institutions","window=1 day"], last 10, above 10. "Net asing BBCA, BBRI per minggu sejak November": only both, fnet with dates, every "week". One broker by the day: of one stock alone.
 - "months": how prices did in each month of the year since 2018. "Bulan apa BBCA biasanya naik?": only ["BBCA"], month null; of IHSG only ["IHSG"]. "Saham apa yang biasanya naik di Januari?": month 1; that fall: order "lowest".
 - "unusual": what is out of the ordinary today ("apa yang tidak biasa hari ini?"). Of one stock it is answer "stock".
-- "figures": two to ${MAX_FIGURES} figures side by side, a row for each stock, named in only or meeting the conditions ("RSI, MACD dan volume BBCA di 1 jam", "RSI BBRI, BMRI"): every figure asked, each a filter that is a number, on its own tf. Of one stock they are drawn on 125 candles: take a line where there is no number (OBV: f "l1"), and the daily figure, no total ("arus asing 3 bulan": fnet, 1 day). Part "levels" adds support and resistance, where asked for ("resistance BBCA di 1 jam sekalian Bollinger").
+- "figures": two to ${MAX_FIGURES} figures side by side, a row for each stock, named in only or meeting the conditions ("RSI, MACD dan volume BBCA di 1 jam", "RSI BBRI, BMRI"): every figure asked, each a filter that is a number, on its own tf. Of one stock they are drawn on 125 candles, which "chart BREN 1 jam" asks for (none named: I01 with period=20 and with 50): take a line where there is no number (OBV: f "l1"), and the daily figure, no total ("arus asing 3 bulan": fnet, 1 day). Part "levels" adds support and resistance, where asked for ("resistance BBCA di 1 jam sekalian Bollinger").
   An average price somebody bought or sold at is told here alone, also when it is the one thing asked: i "${AVERAGE}", f "n1", set "who=Foreign" (or Domestic, Institutions, Retail, Mixed, Niche, One broker), "clients=Foreign" for "asing lewat broker institusi", "window=10 days" (any number), or dates. Of each broker of one stock: by "broker", that figure alone, no condition; no who, for foreigners "clients=Foreign".
   Right: "average price tiap broker di BBCA": only ["BBCA"], by "broker", one figure ${AVERAGE}. Wrong: "cannot" for an average price; "screen" with one of the figures asked.
 "months" and "unusual" take no figures and no conditions. What a shape does not have is null.`;
@@ -492,6 +504,7 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
     const r = await call(messages); calls.push(r); let why: string;
     try {
       const said = await ofThose(nearest(parse(r.text), q, S), q, turns, S, more.day); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => plainly(x, cat, n);
+      if (said.answer === 'cannot') { const c = chartOf(q, turns, cat, S, language); if (c) return { result: c, language, calls, refused } }
       if (said.answer === 'cannot') return { result: { kind: 'cannot', missing: (said.missing ?? []).map(x => text(x, 80)).filter(Boolean).slice(0, 6), note: text(said.note) }, language, calls, refused };
       if (said.answer === 'explain') { const ids = said.what ?? [], above = ids.some(x => same(x, ABOVE)), rest = ids.filter(x => !same(x, ABOVE)); if (above && !turns.some(t => t.ask || t.stock)) throw new Refused('what', `There is no screen and no card of a stock above this question, so "${ABOVE}" stands for nothing. Write the id of what is asked about ("I13"), or answer "cannot".`);
         return { result: { kind: 'explain', things: above && !rest.length ? [] : thingsOf(rest, S, cat), ...(above ? { above } : {}) }, language, calls, refused } }

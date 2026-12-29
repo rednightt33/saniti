@@ -57,6 +57,10 @@ def routes(app, auth, screener2, store, candles):
     async def ai_screener_names(request: Request, p: Principal = Depends(reader)):
         return await screener2.ask(request, p, 'GET', '/v1/ask/names')
 
+    @app.get(BASE + '/columns')
+    async def ai_screener_columns(request: Request, p: Principal = Depends(reader)):
+        return await screener2.ask(request, p, 'GET', '/v1/ask/columns')
+
     @app.post(BASE + '/ask')
     async def ai_screener_ask(request: Request, p: Principal = Depends(writer)):
         began = datetime.now(UTC)

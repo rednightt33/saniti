@@ -25836,6 +25836,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1688 — "keluarin chartnya bisa?" after a list was answered with "Di luar yang bisa dijawab: grafik atau chart", though one stock can be drawn (found 2026-12-29 by the user, with a screenshot of the beta; open)
+
+- **Symptom:** a list of 27 stocks (higher high on 1 hour, stochastic below 40), then "keluarin chartnya bisa?": "Screener belum bisa menjawab itu. Di luar yang bisa dijawab: grafik atau chart."
+- **Verified root causes (code):** the rules the model reads never say "chart" or "grafik", only that the figures of one stock "are drawn" (`chat.ts` TABLES); the sentence of what can be screened (`ask.ts` CAN) does not name the chart; nothing asks which stock is meant.
+- **General class:** a refusal that denies what the page can do, because the thing is described to the model by how it is made and not by the word a person uses.
+- **Status:** open. A first fix (the program asks "Chart saham yang mana?" with four buttons) is on the session branch and was turned down by the user the same day ("Perbaikannya nggak make sense"); the wanted behaviour is being confirmed (EXEC UD1032).
+
 ### M1687 — The AI Screener cannot add a column: "tambahkan 5 days change" became a condition, "saham2 tsb" 5 of 10 stocks, and "tambahkan kolom 5 days change" was not read at all (found 2026-12-29 by the user; open, not fixed)
 
 - **Symptom (the user's conversation on the beta, 12:28 to 12:32 UTC, with a screenshot: "catat masalah pada SS - root causenya apa?"):** ten stocks like BBCA in trade flow; "yang asing juga beli 3 hari"; "tambahkan 5 days change" gave ten other stocks, those that rose in 5 days; "maksudnya saya mau tau perubahan harga 5 hari saham2 tsb" gave 5 of the 10, ranked by it, with the change in two columns; "tambahkan kolom 5 days change" ended in "Pertanyaan itu belum bisa saya terjemahkan menjadi syarat. Coba tulis lebih singkat". Two of the five questions took 33 and 42 s and US$ 0.0031 and 0.0034, ten times the usual.

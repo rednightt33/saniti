@@ -4,7 +4,7 @@ import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
 import { clock } from '../src/clock.ts';
 import { titleOf } from '../src/words.ts';
-import { WhichStock, behind, clientsIn, inRupiah, stockOf, MAX_TURNS, SCHEMA, dictionary, listsOf, plainly, question, read, systemPrompt, either, lost, slip, tell, timeless, unset, type Said } from '../src/chat.ts';
+import { WhichStock, behind, clientsIn, inRupiah, stockOf, chartOf, MAX_TURNS, SCHEMA, dictionary, listsOf, plainly, question, read, systemPrompt, either, lost, slip, tell, timeless, unset, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
@@ -275,3 +275,11 @@ test('what one broker buys or sells most is ranked in rupiah: a percent of each 
 /* ---- the audit of 2026-12-29 ---- */
 test('whose trades a question about brokers is of: foreigners and domestic clients, and "broker asing" is a kind of broker (ERRORS M1670)', () => {
   for (const [q, w] of [['asing jualan BBCA lewat broker apa 10 hari ini', 'Foreign'], ['which brokers did foreigners buy BBCA through?', 'Foreign'], ['investor domestik beli BBRI lewat siapa', 'Domestic'], ['broker asing apa yang beli BBCA?', undefined], ['siapa yang ngumpulin BREN?', undefined], ['asing dan domestik beli lewat broker apa', undefined], ['which foreign brokers bought it?', undefined]] as const) assert.equal(clientsIn(q), w, q) });
+test('"keluarin chartnya bisa?" is no "cannot": of a list the person says which stock, of one stock it is drawn, with what the screen above is of; a chart pattern is no chart (M1688)', async () => {
+  const ask = get({ conditions: [C({ i: 'I15', v: 40, tf: '1h' }), C({ i: 'I61', f: 's2', op: 'is', v: null, pick: 'hh', tf: '1h', within: 20 })] }), list = { q: 'x', ask, top: ['AAAA', 'BBBB', 'CCCC'] }, of = (q: string, turns: any[]) => chartOf(q, turns, cat, S, 'id') as any;
+  const which = of('keluarin chartnya bisa?', [list]); assert.equal(which.kind, 'ask'); assert.match(which.question, /Chart saham yang mana/); assert.deepEqual(which.choices.map((c: any) => c.title), ['AAAA', 'BBBB', 'CCCC'].map(t => `Chart ${t} 1 jam dengan Stochastic`)); assert.deepEqual(chartOf('show me the chart', [list], cat, S, 'en') && (chartOf('show me the chart', [list], cat, S, 'en') as any).choices[0].title, 'Chart AAAA 1-hour with Stochastic');
+  for (const [q, turns, t, xs] of [['chart BBBB dong', [list], 'BBBB', [['I15', '1h']]], ['chartnya', [{ q: 'y', stock: 'CCCC' }], 'CCCC', [['I01', 'daily'], ['I01', 'daily']]], ['grafiknya', [{ ...list, top: ['AAAA'] }], 'AAAA', [['I15', '1h']]]] as const) { const r = of(q, turns as any); assert.deepEqual([r.kind, r.ask.uni.only, r.table.shape, r.table.figures.map((c: any) => [c.i, c.tf])], ['table', [t], 'figures', xs], q) }
+  for (const [q, turns] of [['pola chart yang bullish', [list]], ['berita AAAA', [list]], ['chartnya', []], ['chartnya', [{ ...list, top: ['Banks', 'Energy'] }]]] as const) assert.equal(of(q, turns as any), null, q);
+  // the model said it is not there: nothing more is paid for, and the person is asked
+  let n = 0; const r = await question('keluarin chartnya bisa?', [list] as any, cat, S, async () => { n++; return reply({ answer: 'cannot', missing: ['grafik'] }) as any }, 'rules'); assert.deepEqual([n, r.result.kind], [1, 'ask']); assert.match(systemPrompt(cat, S), /"chart BREN 1 jam" asks for/);
+});
