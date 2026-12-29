@@ -202,10 +202,10 @@ LAB_TABS = {t['id'] for t in json.loads((EDGE / 'catalog' / 'lab_tabs.json').rea
 
 
 def apart(page):
-    """the names a page's vite.config.ts gives to the files beside its one script (`APART`), read there: named here by hand they were behind it three times in two days (ERRORS M1702)"""
-    m = re.search(r'const APART = (\[.*?\]) as const;', (page / 'vite.config.ts').read_text(), re.S)
-    names = re.findall(r"\['src/[\w./-]+', '([\w-]+)'", m.group(1)) if m else []
-    assert not m or names, f'{page.name}: APART is written another way'
+    """the names a page's vite.config.ts gives to the files beside its one script (filesApart: [its source, its name, …]), read there: named here by hand they were behind it three times in two days (ERRORS M1702)"""
+    config = (page / 'vite.config.ts').read_text()
+    names = re.findall(r"\['src/[\w./-]+\.ts', '([\w-]+)', '\w+', '__\w+__'\]", config)
+    assert names or 'filesApart(' not in config, f'{page.name}: its files apart are written another way'
     return tuple(f'{n}-' for n in names)
 
 
@@ -241,7 +241,7 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
                 text = f.read_text(encoding='utf-8', errors='replace')
                 where = f'{page} {kind} {f.name}'
                 if f.name.startswith(apart(edge / page)):
-                    # a page's files apart, loaded once it stands (its vite.config.ts names them: APART): they hold no registry, so neither a released item nor another (ERRORS M1616, M1702).
+                    # a page's files apart, loaded once it stands (its vite.config.ts names them): they hold no registry, so neither a released item nor another (ERRORS M1616, M1702).
                     # One of a tab that is lab whole may hold the lab's formulas (UD1034: the days a condition held, read in the browser): every file of its page is refused to whoever does not
                     # hold the tab (test_lab_tabs.py). The day the tab is released it leaves lab_tabs.json, and this asks for the filter
                     if page in LAB_TABS:

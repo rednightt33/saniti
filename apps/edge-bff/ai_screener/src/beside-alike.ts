@@ -34,11 +34,11 @@ export function alikeNote(x: Likeness): string {
 }
 
 /* ---- the stocks that look so now ---- */
-export type LikeScreen = Of<'screen'> & { chart?: { other?: string[]; bare?: string[] } };
+export type LikeScreen = Of<'screen'> & { chart?: { other?: string[]; bare?: string[]; daily?: string[] } };
 export const isLike = (r: Reply): r is LikeScreen => r.kind === 'screen' && !!r.ask.like?.span;
 const amount = (v: number, u: string): string => { const m = /^Rp ?(\w*)$/.exec(u), a = Math.abs(v), n = num(a, u === '×' ? 2 : a >= 10 ? 0 : 1).replace(/\.0$/, ''); return m ? `${v < 0 ? '−' : ''}Rp ${n}${m[1]}` : `${v < 0 ? '−' : ''}${n}${u === '%' || u === '×' ? u : ''}` };
 export function stocksSaid(r: LikeScreen, id: boolean): string {
-  const l = r.ask.like!, S = l.span!, n = r.answer.match, days = l.of[0]?.tf === 'daily', to = r.dates?.price ? id ? ` (sampai ${d1(r.dates.price, true)})` : ` (to ${d1(r.dates.price)})` : '', me = span(S.from, S.to, id); if (!n) return id ? `<b>Tidak ada saham</b> yang ${S.n} ${days ? 'hari' : 'candle'} terakhirnya${to} seperti ${esc(l.t)} pada ${me}.` : `<b>No stock</b> looks over its last ${S.n} ${days ? 'days' : 'candles'}${to} as ${esc(l.t)} did ${me}.`;
+  const l = r.ask.like!, S = l.span!, n = r.answer.match, days = l.of[0]?.tf === 'daily', end = r.answer.like?.until ?? r.dates?.price, to = end ? id ? ` (sampai ${d1(end, true)})` : ` (to ${d1(end)})` : '', me = span(S.from, S.to, id); if (!n) return id ? `<b>Tidak ada saham</b> yang ${S.n} ${days ? 'hari' : 'candle'} terakhirnya${to} seperti ${esc(l.t)} pada ${me}.` : `<b>No stock</b> looks over its last ${S.n} ${days ? 'days' : 'candles'}${to} as ${esc(l.t)} did ${me}.`;
   return id ? `<b>${int(n)} saham</b> dalam ${S.n} ${days ? 'hari' : 'candle'} terakhir${to} seperti ${esc(l.t)} pada ${me}.` : `<b>${int(n)} ${n === 1 ? 'stock looks' : 'stocks look'}</b> over the last ${S.n} ${days ? 'days' : 'candles'}${to} as ${esc(l.t)} did ${me}.`;
 }
 /** the names the figures have on the chart, where they are read with the chart's own settings */
@@ -50,5 +50,5 @@ export function stocks(r: LikeScreen, names: Map<string, string>, face: (t: stri
 }
 export function stocksNote(r: LikeScreen, names: Map<string, string>, picked: number | null): string {
   const l = r.ask.like!, other = (r.chart?.other ?? []).map(i => { const k = l.of.findIndex(c => c.i === i); return `${names.get(i) ?? i} is read here as ${r.words.like?.figures[k]?.text ?? i}` }), bare = (r.chart?.bare ?? []).map(i => names.get(i) ?? i);
-  return ['Closest first. A press on a stock opens it in this chart.', l.of.length > 4 ? `${l.of.length - 4} more figures were compared and are close too.` : '', picked && picked > l.span!.n ? `Only the newest ${l.span!.n} of the ${picked} picked are compared.` : '', other.length ? `${esc(other.join('; '))}.` : '', bare.length ? `Left out, for the Screener has no number of ${bare.length > 1 ? 'them' : 'it'}: ${esc(bare.join(', '))}.` : ''].filter(Boolean).join(' ');
+  return ['Closest first. A press on a stock opens it in this chart.', l.of.length > 4 ? `${l.of.length - 4} more figures were compared and are close too.` : '', picked && picked > l.span!.n ? `Only the newest ${l.span!.n} of the ${picked} picked are compared.` : '', other.length ? `${esc(other.join('; '))}.` : '', r.chart?.daily?.length ? `Compared by the day: ${esc(r.chart.daily.map(i => names.get(i) ?? i).join(', '))} ${r.chart.daily.length > 1 ? 'have' : 'has'} no other candles.` : '', bare.length ? `Left out, for the Screener has no number of ${bare.length > 1 ? 'them' : 'it'}: ${esc(bare.join(', '))}.` : ''].filter(Boolean).join(' ');
 }

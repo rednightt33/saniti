@@ -307,9 +307,12 @@ names what to measure.
 
 - **Looks like.** A chip redraws 957 rows; a selection rebuilds every card; a period change takes 255-498 ms against a
   250 ms budget; a relay parses and re-gzips 25-30 MB answers on its event loop; a registry check runs 25 minutes; a
-  window sorts its whole window on every bar; per-ticker logo requests on every scroll.
+  window sorts its whole window on every bar; per-ticker logo requests on every scroll. A chart smooth while the price stands
+  stops under the pointer each time a price comes, longer with every indicator added (M1703).
 - **Why.** A view change that redraws everything instead of the nodes that show it; long lists not windowed; a relay that
-  rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list.
+  rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list. A live
+  update built as the first drawing run once more: the whole history given again for one candle, every part in one piece, parts that
+  do not read what changed, options set that are so already. It looks right and tests well, for nobody moves the pointer meanwhile.
 - **Detect (measured).** `PAGE_PERFORMANCE.md` budgets and checks (timing and node identity in the page's look check);
   count nodes replaced per interaction; the time of the CI step.
   A drag (a column border, a splitter, an edge): count the long tasks and the layout and style time per pointer move at a 4x
@@ -324,8 +327,20 @@ names what to measure.
   whole series each time is this class, however small its own drawing (M1109: 435 copies of 6,103 candles in 30 moves). A tab switch:
   the hidden pages' own layouts count too, and what they draw by a stream or a clock (M1171: count it in a tab that is not shown;
   it must be 0). An opening: count the reads its request waits for one after the other (M1170).
-- **Examples.** M1109 (the drawing tools' copies, now one until the series changes), M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+  Live figures: move the pointer to and fro while an update comes every second, with six indicators and the real number of candles, and
+  read the frames (`verification/page_load/moving_figures.mjs`, for any page): none over 100 ms. Either of the two standing still
+  shows nothing. The rule and the table of causes and cures: PAGE_PERFORMANCE.md rule 13 (M1703: 750 ms to 50-83).
+- **Examples.** M1703 (every live price drew each indicator's 10,000 points again: the pointer stood up to 0.75 s), M1109 (the drawing tools' copies, now one until the series changes), M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
+- **Code.** M1703, `apps/edge-bff/terminal/src/app/indicators.ts` (fix `25fc40ce0`), run at every live price:
+  ```ts
+  // before: 10,000 points for one that changed, and options that were so already
+  pt.series.setData(points); pt.series.applyOptions({ visible: vis });
+  mine.forEach(inst => recompute(inst));                     // all of them in one piece
+  // after (app/seriesPoints.ts, app/firstView.ts)
+  setPoints(pt.series, points); setOptions(pt.series, { visible: vis });
+  betweenFrames(walk);                                       // one, then a frame for the pointer, then the next
+  ```
 
 ## C. Figures and data
 
@@ -1524,6 +1539,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1693 | Weeks before the data read 0 and NaN; an axis tick read as a minus (audit of five, 2026-12-29) | KS-14, KS-08 |
 | M1694 | "Exact" said of a sum that is not, and limits of the data not told (audit of five, 2026-12-29) | KS-21 |
 | M1695 | Rows of a contract without a price candle dropped from every sum (audit of five, 2026-12-29) | KS-16 |
+| M1702 | Five tests red on `main` for a day: lists not told of new files, test files sharing one database (the agent in CI, 2026-12-29) | KS-24, KS-29 |
 | M1703 | A live price made every indicator draw its whole history again: the pointer stood still up to 0.75 s (the user, 2026-12-29) | KS-13 |
 
 ### Checker findings with no ERRORS entry

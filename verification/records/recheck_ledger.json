@@ -75006,7 +75006,7 @@
    "tested_out_by": "",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "",
@@ -75036,7 +75036,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Charts with other lengths than the usual ones, with and without a number in the question, and follow-ups.",
@@ -75063,7 +75063,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The Screener page",
    "recheck_action": "Open every menu of the filter row at once after the page stands, on a slow line too, and with the file missing; the sentence beside a field; the example.",
@@ -75083,6 +75083,33 @@
   {
    "run": "",
    "errors": [
+    "M1707"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Indicators of prices, trades and brokers together, on a day the broker data is behind, on 15 minutes to a month, against sums of your own; a stock not traded for some days.",
+   "key": "agent_20261229-terminal-chat/M1707",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1707",
+   "title": "Price and broker figures compared on different days",
+   "finding": "\"saham lain yang sekarang mirip seperti ini apa aja?\" over INDY, 26 Oct to 6 Nov picked, on 29 December: the RSI of each stock was averaged over 16 to 29 December and its net ratio over 10 to 23 December.",
+   "fix_commits": [
+    "7b5f0245c"
+   ],
+   "fix_note": "ERRORS M1707, Fixed",
+   "author_test": "tests/on-chart.test.ts",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1707"
+  },
+  {
+   "run": "",
+   "errors": [
     "M1706"
    ],
    "open_row": "",
@@ -75090,7 +75117,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Every kind of answer over a chart with days picked: is each day used or named?",
@@ -75205,7 +75232,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
@@ -75213,6 +75240,60 @@
     "90bba2030"
    ],
    "from": "feature"
+  },
+  {
+   "key": "session_20261229-freeze/UD1044",
+   "finding_id": "UD1044",
+   "title": "The chart stands still under the pointer at every live price of a coin",
+   "errors": [
+    "M1703"
+   ],
+   "finding": "The user, 2026-12-29: \"Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth. Ini berlaku juga bukan hanya kalau hover chartnya ya, tapi hover crosshair-nya juga freeze kalau ada yang update di chart. Entah itu update harga, harganya bergerak, indikator lain bergerak.\"",
+   "fix_note": "ERRORS M1703, Solution",
+   "author_test": "By its author only: series_points.test.ts (400 random changes), derivatives_check.mjs \"a moving price under the pointer\" (red on the page of before), live_check.mjs, live_check_assets.mjs, look_check11, ticker_switch_check, chat_check.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1703",
+   "run": "session_20261229-freeze",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-LIVE",
+   "area": "Terminal: harga live di bawah kursor",
+   "fix_commits": [
+    "25fc40ce0"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "session_20261229-freeze/UD1043",
+   "finding_id": "UD1043",
+   "title": "Five tests red on main: lists not told of new files, a shared test database, a page over its budget",
+   "errors": [
+    "M1702"
+   ],
+   "finding": "\"Backend tests\" and \"Generated files\" red on every commit of main since 2026-12-29 11:33 UTC, none read to its last job.",
+   "fix_note": "ERRORS M1702, Solution",
+   "author_test": "By its author only: each of the five tests, and the gateway suite of 156, on the merged tree.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1702",
+   "run": "session_20261229-freeze",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "Tes otomatis",
+   "fix_commits": [
+    "25fc40ce0"
+   ],
+   "from": "fix"
   },
   {
    "key": "feature/ai-trader-find",
@@ -75231,7 +75312,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [

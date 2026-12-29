@@ -25836,23 +25836,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1703 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed, sent with the user's go of the same day)
+### M1703 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed in `25fc40ce0`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** 5M chart of a coin, the pointer moved without rest: smooth while the price stands, smooth without indicators; with six futures indicators and a price a second frames of 116 to 750 ms, about 20 over 100 ms in 14 seconds (1.9 s at half the processor's speed).
 - **Verified root causes (profiles of the page, each measured again after its cure):** (1) a new price changes the newest candle, and `refreshMulti` gave every line of every indicator its 10,000 points again: 80 to 130 ms an indicator, of which the formula was 10. (2) The contract's figures, every 10 s, computed every futures indicator in one block (250 to 600 ms). (3) The same indicators were computed again every 3 s with the price, which they do not read. (4) The library says "the crosshair moved" for each series that gets data while the pointer rests: every legend was written for each line. (5) It also looks for the line under the pointer at each point and each option given: 3 of the 3.5 ms of one; options that were so already were set again. (6) The futures rows were made anew from names and values (40 ms) and what is trapped counted for five days where the last candle was asked.
 - **General class:** work in proportion to the history, or to the number of parts, for a change of one point (KS-13).
-- **Solution (permanent):** `app/seriesPoints.ts` (what differs is given, by the points as drawn, so no rule names what may change), `betweenFrames`, `underPointer`, `Rows.times` and `named`, `trapped(rows, from)`; a glide of less than a pixel is not drawn. The longest frame is 50 to 83 ms, 100 at half the speed. PAGE_PERFORMANCE.md section 1 and rule 9.
+- **Solution (permanent):** `app/seriesPoints.ts` (what differs is given, by the points as drawn, so no rule names what may change), `betweenFrames`, `underPointer`, `Rows.times` and `named`, `trapped(rows, from)`; a glide of less than a pixel is not drawn. The longest frame is 50 to 83 ms, 100 at half the speed. PAGE_PERFORMANCE.md section 1 and rule 13.
 - **Checked:** `derivatives_check.mjs` "a moving price under the pointer" (red on the page of before): the frames, and every pane and legend equal to a page opened new; `series_points.test.ts`: 400 random changes against the library's own rules.
 - **Does not cover:** the library draws all panes at each change: with many panes a slow computer still drops frames while the price glides (C17, the user's own rule: a jump there would need a word of the user). `view_work_check.mjs` W6 asks for a count that the kept answers no longer give (red before this change too; what it guards, no long task at a live change, holds).
 - **Lesson:** a live chart is tried with a moving pointer and a moving price together, with indicators on.
 
-### M1702 — Five tests red on `main` for a day, left by work of other sessions: lists that were not told of new files, one database for all test files, a page over its budget (found 2026-12-29 by the agent reading CI; four fixed the same day, the budget asked: UD1043)
+### M1702 — Five tests red on `main` for a day, left by work of other sessions: lists that were not told of new files, one database for all test files, a page over its budget (found 2026-12-29 by the agent reading CI; fixed in `25fc40ce0`, on `main` since 2026-12-29, the budget raised by the user: UD1043; tested by its author only)
 
 - **Symptom:** "Backend tests" red on every commit since 11:33 UTC and "Generated files" since 14:52; each session read its own part and passed the rest by.
 - **Verified root causes:** (1) `apps/screener-table/Dockerfile` copies `shared/screen-columns.ts`, and `.railway/railway.ts` did not watch it: a change of it alone would not have built the engine again. (2) The list of what edge-bff's image copies (`test_backtest.py`) lacked `screener2/src/line.ts`. (3) The planted-items test did not know `press-*.js`, then `beside-*.js` and `days-*.js`; it reads the names of a page's files apart from the page now. `days-*.js` holds the lab's formulas on purpose: allowed while the whole tab is lab, held by a test that nobody without the tab gets any file of the page. A lab page may open another page in a frame (the AI chat). (4) `apps/ai-gateway/tests`: one database for every file of tests; 1,800 trades made up by the engine's tests pushed the gateway's one out of the 200 newest `read_cases` reads. The gateway itself was right: alone the file passed. (5) The new Screener's script is 169,995 characters of its 160,000 since the Columns menu of UD1031.
 - **General class:** a list kept beside the thing it lists (KS-24), and tests that share a store (KS-29).
 - **Solution (permanent):** the three lists; a database for each file of tests (`conftest.py`, scope module): 130 of 130. `AI_MODELS.md` was written again the same day. The watched file goes to Railway with the next `config apply`, at the latest when `live` moves past this commit.
-- **Does not cover:** (5): a budget is loosened with the user's word alone (PAGE_PERFORMANCE.md), or the page is split.
+- **(5):** the budget is 172,000 since 2026-12-29, by the user's word (UD1043: "Kirim dan naikkan batas"); for the time until the smaller page came the same evening (M1705, 158,460): 160,000 again, for a page that beats a budget tightens it (PAGE_PERFORMANCE.md).
+- **Does not cover:** a new tab's files, whose lists are still written by hand in `test_backtest.py` and `.railway/railway.ts`: a red test names what is missing.
 - **Lesson:** a red run on `main` is read to its last job by whoever pushes next, whoever made it red.
 ### M1698 — The gateway went on with 1% of risk after the owner's 3% was installed (found 2026-12-29 by the agent in the start log; corrected the same day)
 
@@ -25896,7 +25897,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1706 — Days picked on the chart had no part in "mirip INDY", and nothing said so (found 2026-12-29 by the agent, trying the user's question "cari kondisi serupa seperti ini" on the engine; fixed in `27be03584`, on the session branch, not deployed; on the beta in the chat since the same day; tested by its author only)
+### M1707 — "Which stocks look so now" compared the price figures and the broker figures on different days (found 2026-12-29 by the agent, reading the first answers of the beta; fixed in `7b5f0245c`, on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** over INDY, on 29 December with broker data to the 23rd, RSI was averaged over 16 to 29 December and the net ratio over 10 to 23 December, and the answer said "dalam 10 hari terakhir (sampai 29 Des)". Six stocks came; the answer beside the chart's own periods (the same stock) was right.
+- **Verified root cause (code):** `screen.ts` `likeThen` took the newest `n` candles of each figure, counted from that figure's own newest day. The trial and the pictures were made on data that ended on one day for both, so nothing showed it.
+- **General class:** several figures told together, each counted back from its own last day. It bites where the figures are put side by side as one moment: here the days picked too (`wasOf`), and an hour's RSI beside a day's net ratio (ten hours against ten days). A list of single conditions is not concerned: each says its own day.
+- **Fixed (permanent):** the candles end on the newest day all the figures have, stock by stock (`Screener.together`), for the stocks and for the days picked; all figures are read on candles of one length, the day's where one has no others, and the note says so; the day named is the one compared on (`like.until`).
+- **Covers:** every indicator and every data source that ends on a day of its own, one to come too. **Not:** "mirip INDY" without days (each figure of its own newest day, as its card says).
+- **Verified:** `tests/on-chart.test.ts` on a market whose prices, trades and brokers end on three days, against sums made by hand.
+
+### M1706 — Days picked on the chart had no part in "mirip INDY", and nothing said so (found 2026-12-29 by the agent, trying the user's question "cari kondisi serupa seperti ini" on the engine; fixed in `27be03584`, on the beta since 2026-12-29 (`0d6d5f9cc`); tested by its author only)
 
 - **Symptom:** asked over INDY with no days picked, with 21 Oct to 17 Nov and with 29 Jul to 28 Aug, the list of stocks like INDY was the same ten, each beside INDY as it was on 23 December.
 - **Verified root cause:** "like a stock" compares the figures of one day; `on-chart.ts` told the model of the days picked, and an answer with no place for them was read and shown as if they had been used.
@@ -25905,7 +25915,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every kind of answer. **Not:** a time in the question's own words goes before the days picked, and nothing is said of them then.
 - **Verified:** `tests/on-chart.test.ts` (levels, a list, brokers), `test_days_picked_that_an_answer_leaves_out_are_said`.
 
-### M1705 — The Screener page weighed 169,995 bytes over its budget of 160,000, and CI was red from the deploy of the columns on (found 2026-12-29 by the agent in CI, `edge-bff-pages` since `19e32da3e`; fixed in `0419d00a1`, on the session branch, not deployed; tested by its author only)
+### M1705 — The Screener page weighed 169,995 bytes over its budget of 160,000, and CI was red from the deploy of the columns on (found 2026-12-29 by the agent in CI, `edge-bff-pages` since `19e32da3e`; fixed in `0419d00a1`, on the beta since 2026-12-29 (`0d6d5f9cc`); tested by its author only)
 
 - **Symptom:** `screener2/tests/bundle.test.mjs` failed on `main`; the page itself worked.
 - **Verified root cause (both commits built again):** the page stood 630 bytes under its budget (159.37 KB at `567cfd184`), and the columns (UD1031) added 10.8 KB to its one script (170.16 KB at `19e32da3e`). Why the test did not stop that work before its deploy is not verified; it reads a file that was built, so a run without a build before it says nothing of the change (suspected).
@@ -25914,7 +25924,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** the Screener and the AI Screener. **Not:** the other pages, which are under their budgets.
 - **Verified:** the build and its test, in that order; the two pages' browser tests; a panel that never stood while this was made (a file asked for the name of one it does not know) was found by them and put right.
 
-### M1704 — A length the question does not name was the Screener's usual one, not the one the chart shows (found 2026-12-29 by the agent among three paid questions on the beta; fixed in `0419d00a1`, on the session branch, not deployed; on the beta in the chat since the same day; tested by its author only)
+### M1704 — A length the question does not name was the Screener's usual one, not the one the chart shows (found 2026-12-29 by the agent among three paid questions on the beta; fixed in `0419d00a1`, on the beta since 2026-12-29 (`0d6d5f9cc`); tested by its author only)
 
 - **Symptom:** "tandai hari ketika net ratio di atas 10% tapi harganya turun" was read with the net ratio of 5 days; a chart whose pane says "Net Ratio (1D)" shows another figure.
 - **Verified root cause:** the model writes only settings that differ from the usual ones of the catalog (5 days for FL58); what the chart shows was never sent.
