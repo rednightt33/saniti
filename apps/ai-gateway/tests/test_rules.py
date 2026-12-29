@@ -12,18 +12,18 @@ def candle(o, h, l, c):
 
 
 def test_one_percent_is_what_is_lost_at_the_stop_costs_included():
-    q, risk, lev = R.sized(10_000, 1, 100, 98, 0, 5)
+    q, risk, lev = R.sized(10_000, 1, 100, 98, 0, 5, 0, 5)
     assert risk == pytest.approx(100) and q == pytest.approx(100 / (2 + .198)) and lev == pytest.approx(q * 100 / 10_000)
     fees, usd, r = R.result('long', q, 100, 98, 0, risk)
     assert usd == pytest.approx(-100) and r == pytest.approx(-1) and fees == pytest.approx(.001 * q * 198)
     # a near stop means leverage, up to the most allowed; then less is at risk
-    q, risk, lev = R.sized(10_000, 1, 100, 99.9, 0, 5)
+    q, risk, lev = R.sized(10_000, 1, 100, 99.9, 0, 5, 0, 5)
     assert lev == pytest.approx(5 * 1) if q * 100 == pytest.approx(50_000) else lev < 5
-    q, risk, lev = R.sized(10_000, 1, 100, 99.99, 30_000, 5)
+    q, risk, lev = R.sized(10_000, 1, 100, 99.99, 30_000, 5, 0, 5)
     assert lev == pytest.approx(2) and risk < 100
     for balance, used, said_ in ((0, 0, 'used up'), (10_000, 50_000, 'whole leverage')):
         with pytest.raises(R.NotOpened, match=said_):
-            R.sized(balance, 1, 100, 98, used, 5)
+            R.sized(balance, 1, 100, 98, used, 5, 0, 5)
 
 
 def test_a_candle_ends_a_trade_to_its_disadvantage():
@@ -45,13 +45,24 @@ def test_funding_is_paid_by_longs_above_zero():
     assert year == pytest.approx(10) and R.funding('short', 2, 50, 10) == pytest.approx(-R.funding('long', 2, 50, 10)) and R.funding('long', 2, 50, None) == 0
 
 
+def test_a_position_is_worth_the_least_unless_its_stop_would_cost_more():
+    """the user 2026-12-29: "Leverage minimal 1 lah", and where both cannot be: "Risiko 3% menang" """
+    size = lambda risk, stop: R.sized(10_000, risk, 100, stop, 0, 25, 1, 3)              # noqa: E731
+    q, risk, lev = size(.25, 98)
+    assert lev == pytest.approx(1) and risk == pytest.approx(219.8), 'a small risk is raised to it'
+    assert size(None, 98) == size(.25, 98) and size(3, 98)[2] == pytest.approx(3 / 2.198)
+    q, risk, lev = size(1, 90)
+    assert risk == pytest.approx(300) and lev == pytest.approx(3 / 10.19), 'a stop 10 % away'
+    assert size(9, 98)[1] == pytest.approx(300), 'never more than the most'
+
+
 def test_many_trades_never_lose_more_than_the_risk_but_through_a_gap():
     rnd = random.Random(7)
     for _ in range(3000):
         side, entry = rnd.choice(['long', 'short']), 10 ** rnd.uniform(-6, 5)
         d, far = R.sign(side), rnd.uniform(.003, .2)
         stop, target = entry * (1 - d * far), entry * (1 + d * far * rnd.uniform(.5, 4))
-        q, risk, lev = R.sized(10_000, 1, entry, stop, 0, 5)
+        q, risk, lev = R.sized(10_000, 1, entry, stop, 0, 5, 0, 5)
         assert risk <= 100 + 1e-9 and lev <= 5 + 1e-9
         p, first = entry, True
         while True:

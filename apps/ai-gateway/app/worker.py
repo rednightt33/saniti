@@ -14,6 +14,8 @@ KEY_HEADER, CATALOG_S, PAST_S = 'x-indicator-worker-key', 600, 600     # a past 
 class Unavailable(Exception):
     """The worker does not answer, or has nothing to give: the words are for the AI."""
 
+ONE_QUESTION = 200                                         # alarms in one /v1/check, the most the service takes (asset-indicator-worker src/server.ts)
+
 
 class Worker:
     def __init__(self, url, key, transport=None, clock=time.monotonic, seconds=60, longest=None):
@@ -46,7 +48,7 @@ class Worker:
 
     async def check(self, alarms):
         """{alarm id: {coins: [{ticker, waits, closes: [{at, met, was, each, now}]}], error?}}: the newest close of each coin that can be judged, and those since the alarm's `after`; waits: a later one is on its way"""
-        return {a['id']: a for a in (await self._post('/v1/check', {'alarms': alarms}))['alarms']}
+        return {a['id']: a for i in range(0, len(alarms), ONE_QUESTION) for a in (await self._post('/v1/check', {'alarms': alarms[i:i + ONE_QUESTION]}))['alarms']}
 
     async def rehearse(self, alarm, quiet_seconds):
         """how often it would have rung in the candles held; it reads weeks of every coin, one after another"""
@@ -97,6 +99,10 @@ class Worker:
     async def then(self, ticker, at, timeframes):
         """every reading of a coin as it stood at a moment of the past"""
         return (await self._get('/v1/then', ticker=ticker, at=int(at), tf=','.join(timeframes))).json()
+
+    async def unusual(self, timeframe):
+        """{timeframe, days, marks: [{indicator, output, compare, op, level, per_day, now}]}: what can stand outside its own habit, how often it begins on a day (none: being counted) and the coins it is so for"""
+        return (await self._get('/v1/unusual', tf=timeframe)).json()
 
     async def map(self):
         return (await self._get('/v1/map')).json()['coins']

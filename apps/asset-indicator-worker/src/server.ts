@@ -32,6 +32,7 @@ export function answer(room: Room, url: URL): { json?: unknown; text?: string } 
   const q = url.searchParams, text = q.get('as') === 'text';
   if (url.pathname === '/v1/catalog') return { json: { timeframes: TIMEFRAMES, indicators: ITEMS.map(({ settings: _s, mtf: _m, req: _r, ...x }) => x) } };
   if (url.pathname === '/v1/map') { const m = room.map(); return text ? { text: mapText(m) } : { json: { coins: m.map(s => 'frames' in s ? { ...s, frames: s.frames.map(({ readings: _, ...f }) => f) } : s) } } }
+  if (url.pathname === '/v1/unusual') return { json: room.unusual(tfOf(one(q, 'tf'))) };
   if (url.pathname === '/v1/sheet') {
     const ticker = one(q, 'ticker'), s = room.sheet(ticker, q.get('tf') ? q.get('tf')!.split(',').map(tfOf) : TIMEFRAMES);
     if (!s) throw new Refusal(404, 'NO_SHEET', `${ticker} has no sheet. Held: ${[...room.coins.keys()].join(', ') || 'none yet'}.`); return text ? { text: sheetText(s) } : { json: plain(s) };

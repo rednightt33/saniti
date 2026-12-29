@@ -58,3 +58,16 @@ test('an entry rule rings live where the past has it: figures over candles, agai
   // the figures it was judged on come with it, and what stood beside them
   const [k] = s.room.check([all[0]], T + 28 * STEP + 80)[0].coins[0].closes.slice(-1), b = s.room.coins.get(A)!.frames.get('5m')!.bars, n = b.c.length - 1; assert.deepEqual([k.now[0], k.beside[0]].map(v => v!.toPrecision(6)), [b.c[n], Math.max(b.h[n - 1], b.h[n - 2], b.h[n - 3])].map(v => v.toPrecision(6)));
 });
+test('what is unusual now is what an alarm of that condition says, and how often it begins what a rehearsal counts', async () => {
+  const s = await stand([mkt(A), mkt(B)], T + 100); await s.look(); assert.equal(s.room.unusual('5m').days, null, 'not counted yet'); let u = s.room.unusual('5m');
+  for (let i = 0; i < 400 && u.days === null; i++) { await new Promise(ok => setTimeout(ok, 25)); u = s.room.unusual('5m') } assert.ok(u.days! >= 10, String(u.days));
+  const on = u.marks.filter(m => m.now.length); assert.ok(on.length > 3 && u.marks.some(m => m.per_day! > 0));
+  for (const m of u.marks.filter((_, i) => i % 9 === 0)) {
+    const a = { id: 'm', tickers: null, timeframe: '5m', match: 'all', conditions: [{ indicator: m.indicator, output: m.output, compare: m.compare, op: m.op, level: m.level }] } as unknown as Alarm;
+    assert.deepEqual(m.now, s.room.check([a])[0].coins.filter(x => x.closes.at(-1)!.met).map(x => x.ticker)); const p = await s.room.rehearse(a, 0), n = p.coins.reduce((q, x) => q + x.rings, 0) / p.days; assert.ok(Math.abs(m.per_day! - n) <= .1 * n + .3, `${m.indicator}.${m.output}: ${m.per_day} and ${n}`);
+  }
+});
+test('a coin nobody trades is told from one whose feed stands still', async () => {
+  const s = await stand([mkt(A)], T + 100); await s.look(); const [now] = s.room.map((T + 100) * 1000) as any[]; assert.equal(now.heard_at, s.room.coins.get(A)!.live!.through);
+  s.room.coins.get(A)!.live!.through = T + 5 * STEP; assert.equal((s.room.map((T + 5 * STEP) * 1000) as any[])[0].heard_at, T + 5 * STEP); assert.ok((s.room.map((T + 5 * STEP) * 1000) as any[])[0].frames[0].closed_at <= T);
+});

@@ -2,7 +2,8 @@
 
 - In at the open of the first 5-minute candle after the decision; out at the stop or target when a candle touches it, the stop first when it touches both, and at the open when a candle opens past it.
 - FEE_PCT per side for fees and slippage. Funding by the rate at each candle, on the position's value: a long pays a rate above zero.
-- The risk is what is lost at the stop, both sides' costs included; the size follows from it, so a near stop means leverage. All positions together stay within max_leverage x the balance."""
+- The risk is what is lost at the stop, both sides' costs included; the size follows from it, so a near stop means leverage. A position is worth at least least_leverage x the balance, unless its stop is so far that this would risk more
+  than most_risk_pct; all together stay within max_leverage x the balance."""
 import math
 
 from ..checks import FEE_PCT
@@ -18,9 +19,15 @@ def sign(side):
     return 1 if side == 'long' else -1
 
 
-def sized(balance, risk_pct, entry, stop, in_use, max_leverage):
-    """-> (quantity, risk in dollars, leverage). `in_use`: the value of the other open positions"""
+def risk_at(leverage, entry, stop):
+    """percent of the balance a position worth so many times the balance loses at its stop"""
+    return 100 * leverage * (abs(entry - stop) + FEE * (entry + stop)) / entry
+
+
+def sized(balance, risk_pct, entry, stop, in_use, max_leverage, least_leverage, most_risk_pct):
+    """-> (quantity, risk in dollars, leverage). `risk_pct`: what was asked for, None: the least position. `in_use`: the value of the other open positions"""
     lost, room = abs(entry - stop) + FEE * (entry + stop), balance * max_leverage - in_use
+    risk_pct = min(most_risk_pct, max(risk_pct or 0, risk_at(least_leverage, entry, stop)))
     if balance <= 0:
         raise NotOpened('the balance is used up')
     if room <= 0:

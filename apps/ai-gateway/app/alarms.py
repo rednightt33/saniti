@@ -1,6 +1,6 @@
 """The alarms an AI trader sets for itself (EXEC-AI-TRADER, the user 2026-12-28: "Alarm itu AI yang set. Bukan kita"): what one must be, how it reads in words, and which are in force with what became of
 them. asset-indicator-worker judges them (src/alarm.ts), the engine rings them (engine/desk.py), the gateway takes them down (tools.py). The entry rule of a strategy is one of them, made from the strategy itself:
-each coin it rings for is a signal."""
+each coin it rings for is a signal, and the engine goes in. There is no most number of them (the user 2026-12-29: "Oke, hapus")."""
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -8,21 +8,21 @@ from pydantic import BaseModel, ConfigDict, Field
 from .checks import PRICE, Refused, known, reward
 from .reading import plain, seconds_of
 
-MOST, MOST_CONDITIONS, MOST_WITHIN, MOST_OVER = 10, 8, 100, 300
+MOST_CONDITIONS, MOST_WITHIN, MOST_OVER = 8, 100, 300
 PRICES = ('close', 'open', 'high', 'low', 'volume')
-QUIET_CANDLES = 4                                           # an entry rule that comes true again within so many of its candles is the same signal
 SIDES = {'above': 'above', 'below': 'below', 'crosses_above': 'crosses above', 'crosses_below': 'crosses below'}
 
 # the newest version of each name
 NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
 # a ring led to a trade when the call it was told in did: the decision came after that call and before the next one
 RECORD = '''WITH led AS (SELECT (SELECT q.run_id FROM ai_trader.run q WHERE q.trader = t.trader AND q.state <> 'refused' AND q.called_at <= d.created_at ORDER BY q.called_at DESC LIMIT 1) AS run_id
-    FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE t.trader = %s AND t.status <> 'not_entered')
-    SELECT alarm_id, count(*) AS rings, max(at) AS last, (array_agg(array_to_string(tickers, ',') ORDER BY ring_id DESC))[1] AS last_coins, count(*) FILTER (WHERE run_id IN (SELECT run_id FROM led)) AS trades
+    FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE t.trader = %s AND t.status <> 'not_entered' AND NOT d.by_edge)
+    SELECT alarm_id, count(*) AS rings, max(at) AS last, (array_agg(array_to_string(tickers, ',') ORDER BY ring_id DESC))[1] AS last_coins, count(*) FILTER (WHERE run_id IN (SELECT run_id FROM led)
+        OR ring_id IN (SELECT g.ring_id FROM ai_trader.signal g JOIN ai_trader.trade t USING (decision_id) WHERE t.status <> 'not_entered')) AS trades
     FROM ai_trader.alarm_ring WHERE alarm_id = ANY(%s) GROUP BY alarm_id'''
 # the rings of an alarm, whichever version of it, that no trade came of, and what the price did in the 72 hours after (engine/study.py)
 MISSED = RECORD.split('    SELECT alarm_id')[0] + '''    SELECT a.name, r.at, x.ticker::text AS ticker, x.h24_pct, x.h72_pct, x.high_pct, x.low_pct FROM ai_trader.ring_after x JOIN ai_trader.alarm_ring r USING (ring_id) JOIN ai_trader.alarm a USING (alarm_id)
-    WHERE a.trader = %s AND a.name = ANY(%s) AND (r.run_id IS NULL OR r.run_id NOT IN (SELECT run_id FROM led WHERE run_id IS NOT NULL)) ORDER BY r.at DESC, x.ticker LIMIT 200'''
+    WHERE a.trader = %s AND a.name = ANY(%s) AND a.strategy_id IS NULL AND (r.run_id IS NULL OR r.run_id NOT IN (SELECT run_id FROM led WHERE run_id IS NOT NULL)) ORDER BY r.at DESC, x.ticker LIMIT 200'''
 RUNG = 'SELECT DISTINCT alarm_id FROM ai_trader.alarm_ring WHERE alarm_id = ANY(%s)'
 
 
@@ -57,7 +57,8 @@ class Condition(BaseModel):
     level: float | None = Field(None, description='Not given with average; for a price line in %, see compare. With than: added to that figure (RSI 3 above its lowest: level 3), none is 0')
     timeframe: str | None = Field(None, description='A longer timeframe than the alarm\'s, read at its last closed candle: a 4h trend beside a 5m trigger. A crossing there stays true until that timeframe\'s next close. None: the alarm\'s own')
     ticker: str | None = Field(None, description='Another coin to read, for example CRYPTO:BTC as a filter for every coin. None: the coin the alarm is judged for')
-    over: Over | None = Field(None, description='Compare the figure over its last candles. With over or than a figure is taken as it stands: a price line is its own price, a running sum its sum')
+    over: Over | None = Field(None, description='Compare the figure over its last candles. With compare percentile or sd it stands beside its own past: longs liquidated, sum of 6 candles, percentile above 95 is an anomaly you count yourself. '
+                                                 'With over or than a figure is taken as it stands: a price line is its own price, a running sum its sum')
     than: Than | None = Field(None, description='Compare with another figure in place of a fixed level')
     within: int | None = Field(None, ge=2, le=MOST_WITHIN, description='True when it held at any of this many last candles, this one among them. None: now')
     times: int | None = Field(None, ge=1, le=MOST_WITHIN, description='With within: at so many of them at least')
@@ -71,7 +72,7 @@ class Setup(BaseModel):
 
 
 class Entry(BaseModel):
-    """When a strategy goes in, as conditions EDGE judges itself at every close."""
+    """When a strategy goes in, as conditions EDGE judges itself at every close. The moment all of it is true EDGE goes in."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
     side: Literal['long', 'short']
     timeframe: str = Field(description='At whose closes it is judged: the shortest of its conditions')
@@ -80,6 +81,8 @@ class Entry(BaseModel):
     setup: Setup | None = Field(None, description='For "first this, then that"')
     stop_atr: float = Field(gt=0, le=50, description='The stop, in ATR(14) of this timeframe from the price it goes in at. Where yours stands at a swing: its usual distance; the trade itself may have another')
     target_atr: float = Field(gt=0, le=200, description='The target, the same way')
+    risk_pct: float | None = Field(None, gt=0, description='What a trade loses at its stop, percent of the balance: yours to choose by how strong its figures are. A position worth less than the least one (read_account) is raised to it. None: the least one')
+    risks: dict[str, float] = Field({}, max_length=100, description='Another risk_pct for single coins, by ticker')
 
 
 class Reading(BaseModel):
@@ -118,27 +121,26 @@ def rule(conditions, setup, catalog, timeframe, coins):
     return [one(c, catalog, timeframe, coins) for c in conditions], setup and {'conditions': [one(c, catalog, timeframe, coins) for c in setup.conditions], 'within': setup.within}
 
 
-def entry(e: Entry, catalog, coins, least_reward):
+def entry(e: Entry, catalog, coins, least_reward, max_risk_pct):
     """the entry rule of a strategy as it is stored"""
     tf = known(e.timeframe, catalog['timeframes'], 'timeframe')
     for t in e.tickers:
         known(t, coins, 'coin that is read')
     if round(reward(0, e.stop_atr, e.target_atr), 2) < least_reward:
         raise Refused(f'Risk Reward is {e.target_atr / e.stop_atr:.2f}: the target is at least {least_reward:g} times as far as the stop.')
+    for t in e.risks:
+        known(t, e.tickers or coins, 'coin of this rule')
+    if any(not 0 < v <= max_risk_pct for v in (*([] if e.risk_pct is None else [e.risk_pct]), *e.risks.values())):
+        raise Refused(f'A trade may lose at most {max_risk_pct:g}% of the balance at its stop.')
     conditions, setup = rule(e.conditions, e.setup, catalog, tf, coins)
-    return {'side': e.side, 'timeframe': tf, 'coins': list(dict.fromkeys(e.tickers)) or None, 'conditions': conditions, **({'setup': setup} if setup else {}), 'stop_atr': e.stop_atr, 'target_atr': e.target_atr}
+    return {'side': e.side, 'timeframe': tf, 'coins': list(dict.fromkeys(e.tickers)) or None, 'conditions': conditions, **({'setup': setup} if setup else {}), 'stop_atr': e.stop_atr, 'target_atr': e.target_atr,
+            **({'risk_pct': e.risk_pct} if e.risk_pct else {}), **({'risks': e.risks} if e.risks else {})}
 
 
 def alarm_of(name, e):
-    """the alarm that is the entry rule of a strategy"""
-    return {'alarm_id': 'new', 'name': name, 'coins': e['coins'], 'timeframe': e['timeframe'], 'match': 'all', 'conditions': e['conditions'], 'setup': e.get('setup'), 'quiet_minutes': max(5, QUIET_CANDLES * seconds_of(e['timeframe']) // 60), 'once': False,
+    """the alarm that is the entry rule of a strategy: it keeps no quiet (engine/desk.py ring)"""
+    return {'alarm_id': 'new', 'name': name, 'coins': e['coins'], 'timeframe': e['timeframe'], 'match': 'all', 'conditions': e['conditions'], 'setup': e.get('setup'), 'quiet_minutes': 5, 'once': False,
             'reason': 'The entry rule of this strategy: when it rings, all of it is true.'}
-
-
-def technical(e, catalog):
-    """the technical figures an entry rule reads of its own coin: [(indicator, output, timeframe)]"""
-    out = [(c['indicator'], c['output'], c.get('timeframe') or e['timeframe']) for c in [*e['conditions'], *e.get('setup', {}).get('conditions', [])] if not c.get('ticker') and c['indicator'] != PRICE and out_of(c, catalog)[0] and out_of(c, catalog)[0]['group'] != 'Contract']
-    return list(dict.fromkeys(out))
 
 
 def output_of(c, catalog):
@@ -175,12 +177,14 @@ def figure(c: Condition, catalog):
         raise Refused('times says at how many of the candles of within: give within, and not more than that.')
     base.update({k: v for k, v in (('within', c.within), ('times', c.times), ('over', c.over and c.over.model_dump())) if v is not None})
     if c.over is not None or c.than is not None:
-        if c.compare != 'value':
-            raise Refused(f'{name}: over and than compare the value, not its {c.compare}.')
+        if c.compare != 'value' and c.than is not None:
+            raise Refused(f'{name}: than compares the value, not its {c.compare}.')
         if c.over is not None and c.over.how != 'change' and c.over.n < 2 or c.than and c.than.over and c.than.over.how != 'change' and c.than.over.n < 2:
             raise Refused(f'{name}: over reads at least 2 candles.')
-        if c.than is None and c.level is None:
-            raise Refused(f'{name}: give a level, or than.')
+        if c.than is None and (c.level is None) != (c.compare == 'average'):
+            raise Refused(f'{name}: ' + ('its average is the level, so give none.' if c.compare == 'average' else 'give a level, or than.'))
+        if c.compare == 'percentile' and not 0 <= c.level <= 100:
+            raise Refused('A percentile is from 0 to 100.')
         if c.than is not None:
             base['than'] = {'indicator': c.than.indicator, 'output': taken(c.than, catalog)[1], **{k: v for k, v in (('over', c.than.over and c.than.over.model_dump()), ('before', c.than.before or None), ('setup', c.than.setup or None)) if v is not None}}
         return base

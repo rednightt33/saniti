@@ -10,7 +10,7 @@ from .rules import FEE, result, sign, through
 
 FRAMES = ('5m', '15m', '1h', '4h')
 AFTER, GIVE_UP, AGAIN_S = timedelta(hours=72), timedelta(days=12), 600      # the 15-minute candles held reach 46 days back
-SEEN_AFTER, FOLLOWED_EVERY, HOLD_HOURS = timedelta(minutes=4), timedelta(hours=1), 72                    # a signal is photographed when the contract's last figures of its close are there, as an AI saw them that day; a rule without a time holds three days
+SEEN_AFTER, FOLLOWED_EVERY, HOLD_HOURS = timedelta(minutes=4), timedelta(hours=1), 48                    # a signal is photographed when the contract's last figures of its close are there, as an AI saw them that day; a chance an AI named without a time is followed as long as a trade is held
 # the oldest trade that ended and lacks a moment that has come
 NEXT = '''SELECT t.*, m.moment FROM ai_trader.trade t CROSS JOIN (VALUES ('exit', interval '0'), ('after', %(after)s::interval)) m (moment, wait)
     WHERE t.status = 'closed' AND t.ended_at > %(now)s::timestamptz - %(give_up)s::interval AND t.ended_at + m.wait <= %(now)s AND NOT t.trade_id || m.moment = ANY(%(later)s)

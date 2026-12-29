@@ -28,7 +28,7 @@ class Settings:
     worker_url: str
     worker_key: str
     traders: tuple[tuple[str, str], ...]                   # (trader, key)
-    max_risk_pct: float = 1.0
+    max_risk_pct: float = 3.0
     least_reward: float = 1.2                              # the target's distance over the stop's, at least
     longest: str = '4h'                                    # the longest timeframe the AI traders are given
 
@@ -79,7 +79,7 @@ def load(environ=os.environ) -> Settings:
         raise ValueError(f'no {KEY_PREFIX}<NAME> is set: the gateway would let nobody in')
     if len({t for t, _ in traders}) < len(traders) or len({k for _, k in traders} | {worker_key}) <= len(traders):
         raise ValueError(f'every {KEY_PREFIX}<NAME> names another trader and holds a key of its own')
-    raw = environ.get('AI_TRADER_MAX_RISK_PCT', '').strip() or '1'
+    raw = environ.get('AI_TRADER_MAX_RISK_PCT', '').strip() or '3'
     try:
         risk = float(raw)
     except ValueError:

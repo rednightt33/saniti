@@ -17,7 +17,7 @@ CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another 
 # two groups are compared once each has this many trades; what stands out must be rarer than CHANCE
 LEAST, CHANCE, SHOWN = 8, .01, 12
 MOVED = 25                                                 # and one that went this many places between the entry and the exit has changed
-PROVEN_TRADES, BEST_PCT = 30, 5                             # what the tasks call passed: so many trades on the coin, and a gain also without its best ones. Told where it is missing, never refused
+PROVEN_TRADES, BEST_PCT = 30, 5                             # what the owner calls passed (`judged`): so many trades on the coin, and a gain also without its best ones
 ODD = 5                                                    # a reading in the outer 5% on either side of its own 30 days was unusual
 
 
@@ -25,7 +25,6 @@ class CoinResult(BaseModel):
     """How a test ended on one coin, percent a trade after costs."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
     ticker: str
-    verdict: Literal['supported', 'rejected', 'unclear'] = Field(description='For this coin by itself')
     trades: int = Field(ge=0)
     win_rate_pct: float | None = Field(None, ge=0, le=100, description='Needed when there were trades')
     average_net_pct: float | None = Field(None, ge=-100, le=1000, description='Needed when there were trades')
@@ -72,8 +71,27 @@ def rule_of(e, name):
     return name or (names[0] if names else '')
 
 
+def judged(trades, net, other, rest):
+    """the verdict of a rule on a coin, by the owner's four conditions and nothing else (2026-12-29: "Jangan kamu kasih kondisi yang saya nggak pernah setuju"): supported, all of them hold; rejected, it lost or did no better than
+    without the signal; unclear, anything between. The migration 20261229_150 counted the tests of before the same way"""
+    if trades >= PROVEN_TRADES and None not in (net, other, rest) and net > 0 and net > other and rest > 0:
+        return 'supported'
+    return 'rejected' if trades > 0 and (net <= 0 or other is not None and net <= other) else 'unclear'
+
+
+def verdict_of(c):
+    return judged(c.trades, c.average_net_pct, c.without_signal_pct, c.without_best_pct)
+
+
+def overall(results):
+    """the verdict of a test as a whole: supported where a rule holds on a coin; else unclear while a rule gained over its coins together"""
+    if any(verdict_of(c) == 'supported' for r in results for c in r.coins):
+        return 'supported'
+    return 'unclear' if any((together(r.coins)[2] or 0) > 0 for r in results) else 'rejected'
+
+
 def weak(r):
-    """what a coin whose test is called supported still lacks of what the tasks call passed (task/common.md)"""
+    """which of the four conditions a rule lacks on a coin"""
     net, other, rest = r['average_net_pct'], r['without_signal_pct'], r['without_best_pct']
     said = [f'{r["trades"]} trades, fewer than {PROVEN_TRADES}'] * (r['trades'] < PROVEN_TRADES) + ['no gain after costs'] * (net is None or net <= 0)
     said += ['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net is not None and net <= other)
@@ -88,13 +106,6 @@ def together(coins):
 
 def signed(v, digits=2):
     return f'{v:+.{digits}f}%'
-
-
-TRIAL, TRIAL_RISK_PCT, TRIAL_OPEN = 'PERCOBAAN', .25, 5       # how the rules of a trial begin, and what it keeps to (task/common.md): told, never refused
-
-
-def trial(rules):
-    return rules.lstrip().upper().startswith(TRIAL)
 
 
 UNNAMED = '(That test is from before rules had names: where it held several, the figures may be another rule\'s.)'
@@ -121,17 +132,6 @@ def per_coin(tests, traded):
     if traded:
         said += ' Traded: ' + ', '.join(f'{short(r["ticker"])} {r["trades"]}, {r["average_r"]:+.2f} R a trade' for r in traded) + '.'
     return said
-
-
-def lane(rules, test, ticker, risk_pct, others):
-    """at an entry: which lane it goes in and whether it keeps to it. `others`: the trials open already. Told, it holds nothing up"""
-    if trial(rules):
-        said = [f'it risks {risk_pct:g}% and a trial {TRIAL_RISK_PCT:g}%'] * (risk_pct > TRIAL_RISK_PCT) + [f'it is trial {others + 1} and {TRIAL_OPEN} are open at once'] * (others >= TRIAL_OPEN)
-        return f' It is a trial, but {" and ".join(said)}: put it right with adjust or close, or say why in your notes.' if said else f' It is a trial ({others + 1} of at most {TRIAL_OPEN} open).'
-    held = test is not None and test['verdict'] == 'supported'
-    if held and risk_pct > TRIAL_RISK_PCT and weak(test):
-        return f' Its test on {short(ticker)} is called supported, but: {"; ".join(weak(test))}. An idea that has not passed risks {TRIAL_RISK_PCT:g}%.'
-    return '' if held or risk_pct <= TRIAL_RISK_PCT else f' No test of it held on {short(ticker)} and its rules do not begin with {TRIAL}: at {risk_pct:g}% it goes in as proven. An idea that is not proven risks {TRIAL_RISK_PCT:g}%.'
 
 
 def advice(test, ticker):

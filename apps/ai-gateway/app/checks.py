@@ -29,7 +29,7 @@ def reward(price, stop, target):
 
 
 def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk_pct, least_reward=1.2):
-    """An `open` that could be carried out as it stands. The size, the open positions and the day's loss are the engine's to judge (stage 3)."""
+    """An `open` that could be carried out as it stands. The size is the engine's to count."""
     if action != 'open':
         return
     if not fresh:
@@ -51,4 +51,4 @@ def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk
         raise Refused(f'The stop is {distance:.2f}% away and going in and out costs about {2 * FEE_PCT:g}%: the cost alone is more than the risk. Give it more room.')
     if round(reward(price, stop, target), 2) < least_reward:
         raise Refused(f'Risk Reward is {reward(price, stop, target):.2f}: at {price} the target is {100 * abs(target - price) / price:.2f}% away and the stop {distance:.2f}%. It is at least {least_reward:g}; there is no most. '
-                      'If the price has run already, leave the trade; do not pull the stop closer for the sum.')
+                      'Do not pull the stop closer for the sum.')

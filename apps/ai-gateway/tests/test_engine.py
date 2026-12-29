@@ -27,6 +27,7 @@ class Market:
     def __init__(self):
         self.now, self.bars, self.readings, self.down, self.gone, self.rate = T0, {}, {}, False, set(), None
         self.behind = {}                                   # {coin: seconds its newest close comes later}
+        self.quiet = {}                                    # {coin nobody trades: when something of its contract came last, None: it comes with the candles of the others}
         self.rate_late, self.unlisted = 0, set()           # seconds a candle's funding rate comes after its price; coins that left the list
         for t in (A, B):
             self.bars[t] = [(T0 - 300 * i, 100., 100., 100., 100.) for i in range(3, 0, -1)]
@@ -38,6 +39,8 @@ class Market:
     def tick(self, o=None, h=None, l=None, c=None, ticker=A):
         """the next candle closes; the other coin stands still"""
         for t, b in self.bars.items():
+            if t in self.quiet:
+                continue
             p = b[-1][4]
             b.append((self.now, *((o or p, h or max(o or p, c or p), l or min(o or p, c or p), c or o or p) if t == ticker else (p,) * 4)))
         self.now += 300
@@ -86,7 +89,7 @@ class Market:
     async def map(self):
         self.ok(None)
         return [{'ticker': t, 'error': 'not read yet'} if t in self.gone else
-                {'ticker': t, 'price': b[-1][4], 'change': {'24h': 1.5}, 'trend': [x[4] for x in b[-25:]], 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300}, {'tf': '1h', 'closed_at': 0}]} for t, b in self.bars.items() if t not in self.unlisted]
+                {'ticker': t, 'price': b[-1][4], 'heard_at': (self.quiet[t] or max(x[-1][0] for x in self.bars.values()) + 300) if t in self.quiet else b[-1][0] + 300, 'change': {'24h': 1.5}, 'trend': [x[4] for x in b[-25:]], 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300}, {'tf': '1h', 'closed_at': 0}]} for t, b in self.bars.items() if t not in self.unlisted]
 
     async def close(self):
         pass
@@ -142,10 +145,12 @@ class Stand:
                 self.e.pool = self.e.desk.pool = type(self.e.pool)(self.s.database_url, min_size=0, max_size=4, open=False, kwargs={'row_factory': dict_row})
         return asyncio.run(run())
 
-    def decide(self, action, ticker=A, side=None, stop=None, target=None, risk=1.0, check=None, ago=0, by_rule=None):
+    def decide(self, action, ticker=A, side=None, stop=None, target=None, risk=1.0, check=None, ago=0, by_rule=None, trade=None):
+        """as the gateway writes one: a close or an adjust names its trade, the newest of the coin where the test names none"""
         price = self.m.bars[ticker][-1][4]
-        self.sql('INSERT INTO ai_trader.decision (trader, created_at, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons, next_check_minutes, by_rule) VALUES (%s, to_timestamp(%s), %s, %s, %s, %s, %s, '
-                 'to_timestamp(%s), %s, %s, %s, %s, %s, %s)', self.trader, self.m.now + 1 - ago, action, ticker, side, self.strategy if action == 'open' else None, price, self.m.now, stop, target, risk if action == 'open' else None,
+        alive = action != 'open' and self.rows("SELECT trade_id FROM ai_trader.trade WHERE trader = %s AND ticker = %s AND status IN ('entering', 'open') ORDER BY trade_id DESC LIMIT 1", self.trader, ticker)
+        self.sql('INSERT INTO ai_trader.decision (trade_id, trader, created_at, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, reasons, next_check_minutes, by_rule) VALUES (%s, %s, to_timestamp(%s), %s, %s, %s, %s, %s, '
+                 'to_timestamp(%s), %s, %s, %s, %s, %s, %s)', trade or (alive[0]['trade_id'] if alive else None), self.trader, self.m.now + 1 - ago, action, ticker, side, self.strategy if action == 'open' else None, price, self.m.now, stop, target, risk if action == 'open' else None,
                  'reasons of twenty letters', check, by_rule)
         self.m.now += 2
 
@@ -601,17 +606,18 @@ def test_candles_for_the_page(stand):
 
 def test_a_trade_from_the_decision_to_its_stop(stand):
     stand.decide('open', side='long', stop=98., target=106., check=10_000)
-    assert stand.taken() is None and stand.trade['status'] == 'entering' and '1% at risk' in stand.words
+    assert stand.taken() is None and stand.trade['status'] == 'entering' and stand.words == 'Goes in at the open of the next 5-minute candle; closed after 48 hours at the latest.'
     stand.step(101, 102, 100.5, 101)                       # goes in at this candle's open, not at the price of the decision
     t = stand.trade
     assert t['status'] == 'open' and t['entry'] == 101 and t['entry_at'].timestamp() == stand.m.now // 300 * 300 - 300 and not t['tested']
-    assert t['risk_usd'] == pytest.approx(100) and t['quantity'] == pytest.approx(100 / (3 + .001 * 199)) and t['leverage'] == pytest.approx(t['quantity'] * 101 / 10_000)
+    # 1 % was asked for and 1x would be 3.2 %: the most at risk, 3 %, wins over the least position
+    assert (t['risk_usd'], t['risk_pct']) == (pytest.approx(300), pytest.approx(3)) and t['quantity'] == pytest.approx(300 / (3 + .001 * 199)) and t['leverage'] == pytest.approx(t['quantity'] * 101 / 10_000) and .9 < t['leverage'] < 1
     stand.step(101, 103, 100, 102)
     assert stand.trade['status'] == 'open' and stand.trade['price'] == 102
     called = stand.step(102, 102, 97, 97.5)
     t = stand.trade
-    assert (t['status'], t['ended_by'], t['exit']) == ('closed', 'stop', 98) and t['result_usd'] == pytest.approx(-100) and t['result_r'] == pytest.approx(-1)
-    assert called and 'the stop was reached, -$100.00 (-1.00 R)' in called[0] and 'BALANCE $9,900.00' in stand.claude.calls[-1] and 'OPEN POSITIONS 0' in stand.claude.calls[-1]
+    assert (t['status'], t['ended_by'], t['exit']) == ('closed', 'stop', 98) and t['result_usd'] == pytest.approx(-300) and t['result_r'] == pytest.approx(-1)
+    assert called and 'the stop was reached, -$300.00 (-1.00 R)' in called[0] and 'BALANCE $9,700.00' in stand.claude.calls[-1] and 'OPEN POSITIONS 0' in stand.claude.calls[-1]
     assert stand.step() is None, 'told once'
 
 
@@ -647,7 +653,7 @@ def test_a_short_to_its_target_and_the_risk_follows_the_balance(stand):
     stand.set(start_balance=20_000)
     stand.decide('open', side='short', stop=102., target=95., risk=.5, check=10_000)
     stand.taken()
-    assert stand.step(100, 100, 99, 99) is None and stand.trade['risk_usd'] == pytest.approx(100)
+    assert stand.step(100, 100, 99, 99) is None and stand.trade['risk_usd'] == pytest.approx(440.4) and stand.trade['leverage'] == pytest.approx(1), 'half a percent would be worth 0.23x: the least position is 1x'
     stand.step(99, 99, 94, 94.5)
     t = stand.trade
     assert t['ended_by'] == 'target' and t['exit'] == 95 and t['result_r'] == pytest.approx((5 - .001 * 195) / (2 + .001 * 202))
@@ -663,29 +669,70 @@ def test_a_price_that_ran_away_is_not_entered(stand):
     assert d['trade'] == 'not_entered' and d['words'].startswith('Not entered: the candle after your decision opened at 97, past the stop')
 
 
-def test_the_limits_are_the_engines(stand):
-    def refused(words, **k):
-        stand.decide('open', side='long', stop=90., check=10_000, **k)
-        stand.look()
-        assert words in stand.words, stand.words
+def test_nothing_but_the_owners_list_stops_an_entry(stand):
+    """2026-12-29, "Hanya syart ini ya": no most number of positions, not of one coin either, no daily loss; all of them together stay within 25x"""
     stand.set(paused=True)
-    refused('paused')
-    stand.set(paused=False, must_be_tested=True)
-    refused('no test of its strategy held on')
-    stand.set(must_be_tested=False, max_open=1)
-    refused('Goes in')
-    refused('already')
-    refused('1 positions are open', ticker=B)
-    stand.set(max_open=3, max_leverage=1)
-    stand.step(n=2)
-    stand.sql("UPDATE ai_trader.trade SET quantity = 100 WHERE trader = %s AND status = 'open'", stand.trader)
-    stand.decide('open', ticker=B, side='long', stop=98., check=10_000)
+    stand.decide('open', side='long', stop=90., check=10_000)
+    stand.look()
+    assert 'paused' in stand.words
+    stand.set(paused=False)
+    for n in range(12):
+        stand.decide('open', side='long' if n % 3 else 'short', stop=99. if n % 3 else 101., check=10_000)
     stand.taken()
-    stand.step()
-    assert stand.trade['ticker'] == B and stand.trade['status'] == 'not_entered', 'the first position uses the whole leverage'
-    stand.set(day_loss_pct=.5)
-    stand.step(89, 89, 89, 89)                            # 100 coins from 100 to 89: more than half a percent
-    refused('daily limit', ticker=B)
+    stand.step(100, 100, 100, 100)
+    mine = lambda: stand.rows('SELECT * FROM ai_trader.trade WHERE trader = %s ORDER BY trade_id', stand.trader)       # noqa: E731
+    assert [t['status'] for t in mine()] == ['open'] * 12 and {round(t['leverage'], 2) for t in mine()} == {1}
+    stand.step(100, 100, 98, 98)                           # eight longs lose 8 x 1.2 % at once
+    assert [t['status'] for t in mine()].count('closed') == 8
+    stand.decide('open', side='long', stop=97.7, risk=3, check=10_000)             # a stop 0.3 % away: 3 % at risk is about 6x
+    stand.taken()
+    stand.step(98, 98, 98, 98)
+    assert stand.trade['status'] == 'open' and 5.5 < stand.trade['leverage'] < 6.5, 'a day that lost 10 % stops nothing'
+    for _ in range(3):
+        stand.decide('open', ticker=B, side='long', stop=99.7, risk=3, check=10_000)
+    stand.taken()
+    stand.step(n=2)
+    last, balance = mine()[-3:], 10_000 + sum(t['result_usd'] or 0 for t in mine())
+    used = sum(t['quantity'] * t['price'] for t in mine() if t['status'] == 'open')
+    assert [t['status'] for t in last] == ['open'] * 3 and used <= balance * 25 * 1.001 and last[2]['leverage'] < last[1]['leverage'], 'the last one gets what is left of 25x'
+    stand.decide('open', ticker=B, side='long', stop=99.7, risk=3, check=10_000)
+    stand.taken()
+    stand.step(n=2)
+    assert stand.trade['not_entered'] == 'the open positions use the whole leverage of 25x already'
+
+
+def test_a_close_or_a_move_is_of_the_trade_it_names(stand):
+    for stop in (90., 95.):
+        stand.decide('open', side='long', stop=stop, target=120., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    first, second = (t['trade_id'] for t in stand.rows('SELECT trade_id FROM ai_trader.trade WHERE trader = %s ORDER BY trade_id', stand.trader))
+    stand.decide('adjust', stop=97., trade=first, check=10_000)
+    stand.decide('close', trade=second, check=10_000)
+    stand.taken()
+    stand.step(101, 101, 101, 101)
+    got = {t['trade_id']: (t['status'], t['stop'], t['ended_by']) for t in stand.rows('SELECT * FROM ai_trader.trade WHERE trader = %s', stand.trader)}
+    assert got == {first: ('open', 97, None), second: ('closed', 95, 'ai')}
+    stand.decide('close', trade=second, check=10_000)
+    stand.look()
+    assert f'trade {second} is over already' in stand.words
+
+
+def test_a_trade_is_closed_when_its_time_is_over(stand):
+    stand.set(hold_hours=2)
+    stand.sql('UPDATE ai_trader.strategy SET hold_hours = 1 WHERE strategy_id = %s', stand.strategy)
+    stand.decide('open', side='long', stop=90., target=130., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    stand.step(101, 101, 101, 101, n=11)
+    assert stand.trade['status'] == 'open'
+    said = stand.step(102, 103, 80, 90)
+    t = stand.trade
+    assert (t['ended_by'], t['exit'], t['ended_at'] - t['entry_at']) == ('time', 102, timedelta(hours=1)) and 'its 1 hours were over, $' in said[0], 'at the open, before what the candle did'
+    stand.sql('UPDATE ai_trader.strategy SET hold_hours = 720 WHERE strategy_id = %s', stand.strategy)
+    stand.decide('open', side='long', stop=70., target=130., check=10_000)
+    stand.look()
+    assert stand.trade['hold_hours'] == 2, 'never longer than the account allows'
 
 
 def test_a_strategy_that_was_tested_marks_its_trades(stand):
@@ -695,10 +742,9 @@ def test_a_strategy_that_was_tested_marks_its_trades(stand):
     held = lambda rule, verdict, ticker: stand.sql("INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct) VALUES (%s, %s, %s, %s, %s, 40, 60, 1)", n, stand.trader, rule, ticker, verdict)  # noqa: E731
     held('A', 'supported', 'CRYPTO:BTC'), held('B', 'rejected', 'CRYPTO:BTC'), held('B', 'supported', 'CRYPTO:HYPE')
     stand.sql("UPDATE ai_trader.strategy SET experiments = %s, experiment_rules = '{B}' WHERE trader = %s", [n], stand.trader)
-    stand.set(must_be_tested=True)
     stand.decide('open', side='long', stop=98., check=10_000)
     stand.look()
-    assert 'no test of its strategy held on CRYPTO:BTC' in stand.words, 'what held was another rule of that test, and another coin'
+    assert stand.trade['tested'] is False, 'what held was another rule of that test, and another coin'
     stand.sql("UPDATE ai_trader.strategy SET experiment_rules = '{A}' WHERE trader = %s", stand.trader)
     stand.decide('open', side='long', stop=98., check=10_000)
     stand.look()
@@ -779,21 +825,10 @@ def test_what_changed_before_its_candle_stops_an_entry(stand):
     stand.step()
     stand.step(100, 100, 100, 100)
     assert stand.trade['status'] == 'not_entered' and stand.trade['not_entered'] == 'trading is paused by the owner'
-    # and a loss of the day that came between
-    stand.set(paused=False, day_loss_pct=.9)
-    stand.decide('open', side='long', stop=95., check=10_000)
-    stand.taken()
-    stand.step(100, 100, 100, 100)
-    stand.decide('open', ticker=B, side='long', stop=95., check=10_000)
-    stand.look()
-    stand.step(100, 100, 94, 94)
-    stand.step()
-    assert stand.trade['ticker'] == B and 'reached the daily limit' in stand.trade['not_entered']
 
 
 def test_a_loss_that_came_after_an_entry_does_not_undo_it(stand):
     """read candle by candle it goes in; read at once, after an outage, the older trade's later stop came first"""
-    stand.set(day_loss_pct=.9)
     stand.decide('open', side='long', stop=95., check=10_000)
     stand.taken()
     stand.step(100, 100, 100, 100)
@@ -843,6 +878,22 @@ def test_a_trade_that_cannot_be_followed_holds_up_no_other_and_the_owner_is_told
     assert late['tickers'] == [A]
 
 
+def test_a_coin_nobody_trades_for_a_while_is_not_late_and_a_feed_that_stands_still_is(stand):
+    """2026-12-29: "prices stopped" was told 15 times in a day, for CVX without a trade in 15 minutes"""
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    late = lambda: stand.e.late({A})                       # noqa: E731
+    stand.m.quiet = {A: None}
+    stand.step(ticker=B, n=8)
+    assert late() is None and stand.trade['status'] == 'open'
+    stand.m.quiet = {A: stand.m.now // 300 * 300}
+    stand.step(ticker=B, n=5)
+    assert late()['tickers'] == [A]
+    stand.m.quiet = {}
+    assert 'the stop was reached' in stand.step(100, 100, 94, 94)[0] and late() is None
+
+
 def test_a_funding_rate_that_comes_after_its_candle_is_not_lost(stand):
     """it comes from 12 seconds after a close, the engine looks every 10: most candles were charged nothing"""
     stand.m.rate, stand.m.rate_late = 8760., 30
@@ -865,12 +916,21 @@ def test_a_coin_that_left_the_list_can_be_closed(stand):
     assert any(x and 'closed at the last price known, 102' in x[0] for x in said) and (stand.trade['ended_by'], stand.trade['exit']) == ('ai', 102)
 
 
-def test_one_that_waits_for_its_candle_is_dropped_though_nothing_can_be_read(stand):
+def test_one_that_waits_for_its_candle_waits_until_the_coin_leaves_the_list(stand):
+    """a coin nobody trades for a while has no candle; it goes in at the first that comes"""
     stand.decide('open', side='long', stop=95., check=10_000)
     stand.look()
     stand.m.gone = {A}
+    stand.step(n=12)
+    assert stand.trade['status'] == 'entering'
+    stand.m.gone = set()
+    stand.look()
+    assert stand.trade['status'] == 'open'
+    stand.decide('open', ticker=B, side='long', stop=95., check=10_000)
+    stand.look()
+    stand.m.gone, stand.m.unlisted = {B}, {B}
     stand.step(n=9)
-    assert stand.trade['status'] == 'not_entered'
+    assert (stand.trade['status'], stand.trade['not_entered']) == ('not_entered', 'the coin is not read any more')
 
 
 def test_a_coin_that_is_read_late_after_a_restart_still_rings(stand):
@@ -922,8 +982,8 @@ def test_a_handoff_ends_a_call_and_a_call_need_not_decide(stand):
 def test_positions_either_way_and_the_oldest_files_make_room(stand, monkeypatch):
     from app.engine import desk
     stand.look()
-    acc = stand.rows('SELECT max_open, rest_minutes, must_confirm FROM ai_trader.account WHERE trader = %s', stand.trader)
-    assert acc == [{'max_open': 8, 'rest_minutes': 120, 'must_confirm': True}]
+    acc = stand.rows('SELECT risk_pct, least_leverage, max_leverage, hold_hours, calls_per_day, rest_minutes, must_confirm FROM ai_trader.account WHERE trader = %s', stand.trader)
+    assert acc == [{'risk_pct': 3, 'least_leverage': 1, 'max_leverage': 25, 'hold_hours': 48, 'calls_per_day': 30, 'rest_minutes': 120, 'must_confirm': True}]
     stand.hand(check=10_000)
     stand.decide('open', side='long', stop=95., check=10_000)
     stand.decide('open', ticker=B, side='short', stop=105., check=10_000)
@@ -938,16 +998,15 @@ def test_positions_either_way_and_the_oldest_files_make_room(stand, monkeypatch)
     assert [f['name'] for f in stand.rows("SELECT name FROM ai_trader.file WHERE trader IN (%s, 'somebody-else') ORDER BY file_id", stand.trader)] == ['f2.txt', 'f3.txt', 'theirs.txt']
 
 
-def test_at_most_five_calls_an_hour(stand):
+def test_no_hour_holds_a_call_back(stand):
     n = 0
     stand.hand(check=5)
-    for i in range(40):
+    for i in range(24):
         if stand.step():
             n += 1
             stand.hand(check=5)
     called = [r['called_at'] for r in stand.rows("SELECT called_at FROM ai_trader.run WHERE trader = %s ORDER BY 1", stand.trader)]
-    assert n == len(stand.claude.calls) >= 14
-    assert max(sum(1 for b in called if a <= b < a + timedelta(hours=1)) for a in called) == 5
+    assert n == len(stand.claude.calls) and max(sum(1 for b in called if a <= b < a + timedelta(hours=1)) for a in called) > 5
 
 
 def test_no_answer_and_a_call_that_is_not_taken(stand):
@@ -1079,13 +1138,14 @@ def test_one_coin_that_cannot_be_read_does_not_hold_up_the_other(stand):
     assert any('ended at 97' in w for w in stand.step(97, 97, 97, 97, ticker=B))
 
 
-def test_an_engine_that_was_off_does_not_enter_an_old_decision(stand):
-    stand.decide('open', side='long', stop=98., check=10_000)
+def test_an_engine_that_was_off_goes_in_where_the_trade_would_have(stand):
+    """no entry is lost for being late: its candle is read when the engine is back"""
+    stand.decide('open', side='long', stop=98., target=110., check=10_000)
     stand.m.now = stand.m.now // 300 * 300
-    for _ in range(8):
-        stand.m.tick()
-    called = stand.look()
-    assert '30 minutes' in stand.words and called and not stand.rows('SELECT 1 FROM ai_trader.trade WHERE trader = %s', stand.trader)
+    for p in (100, 101, 102, 103, 104, 105, 106, 107):
+        stand.m.tick(p, p, p, p)
+    stand.look()
+    assert (stand.trade['status'], stand.trade['entry'], stand.trade['price']) == ('open', 101, 107)
 
 
 def test_the_books_balance_over_many_trades(stand):
@@ -1120,7 +1180,7 @@ def test_the_page_is_told_everything_and_can_pause(stand):
         assert [x['ticker'] for x in s['coins']] == [A, B] and s['coins'][0]['change'] == 1.5
         t = s['traders'][0]
         assert t['open'][0]['strategy'] == 'idea v1'
-        assert t['next_check'] - t['decisions'][0]['at'] == 5400 and t['decisions'][0]['done'] and 'Goes in' in t['decisions'][0]['words'] and t['connected'] and t['limits']['calls_per_hour'] == 5
+        assert t['next_check'] - t['decisions'][0]['at'] == 5400 and t['decisions'][0]['done'] and 'Goes in' in t['decisions'][0]['words'] and t['connected'] and t['limits']['hold_hours'] == 48
         assert c.post('/v1/pause', headers=h, json={'trader': 'nobody', 'paused': True}).status_code == 422 and c.post('/v1/pause', headers=h, content=b'x').status_code == 422
         assert c.post('/v1/pause', headers=h, json={'trader': stand.trader, 'paused': True}).json()['paused'] is True
         assert c.get('/v1/state', headers=h).json()['traders'][0]['paused'] is True
@@ -1284,18 +1344,20 @@ def test_what_the_price_did_after_a_ring_is_measured_whether_it_was_traded_or_no
     assert len(after()) == 1, 'once'
 
 
-def test_a_call_says_when_a_position_has_been_held_as_long_as_its_strategy_holds_one(stand):
+def test_a_call_says_when_a_position_of_before_has_been_held_long_enough(stand):
+    """the trades that were open when the engine began to close them itself have no such hour: their AI closes them"""
     stand.sql('UPDATE ai_trader.strategy SET hold_hours = 1 WHERE strategy_id = %s', stand.strategy)
     stand.look()
     stand.decide('open', side='long', stop=90, target=130)
     stand.taken()
     stand.step()
+    stand.sql('UPDATE ai_trader.trade SET hold_hours = NULL WHERE trader = %s', stand.trader)
     stand.hand(check=5)
     [_] = stand.step(n=2)
     assert 'OPEN POSITIONS 1' in stand.claude.calls[-1] and 'ITS TIME IS OVER' not in stand.claude.calls[-1]
     stand.hand(check=60)
     stand.step(n=14)
-    assert 'ITS TIME IS OVER: its strategy holds 1 hours at most' in stand.claude.calls[-1]
+    assert 'ITS TIME IS OVER: its strategy holds 1 hours at most' in stand.claude.calls[-1] and stand.trade['status'] == 'open'
 
 
 def test_the_owner_sets_its_theme_and_what_each_theme_made_is_kept_apart(stand):
@@ -1358,9 +1420,10 @@ def test_a_long_research_is_no_silence_and_its_answer_counts(stand):
 PLAN = {'side': 'long', 'timeframe': '5m', 'coins': [A, B], 'stop_atr': 2, 'target_atr': 3, 'conditions': [{'indicator': 'price', 'output': None, 'compare': 'value', 'op': 'above', 'level': 105}]}
 
 
-def armed(stand, hold=1):
+def armed(stand, hold=1, **more):
     """a strategy whose entry rule EDGE judges, as the gateway saves one"""
-    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, hold_hours, entry) VALUES (%s, 'push', 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s, %s)", stand.trader, hold, Jsonb(PLAN))
+    stand.m.readings = {t: {'atr': {'atr': {'kind': 'figure', 'v': 2.0, 'pct': 50.0}}} for t in (A, B)}
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, hold_hours, entry) VALUES (%s, 'push', 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s, %s)", stand.trader, hold, Jsonb({**PLAN, **more}))
     stand.alarm(name='push', coins=(A, B))
     stand.sql("UPDATE ai_trader.alarm a SET strategy_id = s.strategy_id FROM ai_trader.strategy s WHERE s.trader = a.trader AND s.name = 'push' AND a.name = 'push' AND a.trader = %s", stand.trader)
 
@@ -1369,47 +1432,84 @@ def signals(stand):
     return stand.rows('SELECT * FROM ai_trader.signal WHERE trader = %s ORDER BY signal_id', stand.trader)
 
 
-def test_every_time_an_entry_rule_comes_true_is_written_down_and_told_once(stand):
-    """the user 2026-12-29: "kejelasan kapan AI decide untuk mengambil. Signal ini harus didokumentasikan dengan baik" """
+def test_the_engine_goes_in_by_itself_when_the_entry_rule_comes_true(stand):
+    """the user 2026-12-29: "Kalau Edge sudah mendeteksi syaratnya dipakai oleh AI, nanti langsung masuk", then the AI is called"""
     armed(stand)
     stand.step(100, 100, 100, 100)
-    said = stand.step(100, 106, 100, 106)
-    [g] = signals(stand)
-    assert (g['ticker'], g['side'], g['timeframe'], g['at'].timestamp(), g['hold_hours'], g['answer']) == (A, 'long', '5m', stand.m.now // 300 * 300, 1, None) and g['ring_id']
-    assert g['checks'] == [{'words': 'Price: above 105', 'met': True, 'now': 106.0, 'beside': None}]
-    assert len(said) == 1 and said[0].startswith('SIGNAL of your strategy push v1: long BTC. Its whole entry rule came true at the 5m close of ') and 'BTC: Price: above 105 (106). Stop 2 ATR, target 3 ATR from the entry.' in said[0], said
-    # taken: the decision names it, the engine writes the answer, and what is answered calls nobody
-    stand.sql("INSERT INTO ai_trader.decision (trader, created_at, action, ticker, side, strategy_id, price, candle_closed_at, stop, target, stop_distance, target_distance, risk_pct, reasons, signal_id) VALUES (%s, to_timestamp(%s), 'open', %s, 'long', %s, 106, now(), 102, 112, 4, 6, 0.25, 'reasons of twenty letters', %s)",
-              stand.trader, stand.m.now + 1, A, g['strategy_id'], g['signal_id'])
-    stand.m.now += 2
-    stand.hand(check=10_000)
-    stand.look()
-    [g] = signals(stand)
-    assert (g['answer'], g['why_not'], g['decision_id'] is not None) == ('taken', None, True)
-    # it goes in at another price than the one decided at: stop and target keep their distance from it, not their price
-    stand.step(106, 106, 106, 106)
-    stand.step(108, 109, 107, 108)
-    t = stand.trade
-    assert (t['status'], t['entry'], t['stop'], t['first_stop'], t['target']) == ('open', 108, 104, 104, 114)
-    stand.step(108, 113.9, 108, 113)
-    assert stand.trade['status'] == 'open', 'the target decided at, 112, is not the one that holds'
-
-
-def test_a_signal_of_a_coin_that_is_held_calls_nobody(stand):
-    armed(stand)
-    stand.decide('open', side='long', stop=90., target=150.)
-    stand.taken()
-    stand.step(100, 100, 100, 100)
-    stand.hand(check=10_000)
-    stand.look()
     stand.claude.calls.clear()
+    assert stand.step(100, 106, 100, 106) is None and not stand.claude.calls, 'nobody is asked before it goes in'
+    [g] = signals(stand)
+    assert (g['ticker'], g['side'], g['timeframe'], g['at'].timestamp(), g['hold_hours'], g['answer'], g['stop_distance'], g['target_distance']) == (A, 'long', '5m', stand.m.now // 300 * 300, 1, 'taken', 4, 6) and g['ring_id'] and g['decision_id']
+    assert g['checks'] == [{'words': 'Price: above 105', 'met': True, 'now': 106.0, 'beside': None}]
+    [d] = stand.rows("SELECT * FROM ai_trader.decision WHERE trader = %s AND by_edge", stand.trader)
+    assert (d['action'], d['signal_id'], d['stop'], d['target'], d['risk_pct']) == ('open', g['signal_id'], 102, 112, 3) and d['reasons'].startswith('EDGE went in by itself: every condition of push v1 was true at the 5m close of ') and 'Price: above 105 (106)' in d['reasons']
+    stand.look()
+    assert stand.trade['status'] == 'entering' and not stand.claude.calls
+    # it goes in at another price than the one judged at: stop and target keep their distance from it, not their price
+    stand.step(106, 106, 106, 106)
+    called = stand.step(108, 109, 107, 108)
+    t = stand.trade
+    assert (t['status'], t['entry'], t['stop'], t['first_stop'], t['target'], t['hold_hours']) == ('open', 108, 104, 104, 114, 1)
+    assert len(called) == 1 and called[0].startswith(f'EDGE WENT IN FOR YOU, trade {t["trade_id"]}: long CRYPTO:BTC at 108, stop 104, target 114, 3.0% at risk, 0.8x, by push v1 (its rule came true at the 5m close of ')
+    with stand.page() as page:
+        told = page('/v1/state')[1]['traders'][0]
+    assert [d for d in told['decisions'] if d['by_edge']][0]['woke'] is None and told['open'][0]['why']['opened'].startswith('EDGE went in by itself')
+    stand.step(108, 113.9, 108, 113)
+    assert stand.trade['status'] == 'open', 'the target judged at, 112, is not the one that holds'
+
+
+def test_an_entry_of_the_engine_is_no_answer_of_the_ai(stand):
+    armed(stand)
+    stand.step(100, 100, 100, 100)
+    with stand.page() as page:
+        assert page('/v1/call', {'trader': stand.trader})[0] == 200
+    assert stand.look() == ['Your owner asks for this call']
     stand.step(100, 106, 100, 106)
-    [mine] = [g for g in signals(stand) if g['checks']]
-    assert (mine['answer'], mine['why_not'], mine['ring_id']) == ('passed', 'held', None) and not stand.claude.calls
-    # the other coin of the same close is free: it alone is told
+    stand.step(106, 106, 106, 106)
+    assert [r['state'] for r in stand.rows('SELECT state FROM ai_trader.run WHERE trader = %s ORDER BY run_id', stand.trader)][-1] == 'called', 'the call is still being answered'
+    stand.hand(check=10_000)
+    said = stand.step(106, 106, 106, 106)
+    assert 'EDGE WENT IN FOR YOU' in said[0], 'what came during the call is told in the next'
+
+
+def test_the_same_rule_goes_in_again_and_the_risk_is_the_rules(stand):
+    """no quiet between two signals and a second position of the coin; 0.5 % for one coin, 2 % for the others, and a stop nearer than the costs is laid at them"""
+    armed(stand, hold=9, risk_pct=2., risks={B: .5}, stop_atr=.05, target_atr=.1)
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 106, 100, 106)
+    stand.step(106, 106, 104, 104)
+    stand.step(104, 106, 104, 106)
+    assert [(g['ticker'], g['answer']) for g in signals(stand)] == [(A, 'taken')] * 2
+    d = stand.rows('SELECT * FROM ai_trader.decision WHERE trader = %s AND by_edge ORDER BY decision_id', stand.trader)
+    assert [x['risk_pct'] for x in d] == [2, 2] and [(round(x['stop_distance'], 6), round(x['target_distance'], 6)) for x in d] == [(.212, .424)] * 2, '0.05 ATR is 0.1, and going in and out costs 0.2 % of 106'
     stand.m.bars[B][-1] = (*stand.m.bars[B][-1][:4], 107.)
     stand.step(ticker=B, o=107, h=107, l=107, c=107)
-    assert len(stand.claude.calls) == 1 and 'push v1: long HYPE.' in stand.claude.calls[0]
+    [x] = stand.rows('SELECT * FROM ai_trader.decision WHERE trader = %s AND by_edge AND ticker = %s', stand.trader, B)
+    assert x['risk_pct'] == .5
+
+
+def test_what_is_true_when_a_strategy_is_saved_counts_unless_its_version_before_said_it(stand):
+    stand.step(100, 106, 100, 106)
+    armed(stand)
+    stand.step(106, 106, 106, 106)
+    assert [(g['ticker'], g['at'].timestamp()) for g in signals(stand)] == [(A, stand.m.now // 300 * 300)]
+    # a new version with the same rule, saved while it is true: the same signal, not another
+    armed_again = lambda level: (stand.alarm(name='push', level=level, coins=(A, B)),                    # noqa: E731
+                                 stand.sql("UPDATE ai_trader.alarm a SET strategy_id = s.strategy_id FROM ai_trader.strategy s WHERE s.trader = a.trader AND s.name = 'push' AND a.name = 'push' AND a.trader = %s", stand.trader))
+    armed_again(104.)
+    stand.step(106, 106, 106, 106)
+    assert len(signals(stand)) == 1
+    stand.step(106, 106, 100, 100)
+    stand.step(100, 106, 100, 106)
+    assert len(signals(stand)) == 2, 'over, and true anew'
+
+
+def test_a_signal_without_an_atr_is_told(stand):
+    armed(stand)
+    stand.step(100, 100, 100, 100)
+    stand.m.readings = {}
+    said = stand.step(100, 106, 100, 106)
+    assert 'came true at the 5m close of' in said[0] and 'long BTC. No stop could be laid: there is no ATR' in said[0] and signals(stand)[0]['answer'] is None
 
 
 def test_a_chance_that_is_left_is_a_signal_too_and_ends_no_call(stand):
@@ -1445,7 +1545,7 @@ def test_a_signal_is_photographed_and_followed_to_its_end_whatever_the_ai_did(st
     look()
     [g] = signals(stand)
     assert asked == [(A, at, ('5m', '15m', '1h', '4h'))] and g['figures']['frames']['1h']['rsi.rsi'] == {'v': 71.5, 'pct': 96.0} and 'btc' not in g['figures'], 'BTC is its own neighbour'
-    assert (g['stop_distance'], g['target_distance'], g['ended_by']) == (3, 4.5, None), 'laid by the ATR of its own candles'
+    assert (g['stop_distance'], g['target_distance'], g['ended_by']) == (4, 6, None), 'laid by the ATR of its own candles'
     for _ in range(12):
         stand.step(107, 107.5, 106.5, 107)
     look()
