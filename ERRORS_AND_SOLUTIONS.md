@@ -25836,6 +25836,521 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1665 — The AI Screener's answers go out without the check of a plan or its number of stocks, and the stocks left out of a screen pass that number (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
+
+- **Symptom:** The AI Screener routes have no plan check or row cut, and screener2 /screen passes left-out stocks past a plan's row limit. (findings doors-15)
+- **Verified root cause (code):** `app/ai_screener.py` hands the question to the engine; `screener2_rights.first_rows` keeps `aside`. Latent: the tab is of the admin alone.
+- **Status:** OPEN. UD1022: before the AI Screener is released.
+
+### M1664 — "Foreign only" of Nego and Cash share counts buying alone, and of top buyers minus sellers divides by foreign buying (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
+
+- **Symptom:** Nego and Cash share with 'Foreign only' counts the buying side alone: DNET says 0% when Rp 724 B of foreign selling went through Nego. 'Top buyers minus sellers, % (Foreign only)' reads -210% for BREN, with no base told. (findings mcp-flow-3, mcp-flow-6)
+- **Verified root cause (code):** `terminal/src/calc/flow.ts`, which the Terminal, the Backtest and both Screeners share; the second gives −210%.
+- **Status:** OPEN. UD1021: a formula the Terminal shows too.
+
+### M1663 — On the live engine's 5 GB volume the newer engine would throw away every stock's file at each round (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
+
+- **Symptom:** On the live engine's 5 GB volume the newer code would delete every stock's file at the start of each round, so every publication becomes a full 3-4 GB recalculation. (findings memory-2)
+- **Verified root cause (reproduced by the checker on a volume of 5,000 MB):** under 1.6 GB free the kept files go, and at rest the newer engine leaves less.
+- **Status:** OPEN. UD1022: before `live` moves (with UD987).
+
+### M1662 — A line that decides no figure makes the whole table be calculated again: 15 minutes, 3.2 GB of 4 (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
+
+- **Symptom:** A one-line type fix made the whole table be calculated again (about 15 minutes, 3.2 GB and rising, limit 4 GB), with not one figure different. A full recalculation on the beta engine reached 3.23 GB of its 4 GB limit. (findings memory-1, daily-7)
+- **Verified root cause (code and the memory of 29 December 05:24 to 05:32 UTC):** the fingerprint of the engine is of whole files, comments, types and modules it never loads included. `table.bin` was the same to the byte.
+- **Status:** OPEN. UD1019: narrowing it costs one more full calculation; until then the fingerprint is compared before every upload (this deploy: the same, nothing is calculated again).
+
+### M1661 — The publisher reads all 3,484 intraday series again on every run after the day's load: about 6 of its 8 minutes, nothing written (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
+
+- **Symptom:** Every publisher run after the day's intraday load reads all 3,484 intraday series and 5.3 million bars again and writes nothing: about 6 of its 8 minutes. (findings daily-5)
+- **Verified root cause (code and the log of 29 December 04:10 UTC):** rows changed within 6 hours of the newest change are read again, and the newest change is the last load itself; 352 of 485 seconds.
+- **Status:** OPEN. UD1018: a change of the publisher.
+
+### M1660 — A price day with a part of the market is taken as whole; the rest is said not to have traded (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
+
+- **Symptom:** A price publication that holds only part of the market is taken as a whole day; the stocks without a bar are told as 'did not trade'. (findings daily-2)
+- **Verified root cause (reproduced by the checker on an invented publication):** 3 of 20 stocks with the new day, the round succeeds. `build.ts` compares the stocks listed, not those with the newest day.
+- **Status:** OPEN. UD1017: the share of the market below which the old table stays.
+
+### M1659 — The live site's engine is watched by nobody since the beta has its own, and prices that stop coming raise no alarm (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
+
+- **Symptom:** The live site's engine (screener-table) is watched by nobody since the beta got its own copy. What can stop or go stale with no message. (findings daily-1, daily-6)
+- **Verified root cause (code):** the watcher runs on the beta alone and reads the beta's engine; no check looks at the age of the newest price day; pattern-worker and broker-pnl-worker have none.
+- **Status:** OPEN. UD1016: a watcher more is a change of how the system runs.
+
+### M1658 — One broker's single day in a hundred stocks, and a table of a stock's brokers, can be pulled through the connector (found 2026-12-29 by a checker of the audit by 10 sub-agents; OPEN, waits for the user)
+
+- **Symptom:** A named broker's raw summary (buy and sell rupiah, lots share, trade size) of one day can be pulled for every stock, and every broker's of one stock. (findings mcp-flow-1)
+- **Verified root cause (code, asked again by hand):** `screen.ts` `given` holds two stretches of days and past days to five trading days; a figure whose own window is one day (FL11, FL36, FL02, FL03 of a named broker) is let through for 100 stocks a call, and twelve named brokers of one stock stand in one table. With the value traded beside it the rupiah of each follow.
+- **Status:** OPEN. UD1020: how far a named broker is told by the connector is the user's.
+
+### M1657 — "Saham gocap" finds nothing while about a hundred stocks trade under Rp 50 (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `9a1a6a1a2`, on the branch)
+
+- **Symptom:** "Saham gocap" is read as price exactly Rp 50: "nothing matches" while about 100 stocks trade below Rp 50. (findings answers-4)
+- **Verified root cause (code):** the rules read it as a price of exactly 50.
+- **Solution (permanent):** below 51.
+- **Verified:** the rules the model reads (their length as before). By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1656 — Names people use are refused: "RSI" in explain, IHSG beside stocks, the average "of IHSG", a stock of a company's name (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `e1ec5cc19`, `9a1a6a1a2`, on the branch)
+
+- **Symptom:** "explain" says it takes names, but an indicator by its name is refused; IHSG in seasonality beside a stock is "no stock". seasonality with IHSG beside stocks answers 'There is no stock IHSG. Look it up by its name.'. 'the average of IHSG (-0.365)' while IHSG itself rose 2.23%. Unknown code "indofood cbp": one of the two offered choices is an unrelated company written as "indofood CBPE". (findings doors-11, mcp-flow-9, mcp-price-11, answers-17)
+- **Verified root cause (code):** each list took its own spelling.
+- **General class:** a name known elsewhere in the same service.
+- **Solution (permanent):** a short name that one indicator alone has is it; IHSG is taken out of a list of months, where it always stands; an average is "of the stocks in IHSG"; IHSG as a stock to compare with is refused with the indicator that does it; the company whose name has the other word is offered.
+- **Verified:** tests/chat.test.ts, tests/test_screener_connector.py. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1655 — Suggestions that drop the stock or change the language, and a focus lost with the button pressed (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** Follow-up chips under a one-stock figure answer make no sense and drop the stock. Keyboard: pressing a suggestion or a choice of a question back drops the focus to the top of the page. (findings page-10, page-11)
+- **Verified root cause (code):** the suggestions looked at conditions alone and were written in one language.
+- **Solution (permanent):** of one stock the suggestions are about it, in the language of the conversation; a suggestion pressed by keyboard leaves the focus in the field.
+- **Verified:** ai_screener/tests/view.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1654 — "Ask again" after a failure asks without the chosen context (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, `aab026f8b`, on the branch)
+
+- **Symptom:** "Ask again" after a failure drops the chosen context, so another question is asked. (findings page-3)
+- **Verified root cause (code):** the context was cleared with the question and the button kept the question alone.
+- **General class:** half of a request kept.
+- **Solution (permanent):** the button keeps both.
+- **Verified:** the browser suite (it failed first: the button carried the context and the press did not use it). By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1653 — When the file of the cards does not come, what stands under the card is lost too, and earlier answers stay broken (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `5f9a1fb52`, on the branch)
+
+- **Symptom:** When the cards file fails, the chips, warnings and the note under the card go with the table, and earlier answers stay broken. (findings charts-13)
+- **Verified root cause (code):** the warning and the note were written by that file.
+- **General class:** a fallback of one answer alone.
+- **Solution (permanent):** the warning and the note stand without the card; every answer without its card is drawn when the file comes.
+- **Verified:** the browser suite. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1652 — Small readings of the chart: no year on a chart of years, "foreign -0.0B", names on one another, nothing on a tap, half rupiah on the axis, the support's candle not in the picture (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `5f9a1fb52`, on the branch)
+
+- **Symptom:** Hovered days and month marks carry no year, on charts that span several years. 'foreign -0.0B' / '+0.0B' beside bars that fill the pane. The 'Resistance' and 'Support' names are written over each other when the two levels are close. A tap on a candle shows nothing on a phone. The broker's share of net buying is cut, not rounded. Listed levels the chart does not show: an average line missing or unexplained, the candle of a support off the chart, and axis figures rounded off their line. A phone's test card explains 'By day' and 'Any day' that it does not show; a 15m/1h/4h pattern card dates its axis without times. (findings charts-6, charts-7, charts-8, charts-9, charts-11, charts-12, charts-14)
+- **Verified root cause (code):** written for a chart of half a year of a large stock.
+- **General class:** one usual case drawn for all.
+- **Solution (permanent):** the year where a chart crosses one, rupiah in its own unit, names apart, a tap shows its candle, whole ticks, a support is looked for among the bottoms; hours on the axis of an intraday pattern; the narrow test card tells any day and by which day.
+- **Does not cover:** an average above the frame is in the list alone; an average worked out across a break the chart cuts off.
+- **Verified:** ai_screener/tests/cards.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1651 — Small words of the answers: the average alone, days without a year, English commas, "the first 1 stocks", two bases of a distance (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `9a1a6a1a2`, `5f9a1fb52`, on the branch)
+
+- **Symptom:** Test of the past says "1 day later 36% up, -0.3%" for "what does day 4 do", but it is measured from the next open; the day-4 change is up 41% and positive on average. Past-day answer: "since then average +48.1%" while the middle stock lost 10%; two stocks make 40 of the 48 points. Dates are told without the year, also dates of other years. Indonesian sentence writes numbers the English way: "BBCA: Closing price 5,950.". Small wording faults in the made sentences. Same support, two different percentages: card "-13.8%", list "Distance, support 16.0%". A suspended stock is "bought at the next open" weeks later, and a trade it is still suspended in is silently dropped. (findings answers-7, answers-11, answers-12, answers-13, answers-15, answers-16, past-9)
+- **Verified root cause (code):** each sentence was written for its usual case.
+- **General class:** the edge of a sentence not looked at.
+- **Solution (permanent):** the middle stock beside the average since a past day; the buy at the next open in the sentence of a test; the year of a past day; Indonesian commas; one stock named; the period of a table by group; what "From last" means.
+- **Verified:** ai_screener/tests/view.test.ts, tests/history.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1650 — A round killed for memory says "code null" and leaves its files in billed memory (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** A round killed for memory is logged only as 'code null', says nothing about memory, and leaves the files' cache billed. (findings memory-3)
+- **Verified root cause (code):** reproduced by the checker in a group of 1.1 GB.
+- **General class:** an end that was not foreseen.
+- **Solution (permanent):** the signal is told with its likely reason, and the server gives the kept files back itself.
+- **Verified:** by reading; the whole service. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1649 — Wrong kinds answer 500, weekly counts answer 500, and one long word holds the service for 2.7 seconds (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** /v1/why and /v1/counts answer 500 for a weekly or monthly condition whose series has not been made yet. A few wrong-typed inputs answer 500 instead of a refusal, and one long word blocks the server for 2.7 s. (findings server-6, server-7)
+- **Verified root cause (code):** reproduced by the checker with 4,000 changed requests.
+- **General class:** a guard on one route, its siblings left out.
+- **Solution (permanent):** `/v1/why` and `/v1/counts` wait for a series as the others do; an empty code is refused; the word looked up is cut at 80 characters.
+- **Verified:** tests/said.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1648 — 21 days beside one another at 800 pixels: "+323+283+251" (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `aab026f8b`, `df2c218b9`, on the branch)
+
+- **Symptom:** Words touch or are cut: 'Mostly stron', 'Accumulatio' on a 360 px phone; numbers run together in wide time tables. (findings charts-10)
+- **Verified root cause (code):** the columns of a sheet were as wide as the room divided by their number.
+- **General class:** a width without the least its text needs.
+- **Solution (permanent):** a column is never narrower than its widest figure; more than there is room for scrolls, and the stock stays.
+- **Verified:** pictures at 1180, 800 and 390 pixels. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1647 — Refusals name fields the caller does not have: "Send sh 0" (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `aab026f8b`, on the branch)
+
+- **Symptom:** Refusals name fields that do not exist or show raw code. (findings doors-10)
+- **Verified root cause (code):** the place was renamed (M1597), the words were not.
+- **General class:** a translation of half of a message.
+- **Solution (permanent):** the names in the words go through one table as well.
+- **Verified:** tests/chat.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1646 — "Today" is said of broker figures of an earlier day and of a past day (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `aab026f8b`, `5f9a1fb52`, on the branch)
+
+- **Symptom:** "Today" / "newest day" is said of broker figures of 23 Dec, and of signals of a past day. (findings answers-5)
+- **Verified root cause (code):** `words.ts` wrote "today" for the newest candle of any figure.
+- **General class:** a word for a day used for a position.
+- **Solution (permanent):** the day itself is written where it is not that of the prices; the table of what is unusual says the day of its broker figures.
+- **Verified:** tests/tables.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1645 — In a small panel the day of the broker figures is hidden: those of 23 December stand under "That day" of the 28th (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `5f9a1fb52`, on the branch)
+
+- **Symptom:** In the small panel and on phones the "What moved with it" card hides every small label: broker figures of 23 Dec stand under "That day" of 28 Dec. On a phone and in the default small panel the why card hides that the foreign and top-3-broker figures are of an earlier day. (findings answers-3, charts-5)
+- **Verified root cause (code):** one rule of the sheet hid every small word of that card.
+- **General class:** a fact hidden with decoration.
+- **Solution (permanent):** the day of a figure is a field of its own and is always shown.
+- **Verified:** ai_screener/tests/cards.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1644 — Cards cut at their right edge at common widths: "-0.5%" reads "-0" (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `5f9a1fb52`, `aab026f8b`, on the branch)
+
+- **Symptom:** Figures and words are cut off at the right edge of the levels, why, test and topic cards at common window widths, so '-0.5%' reads '-0' and '+5.8%' reads '+5'. Words touch or are cut: 'Mostly stron', 'Accumulatio' on a 360 px phone; numbers run together in wide time tables. (findings charts-3, charts-10)
+- **Verified root cause (code):** a panel over 700 pixels drew every card wide, whatever its words needed.
+- **General class:** a layout chosen by one width for contents of many.
+- **Solution (permanent):** the list takes the room of its words and the chart what is left; a card that does not fit is measured and drawn again as a narrow one.
+- **Verified:** the browser suite: five cards at six widths; pictures at 1180, 800, 390. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1643 — "MA200 BBCA di berapa?" is told its support and resistance (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `5f9a1fb52`, `e1ec5cc19`, on the branch)
+
+- **Symptom:** The sentence of a price-levels answer is always resistance and support, whatever was asked (MA200, ATR, 52 weeks, the next floor). (findings answers-8)
+- **Verified root cause (code):** the sentence of the levels was one text whatever was asked.
+- **General class:** an answer that has the figure and does not say it.
+- **Solution (permanent):** a level the question names comes first (an average, the 52 weeks, the ATR); where the support is broken the next level below it is named.
+- **Verified:** ai_screener/tests/cards.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1642 — A price chart 38 pixels high beside two levels (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `5f9a1fb52`, on the branch)
+
+- **Symptom:** The price chart is crushed to 38-106 px (unreadable, bars outside the box) when a stock has few levels. (findings charts-1)
+- **Verified root cause (code):** the chart was as tall as the list beside it, however short.
+- **General class:** a size taken from a neighbour without a floor.
+- **Solution (permanent):** a list too short to stand beside a chart goes under it.
+- **Verified:** ai_screener/tests/cards.test.ts, the browser suite. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1641 — A stock with no trade at all is "the lowest" or "bought most" with 0 (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `5f9a1fb52`, `df2c218b9`, on the branch)
+
+- **Symptom:** A stock with no trade at all is totalled as 0 and named the 'highest', 'lowest' or 'bought most'. (findings charts-4)
+- **Verified root cause (code):** days without a figure were added up as 0, and the broker sums of a day a stock did not trade are 0.
+- **General class:** nothing read as zero.
+- **Solution (permanent):** no trade is no figure: the cells and the whole are "—", and it is not ranked.
+- **Verified:** tests/tables.test.ts; real data: GAMA. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1640 — A pointed question about one stock gets the general card (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `9a1a6a1a2`, on the branch)
+
+- **Symptom:** A pointed question about one stock can get the general "which filters" card, with no word that the question was not answered. "What is broker CC selling?" is ranked by % of each stock's value: a sale of Rp 5 million leads, the real biggest sales are not the top and no rupiah is shown. (findings answers-9, answers-10)
+- **Verified root cause (code):** a side left empty by the model was read from the word "support" alone; and what one broker sells was ranked by a percent though the rules say rupiah.
+- **General class:** a gap of the model filled for one of four cases.
+- **Solution (permanent):** the question's own words choose the side where the model left it empty: sector or alone, brokers, worth buying, levels; a ranking of one broker by percent goes back once with the way to write it in rupiah.
+- **Verified:** tests/chat.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1639 — Foreign and broker figures do not say that they are of the regular market (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `9a1a6a1a2`, on the branch)
+
+- **Symptom:** fnet and FL11 columns and sector totals never say they are the regular market only; Healthcare 20 days is -3.6 B against -1,769 B with Nego. (findings mcp-flow-7)
+- **Verified root cause (code):** the market is told only where it is not the usual one.
+- **General class:** a default the reader does not know.
+- **Solution (permanent):** the connector says it once under every answer with such figures.
+- **Does not cover:** the page says it in the card of brokers and in the indicator's text alone.
+- **Verified:** the connector suite. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1638 — Figures as computers write them: -9.32e-14, None, "True on 0 of the 0 trading days" (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, `9a1a6a1a2`, on the branch)
+
+- **Symptom:** Too little history answers 'True on 0 of the 0 trading days searched, None to None.'. Float noise shown as figures (-9.32e-14, -1.596e-12) and a condition 'Stoch RSI below 0' matching 5 stocks. '(None, None)' for stocks without a sector; 'broker data to no day: it starts later'; 'N of 862 stocks match' on a ranking. Floating-point noise and scientific notation shown: '1.99e-06' % Nego share, 'Money Flow Index: -1.151e-13'. Connector test_condition does not say that an owner group's members and the market cap (today's share count) are taken as they are today. look_at_stock prints a Money Flow Index of -1.151e-13. (findings mcp-price-9, mcp-price-12, mcp-price-13, mcp-flow-8, past-8, past-10)
+- **Verified root cause (code):** the connector printed what it was given.
+- **General class:** the edge of a figure's range not looked at.
+- **Solution (permanent):** no powers of ten, nothing is 0, empty parts are left out, a stock without a figure is told why, a ranking says "the first N of M".
+- **Verified:** tests/test_screener_connector.py. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1637 — "Minggu ini" is answered with last week's broker data and nothing says so (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** "Minggu ini" is answered with last week and nothing says this week has no broker data. (findings answers-6)
+- **Verified root cause (code):** the days asked for were taken as written, and the broker data ended before them.
+- **General class:** an answer of other days than those asked for.
+- **Solution (permanent):** the program says it: "Data broker baru sampai 23 Des, jadi untuk minggu ini belum ada."
+- **Verified:** tests/chat.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1636 — "Minggu lalu" is counted from the newest prices, not from the day the person asks (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** "minggu lalu" / "minggu ini" given to the model are counted from the newest data day, not from today: on a Monday (and before the day's publication) "last week" is the week before last. (findings past-7)
+- **Verified root cause (code):** `spansOf` and `timeless` took the newest day of the data as today: on a Monday morning last week was the one before it.
+- **General class:** the data's clock used for the person's.
+- **Solution (permanent):** weeks, months and the year are of the day in Jakarta; what has no data yet is said to have none.
+- **Verified:** tests/chat.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1635 — `/health` says ok while the broker sums or the daily prices are not there or not brought up to date (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** /health says ok while the broker sums or the daily bars failed to update or cannot be read; nobody is told. (findings server-2)
+- **Verified root cause (code):** a failed step of the round was written to the log alone.
+- **General class:** a part of the work outside of what is watched.
+- **Solution (permanent):** health is not ok when either is missing or older than the table for 45 minutes: the beta's watcher then tells it.
+- **Does not cover:** the live engine has no watcher (UD1016).
+- **Verified:** the whole service. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1634 — A past-day question answers 500 when the broker sums are replaced under it (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** A past-day question in flight when the broker sums are replaced answers 500 (EBADF). (findings server-4)
+- **Verified root cause (reproduced by the checker 3 of 3 times):** the old file was closed at once, the prices' after a minute.
+- **General class:** one of two like things closed at once.
+- **Solution (permanent):** closed after 60 seconds, as the table and the prices are.
+- **Verified:** by reading; the whole service. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1633 — A question asked between a table and its broker sums leaves the dictionary a day short (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** A question asked between the new table and its broker sums makes the AI's dictionary with the old sums' days, kept until the next table. (findings server-5)
+- **Verified root cause (reproduced by the checker with a stub job):** the kept prompt named 22 December after the sums of the 23rd had come.
+- **General class:** a cache key without a thing it depends on.
+- **Solution (permanent):** the key of the prompt and of the tests holds the table, the sums, the prices and the day.
+- **Verified:** tests/topics.test.ts (the prompt), by reading for the key. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1632 — The dollars set for a day do not hold (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** The daily dollar limit of the AI questions does not hold: concurrent questions all pass it, a restart or deploy resets it, and abandoned or timed-out calls are not counted. (findings server-3)
+- **Verified root cause (measured by the checker with a fake model):** 40 questions at once cost US$ 24 against a limit of 1; a restart began the day anew; calls given up were not counted.
+- **General class:** a limit checked before and counted after.
+- **Solution (permanent):** what runs is reserved, the day's sum is kept in a file beside the table, a call without an answer counts as an average one.
+- **Does not cover:** whether the provider bills a call that was given up is not known: it is counted.
+- **Verified:** tests/topics.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1631 — Tests of the past wait in one line without an end, and a weekly or past-day question waits behind them (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `30bf3206d`, on the branch)
+
+- **Symptom:** Tests of the past queue without limit and are not stopped when the caller leaves; weekly, monthly and past-day questions wait behind them past edge-bff's 20 s and fail. (findings server-1)
+- **Verified root cause (measured by the checker):** 30 abandoned tests held a weekly figure up for 18 seconds, past edge-bff's 20.
+- **General class:** one queue for work of very different length.
+- **Solution (permanent):** the series somebody waits for go before the tests; at most six tests wait, more are told to ask again in 10 seconds.
+- **Does not cover:** a test whose caller has gone is still worked out when its turn comes.
+- **Verified:** tests/topics.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1630 — Stocks too young for a figure leave a screen without a word (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `e1ec5cc19`, `5f9a1fb52`, on the branch)
+
+- **Symptom:** Stocks younger than a year are dropped from 52-week screens and rankings without a word. (findings mcp-price-10)
+- **Verified root cause (code):** a figure that is not there never matches, and no count of them was kept.
+- **General class:** a silent exclusion.
+- **Solution (permanent):** every answer counts the stocks that could not be judged: "18 stocks have no figure for this, most often too short a history."
+- **Verified:** tests/facts.test.ts, ai_screener/tests/view.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1629 — "+374.9% in 21 days" of a stock that did not trade for months (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `e1ec5cc19`, on the branch)
+
+- **Symptom:** 'in 21 days' / '1 month' counts the stock's own bars over a suspension and nothing says so: TRUK '+374.9%' when its month was about +2%. 'Foreign net buying (20 days)' of a stock with a pause is its own last 20 traded days, not told: MORA -5.318 B, the market's 20 days -0.68 B. (findings mcp-price-5, mcp-flow-4)
+- **Verified root cause (code):** the figures count a stock's own days; nothing said so.
+- **General class:** a unit that means something else for some of the rows.
+- **Solution (permanent):** such a stock says where its last 21 trading days start; the connector says once that days are the stock's own.
+- **Does not cover:** a shorter window that reaches over a gap of under ten market days is not marked.
+- **Verified:** tests/facts.test.ts; real data: TRUK, BIKE. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1628 — "52 weeks", "1 year" and "1 month" on other candles count that many candles (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `e1ec5cc19`, `30bf3206d`, on the branch)
+
+- **Symptom:** '52 weeks', '1 year', '3 months', '20 days', '1 month' are counted as that many CANDLES on other timeframes, under the calendar label. (findings mcp-price-1)
+- **Verified root cause (code):** the settings hold a number of candles (252) and a name in weeks; on weekly candles that is 252 weeks. The new Screener's page already said "252 candles" (`tf.ts` `optT`), the AI Screener and the connector did not.
+- **General class:** a name with a unit of time on a count.
+- **Solution (permanent):** the words of every answer use the page's own function; a stretch of time asked on other candles is refused with the way out: the day's candles for 52 weeks, or "period=252 candles".
+- **Verified:** tests/chat.test.ts: every such setting of every indicator. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1627 — The average others are held against counts stocks that have stopped or whose price is torn (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `e1ec5cc19`, on the branch)
+
+- **Symptom:** Averages and places include the stale stocks the same answer says it left out; an average can flip its sign. (findings mcp-price-4)
+- **Verified root cause (code):** `against()` and `among()` took every finite figure; the answer left those stocks out of its list only. Industrials over 21 days: +0.07% for -7.32%.
+- **General class:** a measure and the list it is held against made from two sets.
+- **Solution (permanent):** an average and a place are of the stocks the answer itself would tell of.
+- **Verified:** tests/facts.test.ts; real data: Industrials -7.32%, every stock -5.63%. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1626 — A split the prices do not carry is not told: PRDA reads as a fall of 84% (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, `e1ec5cc19`, on the branch)
+
+- **Symptom:** A split the prices do not carry is not told: PRDA reads as an 83% crash with resistance +605%. A test of the past counts signals that exist only because a split is not yet in the prices, and says nothing about it (the screen does). (findings mcp-price-2, past-2)
+- **Verified root cause (code):** the lists leave such a stock out and say so (M1581); the answers about one stock and the tests of the past did not.
+- **General class:** a guard on one path, its siblings left out.
+- **Solution (permanent):** every answer about one stock says first that its prices before the day are not adjusted; the days of a stock say it; a test of the past leaves signals out whose figure reaches over it, and says how many.
+- **Does not cover:** the adjustment itself is a price re-pull (UPDATE_TABLE.md part C).
+- **Verified:** tests/facts.test.ts, tests/history.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1625 — A stock back from a suspension: its age is counted from its return, and its weekly, monthly and past figures over the gap (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `e1ec5cc19`, `30bf3206d`, on the branch)
+
+- **Symptom:** 'Days of price history' of a stock back from suspension is cut to the days since: old stocks come as new listings. The restart after a long suspension (UD670) is applied to daily and intraday figures but not to weekly, monthly or as_of. (findings mcp-price-6, mcp-price-8)
+- **Verified root cause (code):** the snapshot cuts the bars at the restart (UD670) and the count of days was taken after it; the kept daily prices behind weekly candles and past days were never cut.
+- **General class:** a rule applied on one of the roads to a figure.
+- **Solution (permanent):** the age counts every bar; the figures made on request read the bars from the same day on as the table's (`prices.ts` `fresh`, the constants of restart.ts).
+- **Verified:** tests/facts.test.ts; real data: BIKE is no longer under 252 days. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1624 — "Rp 0, None" where foreigners did trade (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** "Rp 0 / None" where foreigners did trade (under Rp 5 million net). (findings answers-14)
+- **Verified root cause (code):** under Rp 5 million counted as nothing (221 stocks).
+- **General class:** a rounding step used as a test of nothing.
+- **Solution (permanent):** nothing is under Rp 50 thousand; a small amount is written out.
+- **Verified:** tests/facts.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1623 — A stock that has not traded for months or years is read as today's (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, `df2c218b9`, on the branch)
+
+- **Symptom:** "Why it moved" card of a stock that stopped trading labels old broker figures "23 Dec". Levels, both-sides and topic answers about a stock that has not traded for months or years give today-like readings without saying so. when_did_it_pass of a suspended stock does not say it has not traded since August; "change since then" reads as up to today. A stock that has not traded for months or years gets support/resistance and six-side readings 'now', with no word that it does not trade. For a stock that no longer trades, broker figures of its last day are labelled with the newest broker day ('Foreigners (23 Dec) Rp 75.0M Buying' is of 21 August). look_at_stock side=sides does not say the stock stopped trading; side=levels says 'it is at 133 now' of an August price. 'why' shows the broker figures of the stock's last day under the date 23 Dec. Sides, levels and the signals say 'now' and 'today' for figures weeks to years old. (findings answers-1, answers-2, past-6, charts-2, mcp-flow-2, mcp-flow-5, mcp-price-3, mcp-price-7)
+- **Verified root cause (code):** `facts.ts` worked out that a stock had stopped and used it in one of four cards; its broker figures were dated with the newest broker day, and no day had a year.
+- **General class:** a state known to the program and not told.
+- **Solution (permanent):** one sentence before the figures of every answer about one stock ("GAMA terakhir diperdagangkan 27 Jun 2023, jadi angkanya dari hari itu, bukan sekarang"), the day in the head of its card, broker figures of a day it traded on, and the year wherever it is another one (`idle.ts`).
+- **Verified:** tests/facts.test.ts; read on real data: GAMA, ADHI, SUPR. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1622 — The first sector of a table is not known to the next question (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** A table by sector (or days, or brokers of a stock) is not told to the model: "the top sector" cannot be known. (findings page-6)
+- **Verified root cause (code):** a table by group sent no rows, and the service kept stock codes alone.
+- **General class:** a kind of answer left out of what is carried on.
+- **Solution (permanent):** the first five rows of any table go with the question; the service keeps names of its own lists.
+- **Does not cover:** the brokers of a card and the days of a stock are not carried.
+- **Verified:** the browser suite. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1621 — After "RSI itu apa?" the next question has lost the screen above (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** After a "what is X?" question, the next follow-up loses the screen above: no list of top rows, and a stock card is forgotten. (findings page-5)
+- **Verified root cause (code):** three places of `chat.ts` read the last turn, which was the explanation.
+- **General class:** the last thing said taken for the subject.
+- **Solution (permanent):** an explanation in between is passed over, unless its question names a stock.
+- **Verified:** tests/chat.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1620 — Of conditions "one after the other" the first cannot be taken off (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** Conditions "one after the other": the cross on the first one leads to an internal refusal; a screen with no match offers exactly that press. (findings page-4)
+- **Verified root cause (code):** `without.ts` left `after` pointing at the condition that was gone, and the service refused the request with its own names.
+- **General class:** a reference left behind by a removal.
+- **Solution (permanent):** the reference goes with what it names; the count beside "with one taken off" uses the same function.
+- **Verified:** ai_screener/tests/view.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1619 — Conditions taken off and not yet screened: the next question speaks of stocks that were never shown (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** Conditions taken off but not screened, then a new question: the answer speaks of stocks that were never shown. (findings page-7)
+- **Verified root cause (code):** the request without the condition went with the first rows of the answer before it.
+- **General class:** two states of one answer sent together.
+- **Solution (permanent):** the screen that is left is worked out first (no model), then the question goes.
+- **Verified:** the browser suite. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1618 — With every condition taken off, the next question brings them back (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** Every condition taken off, then a new question: the taken-off conditions come back and the answer says it follows the last answer. (findings page-2)
+- **Verified root cause (code):** `leftOf(a) ?? a.r.ask` sent the old request where nothing was left.
+- **General class:** a fallback that undoes what the person did.
+- **Solution (permanent):** a screen emptied by hand ends what came before it: the next question starts anew.
+- **Verified:** the browser suite. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1617 — After a table is sorted by a head, "yang paling atas" is the first row of before (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** After a table is sorted by a head, "yang paling atas" means the old first row: the engine is told the unsorted top. (findings page-1)
+- **Verified root cause (code):** `turns()` sent the answer's own order.
+- **General class:** a request built from the data and not from what is on the screen.
+- **Solution (permanent):** the first rows are taken as they stand, by the heads clicked, for screens and tables.
+- **Verified:** the browser suite. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1616 — The proof that a public bundle holds no lab item fails on the file of the cards (found 2026-12-29 by CI on `main`; fixed in `ec9849bd1`, `5f9a1fb52`, on the branch)
+
+- **Symptom:** CI of `68809a078`: `tests/test_3f_public_bundles.py` looked for the planted released item in every script of a page; the cards hold no registry, so neither a released item nor another.
+- **Verified root cause (CI of `68809a078`):** `tests/test_3f_public_bundles.py` looked for the planted released item in every script of a page; the cards hold no registry, so neither a released item nor another.
+- **General class:** a check of every file for what only some of them hold.
+- **Solution (permanent):** of the files apart (cards, the chart of a pattern) it holds that no item of any registry is in them.
+- **Verified:** tests/test_3f_public_bundles.py (CI: the pages' packages are not all here). By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1615 — A conversation that was deleted comes back when an answer to it was still on its way (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, `5f9a1fb52`, on the branch)
+
+- **Symptom:** A conversation deleted while an answer is coming (or in another tab) comes back, and the history shows a line that does not exist. A deleted conversation comes back whole when an answer to it is still on its way (or another tab asks in it). (findings page-8, doors-16)
+- **Verified root cause (code):** the insert set `removed_at = NULL` on a removed row.
+- **General class:** a late write that undoes a removal.
+- **Solution (permanent):** a row removed after the question was asked is not written to; one asked on in after its removal begins anew, without what was removed; the page does not add a question to a conversation it has left.
+- **Verified:** tests/test_ai_screener.py. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1614 — A reopened conversation leaves things out without a word: conditions past the tenth, keys of a request, questions before the sixth (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, `5f9a1fb52`, on the branch)
+
+- **Symptom:** A reopened explanation of a screen with more than 10 conditions shows 10 and says there are no others. A reopened conversation shows the last 6 questions without saying earlier ones are left out; the stored request has no catalog shape. A "what did you use?" answer reopened from history shows an OR group as two conditions that must both hold. A reopened conversation shows its last 6 questions and does not say that earlier ones are left out; a right-clicked day row gives the stock without the day. (findings doors-13, doors-14, page-9, page-12)
+- **Verified root cause (code):** `ai_screener_history.clipped` cut every list and every object at ten; `turns` gave the last six.
+- **General class:** a limit of what is kept that the reader is not told of.
+- **Solution (permanent):** lists of 20 and objects of 40 are kept whole (a screen has at most 20 conditions); "N earlier questions of this conversation are not shown."; a day row used as context keeps its day.
+- **Does not cover:** the kept request holds its settings as places in the catalog without the catalog's shape: latent until a catalog changes (PLAN, UD1022).
+- **Verified:** tests/test_ai_screener.py, the browser suite. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1613 — What nobody foresaw reaches the caller as "Internal server error"; no call has an end; the tools have no fields while the engine is away (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, `9a1a6a1a2`, on the branch)
+
+- **Symptom:** list_names with "kind" as a list or object, and NaN anywhere, end in a bare "Internal server error" with a traceback in the log. No overall deadline: one screen call can take over a minute behind a slow engine; a tool list read while the engine is away has no fields. (findings doors-9, doors-12)
+- **Verified root cause (code):** `call_tool` caught three kinds of error; `list_tools` gave empty fields when the service did not answer.
+- **General class:** an error path that leaves the door without words.
+- **Solution (permanent):** any other error is told in words and logged with its kind; a call ends after 90 seconds; the form last read is kept for the list of tools.
+- **Verified:** tests/test_screener_connector.py. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1612 — A field written in another kind than it takes is dropped in silence, and another question is answered (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** A setting written as text or as an object ("set") is dropped in silence: another window or length is answered. Brokers written as a list, or beside who=Foreign/Domestic, are dropped: the answer is about foreigners (or domestic clients), not those brokers. "stock" in the screen tool is accepted and ignored: the whole market is answered. A narrowing of stocks written wrongly is dropped: "only" as an object or number, "radar_min" without "radar" (in no Radar list). topics "is" written as text is dropped: the reading does not filter. "days" written as one number or text is dropped: another holding period is told. seasonality "order" other than exactly "lowest" gives the highest, and no header says which order it is. Wrong types crash the engine (500) and the caller is told "cannot be reached, try again": a retry never works. (findings doors-1, doors-2, doors-3, doors-4, doors-5, doors-6, doors-7, doors-8)
+- **Verified root cause (code):** each reader asked `Array.isArray(x) ? x : []`: a setting as text, brokers as a list, `only` as an object, `days` as a number were read as nothing said; other kinds crashed and were told as "cannot be reached".
+- **General class:** an input of a wrong kind treated as an input that was left out.
+- **Solution (permanent):** one check of the whole form against its own JSON schema before anything is read (`form.ts`): what can mean one thing is taken so (one word for a list, "10" for a number), else it is refused in its own name with the right form. The model's reply goes through it too. Derived from the schema: a new field is covered without a line.
+- **Does not cover:** an unknown field of the model's reply is left alone, as before.
+- **Verified:** tests/said.test.ts: every field of the form with a value of a wrong kind. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1611 — A test between two days is told as "since" the first, and the length told is one nothing was held for (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, `5f9a1fb52`, on the branch)
+
+- **Symptom:** AI Screener: a test limited to a period ("from .. to ..") says "since <start>" and never names the end. A test whose longest holding period has no complete trade hides the shorter ones in the sentence and warns "Only 0 signals". (findings past-4, past-5)
+- **Verified root cause (code):** `tested.ts` and the card wrote the first day alone, and the sentence took the longest length asked for though no signal had been held so long.
+- **General class:** half of a stretch told as the whole.
+- **Solution (permanent):** from when to when where the test has an end; the sentence is of the longest length with results, and the others are said to have none yet.
+- **Verified:** ai_screener/tests/cards.test.ts, tests/history.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1610 — Days on which a condition could not yet be known count as days without it (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** Test with a long look-back: the answer says signals run from January 2018 and compares with "any day" since then, though the condition cannot be known before late 2018. (findings past-3)
+- **Verified root cause (code):** `after.ts` started at the first day of prices: SMA 200 is known 200 days later, and the first day it was known began a signal; "any day" counted days before it.
+- **General class:** the start of a figure taken for a change of it.
+- **Solution (permanent):** a signal, and "any day", begin the day after the figure is first known.
+- **Verified:** tests/history.test.ts (by hand). By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1609 — What worked and what did not: a trait a signal has no figure for counts as 0 (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** "What the signals that worked had in common" counts a missing trait value as 0: ranges, percentages, differences and even the "holds" verdict are wrong. (findings past-1)
+- **Verified root cause (code):** `apart.ts` wrote 0 for a missing figure before the medians were taken.
+- **General class:** a missing value read as a number.
+- **Solution (permanent):** a signal without a trait is left out of that trait's medians.
+- **Verified:** tests/history.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1608 — Aggressive buying and selling has a day of its own, and no answer says it (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** A trade-flow condition (aggressive buys and sells) is shown under the price day only, although its data ends on another day. (findings daily-4)
+- **Verified root cause (code):** `ask.ts` `dates` named the days of prices and of broker data alone.
+- **General class:** a kind of data added without its day.
+- **Solution (permanent):** `dates.trade` where a condition, a ranking or a topic reads trade flow; the page and the connector tell it.
+- **Verified:** the browser and connector suites. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
+### M1607 — Patterns are told by the hour of their scan, not by the day of the prices they read (found 2026-12-29 by a checker of the audit by 10 sub-agents; fixed in `ec9849bd1`, on the branch)
+
+- **Symptom:** Chart-pattern answers: a scan of the day before is shown as current; the page compares the time the scan ran, not the day of the data it read. (findings daily-3)
+- **Verified root cause (code):** `view.ts` `dates` and the page of the new Screener compared the hour a scan finished with the day of the prices; a scan of 15:00 reads the day before.
+- **General class:** an hour of work told as the day of the data.
+- **Solution (permanent):** `as_of` of the scan is what is compared and told, on both pages: "Patterns are of Tue 22 Dec: Pattern Scan has not read the newest prices yet".
+- **Verified:** ai_screener/tests/view.test.ts. By its author only.
+- **Status:** on the branch; goes with the deploy of UD1015.
+
 ### M1606 — A part of the bar of a target and a stop cut in its middle, and another share than the sentence says (found 2026-12-29 by its author with the KNOWN SLOP probe; fixed in `0d792f192`, on the branch)
 
 - **Symptom:** "Target 14" cut at the edge of its part in the small panel; the sentence over it says 15%, the bar 14%.

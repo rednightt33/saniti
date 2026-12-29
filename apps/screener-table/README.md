@@ -37,6 +37,8 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/groups.ts` | stocks put together: how many of each sector, index, owner's group or size match, and figures of them; net buying by type of broker and client |
 | `src/unusual.ts` | what is out of the ordinary on the newest day, over the whole market, without a condition |
 | `src/prices.ts` | every daily bar since 2018 on the disk |
+| `src/form.ts` | a form checked against its own schema: every field of the kind it takes, or refused |
+| `src/idle.ts`, `src/clock.ts` | what is said before the figures of a stock that has stopped, whose price is torn or that was away for long; the day in Jakarta |
 | `src/history.ts` | price figures worked out when they are asked for: weekly and monthly candles, the Screener of a past day |
 | `src/after.ts` | what prices did after conditions came true, over every stock and day |
 | `src/seasons.ts` | what prices did in each month of the year |
@@ -130,14 +132,14 @@ stock up to that day; two days apart give any stretch, read from the disk (0.2 m
 
 A window with one kind of clients, or of several brokers as one, is read from here too (UD988): the last so many broker days, on any of the newest 21. What a reader has open is never written over, and the index that names the blocks is put in place last. The first time reads every day file: 160 days took 4 s here once they were on the disk. The size is about 2.4 MB a day, 1.1 GB for the days since 2025 (the volume of the live site's engine, 5 GB, has to be looked at before it goes there).
 
-A publication with under 90% of the stocks in use is refused. `/health` says when it is not well; the beta's edge-bff tells Telegram (`apps/edge-bff/app/table_health.py`).
+A publication with under 90% of the stocks in use is refused. `/health` says when it is not well, the broker sums or the daily prices missing or older than the table for 45 minutes included (M1635); the beta's edge-bff tells Telegram (`apps/edge-bff/app/table_health.py`).
 
 ## Settings
 
 Required: `SCREENER_TABLE_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (this service's own key at terminal-api),
 `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR` (the volume). With a value of their own: `PORT` 8080,
 `SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_TOPICS` true (false: as it was before the topics), `SCREENER_TABLE_FLOWS` true (what is kept for the past: every daily bar, and the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
-For the AI Screener: `OPENROUTER_API_KEY` (a reference to market-ai-orc's; without it only its questions are off), `SCREENER_TABLE_ASK_USD` 2 (what the questions of a day may cost), `OPENROUTER_BASE_URL`.
+For the AI Screener: `OPENROUTER_API_KEY` (a reference to market-ai-orc's; without it only its questions are off), `SCREENER_TABLE_ASK_USD` 2 (what the questions of a day may cost; what a day has cost is kept in `asked.json` beside the table, M1632), `OPENROUTER_BASE_URL`.
 
 ## For the AI
 
@@ -197,6 +199,7 @@ The table on the volume goes on answering after a restart. A change of the formu
 - `chat.test.ts`: what the model writes becomes the request the page sends, refusals by the names it wrote, one retry, the call and its failures (no model, no table, one second).
 - `groups.test.ts`: stocks put together, a figure's place among stocks, two figures together, days counted and in order, and what is unusual, against the same worked out by hand.
 - `history.test.ts`: price figures worked out when asked against the table's own, on the newest day; no figure says something else of a day once later days are there; a day of a test over the years against the Screener of that day; the outcomes and the months against a market of three stocks worked out by hand.
+- Before an upload compare the fingerprint of the engine with the running table's (`build.ts` `engineOf`, `table.json` `engine`): another one calculates every figure again (15 minutes, 3 to 4 GB; M1662).
 - `facts.test.ts`: every side of a stock against another road to the same figures; charts that do not hold together; the brokers against each asked by itself.
 - `flows.test.ts`: the broker sums against the days added up one by one, and what each kind of update reads and writes.
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a

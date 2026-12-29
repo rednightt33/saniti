@@ -71481,6 +71481,1402 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1606",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1607"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1607",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1607",
+   "title": "Patterns are told by the hour of their scan, not by the day of the prices they read",
+   "finding": "[daily-3] Chart-pattern answers: a scan of the day before is shown as current; the page compares the time the scan ran, not the day of the data it read — ai_screener dates() with prices of 29 Dec and a daily scan of data 28 Dec that finished 29 Dec 15:00 WIB (the scheduled scan): no warning under the table; behind '!' only 'Prices to Tue 29 Dec · patterns scanned Tue 29 Dec, 15:01'. Same when the 20:30 scan runs before a late publication. The new Screener page (released on the live site) shows no scan day at all.",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/view.ts, apps/edge-bff/screener2/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/view.test.ts.",
+   "recheck_action": "With a scan that has read the day before: the AI Screener, the new Screener and the connector say the day of the patterns.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1607",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1608"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1608",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1608",
+   "title": "Aggressive buying and selling has a day of its own, and no answer says it",
+   "finding": "[daily-4] A trade-flow condition (aggressive buys and sells) is shown under the price day only, although its data ends on another day — Engine in process: a ranking by FL58 and a screen on FL61 return dates.flow = false, so the AI Screener's '!' says only 'Prices to <price day>' (a foreign net buying screen returns flow = true and names the broker day). Today prices are of 28 Dec and trade flow of 23 Dec (publisher log data_through trade_flow 2026-12-23).",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/screener-table/src/ask.ts, apps/edge-bff/app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: the browser and connector suites.",
+   "recheck_action": "Ask for a trade flow figure on a day its data is older than the prices: the day stands behind the \"!\" and in the connector's second line.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1608",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1609"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1609",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1609",
+   "title": "What worked and what did not: a trait a signal has no figure for counts as 0",
+   "finding": "[past-1] \"What the signals that worked had in common\" counts a missing trait value as 0: ranges, percentages, differences and even the \"holds\" verdict are wrong — Connector test_condition {\"conditions\":[{\"i\":\"I13\",\"op\":\"below\",\"v\":30}],\"worked\":10}: \"Distance from the 52-week high ... highest third -28.67 to 0 %\", \"Distance from the 200-day average: lowest third worked 24.16, highest third -7.542 to 166.8 % worked 16.91, difference -7.25\". A stock with RSI below 30 cannot be at its 52-week high; the \"0 %\" are stocks with fewer than 252 (or 200, 50) bars.",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/screener-table/src/apart.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/history.test.ts.",
+   "recheck_action": "Compare the medians of `worked` with a hand count for a trait of short data (foreign net buying).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1609",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1610"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1610",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1610",
+   "title": "Days on which a condition could not yet be known count as days without it",
+   "finding": "[past-3] Test with a long look-back: the answer says signals run from January 2018 and compares with \"any day\" since then, though the condition cannot be known before late 2018 — test_condition {distance from the 200-day average below -50}: \"2018-01-29 to 2026-12-23: 740 signals\"; \"same stocks on any day\" 20 days +0.08%, 60 days +0.90% (rose 39.13).",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/screener-table/src/after.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/history.test.ts (by hand).",
+   "recheck_action": "A test of price above SMA 200: the first signal of a stock is not its 200th day, and \"any day\" is of the same stretch.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1610",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1611"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1611",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1611",
+   "title": "A test between two days is told as \"since\" the first, and the length told is one nothing was held for",
+   "finding": "[past-4] AI Screener: a test limited to a period (\"from .. to ..\") says \"since <start>\" and never names the end — Test of RSI below 30 with from 2025-03-01 to 2025-04-30, held 20: the sentence is \"Sejak Mar 2025 itu terjadi 161 kali di 104 saham. 20 hari kemudian 78% naik. Rata-ratanya +15,0% per sinyal ...\" and the card says \"Test since Mar 2025\". from 2020-01-01 to 2020-12-31: \"Sejak 2020 itu terjadi 621 kali ... 33% naik ... -7,4%\". || [past-5] A test whose longest holding period has no complete trade hides the shorter ones in the sentence and warns \"Only 0 signals\" — AI Screener path (tt.ts): RSI<30 from 2026-10-01, held [5,60]: \"itu terjadi 544 kali di 275 saham. Belum ada yang 60 harinya lengkap.\" and the warning \"Only 0 signals: too few to go by.\", though 522 signals have a 5-day result. Connector test_condition days [60] from 2026-12-01: \"76 signals ... Fewer than 30 signals: too few to conclude anything from.\" and then a table with a header and no row, with no word that no signal has been held 60 days yet.",
+   "fix_commits": [
+    "ec9849bd1",
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/screener-table/src/tested.ts, apps/edge-bff/ai_screener/src/cards.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/cards.test.ts, tests/history.test.ts.",
+   "recheck_action": "\"breakout, Maret sampai April 2025\": the sentence, the chip and the card say both days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1611",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1612"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1612",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1612",
+   "title": "A field written in another kind than it takes is dropped in silence, and another question is answered",
+   "finding": "[doors-1] A setting written as text or as an object (\"set\") is dropped in silence: another window or length is answered — screen {\"conditions\":[{\"i\":\"fnet\",\"op\":\"above\",\"v\":100,\"set\":\"window=20 days\"}]} -> \"Foreign net buying (5 days) above Rp 100B\", 2 stocks. rank {\"i\":\"fnet\",\"set\":\"window=20 days\"} and figures[].set as text do the same. conditions[].set {\"period\":7} -> RSI 14 (104 stocks) instead of RSI 7 (236). I01 set \"period=200\" -> \"Price above SMA 20\". || [doors-2] Brokers written as a list, or beside who=Foreign/Domestic, are dropped: the answer is about foreigners (or domestic clients), not those brokers — screen rank {\"i\":\"FL11\",\"broker\":[\"AK\",\"BK\"],\"count\":3} -> \"Highest Net buying, % of value (Foreign, 5 days)\": BRNA 78.91, MDIY 74.16, PWON 61.9. rank {\"i\":\"FL11\",\"set\":[\"who=Foreign\"],\"broker\":\"YP\"} and condition who=Domestic + broker \"YP\" also answer for all foreigners/domestic with no word about YP. || [doors-3] \"stock\" in the screen tool is accepted and ignored: the whole market is answered — screen {\"stock\":\"BBCA\",\"conditions\":[{\"i\":\"I13\",\"op\":\"above\",\"v\":50}]} -> 158 of 862 stocks, BBCA not named. screen {\"stock\":\"BBCA\",\"rank\":{\"i\":\"I13\",\"count\":3}} -> LPIN, POLA, CHIP. screen {\"stock\":\"BBCA\",\"figures\":[{\"i\":\"I13\"}]} -> \"every stock\", 862. || [doors-4] A narrowing of stocks written wrongly is dropped: \"only\" as an object or number, \"radar_min\" without \"radar\" (in no Radar list) — screen with stocks {\"only\":{\"a\":1}} or {\"only\":5} -> the whole market (104 of 862). stocks {\"radar_min\":0} (\"in none of the Radar lists\") -> \"RSI 14 below 40\", 402 stocks, the Radar not mentioned; {\"radar_min\":2} the same. || [doors-5] topics \"is\" written as text is dropped: the reading does not filter — screen stocks {\"sectors\":[\"Energy\"],\"value_from\":10}, topics [{\"name\":\"trend\",\"is\":\"Up\"}] -> \"Topic: Trend\", 25 stocks, among them 10 mostly down and 7 down. || [doors-6] \"days\" written as one number or text is dropped: another holding period is told — test_condition {..., \"days\":40} -> rows for 1,5,10,20,60 days, no 40. {\"days\":40,\"target\":10,\"stop\":5} -> \"else after 20 trading days\". {\"days\":\"40\",\"worked\":10} -> \"Worked: up 10% or more after 20 trading days\". || [doors-7] seasonality \"order\" other than exactly \"lowest\" gives the highest, and no header says which order it is — seasonality {\"month\":12,\"order\":\"Lowest\"} (also \"worst\", \"ascending\", \"asc\") -> AKRA 7 of 8 years rose, SINI 6 of 7 ... Nothing in the header names the order. || [doors-8] Wrong types crash the engine (500) and the caller is told \"cannot be reached, try again\": a retry never works — screen stocks {\"only\":\"BBCA\"} or {\"sectors\":\"Energy\"} or {\"radar\":\"any\"} or {\"without\":\"industry:Banks\"} or {\"radar\":[null]} -> \"The Screener cannot be reached. Try again in a minute.\" 82 of 1501 fuzzed forms (stocks.only/sectors/industries/indices/groups/radar/without) end in TypeError.",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/screener-table/src/form.ts, src/said.ts, src/chat.ts, src/server.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/said.test.ts: every field of the form with a value of a wrong kind.",
+   "recheck_action": "Send wrong kinds on every tool of the connector: each is used or refused; none is answered as if it were not there.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1612",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1613"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1613",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1613",
+   "title": "What nobody foresaw reaches the caller as \"Internal server error\"; no call has an end; the tools have no fields while the engine is away",
+   "finding": "[doors-9] list_names with \"kind\" as a list or object, and NaN anywhere, end in a bare \"Internal server error\" with a traceback in the log — tools/call list_names {\"kind\":[\"sectors\"]} -> JSON-RPC -32603 \"Internal server error\"; screen with \"v\": NaN the same. The connector writes no screener_connector_call line for it. || [doors-12] No overall deadline: one screen call can take over a minute behind a slow engine; a tool list read while the engine is away has no fields — Fake engine answering each request after 18 s: one screen took 72.0 s and succeeded (catalog, said, screen, figures, each under its 20 s). Engine 500/not ready at tools/list: screen's input schema is {\"rows\"} only.",
+   "fix_commits": [
+    "ec9849bd1",
+    "9a1a6a1a2"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_screener_connector.py.",
+   "recheck_action": "list_names with a list, NaN in a number, the engine stopped: words each time, and the fields stay.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1613",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1614"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1614",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1614",
+   "title": "A reopened conversation leaves things out without a word: conditions past the tenth, keys of a request, questions before the sixth",
+   "finding": "[doors-13] A reopened explanation of a screen with more than 10 conditions shows 10 and says there are no others — turn_of() of an explain answer built by the engine from a 12-condition screen: words.conds 12 -> 10, ask.conds 12 -> 10, uni loses radar, radar_min, radar_day, liquid. || [doors-14] A reopened conversation shows the last 6 questions without saying earlier ones are left out; the stored request has no catalog shape — History.turns returns turns[-6:] of up to 40 kept; the list names a conversation by its first question, which then is not on the page. The kept \"ask\" holds settings as places in the list of choices, without \"shape\", and /v1/ask/again does not call ours(). || [page-9] A \"what did you use?\" answer reopened from history shows an OR group as two conditions that must both hold — Ask \"rsi di bawah 40, dan YP atau CC beli\", then \"foreign flow dipakai gak?\". Open the conversation again from History. || [page-12] A reopened conversation shows its last 6 questions and does not say that earlier ones are left out; a right-clicked day row gives the stock without the day — Open a conversation of more than 6 questions from History (its line is titled with the first question). Separately: right-click a row of a \"days\" table and use it as context.",
+   "fix_commits": [
+    "ec9849bd1",
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/edge-bff/app/ai_screener_history.py, ai_screener/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_ai_screener.py, the browser suite.",
+   "recheck_action": "Reopen a conversation of 9 questions and an explanation of a screen with an OR group and 12 conditions.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1614",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1615"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1615",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1615",
+   "title": "A conversation that was deleted comes back when an answer to it was still on its way",
+   "finding": "[page-8] A conversation deleted while an answer is coming (or in another tab) comes back, and the history shows a line that does not exist — Ask \"q satu\". Ask \"q dua\" and, while it runs, delete the conversation in History (\"Deleted from your history. Undo\"). Then ask \"q tiga\". || [doors-16] A deleted conversation comes back whole when an answer to it is still on its way (or another tab asks in it) — The write is INSERT ... ON CONFLICT DO UPDATE SET removed_at = NULL, turns = old || new; a delete while the model is answering is undone by that write, with all earlier questions.",
+   "fix_commits": [
+    "ec9849bd1",
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/edge-bff/app/ai_screener_history.py, app/ai_screener.py, ai_screener/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_ai_screener.py.",
+   "recheck_action": "Delete a conversation while its answer comes, and ask on in another tab.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1615",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1616"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1616",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1616",
+   "title": "The proof that a public bundle holds no lab item fails on the file of the cards",
+   "finding": "CI of `68809a078`: `tests/test_3f_public_bundles.py` looked for the planted released item in every script of a page; the cards hold no registry, so neither a released item nor another.",
+   "fix_commits": [
+    "ec9849bd1",
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_3f_public_bundles.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_3f_public_bundles.py (CI: the pages' packages are not all here).",
+   "recheck_action": "The job `edge-bff (2/2)` is green on `main`.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1616",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1617"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1617",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1617",
+   "title": "After a table is sorted by a head, \"yang paling atas\" is the first row of before",
+   "finding": "[page-1] After a table is sorted by a head, \"yang paling atas\" means the old first row: the engine is told the unsorted top — Ask \"rsi di bawah 45 saham likuid\" (13 stocks; first rows BRMS, MEDC, TINS, ANTM, AADI). Click the Last head twice: the screen now starts BUMI, BRMS, DEWA, CUAN, ENRG. Ask \"yang paling atas trennya gimana\".",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/page.ts, view.ts, tables.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the browser suite.",
+   "recheck_action": "Sort a list, ask \"yang paling atas trennya gimana\": it is of the row on top.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1617",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1618"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1618",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1618",
+   "title": "With every condition taken off, the next question brings them back",
+   "finding": "[page-2] Every condition taken off, then a new question: the taken-off conditions come back and the answer says it follows the last answer — Ask \"rsi di bawah 30\" (104 stocks). Press the cross on the only chip: the screen reads \"Taken off RSI 14 below 30 ... Semua syarat dihapus. Kembalikan salah satu, atau tulis pertanyaan baru.\" Now ask \"yang bank aja\".",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the browser suite.",
+   "recheck_action": "Take every chip off, ask \"yang bank aja\": all banks, and no word of the last answer.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1618",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1619"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1619",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1619",
+   "title": "Conditions taken off and not yet screened: the next question speaks of stocks that were never shown",
+   "finding": "[page-7] Conditions taken off but not screened, then a new question: the answer speaks of stocks that were never shown — Ask \"rsi di bawah 30 likuid\" (0 stocks). Cross RSI (screen says \"Syarat berubah, belum dihitung ulang\"), do not press Screen now, ask \"trennya gimana\".",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the browser suite.",
+   "recheck_action": "Take a chip off, do not press Screen now, ask on.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1619",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1620"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1620",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1620",
+   "title": "Of conditions \"one after the other\" the first cannot be taken off",
+   "finding": "[page-4] Conditions \"one after the other\": the cross on the first one leads to an internal refusal; a screen with no match offers exactly that press — Ask \"asing borong dulu baru breakout\" (FL26 above 2, then breakout after it). Press the cross on the first chip, then Screen now. Also a no-match screen of this kind lists \"Kalau satu dihapus: Tanpa <first condition> N saham\".",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/without.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/view.test.ts.",
+   "recheck_action": "\"asing borong dulu baru breakout\": each of the two can be taken off.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1620",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1621"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1621",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1621",
+   "title": "After \"RSI itu apa?\" the next question has lost the screen above",
+   "finding": "[page-5] After a \"what is X?\" question, the next follow-up loses the screen above: no list of top rows, and a stock card is forgotten — A) screen, then \"rsi itu apa?\", then \"yang paling atas trennya gimana?\". B) \"support resistance bbca\" card, then \"itu timeframe berapa?\", then \"kalau 1 jam?\" with the model leaving stock empty (as providers did, ERRORS M1594).",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "A screen, \"rsi itu apa?\", \"yang paling atas trennya gimana?\"; a card, \"itu timeframe berapa?\", \"kalau 1 jam?\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1621",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1622"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1622",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1622",
+   "title": "The first sector of a table is not known to the next question",
+   "finding": "[page-6] A table by sector (or days, or brokers of a stock) is not told to the model: \"the top sector\" cannot be known — Ask \"sektor apa paling dibeli asing bulan ini\" (answer: Industrials first), then \"saham di sektor teratas itu apa saja\".",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/screener-table/src/ask.ts, apps/edge-bff/ai_screener/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the browser suite.",
+   "recheck_action": "\"sektor apa paling dibeli asing\", then \"saham di sektor teratas itu apa saja\" (needs a paid question).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1622",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1623"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1623",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1623",
+   "title": "A stock that has not traded for months or years is read as today's",
+   "finding": "[answers-1] \"Why it moved\" card of a stock that stopped trading labels old broker figures \"23 Dec\" — factsOf(ADHI,\"why\"): card dated 21 Aug; rows \"Foreigners Rp 75.0M Buying\" and \"Top 3 brokers -25.1% Selling\" carry the small label \"23 Dec\" (own[].small). The sentence adds \"Data broker baru sampai 23 Des\". || [answers-2] Levels, both-sides and topic answers about a stock that has not traded for months or years give today-like readings without saying so — \"support GAMA di berapa?\" -> \"GAMA sudah turun menembus support 50: harganya sekarang 18. Resistance di 90 (+400,0%).\" Chart header \"27 Jun\" (no year). \"ADHI layak beli?\" -> \"3 lemah ... 1 baik (arus asing)\", card \"Foreign flow Mostly buying\", no date anywhere in sentence, card or note. Topic sentence: \"Volume ADHI ramai. Volumenya 2,58x rata-rata 20 hari\". || [past-6] when_did_it_pass of a suspended stock does not say it has not traded since August; \"change since then\" reads as up to today — when_did_it_pass ADHI, RSI below 35: \"Prices to 2026-12-23 ... True on 10 of the 21 trading days searched, 2026-07-23 to 2026-08-21\", days of August with \"change since then\". || [charts-2] A stock that has not traded for months or years gets support/resistance and six-side readings 'now', with no word that it does not trade — GAMA levels: 'GAMA has fallen through its support at 50: it is at 18 now. Its resistance is at 90 (+400.0%)'. Header 'Daily candles, Last 18, Usual daily range Rp 1', no date; chart months without years. BEBS levels: resistance 10 (+100%), support 4 (-20%). BEBS sides: '2 are weak (momentum and trend)'. The info button says 'Prices to 23 Dec'; the connector's look_at_stock ends with 'Prices to 2026-12-23'. || [mcp-flow-2] For a stock that no longer trades, broker figures of its last day are labelled with the newest broker day ('Foreigners (23 Dec) Rp 75.0M Buying' is of 21 August) — look_at_stock {stock:ADHI, side:why}: 'Foreigners (23 Dec) Rp 75.0M Buying', 'Top 3 brokers (23 Dec, net, of the value) -25.1% Selling' and 'Broker data goes to 23 Dec only'. PTPP: 'Foreigners (23 Dec, 5th day of buying) Rp 60.5M' (of 2 Oct). VOKS: 'Foreigners (23 Dec) Rp 124.3M' (of 10 Dec). || [mcp-flow-5] look_at_stock side=sides does not say the stock stopped trading; side=levels says 'it is at 133 now' of an August price — look_at_stock ADHI sides: 'Foreign flow 4 Mostly buying Rp 177.8M in 5 days', 'Volume Busy 2.58x', 'Prices to 2026-12-23'; no word of 21 August. BTPN sides likewise (last traded 20 Nov, 'Big brokers 5 Accumulation'). levels: 'ADHI has fallen through its support at 146: it is at 133 now.' || [mcp-price-3] 'why' shows the broker figures of the stock's last day under the date 23 Dec — look_at_stock ADHI side why: 'ADHI fell 3.6% on 21 Aug ... Broker data goes to 23 Dec only', 'Foreigners (23 Dec) | Rp 75.0M | Buying', 'Top 3 brokers (23 Dec, net) -25.1%'. Same for WIDI ('23 Dec, 2nd day of buying' Rp 376.9M) and SFAN. || [mcp-price-7] Sides, levels and the signals say 'now' and 'today' for figures weeks to years old — ADHI levels: 'it is at 133 now' (price of 21 Aug). VOKS sides: '+237.5% in 21 days', 'Price position near its high' with no 'last traded 10 Dec'. GAMA sides and levels (last traded 27 Jun 2023): 'resistance +400%', RSI 0, no date at all. side all: 'Breakdown (20 days), today (57 of 862 stocks)' for GAMA. GAMA why: 'fell 5.3% on 27 Jun' without the year.",
+   "fix_commits": [
+    "ec9849bd1",
+    "df2c218b9"
+   ],
+   "fix_note": "apps/screener-table/src/idle.ts, facts.ts, topics.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/facts.test.ts; read on real data: GAMA, ADHI, SUPR.",
+   "recheck_action": "Levels, both sides, why, a topic, one figure and the days of GAMA, ADHI, VOKS, on the page and by the connector.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1623",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1624"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1624",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1624",
+   "title": "\"Rp 0, None\" where foreigners did trade",
+   "finding": "[answers-14] \"Rp 0 / None\" where foreigners did trade (under Rp 5 million net) — \"why\" card: \"Foreigners Rp 0 None\" on 424 of 862 stocks; 221 of them had a non-zero foreign net on 23 Dec. Sides card \"Rp 0 in 5 days\" (67 stocks, some with word \"Mixed\"); topic sentence \"Beli bersih Rp 0 juta dalam 5 hari\" (HALO, PMUI).",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/screener-table/src/facts.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/facts.test.ts.",
+   "recheck_action": "\"kenapa ... turun\" of a stock foreigners traded for Rp 1 to 5 million.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1624",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1625"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1625",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1625",
+   "title": "A stock back from a suspension: its age is counted from its return, and its weekly, monthly and past figures over the gap",
+   "finding": "[mcp-price-6] 'Days of price history' of a stock back from suspension is cut to the days since: old stocks come as new listings — screen bars below 252: 18 stocks, BIKE 'History, days' 45, AKKU 49, TGUK 98, BSWD 164, RSGK, WMPP, PPRO, SQMI, NINE. The catalog gives this id the words 'IPO', 'new listing', and says 'counted from 2018'. || [mcp-price-8] The restart after a long suspension (UD670) is applied to daily and intraday figures but not to weekly, monthly or as_of — BIKE today: SMA200 'n/a', RSI 62.22; as_of 2026-12-22 (yesterday): SMA200 distance +271.9%, RSI 55.7. BIKE weekly RSI 79.18 beside daily 62.22; BIKE passes 'monthly RSI above 70'; PPRO a weekly MACD cross.",
+   "fix_commits": [
+    "e1ec5cc19",
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/prices.ts, history.ts, screen.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/facts.test.ts; real data: BIKE is no longer under 252 days.",
+   "recheck_action": "\"saham yang baru listing\": BIKE and AKKU are not in it; BIKE's weekly RSI and its SMA 200 of yesterday.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1625",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1626"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1626",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1626",
+   "title": "A split the prices do not carry is not told: PRDA reads as a fall of 84%",
+   "finding": "[mcp-price-2] A split the prices do not carry is not told: PRDA reads as an 83% crash with resistance +605% — look_at_stock PRDA side levels: 'PRDA has fallen through its support at 2,230: it is at 540 now. Its resistance is at 3,810 (+605.6%)', 52-week high +605.56%, ATR 41.5%. side sides: '-83.8% in 21 days', '-83.1% vs 50-day', '-85.8% from 52-week high', Momentum Weak. when_did_it_pass RSI<30: '2026-12-18 | -80.72%', true on 4 days. No word of a split in any of them. || [past-2] A test of the past counts signals that exist only because a split is not yet in the prices, and says nothing about it (the screen does) — test_condition {RSI 14 below 30, stocks only PRDA}: 38 signals, the newest \"PRDA 2026-12-18, after 1 day -5.04\". test_condition {price change 21 days below -60, only PRDA,BPFI,FITT,FMII}: PRDA 2026-12-18, FITT 2024-06-26 and 2024-06-28 are signals. No line about a split or price break. when_did_it_pass {PRDA, RSI below 30}: \"2026-12-18 | change that day -80.72% | change since then -8.47%\", again with no word of the split.",
+   "fix_commits": [
+    "ec9849bd1",
+    "e1ec5cc19"
+   ],
+   "fix_note": "apps/screener-table/src/idle.ts, facts.ts, after.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/facts.test.ts, tests/history.test.ts.",
+   "recheck_action": "PRDA: levels, both sides, why, \"kapan RSI di bawah 30\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1626",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1627"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1627",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1627",
+   "title": "The average others are held against counts stocks that have stopped or whose price is torn",
+   "finding": "[mcp-price-4] Averages and places include the stale stocks the same answer says it left out; an average can flip its sign — screen price change 21 days above average_of 'sector:Industrials', stocks Industrials: 'above the average of Industrials (0.0742)', 15 match, 'Left out ... VOKS, WIDI'. compare_groups of the same figure says Industrials average -7.32%. 'above the average of every stock (-4.97)': 387 match. 'average of BBCA, ADHI, GAMA (24.7)' uses GAMA's figure of June 2023.",
+   "fix_commits": [
+    "e1ec5cc19"
+   ],
+   "fix_note": "apps/screener-table/src/screen.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/facts.test.ts; real data: Industrials -7.32%, every stock -5.63%.",
+   "recheck_action": "\"yang naiknya di atas rata-rata sektornya\" against a sector table of the same figure.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1627",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1628"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1628",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1628",
+   "title": "\"52 weeks\", \"1 year\" and \"1 month\" on other candles count that many candles",
+   "finding": "[mcp-price-1] '52 weeks', '1 year', '3 months', '20 days', '1 month' are counted as that many CANDLES on other timeframes, under the calendar label — screen hi52 above -5 tf weekly -> 'Distance from high (52 weeks) on weekly above -5%: 2 of 862' (IDEA, TRUK). hi52 on 1h for BBCA: -4.03. rs '1 month' on weekly: BBCA 10.86. breakdown '1 year' on monthly -> '0 of 862 stocks match'. new_high '1 year' weekly: 4 in last 5 candles; 'Breakout (1 year) on weekly' 32 in last 20.",
+   "fix_commits": [
+    "e1ec5cc19",
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/words.ts, chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts: every such setting of every indicator.",
+   "recheck_action": "\"high 52 minggu di weekly\", \"breakout setahun di monthly\": of days, or told in candles.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1628",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1629"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1629",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1629",
+   "title": "\"+374.9% in 21 days\" of a stock that did not trade for months",
+   "finding": "[mcp-price-5] 'in 21 days' / '1 month' counts the stock's own bars over a suspension and nothing says so: TRUK '+374.9%' when its month was about +2% — rank price change 21 days: TRUK 374.9, BIKE 206.3, IDEA 170.5. look_at_stock TRUK sides: 'Strong, +374.9% in 21 days'. rs '1 month': TRUK +394.6 pts. || [mcp-flow-4] 'Foreign net buying (20 days)' of a stock with a pause is its own last 20 traded days, not told: MORA -5.318 B, the market's 20 days -0.68 B — screen {stocks:{only:[MORA,BBCA]}, figures:[fnet window=20 days, fnet dates 2026-11-26..2026-12-23]}: MORA -5.318 and -0.6815, both headed '20 days', no note on MORA. compare_groups sums mix such windows into sector and market totals.",
+   "fix_commits": [
+    "e1ec5cc19"
+   ],
+   "fix_note": "apps/screener-table/src/screen.ts, idle.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/facts.test.ts; real data: TRUK, BIKE.",
+   "recheck_action": "The highest rises over 21 days: TRUK and BIKE carry the note.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1629",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1630"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1630",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1630",
+   "title": "Stocks too young for a figure leave a screen without a word",
+   "finding": "[mcp-price-10] Stocks younger than a year are dropped from 52-week screens and rankings without a word — hi52 below -70: '195 of 862'; lowest hi52 top 100 and highest lo52 top 100 hold no new listing. The answer names only stale and split stocks as left out.",
+   "fix_commits": [
+    "e1ec5cc19",
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/screener-table/src/screen.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/facts.test.ts, ai_screener/tests/view.test.ts.",
+   "recheck_action": "\"jatuh 70% dari high setahun\": the number of stocks without a year of prices is said.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1630",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1631"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1631",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1631",
+   "title": "Tests of the past wait in one line without an end, and a weekly or past-day question waits behind them",
+   "finding": "[server-1] Tests of the past queue without limit and are not stopped when the caller leaves; weekly, monthly and past-day questions wait behind them past edge-bff's 20 s and fail — Own engine (production node flags, figures of 23 Dec). 30 POST /v1/said/after {ask: breakout, goal: true}, each client aborted after 3 s, then a page question with a weekly RSI condition and one with as_of: the weekly one was answered after 17.97 s and the past-day one after 18.19 s on an idle machine (29.9 s / 30.4 s with other load). With 10 abandoned tests: 8.2 s / 8.7 s. A daily question meanwhile: 0.2 s.",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/history.ts, after.ts, server.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/topics.test.ts.",
+   "recheck_action": "Send 20 tests at once and a weekly question: it is answered within a test's time.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1631",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1632"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1632",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1632",
+   "title": "The dollars set for a day do not hold",
+   "finding": "[server-3] The daily dollar limit of the AI questions does not hold: concurrent questions all pass it, a restart or deploy resets it, and abandoned or timed-out calls are not counted — SCREENER_TABLE_ASK_USD=1, fake model that costs 0.6 a call: 40 questions at once were all answered (US$24.0 spent); the next 3 were refused. After a restart of the engine the next 4 questions were answered again. A reply slower than 6 s is asked twice (2 calls seen, 1 aborted) and only the answered one's cost is added; a model that never answers: 2 calls, 60 s, nothing added.",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/ask.ts, model.ts, server.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/topics.test.ts.",
+   "recheck_action": "30 questions at once under a small limit, a restart, a failing provider.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1632",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1633"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1633",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1633",
+   "title": "A question asked between a table and its broker sums leaves the dictionary a day short",
+   "finding": "[server-5] A question asked between the new table and its broker sums makes the AI's dictionary with the old sums' days, kept until the next table — Stub job: new table, 4 s later the new sums (one more broker day). A question in between and one long after: the system prompt sent to the (fake) model said 'Broker data from 2026-05-04 to 2026-12-22' both times, although /health showed flows to 2026-12-23 and the answer's dates.broker said 2026-12-23.",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/ask.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/topics.test.ts (the prompt), by reading for the key.",
+   "recheck_action": "After a new table: the days of the broker data in the rules the model reads.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1633",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1634"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1634",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1634",
+   "title": "A past-day question answers 500 when the broker sums are replaced under it",
+   "finding": "[server-4] A past-day question in flight when the broker sums are replaced answers 500 (EBADF) — Copy of the engine with a stub job that replaces the sums as flows.ts does. A /v1/ask/screen with as_of, a net-buying and weekly/monthly conditions, sums replaced about 0.25 s into it: 500 'The Screener could not answer' 3 of 3; log 'EBADF: bad file descriptor' at flows.ts Flows.sum.",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/server.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: by reading; the whole service.",
+   "recheck_action": "A past-day question while a round replaces the sums.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1634",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1635"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1635",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1635",
+   "title": "`/health` says ok while the broker sums or the daily prices are not there or not brought up to date",
+   "finding": "[server-2] /health says ok while the broker sums or the daily bars failed to update or cannot be read; nobody is told — Started my engine with sums.json and bars.json cut to 100 bytes: log FLOWS_UNREADABLE and PRICES_UNREADABLE, GET /health -> {ok: true, ..., flows: null, prices: null}. With table.json cut: {ok: true, table: null, last_error: 'The table ... cannot be read.'}. In the round, a failed updateBars/updateFlows only logs PRICES_FAILED / FLOWS_FAILED, the job exits 0 and the server counts the round as done (failures reset to 0).",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/server.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the whole service.",
+   "recheck_action": "Take `flows/sums.json` away: health says so after 45 minutes.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1635",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1636"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1636",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1636",
+   "title": "\"Minggu lalu\" is counted from the newest prices, not from the day the person asks",
+   "finding": "[past-7] \"minggu lalu\" / \"minggu ini\" given to the model are counted from the newest data day, not from today: on a Monday (and before the day's publication) \"last week\" is the week before last — The prompt states \"As dates: \\\"minggu ini\\\" A..B, \\\"minggu lalu\\\" C..D, ... from the calendar\" with \"now\" = the newest price day. Data to Friday 2026-12-18, asked on Monday 2026-12-21: \"minggu lalu\" = 7..11 Dec, \"minggu ini\" = 14..18 Dec. Same on Monday 28 Dec with data to Wed 23 (24-25 holidays): \"minggu lalu\" = 14..18, the person means 21..25.",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/clock.ts, chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "On a Monday before the new prices: \"minggu lalu\" is the week that just ended.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1636",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1637"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1637",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1637",
+   "title": "\"Minggu ini\" is answered with last week's broker data and nothing says so",
+   "finding": "[answers-6] \"Minggu ini\" is answered with last week and nothing says this week has no broker data — a60 n29 \"siapa bandarnya BRPT minggu ini?\" -> \"Dari 21 Des sampai 23 Des yang paling banyak mengumpulkan BRPT adalah Sucor ...\" with an empty note.",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts, ask.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "\"siapa yang ngumpulin BBCA minggu ini\" while the broker data is of last week.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1637",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1638"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1638",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1638",
+   "title": "Figures as computers write them: -9.32e-14, None, \"True on 0 of the 0 trading days\"",
+   "finding": "[mcp-price-9] Too little history answers 'True on 0 of the 0 trading days searched, None to None.' — when_did_it_pass BIKE SMA50 distance above 10 (same for JELI SMA200, RLCO 52-week high) -> exactly that line, nothing else. || [mcp-price-12] Float noise shown as figures (-9.32e-14, -1.596e-12) and a condition 'Stoch RSI below 0' matching 5 stocks — screen I14 below 0 -> 5 of 862 with '-9.32e-14'; I47 below 0 -> 2; rankings and look_at_stock ('Money Flow Index: -1.151e-13', 'RSI 14: 6.001e-06') print scientific notation. || [mcp-price-13] '(None, None)' for stocks without a sector; 'broker data to no day: it starts later'; 'N of 862 stocks match' on a ranking — look_at_stock GAMA: 'PT Aksara Global Development Tbk (None, None)' (21 stocks lack a sector). as_of 2025-12-30: 'broker data to no day: it starts later.' A top-10 ranking says '10 of 862 stocks match (290 are left by the narrowing)'. || [mcp-flow-8] Floating-point noise and scientific notation shown: '1.99e-06' % Nego share, 'Money Flow Index: -1.151e-13' — screen FL30 Foreign only of BUMI shows 1.99e-06; look_at_stock ADHI all shows 'Money Flow Index: -1.151e-13, above 0.3% of the stocks' (an index from 0 to 100). || [past-8] Connector test_condition does not say that an owner group's members and the market cap (today's share count) are taken as they are today — test_condition with stocks.groups [\"Astra\"] or cap_from 50: the note says only \"Sectors and indices are those of today; stocks that have left the exchange are not in it.\" The engine returns `lists` (\"Astra\" / \"market cap\") and the connector ignores it. || [past-10] look_at_stock prints a Money Flow Index of -1.151e-13 — look_at_stock ADHI, \"Figures at the edge of the market\": \"Money Flow Index: -1.151e-13, above 0.3% of the stocks\".",
+   "fix_commits": [
+    "ec9849bd1",
+    "9a1a6a1a2"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py, apps/screener-table/src/screen.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_screener_connector.py.",
+   "recheck_action": "look_at_stock GAMA; when_did_it_pass BIKE with SMA 50; a ranking.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1638",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1639"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1639",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1639",
+   "title": "Foreign and broker figures do not say that they are of the regular market",
+   "finding": "[mcp-flow-7] fnet and FL11 columns and sector totals never say they are the regular market only; Healthcare 20 days is -3.6 B against -1,769 B with Nego — compare_groups by sector with fnet window=20 days: column 'Foreign net buying (20 days), Rp B', All of these -2,992; screen columns the same. The market is named only when it is All markets, and in the by-investor table.",
+   "fix_commits": [
+    "9a1a6a1a2"
+   ],
+   "fix_note": "apps/edge-bff/app/screener_connector.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: the connector suite.",
+   "recheck_action": "A screen of foreign net buying by the connector.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1639",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1640"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1640",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1640",
+   "title": "A pointed question about one stock gets the general card",
+   "finding": "[answers-9] A pointed question about one stock can get the general \"which filters\" card, with no word that the question was not answered — a60 n25 \"PANI gerak bareng sektornya apa sendirian?\" -> \"PANI sekarang tidak ada di preset maupun daftar Radar mana pun. Yang lain dari saham ini:\" then near-miss filters and patterns; no sector comparison, though the \"why\" part has exactly it. || [answers-10] \"What is broker CC selling?\" is ranked by % of each stock's value: a sale of Rp 5 million leads, the real biggest sales are not the top and no rupiah is shown — a60 n32 \"mandiri sekuritas jualan apa hari ini\" -> BALI -92.3%, ITMG -76.7%, KLIN -74.3%, NICE -69.4% ...; column \"Net buying %\" only.",
+   "fix_commits": [
+    "9a1a6a1a2"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "\"PANI naik sendirian atau sektornya juga?\": what moved with it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1640",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1641"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1641",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1641",
+   "title": "A stock with no trade at all is \"the lowest\" or \"bought most\" with 0",
+   "finding": "[charts-4] A stock with no trade at all is totalled as 0 and named the 'highest', 'lowest' or 'bought most' — Weekly foreign flow of BBCA, GOTO, BEBS (1 Oct-23 Dec): 'Bought most by foreigners: BEBS, 0 of 13 weeks bought on balance, in all Rp 0 million.' Daily change of BEBS, GAMA, BBCA, 10 days: every cell of BEBS and GAMA is a dash, the 'Whole' column says 0.0, and the sentence says 'The lowest: GAMA, 0 of 10 days up, the whole 0%'.",
+   "fix_commits": [
+    "5f9a1fb52",
+    "df2c218b9"
+   ],
+   "fix_note": "apps/screener-table/src/tables.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/tables.test.ts; real data: GAMA.",
+   "recheck_action": "Foreign net buying by the day of BBCA, BBRI and GAMA.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1641",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1642"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1642",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1642",
+   "title": "A price chart 38 pixels high beside two levels",
+   "finding": "[charts-1] The price chart is crushed to 38-106 px (unreadable, bars outside the box) when a stock has few levels — Ask the price levels of a stock with 1-3 rows in the level list, large panel: SUPR draws a 38 px chart, AKKU/BIKE/XSPI 72 px, BACH/JELI/PRDL/RANS 106 px. Candles, months, 'Foreign net buying' head and 'No broker data' lie on one another; the foreign pane has a negative height and its bars are drawn outside the pane and below the frame.",
+   "fix_commits": [
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/cards.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/cards.test.ts, the browser suite.",
+   "recheck_action": "SUPR, AKKU, BACH in the large panel.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1642",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1643"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1643",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1643",
+   "title": "\"MA200 BBCA di berapa?\" is told its support and resistance",
+   "finding": "[answers-8] The sentence of a price-levels answer is always resistance and support, whatever was asked (MA200, ATR, 52 weeks, the next floor) — a60 c11 \"MA200 ASII sekarang di harga berapa\", c12 \"ATR UNTR berapa rupiah\", c13 \"harga tertinggi dan terendah 52 minggu BMRI\": each sentence is \"Resistance X di ... dan support di ...\". c03 \"kalau goto jebol, lantai berikutnya berapa?\" -> \"sudah turun menembus support 50 ... Resistance di 58\": no floor is named. The word ATR appears nowhere (the card says \"Usual daily range\").",
+   "fix_commits": [
+    "5f9a1fb52",
+    "e1ec5cc19"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/cards.ts, apps/screener-table/src/facts.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/cards.test.ts.",
+   "recheck_action": "\"MA200 BBCA\", \"ATR BBRI\", \"high 52 minggu TLKM\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1643",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1644"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1644",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1644",
+   "title": "Cards cut at their right edge at common widths: \"-0.5%\" reads \"-0\"",
+   "finding": "[charts-3] Figures and words are cut off at the right edge of the levels, why, test and topic cards at common window widths, so '-0.5%' reads '-0' and '+5.8%' reads '+5' — Large panel, window 1040 px with the history column open (the default above 960 px), BBCA weekly levels: the 'From last' column shows +42, +40, +15, +5, -0, -19, -20 and its head 'From'. Window 740-840 (history closed) cuts the same column. Why card at 1152 with history: 'Sellin', 'Quie', 'Balance'. Test table at 1040: 'Any day' column cut. Topic card (TPIA) at 720-1152: 'What it is' cut by 74-186 px. || [charts-10] Words touch or are cut: 'Mostly stron', 'Accumulatio' on a 360 px phone; numbers run together in wide time tables — Both-sides card at 360 px cuts 12-28 px at the right. A 21-day time table at 800-1152 px reads '+323+283+251', monthly heads and '+11.8' crowd; week heads on a phone read '7–1114–18'.",
+   "fix_commits": [
+    "5f9a1fb52",
+    "aab026f8b"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/cards.ts, page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the browser suite: five cards at six widths; pictures at 1180, 800, 390.",
+   "recheck_action": "The five cards at 740 to 1,040 pixels with the history open.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1644",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1645"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1645",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1645",
+   "title": "In a small panel the day of the broker figures is hidden: those of 23 December stand under \"That day\" of the 28th",
+   "finding": "[answers-3] In the small panel and on phones the \"What moved with it\" card hides every small label: broker figures of 23 Dec stand under \"That day\" of 28 Dec — a60 n23 (MEDC) and n24 (DSSA) drawn at 1440 (side panel) and 390 px: header \"28 Dec +0.5%\", column \"That day\", \"Foreigners Rp 5.5B Buying\", \"Top 3 brokers +4.4% Balanced\". Computed style display:none on \"23 Dec\", \"23 Dec, net, of the value\", \"vs its 20-day average\", \"15 of 21 fell\", \"27 of 45 fell\". || [charts-5] On a phone and in the default small panel the why card hides that the foreign and top-3-broker figures are of an earlier day — Recorded answer n23 (MEDC): card head '28 Dec +0.5%', column 'That day', 'Foreigners Rp 5.5B Buying', 'Top 3 brokers +4.4%'. The '23 Dec' beside those two is hidden below 700 px; the streak ('17th day of selling'), 'vs its 20-day average' and '13 of 24 fell' are hidden too.",
+   "fix_commits": [
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/cards.ts, apps/screener-table/src/facts.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/cards.test.ts.",
+   "recheck_action": "\"kenapa BREN turun\" on a phone while the broker data is older than the prices.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1645",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1646"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1646",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1646",
+   "title": "\"Today\" is said of broker figures of an earlier day and of a past day",
+   "finding": "[answers-5] \"Today\" / \"newest day\" is said of broker figures of 23 Dec, and of signals of a past day — a60 n48 \"apa yang aneh hari ini di pasar\": chip \"Whole market, newest day\", \"1 day\" column of 28 Dec beside \"Average trade size +2 Far above 15 std dev\"; no broker date in the sentence or table. About-a-stock cards: \"Big-trade score: Above average, today\", \"Silent accumulation, today\". a60 n41 (as of 13 Nov): chip and column \"Volume spike, today\".",
+   "fix_commits": [
+    "aab026f8b",
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/screener-table/src/ask.ts, apps/edge-bff/ai_screener/src/table-words.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/tables.test.ts.",
+   "recheck_action": "A signal of broker flow while its data is older; a screen of a past day.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1646",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1647"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1647",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1647",
+   "title": "Refusals name fields the caller does not have: \"Send sh 0\"",
+   "finding": "[doors-10] Refusals name fields that do not exist or show raw code — condition with change on RSI: \"conditions[0].change: ... Send sh 0.\" (there is no \"sh\"; sending it is refused). \"w is 30\", \"sh is 3\", \"rank.n is 0\", \"like.n is\", \"adv is\", \"cap[0] is\", \"run is \\\"abc\\\"\", \"br is \\\"MIRAE\\\"\". stock {\"code\":\"BBCA\"} -> \"There is no stock [OBJECT OBJECT]\". radar entry without list -> \"stocks.radar.undefined: There is no Radar list \\\"undefined\\\"\". side [\"levels\"] -> side is \"['levels']\"; explain ids [null] -> \"\\\"None\\\"\". when_did_it_pass with tf 1h: the place named is conditions[0].f, not .tf. rank.tf \"1d\": the list of allowed values leaves out weekly and monthly.",
+   "fix_commits": [
+    "aab026f8b"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "A change on RSI, a rank with count 0, a value_from as text.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1647",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1648"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1648",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1648",
+   "title": "21 days beside one another at 800 pixels: \"+323+283+251\"",
+   "finding": "[charts-10] Words touch or are cut: 'Mostly stron', 'Accumulatio' on a 360 px phone; numbers run together in wide time tables — Both-sides card at 360 px cuts 12-28 px at the right. A 21-day time table at 800-1152 px reads '+323+283+251', monthly heads and '+11.8' crowd; week heads on a phone read '7–1114–18'.",
+   "fix_commits": [
+    "aab026f8b",
+    "df2c218b9"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/list.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: pictures at 1180, 800 and 390 pixels.",
+   "recheck_action": "A table of 21 days at 800 to 1,152 pixels.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1648",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1649"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1649",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1649",
+   "title": "Wrong kinds answer 500, weekly counts answer 500, and one long word holds the service for 2.7 seconds",
+   "finding": "[server-6] /v1/why and /v1/counts answer 500 for a weekly or monthly condition whose series has not been made yet — Fresh engine: POST /v1/why {ticker BBCA, ask: RSI weekly} -> 500 'I13.n1:2^weekly is not made yet'; POST /v1/counts [ATR weekly] -> 500. The same on /v1/screen -> 200. || [server-7] A few wrong-typed inputs answer 500 instead of a refusal, and one long word blocks the server for 2.7 s — 4,000 mutated bodies: 25 answers 500, the server stayed up. Nearly all are objects where text is read with String(x) (e.g. conditions[0].tf = {toString:1}); also /v1/figures with stocks ['BBCA', [] or ''] and a figure with last > 1 (the empty code passes `if (lost)`), and a model reply with missing/choices/what as a string (fake model). POST /v1/said {conditions:[{i:'ab '*20000}]} is refused after 2.7 s of one synchronous block.",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/server.ts, said.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/said.test.ts.",
+   "recheck_action": "The checker's 25 requests.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1649",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1650"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1650",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1650",
+   "title": "A round killed for memory says \"code null\" and leaves its files in billed memory",
+   "finding": "[memory-3] A round killed for memory is logged only as 'code null', says nothing about memory, and leaves the files' cache billed — With the memory group set to 1.1 GB the job was OOM-killed (cgroup oom_kill 1): the server went on answering the old table (good) and logged ROUND_FAILED code=null retry_in_s=60; /health last_error is 'The round ended with code null.'; no alert until three rounds fail. A killed job (OOM, or JOB_TOO_LONG's SIGKILL) runs neither of job.ts's dropCache calls, so what it wrote stays in the cache until a round ends well (101 MB of 101 MB kept after kill -9 in the 21-stock run; about 1-1.5 GB at full size, estimated).",
+   "fix_commits": [
+    "30bf3206d"
+   ],
+   "fix_note": "apps/screener-table/src/server.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: by reading; the whole service.",
+   "recheck_action": "Kill the job of a round: /health says why, the memory falls.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1650",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1651"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1651",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1651",
+   "title": "Small words of the answers: the average alone, days without a year, English commas, \"the first 1 stocks\", two bases of a distance",
+   "finding": "[answers-7] Test of the past says \"1 day later 36% up, -0.3%\" for \"what does day 4 do\", but it is measured from the next open; the day-4 change is up 41% and positive on average — a60 n37 \"saham yang naik 3 hari berturut-turut, hari ke-4 nya gimana?\" -> \"1 hari kemudian 36% naik. Rata-ratanya -0,3% per sinyal\". Only the English small print says \"Bought at the next day's open, sold at the close\". || [answers-11] Past-day answer: \"since then average +48.1%\" while the middle stock lost 10%; two stocks make 40 of the 48 points — a60 n42 -> \"Pada Sen 30 Jun ada 141 saham yang cocok. Sejak itu 55 dari 141 naik, rata-rata +48,1%.\" || [answers-12] Dates are told without the year, also dates of other years — n42 \"Sen 30 Jun\" (2025) chip \"As of Mon 30 Jun\", column \"30 Jun to now\"; stock cards and why sentences of idle stocks \"26 Jun\" (2025), \"27 Jun\" (2023). || [answers-13] Indonesian sentence writes numbers the English way: \"BBCA: Closing price 5,950.\" — Screen ranked on one named stock (rank last/price, count 1, only BBCA), Indonesian: \"BBCA: Closing price <b>5,950</b>.\"; likewise \"RSI 14 54.7\", \"Rp 682.7B\", \"0.68x\". || [answers-15] Small wording faults in the made sentences — EN \"These are the first 1 stocks.\" (rank count 1); EN test \"1 days later 36% were up\" (a60 n37); group-table sentences with no period (\"Paling banyak dibeli asing: Financials, Rp 161 miliar.\" for 5 days); a compounded move of 0.0000004% prints \"+0,0%\" (BBNI, \"Terendah ... seluruhnya +0,0%\"); prices under Rp 100 as \"66.00\" beside \"66\" (n56). || [answers-16] Same support, two different percentages: card \"-13.8%\", list \"Distance, support 16.0%\" — a60 c04 TLKM card: Support 1,845 \"From last -13.8%\"; c18 list: TLKM \"Distance, support 16.0%\". || [past-9] A suspended stock is \"bought at the next open\" weeks later, and a trade it is still suspended in is silently dropped — test_condition RSI<30: BULL signal 2023-02-28 is bought 2023-04-03 (22 market days later), BOGA 2023-11-30 on 2024-01-02. Signals of ADHI (Jun, Aug 2026), PTPP, INDX, TAYS whose holding days are not complete because the stock stopped trading are left out of the table.",
+   "fix_commits": [
+    "9a1a6a1a2",
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/view.ts, table-words.ts, apps/screener-table/src/tested.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/view.test.ts, tests/history.test.ts.",
+   "recheck_action": "Read the ten sentences again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1651",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1652"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1652",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1652",
+   "title": "Small readings of the chart: no year on a chart of years, \"foreign -0.0B\", names on one another, nothing on a tap, half rupiah on the axis, the support's candle not in the picture",
+   "finding": "[charts-6] Hovered days and month marks carry no year, on charts that span several years — BBCA monthly: the line over the chart and the chip on the axis read e.g. '31 Jan' for any year from 2018; weekly the same. Daily charts longer than a year (AKKU, BSWD and 28 more) show 'Nov Dec Jan ... Nov Dec' with no year anywhere; months of a suspension are simply missing (AKKU not traded 1 Apr-24 Sep, BSWD several gaps). || [charts-7] 'foreign -0.0B' / '+0.0B' beside bars that fill the pane — AMAN levels, pointer on 17 Sep: the tallest red bar fills the lower pane, the reading is 'foreign −0.0B', the axis mark '0'. A day with no foreign trade reads '+0.0B'. || [charts-8] The 'Resistance' and 'Support' names are written over each other when the two levels are close — DSSA monthly shows 'Support·ce, broken'; GMTD monthly 'Resistanceoken'. || [charts-9] A tap on a candle shows nothing on a phone — 390 px, finger: tap or long press leaves the newest day's figures and no line. Only a sideways drag shows a candle, and it goes back on lifting. || [charts-11] The broker's share of net buying is cut, not rounded — BBCA top brokers: 'net Rp 701 billion, 62% of all net buying'. || [charts-12] Listed levels the chart does not show: an average line missing or unexplained, the candle of a support off the chart, and axis figures rounded off their line — (a) TPIA lists '200-day average 2,638' with a colour mark, no such line on the chart (above the frame); 2 daily, 4 weekly. (b) AKKU draws 50- and 200-day lines that the list does not have; 8 daily charts for 200, 4 for 50 (stocks with long suspensions). (c) For 23 daily supports and 3 resistances the bottom/peak is not on the chart: 5 are older than the 380-candle limit, the other 21 supports because a later high of the same price stops the search (INAI bottom 12 Jun, chart from 30 Jun). (d) BTEK axis '13' stands at 12.5, EAST '88' at 87.5 and '93' at 92.5. (e) Weekly 200-week average of FITT, FMII, PUDP and WGSH's 200-day in the list are worked across a price break that the chart cuts off. || [charts-14] A phone's test card explains 'By day' and 'Any day' that it does not show; a 15m/1h/4h pattern card dates its axis without times — Phone (n34): no 'by day 3', no 'Any day' column, no signal count head; the foot still says 'By day: half of those ... Any day: the same stocks bought on any day'. pat-tip.ts: axis labels use the date only, so an intraday pattern reads '23 Dec 23 Dec'.",
+   "fix_commits": [
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/cards.ts, pat-tip.ts, apps/screener-table/src/facts.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/cards.test.ts.",
+   "recheck_action": "BBCA weekly and monthly, SUPR, INAI, BTEK on a phone and a desktop.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1652",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1653"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1653",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1653",
+   "title": "When the file of the cards does not come, what stands under the card is lost too, and earlier answers stay broken",
+   "finding": "[charts-13] When the cards file fails, the chips, warnings and the note under the card go with the table, and earlier answers stay broken — With assets/cards-*.js answering 404: every stock, test and topic answer keeps its sentence and says 'The table could not be loaded. Ask again, or open the page again.' (in English in Indonesian answers). Stock and test answers lose 'Understood as', the warning and the foot ('no trading costs', 'Levels of the past, not a price to buy'). When the file is back, the next question redraws only the answer before it; older ones keep the message.",
+   "fix_commits": [
+    "5f9a1fb52"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the browser suite.",
+   "recheck_action": "Block the file, ask twice, let it through, ask again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1653",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1654"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1654",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1654",
+   "title": "\"Ask again\" after a failure asks without the chosen context",
+   "finding": "[page-3] \"Ask again\" after a failure drops the chosen context, so another question is asked — Right-click the BBNI row, \"Use BBNI as context\", ask \"gimana trennya\", let /ask answer 503 (MODEL_BUSY). Press \"Ask again\".",
+   "fix_commits": [
+    "ec9849bd1",
+    "aab026f8b"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the browser suite (it failed first: the button carried the context and the press did not use it).",
+   "recheck_action": "Choose a row as context, let the first try fail, press Ask again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1654",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1655"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1655",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1655",
+   "title": "Suggestions that drop the stock or change the language, and a focus lost with the button pressed",
+   "finding": "[page-10] Follow-up chips under a one-stock figure answer make no sense and drop the stock — Ask \"rsi bbca berapa?\" (answer \"BBCA: RSI 14 54.7\"). || [page-11] Keyboard: pressing a suggestion or a choice of a question back drops the focus to the top of the page — Tab to a choice button or a suggestion chip, press Enter.",
+   "fix_commits": [
+    "ec9849bd1"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/view.ts, page.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/view.test.ts.",
+   "recheck_action": "\"RSI BBCA berapa?\" and an English screen; press a suggestion with Enter.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1655",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1656"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1656",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1656",
+   "title": "Names people use are refused: \"RSI\" in explain, IHSG beside stocks, the average \"of IHSG\", a stock of a company's name",
+   "finding": "[doors-11] \"explain\" says it takes names, but an indicator by its name is refused; IHSG in seasonality beside a stock is \"no stock\" — explain {\"ids\":[\"RSI\"]} -> \"There is no \\\"RSI\\\" in the dictionary\"; seasonality stocks.only [\"IHSG\",\"BBCA\"] -> \"There is no stock IHSG. Look it up by its name.\" (IHSG is always shown beside the stocks). || [mcp-flow-9] seasonality with IHSG beside stocks answers 'There is no stock IHSG. Look it up by its name.' — seasonality {stocks:{only:[BBCA,ASII,IHSG]}} is refused with that text. || [mcp-price-11] 'the average of IHSG (-0.365)' while IHSG itself rose 2.23% — screen price change 5 days above average_of index:IHSG -> 'above the average of IHSG (-0.365)', 442 match. value_of 'IHSG' is refused with 'There is no stock IHSG. Look it up by its name.' (no way told: rs). || [answers-17] Unknown code \"indofood cbp\": one of the two offered choices is an unrelated company written as \"indofood CBPE\" — a60 c19 choices \"indofood ICBP resistance terdekat\" and \"indofood CBPE resistance terdekat\" (PT Citra Buana Prasida).",
+   "fix_commits": [
+    "e1ec5cc19",
+    "9a1a6a1a2"
+   ],
+   "fix_note": "apps/screener-table/src/explain.ts, words.ts, chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/chat.test.ts, tests/test_screener_connector.py.",
+   "recheck_action": "explain RSI; seasonality BBCA and IHSG; \"indofood cbp\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1656",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1657"
+   ],
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "from": "fix",
+   "key": "errors/M1657",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "finding_id": "M1657",
+   "title": "\"Saham gocap\" finds nothing while about a hundred stocks trade under Rp 50",
+   "finding": "[answers-4] \"Saham gocap\" is read as price exactly Rp 50: \"nothing matches\" while about 100 stocks trade below Rp 50 — a60 n54 \"saham gocap yang tiba-tiba rame\" -> \"Belum ada yang cocok\", chip \"Closing price between Rp 50 and Rp 50\", \"Without it: 247 stocks\"; no stock at all passed the price condition (pass.c1 = 0 on 28 Dec).",
+   "fix_commits": [
+    "9a1a6a1a2"
+   ],
+   "fix_note": "apps/screener-table/src/chat.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: the rules the model reads (their length as before).",
+   "recheck_action": "\"saham gocap yang volumenya naik\" (a paid question).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1657",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

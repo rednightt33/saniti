@@ -303,7 +303,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 
-## Menunggu uji ulang: 1472 item
+## Menunggu uji ulang: 1523 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -631,7 +631,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 127 | 21 | 105 | 1 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 178 | 21 | 105 | 52 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -3503,7 +3503,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (127)
+### New Screener: the page (a lab tab) and its way to the figures (178)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3634,6 +3634,57 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1604` | What a card does not have is asked of it, and the same card comes back without a word | `ac458f012` | beta | M1604 | 0 |
 | `errors/M1605` | An everyday word of the market ("akumulasi") is answered with "not there" | `ac458f012` | beta | M1605 | 0 |
 | `errors/M1606` | A part of the bar of a target and a stop cut in its middle, and another share than the sentence says | `0d792f192` | branch | M1606 | 0 |
+| `errors/M1607` | Patterns are told by the hour of their scan, not by the day of the prices they read | `ec9849bd1` | branch | M1607 | 0 |
+| `errors/M1608` | Aggressive buying and selling has a day of its own, and no answer says it | `ec9849bd1` | branch | M1608 | 0 |
+| `errors/M1609` | What worked and what did not: a trait a signal has no figure for counts as 0 | `ec9849bd1` | branch | M1609 | 0 |
+| `errors/M1610` | Days on which a condition could not yet be known count as days without it | `ec9849bd1` | branch | M1610 | 0 |
+| `errors/M1611` | A test between two days is told as "since" the first, and the length told is one nothing was held for | `ec9849bd1`, `5f9a1fb52` | branch | M1611 | 0 |
+| `errors/M1612` | A field written in another kind than it takes is dropped in silence, and another question is answered | `ec9849bd1` | branch | M1612 | 0 |
+| `errors/M1613` | What nobody foresaw reaches the caller as "Internal server error"; no call has an end; the tools have no fields while the engine is away | `ec9849bd1`, `9a1a6a1a2` | branch | M1613 | 0 |
+| `errors/M1614` | A reopened conversation leaves things out without a word: conditions past the tenth, keys of a request, questions before the sixth | `ec9849bd1`, `5f9a1fb52` | branch | M1614 | 0 |
+| `errors/M1615` | A conversation that was deleted comes back when an answer to it was still on its way | `ec9849bd1`, `5f9a1fb52` | branch | M1615 | 0 |
+| `errors/M1616` | The proof that a public bundle holds no lab item fails on the file of the cards | `ec9849bd1`, `5f9a1fb52` | branch | M1616 | 0 |
+| `errors/M1617` | After a table is sorted by a head, "yang paling atas" is the first row of before | `ec9849bd1` | branch | M1617 | 0 |
+| `errors/M1618` | With every condition taken off, the next question brings them back | `ec9849bd1` | branch | M1618 | 0 |
+| `errors/M1619` | Conditions taken off and not yet screened: the next question speaks of stocks that were never shown | `ec9849bd1` | branch | M1619 | 0 |
+| `errors/M1620` | Of conditions "one after the other" the first cannot be taken off | `ec9849bd1` | branch | M1620 | 0 |
+| `errors/M1621` | After "RSI itu apa?" the next question has lost the screen above | `ec9849bd1` | branch | M1621 | 0 |
+| `errors/M1622` | The first sector of a table is not known to the next question | `ec9849bd1` | branch | M1622 | 0 |
+| `errors/M1623` | A stock that has not traded for months or years is read as today's | `ec9849bd1`, `df2c218b9` | branch | M1623 | 0 |
+| `errors/M1624` | "Rp 0, None" where foreigners did trade | `ec9849bd1` | branch | M1624 | 0 |
+| `errors/M1625` | A stock back from a suspension: its age is counted from its return, and its weekly, monthly and past figures over the gap | `e1ec5cc19`, `30bf3206d` | branch | M1625 | 0 |
+| `errors/M1626` | A split the prices do not carry is not told: PRDA reads as a fall of 84% | `ec9849bd1`, `e1ec5cc19` | branch | M1626 | 0 |
+| `errors/M1627` | The average others are held against counts stocks that have stopped or whose price is torn | `e1ec5cc19` | branch | M1627 | 0 |
+| `errors/M1628` | "52 weeks", "1 year" and "1 month" on other candles count that many candles | `e1ec5cc19`, `30bf3206d` | branch | M1628 | 0 |
+| `errors/M1629` | "+374.9% in 21 days" of a stock that did not trade for months | `e1ec5cc19` | branch | M1629 | 0 |
+| `errors/M1630` | Stocks too young for a figure leave a screen without a word | `e1ec5cc19`, `5f9a1fb52` | branch | M1630 | 0 |
+| `errors/M1631` | Tests of the past wait in one line without an end, and a weekly or past-day question waits behind them | `30bf3206d` | branch | M1631 | 0 |
+| `errors/M1632` | The dollars set for a day do not hold | `30bf3206d` | branch | M1632 | 0 |
+| `errors/M1633` | A question asked between a table and its broker sums leaves the dictionary a day short | `30bf3206d` | branch | M1633 | 0 |
+| `errors/M1634` | A past-day question answers 500 when the broker sums are replaced under it | `30bf3206d` | branch | M1634 | 0 |
+| `errors/M1635` | `/health` says ok while the broker sums or the daily prices are not there or not brought up to date | `30bf3206d` | branch | M1635 | 0 |
+| `errors/M1636` | "Minggu lalu" is counted from the newest prices, not from the day the person asks | `30bf3206d` | branch | M1636 | 0 |
+| `errors/M1637` | "Minggu ini" is answered with last week's broker data and nothing says so | `30bf3206d` | branch | M1637 | 0 |
+| `errors/M1638` | Figures as computers write them: -9.32e-14, None, "True on 0 of the 0 trading days" | `ec9849bd1`, `9a1a6a1a2` | branch | M1638 | 0 |
+| `errors/M1639` | Foreign and broker figures do not say that they are of the regular market | `9a1a6a1a2` | branch | M1639 | 0 |
+| `errors/M1640` | A pointed question about one stock gets the general card | `9a1a6a1a2` | branch | M1640 | 0 |
+| `errors/M1641` | A stock with no trade at all is "the lowest" or "bought most" with 0 | `5f9a1fb52`, `df2c218b9` | branch | M1641 | 0 |
+| `errors/M1642` | A price chart 38 pixels high beside two levels | `5f9a1fb52` | branch | M1642 | 0 |
+| `errors/M1643` | "MA200 BBCA di berapa?" is told its support and resistance | `5f9a1fb52`, `e1ec5cc19` | branch | M1643 | 0 |
+| `errors/M1644` | Cards cut at their right edge at common widths: "-0.5%" reads "-0" | `5f9a1fb52`, `aab026f8b` | branch | M1644 | 0 |
+| `errors/M1645` | In a small panel the day of the broker figures is hidden: those of 23 December stand under "That day" of the 28th | `5f9a1fb52` | branch | M1645 | 0 |
+| `errors/M1646` | "Today" is said of broker figures of an earlier day and of a past day | `aab026f8b`, `5f9a1fb52` | branch | M1646 | 0 |
+| `errors/M1647` | Refusals name fields the caller does not have: "Send sh 0" | `aab026f8b` | branch | M1647 | 0 |
+| `errors/M1648` | 21 days beside one another at 800 pixels: "+323+283+251" | `aab026f8b`, `df2c218b9` | branch | M1648 | 0 |
+| `errors/M1649` | Wrong kinds answer 500, weekly counts answer 500, and one long word holds the service for 2.7 seconds | `30bf3206d` | branch | M1649 | 0 |
+| `errors/M1650` | A round killed for memory says "code null" and leaves its files in billed memory | `30bf3206d` | branch | M1650 | 0 |
+| `errors/M1651` | Small words of the answers: the average alone, days without a year, English commas, "the first 1 stocks", two bases of a distance | `9a1a6a1a2`, `5f9a1fb52` | branch | M1651 | 0 |
+| `errors/M1652` | Small readings of the chart: no year on a chart of years, "foreign -0.0B", names on one another, nothing on a tap, half rupiah on the axis, the support's candle not in the picture | `5f9a1fb52` | branch | M1652 | 0 |
+| `errors/M1653` | When the file of the cards does not come, what stands under the card is lost too, and earlier answers stay broken | `5f9a1fb52` | branch | M1653 | 0 |
+| `errors/M1654` | "Ask again" after a failure asks without the chosen context | `ec9849bd1`, `aab026f8b` | branch | M1654 | 0 |
+| `errors/M1655` | Suggestions that drop the stock or change the language, and a focus lost with the button pressed | `ec9849bd1` | branch | M1655 | 0 |
+| `errors/M1656` | Names people use are refused: "RSI" in explain, IHSG beside stocks, the average "of IHSG", a stock of a company's name | `e1ec5cc19`, `9a1a6a1a2` | branch | M1656 | 0 |
+| `errors/M1657` | "Saham gocap" finds nothing while about a hundred stocks trade under Rp 50 | `9a1a6a1a2` | branch | M1657 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3917,7 +3968,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1472 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1523 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3927,7 +3978,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 277 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 123 |
-| **Total** | | **2597** |
+| **Total** | | **2648** |
 
 Dari 169 baris `open`, 102 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
