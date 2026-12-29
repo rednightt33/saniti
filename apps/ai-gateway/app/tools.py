@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import alarms, cases
 from .cases import BEST_PCT, PROVEN_TRADES
-from .checks import FEE_PCT, HANDED, LEAST_REWARD, PLAN_ATR, PRICE, WHY_NOT, Refused, known, laid, reward, trade
+from .checks import FEE_PCT, HANDED, LEAST_REWARD, PLAN_ATR, PRICE, WHY_NOT, Refused, known, laid, reward, trade, waits
 from .door import trader_of_request
 from .engine.rules import moved_too_far, open_value, past, risk_at
 from .reading import plain, seconds_of, stands_at, value_of
@@ -37,7 +37,7 @@ positions with why each was opened). End every call with hand_over: what the nex
 
 The entry rule of a strategy (save_strategy, entry) is judged by EDGE at every close. Which strategy is launched is yours to decide (launch): once you agree to one, EDGE goes in by itself the moment all of it is true, on each coin it is true for, and then calls you: look at the trade with all you have. Move its stop or its target, close it, note what you think, watch it,
 or go on with your research. While you doubt a strategy leave it unlaunched: its signals are written down and followed to their end, and nothing is traded. Stop, target and the longest time a trade is held work without you. A chance you saw yourself and left is worth a line of pass_signals; EDGE follows it to its end.
-You may go in yourself too (submit_decision), with a technical indicator that confirms it. There is no most number of positions, not on one coin either: each trade has a number, and closing or adjusting names it.
+You may go in yourself too (submit_decision), with a technical indicator that confirms it: now, or at a price that has not come yet (enter_at), where EDGE goes in for you when it is touched. There is no most number of positions, not on one coin either: each trade has a number, and closing or adjusting names it.
 For anything else save_alarm names conditions on any indicator, for one coin or every coin, also of a longer timeframe or another coin, and calls you when they become true: an anomaly that appears, or one that is over. An alarm stays until you change or remove it. next_check_minutes of your handoff calls you at the latest.
 You are also called when the price comes as near to the stop or the target of a trade as you asked for (near_stop_pct, near_target_pct), when a trade ends, and when your owner asks. A day holds only so many calls (read_account).
 
@@ -359,8 +359,12 @@ def account_text(a, now=None, catalog=None):
     rows = [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, in at {plain(t["entry"], 8)} {when(t["entry_at"])}, now {plain(t["price"], 8)}, stop {plain(t["stop"], 8)}, target {number(t["target"]) or "none"}, '
             f'{held_text(t, now)}, {t["risk_pct"]:.1f}% at risk, {t["leverage"]:.1f}x, {usd(v)} ({v / t["risk_usd"]:+.2f} R){", closing" if t["close_from"] else ""}'
             + (f'. NO CANDLE OF IT SINCE {when(t["read_to"])}: its stop is not followed until one comes' if now - t['read_to'] > timedelta(minutes=NO_PRICE_MINUTES) else '') + why_text(t, catalog) for t, v in running]
-    rows += [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} goes in at the next 5-minute candle' + why_text(t, catalog) for t in a['open'] if t['status'] == 'entering']
+    rows += [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} goes in at the next 5-minute candle' + why_text(t, catalog) for t in a['open'] if t['status'] == 'entering' and not waits(t)]
     out.append(f'# Open positions, {len(rows)}\n' + (section(rows, 24_000, 2_000) or 'None.'))
+    orders = [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]} waits for {plain(t["enter_at"], 8)}' + (f', now {plain(t["price"], 8)}' if t['price'] else '') + f', stop {plain(t["stop"], 8)}, target {number(t["target"]) or "none"}, '
+              + (f'until {when(t["enter_until"])}' if t['enter_until'] else 'until you take it back') + (', being taken back' if t['close_from'] else '') + why_text(t, catalog).replace('Why you opened it', 'Why you placed it') for t in a['open'] if waits(t)]
+    if orders:
+        out.append(f'# Orders that wait for their price, {len(orders)}\n' + section(orders, 12_000, 1_500))
     out += signals_text(a)
     out.append(f'# Your alarms, {len(a["alarms"])}\n' + (section([alarm_text(x, catalog) for x in sorted(a['alarms'], key=lambda x: x['strategy_id'] is not None)], 14_000, 1_500) or f'None: only a trade that ends and the time call you (after {acc["rest_minutes"]} minutes where your handoff names no time).'))
     out.append('# What your strategies made\n' + ('\n'.join(f'- {m["name"]} v{m["version"]}{" (its test held)" if m["tested"] else ""}: {m["trades"]} trades, {m["won"]} won, {m["average_r"]:+.2f} R a trade, {usd(m["usd"])}{f", {m['outside']} closed outside its rules" if m["outside"] else ""}' for m in a['made']) or 'No trade has ended yet.'))
@@ -683,9 +687,11 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                               timeframe: Annotated[str | None, Field(description='Whose ATR; none: that of the entry rule')] = None,
                               near_stop_pct: Annotated[float | None, Field(ge=0, le=50, description='To open or adjust: call me when the price is so many % from the stop, wherever it is moved to. 0: do not. None: as it is, to open that of the entry rule')] = None,
                               near_target_pct: Annotated[float | None, Field(ge=0, le=50, description='The same of the target')] = None,
+                              enter_at: Annotated[float | None, Field(gt=0, description='To open at a price that has not come yet, above or below: EDGE goes in when a 5-minute candle touches it, also while you are not called, and then calls you. Stop, target and Risk Reward are counted from it. None: at the next candle')] = None,
+                              wait_hours: Annotated[float | None, Field(gt=0, le=100_000, description='With enter_at: how long it waits; you are called when that is over. None: until you take it back with close')] = None,
                               trade_id: Annotated[int | None, Field(description='To close or adjust: the number of the trade (read_account). Needed where you hold several of that coin')] = None) -> str:
         """Open, close or adjust one position, and why. It is written down with the price of this moment and carried out on paper at the open of the next 5-minute candle: an entry, a close, and from then on
-        a moved stop or target. No call has to decide anything; hand_over ends it."""
+        a moved stop or target. With enter_at an entry waits for its price; long and short of one coin may stand side by side, so the trade that follows this one can be placed with it. No call has to decide anything; hand_over ends it."""
         coins, catalog = await worker.coins(), await worker.catalog()
         mine = await store.account(trader)
         acc, there = mine['account'], [t for t in mine['open'] if t['ticker'] == ticker]
@@ -696,6 +702,9 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         if trade_id is not None and trade_id not in [t['trade_id'] for t in there]:
             raise Refused(f'You hold no trade {trade_id} in {ticker}. Open: {", ".join(f"{t["trade_id"]} {t["ticker"]}" for t in mine["open"]) or "none"}.')
         held = None if action == 'open' else next((t for t in there if trade_id in (None, t['trade_id'])), None)
+        order = held is not None and waits(held)
+        if action != 'open' and enter_at is not None or enter_at is None and wait_hours is not None:
+            raise Refused('enter_at belongs to an entry, and wait_hours to an enter_at. For another price take the order back with close and give a new one.')
         chosen = None
         if strategy is not None:
             chosen = next((s for s in await store.strategies(trader) if s['name'] == strategy), None)
@@ -721,7 +730,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             raise Refused('adjust needs a new stop, a new target, near_stop_pct or near_target_pct.')
         if action != 'open' and confirmed_by:
             raise Refused('confirmed_by belongs to an entry.')
-        if (action == 'close') != (by_rule is not None):
+        if (action == 'close') != (by_rule is not None) and not order:
             raise Refused('To close, also give by_rule: true when a rule of its strategy says to get out now, false when this is outside them.' if action == 'close' else 'by_rule belongs to a close.')
         stood = []
         if action == 'close' and held and ticker not in coins:       # the coin left the list with the trade in it: it must still be possible to get out
@@ -732,19 +741,20 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             known(ticker, coins, 'coin that is read')
             sheet = await worker.sheet(ticker, [catalog['timeframes'][0]])
             price, closed = sheet['price'], sheet['frames'][0]['closed_at']
+            base = enter_at or price                        # what it goes in at, as far as it is known
             if stop_atr or target_atr:
                 atr = await atr_of(ticker, timeframe)
                 far = {k: v * atr for k, v in (('stop_distance', stop_atr), ('target_distance', target_atr)) if v}
                 d = 1 if side == 'long' else -1
-                stop, target = price - d * far['stop_distance'] if stop_atr else stop, price + d * far['target_distance'] if target_atr else target
+                stop, target = base - d * far['stop_distance'] if stop_atr else stop, base + d * far['target_distance'] if target_atr else target
                 if lines:
-                    away, there, room = laid({**plan, 'side': side}, price, atr, stands_at(await worker.sheet(ticker, await frames([l['timeframe'] for l in lines.values()])), lines))
+                    away, there, room = laid({**plan, 'side': side}, base, atr, stands_at(await worker.sheet(ticker, await frames([l['timeframe'] for l in lines.values()])), lines))
                     if not room:
                         raise Refused(f'The line its target stands at, {alarms.named({**lines["target"], "raw": True}, catalog)}, leaves less than {LEAST_REWARD:g} times the stop. Wait, or give a stop and a target of your own.')
-                    stop, target, far = price - d * away['stop'], price + d * away['target'], {f'{k}_distance': v for k, v in away.items() if k not in there}
+                    stop, target, far = base - d * away['stop'], base + d * away['target'], {f'{k}_distance': v for k, v in away.items() if k not in there}
             if action == 'open' and risk_pct is None and stop:
-                risk_pct = min(max_risk_pct, (plan or {}).get('risks', {}).get(ticker) or (plan or {}).get('risk_pct') or risk_at(acc['least_leverage'] if acc else 1, price, stop))
-            trade(action, side, chosen, stop, target, risk_pct, price, sheet['frames'][0]['fresh'], min(max_risk_pct, acc['risk_pct']) if acc else max_risk_pct)
+                risk_pct = min(max_risk_pct, (plan or {}).get('risks', {}).get(ticker) or (plan or {}).get('risk_pct') or risk_at(acc['least_leverage'] if acc else 1, base, stop))
+            trade(action, side, chosen, stop, target, risk_pct, base, sheet['frames'][0]['fresh'], min(max_risk_pct, acc['risk_pct']) if acc else max_risk_pct)
             if action == 'open' and acc and acc['paused']:
                 raise Refused('Trading is paused by the owner: nothing can be opened.')
             if action == 'open':
@@ -753,19 +763,22 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                 raise Refused(f'You have no open position in {ticker}. Open: {", ".join(t["ticker"] for t in mine["open"]) or "none"}.')
             if action == 'adjust':
                 new, aim = stop or held['stop'], target or held['target']
+                if order:                                   # nothing has gone in yet: what holds for an entry holds for it, at the price it waits for
+                    trade('open', held['side'], {'status': 'active'}, new, aim, held['risk_pct'], held['enter_at'], True, acc['risk_pct'])
                 balance = acc['start_balance'] + sum(m['usd'] for m in mine['made'])
                 most = moved_too_far(held['side'], held['quantity'], held['entry'], held['stop'], new, balance * acc['risk_pct'] / 100) if held['status'] == 'open' else None
                 if most:
                     raise Refused(f'At a stop of {plain(new, 8)} this trade would lose more than {acc["risk_pct"]:g}% of the balance. The farthest its stop may stand is {plain(most, 8)}.')
-                if (stop or target) and past(held['side'], price, new, aim):
+                if (stop or target) and not order and past(held['side'], price, new, aim):
                     raise Refused(f'The price is {plain(price, 8)}: that stop or target is passed already. To get out, decide "close".')
         n = await store.add_decision(trader, {'action': action, 'ticker': ticker, 'side': side, 'strategy_id': chosen and chosen['strategy_id'], 'price': price, 'candle_closed_at': closed, 'stop': stop, 'target': target,
-                                              'risk_pct': risk_pct, 'reasons': reasons, 'confirmed_by': stood, 'by_rule': by_rule, 'trade_id': held and held['trade_id'], 'timeframe': timeframe, **far, **near})
+                                              'risk_pct': risk_pct, 'reasons': reasons, 'confirmed_by': stood, 'by_rule': by_rule, 'trade_id': held and held['trade_id'], 'timeframe': timeframe, 'enter_at': enter_at, 'enter_until': wait_hours and datetime.now(timezone.utc) + timedelta(hours=wait_hours), **far, **near})
         told = ''
         if action == 'open':
             test = next((r for r in (await store.tested(trader)).get(chosen['strategy_id'], []) if r['ticker'] == ticker), None)
-            told = f' Risk Reward {reward(price, stop, target):.2f}.' + cases.advice(test, ticker) + (f' Stop {plain(stop, 7)} and target {plain(target, 7)} move with the price it goes in at.' if len(far) == 2 else '')
-        after = 'It is carried out at the open of the next 5-minute candle; read_account shows it.' if acc and acc['running'] else 'The engine does not run now, so nothing is traded on it yet.'
+            told = f' Risk Reward {reward(base, stop, target):.2f}.' + cases.advice(test, ticker) + (f' Stop {plain(stop, 7)} and target {plain(target, 7)} move with the price it goes in at.' if len(far) == 2 else '')
+        after = (f'It waits for {plain(enter_at, 8)}, {100 * abs(enter_at / price - 1):.2f}% {"above" if enter_at >= price else "below"} the price of now, ' + (f'for at most {wait_hours:g} hours' if wait_hours else 'until you take it back with close') + '; read_account shows it.' if enter_at
+                 else 'It is taken back from the next 5-minute candle on, unless the price touched it before.' if order else 'It is carried out at the open of the next 5-minute candle; read_account shows it.') if acc and acc['running'] else 'The engine does not run now, so nothing is traded on it yet.'
         return f'Decision {n} is written down: {action}{" " + side if side else ""} {ticker} at {plain(price, 10)}. {after}{told} End this call with hand_over.'
 
     async def atr_of(ticker, timeframe):
@@ -820,7 +833,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                         next_check_minutes: Annotated[int | None, Field(ge=5, le=10080, description='Call me again after this long at the latest, whatever my alarms do')] = None) -> str:
         """The end of every call, whether you traded or not. The next call is a new session that knows nothing of this one: it begins with these words, and with the figures you name here as they were and as they are then."""
         catalog, mine, named = await worker.catalog(), await store.account(trader), []
-        left = [t['ticker'].split(':')[1] for t in mine['open'] if t['ticker'].split(':')[1].lower() not in (positions or '').lower()]
+        left = [t['ticker'].split(':')[1] for t in mine['open'] if not waits(t) and t['ticker'].split(':')[1].lower() not in (positions or '').lower()]
         if left:
             raise Refused(f'You hold {", ".join(left)}: say in positions, of each by its name, whether its reason still holds and what would end it.')
         coins = await worker.coins() if watch else []

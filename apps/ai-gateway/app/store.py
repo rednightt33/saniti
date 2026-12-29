@@ -43,7 +43,7 @@ SIGNALS_MADE = '''SELECT s.name, s.version, count(*) FILTER (WHERE room) AS sign
     FROM (SELECT *, why_not IS DISTINCT FROM 'no_room' AS room FROM ai_trader.signal) g JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s GROUP BY 1, 2 ORDER BY max(g.signal_id) DESC LIMIT 40'''
 # all there is to learn from: a row for each signal of its rules, traded or not, and for each trade, with the indicators as they stood at the entry (tools.py report)
 REPORT = '''SELECT g.signal_id, t.trade_id, coalesce(s.name, '') AS strategy, s.version, coalesce(g.ticker, t.ticker)::text AS ticker, coalesce(g.side, t.side) AS side, coalesce(g.timeframe, s.entry->>'timeframe') AS timeframe, coalesce(g.at, t.created_at) AS at,
-    CASE WHEN t.trade_id IS NOT NULL THEN t.status WHEN g.why_not = 'not_launched' OR g.why_not = 'no_room' AND NOT s.launched THEN 'draft' ELSE 'left' END AS status, d.by_edge, g.why_not, t.entry_at, t.entry, t.first_stop, t.stop, t.target, t.risk_pct, t.leverage, t.ended_at, t.exit, t.ended_by, t.by_rule, t.result_r, t.result_usd,
+    CASE WHEN t.trade_id IS NOT NULL THEN t.status WHEN g.why_not = 'not_launched' OR g.why_not = 'no_room' AND NOT s.launched THEN 'draft' ELSE 'left' END AS status, d.by_edge, g.why_not, t.enter_at, t.not_entered, t.entry_at, t.entry, t.first_stop, t.stop, t.target, t.risk_pct, t.leverage, t.ended_at, t.exit, t.ended_by, t.by_rule, t.result_r, t.result_usd,
     g.stop_distance, g.target_distance, g.entry AS rule_entry, g.ended_by AS rule_ended_by, g.ended_at AS rule_ended_at, g.result_r AS rule_result_r, g.best_r AS rule_best_r, g.worst_r AS rule_worst_r, x.figures->'way' AS way, a.figures - 'frames' AS after,
     coalesce(g.figures->'frames', e.figures->'frames') AS frames, g.figures->'btc' AS btc
     FROM (SELECT * FROM ai_trader.signal WHERE trader = %(t)s) g FULL JOIN (SELECT * FROM ai_trader.trade WHERE trader = %(t)s) t ON t.decision_id = g.decision_id LEFT JOIN ai_trader.strategy s ON s.strategy_id = coalesce(t.strategy_id, g.strategy_id) LEFT JOIN ai_trader.decision d ON d.decision_id = t.decision_id
@@ -160,7 +160,7 @@ class Store:
                                        {'t': trader, 'n': a['name'], 's': status, 'c': a['coins'], 'f': a['timeframe'], 'm': a['match'], 'q': Jsonb(a['conditions']), 'z': a.get('setup') and Jsonb(a['setup']), 'y': a.get('strategy_id'), 'w': a['quiet_minutes'], 'o': a['once'],
                                         'r': a['reason'], 'p': Jsonb(past)})).fetchone())['version']
 
-    DECISION = ('action', 'ticker', 'side', 'strategy_id', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'by_rule', 'trade_id', 'why_not', 'timeframe', 'stop_distance', 'target_distance', 'near_stop_pct', 'near_target_pct')
+    DECISION = ('action', 'ticker', 'side', 'strategy_id', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'by_rule', 'trade_id', 'why_not', 'timeframe', 'stop_distance', 'target_distance', 'near_stop_pct', 'near_target_pct', 'enter_at', 'enter_until')
 
     async def add_decision(self, trader, d):
         return (await self._one(f'INSERT INTO ai_trader.decision (trader, candle_closed_at, confirmed_by, {", ".join(self.DECISION)}) VALUES (%s, to_timestamp(%s), %s, {", ".join(["%s"] * len(self.DECISION))}) RETURNING decision_id',

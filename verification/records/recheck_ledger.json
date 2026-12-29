@@ -75319,6 +75319,31 @@
     "02a264fd3"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-waiting",
+   "finding_id": "AI Trader waiting",
+   "title": "An entry of an AI trader may wait for its price, beside the position it follows",
+   "errors": [],
+   "finding": "To check: that an order goes in when a 5-minute candle touches its price, from below and from above, at the open of a candle that opens past it, and not at a stop it has passed; that in the candle it goes in at the target counts only where it came after for certain and the stop where it may have; that Risk Reward, risk, the nearest stop and the confirmation are counted from its price when it is placed and when it is moved, Pause and 25x when it goes in, the 48 hours from its entry; that it ends after the hours its AI gave it, with a call, and when it is taken back, without one, and goes in when its price came in the candle before that; that it is no position anywhere (account, call, page, leaderboard) until then; that a long and a short of one coin live side by side.",
+   "fix_note": "apps/ai-gateway/app/engine/rules.py (touched, through_after), engine/desk.py, checks.py (waits), tools.py, store.py; database/migrations/20261229_160_ai_trader_waiting.sql; apps/edge-bff/strategy_monitor/src/ai.ts, ai-view.ts; apps/ai-gateway/task/common.md",
+   "author_test": "170 tests of the gateway and the engine with a real PostgreSQL; the page in a browser (tests/look/check.mjs aifind), 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Rencana berikutnya dan order yang menunggu harganya\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "322447c9a"
+   ],
+   "from": "feature"
   }
  ]
 }

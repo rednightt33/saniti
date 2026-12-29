@@ -48,6 +48,11 @@ def laid(e, price, atr, lines):
     return far, at, True
 
 
+def waits(t):
+    """whether a trade is still an order: it waits for its price and is no position"""
+    return t['status'] == 'entering' and t['enter_at'] is not None
+
+
 def trade(action, side, strategy, stop, target, risk_pct, price, fresh, max_risk_pct):
     """An `open` that could be carried out as it stands. The size is the engine's to count."""
     if action != 'open':
