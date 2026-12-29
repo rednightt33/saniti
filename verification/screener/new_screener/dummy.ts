@@ -2,10 +2,11 @@
    page) over a table of invented figures. A figure is drawn when it is asked for: each stock has a place among the 94 that
    depends on the stock, the indicator and its settings and drifts from day to day, and the filter's spread (sample.ts) turns
    the place into a figure. The same question gives the same answer, and no formula runs in the browser. No market data. */
-import { NOBODY, PAST_WHEN, WITHIN, unitOf } from '../../../apps/edge-bff/screener2/src/keys.ts';
+import { NOBODY, PAST_WHEN, WITHIN, seriesKey, unitOf } from '../../../apps/edge-bff/screener2/src/keys.ts';
 import { LINE_DAYS, lineOf } from '../../../apps/edge-bff/screener2/src/line.ts';
 import { placeCode } from '../../../apps/screener-table/src/place.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
+import { tellCols } from '../../../apps/screener-table/src/words.ts';
 import type { Api, Ask, Ind } from '../../../apps/edge-bff/screener2/src/api.ts';
 
 // the seed and the weights are the ones that leave the ready-made screens about as many stocks as the formulas did (sample.ts `presets`)
@@ -54,5 +55,5 @@ export function server(d: any, inds: Ind[], radar: { id: string; lv: [string, st
   R.forEach((r, k) => { const h = (n: number) => hash(r.ticker + '~' + n) - .5, at: [number, number][] = [[0, 1], [1, 1 / (1 + (r.chg_1d_pct ?? 0) / 100)], [5, 1 / (1 + Math.max(-60, five?.[k] ?? 0) / 100)]]; for (const d of [11, 19, 29]) at.push([d, at[at.length - 1][1] * (1 + h(d) * .24)]);
     const xs = Array.from({ length: LINE_DAYS }, (_, d) => { const j = Math.max(1, at.findIndex(a => a[0] >= d)), [a, x] = at[j - 1], [b, y] = at[j]; return (x + (y - x) * (d - a) / (b - a)) * (at.some(z => z[0] === d) ? 1 : 1 + h(100 + d) * .025) }).reverse(); r.line = lineOf(xs); r.d30 = Number(((1 / xs[0] - 1) * 100).toPrecision(5)) });
   const s = new Screener({ file: { id: 'invented', meta }, at: new Map(T.map((t, k) => [t, k])), read: (key: string) => traded(key, block(key)), width: (key: string) => block(key)?.days ?? 0 } as any, { timeframes, indicators: inds, missing: [], radar } as any), ask = (a: Ask) => s.ask(JSON.parse(JSON.stringify(a)));
-  return { async meta(liquid, n = 0) { return s.meta(liquid, n) as any }, async screen(a) { return s.screen(ask(a)) as any }, async counts(xs) { await new Promise(r => setTimeout(r)); return xs.map(a => s.count(ask(a))) }, async why(t, a) { return s.why(t, ask(a)) as any }, async find(q) { return s.find(q) } };
+  return { async meta(liquid, n = 0) { return s.meta(liquid, n) as any }, async screen(a) { const x = ask(a), figs = new Map((x.cols ?? []).map((c: any) => [c.i, block(seriesKey(by.get(c.i)! as any, c))?.v])); return { ...s.screen(x), ...(x.cols ? { cols: tellCols(x as any, by as any, i => { const v = figs.get(i); return v && v.some(y => y < 0) ? -1 : 0 }) } : {}) } as any }, async counts(xs) { await new Promise(r => setTimeout(r)); return xs.map(a => s.count(ask(a))) }, async why(t, a) { return s.why(t, ask(a)) as any }, async find(q) { return s.find(q) } };
 }

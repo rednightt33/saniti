@@ -115,7 +115,7 @@ def test_the_list_of_a_plan_holds_released_indicators_and_the_public_face_of_an_
             assert (r.status_code, r.json()['error']['code'], r.json()['error']['field']) == (400, 'INVALID_SCREEN', 'conds[1]'), (bad['i'], path)
     # wherever a question names it: the figure a ranking orders by, those two stocks are compared by, a part nobody has thought of yet (ERRORS M1494)
     hidden = {**OWN, 'i': 'I54', 'f': 'n1', 'p': {}}
-    for part, at in (({'rank': {'c': hidden, 'dir': 'high', 'n': 10}}, 'rank.c'), ({'like': {'t': 'AAAA', 'd': 0, 'n': 5, 'of': [OWN, hidden]}}, 'like.of[1]'), ({'later': [{'x': hidden}]}, 'later[0].x')):
+    for part, at in (({'rank': {'c': hidden, 'dir': 'high', 'n': 10}}, 'rank.c'), ({'like': {'t': 'AAAA', 'd': 0, 'n': 5, 'of': [OWN, hidden]}}, 'like.of[1]'), ({'cols': [{'own': 'cap'}, hidden]}, 'cols[1]'), ({'later': [{'x': hidden}]}, 'later[0].x')):
         r = call(site, 'POST', '/screen', {**ask([OWN]), **part}, h)
         assert (r.status_code, r.json()['error']['code'], r.json()['error']['field']) == (400, 'INVALID_SCREEN', at)
     # a condition's second figure (UD989: a figure less another)

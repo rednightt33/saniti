@@ -9,13 +9,14 @@ export interface Model { id: string; name: string; levels: string[]; level: stri
 const DEEPSEEK = { levels: ['low', 'high', 'max'], level: 'high', again: 'low' };
 export const MODELS: Model[] = [{ id: 'deepseek/deepseek-v4.1-flash-1214', name: 'DeepSeek V4.1 Flash 1214', ...DEEPSEEK }, { id: 'deepseek/deepseek-v4.1-flash-1017', name: 'DeepSeek V4.1 Flash 1017', ...DEEPSEEK }, { id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', ...DEEPSEEK }, { id: 'xiaomi/mimo-v2.6-flash', name: 'MiMo V2.6 Flash', levels: ['off', 'on'], level: 'on', again: 'on' }];
 export const reasoning = (level: string) => level === 'on' || level === 'off' ? { enabled: level === 'on' } : { effort: level };
-/** a reply's length, its reasoning included: a full screen is about 700 tokens */
-const LONGEST = 12_000;
+/** A reply's length, its reasoning included: a full screen is about 700 tokens. On Low the longest of the newest 90 questions was 3,577 and 2 right ones of 326 were over 6,000; one that ran on to 12,000 was cut off all the same, after 40 seconds (ERRORS M1687).
+    High and Max reason longer, and keep the room */
+const LONGEST = 12_000, SOON = 6_000, longest = (level: string) => level === 'high' || level === 'max' ? LONGEST : SOON;
 export class ModelError extends Error { readonly code: string; readonly status: number | null; constructor(code: string, message: string, status: number | null = null) { super(message); this.code = code; this.status = status } }
 export interface Client { url: string; key: string; timeoutMs: number; fetch?: typeof fetch; /** gives the call up: its answer is no longer waited for */ stop?: AbortSignal }
 export async function callModel(c: Client, model: string, level: string, messages: Message[], schema: unknown): Promise<Reply> {
   // the same for everyone who asks of one dictionary; it names no person
-  const kept = `screen-${crypto.createHash('sha256').update(messages[0]?.content ?? '').digest('hex').slice(0, 16)}`, t0 = performance.now(), body = JSON.stringify({ model, messages, reasoning: reasoning(level), max_tokens: LONGEST, temperature: 0, response_format: { type: 'json_schema', json_schema: { name: 'screen', strict: true, schema } }, provider: { require_parameters: true }, session_id: kept, usage: { include: true } });
+  const kept = `screen-${crypto.createHash('sha256').update(messages[0]?.content ?? '').digest('hex').slice(0, 16)}`, t0 = performance.now(), body = JSON.stringify({ model, messages, reasoning: reasoning(level), max_tokens: longest(level), temperature: 0, response_format: { type: 'json_schema', json_schema: { name: 'screen', strict: true, schema } }, provider: { require_parameters: true }, session_id: kept, usage: { include: true } });
   for (let k = 0; ; k++) {
     const left = c.timeoutMs - (performance.now() - t0); let r: Response, text: string;
     try { r = await (c.fetch ?? fetch)(`${c.url}/chat/completions`, { method: 'POST', headers: { authorization: `Bearer ${c.key}`, 'content-type': 'application/json' }, body, signal: AbortSignal.any([AbortSignal.timeout(Math.max(1, Math.ceil(left))), ...(c.stop ? [c.stop] : [])]) }); text = await r.text() }
