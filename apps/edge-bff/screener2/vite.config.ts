@@ -18,10 +18,12 @@ function classicScriptAtEnd(): Plugin {
     const m = html.match(/\s*<script type="module" crossorigin src="([^"]+)"><\/script>/); if (!m) throw new Error('screener2 build: entry script tag not found');
     return html.replace(m[0], '').replace('</body>', `  <script src="${m[1]}"></script>\n</body>`) } } };
 }
+/** the files beside the page's one script, each named by its content; the page asks for them once it stands (tests/test_3f_public_bundles.py reads their names here) */
+const APART = [['src/press.ts', 'press', 'scPress', '__PRESS__']] as const;
 export default defineConfig(() => ({
   base: '/screener2-app/',
   define: { __EDGE_IDS__: JSON.stringify(edgeIds) },
-  plugins: [filesApart(bundle, [['src/press.ts', 'press', 'scPress', '__PRESS__']]) as Plugin, slimSession(), releaseFilter({ lab: false }), classicScriptAtEnd()],
+  plugins: [filesApart(bundle, APART) as Plugin, slimSession(), releaseFilter({ lab: false }), classicScriptAtEnd()],
   worker: { plugins: () => [releaseFilter({ lab: false })] },
   // window.css is nested under .oldwin: written flat for the browsers of 2023 on
   build: { outDir: '../static/screener2-app', emptyOutDir: true, assetsDir: 'assets', sourcemap: false, target: 'es2022', cssTarget: ['chrome111', 'safari16.4', 'firefox113'],

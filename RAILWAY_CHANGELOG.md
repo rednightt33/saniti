@@ -16,9 +16,9 @@
 - **Sync:** `origin/main` `0494be04f` merged before; nothing WAITING or BUILDING. No migration, no variable, no new service.
 - **1. `screener-table-beta` `f0bc6b8c`** SUCCESS (a CLI upload of `f78bf3ab5`; it was `2efe703e`): its formulas moved into a file the browser reads too, so its fingerprint is another and everything was worked out again once, 822 s, the old table answering meanwhile; table `2026-12-29-7ca274977156`. The live site's `screener-table` was not touched.
 - **2. `main` `0494be04f` to `2af86cea7`** (fast-forward): **`edge-bff` `4d1c9899`** SUCCESS 17:34:55 UTC, `/version` `2af86cea7`, `/ready` 200. Its image stood ready at 17:15 and nothing of the container was seen for 19 minutes (seven at the deploy before it); the deployment before went on serving. The platform's side is suspected, not shown.
-- **Read back on the beta's engine** (orc-test-runner `638a1758`, three paid questions, US$ 0.0076): the days with the net ratio over 10% while the price fell are read as FL58 and the day's change (ERRORS M1700); brokers of the days picked; levels on 1 hour. 31 s, 6.9 s and 6.3 s: the first is the model's own thinking, 4,127 tokens. One fault found: M1702. Not looked at in the signed-in page by the agent.
+- **Read back on the beta's engine** (orc-test-runner `638a1758`, three paid questions, US$ 0.0076): the days with the net ratio over 10% while the price fell are read as FL58 and the day's change (ERRORS M1700); brokers of the days picked; levels on 1 hour. 31 s, 6.9 s and 6.3 s: the first is the model's own thinking, 4,127 tokens. One fault found: M1704. Not looked at in the signed-in page by the agent.
 - **What the live site sees:** nothing (`/version` `4355db7fa`; the chat is a lab module).
-- **Known red:** `edge-bff-pages` since `19e32da3e` (ERRORS M1703), not of this deploy.
+- **Known red:** `edge-bff-pages` since `19e32da3e` (ERRORS M1705), not of this deploy.
 - **Rollback:** redeploy `edge-bff` `c69f4d28`, then `screener-table-beta` `2efe703e` (it works everything out again).
 
 

@@ -51,7 +51,7 @@ export function readOf(S: Screener, a: Ask, tf: string): DaysRead | null {
   const own = tf in CANDLES && tf !== DAY ? on(tf) : null, conds = own ?? on(DAY); return conds && { tf: own ? tf : DAY, conds, logic: a.logic, need: a.need, parts: partsOf(all), classes: S.classes() };
 }
 
-/** A length the person does not name is the one of the chart: "net ratio di atas 10%" over a pane that says "Net Ratio (1D)" is of one day, where a screen takes the catalog's usual five (ERRORS M1702). The model writes only what differs from the usual, so a
+/** A length the person does not name is the one of the chart: "net ratio di atas 10%" over a pane that says "Net Ratio (1D)" is of one day, where a screen takes the catalog's usual five (ERRORS M1704). The model writes only what differs from the usual, so a
     usual length whose number stands in the conversation was named and stays; so does an indicator that stands on the chart more than once, and a pair of lines */
 export function asShown<T extends { i: string; set?: string[]; second?: string | null }>(x: T, shown: readonly Shown[], S: Screener, words: string): T {
   const own = shown.filter(y => y.id === x?.i); if (own.length !== 1 || x.second) return x; const i = S.ind(x.i), { p } = settingsOf(i, own[0].params), set = x.set ?? [], n = (t: string) => /\d+/.exec(t)?.[0] ?? '';

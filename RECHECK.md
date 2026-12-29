@@ -4061,8 +4061,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agent_20261229-terminal-chat/M1702` | A length that is not named was not the chart's | `0419d00a1` | branch | M1702 | 0 |
-| `agent_20261229-terminal-chat/M1704` | Days picked that an answer does not use | `27be03584` | branch | M1704 | 0 |
+| `agent_20261229-terminal-chat/M1704` | A length that is not named was not the chart's | `0419d00a1` | branch | M1704 | 0 |
+| `agent_20261229-terminal-chat/M1706` | Days picked that an answer does not use | `27be03584` | branch | M1706 | 0 |
 | `agent_20261229-terminal-chat/M1700` | "Net ratio" read as the net buying of foreigners | `2ce51ec71` | beta | M1700 | 0 |
 | `agent_20261229-terminal-chat/M1701` | 160 days marked for 8 golden crosses | `2ce51ec71` | beta | M1701 | 0 |
 | `agent_20261229-terminal-chat/M1699` | "Reading the chart…" stayed for good | `26c4c6be0` | beta | M1699 | 0 |
@@ -4071,7 +4071,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agent_20261229-terminal-chat/M1703` | The Screener page over its budget | `0419d00a1` | branch | M1703 | 0 |
+| `agent_20261229-terminal-chat/M1705` | The Screener page over its budget | `0419d00a1` | branch | M1705 | 0 |
 
 ## Hitungan per status
 
