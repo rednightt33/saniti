@@ -937,6 +937,28 @@ def test_a_strategy_that_was_tested_marks_its_trades(stand):
     assert stand.trade['tested'] is True
 
 
+def test_the_page_is_told_of_a_strategy_on_its_own_coins_and_of_every_rule_of_a_test(stand):
+    """a test tries more coins than the strategy runs on, and its own figures are those of its first rule (ERRORS M1720)"""
+    stand.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'hypothesis of twenty letters', 'rules of twenty letters', '{CRYPTO:BTC,CRYPTO:HYPE,CRYPTO:XMR}', '1h', '{}')", stand.trader)
+    n = stand.rows('SELECT experiment_id AS n FROM ai_trader.experiment WHERE trader = %s', stand.trader)[0]['n']
+    stand.sql("INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, note) VALUES (%s, %s, 'supported', 100, 'a note of twenty letters')", n, stand.trader)
+    for rule, ticker, verdict, trades, won, net, none, best in (('A', 'BTC', 'rejected', 100, 40, -1, 0, -2), ('B', 'BTC', 'supported', 40, 60, 2, .5, 1), ('B', 'HYPE', 'unclear', 10, 50, 1, None, .5), ('B', 'XMR', 'rejected', 500, 10, -5, 0, -6)):
+        stand.sql('INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct, without_signal_pct, without_best_pct) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)', n, stand.trader, rule, 'CRYPTO:' + ticker, verdict, trades, won, net, none, best)
+    stand.sql("UPDATE ai_trader.strategy SET experiments = %s, experiment_rules = '{B}', entry = jsonb_build_object('coins', jsonb_build_array('CRYPTO:BTC', 'CRYPTO:HYPE')) WHERE trader = %s", [n], stand.trader)
+    with stand.page() as page:
+        told = lambda: page('/v1/state')[1]['traders'][0]  # noqa: E731
+        t = told()
+        # one that names no coin runs on every coin, and one whose rule was never tried on its coins has no figures
+        stand.sql("UPDATE ai_trader.strategy SET entry = '{}' WHERE trader = %s", stand.trader)
+        every = told()['strategies'][0]['own']
+        stand.sql("""UPDATE ai_trader.strategy SET entry = '{"coins": ["CRYPTO:PEPE"]}' WHERE trader = %s""", stand.trader)
+        elsewhere = told()['strategies'][0]['own']
+    [own] = t['strategies'][0]['own']
+    assert (own['trades'], own['win_rate_pct'], own['average_net_pct'], own['coins'], own['passed']) == (50, 58, pytest.approx(1.8), 2, 1) and own['without_signal_pct'] == .5 and own['without_best_pct'] == pytest.approx(.9)
+    assert t['experiments'][0]['grid'] == [['A', [[100, 40, -1, 0, 0, -2], 0, 0]], ['B', [[40, 60, 2, 1, .5, 1], [10, 50, 1, 0, None, .5], [500, 10, -5, 0, 0, -6]]]]
+    assert every[0]['trades'] == 550 and elsewhere == []
+
+
 def test_the_ai_closes_and_moves_stop_and_target(stand):
     stand.decide('open', side='long', stop=98., target=110., check=10_000)
     stand.taken()

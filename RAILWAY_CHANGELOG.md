@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-30 — UD1050, UD1051: the contrast colour on the futures indicators, Open Interest Flow in the usual words; `edge-bff` `3be56c8b` on `5b9df6fc5`
+
+- **The user's go (2026-12-30):** "1 sudah OK" to the mockup of the switch, "Ok buat" to "Pasang keduanya ke beta, dengan Price direction sebagai bawaan Open Interest Flow?". The live site is not in it.
+- **Sync:** `origin/main` `44d3e9935` held whole; nothing WAITING or BUILDING. No migration, no variable, no new service. **`edge-bff` `3be56c8b`** (it was `1036409f`) SUCCESS, `/version` `5b9df6fc5`, `/ready` 200; the Terminal's script it serves is byte for byte the one tested. What the live site sees: nothing (`/version` `4355db7fa`).
+- **Not deployed:** `asset-indicator-worker` and `screener-table-beta` name the reading they had (`READ_AS`) with their next upload; until then they send none and get the same one. The AI traders' figures compared: 6,247,605, none different.
+- **Cost:** none. **Rollback:** `edge-bff` `1036409f`; a layout saved with the new settings opens there without them.
+
+## 2026-12-30 — The live site started again for its memory: `edge-bff-live` `17f6b1a2`, the same commit `4355db7fa`
+
+- **The user's go:** "Perbaiki & restart live", to the question on ERRORS M1715 (870 MB kept after the scheduled pattern scans). A new deployment of the same commit (04:36 UTC; it was `eca60040`), so the old one served until the new one was ready; no user run at work.
+- **Read back:** SUCCESS 04:37:21 UTC, `/ready` 200, `/version` `4355db7fa`, the bot ready. No code, variable or migration. The memory rises again at each scan until M1715's fix is on it. **Rollback:** none needed.
+
 ## 2026-12-30 — EXEC-AI-TRADER: what the AIs could not see or say, and the page that is searched and says why; `asset-indicator-worker` `c63c4db7`, `ai-trader-engine` `1ead2b37`, `ai-gateway` `cd60c367` on `5f424de44`, `edge-bff` `1b4918be` on `ab471bce3`
 
 - **The user's go (2026-12-30):** "Ok usulan di apply", "Ok, boleh. Rekap sekali lagi dan jalankan", and to the page's mock-up "sudah OK nanti dijalankan barengan perbaikan diatas". The hour and the day as a condition were turned down and are not in it. The live site is not in it.
@@ -678,6 +690,18 @@ The user, 2026-12-29: "saklar fallback Ok". Only the engine the beta alone uses;
 - **`main` `02d2030c4` to `fe729ed35`** (fast-forward, 01:26 UTC): **`edge-bff` `3af2bd80`** SUCCESS (`/version` `fe729ed35`, `/ready` 200). No page, service, variable or migration changes. Rollback: `127e537f`.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 - **`terminal-publisher` `24c4a9a0`, its first scheduled run** (00:34 to 00:39 UTC): done, no failed family, nothing to write (no new market day); the cleaning took old versions alone, `tradeflow` of 27 December and `tradeflow-long` stand in the bucket.
+
+## 2026-12-27 — The beta, then the live site, on `4355db7fa`: one sign-in box, Net Flow Streak's repairs, 18 indicators of the Screener (`edge-bff` `746eb984`, `edge-bff-live` `eca60040`)
+
+- **The user's go (2026-12-27):** "Pasang beta lalu live", to "Boleh saya pasang ke beta, lalu ke live kalau beta aman?", with everything that moves named.
+- **Sync (17:14 and 17:21 UTC):** the branch held all of `origin/main` (`fd4df46b1`) and `live` was its ancestor; nothing WAITING or BUILDING; no active user run.
+- **1. `main` `fd4df46b1` → `4355db7fa`** (fast-forward, 17:17:59 UTC): **`edge-bff` `746eb984`** SUCCESS (`/version`, `/ready` 200); screener-worker and telegram-monitor SKIPPED. All 14 pages opened as the admin: figures, no page error. (The first pass opened them side by side and let the pages save: the account's kept list of open tabs on the beta holds the check's pages until
+  the owner's browser saves again.)
+- **2. `live` `5827ebeaf` → `4355db7fa`** (fast-forward, 17:22:13 UTC); the push started all six by itself, SUCCESS by 17:23:32: **`edge-bff-live` `eca60040`** (`/version`), **`terminal-api-live` `f9514da8`**, **`screener-table` `8b64d02b`**, **`broker-pnl-worker` `a7b1c8f0`**, **`alert-worker` `dfe706ed`**, **`pattern-worker` `9d028375`** (the last three: the same code, a README in their folders).
+- **What the live site got:** M1509 (UD955: one box, one sentence, no "Example", no line of the history window), M1500 and M1503 (Net Flow Streak on an intraday chart), M1499, the new Screener's 18 indicators of Broker P&L, Sector Analysis and the Leaderboard (UD943). The AI Screener and the coins stay the beta's. No variable, no migration.
+- **3. `screener-table` `b756a2be`** (17:36, the same commit once more): its first table was made without the three pages' figures (ERRORS M1716); now 21,411 series, nothing waiting.
+- **Read back on the live site:** the HTTP and browser smokes as expected; 15 places that ask a visitor to sign in show the one box; the bot ready; `engine_lock.py` every engine locked, `live_branch_services.py` 0 problems. Not read: the pages as a Paid account (the check accounts are off).
+- **Rollback:** `live` back is not a fast-forward: redeploy `7363bd0c` (edge-bff-live), `c1ca3298`, `66ea2769`, `ff4ecae8`, `f87aaa04`, `d8c4dcb6`; the beta `20a2684a`.
 
 ## 2026-12-27 — `asset-indicator-worker` `eb219dcb`, leaner and without the chart patterns (the first upload, `0efca979`, read no coin: ERRORS M1542); the branch of stage 1 to `main` (EXEC-AI-TRADER)
 

@@ -34,6 +34,7 @@ from psycopg.types.json import Jsonb
 from .errors import plan_cap
 from . import wake
 from .principal import Principal
+from .strict_json import inflate_to
 from .allow import NOTHING, context_of, digest, named
 from . import releases, served, shell_files
 from .catalog import holds_entry, holds_every, tab_hidden, tab_kind, timeframes_kept
@@ -260,15 +261,7 @@ def owner_tag(key, owner):
 
 def inflate(gz, most=None):
     """The JSON bytes of a gzip answer, at most `most` (WORKER_ANSWER_BYTES); ValueError for a broken or larger stream."""
-    most = most or WORKER_ANSWER_BYTES
-    try:
-        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
-        raw = d.decompress(gz, most + 1)
-    except zlib.error as e:
-        raise ValueError('broken gzip stream') from e
-    if len(raw) > most or not d.eof:
-        raise ValueError(f'gzip answer over {most} bytes or cut short')
-    return raw
+    return inflate_to(gz, most or WORKER_ANSWER_BYTES)
 
 
 async def inflated(gz, most=None):
