@@ -5,7 +5,7 @@
    - A point's time is the drawing library's (terminal/src/app/drawings.ts): 'YYYY-MM-DD' (a daily point), a business day
      {year, month, day}, or a number, the chart's seconds of an intraday candle (its key's wall clock read as UTC,
      terminal/src/data/chartTime.ts). It is placed on the bar that holds it: the last bar whose key is at or before it.
-   - A point after the last bar, or before the first, sits where the chart draws it (barIndexOf, ERRORS M1748). The line
+   - A point after the last bar, or before the first, sits where the chart draws it (barIndexOf, ERRORS M1768). The line
      between two points then goes on per bar (decision 2A, the user 2026-12-17: a weekend or a holiday is not a bar).
    - Lines: trend-line, ray and extended-line are linear in the bar index through their two points and extend to the
      right per bar (decision 2A), to the left only when drawn so (style.extendLeft; an extended line by default);
@@ -51,7 +51,7 @@ function gapOf(keys: readonly string[]): number {
 }
 
 /** The bar index of a point's key, the one the chart draws it at (the drawing library's gn): the last bar at or before it; after the last bar and before the first, its distance in time over the distance between two
-    candles, a part of a candle included. So a line with a point in the future, or one older than the candles read, stands where the person sees it (the audit of 2026-12-30, ERRORS M1748: weekends were left out,
+    candles, a part of a candle included. So a line with a point in the future, or one older than the candles read, stands where the person sees it (the audit of 2026-12-30, ERRORS M1768: weekends were left out,
     0.85 % off on a coin's daily line and 160 for 133 on an hourly one; and a point before the first candle left the alert without a line, silent for ever). null: there are no bars. */
 export function barIndexOf(keys: readonly string[], key: string): number | null {
   if (!keys.length) return null;

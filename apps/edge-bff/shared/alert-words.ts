@@ -34,10 +34,10 @@ export const GAP_N = { default: 20, min: 5, max: 250 } as const;
    Terminal's names and the Alerts page alike. */
 export type BandSide = 'upper' | 'lower';
 const stdNum = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }), small = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 8 });
-/** the number a person gave an alert, with every digit that counts: two levels of a coin at 0.0000068 and 0.0000071 read the same (ERRORS M1752) */
+/** the number a person gave an alert, with every digit that counts: two levels of a coin at 0.0000068 and 0.0000071 read the same (ERRORS M1772) */
 export const levelWords = (v: number) => (v && Math.abs(v) < 1 ? small : stdNum).format(v);
 /** What a person typed as a number: null for nothing, NaN for what is none. The pages write 97,500.5; a trader here also writes 97.500,5 and
-    0,5, and a number field of the browser turned those into another number without a word (ERRORS M1756). "97.500" and "97,500" can
+    0,5, and a number field of the browser turned those into another number without a word (ERRORS M1776). "97.500" and "97,500" can
     be either: the reading nearer to `near` (the price now) is taken, without it the pages' own way; `odd` is true where it was not
     written the pages' way, so the window says how it was read. */
 export function readNumber(text: string, near?: number | null): { v: number | null; odd: boolean } {
@@ -55,7 +55,7 @@ export function readNumber(text: string, near?: number | null): { v: number | nu
   return { v: NaN, odd: true };
 }
 /** The settings that say what a number of an indicator counts (lots or rupiah, a percentile or a z-score, a year or a payment). An alert that
-    holds a number keeps them as they were when the number was given: "above 8" a year is not "above 8" a payment (ERRORS M1750) */
+    holds a number keeps them as they were when the number was given: "above 8" a year is not "above 8" a payment (ERRORS M1770) */
 export const MEANING = /^(num_|den_)?(unit|measure|stat|form|even|view|show|per)$/;
 /** an amount of the Std dev unit: "2 std dev", its bars only when not the default 20 ("2 std dev over 60 bars") */
 export const sdWords = (sd: number, bars: unknown) => `${stdNum.format(Math.abs(Number(sd)))} std dev${Number(bars ?? GAP_N.default) !== GAP_N.default ? ` over ${Number(bars)} bars` : ''}`;
@@ -126,7 +126,7 @@ export function refTestWords(output: unknown, p: Readonly<Record<string, unknown
   return `${series ? `${series} ${how.toLowerCase()}` : how} ${line}`;
 }
 
-/** why an active alert is not being checked now (the server's `not_checked`; apps/alert-worker market.ts Blind, and `engine`), in words (ERRORS M1747) */
+/** why an active alert is not being checked now (the server's `not_checked`; apps/alert-worker market.ts Blind, and `engine`), in words (ERRORS M1767) */
 export interface NotChecked { why: string; since: string; message?: string }
 const NOT_CHECKED: Record<string, string> = { live_down: 'its live price cannot be read', live_stopped: 'its live price has stopped', live_gap: 'its live price has a gap', no_data: 'there is no price data for it',
   no_contract: 'there is no futures data for this coin', contract_stopped: 'its futures data has stopped', files_down: 'its price history cannot be read', no_figure: 'its indicator has no value on this candle',

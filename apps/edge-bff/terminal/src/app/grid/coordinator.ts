@@ -360,7 +360,7 @@ export function startGrid() {
     t.click(); setTimeout(mirror, 80);
   }, true);
 
-  /* Alt+A is the chosen chart's too: with the focus on this page it opened chart 1's window (ERRORS M1758) */
+  /* Alt+A is the chosen chart's too: with the focus on this page it opened chart 1's window (ERRORS M1778) */
   on(document, 'keydown', e => {
     if (!S.active || !e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"], .idlg-back, .lay-back')) return;
     const w = win(S.active), d = w?.document as Document | undefined; if (!d) return;

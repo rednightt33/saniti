@@ -5,12 +5,12 @@ import { trapDays, PUBLISHED_DAYS } from './formulas';
 
 type Col = (number | null)[]; type P = Record<string, any>; type O = Record<string, Col>;
 /** value: a figure; state: 1 while it holds; event: 1 on the candle it happens */
-export interface AlertOut { /** always above zero: a percent move of it has a meaning. A size that is often nothing at all has none: from zero no percent is a number, and 196 of 832 jumps of the liquidations were passed over (the audit of 2026-12-30, ERRORS M1749) */ pos?: true;
-  /** a sum since the first candle that is loaded: its height is that of the files read and changes when an old one goes, so no number and no drawing stands beside it, only its own line and how far it moves (ERRORS M1749) */ running?: true;
+export interface AlertOut { /** always above zero: a percent move of it has a meaning. A size that is often nothing at all has none: from zero no percent is a number, and 196 of 832 jumps of the liquidations were passed over (the audit of 2026-12-30, ERRORS M1769) */ pos?: true;
+  /** a sum since the first candle that is loaded: its height is that of the files read and changes when an old one goes, so no number and no drawing stands beside it, only its own line and how far it moves (ERRORS M1769) */ running?: true;
   k: string; label: string; unit: string; kind: 'value' | 'state' | 'event'; /** offered with these settings only */ when?: (p: P) => boolean; from: (o: O, p: P) => Col }
 
 const size = (c: Col): Col => c.map(v => v === null ? null : Math.abs(v)), plus = (c: Col, n: number): Col => c.map(v => v === null ? null : v + n), flag = (c: Col, f: (v: number) => boolean): Col => c.map(v => v === null ? null : +f(v));
-/** 1 where `of` has a figure and `mark` says so. Without a line yet (too few candles before it) nothing is known, which is not "no": an alert on a line that never comes is refused when it is made, not left silent (ERRORS M1749) */
+/** 1 where `of` has a figure and `mark` says so. Without a line yet (too few candles before it) nothing is known, which is not "no": an alert on a line that never comes is refused when it is made, not left silent (ERRORS M1769) */
 const marked = (of: Col, mark: Col | undefined, on: (v: number | null) => boolean, line: Col | undefined = mark): Col => of.map((v, i) => v === null || (line?.[i] ?? null) === null ? null : +on(mark?.[i] ?? null));
 const lined = (p: P) => !!p.ref && p.ref !== 'Off', unitOf = (p: P) => p.unit === 'USDT' ? 'USDT' : 'coins';
 /** a figure with one measure: above its line and, where it has one on either side, below it */
@@ -52,7 +52,7 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   dv_bubbles:[large('large_l', 'Large selling absorbed', 1), large('large_s', 'Large buying absorbed', -1)],
 };
 /** the unit of an output with these settings, in words. Every setting that changes what a number of it means changes this: an alert that holds a number keeps the settings its number was given in (alertModel.ts followed,
-    ERRORS M1750: "above 8", a year, read the rate of one payment after the chart was set to it, and never rang again) */
+    ERRORS M1770: "above 8", a year, read the rate of one payment after the chart was set to it, and never rang again) */
 export const alertUnit = (key: string, x: AlertOut, p: P): string => x.unit === 'rate' ? p.per === 'A payment' ? '% a payment' : '% a year' : x.unit === 'accounts' ? p.show === 'Ratio' ? 'ratio' : p.show === 'Short %' ? '% short' : '% long'
   : x.unit !== 'amount' ? x.unit : key === 'dv_oi_flow' ? p.unit === 'USDT' ? 'USDT' : '% of OI' : unitOf(p);
 /** why an alert cannot read the indicator with these settings; null: it can */

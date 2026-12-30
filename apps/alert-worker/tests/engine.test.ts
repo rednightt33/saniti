@@ -189,9 +189,9 @@ test('a reading fires only on the bars after what its state has read (loop.ts ke
 test('the audit of 2026-12-30: an arm is a life of its own, an old price is not the price now, a candle others follow has closed', () => {
   const e = bars([1, 1], [T0 - 5 * min, null]), first = run('bar', e, stateOf({ v: 1, arm: 'k3' }), T0), again = run('bar', e, stateOf({ v: 1, arm: 'k4' }), T0 + min);
   assert.deepEqual([first.firings[0].firing_id, first.firings[0].arm, first.state.arm, first.firings[0].alert_id], [`a_0123456789abcdef0123:k3:${e.keys[1]}`, 'k3', 'k3', 'a_0123456789abcdef0123']);
-  assert.notEqual(first.firings[0].firing_id, again.firings[0].firing_id);                                             // ERRORS M1743: an edited alert was silent for the rest of its candle, on a weekly one for the week
+  assert.notEqual(first.firings[0].firing_id, again.firings[0].firing_id);                                             // ERRORS M1763: an edited alert was silent for the rest of its candle, on a weekly one for the week
   assert.equal(run('bar', e, first.state, T0 + 2 * min).firings.length, 0); assert.equal(run('bar', e, null, T0).firings[0].arm, null);
-  // ERRORS M1742: the source does not say what the price is now
+  // ERRORS M1762: the source does not say what the price is now
   for (const t of TRIGGERS) { const r = step('a_0123456789abcdef0123', t, bars([1, 1], [T0 - 10 * min, T0 - 5 * min]), null, T0, false); assert.deepEqual([r.firings.length, r.state.seen], [0, undefined], t) }
   const s = { v: 1 as const, seen: e.keys[0] }; assert.equal(step('a_0123456789abcdef0123', 'minute', e, s, T0, false).firings.length, 0);
   assert.deepEqual(step('a_0123456789abcdef0123', 'bar_close', bars([0, 1], [T0 - 10 * min, T0 - min]), s, T0, false).firings.map(f => f.bar_time), [bars([0, 1], [0, 0]).keys[1]]);     // what has closed is read all the same

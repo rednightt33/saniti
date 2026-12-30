@@ -84,7 +84,7 @@ export function kindOf(s: Source): OutputKind {
   const table = s.kind === 'indicator' ? K.indicators[s.indicator] : K.flows[s.metric];
   return (outputKind(table, s.output) as OutputKind | undefined) ?? 'none';
 }
-/** A sum since the first candle that is loaded (a coin's cumulative CVD): an alert reads its line and its moves, never a height (ERRORS M1749) */
+/** A sum since the first candle that is loaded (a coin's cumulative CVD): an alert reads its line and its moves, never a height (ERRORS M1769) */
 export const running = (s: Source | undefined): boolean => s?.kind === 'contract' && !!derivHooks.alerts?.output(s.indicator, s.output)?.running;
 /** Whether a series never goes below zero, from its unit's class (6A); `unit` is the registry's. */
 export function positive(s: Source, unit: string | null | undefined): boolean {
@@ -97,7 +97,7 @@ export function positive(s: Source, unit: string | null | undefined): boolean {
     on the price chart; the reason they are off on any other series, or on a chart with no such line. */
 export const GAP_OFF = 'Above By, Below By and Above or Below By read a price against a line drawn on the price chart.';
 export const GAP_NO_LINE = 'Add a line on the price chart (an SMA, a VWAP, a Flow price line) to measure the price from.';
-/** why a running sum is asked for its moves alone (ERRORS M1749) */
+/** why a running sum is asked for its moves alone (ERRORS M1769) */
 export const RUNNING_OFF = 'A running total has no fixed height: it is counted from the first candle loaded. Ask how far it moves, or turn on its reference line.';
 export const isPriceField = (s: Source) => s.kind === 'price' && s.field !== 'volume';
 /** The conditions of a line, each with whether it is offered on this series and why not (6A: the reason is shown in the
@@ -260,7 +260,7 @@ export function signalCondition(c: SignalChoice): TestCondition {
    alert the new ones (alerts.ts followIndicators). */
 /** `bands` (UD548): the condition's Std dev amount and its bars are the indicator's Deviation bands (its source the line of a
     `gap` in Std dev), so they follow the bands' settings as well; absent: the person's own numbers */
-export interface SrcRef { at: string; iid: string; layout_id?: string; bands?: true; /** a futures figure in words and its kind: the Alerts page's build does not hold the indicator (M1755) */ says?: string; out?: string }
+export interface SrcRef { at: string; iid: string; layout_id?: string; bands?: true; /** a futures figure in words and its kind: the Alerts page's build does not hold the indicator (M1775) */ says?: string; out?: string }
 export const IID = /^[0-9a-f]{16}$/;
 const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 /** the places of the indicator and Flow sources in a condition ("test.signal.lhs", "subject"), in their order; `src` not read */
@@ -396,7 +396,7 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
       if (!now) continue;
       const params = test ? followedRef(was.output, was.params, now) : followedParams(was.params, now);
       if (!params) continue;
-      // what its number counts would change under it: the alert stays as it was made, and the person is told (ERRORS M1750)
+      // what its number counts would change under it: the alert stays as it was made, and the person is told (ERRORS M1770)
       if (holdsLevel(conditions[k]) && kindOf(was as Source) === 'value' && !test && Object.keys(params).some(q => MEANING.test(q) && JSON.stringify(params[q]) !== JSON.stringify(was.params![q]))) { kept?.(a); continue }
       conditions = conditions.map((x, j) => { if (j !== k) return x; const y = replacedAt(x, r.at, { ...was, params }) as Record<string, unknown>, t0 = live.titleOf(was.params!), t1 = live.titleOf(params);
         return y.src ? { ...y, src: (y.src as SrcRef[]).map(q => q.at === r.at && q.says ? { ...q, says: retitled(q.says, t0, t1).slice(0, 200) } : q) } : y });

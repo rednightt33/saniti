@@ -17,7 +17,7 @@ export interface FilesOptions { url: string; proxyKey: string; fileOrigin: strin
 /** an asset this service cannot read, for a reason that waiting does not change */
 export class NotSupported extends Error {}
 /** terminal-api or the bucket itself does not answer: every asset waits for it. Any other failure is the asset's own (it is not published, one of its files is not as announced), and no reason to leave the others unread:
-    one alert on a coin that was gone kept the engine from reading every other coin (the audit of 2026-12-30, ERRORS M1744) */
+    one alert on a coin that was gone kept the engine from reading every other coin (the audit of 2026-12-30, ERRORS M1764) */
 export class Unreachable extends Error { override name = 'Unreachable' }
 const CALENDAR = '24/7 UTC';
 

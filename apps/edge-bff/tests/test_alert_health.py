@@ -409,7 +409,7 @@ def test_telegram_monitor_accepts_every_message_the_watch_sends():
             [H.reading_of(health(live_source={'ok_at': None, 'failed_at': None, 'failing': False,
                                                'newest_bar_at': datetime.fromtimestamp(T0 - 3000, timezone.utc).isoformat()}))],
             [H.reading_of(health(files_source={'ok_at': None, 'failed_at': None, 'failing': True}))] * 6,
-            [H.reading_of(health(blind={'no_data': {'alerts': 3, 'since': datetime.fromtimestamp(T0 - 700, timezone.utc).isoformat()}}))],      # M1747
+            [H.reading_of(health(blind={'no_data': {'alerts': 3, 'since': datetime.fromtimestamp(T0 - 700, timezone.utc).isoformat()}}))],      # M1767
             [H.reading_of(health(started_at=datetime.fromtimestamp(T0 + k, timezone.utc).isoformat())) for k in range(5)],
         ]
         for steps in cases:
@@ -432,7 +432,7 @@ def test_telegram_monitor_accepts_every_message_the_watch_sends():
     assert not monitor.secret_opens('n' * 40, 'n' * 40, SECRET)(monitor.ALERT_HEALTH_SOURCE)
 
 
-def test_m1747_alerts_nobody_reads_and_a_worker_that_falls_again_and_again_are_told():
+def test_m1767_alerts_nobody_reads_and_a_worker_that_falls_again_and_again_are_told():
     worker, telegram = Worker(), Telegram()
     w, clock = watch_of(worker, telegram)
     iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat().replace('+00:00', 'Z')           # noqa: E731

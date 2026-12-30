@@ -35,7 +35,7 @@ describe('an alert on a futures indicator', () => {
     const live: LiveIndicator = { titleOf:title, base:title({ roll:4 }), outs:new Map([['contract:DV05:long', { ...defaults('DV05'), roll:4 }]]) } as any, got = followed({ conditions:[cond], name:`${title({ roll:1 })} > 5`, message:'' }, new Map([[iid, live]]), null)!;
     expect((got.conditions[0] as any).test.signal.lhs.params.roll).toBe(4); expect(got.name).toBe('Liquidated (total of 4) > 5');
   });
-  it('an alert keeps what its number was given in, and takes every other setting (ERRORS M1750)', () => {
+  it('an alert keeps what its number was given in, and takes every other setting (ERRORS M1770)', () => {
     const iid = '0123456789abcdef', alert = (id: string, out: string, params: any, value = 8, op: any = 'gt') => { const c = lineCondition({ source:src(id, out, params), op, target:{ value }, amount:value, bars:3 }); return { conditions:[{ ...c, src:[{ at:sourcePaths(c)[0], iid }] }] as any[], name:'mine', message:'' } };
     const now = (id: string, out: string, params: any) => new Map([[iid, { titleOf:() => 't', base:'t', outs:new Map([[`contract:${id}:${out}`, { ...defaults(id), ...params }]]) } as any as LiveIndicator]]);
     for (const [id, out, was, is] of [['DV04', 'rate', { per:'A year' }, { per:'A payment' }], ['DV05', 'long', { unit:'Coins' }, { unit:'USDT' }], ['DV06', 'ls', { show:'Ratio' }, { show:'Long %' }]] as [string, string, any, any][]) {
@@ -54,7 +54,7 @@ describe('an alert on a futures indicator', () => {
   it('30 minutes are a coin\'s alone', () => { expect([alertTimeframe('30m', true), alertTimeframe('30m'), alertTimeframe('W', true), alertTimeframe('D', true)]).toEqual(['30m', '1D', '1W', '1D']) });
 });
 
-describe('a number a person writes (ERRORS M1756, M1752)', () => {
+describe('a number a person writes (ERRORS M1776, M1772)', () => {
   it('is read the pages\' way and the Indonesian way, and never turned into another', () => {
     const read = (t: string, near?: number) => readNumber(t, near).v; expect(['97500', '97,500.5', '97.500,5', '1.234.567', '0,5', '.5', '−3', '7.1e-6', ' 1 000 '].map(t => read(t))).toEqual([97500, 97500.5, 97500.5, 1234567, .5, .5, -3, 7.1e-6, 1000]);
     expect([read('97.500'), read('97,500'), read('97.500', 97000), read('97,500', 97000), read('97,500', 100), read('0.500', 97000)]).toEqual([97.5, 97500, 97500, 97500, 97.5, .5]); expect(readNumber('97.500').odd && readNumber('0,5').odd && !readNumber('97500.5').odd).toBe(true);

@@ -75,7 +75,7 @@ SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')
 IID = re.compile(r'[0-9a-f]{16}')
 SRC_AT = re.compile(r'[a-z_]{1,24}(\.[a-z_]{1,24}){0,5}')
 SRC_MAX = 8
-SOURCE_KINDS = ('indicator', 'flow', 'contract')      # what `src` may name: the kinds of the window's sources (terminal alertModel.ts sourcePaths; tests/test_alerts.py holds them equal, ERRORS M1745)
+SOURCE_KINDS = ('indicator', 'flow', 'contract')      # what `src` may name: the kinds of the window's sources (terminal alertModel.ts sourcePaths; tests/test_alerts.py holds them equal, ERRORS M1765)
 TIMEFRAMES = ('5m', '15m', '1h', '4h', '1D', '1W', '1M')
 ASSET_TIMEFRAMES = ('5m', '15m', '30m', '1h', '4h', '1D', '1W', '1M')      # those of a coin's chart (apps/alert-worker/src/coins.ts; tests/test_alerts.py)
 TRIGGERS = ('once', 'bar', 'bar_close', 'minute')
@@ -126,7 +126,7 @@ def may_notify(owner):
 
 def page_channels(owner, notify):
     """What a firing's toast and browser notification come to now. A page that is open but may show no notification (never asked, refused,
-    a phone's browser) is told apart: it was written down as sent, shown nowhere, and a "once only" alert was spent on it (ERRORS M1754)."""
+    a phone's browser) is told apart: it was written down as sent, shown nowhere, and a "once only" alert was spent on it (ERRORS M1774)."""
     if not page_open(owner):
         return {k: 'no_page' for k in ('toast', 'browser') if notify.get(k)}
     return {k: 'sent' if k == 'toast' or may_notify(owner) else 'no_permission' for k in ('toast', 'browser') if notify.get(k)}
@@ -215,7 +215,7 @@ def checked_src(c, field):
     (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
     worker never reads it (the feed leaves it out). `bands` true (UD548, the user 2026-12-24 "Go, bangun sesuai gambar"): the
     condition's Std dev amount and its bars are that indicator's Deviation bands, so they follow the bands' settings too;
-    only on the line of a price's distance in Std dev (the transform gap, unit sd). `says` and `out` (M1755): a futures figure in
+    only on the line of a price's distance in Std dev (the transform gap, unit sd). `says` and `out` (M1775): a futures figure in
     words ("Futures CVD (Per candle) · CVD") and its kind, for the pages whose build does not hold the indicator (a lab item)."""
     src = c.get('src')
     if src is None:
@@ -504,7 +504,7 @@ def checked_settings(body):
 
 def figure(x):
     """A number as a person reads it in a message or an email, None as it is: grouped digits, two decimals from 1,000 up,
-    four from 1, six digits that count below 1 (a coin at 0.0000071 read 0, and a price and its level both 0.0001: ERRORS M1752),
+    four from 1, six digits that count below 1 (a coin at 0.0000071 read 0, and a price and its level both 0.0001: ERRORS M1772),
     no zeros at the end, never a power of ten (ERRORS M1106: 125,000,000,000 read 1.25e+11)."""
     if not isinstance(x, (int, float)) or isinstance(x, bool) or x != x or x in (float('inf'), float('-inf')):
         return None if x is None else str(x)
@@ -596,7 +596,7 @@ DEFAULT_MESSAGE = '{{ticker}}, {{interval}} '              # + the alert's name:
 
 def chart_path(alert):
     """The address of an alert's chart: its ticker, and the alert itself, by which the shell opens its timeframe and the layout that holds
-    its drawing (static/edge-app.js; ERRORS M1753: a 5m alert opened the chart on the timeframe used last)."""
+    its drawing (static/edge-app.js; ERRORS M1773: a 5m alert opened the chart on the timeframe used last)."""
     return f'/terminal?s={quote(alert["ticker"])}' + (f'&alert={alert["alert_id"]}' if alert.get('alert_id') else '')
 
 
@@ -670,7 +670,7 @@ def delete_orphans(c, owner, ticker, set_id, drawings, layout_id=None):
 
 def fresh_state():
     """The state an alert starts (again) with: an arm of its own, which the engine writes into its firings' ids. A firing of the time before an
-    edit or a resume is told by it, and one after it is never taken for a repeat of the same candle's (ERRORS M1743). Nothing in it says
+    edit or a resume is told by it, and one after it is never taken for a repeat of the same candle's (ERRORS M1763). Nothing in it says
     "already read": an engine without arms reads it as an empty state."""
     return Jsonb({'v': 1, 'arm': secrets.token_hex(4)})
 
@@ -682,7 +682,7 @@ def armed_as(firing, state):
 
 def rearm_once(c, owner, alert_id, sent):
     """A "once only" alert whose only message ended unsent for a reason that passes (Telegram or the mail service away, UNSENT_AGAIN) reads again:
-    it was spent on a message nobody got (ERRORS M1754). One that can never arrive (no address, a blocked bot) leaves it as it was."""
+    it was spent on a message nobody got (ERRORS M1774). One that can never arrive (no address, a blocked bot) leaves it as it was."""
     if 'sent' in sent.values() or not any(v in UNSENT_AGAIN for v in sent.values()):
         return 0
     return c.execute('''UPDATE edge_bff.alerts SET status='active', state=%s, revision=revision+1, updated_at=now() WHERE owner_key=%s AND alert_id=%s
@@ -1318,7 +1318,7 @@ class AlertLoop:
         return got.get('more') is True and not got.get('resend')
 
     def not_checked(self, alert_id, now=None):
-        """Why an active alert is not being checked now, and since when: {why, since, message} or None (ERRORS M1747: it stood there as "Active" while its
+        """Why an active alert is not being checked now, and since when: {why, since, message} or None (ERRORS M1767: it stood there as "Active" while its
         coin, its prices or the engine itself were gone). `engine`: no answer of the engine for ENGINE_AWAY_SECONDS."""
         now = now or time.monotonic()
         quiet = now - (self.heard_at if self.heard_at is not None else self.began)

@@ -31,7 +31,7 @@ def alert(**o):
 def app(settings, store, monkeypatch):
     monkeypatch.setattr(A.WorkerClient, 'ready', property(lambda self: True))
     monkeypatch.setattr(A, 'page_open', lambda owner, now=None: True)      # an EDGE page of the owner is open (D2-04)
-    monkeypatch.setattr(A, 'may_notify', lambda owner: True)               # ... in a browser that may show notifications (M1754)
+    monkeypatch.setattr(A, 'may_notify', lambda owner: True)               # ... in a browser that may show notifications (M1774)
     calls = []
 
     def validate(self, a):
@@ -492,7 +492,7 @@ def test_a_plain_edit_keeps_the_state_and_a_stopped_alert_stays_stopped(app, sto
     again = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar', 'revision': moved['revision']}).json()
     assert again['status'] == 'active'                                   # a real change runs it again, afresh
     with store.connect() as c:
-        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'].keys() == {'v', 'arm'}      # afresh, under an arm of its own (M1743)
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'].keys() == {'v', 'arm'}      # afresh, under an arm of its own (M1763)
 
 
 def test_a_firing_is_dated_when_read_and_one_that_waited_is_late_or_logged_only(app, store):
@@ -661,7 +661,7 @@ def test_r2_e04_a_state_from_before_an_edit_is_not_saved_onto_the_edited_alert(a
     s.apply({'firing_id': 'e4', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': now.timestamp() * 1000,
              'state': {'v': 1, 'seen': '2026-12-17', 'fired': '2026-12-17'}}, _star, now=now, since=started)
     with store.connect() as c:
-        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'].keys() == {'v', 'arm'}      # afresh, under an arm of its own (M1743)
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'].keys() == {'v', 'arm'}      # afresh, under an arm of its own (M1763)
     # an exchange that began after the edit saves as before
     assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, since=s.db_now()) == 1
     assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}) == 1
@@ -939,7 +939,7 @@ def _state(store, alert_id):
         return c.execute('SELECT state, status, trigger FROM edge_bff.alerts WHERE alert_id=%s', (alert_id,)).fetchone()
 
 
-def test_m1743_an_edited_or_resumed_alert_takes_a_new_firing_of_the_same_candle_and_none_from_before(app, store):
+def test_m1763_an_edited_or_resumed_alert_takes_a_new_firing_of_the_same_candle_and_none_from_before(app, store):
     s, a = app.app.state.alerts.store, app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
     first = {'alert_id': a['alert_id'], 'bar_time': '2026-12-17', 'values': {'close': 1}}
     assert s.apply({**first, 'firing_id': f'{a["alert_id"]}:2026-12-17', 'arm': None}, _star)
@@ -954,7 +954,7 @@ def test_m1743_an_edited_or_resumed_alert_takes_a_new_firing_of_the_same_candle_
     assert _state(store, a['alert_id'])['state']['arm'] not in (arm, None)
 
 
-def test_m1754_a_page_that_may_not_notify_is_told_apart_and_a_once_alert_is_not_spent_on_it(app, store, monkeypatch):
+def test_m1774_a_page_that_may_not_notify_is_told_apart_and_a_once_alert_is_not_spent_on_it(app, store, monkeypatch):
     monkeypatch.setattr(A, 'may_notify', MAY)
     s = app.app.state.alerts.store
     a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'toast': False, 'email': False})).json()
@@ -965,7 +965,7 @@ def test_m1754_a_page_that_may_not_notify_is_told_apart_and_a_once_alert_is_not_
     assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'browser': 'sent'} and _state(store, a['alert_id'])['status'] == 'triggered'
 
 
-def test_m1754_a_once_alert_whose_only_message_failed_reads_again(app, store):
+def test_m1774_a_once_alert_whose_only_message_failed_reads_again(app, store):
     s, only = app.app.state.alerts.store, {**NOTIFY, 'toast': False, 'browser': False}
     _address(store)
     for status, after in (('failed', 'active'), ('suppressed', 'triggered')):
@@ -989,7 +989,7 @@ def test_two_candles_read_in_one_go_are_two_emails(app, store):
         assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert' AND created_at >= %s", (now - timedelta(seconds=5),)).fetchone()['n'] == 2
 
 
-def test_m1752_a_price_is_written_with_the_digits_that_count():
+def test_m1772_a_price_is_written_with_the_digits_that_count():
     assert [A.figure(x) for x in (0.0000071, 0.0000068, 0.12345678, 1.23456, 4310, 97123.456, 0, -0.0000071, 125e9, 1e-9)] == \
         ['0.0000071', '0.0000068', '0.123457', '1.2346', '4,310', '97,123.46', '0', '-0.0000071', '125,000,000,000', '0.000000001']
     at = {'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'name': 'x', 'message': 'at {{time}}'}
@@ -1003,7 +1003,7 @@ def test_the_email_opens_the_alert_itself(app):
     assert f'https://e/terminal?s=BBRI&amp;alert={a["alert_id"]}' in mail
 
 
-def test_m1747_an_alert_that_is_not_checked_says_so_and_since_when(app, settings):
+def test_m1767_an_alert_that_is_not_checked_says_so_and_since_when(app, settings):
     a = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
     al = app.app.state.alerts
     loop = al.loop = A.AlertLoop(settings, al.store, al.client, _star)
@@ -1036,14 +1036,14 @@ def test_a_futures_alert_cannot_be_once_per_minute(app, monkeypatch):
     assert client.validate({'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'trigger': 'bar', 'conditions': []})['ok']
 
 
-def test_m1745_the_server_takes_every_source_the_window_names():
+def test_m1765_the_server_takes_every_source_the_window_names():
     """A futures alert made in the window names its indicator (src); the server took an indicator and a Flow indicator only, and refused it: the browser checks answer in the server's place, so none saw it."""
     model = (Path(__file__).resolve().parents[1] / 'terminal' / 'src' / 'app' / 'alertModel.ts').read_text(encoding='utf-8')
     rule = re.search(r"if \(at && \((.*?)\) && isRec\(x\.params\)\)", model).group(1)
     assert set(re.findall(r"x\.kind === '(\w+)'", rule)) == set(A.SOURCE_KINDS)
 
 
-def test_m1745_a_futures_alert_as_the_window_sends_it(app):
+def test_m1765_a_futures_alert_as_the_window_sends_it(app):
     src = {'at': 'test.lhs', 'iid': '0123456789abcdef', 'says': 'Liquidations · Longs liquidated', 'out': 'value'}
     r = app.post('/api/v1/alerts', headers=app.h, json=alert(ticker='CRYPTO:BTC', timeframe='1h', conditions=[{**FUTURES, 'src': [src]}], trigger='bar_close'))
     assert r.status_code == 201, r.text

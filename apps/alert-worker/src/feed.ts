@@ -1,4 +1,4 @@
-/* Whether the live prices are still being written (the audit of 2026-12-30, ERRORS M1742): Redis answers with the last price it was given for hours after the worker that writes it has stopped or its feed has gone silent, and
+/* Whether the live prices are still being written (the audit of 2026-12-30, ERRORS M1762): Redis answers with the last price it was given for hours after the worker that writes it has stopped or its feed has gone silent, and
    an alert then read a price that no longer was one. The worker says in its heartbeat when it last heard from its feed; a heartbeat that is gone (it ends by itself after 30 s) is a worker that is gone. */
 import { hashOf, RedisReplyError } from './redis.ts';
 import type { Reply } from './redis.ts';

@@ -104,7 +104,7 @@ def verify(headers, raw, secret):
 
 def price_places(a):
     """How many decimals a price of this size reads with, on every message: 97,123.45 · 187.3421 · 0.00000712 (six digits that count below 1:
-    a coin at 0.0000071 read "Close 0", ERRORS M1752). Zeros at the end are left out by who writes it."""
+    a coin at 0.0000071 read "Close 0", ERRORS M1772). Zeros at the end are left out by who writes it."""
     return 2 if a >= 1000 else 4 if a >= 1 or not a else min(15, 5 - math.floor(math.log10(a)))
 
 
@@ -159,7 +159,7 @@ def compose(items, origin):
     strategies = all(i.get('open') for i in items)
     lines, used = [f'<b>{len(items)} {"messages" if strategies else "alerts"}</b>'], 0
     foot = _foot(items[0].get('data') if same else '', DELAYED if any(i.get('delayed') for i in items) else '')
-    # the words the person wrote into an alert stand in the bundle too while all of it fits (they said what to do; ERRORS M1753)
+    # the words the person wrote into an alert stand in the bundle too while all of it fits (they said what to do; ERRORS M1773)
     told_by = lambda i, whole: _said(i, whole) if i.get('open') else '\n'.join(x for x in (_said(i) if whole and i.get('own') else '', _foot(reading(i), '' if same else i.get('data'))) if x)
     told = lambda i, whole: f'\n<b>{_code(i)}</b> {html.escape(i["name"], False)}\n{told_by(i, whole)}'.rstrip()
     whole = sum(len(told(i, True)) + 1 for i in items[:LISTED]) + len(lines[0]) + len(foot) <= TEXT_MAX       # what happened is never left out for the reasons of another

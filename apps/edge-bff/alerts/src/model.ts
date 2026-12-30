@@ -58,7 +58,7 @@ const OUTS = new Map<string, { label: string; categories?: { key: string; label:
   .map((o: any) => [`${r.id}.${o.k}`, { label: String(o.label || o.k), categories: o.categories }])));
 const FIRST_OUT = new Map<string, string>((REG as any[]).map(r => [r.id, r.outs?.[0]?.k]));
 const NUM = { format: levelWords };
-/** a condition with its futures figures in the words it was made with (`src`: says, out; ERRORS M1755): this page's build does not hold those indicators (lab items) */
+/** a condition with its futures figures in the words it was made with (`src`: says, out; ERRORS M1775): this page's build does not hold those indicators (lab items) */
 export function said(c: Record<string, any>): Record<string, any> {
   const named = (Array.isArray(c.src) ? c.src : []).filter((r: any) => r && typeof r.says === 'string' && typeof r.at === 'string'); if (!named.length) return c;
   const out = structuredClone(c);

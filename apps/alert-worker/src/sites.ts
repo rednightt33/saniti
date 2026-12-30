@@ -42,7 +42,7 @@ export interface HeldAlert {
       a feed brings a new revision of the same definition (an edit of its name, its notices), so edge-bff never loses it */
   rev: number | null;
   error?: { code: string; field: string; message: string };
-  /** why it is not being read as it should, and since when (ms): told to edge-bff at every exchange, for the person whose alert it is (ERRORS M1747) */
+  /** why it is not being read as it should, and since when (ms): told to edge-bff at every exchange, for the person whose alert it is (ERRORS M1767) */
   blind?: { why: Blind; since: number; message?: string };
 }
 interface SiteHeld { version: string; alerts: Map<string, HeldAlert> }
@@ -142,7 +142,7 @@ export class Sites {
         // and a firing of the old definition still waiting goes to the Log without a state
         if (was && was.def !== h.def) {
           this.changed.get(site)?.delete(h.alert_id);
-          for (const f of this.pending.get(site)?.values() ?? []) if (f.alert_id === h.alert_id) delete (f as { state?: unknown }).state;      // edge-bff writes none of another arm (ERRORS M1743); one from before the arm goes to the Log
+          for (const f of this.pending.get(site)?.values() ?? []) if (f.alert_id === h.alert_id) delete (f as { state?: unknown }).state;      // edge-bff writes none of another arm (ERRORS M1763); one from before the arm goes to the Log
         } else if (was && was.rev !== h.rev && h.state) {
           // L3 (ERRORS M996): the same definition at a new revision: its state is handed again, under the new revision
           let m = this.changed.get(site); if (!m) this.changed.set(site, m = new Map()); m.set(h.alert_id, h.state);

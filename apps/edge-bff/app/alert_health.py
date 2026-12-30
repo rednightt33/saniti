@@ -19,9 +19,9 @@ Every WATCH_SECONDS (60) it reads /health and decides:
           bar: a daily or hourly bar is over 45 minutes old by its nature, a quiet stock's 5-minute bar too; nor the
           worker's last_frame_ms, which TradingView's own pings move while no price comes
   files   (r2 L-05) files_source.failing in every reading for FILES_FAILING_SECONDS (300): the published files
-  blind   (the audit of 2026-12-30, ERRORS M1747) alerts not read as they should be for BLIND_SECONDS (600) for a reason that is the
+  blind   (the audit of 2026-12-30, ERRORS M1767) alerts not read as they should be for BLIND_SECONDS (600) for a reason that is the
           system's and not the alert's (BLIND_WHY: no prices, prices that stopped, files away, an error; stocks and coins): `alerts` of them
-  restarts (M1747) the worker began anew RESTARTS (3) times within RESTART_SECONDS (1800): it answers between two falls, so it is never
+  restarts (M1767) the worker began anew RESTARTS (3) times within RESTART_SECONDS (1800): it answers between two falls, so it is never
           "down", and reads little or nothing; `alerts` is the count of starts
   normal  all clear after a warning
 
@@ -116,7 +116,7 @@ class Reading:
     last_at: datetime | None = None            # when the last reading finished
     newest_bar_at: datetime | None = None      # r2 L-04: the open of the newest live bar the worker read; its day alone is used
     files_failing: bool = False                # r2 L-05
-    blind: tuple = ()                          # M1747: (alerts, since) of each reason of BLIND_WHY
+    blind: tuple = ()                          # M1767: (alerts, since) of each reason of BLIND_WHY
     started_at: datetime | None = None
     knows_running: bool = False                # the worker sends cycle_running_ms (a build with r2): its last_at is read
 
@@ -157,7 +157,7 @@ class Watch:
         self.warned_at = {}          # kind -> the clock of its last warning
         self.live_seen = None        # the clock of this watcher's first reading of live_source.failing in a row
         self.files_seen = None       # the same for files_source.failing (r2 L-05)
-        self.starts = []             # the clock at which each start of the worker was first seen, newest last (M1747)
+        self.starts = []             # the clock at which each start of the worker was first seen, newest last (M1767)
         self.start = None
         self.outbox = []             # [{'execution_id', 'details', 'tries'}] not accepted by telegram-monitor yet
         self.unreadable = 0

@@ -84,7 +84,7 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
   const tail: Values[] = [];
   for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}), ...(f.pair ? { pair: f.pair } : {}) });
   /* a price alert keeps the bars its state has not read and the one before them (step names the newest closed one), not the frame's whole list: with hundreds of (ticker, timeframe) those lists were most of what the engine
-     held (ERRORS M1744). An alert that reads the broker data looks for its data dates further back and keeps them all */
+     held (ERRORS M1764). An alert that reads the broker data looks for its data dates further back and keeps them all */
   const cut = dataDays ? 0 : Math.max(0, from - 1), part = <T>(x: ArrayLike<T> & { slice(a: number): unknown }) => cut ? x.slice(cut) as typeof x : x;
   return { e: { keys: part(keys as string[]), closeMs: part(f.closeMs), signal: part(signal), values: keptValues(a.alert_id, from - cut, tail), dataDays, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined, floor, dark: !a.reads_flow && reads.some(r => r.dark) };
 }
@@ -109,7 +109,7 @@ export class Evaluator {
     this.coins = o.coins ?? null; this.sites = sites; this.src = src; this.live = live; this.o = o;
   }
 
-  /** Whether an alert that is about to be made can ever ring on what there is (ERRORS M1749): null when it can, or when that cannot be known now (a source is away); else why not, in words for the person. */
+  /** Whether an alert that is about to be made can ever ring on what there is (ERRORS M1769): null when it can, or when that cannot be known now (a source is away); else why not, in words for the person. */
   async lacking(ticker: string, timeframe: string, conditions: readonly AlertCondition[]): Promise<string | null> {
     const now = (this.o.now ?? Date.now)(), h = heldOf({ alert_id: `a_${'0'.repeat(20)}`, ticker, timeframe, trigger: 'bar_close', conditions, state: null }, undefined, this.o.limits), name = ticker.split(':').pop();
     if (!h || h.error || h.reads_flow) return null;

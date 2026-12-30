@@ -36,7 +36,7 @@ export interface HistorySource {
   /** null when terminal-api does not publish the ticker's bars of that timeframe */
   history(ticker: string, timeframe: 'D' | string, flow: boolean): Promise<History | null>;
   classification(): Promise<Record<string, string>>;
-  /** after a reading: what no alert has read for a while is let go (ERRORS M1744) */
+  /** after a reading: what no alert has read for a while is let go (ERRORS M1764) */
   sweep?(now: number): void;
 }
 /** The live bars' source; `gate` (check round r2 L-01, gate.ts) and `newest` (r2 L-04: the open of the newest live bar read,
@@ -287,7 +287,7 @@ export class TerminalHistory implements HistorySource {
       const code = e instanceof DataError ? e.code : null;
       if (code !== 'DATA_MISSING' && code !== 'DATA_INTEGRITY') { this.gate.fail(e, this.now()); if (got) return got.h; throw e }
       this.gate.ok(this.now());
-      // a file that is not as announced is that ticker's own: the others are read on (ERRORS M1744); it keeps what it had and is asked again with the next refresh
+      // a file that is not as announced is that ticker's own: the others are read on (ERRORS M1764); it keeps what it had and is asked again with the next refresh
       if (code === 'DATA_INTEGRITY') { if (got) { got.at = this.now(); return got.h } throw e }
     }
     // a ticker's first reading is dated up to half a `refreshMs` back, by its key: the tickers first read in one reading

@@ -145,7 +145,7 @@ export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, s
             down_until: iso(filesGate.down_until > t ? filesGate.down_until : 0) },
           // EXEC-COIN-ALERTS: the coins' two sources, and the coins whose live candles do not lead back to the published ones
           ...(sources.coins ? { coins: Object.fromEntries([...[['files', sources.coins.filesGate], ['live', sources.coins.liveGate]].map(([k, g]) => [k, { ok_at: iso((g as SourceGate).ok_at), failed_at: iso((g as SourceGate).failed_at), failing: (g as SourceGate).failing }]), ['gaps', [...sources.coins.gaps]]]) } : {}),
-          // ERRORS M1747: the alerts that are not read as they should be, whatever the reason, and when this process began (one that begins again and again is no engine)
+          // ERRORS M1767: the alerts that are not read as they should be, whatever the reason, and when this process began (one that begins again and again is no engine)
           blind: Object.fromEntries(Object.entries(sites.blind()).map(([k, x]) => [k, { alerts: x.alerts, since: iso(x.since) }])), started_at: iso(STARTED),
           sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: iso(ev?.lastAt ?? null),
           // r2 L-02: a reading still running and for how long (a hang is seen while it lasts, not only when it ends)
@@ -156,7 +156,7 @@ export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, s
       if (!keyOk(req.headers[KEY_HEADER], key)) throw new HttpError(401, 'UNAUTHORIZED');
       if (req.method === 'POST' && path === '/v1/validate') {
         const body = await readBody(req, cfg.maxRequestBytes) as { ticker: string; timeframe: string; conditions: AlertCondition[] }, got = validateBody(body) as { ok: boolean };
-        // ERRORS M1749: read once on what there is; a source that is slow or away says nothing against the alert
+        // ERRORS M1769: read once on what there is; a source that is slow or away says nothing against the alert
         const why = got.ok && ev ? await Promise.race([ev.lacking(body.ticker, body.timeframe, body.conditions).catch(() => null), new Promise<null>(r => setTimeout(r, LOOK_MS, null).unref())]) : null;
         return send(res, 200, why ? { ok: false, error: { code: 'NEVER_RINGS', field: 'conditions', message: why } } : got);
       }

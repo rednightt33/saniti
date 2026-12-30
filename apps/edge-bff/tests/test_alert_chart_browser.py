@@ -313,7 +313,7 @@ def test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_p
 
 @pytest.mark.parametrize('start', [True, False], indirect=True, ids=['with tabs', 'without tabs'])
 def test_the_link_of_an_email_opens_the_alert_and_not_the_last_timeframe(start):
-    """The audit of 2026-12-30 (ERRORS M1753): the button of an email and of a Telegram message (alerts.py chart_path)"""
+    """The audit of 2026-12-30 (ERRORS M1773): the button of an email and of a Telegram message (alerts.py chart_path)"""
     page, _ = start
     page.goto(page.url.split('/', 3)[0] + '//' + page.url.split('/')[2] + A.chart_path({'ticker': 'BBRI', 'alert_id': aid(0)}))
     wait_shown(page, sym='BBRI', tf='W', layout='Swing')
@@ -321,7 +321,7 @@ def test_the_link_of_an_email_opens_the_alert_and_not_the_last_timeframe(start):
 
 @pytest.mark.parametrize('start', [False], indirect=True, ids=['without tabs'])
 def test_alerts_that_fire_together_are_all_told_and_a_browser_that_may_not_say_so(start):
-    """The audit of 2026-12-30 (ERRORS M1754): of alerts that fired together one was shown, the others nowhere; a browser without leave was written down as sent"""
+    """The audit of 2026-12-30 (ERRORS M1774): of alerts that fired together one was shown, the others nowhere; a browser without leave was written down as sent"""
     page, store = start
     with store.connect() as c:
         owner = c.execute('SELECT owner_key FROM edge_bff.alerts LIMIT 1').fetchone()['owner_key']

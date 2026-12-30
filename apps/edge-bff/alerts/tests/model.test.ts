@@ -143,7 +143,7 @@ describe('UD467: a held firing in the Log', () => {
 
 describe('the audit of 2026-12-30', () => {
   const dv = (output: string, test: any, says: string, out: string) => ({ kind: 'test', test, src: [{ at: 'test.lhs', iid: '0123456789abcdef', says, out }] });
-  it('names a futures figure and its signal in the words it was made with (ERRORS M1755)', () => {
+  it('names a futures figure and its signal in the words it was made with (ERRORS M1775)', () => {
     const ref = (output: string) => ({ kind: 'contract', indicator: 'DV10', output, params: {} }), size = dv('xl', { kind: 'state', lhs: ref('xl'), op: 'gt', rhs: { value: 0.0000071 } }, 'OI Flow · Long buildup, size', 'value'),
       state = dv('is_xl', { kind: 'state', lhs: ref('is_xl'), op: 'gt', rhs: { value: 0.5 } }, 'OI Flow · Long buildup', 'state');
     expect(conditionWords(size)).toBe('OI Flow · Long buildup, size Greater Than 0.0000071'); expect(conditionWords(state)).toBe('OI Flow · Long buildup is on'); expect(watches({ conditions: [size] })).toBe('Futures · OI Flow · Long buildup, size');

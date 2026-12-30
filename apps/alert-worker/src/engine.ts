@@ -23,10 +23,10 @@
      alert on its bars, the live bar against the latest published Flow values (market.ts carryFlow); then each broker data
      date after `day`, read again on the data of that day, fires with its data date unless that candle already fired (the
      same firing id, so edge-bff writes one). The first reading marks `day` and fires nothing from the data.
-   - `current` (the audit of 2026-12-30, ERRORS M1742): whether the newest candle is the price now, which the source says (its live prices answered, they are still being written, nothing is missing between them and
+   - `current` (the audit of 2026-12-30, ERRORS M1762): whether the newest candle is the price now, which the source says (its live prices answered, they are still being written, nothing is missing between them and
      the published candles). When it is not, only what has closed is read: an alert read for the first time waits (it fired on yesterday's close, or on a candle 40 days old, as if it were the price now), and a
      candle still marked as forming is not judged (it fired once a minute for hours on a price that had stopped).
-   A firing's id is the alert's id, its `arm` (the state edge-bff starts at each edit and each turning on again, ERRORS M1743) and its bar (and the minute, for minute), so a firing handed twice is written once
+   A firing's id is the alert's id, its `arm` (the state edge-bff starts at each edit and each turning on again, ERRORS M1763) and its bar (and the minute, for minute), so a firing handed twice is written once
    (edge-bff's unique (owner_key, firing_id)), and an alert that was changed can fire again on a candle that already fired. */
 
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';

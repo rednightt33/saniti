@@ -3836,7 +3836,7 @@ const alertNotices = (() => {
         } catch { /* a phone's browser takes none from a page */ }
     }
     /* The tab that speaks may be one the person never pressed: a browser gives it no sound. It asks the other tabs then, and one
-       that may play does (ERRORS M1754) */
+       that may play does (ERRORS M1774) */
     const others = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("edge-alert-sound");
     if (others) others.onmessage = m => { if (ctx?.state === "running" && navigator.locks) navigator.locks.request(`edge-alert-sound-${m.data?.id}`, { ifAvailable:true }, async l => { if (l) { play(m.data.sound); await new Promise(r => setTimeout(r, 2000)); } }).catch(() => {}); };
     const speak = (sound, id) => { if (ctx?.state === "running" || !others || !navigator.locks) play(sound); else others.postMessage({ sound, id }); };
@@ -3857,7 +3857,7 @@ const alertNotices = (() => {
         if (toast || (browser && looked)) { shown.push(e); paint(); }
         /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
            the sound plays at most once in three seconds and a browser notification at most once in five; those that come
-           meanwhile wait and are told together (ERRORS M1754: they were told nowhere, and a "once only" alert was spent) */
+           meanwhile wait and are told together (ERRORS M1774: they were told nowhere, and a "once only" alert was spent) */
         const t = Date.now(), sound = voice && t - soundAt > 3000;
         // UD468 B: the browser notification shows on a tab being looked at too (it was only for a tab not looked at, UD332 5A)
         if (voice && browser && mayNotify()) { waiting.push(e); clearTimeout(waitT); waitT = setTimeout(notify, Math.max(0, noticeAt + 5000 - t)); }
@@ -3870,7 +3870,7 @@ const alertNotices = (() => {
         if (source) return;
         clearTimeout(retryT);
         // a stream opened again goes on from the newest firing this tab knows (?last=, the id the stream gave it)
-        // ?n=1: this browser lets EDGE show notifications, so the server knows whether one can reach the person (ERRORS M1754)
+        // ?n=1: this browser lets EDGE show notifications, so the server knows whether one can reach the person (ERRORS M1774)
         told = mayNotify();
         const q = new URLSearchParams({ ...(lastId ? { last:lastId } : {}), ...(told ? { n:"1" } : {}) }).toString();
         source = new EventSource("/api/v1/alerts/stream" + (q ? `?${q}` : ""), { withCredentials:true });

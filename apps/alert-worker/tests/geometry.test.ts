@@ -18,7 +18,7 @@ test('a point time as a bar key: a date, a business day, the chart seconds of an
   assert.equal(keyOfTime('nope'), null);
 });
 
-/* ERRORS M1748 (the audit of 2026-12-30): the chart's own rule (lightweight-charts-drawing gn, _e), written out here as it stands in the library, against the module's */
+/* ERRORS M1768 (the audit of 2026-12-30): the chart's own rule (lightweight-charts-drawing gn, _e), written out here as it stands in the library, against the module's */
 const seconds = (k: string) => Date.parse(`${k.length > 10 ? k : k + 'T00:00'}:00Z`) / 1000;
 const chartIndex = (keys: string[], key: string) => { const t = keys.map(seconds), x = seconds(key), g: number[] = []; for (let n = Math.max(1, t.length - 50); n < t.length; n++) if (t[n] > t[n - 1]) g.push(t[n] - t[n - 1]); const a = g.length ? g.sort((p, q) => p - q)[Math.floor(g.length / 2)] : 86400, r = t[t.length - 1];
   if (x >= r) return t.length - 1 + (x - r) / a; if (x < t[0]) return (x - t[0]) / a; let o = 0, i = t.length - 1; while (o < i) { const m = o + i + 1 >> 1; if (t[m] <= x) o = m; else i = m - 1 } return o };
@@ -45,7 +45,7 @@ test('a trend line goes on per bar to the right and starts at its first bar; an 
   near(drawingSeries({ type: 'trend-line', points: pts, style: { extendLeft: true } }, DAYS)!.value!, [95, 100, 105, 110, 115, 120, 125, 130, 135, 140]);
   // a point beyond the last bar: placed per bar, the line through it
   const ahead = drawingSeries({ type: 'ray', points: [{ time: '2026-12-17', price: 50 }, { time: '2026-12-21', price: 60 }] }, DAYS)!.value!;
-  near(ahead, [N, N, N, N, N, N, N, N, 50, 52.5]);                                    // Monday stands three days on, as the chart has it (ERRORS M1748)
+  near(ahead, [N, N, N, N, N, N, N, N, 50, 52.5]);                                    // Monday stands three days on, as the chart has it (ERRORS M1768)
   assert.equal(drawingSeries({ type: 'trend-line', points: [pts[0], { time: '2026-12-08', price: 120 }] }, DAYS), null);   // vertical: no line
 });
 

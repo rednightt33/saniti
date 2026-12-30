@@ -4,7 +4,7 @@
    - 1W, 1M: made of the days by the Terminal's own rule, a week from Monday to Sunday;
    - with a futures indicator: closed candles alone, up to the last whose contract is whole for what the alert reads. Open interest and accounts follow the price by up to 70 seconds (apps/asset-derivative-feed), now
      and then by the 5 minutes to the next reading: an alert that reads them waits for them, up to 15 minutes; one that does not waits for its own figures alone, up to 150 seconds. Nothing is judged on half a
-     candle (ERRORS M1745: one in a hundred candles of 15 minutes was read with the open interest of the 5 minutes before).
+     candle (ERRORS M1765: one in a hundred candles of 15 minutes was read with the open interest of the 5 minutes before).
    What keeps alerts from being read as they should is said with the frame (`why`) or thrown (BlindError); an old price is never handed on as the price now (feed.ts). */
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { aggregateRows, bucketKey } from '../../edge-bff/terminal/src/data/timeframe.ts';
@@ -36,7 +36,7 @@ const WAITS: Readonly<Record<ContractNeed, { columns: readonly number[]; s: numb
 const BACK = 900 / STEP + 1;
 /** a candle still marked as forming this long after its end, or a contract without a new row this long: its feed has stopped */
 const STOPPED_S = 180, CONTRACT_STOPPED_S = 1500;
-/** what no alert has asked for in this time is let go (it was held until the next start, ERRORS M1744) */
+/** what no alert has asked for in this time is let go (it was held until the next start, ERRORS M1764) */
 const LET_GO_MS = 600_000;
 export class BlindError extends Error { override name = 'BlindError'; readonly why: Blind; constructor(why: Blind, message: string) { super(message); this.why = why } }
 /** the rows an alert can be read on now: up to the first one whose figures may still come */
@@ -50,7 +50,7 @@ const baseOf = (tf: string) => tf === '1W' || tf === '1M' ? '1D' : tf, keyOf = (
   let m = KEYS.get(base === '1D' ? 0 : 1); if (!m) KEYS.set(base === '1D' ? 0 : 1, m = new Map()); let k = m.get(t);
   if (!k) { if (m.size > KEYS_MAX) m.clear(); m.set(t, k = Buffer.from(base === '1D' ? new Date(t * 1000).toISOString().slice(0, 10) : barKey(t, 0), 'latin1').toString('latin1')) } return k;      // a string of its own: a slice keeps the text it was cut from
 };
-/** the keys of candles, one for every coin: all of them open at the same moments (each kept a list of its own, which was most of what 300 of them held, ERRORS M1744) */
+/** the keys of candles, one for every coin: all of them open at the same moments (each kept a list of its own, which was most of what 300 of them held, ERRORS M1764) */
 const KEYS = new Map<0 | 1, Map<number, string>>(), KEYS_MAX = 200_000;
 
 export interface CoinRedis { pipeline(commands: (string | number)[][]): Promise<Reply[]> }
@@ -141,7 +141,7 @@ export class CoinSource {
       const b = p.bars, col = (k: 'O' | 'H' | 'L' | 'C' | 'V', i: number) => [...b[k], ...more.map(x => x.row[i])], t = [...b.t, ...more.map(x => x.b)];
       let r = { t, dates: t.map(x => keyOf(x, base)), O: col('O', 0), H: col('H', 1), L: col('L', 2), C: col('C', 3), V: col('V', 4), closeMs: t.map((x, i) => i >= b.t.length && !more[i - b.t.length].closed ? null : (x + s) * 1000) as (number | null)[] };
       if (contract && !more.length) { let n = r.t.length; while (n && !whole(r.t[n - 1], true)) n--; if (n < r.t.length) r = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (v as unknown[]).slice(0, n)])) as unknown as typeof r }
-      let until = Infinity;                                     // the running week or month is no part of the last one that closed (ERRORS M1746)
+      let until = Infinity;                                     // the running week or month is no part of the last one that closed (ERRORS M1766)
       if (tf === '1W' || tf === '1M') {
         const days = r, agg = aggregateRows(days.dates.map((d, i) => ({ d, o: days.O[i], h: days.H[i], l: days.L[i], c: days.C[i], v: days.V[i] })), tf === '1W' ? 'W' : 'M'), lastDay = days.t.length - 1, end = days.t.length ? days.closeMs[lastDay] === null ? days.t[lastDay] : days.t[lastDay] + DAY : 0;
         r = { t: agg.map(x => Date.parse(`${x.d}T00:00:00Z`) / 1000), dates: agg.map(x => x.d), O: agg.map(x => x.o), H: agg.map(x => x.h), L: agg.map(x => x.l), C: agg.map(x => x.c), V: agg.map(x => x.v) as number[], closeMs: agg.map(x => { const e = periodEndUtc(x.d, tf); return e <= end ? e * 1000 : null }) };

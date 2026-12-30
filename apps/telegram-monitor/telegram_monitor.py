@@ -1204,7 +1204,7 @@ def build_account_message(notice: AccountNotice) -> str:
 
 
 ALERT_HEALTH_ID = re.compile(r"^alert-worker-(beta|live)-(slow|live|stalled|down|stale|files|blind|restarts|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
-# apps/edge-bff/app/alert_health.py EVENTS; stalled, down, stale and files since check round r2 (L-02 to L-05), blind and restarts since the audit of 2026-12-30 (ERRORS M1747)
+# apps/edge-bff/app/alert_health.py EVENTS; stalled, down, stale and files since check round r2 (L-02 to L-05), blind and restarts since the audit of 2026-12-30 (ERRORS M1767)
 ALERT_HEALTH_EVENTS = ("slow", "live", "stalled", "down", "stale", "files", "blind", "restarts", "normal")
 ALERT_HEALTH_MINUTES_MAX = 10_000_000
 ALERT_HEALTH_BUDGET_MS = (100, 300_000)                     # apps/alert-worker/src/config.ts ALERT_CYCLE_BUDGET_MS bounds

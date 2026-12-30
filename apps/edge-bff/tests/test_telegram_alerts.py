@@ -385,7 +385,7 @@ def test_housekeeping_deletes_what_is_finished_and_old(app, store):
     assert [r['firing_id'] for r in outbox(store)] == ['f2']
 
 
-def test_m1752_a_cheap_coin_reads_its_price_and_no_zero():
+def test_m1772_a_cheap_coin_reads_its_price_and_no_zero():
     at = lambda close, **v: T.reading({'values': {'close': close, **v}})                                # noqa: E731
     assert [at(x) for x in (0.0000071, 0.4567, 187.3421, 97123.456, 4310)] == ['Close 0.0000071', 'Close 0.4567', 'Close 187.3421', 'Close 97,123.46', 'Close 4,310']
     assert at(1, label='Funding', value=0.000012) == 'Funding 0.000012' and at(1, label='RSI', value=28.6123) == 'RSI 28.6'
@@ -403,7 +403,7 @@ def test_a_bundle_keeps_the_words_the_person_wrote(app, store):
     assert 'y' not in T.compose(items, 'https://e')[0]                                                   # no room for all of them: what happened stays
 
 
-def test_m1754_a_once_alert_telegram_could_not_take_reads_again(app, store):
+def test_m1774_a_once_alert_telegram_could_not_take_reads_again(app, store):
     link(app)
     a = fire(app, store, 'f1', trigger='once')
     with store.connect() as c:

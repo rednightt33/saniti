@@ -275,7 +275,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
   };
   const notes = new WeakMap<HTMLElement, HTMLElement>();
   const num = (v: number | '', label: string, onChange: (v: number | '') => void, cls = 'sm', priced = false) => {
-    /* ERRORS M1756: a field of its own reading (shared readNumber): the browser's number field turned 97.500 and 97,500 into other numbers
+    /* ERRORS M1776: a field of its own reading (shared readNumber): the browser's number field turned 97.500 and 97,500 into other numbers
        without a word. What was read is said under it where it was not written the pages' way, or lies far from the price now */
     const i = document.createElement('input'), note = document.createElement('div'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.className = `idlg-in ${cls}`; i.setAttribute('aria-label', label); i.placeholder = 'value';
     i.value = v === '' || Number.isNaN(v) ? '' : numberFormat('en-US', { useGrouping: false, maximumSignificantDigits: 15 }).format(v);
@@ -695,7 +695,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (o.edit) {
       // an alert's conditions and interval stay as it was made (7A: it keeps what it reads); its delivery is edited here
       cell('Condition', fixedBox(o.edit.name, TIMEFRAMES.find(x => x.v === o.edit!.timeframe)?.t ?? o.edit.timeframe), false);
-      const levels = levelsOf(o.edit.conditions).map(levelWords).filter(t => !o.edit!.name.includes(t));      // a name the person wrote, or one from before with its level rounded (ERRORS M1752)
+      const levels = levelsOf(o.edit.conditions).map(levelWords).filter(t => !o.edit!.name.includes(t));      // a name the person wrote, or one from before with its level rounded (ERRORS M1772)
       if (levels.length) cell(levels.length > 1 ? 'Levels' : 'Level', fixedBox([...new Set(levels)].join(', ')));
     } else {
       const stack = document.createElement('div'); stack.className = 'al-stack';
@@ -748,7 +748,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     fitDialog();
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));
     /* a futures figure is whole when its candle has closed: "Once per bar" would be read at the close too, and "Once per minute" fire once per candle
-       (ERRORS M1757). The server refuses the last */
+       (ERRORS M1777). The server refuses the last */
     const futures = futuresNow();
     if (futures && trigger !== 'once') trigger = 'bar_close';
     // UD343 (boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered

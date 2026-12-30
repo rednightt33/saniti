@@ -311,7 +311,7 @@ function ofMarket(x: unknown, field: string, asset: boolean): void {
 
 /** a sum since the first candle that is loaded (OBV, ADL, a cumulative CVD): the registry says so of an indicator (history_class), the list of its outputs of a futures one */
 const running = (r: unknown): boolean => isObj(r) && (contractRunning(r) || r.kind === 'indicator' && (SBY_ID[String(r.indicator)]?.outputs as readonly { key: string; history_class?: string }[] | undefined)?.find(o => o.key === r.output)?.history_class === 'cumulative');
-/** ERRORS M1749: on a coin's candles shorter than a day the oldest file goes at the turn of a month or a year, and with it a part of every such sum: no number and no drawing stays beside it. Its own line and how far it moves do */
+/** ERRORS M1769: on a coin's candles shorter than a day the oldest file goes at the turn of a month or a year, and with it a part of every such sum: no number and no drawing stays beside it. Its own line and how far it moves do */
 function noLevelOfASum(x: unknown, field: string): void {
   const no = (f: string) => bad(f, `${f}: this is a sum since the first candle that is loaded, so its height changes when an old month goes; compare it with its own average or reference line, or ask how far it moves (right: {"kind": "value", "metric": {"kind": "transform", "fn": "change", "of": ..., "args": {"bars": 3}}, "op": "ge", "value": 100}; wrong: "above 500"), or read it on 1D.`);
   const number = (y: unknown) => isObj(y) && !('kind' in y);
@@ -373,7 +373,7 @@ export function releaseCalc(c: Calc): void {
 
 /** One condition on every bar: its signal and, for the message, its subject and its other side per bar. */
 export interface ConditionRead { signal: Uint8Array; value: ArrayLike<number | null | undefined> | null; target: ArrayLike<number | null | undefined> | number | null;
-  /** nothing to judge on the newest bars: a figure or its line that has no value there (too few candles for it), a drawing that cannot be read. Such an alert cannot ring (ERRORS M1749) */
+  /** nothing to judge on the newest bars: a figure or its line that has no value there (too few candles for it), a drawing that cannot be read. Such an alert cannot ring (ERRORS M1769) */
   dark: boolean }
 /** no value on the newest three bars */
 const empty = (s: ArrayLike<number | null | undefined>): boolean => { for (let i = Math.max(0, s.length - 3); i < s.length; i++) { const v = s[i]; if (typeof v === 'number' && Number.isFinite(v)) return false } return true };

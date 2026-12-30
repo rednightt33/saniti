@@ -130,7 +130,7 @@ export class Rows {
   /** the figures on the candles that open at `starts` (ascending): a candle's own row, with those since the candle before it that no candle of the chart opens with (a coin that trades little
       has no price in some 5 minutes, and its contract has figures there: CVD Futures of XMR read −7,112 for −5,386; UD1041, ERRORS M1695). With the candle after them, never the one before: what
       a closed candle says must not change later. On a weekly or monthly chart (`fold`): the sum of the days from a candle to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
-  /** `until`: on a folded chart, where the last candle of `starts` ends when it is not the newest one: the days from there on are none of its own (ERRORS M1746: an alert on a week that had closed read the days of the running one with it) */
+  /** `until`: on a folded chart, where the last candle of `starts` ends when it is not the newest one: the days from there on are none of its own (ERRORS M1766: an alert on a week that had closed read the days of the running one with it) */
   on(starts: readonly number[], fold: boolean, until = Infinity): Record<Name | More, Col> {
     const n = starts.length, others: Col = new Array(n).fill(0), on: (Row | undefined)[] = new Array(n).fill(undefined);        // filled: `map` passes over a place never written, and a week before the data then read NaN (ERRORS M1693)
     if (!fold) starts.forEach((t, i) => {
