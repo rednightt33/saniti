@@ -43,7 +43,7 @@ def test_the_kinds_of_answers():
 
 def test_the_checks_after_the_model():
     chat, rows = (SRC / 'chat.ts').read_text(), firsts(section(DOC.read_text(), 3), '| Check in `chat.ts` | Finds |')
-    own = chat + (SRC / 'on-chart.ts').read_text() + (SRC / 'names.ts').read_text()
+    own = chat + (SRC / 'on-chart.ts').read_text() + (SRC / 'names.ts').read_text() + (SRC / 'no-figure.ts').read_text()
     assert len(rows) >= 10
     for name in rows:
         assert re.search(rf'\bfunction {name}\(', own), f'{name} is no function of chat.ts any more'

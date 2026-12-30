@@ -304,7 +304,7 @@ def test_a_table_is_kept_by_what_was_asked_and_asked_again_whole(app, service, s
 def test_every_question_of_a_conversation_is_kept_and_stands_in_its_order(app, service, store):     # noqa: F811
     """ERRORS M1595: a question that found nothing, one asked back and one about a word were in no history; only answers with a request were."""
     used = {'ask': {'conds': [{'id': 'c1', 'br': ['AK']}]}, 'words': {'conds': [{'id': 'c1', 'text': 'RSI 14 below 30'}]}, 'how': [], 'not': []}
-    told = [('cannot', {'missing': ['P/E'], 'note': 'x' * 400}), ('stock', {'stock': 'BREN', 'part': 'brokers', 'over': '5', 'facts': {'brokers': {'buy': [{'c': 'NI', 'v': 958.4}]}}}),
+    told = [('cannot', {'missing': ['P/E'], 'note': 'x' * 400, 'next': {'id': ['RSI di bawah 30'], 'en': ['RSI di bawah 30']}}), ('stock', {'stock': 'BREN', 'part': 'brokers', 'over': '5', 'facts': {'brokers': {'buy': [{'c': 'NI', 'v': 958.4}]}}}),
             ('ask', {'question': 'Saham apa?', 'choices': [{'title': 'BBCA', 'detail': 'BCA'}]}), ('explain', {'items': [{'n': 'RSI', 'text': 'y' * 900}], 'plain': False, 'used': used}),
             ('test', {'ask': {**ASK, 'uni': {'only': ['BBCA']}}, 'test': {'least': 5}, 'found': {'signals': 8640}}), ('unread', {})]
     for kind, x in told:
@@ -320,7 +320,7 @@ def test_every_question_of_a_conversation_is_kept_and_stands_in_its_order(app, s
     assert service.calls[-1]['body'] == {'turns': [{'kind': 'stock', 'stock': 'BREN', 'part': 'brokers', 'over': '5'}, {'kind': 'test', 'ask': {**ASK, 'uni': {'only': ['BBCA']}}, 'test': {'least': 5}}], 'charts': True}
     assert [(t['q'], t['answer']['kind']) for t in got] == [(f'q {kind}', kind) for kind, _ in told]
     cannot, _, back, word, _, unread = (t['answer'] for t in got)
-    assert cannot == {'kind': 'cannot', 'missing': ['P/E'], 'note': 'x' * 300, 'language': 'id'} and unread == {'kind': 'unread', 'language': 'id', 'note': ''}
+    assert cannot == {'kind': 'cannot', 'missing': ['P/E'], 'note': 'x' * 300, 'next': {'id': ['RSI di bawah 30'], 'en': ['RSI di bawah 30']}, 'language': 'id'} and unread == {'kind': 'unread', 'language': 'id', 'note': ''}
     assert (back['question'], back['choices']) == ('Saham apa?', [{'title': 'BBCA', 'detail': 'BCA'}]) and len(word['items'][0]['text']) == 600 and word['used'] == used
     # a conversation of words alone asks the service nothing
     service.answers['/v1/ask'] = (200, {'kind': 'cannot', 'language': 'en', 'missing': [], 'note': ''}, {})
