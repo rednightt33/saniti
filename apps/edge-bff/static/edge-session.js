@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=94cfcc2fbf10bea77d7eac699d371dc224acc7c00ed087a067ad3aee018594ae by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=cc322d4d6195b4dcb2b64d5b01f58631cdea7878925f131055ff9b46549ff83c by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -184,7 +184,8 @@ var EdgeSession = (() => {
     { key: "aitr.sort", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the order of its list" },
     { key: "aitr.folded", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the parts of its lists that are folded" },
     { key: "aitr.result", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "whether its results are in dollars or in percent" },
-    { key: "aitr.text", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the text size of its reading window" }
+    { key: "aitr.text", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the text size of its reading window" },
+    { key: "edge.ai_talk_seen", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "up to when its answers were read, on this device" }
   ]);
   function classify(key, area = "local") {
     let best = null;
