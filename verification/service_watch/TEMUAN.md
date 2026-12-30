@@ -1,6 +1,6 @@
 # TEMUAN pemeriksaan EDGE tiap jam
 
-Pemeriksaan terakhir: 2026-12-30T23:50:48+07:00
+Pemeriksaan terakhir: 2026-12-31T01:50:53+07:00
 
 Dibaca dan diperbarui oleh scheduled task "Pemeriksaan EDGE tiap jam" (perintah user 2026-12-30). Baris "Pemeriksaan terakhir" dipakai `watch.py` sebagai
 awal pemeriksaan berikutnya. Pertanyaan pengguna Screener tidak pernah ditulis di sini: hanya jenis masalahnya dan contoh buatan sendiri.
@@ -18,9 +18,12 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 | T2 | 30/12 17:19 | screener-table (live) | satu TABLE_FAILED | Penerbit sedang menulis berkas baru, jadi daftar dan berkasnya dari dua penerbitan berbeda (`radar granted ... of another publication`). Tabel lama tetap dipakai; percobaan berikutnya berhasil 17:24. | WAJAR bila berhasil dalam 10 menit |
 | T3 | 28/12 | harga intraday PKPK | penutupan 70, harian 700 | TradingView membagi hari itu dua kali sesudah stock split 1:10. Sudah tercatat di EXEC, ada pengingat sesi lain 31/12 18:05. | SUDAH DIKETAHUI |
 | T4 | 30/12 17:09 | indikator F04 PKPK | 857 dari 858 selesai | `RepairRequired` sesudah riwayat PKPK ditarik ulang. Barisnya sudah lengkap lagi (30/12 = 695, sama dengan harga harian). | SELESAI |
-| T5 | 30/12 23:39 | sesi pemeriksaan | 0 alat EDGE MCP (beta) | Konektornya terpasang dan tersambung di akun, tetapi `enabledInChat: false`: alatnya tidak dimuat di sesi terjadwal. Sebabnya tidak disebut oleh alat. Akibatnya C2 dan pengulangan hasil C1 tidak bisa dikerjakan. | Konektornya tersimpan di scheduled task sejak 30/12 23:59 (daftarnya terbaca dari pengaturan): pastikan alatnya ada pada pemeriksaan berikutnya, lalu SELESAI |
-| T6 | 30/12 23:41 | asset-indicator-worker | 417 ke 723 MB (23:47), masih 573 MB pukul 23:51; biasanya 315 sampai 510 | Mulai 4 menit sesudah pemasangan ulang 23:37. Pola yang sama sesudah pemasangan 20:04: 500 sampai 714 MB pukul 20:06 sampai 20:22, lalu kembali ke 303 pukul 20:38; saat itu RAILWAY_CHANGELOG mencatat 117 strategi AI trader dihitung ulang, selesai 20:23. Dugaan: hitung ulang yang sama; log layanan tidak menyebutnya. | DISELIDIKI: pastikan sudah kembali ke sekitar 320 MB pada pemeriksaan berikutnya |
+| T5 | 30/12 23:39 | sesi pemeriksaan | 0 alat EDGE MCP (beta) | Konektornya terpasang dan tersambung di akun, tetapi `enabledInChat: false`: alatnya tidak dimuat di sesi terjadwal. Sebabnya tidak disebut oleh alat. Akibatnya C2 dan pengulangan hasil C1 tidak bisa dikerjakan. | SELESAI: alatnya ada dan dipakai pada pemeriksaan 31/12 01:50 |
+| T6 | 30/12 23:41 | asset-indicator-worker | 417 ke 723 MB (23:47), masih 573 MB pukul 23:51; biasanya 315 sampai 510 | Mulai 4 menit sesudah pemasangan ulang 23:37. Pola yang sama sesudah pemasangan 20:04: 500 sampai 714 MB pukul 20:06 sampai 20:22, lalu kembali ke 303 pukul 20:38; saat itu RAILWAY_CHANGELOG mencatat 117 strategi AI trader dihitung ulang, selesai 20:23. Dugaan: hitung ulang yang sama; log layanan tidak menyebutnya. | WAJAR: kembali ke 319 MB pukul 01:43. Naik sementara lagi sesudah pemasangan 00:31 (puncak 702 pukul 00:32). Penyebab pastinya tetap dugaan |
 | T7 | 30/12 23:50 | watch.py (skrip pemeriksaan) | 2 jadwal 06:00 WIB (idx-price-recovery-cron, fixed-income-price-us-cron) tertulis "TIDAK JALAN" pukul 23:00 | Salah alarm: `ticks()` membaca jam WIB dari TEMUAN.md sebagai jam UTC. Keduanya berjalan 30/12 06:02 dan 06:03. Diperbaiki (awalnya diubah ke UTC dulu), diuji dengan awal WIB dan UTC. | SELESAI |
+| T8 | 31/12 00:39 | AI Screener (beta) | 10 saham urut abjad dari 38 yang angkanya sama (102,4) | Contoh buatan: tabel satu sektor dibuka, lalu diminta "tambahkan yang paling banyak dibeli asing". Kolom pembeliannya ditambahkan, tetapi urutannya tetap memakai momentum sektor, yang sama untuk semua saham sektor itu (terbaca di `rank` pada bacaan AI). Yang tampil penjualan bersih asing (HEAL -1,70, DKHH -1,72, DGNS -0,18 miliar, 5 hari sampai 23/12); yang benar KLBF 15,67, MIKA 3,00, SIDO 2,15. ERRORS M1817 (dipasang di beta sesudah itu) hanya membuat urutan yang seri itu diberitahukan; permintaan urutan baru yang terlewat belum tercatat di sana. Belum diuji ulang ke AI (berbayar). | BARU: usul ke sesi AI Screener yang sedang bekerja |
+| T9 | 31/12 00:04 | AI Screener (beta) | 1 saham (UNIC), naik 3 dari 5 hari | Kata "konsisten" pada "naik tajam 5 hari secara konsisten" tidak menjadi syarat dan tidak diberitahukan: yang dibaca hanya "lebih tinggi dari 5 hari lalu". Angka UNIC 0,837, 0,835, 0,814, 0,898, 1,035, 1,102: turun dua hari dulu. Penyebab di sisi model belum dibuktikan. | BARU |
+| T10 | 31/12 00:34 sampai 00:43 | AI Screener (beta) | 5 pertanyaan | Sudah dicatat sesi lain dari pengguna: ERRORS M1813, M1814, M1815 (dua pertanyaan), M1816. Perbaikan M1813 sampai M1815 ada di beta (`2f1459dd`, memuat `e230c83`; screener-table-beta diunggah 01:15), diuji pembuatnya saja. M1816 (nama 3 broker per saham) belum dibuat: menunggu user, UD1089. | SUDAH DIKETAHUI |
 
 ## 2. Yang memang selalu begitu (jangan dilaporkan sebagai masalah)
 
@@ -42,6 +45,8 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 | Postgres saat harga dan intraday masuk (17:00 sampai 18:00) | naik ke 2.000 MB (batasnya), turun ke 340 MB | wajar: cache, dibersihkan postgres-memory-cron |
 | postgres-memory-cron | membersihkan cache tiap 30 menit | wajar |
 | asset-indicator-worker | naik turun 315 sampai 510 MB dalam hitungan menit, selalu kembali ke sekitar 320; ditagih 388 MB (sekitar $3,9/bulan) | wajar, tidak tertahan. Pekerjaannya melihat candle hidup tiap 5 detik dan berkas tiap 300 detik (`src/config.ts`), heap Node dibatasi 256 MB (Dockerfile). Dugaan: naik turunnya sampah memori Node di antara pembersihan. Hemat belum diukur, jadi belum diusulkan |
+| terminal-api-live | batas bawah 230 MB sampai 27/12, lalu 319, 346, 352 MB | wajar: naik sekali 27/12 malam, lalu mendatar (346 pada 29/12, 354 pada 30/12). Lognya `manifests_ahead` menyimpan daftar 978 saham dan 486 koin. Yang terbukti hanya waktunya bersamaan. Batas layanannya 7.000 MB. Kalau lewat 450 MB, selidiki |
+| orc-test-runner | menyala sebentar berkali-kali (24x malam 31/12), sampai 154 MB, puncak 542 | wajar: pekerjaan sekali jalan sesi lain (migrasi, pemeriksaan), berhenti sendiri |
 
 Belum dinilai: pembuatan tabel screener-table-beta (3.193 MB), pattern-worker saat memindai (2.189 MB), ai-gateway, idx-redis-worker, asset-redis-worker.
 
@@ -54,14 +59,26 @@ Pilih jenis yang belum ada atau yang paling lama tidak diuji.
 | 30/12 23:25 | momentum dan tren | RSI 14 di bawah 30 dan harga di bawah SMA 50 | benar: 153, database 154 dengan WSKT (sengaja dilewati) |
 | 30/12 23:25 | breakout dan volume | menembus tertinggi 20 hari, volume di atas 2x | benar: 9 dari 9; nyaris masuk (penutupan sama dengan tertingginya, volume 1,73x) memang tidak |
 | 30/12 23:25 | asing | net buy asing 5 hari di atas Rp 20 miliar | benar: 11 dari 11, angkanya sama; BUVA (17,51) memang tidak |
+| 31/12 01:50 | broker | broker YP beli bersih 5 hari di atas Rp 5 miliar | benar: 9 dari 9, angkanya sama; nyaris masuk VKTR (4,305) memang tidak |
+| 31/12 01:50 | candlestick dan volume | Bullish Engulfing hari ini, volume di atas 1,5x | benar: 11 dari 11. DILD dan ZYRX memenuhi versi TA-Lib di database tetapi dilewati: rentang candle sebelumnya 2 tick, aturan EDGE minimal 3 |
+| 31/12 01:50 | tanggal lampau | RSI 14 di bawah 30 pada 30/11, nilai transaksi minimal Rp 10 miliar | benar: 2 dari 2 (MTEL 23,56; CTRA 29,17); nyaris masuk MMIX (Rp 8,75 miliar) memang tidak |
 
 Pemeriksaan 30/12 23:39: tidak ada uji, alat konektor tidak ada (T5). Pemeriksaan 23:50: sama.
 
-Belum diuji: broker, sektor, pola grafik, Radar, screen siap pakai, tanggal lampau, timeframe 1h dan 4h, volatilitas, untung-rugi broker, musiman, candlestick.
+Belum diuji: sektor, pola grafik, Radar, screen siap pakai, timeframe 1h dan 4h, volatilitas, untung-rugi broker, musiman.
 
 ## 5. Kesalahan Screener per jenis (untuk laporan pagi)
 
-Belum ada.
+31/12 01:50, 17 pertanyaan: 6 benar, 7 salah, 4 belum bisa diperiksa (hari-hari di grafik Terminal, dihitung di browser).
+
+| Jenis | Kali | Status |
+|---|---|---|
+| "Tidak bisa dijawab" padahal datanya ada (harga rata-rata beli) | 2 | M1815, diperbaiki di beta |
+| Harga rata-rata beli tercampur sebelum dan sesudah stock split | 1 | M1814, diperbaiki di beta |
+| Filter yang dibuang bukan yang diminta | 1 | M1813, diperbaiki di beta |
+| Nama broker per saham diganti satu angka gabungan | 1 | M1816, terbuka |
+| Urutan yang diminta terlewat | 1 | T8, baru |
+| Syarat "konsisten" terlewat tanpa diberitahukan | 1 | T9, baru |
 
 ## 6. Perubahan yang dipantau (perintah user 2026-12-30: "setiap perubahan yang kamu lakukan ini dimasukkan ke dalam schedule. Takutnya kamu ada unintended impact yang kita overload")
 
