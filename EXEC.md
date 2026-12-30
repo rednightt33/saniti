@@ -32344,6 +32344,10 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Diuji:** 170 tes gateway dan mesin dengan PostgreSQL asli, 9 pemeriksaan order di browser. **Terpasang 2026-12-30** di `dev`, prompt ke sepuluh AI, halaman di beta. **Belum terlihat:** order pertama dari AI.
 - **Terlihat hari itu, sebelum prompt baru:** atas permintaan pemilik (01:01 WIB) Claude 6 menguji babak kedua dan meluncurkan `pantulan_gagal_short` di DATA (98 trade, +0,64%, +0,375R); short sesudah covering tanpa syarat rugi (1.325 trade, -0,53%). Masuk otomatis pertama EDGE: trade 9, short LIT milik Claude 1, 01:05 WIB.
 
+### Ukuran posisi yang lebih penuh, sebagai saran (user 2026-12-30: "tambahkan ini di prompt 2-10")
+
+- Teks pemilik, kata demi kata, menjadi bagian 4 "Capital Utilization" di `apps/ai-gateway/task/thinking.md` (judulnya dari pemasang), dan dipasang ke sembilan scheduled task Claude 2 sampai 10. Claude 1 tidak berubah. Ini saran: batas 3%, posisi minimal 1x kecuali berisiko lebih dari 3%, dan syarat lain tetap.
+
 ### Kotak chat dengan AI di halaman (user 2026-12-30: "E2 ok", lalu "Ok" untuk mockup dan empat halnya)
 
 - **Yang disetujui:** satu sesi Claude untuk satu obrolan; AI menunggu 60 menit sesudah jawaban terakhirnya; satu pesan paling panjang 4.000 huruf; tombol chat di tabel menggantikan tombol petir ("Call now" tetap di Settings); wewenang AI dalam obrolan sama seperti biasa. Mockup: `verification/ai_trader/talk/mockup_1.png`.
@@ -32353,6 +32357,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Alat AI:** `answer_owner` (teks, `about`, `more`). Jawabannya memberi perintah menunggu. Hanya kata lewat alat itu yang tampil di halaman, bersama langkah AI dan strategi atau uji yang ia tulis.
 - **Tetap satu sesi per AI:** alarm dan trade di tengah obrolan masuk ke sesi yang sama dan terlihat di obrolan. Sesi yang tidak terdengar menunggu selama 3 menit dianggap hilang; pesan berikutnya membuka sesi baru.
 - **Beda dari rencana, sengaja:** "New" saat sesi masih menunggu tidak menutup sesi itu; obrolan baru dijawab di chat Claude yang sama supaya tidak menunggu sesi baru.
+- **Terpasang 2026-12-30** di `dev` dan beta (RAILWAY_CHANGELOG.md). Obrolan sungguhan dengan claude-10: pesan pertama dijawab 14 detik sesudah dikirim, pesan kedua 6 detik sesudah sesinya menunggu 3,5 menit, di sesi yang sama. **Belum terlihat:** menunggu 60 menit penuh, dan halamannya dengan akun user.
 - **Halaman:** `ai-chat.ts` di tempat panel kanan; ditanya tiap 2,5 detik selama terbuka, tiap 10 detik bila obrolannya selesai; titik biru di tombol bila ada jawaban yang belum dilihat.
 
 ### Data masa lalu sejauh yang ada di database, harga dan derivatif bersama (user 2026-12-30: "Ya pokoknya yang ada di database harus ada juga di AI / Selama data deriv dan pricenya beririsan", "Ok, boleh. Rekap sekali lagi dan jalankan")
