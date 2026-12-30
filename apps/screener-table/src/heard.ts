@@ -29,9 +29,16 @@ function filterOf(t: Term, x: ReturnType<typeof itemOf>, S: Screener, takes: Tak
 }
 let made: { of: string; by: Map<Term, Word['xs']> } | null = null;
 /** the words of the question the model's own text does not hold */
+/* A word of buying or selling says only the side; whose it is the question says. A hint that stands for a figure which cannot be of that buyer ("domestik lagi buang", told as aggressive selling, of nobody by name) led away from the one asked about (EXEC UD1082). Read from the catalog:
+   which choices its settings offer. A word that no figure of a buyer stands for ("sideways") is not of buying, and stays */
+const BUYERS: [RegExp, RegExp][] = [[/\b(?:asing(?:nya)?|foreign(?:ers?)?)\b/i, /^Foreign/], [/\b(?:domestik|lokal|domestic|local)\b/i, /^Domestic/], [/\b(?:institusi|insti|institutions?|institutional)\b/i, /^Institutions/], [/\b(?:ritel|retail|retel)\b/i, /^Retail/]];
+const ANY = [...BUYERS.map(([, of]) => of), /^One broker/];
+const offers = (i: any, of: RegExp): boolean => !!i?.p.some((p: any) => p.o.some((o: any) => of.test(o.t)));
+function buyersIn(q: string, S: Screener): RegExp[] { const codes = new Set(((S.table.file.meta as any).brokers ?? []).map((b: any) => b.code)); return [...BUYERS.filter(([w]) => w.test(q)).map(([, of]) => of), ...((q.match(/\b[A-Z]{2}\b/g) ?? []).some(x => codes.has(x)) ? [ANY.at(-1)!] : [])] }
 export function heardIn(q: string, prompt: string, S: Screener, cat: Cat, takes: Takes): Word[] {
+  const whose = buyersIn(q, S), at = (id: string) => cat.indicators.find(y => y.id === id), away = (t: Term, id: string) => whose.some(of => !offers(at(id), of)) && (t.i ?? []).some(x => ANY.some(of => offers(at(itemOf(x).id), of)));
   const held = inRules(prompt), names = (t: Term) => (t.i ?? []).some(x => { const i = cat.indicators.find(y => y.id === itemOf(x).id); return i && namesIt(q, i) }); if (made?.of !== prompt) made = { of: prompt, by: new Map() }; const by = made.by;
-  return wordsIn(q, t => S.at(t) >= 0).filter(([w, t]) => t.k !== 'list' && !isBare(t) && !held(w) && !names(t)).map(([said, t]) => { let xs = by.get(t); if (!xs) { const l = t.l as Partial<SaidCond> | undefined; xs = l && S.has(l.i!) && whole(l, S.ind(l.i!).f.find(x => x.k === l.f)?.kind ?? '', takes) ? [{ i: l.i!, n: S.ind(l.i!).n, c: l }] : []; for (const y of (t.i ?? []).map(itemOf)) { const f = filterOf(t, y, S, takes); if (f && !xs.some(z => z.i === f.i)) xs.push(f) } by.set(t, xs) } return { said, t, xs } }).filter(x => x.xs.length);
+  return wordsIn(q, t => S.at(t) >= 0).filter(([w, t]) => t.k !== 'list' && !isBare(t) && !held(w) && !names(t)).map(([said, t]) => { let xs = by.get(t); if (!xs) { const l = t.l as Partial<SaidCond> | undefined; xs = l && S.has(l.i!) && whole(l, S.ind(l.i!).f.find(x => x.k === l.f)?.kind ?? '', takes) ? [{ i: l.i!, n: S.ind(l.i!).n, c: l }] : []; for (const y of (t.i ?? []).map(itemOf)) { const f = filterOf(t, y, S, takes); if (f && !xs.some(z => z.i === f.i)) xs.push(f) } by.set(t, xs) } return { said, t, xs } }).filter(x => x.xs.length && !away(x.t, x.xs[0].i));
 }
 /** what the model is told of them */
 export function toldHeard(xs: readonly Word[]): string {
