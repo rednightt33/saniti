@@ -831,6 +831,18 @@ names what to measure.
   ```
 - **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice), M1567 (ten days asked, one looked at).
 
+### KS-45 Silence taken for "all is well": an old value read as now, a notice written down as sent, a state that says "on" while nobody works
+
+- **Looks like.** An alert "Active" while its prices stopped an hour ago; one that fires on yesterday's close because Redis still answers; a candle closed by the clock while its feed was away; "sent" beside a notification no browser showed; an engine that starts again every minute and is called healthy.
+- **Why.** The code asks whether an answer came, not how old it is or whether it arrived; the state shown is the wish (it is switched on) and not the work (it was read).
+- **Detect (measured).** Stop each source while the thing runs (its writer, not only its server), wait past its rhythm, and read what the page, the log and the watcher say. A page that says the same as before is this class. For a notice: refuse the browser's permission, end the mail or Telegram unsent, and read the log.
+- **Code.**
+  ```ts
+  /* before */ const last = await redis.read(key);                           // answers for hours after its writer died
+  /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
+  ```
+- **Examples.** M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -1570,6 +1582,26 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1753 | The number that is drawn told as the number there is; data that ends earlier, and a side, not told | KS-14, KS-21, KS-44 |
 | M1754 | A dead button, a wait without an end, a wrong timeframe named for a file that did not load, a second table | KS-11, KS-24, KS-26 |
 | M1755 | A limit on what is typed and none on what is sent; the model's sentences stood as EDGE's | KS-22, KS-26 |
+| M1762 | An alert fired on an old candle, and a frozen price rang for hours | KS-45 |
+| M1763 | An edited or resumed alert was deaf for the rest of its candle, and an old hit was written under its new name | KS-20 |
+| M1764 | One coin without files silenced the others; about 300 pairs ended the engine | KS-14, KS-39 |
+| M1765 | Longer futures alerts were judged on the open interest of the 5 minutes before | KS-14, KS-19 |
+| M1766 | A weekly or monthly futures alert counted the running week into the closed one | KS-16 |
+| M1767 | An alert nobody was reading stood there as "Active", and the watcher was silent | KS-45 |
+| M1768 | A drawn line was read at another height than the chart shows it, or not at all | KS-17 |
+| M1769 | Alerts that could never fire were accepted; the level of a running total moved with the files | KS-22, KS-19 |
+| M1772 | Prices of cheap coins were written 0, or as the same number | KS-15, KS-21 |
+| M1773 | Open chart of a coin's alert did nothing; a message's link opened the timeframe used last | KS-23, KS-41 |
+| M1774 | Of alerts that fired together one was announced; "sent" was written for notices nobody got | KS-45 |
+| M1775 | The Alerts page called every futures condition "Futures figure" | KS-35, KS-21 |
+| M1776 | A price typed 97.500 became another number without a word | KS-22, KS-44 |
+| M1777 | The alert window offered what the engine does not do, and left unsaid what decides whether an alert arrives | KS-21, KS-24 |
+| M1778 | In a grid the Alert button and Alt+A made the alert on chart 1 | KS-41, KS-24 |
+| M1779 | Nothing said that the pinned alert engine and the page had moved apart | KS-45, KS-27 |
+| M1780 | Every alert on a futures indicator made in the window was refused by the server | KS-29, KS-24 |
+| M1781 | A price that touched its level between two readings, and came back, was never alerted | KS-45, KS-19 |
+| M1782 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
+| M1783 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1588,14 +1620,14 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-11**: `check/C1207/C1207-H02`, `check/C1207/C1207-H06`, `check/C1207/C1207-I02`, `check/C1207/C1207-I04`
 - **KS-12**: `check-3c/wf_02484734-f40/C3-6`, `a2-3e/wf_0f14e7f0-edd/SHELL-1`, `a2-3e/wf_0f14e7f0-edd/SHELL-2`, `example-mode/wf_33a88511-3e1/pages-shell-example-no-reread`, `example-mode/wf_33a88511-3e1/pages-shell-backtest-panel-state`, `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`, `round-2026-11-22/round:C3-6`
 - **KS-13**: `check/C1207/C1207-F06`, `check/C1207/C1207-H03`, `check/C1207/C1207-H04`, `check/C1207/C1207-H05`, `check/C1207/C1207-H12`, `agents_20261224-all-r1/A1-F4`, `agents_20261230-screener-audit3/process-12`
-- **KS-14**: `3f/SERVE-4`, `3f/SERVE-8`, `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`, `check/C1207/C1207-A05`, `check/C1207/C1207-C03`, `check/C1207/C1207-F02`, `check/C1207/C1207-F03`, `check/C1207/C1207-F04`, `check/C1207/C1207-I03`
+- **KS-14**: `3f/SERVE-4`, `3f/SERVE-8`, `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`, `check/C1207/C1207-A05`, `check/C1207/C1207-C03`, `check/C1207/C1207-F02`, `check/C1207/C1207-F03`, `check/C1207/C1207-F04`, `check/C1207/C1207-I03`, `agents_20261230-coin-alerts-audit/A5-2-F8`
 - **KS-15**: `check/C1207/C1207-A01`, `check/C1207/C1207-B02`, `check/C1207/C1207-D10`, `check/C1207/C1207-G01`, `check/C1207/C1207-G03`
 - **KS-16**: `check/C1207/C1207-A06`, `check/C1207/C1207-B04`, `check/C1207/C1207-C04`, `check/C1207/C1207-G02`
 - **KS-18**: `example-mode/wf_33a88511-3e1/guest-exposure-4`, `example-mode/wf_33a88511-3e1/capture-publisher-1`, `example-mode/wf_33a88511-3e1/records-promotion-1`
 - **KS-19**: `check/C1207/C1207-A03`, `check/C1207/C1207-G04`
 - **KS-20**: `recheck-r1/R1-5`, `3f/TR-10`, `wf_c72ae04c-a73/round:R1-5`
 - **KS-21**: `live-site/wf_0799ce99-16e/visitor:F4`, `check/C1207/C1207-D11`, `check/C1207/C1207-D12`, `check/C1207/C1207-D13`, `check/C1207/C1207-E05`, `check/C1207/C1207-E08`, `check/C1207/C1207-H09`, `check/C1207/C1207-H10`, `agents_20261215-mcap/D-04`, `agents_20261215-mcap/E-03`, `agents_20261226-cp-consistency-r1/E4-1`, `agents_20261230-screener-audit3/figures-10`
-- **KS-22**: `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`, `phase4/wf_9a01b336-48e/support-3`, `wf_c72ae04c-a73/3f:W2`, `agents_20261230-screener-audit3/abuse-2`, `agents_20261230-screener-audit3/abuse-6`
+- **KS-22**: `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`, `phase4/wf_9a01b336-48e/support-3`, `wf_c72ae04c-a73/3f:W2`, `agents_20261230-coin-alerts-audit/A5-3-F13`, `agents_20261230-coin-alerts-audit/A5-5-F9`, `agents_20261230-screener-audit3/abuse-2`, `agents_20261230-screener-audit3/abuse-6`
 - **KS-23**: `check/C1207/C1207-A04`, `check/C1207/C1207-F07`, `check/C1207/C1207-I01`
 - **KS-24**: `a2-3e/wf_0f14e7f0-edd/TL-1`, `a2-3e/wf_0f14e7f0-edd/TL-2`, `3f/SERVE-1`, `3f/SERVE-3`, `3f/L1`, `3f/L3`, `3f/L5`, `3f/L7`, `3f/L8`, `3f/L9`, `3f/L10`, `3f/CAT-2`, `3f/CAT-6`, `3f/B1`, `3f/B3`, `3f/B7`, `3f/TR-1`, `3f/TR-2`, `3f/TR-9`, `3f/TR-13`, `3f/CS-1`, `3f/CS-4`, `3f/CS-5`, `3f/TRC2-5`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-3`, `example-mode/wf_ce647f0d-9a8/guest-exposure-4`, `wf_c72ae04c-a73/phase4:page-tests-records-6`, `wf_c72ae04c-a73/round:CRIT-3`, `wf_c72ae04c-a73/round:SERVE-3`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/guest-exposure-2`, `round-2026-11-22/round:TR-2-B3`, `agents_20261223-refine-r1/A5-F7`, `agents_20261223-refine-r1/A5-F4`, `agents_20261223-refine-r1/A1-F7`, `agents_20261223-refine-r1/A1-F3`, `agents_20261223-refine-r1/A4-F5`, `agents_20261223-refine-r1/A6-F5`, `agents_20261230-screener-audit3/process-15`
 - **KS-25**: `recheck-r1/R1-16`, `recheck-r2/R2-37`, `live-site/wf_0799ce99-16e/accounts:ACC-5`, `live-site/wf_0799ce99-16e/shared:SH3`, `a2-3e/wf_90d1d0d6-db9/ATK-1`, `a2-3e/wf_90d1d0d6-db9/ATK-2`, `a2-3e/wf_90d1d0d6-db9/ATK-3`, `a2-3e/wf_90d1d0d6-db9/CW-1`, `a2-3e/wf_90d1d0d6-db9/CW-2`, `a2-3e/wf_90d1d0d6-db9/A2C-1`, `phase4/wf_9a01b336-48e/gates-2`, `phase4/wf_9a01b336-48e/actions-1`, `phase4/wf_9a01b336-48e/actions-2`, `phase4/wf_9a01b336-48e/deploy-2`, `wf_c72ae04c-a73/a2-3e:CW-2`, `round-2026-11-22/round:R1-16`
@@ -1606,3 +1638,4 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-30**: `live-site/wf_b98c2b6c-166/switchon:S2`, `live-site/wf_b98c2b6c-166/switchon:S5`, `live-site/wf_0799ce99-16e/ops:F1`, `live-site/wf_0799ce99-16e/ops:F5`, `3f/TR-11`, `3f/W3`, `3f/BUN2-6`, `3f/TRC2-8`, `3f/CRIT-3`, `phase4/wf_9a01b336-48e/page-tests-records-5`, `wf_c72ae04c-a73/3f:TRC2-8`, `check/C1207/C1207-A02`, `check/C1207/C1207-B03`, `check/C1207/C1207-C05`, `check/C1207/C1207-F08`, `agents_20261215-beta/B5-08`
 - **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`
 - **KS-44**: `agents_20261228-screener-r1/dialogue-9`, `agents_20261230-futures-audit/A3-1-F9`, `agents_20261230-screener-audit3/figures-9`
+- **KS-45**: `agents_20261230-coin-alerts-audit/A5-1-F9`

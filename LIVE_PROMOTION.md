@@ -95,7 +95,7 @@ itself: it is refused there until it is locked, or gets its reason in the script
 
 Back to before: the source off (the user), then an upload of the engine as its README says; the variables as they were.
 
-**Open now: `alert-worker`** (since 2026-12-30, the user's "A" to UD1055 and "Ok sure" to UD1058, EXEC-COIN-ALERTS: one engine and no copy, since no alert is held on the live site). It is pinned to one commit of `main` and reads `terminal-api`; `engine_lock.py` names it until it is locked again, which
+**Open now: `alert-worker`** (since 2026-12-30, the user's "A" to UD1055 and "Ok sure" to UD1058, EXEC-COIN-ALERTS: one engine and no copy, since no alert is held on the live site). It is pinned to one commit of `main` (a push does not move it; a deployment asked for by a `commitSha` took the newest commit of `main` all the same on 2026-12-30, so read the deployed commit afterwards: `python3 scripts/engine_lock.py` names it) and reads `terminal-api`; `engine_lock.py` names it until it is locked again, which
 is part of the promotion that brings the alerts of coins to `live` (step 4 above, before accounts are open to the public). Whoever moves `live` before that leaves it as it is and tells the user.
 
 **Changing an engine from then on.** The beta runs the engine of `live`, so a change of one is tried on a copy of the beta's own:
