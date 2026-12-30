@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: a first day never gives less of the past; `terminal-api` `c2a7a5e2`, `asset-indicator-worker` `7456c413`, `ai-gateway` `fa9d17ed`
+
+- **The user's go (2026-12-30):** "Ok", to the fix of ERRORS M1735 on `dev`. The live site is not in it.
+- **1. `terminal-api` `c2a7a5e2`** (it was `6b5e7a62`) SUCCESS 07:41 UTC, from the join with the Indicators tab's work (branch `claude/older-past-with-indicators-board`, `1bcdabddf`; 276 tests there), the beta's `/ready` 200: `past` of the manifest names the first candle of the price. **2. `asset-indicator-worker` `7456c413`** (it was `7c0cd798`) and **3. `ai-gateway` `fa9d17ed`** (it was `5c7b358f`), 07:41, `/health` ok; from this branch with `origin/main` merged.
+- **Read back** (`verification/ai_trader/reach/past_job.py`): DATA 15,283, GRAM 15,947 and HYPE 15,972 candles, the same with `since=2019-12-01` as without.
+- **Migration, variable, cost:** none. **Rollback:** `ai-gateway` `5c7b358f`, `asset-indicator-worker` `7c0cd798`, `terminal-api` `6b5e7a62`.
+
 ## 2026-12-30 — The futures audit's fixes (ERRORS M1726 to M1734); `edge-bff` `b354843f` on `f8003f2de`, `asset-derivative-feed` `15cbe178`, `asset-price-loader` `81f74cf1` (one run)
 
 - **The user's go (2026-12-30):** "boleh", to "Boleh saya pasang ketiganya?" (the beta's page, the futures data service with a short restart, one reload of the data of two days). The live site is not in it.
