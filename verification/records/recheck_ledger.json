@@ -76816,6 +76816,31 @@
     "f8003f2de"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/ai-trader-talk",
+   "finding_id": "AI Trader talk",
+   "title": "The owner talks with an AI trader on the page, in one session of Claude",
+   "errors": [],
+   "finding": "To check: that the owner's words reach the session at work or the one that waits, once, and open a new one only when there is none; that they are never lost (a hand-over at the same moment, an engine that starts again, Claude that takes no call); that a session that is gone is noticed within minutes and one that waits is not taken for silent; that alarms and trades in the middle of a talk go to the same session; that the waiting address is of one call of one AI and of nothing else; that what an AI writes cannot become html on the page; that the page asks only while the talk is open; that a paused AI is not talked with.",
+   "fix_note": "database/migrations/20261230_100_ai_trader_talk.sql; apps/ai-gateway/app/tools.py (answer_owner, waited), main.py (wait), store.py, engine/desk.py (unread, talked, answers), engine/talk.py, engine/main.py (say, get_talk); apps/edge-bff/app/ai_trader.py; apps/edge-bff/strategy_monitor/src/ai-chat.ts",
+   "author_test": "186 tests of the gateway and the engine with a real PostgreSQL, 13 of the page's server, 87 of the page and its 20 browser parts, one of them a whole talk at four widths, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Kotak chat dengan AI di halaman\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "41294d37c"
+   ],
+   "from": "feature"
   }
  ]
 }

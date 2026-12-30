@@ -15,7 +15,7 @@ READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdi
          'SELECT verdict FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0',
          'SELECT hold_hours, trades FROM ai_trader.strategy LIMIT 0', 'SELECT high_pct FROM ai_trader.ring_after LIMIT 0',
          'SELECT rule FROM ai_trader.experiment_coin LIMIT 0', 'SELECT experiment_rules FROM ai_trader.strategy LIMIT 0', 'SELECT by_rule FROM ai_trader.decision LIMIT 0', 'SELECT by_rule FROM ai_trader.trade LIMIT 0',
-         'SELECT entry, launched FROM ai_trader.strategy LIMIT 0', 'SELECT words, told_at FROM ai_trader.added LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id, near_stop_pct FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
+         'SELECT entry, launched FROM ai_trader.strategy LIMIT 0', 'SELECT words, told_at FROM ai_trader.added LIMIT 0', 'SELECT s.about, r.waits_at FROM ai_trader.said s, ai_trader.talk t, ai_trader.run r LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id, near_stop_pct FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
 # its trades that ended and that it said nothing of: once they are over, and once more when their three days after are known
 TO_JUDGE = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker, t.result_r, t.entry, t.exit, t.ended_by, t.by_rule, coalesce(jsonb_object_agg(m.moment, m.figures - 'frames') FILTER (WHERE m.moment IS NOT NULL), '{}') AS moments
     FROM ai_trader.trade t LEFT JOIN ai_trader.trade_moment m USING (trade_id) WHERE t.trader = %s AND t.status = 'closed'
@@ -60,6 +60,12 @@ DECISIONS = """SELECT d.*, s.name, s.version, coalesce('Not entered: ' || t.not_
 OWN_NOTES = "SELECT n.note_id, n.created_at, n.kind, n.ticker, n.text FROM ai_trader.note n WHERE n.trader = %s AND n.kind <> 'avoid'{where} ORDER BY n.note_id DESC"
 HANDOFFS = 'SELECT h.* FROM ai_trader.handoff h WHERE h.trader = %s{where} ORDER BY h.handoff_id DESC'
 SHARED = "SELECT n.note_id, n.created_at, n.trader, n.kind, n.ticker::text AS ticker, n.text FROM ai_trader.note n WHERE n.kind = 'avoid' AND NOT EXISTS (SELECT 1 FROM ai_trader.note b WHERE b.replaces = n.note_id){where} ORDER BY n.note_id DESC"
+
+
+def brief(asked):
+    """what a tool was asked for, in a few words: the names in it, not its long texts"""
+    words = [str(x) for k, v in (asked or {}).items() if k != 'call' for x in (v if isinstance(v, list) else [v]) if isinstance(x, (str, int)) and not isinstance(x, bool) and len(str(x)) <= 40]
+    return ', '.join(words)[:120]
 
 
 class Store:
@@ -212,8 +218,39 @@ class Store:
 
     async def call_now(self, trader):
         """the newest call of an AI, and whether it handed over"""
-        return await self._one('''SELECT r.run_id, r.called_at, EXISTS (SELECT 1 FROM ai_trader.handoff h WHERE h.trader = r.trader AND h.created_at > r.called_at) AS over FROM ai_trader.run r
+        return await self._one('''SELECT r.run_id, r.trader, r.called_at, r.waits_at, EXISTS (SELECT 1 FROM ai_trader.handoff h WHERE h.trader = r.trader AND h.created_at > r.called_at) AS over FROM ai_trader.run r
             WHERE r.trader = %s AND r.state <> 'refused' ORDER BY r.run_id DESC LIMIT 1''', (trader,))
+
+    async def spoken(self, trader, run_id, told):
+        """what the owner said in a talk and no session was given; `told`: this one is given it now, and is at work with it"""
+        if told:
+            return sorted(await self._all("""UPDATE ai_trader.said s SET read_at = now(), run_id = %s FROM ai_trader.talk t WHERE t.talk_id = s.talk_id AND t.trader = %s AND s.by = 'owner' AND s.read_at IS NULL
+                RETURNING s.said_id, s.talk_id, s.words""", (run_id, trader)), key=lambda r: r['said_id'])
+        return await self._all("SELECT s.said_id, s.talk_id, s.words FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.by = 'owner' AND s.read_at IS NULL ORDER BY s.said_id", (trader,))
+
+    async def talk_now(self, trader, run_id):
+        """the talk this call is in: the one its session was last given words of, with when that was and when it last answered"""
+        return await self._one("""SELECT s.talk_id, s.at AS asked_at, s.read_at, (SELECT max(a.at) FROM ai_trader.said a WHERE a.talk_id = s.talk_id AND a.by = 'ai') AS said_at, now() AS now FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id)
+            WHERE t.trader = %s AND s.run_id = %s AND s.by = 'owner' ORDER BY s.said_id DESC LIMIT 1""", (trader, run_id))
+
+    async def answer(self, trader, run_id, talk, words, about, more):
+        """what the AI says to its owner, with the tools it used since the words before (`did`) and what it wrote down meanwhile (`about`)"""
+        since = max(filter(None, (talk['read_at'], talk['said_at'])))
+        did = await self._all("SELECT name, asked FROM ai_trader.call WHERE trader = %s AND created_at > %s AND ok AND name <> 'answer_owner' ORDER BY call_id LIMIT 200", (trader, since))
+        made = [*({'kind': 's', 'id': r['name']} for r in await self._all('SELECT DISTINCT name FROM ai_trader.strategy WHERE trader = %s AND created_at > %s', (trader, since))),
+                *({'kind': 'e', 'id': str(r['experiment_id'])} for r in await self._all('SELECT experiment_id FROM ai_trader.experiment_result r JOIN ai_trader.experiment e USING (experiment_id) WHERE e.trader = %s AND r.created_at > %s', (trader, since)))]
+        about = [*about, *(m for m in made if m not in about)][:12]
+        await self._one('INSERT INTO ai_trader.said (talk_id, by, words, run_id, did, about) VALUES (%s, %s, %s, %s, %s, %s) RETURNING said_id', (talk['talk_id'], 'ai', words, run_id, Jsonb([[r['name'], brief(r['asked'])] for r in did]), Jsonb(about)))
+        await self.waits(run_id, not more)
+
+    async def waits(self, run_id, on):
+        """its session waits for the owner's next word, or is at work again"""
+        await self._one('UPDATE ai_trader.run SET waits_at = CASE WHEN %s THEN now() END WHERE run_id = %s RETURNING run_id', (on, run_id))
+
+    async def owns(self, trader, kind, name):
+        """is there such a strategy, test or trade of this AI"""
+        table, column = {'s': ('strategy', 'name'), 'e': ('experiment', 'experiment_id::text'), 't': ('trade', 'trade_id::text')}[kind]
+        return await self._one(f'SELECT 1 AS x FROM ai_trader.{table} WHERE trader = %s AND {column} = %s LIMIT 1', (trader, name)) is not None
 
     async def news(self, run_id, told):
         """what came since that call began and its session was not given; `told`: it is given now"""
@@ -229,6 +266,7 @@ class Store:
             # what its owner said stays in sight: it holds until the owner says otherwise
             'owner': [{'at': r['at'], 'text': x.removeprefix(told)} for r in await self._all('''SELECT called_at AS at, reasons FROM ai_trader.run WHERE trader = %(t)s AND owner AND state <> 'refused' AND reasons::text LIKE %(q)s
                 UNION SELECT a.at, jsonb_build_array(a.words) FROM ai_trader.added a JOIN ai_trader.run USING (run_id) WHERE trader = %(t)s AND NOT run.owner AND a.owner ORDER BY at DESC LIMIT 10''', {'t': trader, 'q': f'%{told}%'}) for x in r['reasons'] if x.startswith(told)],
+            'talk': await self._all("SELECT s.at, s.by, s.words, s.talk_id FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.at > now() - interval '7 days' ORDER BY s.said_id DESC LIMIT 12", (trader,)),
             'files': await self._all('SELECT file_id, created_at, name, about, size FROM ai_trader.file WHERE trader = %s ORDER BY file_id DESC LIMIT %s', (trader, newest)),
             'strategies': await self.strategies(trader),
             'experiments': await self._all(TESTS.format(where='') + ' LIMIT %s', (trader, newest)),
