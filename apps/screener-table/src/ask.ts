@@ -45,7 +45,7 @@ const CAN = { id: 'Yang bisa disaring sekarang: harga, volume, indikator teknika
 /** whether a question names a list of one word: "saham bank", "perbankan" of Banks */
 const inWords = (name: string, q: string): boolean => /^[A-Za-z0-9-]{4,}$/.test(name) && new RegExp(`\\b(?:per)?${name.replace(/s$/, '').replace(/[^A-Za-z0-9]/g, '\\$&')}(?:s|an)?\\b`, 'i').test(q);
 /** what a list left out, as the page has it from the answer above */
-const chartOf1 = (x: any): LikeChart => !x || typeof x !== 'object' ? {} : Object.fromEntries((['other', 'bare', 'daily', 'gone', 'lost'] as const).flatMap(k => Array.isArray(x[k]) ? [[k, x[k].slice(0, 12).map((y: unknown) => String(y).slice(0, 80))]] : []));
+const chartOf1 = (x: any): LikeChart => { if (!x || typeof x !== 'object') return {}; const word = (y: unknown) => String(y).slice(0, 120), m = x.marks && typeof x.marks === 'object' && !Array.isArray(x.marks) ? Object.fromEntries(Object.entries(x.marks).filter(([k]) => /^m\d$/.test(k)).map(([k, v]) => [k, word(v)])) : {}; return { ...Object.fromEntries((['other', 'bare', 'daily', 'gone', 'lost'] as const).flatMap(k => Array.isArray(x[k]) ? [[k, x[k].slice(0, 12).map(word)]] : [])), ...(Object.keys(m).length ? { marks: m } : {}) } };
 export class Questions {
   private kept?: Spending; private going = 0; private dear = A_CALL;
   /** a call's cost, known or taken */
@@ -104,7 +104,7 @@ export class Questions {
     for (const x of items.filter(x => x.i !== term?.i).slice(0, 2)) acts.push({ id: `Kalau ${x.n}?`, en: `And ${x.n}?`, ask: x.ask, term: own(x.i) }); return { ...told, acts: acts.slice(0, 4) };
   }
   /** a list of the stocks like some days of the chart, with what was left out of it and the other two readings, each asked by a press */
-  private async likes(S: Screener, a: Ask, chart: LikeChart | undefined, on?: On, need?: Need) { const X = await this.of(S, a), r = await ready(X, () => this.screen(X, a)), acts = likeActs(a, String(S.table.file.meta.price ?? ''), on), c = Object.fromEntries(Object.entries(chart ?? {}).filter(([, v]) => v?.length)); return { ...r, ...(Object.keys(c).length ? { chart: c } : {}), ...(need ? { need } : {}), ...(on ? { acts } : {}), next: { id: on ? acts.map(x => x.id) : [`Kapan lagi ${a.like!.t} seperti ini?`], en: on ? acts.map(x => x.en) : [`When else was ${a.like!.t} like this?`] } } }
+  private async likes(S: Screener, a: Ask, chart: LikeChart | undefined, on?: On, need?: Need) { const X = await this.of(S, a), r = await ready(X, () => this.screen(X, a)), acts = likeActs(S, a, String(S.table.file.meta.price ?? ''), on), c = Object.fromEntries(Object.entries(chart ?? {}).filter(([k, v]) => k === 'marks' ? Object.keys(v ?? {}).some(z => a.conds.some(y => y.id === z)) : (v as string[] | undefined)?.length)); return { ...r, ...(Object.keys(c).length ? { chart: c } : {}), ...(need ? { need } : {}), ...(on ? { acts } : {}), next: { id: on ? acts.map(x => x.id) : [`Kapan lagi ${a.like!.t} seperti ini?`], en: on ? acts.map(x => x.en) : [`When else was ${a.like!.t} like this?`] } } }
   /** an answer asked for by a press on the chart's page, with its request ready: the indicator picked, the other side, or the same with the settings the chart has now. No model is asked */
   private async pressed(S: Screener, x: any, on: On, by: object) {
     const say = { language: x.l === 'en' ? 'en' as const : 'id' as const, by, refused: 0 };
