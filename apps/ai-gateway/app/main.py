@@ -113,7 +113,10 @@ def create_app(settings=None, store=None, worker=None):
                 days[k] = date.fromisoformat(v).isoformat()
             except ValueError:
                 raise Refused(f'{k} is a day: &from=2022-01-01, or &from=2022-01-01&to=2023-12-31.') from None
-        frame = (await worker.past([q['ticker']], e['timeframe'])).get(q['ticker'])
+        try:                                                # from when on it is, for EDGE's own count of the same dates; without it the past goes out all the same
+            frame = (await worker.past([q['ticker']], e['timeframe'])).get(q['ticker'])
+        except Unavailable:
+            frame = None
         past, packed = await worker.past_csv(q['ticker'], e['timeframe'], e['indicators'], days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
         began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days, 'begins': begins(frame, days.get('from'))}
 

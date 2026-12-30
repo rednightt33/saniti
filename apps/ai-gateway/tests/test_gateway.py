@@ -221,11 +221,48 @@ def test_the_journal_says_what_edge_counted_beside_its_own_test(gateway, databas
         c.execute('INSERT INTO ai_trader.replay VALUES (%s, now(), now(), %s, NULL), (%s, now(), NULL, NULL, %s)', (ids[3], Jsonb({**made, 'coins': {BTC: {k: v for k, v in made.items() if k != 'test'}}}), ids[2], 'BTC: no files'))
     j = says(gateway, 'read_journal', trader='claude-beside')
     assert f'# Strategies, the newest version of each. {HEAD}' in j and 'Your own count is the main one: no trade is held back because of EDGE' in HEAD
-    assert 'Counted by EDGE: 89 trades, 42% won, -0.26% a trade (95% CI -1.65 to +1.18, profit factor 0.92, average win +7.02%, loss -5.43%). On the dates of your test ' + f'{n} it goes in 89 times, you counted 52. THEY DIFFER.' in j
+    assert 'Counted by EDGE: 89 trades, 42% won, -0.26% a trade (95% CI -1.65 to +1.18, profit factor 0.92, average win +7.02%, average loss -5.43%). On the dates of your test ' + f'{n} it goes in 89 times, you counted 52. THEY DIFFER.' in j
     assert j.count('EDGE has not counted it yet.') == 1 and 'EDGE could not count it: BTC: no files' in j, 'of one without an entry rule nothing is said'
     one_ = says(gateway, 'read_journal', trader='claude-beside', strategy='both')
     assert f'THEY DIFFER.\n- BTC: 89 trades, 42% won, -0.26% a trade' in one_ and '; on the dates of your test 89 trades, you counted 52' in one_
     assert HEAD not in says(gateway, 'read_journal', trader='claude-ten')
+
+
+def test_every_count_there_can_be_is_said():
+    """audit 2026-12-30: a strategy with one trade, or one that never lost, has figures that are none, and saying them closed the whole journal of its AI"""
+    from app.replayed import beside, count, count_said, figures, said
+    for v in ([], [1.], [-1.], [0.], [1., 2., 3.], [-1.] * 7, [2.] * 7, [0.] * 6, [1., -1., 2., -3., 1.]):
+        words = count_said(count(v))
+        assert 'None' not in words and (words == 'no trade' or words.startswith(f'{len(v)} trade')), v
+        told = {BTC: {'since': 1, 'until': 9, 'trades': [[i, x] for i, x in enumerate(v)]}, 'CRYPTO:HYPE': {'error': 'no files'}, 'CRYPTO:ETH': {'since': None, 'until': 9, 'trades': []}}
+        for test, given in ((None, {}), ([1, 'A'], {}), ([1, 'A'], {BTC: (0, 5)}), ([1, 'A'], {BTC: (0, 0), 'CRYPTO:ETH': (0, 5)})):
+            for own in ([], [{'ticker': BTC, 'trades': 0, 'win_rate_pct': None, 'average_net_pct': None}], [{'ticker': BTC, 'trades': 4, 'win_rate_pct': 50., 'average_net_pct': None}]):
+                f = figures(told, test, given)
+                beside(f, own)
+                for wrong in (None, 'HYPE: no files'):
+                    for coins in (False, True):
+                        line = said({'figures': f, 'wrong': wrong}, own, coins)
+                        assert line.startswith('Counted by EDGE: ') and 'None' not in line and 'could not be shown' not in line, line
+    assert said({'figures': {'rubbish': 1}, 'wrong': None}) == "EDGE's own count could not be shown (KeyError)."
+
+
+@pytest.mark.parametrize('how', ['rubbish', 'away'])
+def test_the_journal_opens_without_edges_count(gateway, database, how):
+    """the count is there to be read beside the AI's own; where it cannot be, the memory of the AI is whole without it"""
+    import psycopg
+    before = says(gateway, 'read_journal', trader='claude-beside')
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        if how == 'rubbish':
+            c.execute("UPDATE ai_trader.replay SET figures = '{}' WHERE figures IS NOT NULL")
+        else:
+            c.execute('ALTER TABLE ai_trader.replay RENAME TO replay_away')
+        try:
+            j, one_ = says(gateway, 'read_journal', trader='claude-beside'), says(gateway, 'read_journal', trader='claude-beside', strategy='both')
+        finally:
+            if how == 'away':
+                c.execute('ALTER TABLE ai_trader.replay_away RENAME TO replay')
+    assert '# Strategies, the newest version of each' in j and 'both v1' in j and 'rules of twenty letters' in one_ and '# Strategies' in before
+    assert ('could not be shown' in j) == (how == 'rubbish')
 
 
 def test_a_count_is_asked_of_the_indicator_service():

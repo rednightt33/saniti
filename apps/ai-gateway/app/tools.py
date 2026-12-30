@@ -266,7 +266,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
     active, retired = [s for s in j['strategies'] if s['status'] == 'active'], [s for s in j['strategies'] if s['status'] != 'active']
     share, more = RULES_CHARS // max(1, min(ACTIVE_SHOWN, len(active))), lambda s: f' (all of it: read_journal with strategy "{s["name"]}")'
-    counted = lambda s: f'\n  {cut(replayed.said(*j["replayed"].get(s["strategy_id"], (None, ()))), 500)}' if s['entry'] else ''  # noqa: E731
+    counted = lambda s: f'\n  {cut(replayed.said(*j["replayed"].get(s["strategy_id"], (None, ()))), 500)}' if s['entry'] and j['replayed'] is not None else ''  # noqa: E731
     out.append('# Strategies, the newest version of each' + (f'. {replayed.HEAD}' if any(s['entry'] for s in active) else '') + '\n' + ('\n'.join(f'- {s["name"]} v{s["version"]} ({"launched" if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}): {cut(s["rules"], share * 3 // 4, more(s))}\n  Why this version{after(s)}: {cut(s["reason"], max(200, share // 4))}\n  {cut(cases.per_coin(j["tested"].get(s["strategy_id"], []), j["traded"].get(s["strategy_id"], [])), max(160, share // 5))}{counted(s)}' for s in active[:ACTIVE_SHOWN]) or 'None in use.')
                + (cut(f'\n{len(active) - ACTIVE_SHOWN} more are active, retire what you do not use: {", ".join(s["name"] for s in active[ACTIVE_SHOWN:])}', 1000) if len(active) > ACTIVE_SHOWN else ''))
     if any(not s['entry'] for s in active):

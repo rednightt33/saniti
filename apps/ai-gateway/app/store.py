@@ -111,7 +111,14 @@ class Store:
         return out
 
     async def replayed(self, trader):
-        """{strategy id: (what EDGE counted of it, what its own test said on the same coins)}"""
+        """{strategy id: (what EDGE counted of it, what its own test said on the same coins)}; None where it cannot be read: the journal does not wait for it"""
+        try:
+            return await self._replayed(trader)
+        except Exception as e:  # noqa: BLE001
+            print(json.dumps({'event': 'replays_not_read', 'error': type(e).__name__}), flush=True)
+            return None
+
+    async def _replayed(self, trader):
         out = {r['strategy_id']: (r, []) for r in await self._all('SELECT r.*, s.trader FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %s', (trader,))}
         for x in await self._all('''SELECT r.strategy_id, x.ticker::text AS ticker, x.trades, x.win_rate_pct, x.average_net_pct FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) JOIN ai_trader.experiment_coin x
                 ON x.experiment_id = (r.figures -> 'test' ->> 0)::bigint AND x.rule = r.figures -> 'test' ->> 1 WHERE s.trader = %s AND r.figures -> 'coins' ? x.ticker::text ORDER BY x.ticker''', (trader,)):

@@ -81,7 +81,8 @@ def count_said(c):
     n, won, win, loss, net, low, high, factor = c
     if not n:
         return 'no trade'
-    more = [f'95% CI {low:+.2f} to {high:+.2f}'] * (low is not None) + [f'profit factor {factor:g}'] * (factor is not None) + [f'average win {win:+.2f}%'] * (win is not None) + [f'loss {loss:+.2f}%'] * (loss is not None)
+    # each only where there is one: too few trades have no interval, one that never lost has no loss and no profit factor
+    more = [words.format(*v) for words, v in (('95% CI {:+.2f} to {:+.2f}', (low, high)), ('profit factor {:g}', (factor,)), ('average win {:+.2f}%', (win,)), ('average loss {:+.2f}%', (loss,))) if None not in v]
     return f'{n} trade{"s" * (n > 1)}, {won:.0f}% won, {net:+.2f}% a trade' + (f' ({", ".join(more)})' if more else '')
 
 
@@ -93,9 +94,17 @@ def match_said(b):
     return f' On the dates of your test {b["test"][0]} it goes in {m["edge"]} times, you counted {m["own"]}' + ('. THEY DIFFER.' if m['differ'] else ': the same.')
 
 
-def said(row, own, coins=False):
-    """the line of a strategy in the journal of its AI; `coins`: each coin by itself too. `row`: of ai_trader.replay, None: not counted yet"""
-    if not row or not row['figures']:
+def said(row, own=(), coins=False):
+    """the line of a strategy in the journal of its AI. Whatever is wrong with it costs this line and not the journal: it is the memory of an AI (audit 2026-12-30: a count of one trade closed it)"""
+    try:
+        return line_of(row, own, coins)
+    except Exception as e:  # noqa: BLE001
+        return f'EDGE\'s own count could not be shown ({type(e).__name__}).'
+
+
+def line_of(row, own, coins=False):
+    """`coins`: each coin by itself too. `row`: of ai_trader.replay, None: not counted yet"""
+    if not row or row['figures'] is None:
         return f'EDGE could not count it: {row["wrong"]}' if row else 'EDGE has not counted it yet.'
     b = beside(row['figures'], own)
     line = f'Counted by EDGE: {count_said(b["all"])}.{match_said(b)}'
