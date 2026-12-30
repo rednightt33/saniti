@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=8ed43f5f6263f6c14551a2597714c0cc1cec48cbee05838e1abc4acb2d61c838 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=15627f92e53fb45a678150c22b01a6cc9121924c0649ea8e5d599a402a830866 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;

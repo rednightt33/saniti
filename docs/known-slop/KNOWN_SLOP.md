@@ -255,7 +255,7 @@ names what to measure.
 - **Detect (measured).** After each choice: `document.activeElement` is still the control (or its row), `scrollTop` and the
   content's top unchanged (`overflow-anchor:none` where needed); node identity kept (`PAGE_PERFORMANCE.md` rule 3; the
   page's look check guards). `apps/edge-bff/sector/tests/look/windows.mjs` XW-15 (Tab in and out of a table).
-- **Examples.** M1533 (H4: the scroll read after the list's height was cleared; H5: the focused row gone at every new candle), M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
+- **Examples.** M1753 (the Indicators tab: a cell writes its figure anew several times a second, and a press that began on what is gone by its end is no click; 4 of 24 presses of 90 ms did nothing, without an error: what is pressed has to be the part that stays, `pointer-events: none` on the figure), M1533 (H4: the scroll read after the list's height was cleared; H5: the focused row gone at every new candle), M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
   RD-9, RD-10), M408 (U5), M768 (the redraw dropped the focus), M558 (a colour pick dropped the focus); ledger
   `check/C1207/C1207-D04`, `C1207-D05`, `C1207-E03`, `C1207-F05`, `C1207-H07`.
 - **Code.** Shared: `apps/edge-bff/shared/table-rove.ts:27` (one Tab stop per table, T11), `shared/focus-in-view.ts:15`
@@ -395,7 +395,7 @@ names what to measure.
 - **Why.** Point-in-time not kept at a step outside the Backtest's gate (the gate covers the registries it is derived from).
 - **Detect (measured).** Cut the data at t and compare (`apps/backtest-worker/tests/lookahead.test.ts`, AGENTS.md "Backtest
   look-ahead gate"); a dated output refuses any later date (`apps/terminal-publisher/examples.py`).
-- **Examples.** M731, M527; ledger `example-mode/wf_33a88511-3e1/capture-publisher-1`, `records-promotion-1`,
+- **Examples.** M1746 ("Only if also" of the Indicators tab: a 5-minute candle judged by the hour's figure as it was at the hour's end; the longer candle is made again as it stood, `apps/edge-bff/terminal/src/app/lab/board/coin.ts` `stood`), M731, M527; ledger `example-mode/wf_33a88511-3e1/capture-publisher-1`, `records-promotion-1`,
   `guest-exposure-4`.
 
 ### KS-19 An assumption about the source data the data does not keep
@@ -1545,6 +1545,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1717 | The futures' Reference line without the contrast colour of the stocks', and nobody told (the user, 2026-12-30) | KS-24, KS-44 |
 | M1721 | A figure told as the chart's own, worked out anew from a shorter list of settings than the chart's (its length alone) | KS-23, KS-44 |
 | M1722 | An indicator left out of a comparison without a word, and a past day answered with today | KS-44 |
+| M1724 | A shortened file held to be enough by each setting alone: a signal some candles back was missing and read as none | KS-14 |
 | M1726 | Several charts with Crosshair sync: the line stood on one day in the other chart and its figures were of another (audit of three, 2026-12-30) | KS-23, KS-14 |
 | M1727 | A reading that had stopped coming stood as the current one on 4h, D, W and M (audit of three, 2026-12-30) | KS-14, KS-24 |
 | M1728 | A candle that was never measured was called "wajar", and an orange bar "luar biasa" without saying to which side (audit of three, 2026-12-30) | KS-21, KS-15 |
@@ -1561,6 +1562,16 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1740 | A chat opened again marked other days than it did: the days and candles it was asked on were not kept | KS-24 |
 | M1741 | A field the model's form does not have was told to it; it went without a word and the number left meant another thing | KS-44, KS-24 |
 | M1743 | Phrases of everyday language stood in the list of traders' words, so a plain question was read as jargon | KS-44 |
+| M1744 | Positions counted from hours where the rule stands on 5 minutes: another figure in every timeframe (audit of five, 2026-12-30) | KS-17 |
+| M1745 | A bar drawn under zero read as a small figure: the largest came last (audit of five, 2026-12-30) | KS-21 |
+| M1746 | A condition on longer candles read the whole candle while it was still open (audit of five, 2026-12-30) | KS-18 |
+| M1747 | A slow reading beside fast ones left three columns empty in the first minutes of every candle (audit of five, 2026-12-30) | KS-14, KS-24 |
+| M1748 | A figure coloured by the limit of another figure, and a sentence that left a condition out (audit of five, 2026-12-30) | KS-21, KS-23 |
+| M1749 | "Live" beside figures of the morning: age measured only from what had come (audit of five, 2026-12-30) | KS-14, KS-21 |
+| M1750 | One step above a first setting asked for whole charts of 11 coins; the stream opened anew with every file (audit of five, 2026-12-30) | KS-13, KS-39 |
+| M1751 | On a phone: a list under its own choices, a menu no finger opens, a chart below the screen (audit of five, 2026-12-30) | KS-08, KS-04 |
+| M1752 | "Nothing was extreme" while it loads, a figure of other candles unsaid, a number quietly replaced (audit of five, 2026-12-30) | KS-21, KS-22 |
+| M1753 | A press lost because the figure under it was written anew while it lasted | KS-10 |
 
 ### Checker findings with no ERRORS entry
 

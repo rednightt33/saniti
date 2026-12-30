@@ -84,6 +84,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 2. Interaction and page state
 
+- [ ] **[KS-10]** Where figures move by themselves: press a cell, a row and a button with a press that lasts (90 and 320 ms), twenty times each: every press does what it
+  should. An instant click of a test never meets a part that is replaced while it is pressed (`apps/edge-bff/strategy_monitor/tests/look/board.mjs` part cells, M1753).
 - [ ] **[KS-10]** After each choice the focus stays on its control (or row), Tab enters and leaves each table once (T11),
   the scroll position stays, and the nodes that did not change are the same nodes (`PAGE_PERFORMANCE.md` rule 3).
 - [ ] **[KS-11]** Every view state (maximised, selected, zoom, synced crosshair, a dialog's fields) survives or ends right
