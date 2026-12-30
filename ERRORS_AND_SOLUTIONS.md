@@ -25915,7 +25915,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `apps/edge-bff/tests/test_ai_screener_beside_chart.py` `test_an_answer_of_a_coin_stands_until_it_is_updated`: red with the old key, green with the new one.
 - **Lesson:** what is kept of a running chart is kept by its newest candle, never by its date.
 
-### M1710 — Ten tests of the Screener page did not start after stage 2 of the Terminal's chat: a light file had begun to load the formulas (found 2026-12-30 by CI, run 52605234032; fixed in `3fb5688b0`, on the branch; tested by its author only)
+### M1710 — Ten tests of the Screener page did not start after stage 2 of the Terminal's chat: a light file had begun to load the formulas (found 2026-12-30 by CI, run 52605234032; fixed in `3fb5688b0`, on the beta; tested by its author only)
 
 - **Symptom:** `tests/test_screener2_browser.py`, ten errors at setup, "the invented service did not start"; `Backend tests` red on `dc0d96b96`. No site was touched: the engine and both sites ran and answered.
 - **Verified root cause (code, the stand run by hand):** `verification/screener/new_screener/serve.mjs` packs `apps/screener-table/src/screen.ts` by itself. Since `9897ff32e` that file reads a series by name (`exact.ts`, for "RSI 10") through `build.ts`, which brings the table's builder and the lab's formulas (`@edge-lab`) with it, and those are not there. The agent had not run these tests: they need a PostgreSQL, and the local one stood still.
