@@ -1875,7 +1875,7 @@ def test_a_signal_is_photographed_and_followed_to_its_end_whatever_the_ai_did(st
     at = signals(stand)[0]['at'].timestamp()
     look()
     assert not asked, 'the last figures of its close are waited for'
-    stand.step(107, 108, 106, 107)
+    stand.step(104, 108, 104, 107)
     look()
     [g] = signals(stand)
     assert asked == [(A, at, ('5m', '15m', '1h', '4h'))] and g['figures']['frames']['1h']['rsi.rsi'] == {'v': 71.5, 'pct': 96.0} and 'btc' not in g['figures'], 'BTC is its own neighbour'
@@ -1884,7 +1884,7 @@ def test_a_signal_is_photographed_and_followed_to_its_end_whatever_the_ai_did(st
         stand.step(107, 107.5, 106.5, 107)
     look()
     [g] = signals(stand)
-    assert g['ended_by'] == 'time' and g['entry'] == 107 and g['ended_at'].timestamp() == at + 3600 and -.1 < g['result_r'] < 0 and g['best_r'] > 0, 'its strategy holds one hour'
+    assert g['ended_by'] == 'time' and g['entry'] == 107 and g['ended_at'].timestamp() == at + 3900 and -.1 < g['result_r'] < 0 and g['best_r'] > 0, 'its strategy holds one hour, from the candle a trade goes in at: 5 minutes after the close'
     n = len(asked)
     look()
     assert len(asked) == n and signals(stand) == [g], 'once'
@@ -1899,6 +1899,19 @@ def test_a_rule_ends_at_its_stop_or_target_with_costs_taken_off():
     assert by_rule(g, way((100, 102.5, 96, 99)), 10 ** 9)['ended_by'] == 'stop', 'a candle that touches both is the stop'
     out = by_rule(g, way((100, 100.5, 99, 99)), 10 ** 9)
     assert 'ended_by' not in out and out['entry'] == 100
+    stands = by_rule(g, way((99, 99.5, 98, 98), (98, 101.5, 98, 101)), 10 ** 9, {'stop': 102, 'target': 97})
+    assert 'ended_by' not in stands and by_rule(g, way((99, 99.5, 98, 98), (98, 101.5, 98, 101)), 10 ** 9)['exit'] == 101, 'a stop at a line stands where it stands; one in ATR is laid from the entry'
+    assert by_rule(g, way((102.5, 104.6, 101, 101)), 10 ** 9, {'stop': 102, 'target': 97})['exit'] == 104.5, 'the line was passed when it went in: its distance counts'
+
+
+def test_which_stop_and_target_of_a_signal_stand_at_a_price():
+    from app.engine.study import fixed
+    g = {'side': 'long', 'timeframe': '1h', 'stop_distance': 1.5, 'target_distance': 6., 'decided': None, 'figures': {'frames': {'1h': {'atr.atr': {'v': 2., 'pct': 50.}}}},
+         'rule': {'side': 'long', 'stop_atr': 2, 'target_atr': 3, 'stop_at': {'indicator': 'price', 'output': 'low'}, 'target_at': {'indicator': 'price', 'output': 'high'}}}
+    assert fixed(g, 100) == {'stop': 98.5}, 'the line of the stop was nearer than its ATR, that of the target was not'
+    assert fixed({**g, 'side': 'short', 'rule': {**g['rule'], 'side': 'short'}}, 100) == {'stop': 101.5}
+    assert fixed({**g, 'rule': {**g['rule'], 'stop_at': None}}, 100) == fixed(g, None) == fixed({**g, 'figures': None}, 100) == fixed({**g, 'rule': None}, 100) == {}
+    assert fixed({**g, 'decided': {'stop': 98., 'stop_distance': None, 'target': 106., 'target_distance': 6.}}, 100) == {'stop': 98.}, 'a price an AI named, and a line EDGE went in with'
 
 
 def test_the_owner_talks_with_an_ai(stand):

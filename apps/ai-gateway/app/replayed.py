@@ -10,7 +10,7 @@ DIFFER_PCT, DIFFER_LEAST = 10, 3                            # the two differ whe
 SAME_HOURS = 24                                             # two entries on one coin and side this close together are told as the same trade (the user 2026-12-30: "Ok gas")
 ANOTHER_PCT = .25                                           # as often, but a trade made this much more or less (percent of the position): at the middle of 43 that agree they are .01 apart, 5 are farther than .15
 Z = 1.959964
-HEAD = 'EDGE also counts each by itself, on every candle it has: in at the close the rule comes true at, one 5-minute candle before a trade goes in live. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
+HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
 
 
 def t95(n):
@@ -74,7 +74,8 @@ def figures(told, test, given, first=None):
             for at, v in x['trades']:
                 split[a <= at < z].append(v)
         seen = {'tests': first['tests'], 'changed': first['changed'], 'in': count(split[True]), 'out': count(split[False]), 'from': int(min(a for a, _ in first['given'].values())), 'to': int(max(z for _, z in first['given'].values()))}
-    return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
+    # fine: from when on a trade was followed on 5-minute candles, as live
+    return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'fine': min((x['fine'] for x in good.values() if x.get('fine')), default=None), 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
             **({'same': count([v for x in same.values() for v in x]), 'from': min(c['from'] for c in coins.values() if 'from' in c)} if same else {})}
 
 

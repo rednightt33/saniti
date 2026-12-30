@@ -4,7 +4,7 @@ dijalankan oleh AI"). params.json: since, UTC seconds: trades opened or ended af
 For each: is its signal in EDGE's count, and what did the count make of it beside what the trade made. For the rule it went in by, on its coin: every trade of the count is followed again from the candles by the code below, which shares nothing
 with apps/asset-indicator-worker src/replay.ts, and the figures the AI and the page are shown are counted again from those. Whether the rule was true at a close is not judged again here: that is the same function live and counted.
 Run beside the database with INDICATOR_WORKER_KEY (scripts/onboarding/run_job.sh); prints TRADE, RULE, FAILED and SUM lines."""
-import csv, gzip, io, json, math, os, sys, urllib.parse, urllib.request
+import bisect, csv, datetime, gzip, io, json, math, os, sys, urllib.parse, urllib.request
 import psycopg
 from psycopg.rows import dict_row
 
@@ -21,29 +21,31 @@ def ask(path, body=None):
     return (gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b).decode()
 
 
-def again(entry, hours, rows, when):
-    """a trade of the count from the candles: in at the open that follows the close `when`, out at the stop, the target or its time -> percent after costs; None: the candles do not hold it, or a line lays its stop or its target"""
+def again(entry, hours, rows, when, five=None):
+    """a trade of the count from the candles -> percent after costs. With `five`, the 5-minute candles, where they reach back to it: in at the open 5 minutes after the close `when`, as a trade goes in live, and out at the first open after its
+    time; else in at the open that follows the close and out at the close of its last candle. None: the candles do not hold it to its end, or a line lays its stop or its target"""
     i = rows['at'].get(when)
     if not i or entry.get('stop_at') or entry.get('target_at') or not rows['atr'][i - 1]:
         return None
-    up, atr, p, decided = 1 if entry['side'] == 'long' else -1, rows['atr'][i - 1], rows['o'][i], rows['c'][i - 1]
+    up, atr, decided = 1 if entry['side'] == 'long' else -1, rows['atr'][i - 1], rows['c'][i - 1]
     near, far = atr * entry['stop_atr'], atr * entry['target_atr']
     if near < decided * 2 * COST / 100:                     # never nearer than what going in and out costs, and the target as many times farther
         near, far = decided * 2 * COST / 100, far * decided * 2 * COST / 100 / near
-    stop, goal, last = p - up * near, p + up * far, i + max(1, round(hours * 3600 / rows['step'])) - 1
-    for j in range(i, min(last + 1, len(rows['o']))):
-        o, worst, best = rows['o'][j], rows['l'][j] if up > 0 else rows['h'][j], rows['h'][j] if up > 0 else rows['l'][j]
-        if j > i and (up * (o - stop) <= 0 or up * (o - goal) >= 0):
-            out = o
-        elif up * (worst - stop) <= 0:
-            out = stop
-        elif up * (best - goal) >= 0:
-            out = goal
-        elif j == last:
-            out = rows['c'][j]
-        else:
-            continue
-        return 100 * up * (out - p) / p - COST * (1 + out / p)
+    k = bisect.bisect_left(five['t'], when + 300) if five and five['t'][0] <= when else None
+    live = k is not None and k < len(five['t']) and five['t'][k] < when + max(rows['step'], 600)              # nobody traded it for a whole candle of the rule: by the candles of the rule
+    w, a = (five, k) if live else (rows, i)
+    p, last = w['o'][a], i + max(1, round(hours * 3600 / rows['step'])) - 1
+    stop, goal, net = p - up * near, p + up * far, lambda x: 100 * up * (x - p) / p - COST * (1 + x / p)
+    for j in range(a, len(w['o'])):
+        o, worst, best = w['o'][j], w['l'][j] if up > 0 else w['h'][j], w['h'][j] if up > 0 else w['l'][j]
+        if j > a and (up * (o - stop) <= 0 or up * (o - goal) >= 0 or live and w['t'][j] >= w['t'][a] + hours * 3600):
+            return net(o)
+        if up * (worst - stop) <= 0:
+            return net(stop)
+        if up * (best - goal) >= 0:
+            return net(goal)
+        if not live and j == last:
+            return net(w['c'][j])
     return None
 
 
@@ -52,10 +54,10 @@ def candles(ticker, tf, since):
     t, out = [], {'step': STEP[tf], 'o': [], 'h': [], 'l': [], 'c': [], 'atr': []}
     for r in raw:
         when = r['time']
-        t.append(int(when) if when.isdigit() else int(__import__('datetime').datetime.fromisoformat(when.replace('Z', '+00:00')).timestamp()))
+        t.append(int(when) if when.isdigit() else int(datetime.datetime.fromisoformat(when.replace('Z', '+00:00')).timestamp()))
         for k, n in (('o', 'open'), ('h', 'high'), ('l', 'low'), ('c', 'close'), ('atr', 'atr.atr')):
             out[k].append(float(r[n]) if r.get(n) else None)
-    return {**out, 'at': {x: i for i, x in enumerate(t)}, 'until': t[-1] + STEP[tf] if t else None}
+    return {**out, 't': t, 'at': {x: i for i, x in enumerate(t)}, 'until': t[-1] + STEP[tf] if t else None}
 
 
 def count(net):
@@ -63,6 +65,36 @@ def count(net):
     return [n, two(100 * len(won) / n), two(sum(net) / n), two(sum(won) / -sum(lost)) if sum(lost) else None] if n else [0, None, None, None]
 
 
+def compare():
+    """what the count was off by while a trade went in at the close itself: every strategy counted both ways on the same dates, those of the 5-minute candles"""
+    with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, options='-c default_transaction_read_only=on -c statement_timeout=20000') as c:
+        R = {str(r['strategy_id']): r for r in c.execute("SELECT s.strategy_id, s.trader, s.name, s.version, s.launched, s.entry, least(s.hold_hours, a.hold_hours) AS hours, r.figures -> 'at' AS at FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) JOIN ai_trader.account a USING (trader) WHERE r.figures ? 'at'")}
+    asks, both, off = {}, {}, 0
+    for n, r in R.items():
+        for t in r['at']:
+            asks.setdefault((t, r['entry']['timeframe']), []).append(n)
+    fives = {t: candles(t, '5m', '2026-11-06') for t in {t for t, _ in asks}}
+    for (t, tf), ns in sorted(asks.items()):
+        rows = candles(t, tf, '2026-10-20')
+        for i in range(0, len(ns), 20):
+            for x in json.loads(ask('/v1/replay', {'ticker': t, 'timeframe': tf, 'cost_pct': COST, 'least_reward': REWARD, 'rules': [{'id': n, 'entry': R[n]['entry'], 'hours': R[n]['hours']} for n in ns[i:i + 20]]}))['rules']:
+                for when, v in x.get('trades', []):
+                    old, mine = again(R[x['id']]['entry'], R[x['id']]['hours'], rows, when), again(R[x['id']]['entry'], R[x['id']]['hours'], rows, when, fives[t])
+                    if when >= fives[t]['t'][0] and old is not None and mine is not None:
+                        both.setdefault(x['id'], []).append((v, old)); off += abs(v - mine) > .02
+        say('DONE', [t, tf, len(ns)])
+    for name, those in [('all', R), ('launched', [n for n in R if R[n]['launched']]), *((tf, [n for n in R if R[n]['entry']['timeframe'] == tf]) for tf in STEP)]:
+        w = [x for n in those for x in both.get(n, [])]
+        if w:
+            say('BOTH', {'of': name, 'trades': len(w), 'as live [n, won %, a trade %, profit factor]': count([v for v, _ in w]), 'at the close': count([o for _, o in w]), 'another end (won or lost)': sum((v > 0) != (o > 0) for v, o in w), 'a trade differs by (median)': two(sorted(abs(v - o) for v, o in w)[len(w) // 2])})
+    for n, w in sorted(both.items(), key=lambda x: -abs(sum(v - o for v, o in x[1]) / len(x[1]))):
+        if len(w) >= 10:
+            say('RULE2', [R[n]['trader'], R[n]['name'], R[n]['version'], R[n]['launched'], R[n]['entry']['timeframe'], len(w), two(sum(v for v, _ in w) / len(w)), two(sum(o for _, o in w) / len(w))])
+    say('OFF', off); print('END', flush=True); sys.exit(0)
+
+
+if P.get('compare'):
+    compare()
 with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, options='-c default_transaction_read_only=on -c statement_timeout=20000') as c:
     T = c.execute("""SELECT t.trade_id, t.trader, t.ticker::text AS ticker, t.side, t.status, t.strategy_id, s.name, s.version, s.entry AS rule, least(s.hold_hours, a.hold_hours) AS hours, d.by_edge, d.candle_closed_at, d.signal_id, t.entry_at, t.entry, t.exit, t.price,
             t.ended_at, t.ended_by, t.by_rule, t.result_r, t.result_usd, t.funding_usd, t.quantity, g.result_r AS rule_r, g.ended_by AS rule_ended_by, r.figures, r.counted_at, r.wrong
@@ -86,8 +118,8 @@ for t in mine:
         got = next(x for x in json.loads(ask('/v1/replay', {'ticker': t['ticker'], 'timeframe': tf, 'cost_pct': COST, 'least_reward': REWARD, 'rules': [{'id': '1', 'entry': t['rule'], 'hours': t['hours']}]}))['rules'])
         if 'error' in got:
             raise RuntimeError(got['error'])
-        rows = candles(t['ticker'], tf, '2019-12-01')
-        checked = [(when, v, again(t['rule'], t['hours'], rows, when)) for when, v in got['trades']]
+        rows, five = candles(t['ticker'], tf, '2019-12-01'), candles(t['ticker'], '5m', '2026-11-06')
+        checked = [(when, v, again(t['rule'], t['hours'], rows, when, five)) for when, v in got['trades']]
         off = [[when, two(v), two(w)] for when, v, w in checked if w is not None and abs(v - w) > .02]
         rules[key] = {'until': got['until'], 'trades': dict(map(tuple, got['trades']))}
         stored = f.get('all') and [f['all'][0], f['all'][1], f['all'][4], f['all'][7]]
