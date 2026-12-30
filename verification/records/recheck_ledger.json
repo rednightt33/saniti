@@ -77013,6 +77013,31 @@
    "from": "fix"
   },
   {
+   "key": "feature/ai-trader-gate",
+   "finding_id": "AI Trader entry gate",
+   "title": "EDGE goes in by itself only on what came true at this close, within 5 minutes of it",
+   "errors": [],
+   "finding": "To check: that no entry of EDGE's own is made on a close before the newest signal, or later than the candle its tests go in at, whatever was away (the engine, the indicator service, a feed, the database), and none after an engine that died between the signal and its order; that a version saved while its rule is true waits for the next signal, and one whose version before went in is not written twice; that what is held back is written down with its reason, followed and told apart from what a rule makes; that an AI's own entries, waiting orders, stops, targets and the 48 hours are untouched; that the dates of a first test are those it could have read, and that the share of trades with another AI counts each trade once and tells no rule.",
+   "fix_note": "apps/ai-gateway/app/engine/desk.py (in_time, signals, open), rules.py (TooLate), engine/replay.py (first), replayed.py (figures, shared, more_said), store.py (SIGNALS_MADE, PASSED, REPORT, went_in), cases.py (per_coin), checks.py (BY_EDGE), tools.py",
+   "author_test": "224 tests of the gateway and the engine with a real PostgreSQL, 9 new: an outage with the rule still true and not, 280 and 301 seconds after the close, an engine that dies in between, an AI's own entry; the ten journals written from a copy of the books, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Gate untuk entry otomatis, dan info tambahan di jurnal AI\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "41294d37c"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "feature/ai-trader-audit",
    "finding_id": "AI Trader audit",
    "title": "A rule is judged on its own candle, a stop is followed whatever else fails, and an AI is told what stands in the books",

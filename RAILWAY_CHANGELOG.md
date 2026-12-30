@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: one gate before an entry EDGE makes by itself, and what stands beside a count; `ai-gateway` `2197c863`, `ai-trader-engine` `e1a0d899` on `2588ff90e`
+
+- **The user's go (2026-12-30):** "Ok gas", to the recap of A (the gate, 5 minutes), B (three pieces of information in the journal, 24 hours for "the same trade") and C (one sentence in the instructions of the ten AIs). The gate takes the place of the user's word of 2026-12-29 on what is true already when a strategy is saved. The live site, the page and the costs are not in it.
+- **Sync:** `origin/main` merged before the uploads; nothing WAITING or BUILDING.
+- **1. `ai-gateway` `2197c863`** (it was `14662ead`) and **2. `ai-trader-engine` `e1a0d899`** (it was `047e2255`), both SUCCESS 12:26 UTC. No migration, no variable. Every strategy is counted once more, since its row lacks when its trades were (`engine/replay.py` DUE). **3. The ten scheduled tasks:** the one sentence, each read back and compared with the file it was sent from.
+- **Rollback:** `ai-trader-engine` `047e2255` and `ai-gateway` `14662ead`, together with the sentence of before; the rows written meanwhile (`edge_late`, `not_new`) are read by either as signals that were left.
+
 ## 2026-12-30 — EXEC UD1061 on the beta, the engine once more: what the last 14 questions showed; `screener-table-beta` `7cdcd8dc` on `d44346b5b`
 
 - **The user's go (2026-12-30):** that of the entry below ("feel free to deploy"). The page was not deployed with it, and the live site is untouched.
