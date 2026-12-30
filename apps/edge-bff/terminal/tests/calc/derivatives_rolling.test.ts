@@ -20,7 +20,7 @@ const run = (key: string, p: any, d: any = D): any => F[key]({ C:d.c, D:d } as a
 describe('rolling candles', () => {
   const R = 12, at = [R - 1, 60, 333, N - 1];
   it('are the total of the last candles up to this one, and 1 is the candle alone, as before', () => {
-    const f = run('dv_cvd_futures', { unit:'USDT', roll:R }), s = run('dv_cvd_spot', { roll:R }), l = run('dv_liquidations', { roll:R }), t = run('dv_taker_futures', { roll:R }), v = run('dv_oi_flow', { unit:'USDT', roll:R }), o = run('dv_oi_flow', { roll:R });
+    const f = run('dv_cvd_futures', { unit:'USDT', roll:R }), s = run('dv_cvd_spot', { roll:R }), l = run('dv_liquidations', { roll:R }), t = run('dv_taker_futures', { roll:R }), v = run('dv_oi_flow', { by:'Aggressive side', unit:'USDT', roll:R }), o = run('dv_oi_flow', { by:'Aggressive side', roll:R });
     for (const i of at) {
       close(f.delta[i], sum(D.fu, i, R)); close(f.buyers[i], 50 + 50 * sum(D.fu, i, R) / sum(D.fv, i, R)); close(s.delta[i], sum(D.s, i, R));
       const usd = (k: string) => sum(D[k].map((x: number, j: number) => x * c[j]), i, R); close(l.short[i], usd('sh')); close(l.long[i], -usd('lo')); close(v.xl[i], usd('xl')); close(v.close_l[i], -usd('yl') - usd('ys'));

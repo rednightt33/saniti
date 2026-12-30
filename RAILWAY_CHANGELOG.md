@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-30 — UD1050, UD1051: the contrast colour on the futures indicators, Open Interest Flow in the usual words; `edge-bff` `3be56c8b` on `5b9df6fc5`
+
+- **The user's go (2026-12-30):** "1 sudah OK" to the mockup of the switch, "Ok buat" to "Pasang keduanya ke beta, dengan Price direction sebagai bawaan Open Interest Flow?". The live site is not in it.
+- **Sync:** `origin/main` `44d3e9935` held whole; nothing WAITING or BUILDING. No migration, no variable, no new service. **`edge-bff` `3be56c8b`** (it was `1036409f`) SUCCESS, `/version` `5b9df6fc5`, `/ready` 200; the Terminal's script it serves is byte for byte the one tested. What the live site sees: nothing (`/version` `4355db7fa`).
+- **Not deployed:** `asset-indicator-worker` and `screener-table-beta` name the reading they had (`READ_AS`) with their next upload; until then they send none and get the same one. The AI traders' figures compared: 6,247,605, none different.
+- **Cost:** none. **Rollback:** `edge-bff` `1036409f`; a layout saved with the new settings opens there without them.
+
 ## 2026-12-30 — The live site started again for its memory: `edge-bff-live` `17f6b1a2`, the same commit `4355db7fa`
 
 - **The user's go:** "Perbaiki & restart live", to the question on ERRORS M1715 (870 MB kept after the scheduled pattern scans). A new deployment of the same commit (04:36 UTC; it was `eca60040`), so the old one served until the new one was ready; no user run at work.

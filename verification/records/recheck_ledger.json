@@ -75602,7 +75602,7 @@
     "M1716"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "2c441ecbb"
@@ -75627,7 +75627,7 @@
     "M1715"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "be973e6ec"
@@ -75641,6 +75641,85 @@
    "finding": "The user, 2026-12-30: \"coba cek EDGE BFF live service deh ini nyala terus dan gede memorynya sampai 800MB.. penyebabnya apa ya. kalau nyala boleh, tapi jangan gede2\". Railway metrics: 150 MB at the start, +200 MB in the minutes of each scheduled pattern scan, 870 MB after two days.",
    "author_test": "By its author only: tests/test_aside.py, tests/test_pattern_scan.py (54), the byte comparison with the code before, verification/edge_memory/scan_memory.py (+54 in place of +465 MB)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1715"
+  },
+  {
+   "key": "session_20261230-futures/M1717",
+   "finding_id": "M1717",
+   "title": "The futures' Reference line without the contrast colour of the stocks' indicators",
+   "errors": [
+    "M1717"
+   ],
+   "finding": "The user, 2026-12-30, with the stocks' settings beside HAKA/HAKI Strength: \"ini kan reference line idup tapi kenapa tidak ada opsi spt indikator lain terminal khsus stock pada SS terlampir?\"",
+   "fix_note": "ERRORS M1717, Solution",
+   "author_test": "By its author only: derivatives_reference.test.ts (every indicator, view and form against the drawn lines), derivatives_check.mjs \"the contrast, and the usual names\", look_check11.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1717",
+   "run": "session_20261230-futures",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "5b9df6fc5"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/oi-flow-buildups",
+   "finding_id": "UD1051",
+   "title": "Open Interest Flow in the usual words: long and short buildup, long unwinding, short covering, by the way of the price or by who was aggressive",
+   "errors": [],
+   "finding": "Each candle's name against the price and the open interest at Binance, on every timeframe and with Rolling candles; a flat price counts for none; the AI traders and the AI chat over a coin keep the reading by who was aggressive.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts (buildups), index.ts, registry.json; apps/asset-indicator-worker/src/means.ts (READ_AS), catalog.ts; apps/screener-table/src/coin.ts",
+   "author_test": "By its author: derivatives.test.ts (each of 400 candles by the usual definition, percent, USDT and a total of 4), derivatives_check.mjs paths 0 and 10 (seven timeframes against the rows), coin.test.ts, 6,247,605 figures of the AI traders' engine unchanged.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1051",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "5b9df6fc5"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-statistics",
+   "finding_id": "AI Trader statistics",
+   "title": "A test says on how many of how many it passed and on which coins; strategies and ideas are filtered by their statistics",
+   "errors": [
+    "M1720"
+   ],
+   "finding": "To check: that a strategy's figures are those of its rule on the coins it runs on, on the page, in the copied text and beside a position; that the label, the trades and the coins of a test are counted over all its rules; that its window has every rule on every coin, with what passed; that each field of the filter leaves out what is below it and what has no such figure, together with the search, the status and the coin; that an idea must meet all of it with one rule on one coin; that what is typed is not lost while the page is drawn anew; that chips and Clear take it back; phone to 1920 px, light and dark.",
+   "fix_note": "apps/ai-gateway/app/engine/state.py (own, grid); apps/edge-bff/strategy_monitor/src/ai-stats.ts, ai.ts, ai-copy.ts, styles/ai.css",
+   "author_test": "87 tests of the page and all its browser checks (tests/look/check.mjs aiwhy), 182 of the gateway and the engine, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Label uji, tabel per koin, dan filter statistik\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "7a0139575"
+   ],
+   "from": "feature"
   }
  ]
 }

@@ -25836,6 +25836,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1720 — A strategy was told of on every coin its test had tried, and a test by its first rule beside a count over all of them (found 2026-12-30 while drawing the filter on statistics; fixed on `dev` and the beta; tested by its author only)
+
+- **Symptom:** the owner asked what "2 of 22" meant beside "798 trades": the 22 were two rules on eleven coins, the 798 trades those of the first rule alone (1,531 together). `squeeze_gagal_short` runs on BTC and was told of with 1,308 trades and 43% won; its rule made 93 trades there, 59% won.
+- **Verified root cause (`apps/ai-gateway/app/engine/state.py`):** `own` summed the rows of the strategy's rule over all coins of the test, never asking which the strategy names in its entry; and `experiment_result` keeps the figures of a test's first rule, which stood beside `holds` and `pairs`, counted over all.
+- **General class:** a figure shown beside a name whose range it is not of. On the page, in the text that is copied for another AI and beside a position, for every strategy that runs on fewer coins than were tried, and every test of more than one rule (121 of the 189 the page shows).
+- **Fixed (permanent):** `own` is summed over the coins of the strategy's entry (all, where it names none), with how many it passed on; the page gets every rule on every coin (`grid`) and says how many rules on how many coins, all trades, and where it passed; the copied text goes rule by rule.
+- **Covers:** every strategy and test, those to come too. **Not:** the 28 tests that have no figures coin by coin (the oldest, and what is still open), which keep what they had.
+- **Verified:** a test with a real PostgreSQL of a strategy on two of three coins, on all, and on one its rule was never tried on; the real state of 2026-12-30, 100 of 113 strategies with figures.
+
+### M1717 — The futures indicators' Reference line came without the contrast colour every stock indicator has, and the user was not told (found 2026-12-30 by the user: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"; fixed in `5b9df6fc5`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** Average, Percentile and Standard deviation were there, "Contrast colour above the line" was not. On HAKA/HAKI Strength, Open Interest Flow and All vs Top Traders a bar beyond its line looked like any other.
+- **Verified root cause:** UD1030 ("Semuanya harus ada sih kotak kayak gini") was built from the names of the choices in the user's screenshot; the stocks' block has one more parameter (`ref_color`, `flowRegistry.json`), left out because the futures bars had colours of their own for it. That choice was the agent's and stands in no record.
+- **General class:** a setting block copied to new members by its look and not by its parameters (KS-24); a part left out without a word (KS-44).
+- **Solution (permanent):** the switch on all fourteen that draw every bar, off by default; which output marks each figure stands in one table (`HITS`, `app/lab/deriv/index.ts`). `derivatives_reference.test.ts` walks the registry: a futures indicator with a Reference line and no switch fails, and each bar is held against the line as drawn, in every view.
+- **Does not cover:** Absorption Bubbles (a bubble is drawn beyond its line only); the line form of Strength and Open Interest Flow, which has no Reference line.
+- **Lesson:** a block that is to be "the same as" another is compared parameter by parameter, and what is left out is told.
+- **Found beside it:** five tests of `fullscreen.test.ts` red on `main` since `4dddb6745`: their stand-in page had no `<body>`, which the right side's fold reads since then. The page itself was right; the stand-in has one now.
+
 ### M1703 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed in `25fc40ce0`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** 5M chart of a coin, the pointer moved without rest: smooth while the price stands, smooth without indicators; with six futures indicators and a price a second frames of 116 to 750 ms, about 20 over 100 ms in 14 seconds (1.9 s at half the processor's speed).
@@ -27594,7 +27613,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Also (my mistake, the same hour):** the fix was first uploaded from a branch 38 commits behind `main`, over another session's upload of a minute before (`6a0bdb0b`, 12:38 UTC). It stood for four minutes, until `main` was merged and the service uploaded again (`886f85f6`). The check for new commits had printed them, and the upload ran in the same command: a check whose answer decides the next step belongs in a command of its own, or must stop it.
 - **Lesson (for `NEW_STOCK_ONBOARDING.md`):** after a new stock's first publication, read the log of every service that reads the published files.
 
-### M1715 — edge-bff's memory grows by about 200 MB at every scheduled pattern scan it runs and is not given back: the live site 150 → 870 MB in two days (asked by the user 2026-12-30: "nyala terus dan gede memorynya sampai 800MB.. penyebabnya apa ya. kalau nyala boleh, tapi jangan gede2"; fixed in `be973e6ec`, on the branch, not deployed; tested by its author only)
+### M1715 — edge-bff's memory grows by about 200 MB at every scheduled pattern scan it runs and is not given back: the live site 150 → 870 MB in two days (asked by the user 2026-12-30: "nyala terus dan gede memorynya sampai 800MB.. penyebabnya apa ya. kalau nyala boleh, tapi jangan gede2"; fixed in `be973e6ec`, on the beta since 2026-12-30 (`44d3e9935`); tested by its author only)
 
 - **Symptom:** `edge-bff-live` stands at 150 to 165 MB after its start (27 December 17:22 UTC) and climbs in steps: 28 December 04:01 UTC (11:01 WIB) 167 → 356 MB, 13:31 (20:31 WIB) 439 → 659, 29 December 13:31 620 → 872; flat between, processor 0.00 to 0.01. The beta does the same at 13:31 (315 → 567) and starts anew at its many deploys.
 - **Verified root cause (Railway's metrics by the minute, the service's log, the scan repeated here with the page's own code, `verification/edge_memory/scan_memory.py`):** the steps stand in the minutes of the scheduled scans (`app/pattern_scan.py` SCHEDULE_WIB; the log's four `downstream_wake` of pattern-worker at 04:00:21 and 13:30:29). For each of eight
@@ -27609,7 +27628,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
-### M1716 — After a move of `live` the Screener's engine made its table without the figures of three pages: it asked while the older terminal-api still answered (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the engine's log, two minutes after the move; the live site put right by a second start; fixed in `2c441ecbb`, on the branch, not deployed; tested by its author only)
+### M1716 — After a move of `live` the Screener's engine made its table without the figures of three pages: it asked while the older terminal-api still answered (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the engine's log, two minutes after the move; the live site put right by a second start; fixed in `2c441ecbb`, on `main` since 2026-12-30 (`44d3e9935`): the engine takes it with an upload made after that; tested by its author only)
 
 - **Symptom:** `screener-table` on `4355db7fa`, 17:22:41 UTC: "The Broker P&L file index: terminal-api answered 403 (gateway_only)", the same for Sector Analysis and the Leaderboard; the table in use at 17:23:31 has 17,730 series, as before, and none of the 18 new indicators has a figure. Ten and twelve minutes later nothing more was asked.
 - **Verified root cause:** the six services of `live` deploy at the same moment. The engine was up at 17:22:39, `terminal-api-live` at 17:22:48, and the older one does not let the engine read those pages' files. A 403 of terminal-api was read as "not this service's to read" for good (`src/publication.ts` `maybe`), so it was not among the files asked again after ten minutes; the next try
