@@ -2023,9 +2023,10 @@ def test_what_a_strategy_made_on_the_dates_its_first_test_had_not_seen(stand):
     with stand.page() as page:
         assert 'at' not in page(f'/v1/replay?trader={stand.trader}&name=push&version=1')[1]['figures'], 'the page is not sent when each trade was'
     # a later version, tested again on all there is: the dates of the first test stay
-    stand.sql("INSERT INTO ai_trader.call (trader, name, asked, ok, ms, characters, created_at) VALUES (%s, 'history.csv', %s, true, 1, 1, to_timestamp(%s))", stand.trader, Jsonb({'experiment': str(n + 1), 'ticker': A, 'begins': T0 - 400 * D}), stand.m.now)
-    stand.sql("INSERT INTO ai_trader.experiment (experiment_id, trader, hypothesis, rules, tickers, timeframe, indicators) OVERRIDING SYSTEM VALUE VALUES (%s, %s, 'an idea of twenty letters', 'rules of twenty letters', %s, '5m', '{}')", n + 1, stand.trader, [A])
-    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry, launched, experiments, experiment_rules) SELECT trader, name, 2, status, rules, reason, entry || '{\"stop_atr\": 3}', launched, ARRAY[%s]::bigint[], ARRAY['A'] FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", n + 1, stand.trader)
+    stand.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'an idea of twenty letters', 'rules of twenty letters', %s, '5m', '{}')", stand.trader, [A])
+    m = stand.rows('SELECT max(experiment_id) AS n FROM ai_trader.experiment WHERE trader = %s', stand.trader)[0]['n']
+    stand.sql("INSERT INTO ai_trader.call (trader, name, asked, ok, ms, characters, created_at) VALUES (%s, 'history.csv', %s, true, 1, 1, to_timestamp(%s))", stand.trader, Jsonb({'experiment': str(m), 'ticker': A, 'begins': T0 - 400 * D}), stand.m.now)
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry, launched, experiments, experiment_rules) SELECT trader, name, 2, status, rules, reason, entry || '{\"stop_atr\": 3}', launched, ARRAY[%s]::bigint[], ARRAY['A'] FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", m, stand.trader)
     replayed(stand)
     second = counted(stand)['push2']['figures']['first']
     assert (second['tests'], second['changed'], second['in'][0], second['out'][0]) == ([n], True, 50, 130)
