@@ -75720,6 +75720,62 @@
     "7a0139575"
    ],
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1721"
+   ],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-states",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1052 step 1",
+   "title": "The Terminal's chat marks a state of any indicator: extreme, normal, positive, rising, turned, back to normal, highest",
+   "finding": "To check: that a state is read by the line or band the chart shows, else the indicator's own levels, else 1 standard deviation of 120 candles, for every indicator of a share and of a coin, shown or not; that the settings are the chart's and the question's own words win; that the periods, their furthest figure and the return after them are those counted apart from it; that a word of several meanings lists its indicators with the right number of times, a clear one is marked at once, an unknown one is asked back; that the pick holds in the next question; that the buttons (only the most extreme, one side, another indicator, Change, Update) ask no model and cost nothing; that the bands stand on the prices and in the indicator's own pane alone, green for buying or high, red for selling or low; Keep and Undo; a list of stocks with a state is written in numbers or refused with the way out; 279 px to 520 px, the drawer, by the keyboard.",
+   "fix_commits": [
+    "55adccd2e",
+    "41b7f6d46"
+   ],
+   "fix_note": "apps/screener-table/src/states.ts, marks.ts, terms.json; apps/edge-bff/shared/states.ts, state-names.ts; apps/edge-bff/ai_screener/src/beside-marks.ts",
+   "author_test": "tests/marks.test.ts (every indicator, every setting, the 242 words), coin.test.ts, beside-marks.test.ts, chat_check.mjs (43 checks), counted apart on INDY's and BTC's real rows, 2026-12-30.",
+   "evidence": "EXEC.md UD1052; AI_SCREENER.md section 10"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1721"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (a list of stocks over the chart is open, step 2).",
+   "key": "agent_20261230-terminal-chat/M1721",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1721",
+   "title": "The chat marks the days of an indicator by settings that are not the chart's",
+   "finding": "Over INDY with Institutional vs Retail Net on the chart, \"below −10%\" gives the same 22 periods whether its market board is Regular or Nego and its investors all or Foreign alone (counted apart: 5 and 28); RSI of the highs gives the periods of the closes; with two RSIs on the chart the answer is of a third.",
+   "fix_commits": [
+    "55adccd2e",
+    "41b7f6d46"
+   ],
+   "fix_note": "ERRORS M1721, Solution",
+   "author_test": "By its author only: tests/marks.test.ts \"every setting of every indicator\" beside the Terminal's own calculation; INDY's real rows with the board and the investors changed.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1721"
   }
  ]
 }

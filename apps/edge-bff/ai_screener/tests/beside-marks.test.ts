@@ -38,6 +38,7 @@ describe('a word that may mean several', () => {
   });
   it('once picked, the answer says which it was taken for, and may be changed; a plain word is told by its indicator alone', () => {
     const f = find(R('extreme', {}, { term: { ...term(), i: 'FL34' } }), both); expect(f.chips).toEqual([{ t: 'Smart money: Institutional vs Retail' }, { t: 'Outside its band' }]); expect(f.change).toBe(true); const g = find(R('extreme', {}, { term: { ...term({ k: 'clear' }), i: 'FL34' } }), both); expect(g.chips).toHaveLength(2); expect(g.change).toBe(true);
+    expect(find(R('extreme', { sides: undefined, head: 'Large trades', text: 'Institutional vs Retail' }, { term: { ...term(), i: 'FL34' } }), both).chips).toEqual([{ t: 'Smart money: Institutional vs Retail' }]);
     const r = (more: object) => R('extreme', {}, more); expect([isStates(r({})), isStates(r({ seek: { test: {} } })), isStates(R('', { }, { ask: { conds: [{ i: 'I13' }] } })), isOpen(r({ term: term() })), isOpen(r({ term: { ...term(), i: 'FL34' } }))]).toEqual([true, false, false, true, false]);
   });
 });
