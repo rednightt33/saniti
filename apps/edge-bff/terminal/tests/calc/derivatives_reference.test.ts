@@ -47,7 +47,7 @@ describe('the reference line', () => {
   });
   it('of two sizes stands on either side of zero, each over its own', () => {
     for (const p of REFS) {
-      const l = run('dv_liquidations', p), o = run('dv_oi_flow', { ...p, unit:'USDT' }), t = run('dv_trap', p), v = run('dv_taker_futures', { ...p, show:'Value (USDT)' }), s = run('dv_strength', { ...p, big_len:50 });
+      const l = run('dv_liquidations', p), o = run('dv_oi_flow', { ...p, by:'Aggressive side', unit:'USDT' }), t = run('dv_trap', p), v = run('dv_taker_futures', { ...p, show:'Value (USDT)' }), s = run('dv_strength', { ...p, big_len:50 });
       const usd = (a: any[], b?: any[]) => a.map((x, i) => (x + (b ? b[i] : 0)) * c[i]), sum = (sign: number) => D.fv.map((x: number, i: number) => (x + sign * D.fu[i]) / 2);
       for (const i of AT) for (const [got, up, lo] of [[l, usd(D.sh), usd(D.lo)], [o, usd(D.xl, D.xs), usd(D.yl, D.ys)], [t, D.ts, D.tl], [v, sum(1), sum(-1)], [s, s.up_s, s.dn_s.map((x: any) => x === null ? null : -x)]]) { close(got.up[i], over(up as number[], i, p)); close(got.lo[i], -over(lo as number[], i, p)) }
     }
@@ -87,13 +87,13 @@ describe('what the pane says of it', () => {
     expect([pc, avg, off].map(p => say('dv_trap', trap, { ...p, show:'Long %' }).split(' · ')[0])).toEqual([down('More shorts at a loss, unusual'), down('More shorts at a loss, below the average of 20'), down('More shorts at a loss')]);
     const tk = { pct:[40], share:[-10], buy:[1], sell:[-2], big_b:[0], big_s:[1] }; expect([pc, avg, off].map(p => say('dv_taker_futures', tk, { ...p, show:'Buyers %' }))).toEqual([down('Sellers ahead, unusual'), down('Sellers ahead, below the average of 20'), down('Sellers ahead')]); expect(say('dv_taker_futures', tk, { ...avg, show:'Value (USDT)' })).toBe(down('Sellers 60.0%, above the average of 20'));
     const ab = { took_l:[5], took_s:[0], took:[5], big:[1], net:[-22e6], ret:[-.7], usual:[-3] }; expect([pc, avg, off].map(p => say('dv_absorption', ab, p).split(' · ')[0])).toEqual([up('Selling absorbed, unusual'), up('Selling absorbed, above the average of 20'), up('Selling absorbed')]);
-    const oi = { xl:[1], open_l:[1], far_a:[1], far_b:[1] }; expect([pc, avg, off, { ...pc, plot:'Line' }].map(p => say('dv_oi_flow', oi, p))).toEqual(['<b>Opened unusually much</b> · <b>Closed unusually much</b>', '<b>Opened above the average of 20</b> · <b>Closed above the average of 20</b>', '', '']);
+    const oi = { xl:[1], open_l:[1], far_a:[1], far_b:[1] }; expect([pc, avg, off, { ...pc, plot:'Line' }].map(p => say('dv_oi_flow', oi, p))).toEqual(['<b>Buildup unusually much</b> · <b>Closing unusually much</b>', '<b>Buildup above the average of 20</b> · <b>Closing above the average of 20</b>', '', '']);
     expect(say('dv_ls_top', { all:[60], top:[66], st:[1] }, { ...pc, ref_of:'Top traders' })).toBe(`Top traders ${up('unusually high')}`); expect(say('dv_ls_top', { all:[60], top:[66], st:[1] }, off)).toBe('');
   });
   it('shows a setting only where it does something', () => {
     const shown = (key: string, p: any) => def(key, own.find(r => r.key === key).params.map((q: any) => ({ key:q.k }))).inputs.filter((q: any) => !q.when || q.when(p)).map((q: any) => q.key).filter((k: string) => k !== 'legend');
     expect(shown('dv_absorption', { ...off })).toEqual(['plot', 'roll', 'ref', 'big_pct', 'moved', 'big_len']); expect(shown('dv_absorption', { ref:'Standard deviation' })).toEqual(['plot', 'roll', 'ref', 'ref_sd', 'ref_len', 'ref_color', 'big_len']); expect(shown('dv_absorption', avg)).toEqual(['plot', 'roll', 'ref', 'ref_avg', 'ref_color', 'big_len']);
-    expect(shown('dv_oi_flow', { ...pc, plot:'Line' })).toEqual(['plot', 'unit', 'roll']); expect(shown('dv_oi_flow', { ...pc, plot:'Histogram' })).toEqual(['plot', 'unit', 'roll', 'ref', 'ref_pct', 'ref_len', 'ref_color']); expect(shown('dv_ls_top', off)).toEqual(['plot', 'ref']); expect(shown('dv_ls_top', pc)).toEqual(['plot', 'ref', 'ref_of', 'ref_pct', 'ref_len', 'ref_color']);
+    expect(shown('dv_oi_flow', { ...pc, plot:'Line' })).toEqual(['plot', 'by', 'unit', 'roll']); expect(shown('dv_oi_flow', { ...pc, plot:'Histogram' })).toEqual(['plot', 'by', 'unit', 'roll', 'ref', 'ref_pct', 'ref_len', 'ref_color']); expect(shown('dv_ls_top', off)).toEqual(['plot', 'ref']); expect(shown('dv_ls_top', pc)).toEqual(['plot', 'ref', 'ref_of', 'ref_pct', 'ref_len', 'ref_color']);
     expect(def('dv_oi_flow').outsOf({ ...pc, plot:'Line' }).some((o: any) => o.mute)).toBe(false); expect(def('dv_trap').outsOf({ ...avg, plot:'Histogram' }).filter((o: any) => o.mute).map((o: any) => o.label)).toEqual(['Average line', 'Average line below zero']); expect(def('dv_trap').outsOf({ ...avg, show:'Long %' }).filter((o: any) => o.mute)).toHaveLength(1);
   });
   it('and its colours in words', () => {

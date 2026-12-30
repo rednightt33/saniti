@@ -166,9 +166,10 @@ function buildups(D: ContractBars, n: number): Col[] {
     const move = b - a, up = d > c; for (const o of out) o[i] = 0; if (move && d !== c) out[move > 0 ? up ? 0 : 1 : up ? 3 : 2][i] = Math.abs(move) }
   return out;
 }
-add('dv_oi_flow', { by:'Aggressive side', plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
+add('dv_oi_flow', { by:'Price direction', plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
   const value = p.unit === 'USDT', parts = (byPrice(p) ? buildups(D, n) : [D.xl, D.xs, D.yl, D.ys]).map(v => rolled(!v ? empty(n) : value ? v.map((x, i) => times(x, D.c[i])) : v, rolling(p))), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
-  const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = D.oi[i] === null ? 0 : D.oi[i]! - net(i); return began > 0 ? 100 / began : null });
+  const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = byPrice(p) ? D.oi[i - rolling(p)] ?? 0 : D.oi[i] === null ? 0 : D.oi[i]! - net(i);      // by the price a candle that stood still counts for nothing, so the parts do not add up to the way there
+    return began > 0 ? 100 / began : null });
   const [xl, xs, yl, ys] = parts.map(v => v.map((x, i) => times(x, by[i]))), both = (a: Col, b: Col) => each(n, i => a[i] === null || b[i] === null ? null : a[i]! + b[i]!);
   const opened = both(xl, xs), closed = both(yl, ys), { up, lo, far_a, far_b } = sided(opened, closed, p);
   /* one colour for both sides leaves them told apart by its strength: the shorts are pale then and are drawn to the end of both, over the longs (the same colour, so what lies under them stays full) */

@@ -60,12 +60,16 @@ describe('the indicators of a perpetual contract', () => {
   it('Open Interest Flow names each part by its own figure and colour (the user 2026-12-27)', () => {
     const def = derivHooks.def!(reg.find(r => r.key === 'dv_oi_flow'), { inputs:[] }, api), pc = { unit:'% of OI', plot:'Histogram' }, usd = { ...pc, unit:'USDT' }, raw = { open_l:[1], open_s:[.3], close_l:[-.5], close_s:[-.1], xl:[.7], xs:[.3], yl:[-.4], ys:[-.1] };
     const bars = def.outsOf(pc).map((o: any) => ({ o, kind:'hist' }));
-    expect(bars.map((b: any) => [b.o.label, b.o.colors[0], def.words(pc, def.figure(b, 0, raw) ?? raw[b.o.k as 'xl'][0])])).toEqual([['Long open', '#089981', '0.7%'], ['Short open', '#f23645', '0.3%'], ['Long close', '#a5d8cf', '0.4%'], ['Short close', '#f8b4ba', '0.1%']]);
-    expect(def.outsOf({ ...pc, plot:'Line' }).map((o: any) => [o.k, o.label])).toEqual([['xl', 'Long open'], ['xs', 'Short open'], ['yl', 'Long close'], ['ys', 'Short close']]); expect(def.figure({ o:{ k:'xl' } }, 0, raw)).toBeNull();
+    expect(bars.map((b: any) => [b.o.label, b.o.colors[0], def.words(pc, def.figure(b, 0, raw) ?? raw[b.o.k as 'xl'][0])])).toEqual([['Long buildup', '#089981', '0.7%'], ['Short buildup', '#f23645', '0.3%'], ['Long unwinding', '#a5d8cf', '0.4%'], ['Short covering', '#f8b4ba', '0.1%']]);
+    expect(def.outsOf({ ...pc, plot:'Line' }).map((o: any) => [o.k, o.label])).toEqual([['xl', 'Long buildup'], ['xs', 'Short buildup'], ['yl', 'Long unwinding'], ['ys', 'Short covering']]); expect(def.figure({ o:{ k:'xl' } }, 0, raw)).toBeNull();
     expect([def.title(pc), def.title(usd)]).toEqual(['Open Interest Flow (per candle, Binance)', 'Open Interest Flow (USDT per candle, Binance)']);
     expect([-.034, .0012, 0, 12.34].map(v => def.words(pc, v))).toEqual(['0.03%', '<0.01%', '0.0%', '12.3%']); expect(def.words(usd, -2.5e6)).toBe('2.50M');
     expect([-10, .5, 0].map(v => def.axisFmt(pc, v))).toEqual(['−10.0%', '0.50%', '0%']); expect(def.scaleOf({ o:{ k:'open_l' }, kind:'hist' }, { minValue:2, maxValue:3 })).toEqual({ minValue:0, maxValue:3 });
     expect([said('dv_oi_flow', 0, raw, pc, 1, 'ready', false), said('dv_oi_flow', 0, { open_l:[null] }, pc, 1, 'ready', false)]).toEqual(['', 'No data on this candle']);
+    /* by the way of the price a candle is one of the four: the others are left out, and what made it so is said (UD1047) */
+    const by = { ...pc, by:'Price direction', roll:1 }, one = (o: any) => ({ open_l:[0], open_s:[0], close_l:[0], close_s:[0], xl:[0], xs:[0], yl:[0], ys:[0], ...o }), covering = one({ ys:[-.3], close_l:[-.3], close_s:[-.3] });
+    expect(bars.filter((b: any) => !def.omit(b, 0, covering, by)).map((b: any) => b.o.label)).toEqual(['Short covering']); expect(bars.filter((b: any) => !def.omit(b, 0, covering, { ...by, roll:12 }))).toHaveLength(4); expect(bars.filter((b: any) => !def.omit(b, 0, covering, pc))).toHaveLength(4);
+    expect([covering, one({ xl:[1] }), one({ xs:[1] }), one({ yl:[-1] }), one({})].map(x => said('dv_oi_flow', 0, x, by, 1, 'ready', false))).toEqual(['price up, open interest down', 'price up, open interest up', 'price down, open interest up', 'price down, open interest down', 'price or open interest did not move']);
   });
   it('every pane names its colours at its bottom left, whatever is chosen, and can put them away (the user 2026-12-27)', () => {
     for (const r of own) { const def = derivHooks.def!(r, { inputs:[] }, api), all = (q: string) => r.params.find((x: any) => x.k === q)?.opts ?? [undefined];

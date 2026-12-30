@@ -2371,7 +2371,7 @@
 ],
 "fill": null,
 "fillOpacity": 14,
-"tip": "Long buildup, short buildup, long unwinding, dan short covering tiap candle.",
+"tip": "Long dan short yang dibuka atau ditutup: long buildup, short buildup, long unwinding, short covering.",
 "info": "Open Interest Flow memberi nama pada perubahan open interest di Binance. Di atas nol open interest naik: long buildup (hijau pekat) atau short buildup (merah pekat). Di bawah nol open interest turun: long unwinding (hijau muda) atau short covering (merah muda). Read by Price direction memakai arah harga candle itu: naik bersama harga long buildup, naik saat harga turun short buildup, turun saat harga turun long unwinding, turun saat harga naik short covering. Read by Aggressive side melihat siapa yang agresif tiap 5 menit, bukan arah harga, jadi hasilnya bisa berbeda. Dua-duanya perkiraan, karena setiap kontrak selalu punya satu long dan satu short. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari jumlah kedua sisi.",
 "display": "",
 "position": "Separate indicator pane"
