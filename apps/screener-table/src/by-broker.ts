@@ -8,7 +8,7 @@ import { isTime, lengthOf, settingsIn, sideOf, type Side } from './sums.ts';
 import { spanOf } from './words.ts';
 
 export type Clients = 'Foreign' | 'Domestic';
-export interface BrokerRow extends GroupRow { /** its name in full */ full?: string }
+export interface BrokerRow extends GroupRow { /** what it is called, as the table of one stock's brokers calls it */ full?: string }
 const short = (x: number): number => Number(x.toPrecision(7)), FIRST = 3, no = (f: string, m: string): never => { throw new Refused(f, m) };
 /** what says the days: net buying, of everybody */
 export function daysOf(S: Screener, c: Cond | undefined): { r: { from: string; to: string }; last: number; text: string } {
@@ -17,7 +17,7 @@ export function daysOf(S: Screener, c: Cond | undefined): { r: { from: string; t
   const W = S.flows ?? no('by', 'The broker data is being prepared here. Ask again in a few minutes.') as never, n = c.dates ? 0 : lengthOf(settingsIn(i, c)), r = c.dates ?? W.ending(0, n) ?? no('figures', `There are not ${n} days of broker data yet: it starts on ${W.first}.`) as never; return { r, last: n, text: c.dates ? spanOf(c.dates) : `${n} ${n === 1 ? 'day' : 'days'}` };
 }
 export function byBroker(S: Screener, a: Ask, c: Cond | undefined, low: boolean, clients?: Clients): Omit<Groups, 'rows'> & { rows: BrokerRow[] } {
-  const { r, last, text } = daysOf(S, c), { hit, inside, gone } = S.matching(a, []), ks = Array.from(hit.keys()).filter(k => hit[k]), eligible = inside.reduce((n, x) => n + +!!x, 0), names = new Map<string, string>(((S.table.file.meta as any).brokers ?? []).map((b: any) => [b.code, String(b.name ?? '')])), sides: Side[] = clients ? [clients === 'Foreign' ? 'F' : 'D'] : ['F', 'D'], way = low ? 1 : -1;
+  const { r, last, text } = daysOf(S, c), { hit, inside, gone } = S.matching(a, []), ks = Array.from(hit.keys()).filter(k => hit[k]), eligible = inside.reduce((n, x) => n + +!!x, 0), names = new Map<string, string>(((S.table.file.meta as any).brokers ?? []).map((b: any) => [b.code, String(b.name ?? '').replace(/(?: and)? Sekuritas(?: Indonesia$)?/i, '').replace(/ Tbk\.?$/i, '').trim()])), sides: Side[] = clients ? [clients === 'Foreign' ? 'F' : 'D'] : ['F', 'D'], way = low ? 1 : -1;
   if (!ks.length) no('conds', 'No stock is left to tell the brokers of.');
   const rows = S.flows!.codes().flatMap((code): BrokerRow[] => { const net = S.netOf(sides.map(x => sideOf(code, x) /* a broker's own rows are of the regular market alone (flows.ts) */), r, last), of = ks.filter(k => net[k]); if (!of.length) return []; const all = of.reduce((s, k) => s + net[k], 0) / 1e9;
     return [{ name: code, ...(names.get(code) ? { full: names.get(code)! } : {}), of: of.length, stocks: of.filter(k => net[k] > 0).length, v: [short(all)], first: of.sort((x, y) => (net[x] - net[y]) * (all < 0 ? 1 : -1)).slice(0, FIRST).map(k => [S.stock(k).ticker, short(net[k] / 1e9)]) }] }).sort((x, y) => (x.v[0]! - y.v[0]!) * way || (x.name < y.name ? -1 : 1));
