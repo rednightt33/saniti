@@ -1216,7 +1216,7 @@ def test_the_derivatives_before_what_a_chart_opens_with_are_published_with_the_o
     assert m['older'] == {} and m['begins']['5m']['f'] == ts(2026, 11, 1) and m['begins']['1h']['f'] == begin and 's' not in m['begins']['1h']
     assert m['begins']['1h']['oi'] == known // 3600 * 3600
     opened = m['files']
-    world.run(older='1h', deep='5m')
+    assert world.run(older='1h', deep='5m')[0]['why'] == {'derivatives': 1}, 'the coin without a contract is not written again'
     m = world.manifest('CRYPTO:AAA')['derivatives']
     assert m['files'] == opened and [e['part'] for e in m['older']['5m']] == ['2026-09', '2026-10'] and '15m' not in m['older']
     five = [t for e in P.derivatives.entries_of(m, '5m') for t in world.doc(e)['t']]
