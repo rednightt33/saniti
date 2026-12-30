@@ -19,6 +19,9 @@ export class NotSupported extends Error {}
 /** terminal-api or the bucket itself does not answer: every asset waits for it. Any other failure is the asset's own (it is not published, one of its files is not as announced), and no reason to leave the others unread:
     one alert on a coin that was gone kept the engine from reading every other coin (the audit of 2026-12-30, ERRORS M1764) */
 export class Unreachable extends Error { override name = 'Unreachable' }
+/** dropped on the way: worth one more question */
+class Dropped extends Unreachable {}
+const AGAIN_MS = 300;
 const CALENDAR = '24/7 UTC';
 
 /** the candles of published documents, oldest first; a day's row is keyed by its date */
@@ -36,11 +39,17 @@ export class AssetFiles {
   private readonly o: FilesOptions; private readonly onBucket: (url: string) => boolean; private readonly max: number;
   constructor(o: FilesOptions) { this.o = o; this.onBucket = fileOriginOf(o.fileOrigin)!; this.max = o.maxBytes ?? 64 * 1024 * 1024 }
 
+  /** one question, asked once more where the other side dropped it: a connection that broke, an answer of 408 or 5xx. Three such in a day (2026-12-30) cost an AI its test data and EDGE a coin of its counts for an hour, and each was answered
+      the next time. Not after our own time was up (it has waited long enough), nor what a second question does not change */
   private async ask(url: string, init: RequestInit, what: string): Promise<Uint8Array> {
-    let r: Response; try { r = await (this.o.fetch ?? fetch)(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(this.o.timeoutMs ?? 20000) }) } catch (e) { throw new Unreachable(`${what}: ${(e as Error).name}`) }
-    if (!r.ok) throw new (r.status >= 500 || [401, 403, 408, 429].includes(r.status) ? Unreachable : Error)(`${what}: answered ${r.status}`);
+    try { return await this.once(url, init, what) } catch (e) { if (!(e instanceof Dropped)) throw e; await new Promise(ok => setTimeout(ok, AGAIN_MS)); return this.once(url, init, what) }
+  }
+  private async once(url: string, init: RequestInit, what: string): Promise<Uint8Array> {
+    const lost = (e: unknown) => new ((e as Error).name === 'TimeoutError' ? Unreachable : Dropped)(`${what}: ${(e as Error).name}`);
+    let r: Response; try { r = await (this.o.fetch ?? fetch)(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(this.o.timeoutMs ?? 20000) }) } catch (e) { throw lost(e) }
+    if (!r.ok) throw new (r.status >= 500 || r.status === 408 ? Dropped : [401, 403, 429].includes(r.status) ? Unreachable : Error)(`${what}: answered ${r.status}`);
     const size = Number(r.headers.get('content-length') ?? 0); if (size > this.max) throw new Error(`${what}: ${size} bytes is too large`);
-    const b = new Uint8Array(await r.arrayBuffer()); if (b.byteLength > this.max) throw new Error(`${what}: ${b.byteLength} bytes is too large`);
+    let b: Uint8Array; try { b = new Uint8Array(await r.arrayBuffer()) } catch (e) { throw lost(e) } if (b.byteLength > this.max) throw new Error(`${what}: ${b.byteLength} bytes is too large`);
     return b;
   }
   private async api(path: string, what: string, body?: unknown): Promise<any> {

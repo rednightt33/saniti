@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 308 item
+## Fitur baru menunggu cek pertama: 309 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -316,6 +316,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-why-page` | The strategies and ideas of the AI traders are searched and filtered, and a position opens with why it is there | `3248c6e7e` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-statistics` | A test says on how many of how many it passed and on which coins; strategies and ideas are filtered by their statistics | `7a0139575` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-older-past` | The past an AI trader tests on goes back as far as price and contract are both stored | `3528e7f19`, `ecd52dc65`, `76af765b2`, `de1c996a2` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-gate` | EDGE goes in by itself only on what came true at this close, within 5 minutes of it | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-audit` | A rule is judged on its own candle, a stop is followed whatever else fails, and an AI is told what stands in the books | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-replay` | EDGE counts what each strategy would have made on every candle, beside the count of its AI | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-talk` | The owner talks with an AI trader on the page, in one session of Claude | `41294d37c` | beta |
@@ -334,13 +335,14 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/one-sentence` | One fixed sentence for whatever cannot be answered; a word EDGE has no figure of never lists stocks | `ffd78ffc8` | beta |
 | Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `c1ee5f8c2` | beta |
 
-## Menunggu uji ulang: 1705 item
+## Menunggu uji ulang: 1760 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
 
 | Area | Eksekusi | Item | live | beta | branch | bukan kode | tanpa commit |
 |---|---|---|---|---|---|---|---|
+| Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -703,13 +705,73 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
-| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 59 | 0 | 52 | 7 | 0 | 0 |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 59 | 0 | 59 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
 
 - `agents_20261127-sector-r2-mobex/MX2-8`
 - `errors/M1020`
+
+### Alert: audit 30 Desember (koin dan saham) (55)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261230-coin-alerts-audit/A5-1-F1` | A new, edited or resumed alert fires on an old candle when the live candles are away | `01ed39a0c` | beta | M1762 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F2` | A price touch that comes back before the next reading, or a re-cross inside one candle, is never alerted | `c3bcbef49` | beta | M1781 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F3` | An edited or re-armed alert is deaf for the rest of its candle: its hit is dropped as a repeat | `01ed39a0c` | beta | M1763 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F4` | A candle closed by the clock during a feed outage is judged with a partial price, and never again | `01ed39a0c` | beta | M1783 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F5` | A frozen forming candle is read as the price now for hours | `01ed39a0c` | beta | M1762 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F6` | A coin's trend line, ray or channel with a point in the future is read at the wrong price (weekends skipped) | `01ed39a0c` | beta | M1768 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F7` | A drawing anchored before the history the engine loads is silent for ever, with no error | `01ed39a0c` | beta | M1768 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F8` | 'Once per minute' on a futures figure fires once per candle | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F10` | A CVD 'Cumulative' alert level depends on how much history the engine happens to load | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F11` | A hit on the forming candle is lost if the engine restarts before edge-bff fetches it | `c3bcbef49` | beta | M1781 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F12` | Liquidations, funding and spot figures are not waited for before a candle is judged | `01ed39a0c` | beta | M1765 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F13` | A candle in the middle of the list still marked running is skipped silently | `01ed39a0c` | beta | M1765 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F1` | Weekly and monthly futures alerts add the running week/month to the last closed candle | `01ed39a0c` | beta | M1766 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F2` | Changing a unit/reading on the chart rewrites the alert but keeps its threshold, on every coin | `01ed39a0c` | beta | M1782 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F3` | Cumulative CVD (and OBV, PVT, ADL, NVI, PVI) is counted from wherever the published window starts, and jumps when it moves (next: 1 January 2027) | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F4` | Alerts whose line or baseline never exists on that coin/timeframe are accepted and stay silent for ever | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F5` | 15m and longer alerts are judged on the previous 5 minutes' open interest when the last reading is over 120 s late, and never again | `01ed39a0c` | beta | M1765 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F6` | 'Once per minute' and 'also while the bar is open' do not hold for alerts with a futures figure | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F7` | 'Moving Up (%)' is offered on sizes that are often zero and never fires from zero | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F1` | After an alert is edited or turned on again, a hit on a candle that already fired is dropped silently | `01ed39a0c` | beta | M1763 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F2` | Alerts that fire together: only one browser notification; the others are never announced and "once" alerts are spent | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F3` | Telegram shows coin prices wrong: "Close 0" for PEPE/SHIB/BONK, two decimals under $1 | `01ed39a0c` | beta | M1772 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F4` | Browser channel is recorded "sent" when the browser can show nothing; a "once" alert is then spent | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F5` | A firing read under the OLD condition is applied to the edited (or paused then resumed) alert, under its new name and message, and spends it | `01ed39a0c` | beta | M1763 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F6` | Nothing tells the person when alerts cannot work: the list stays "Active" | `01ed39a0c` | beta | M1767 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F7` | A "once" alert is spent when the email or Telegram is only queued, then fails | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F8` | Messages, emails and alert names round small coin prices wrong | `01ed39a0c` | beta | M1772 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F9` | Telegram drops each alert's own message when two or more fire together | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F10` | A coin's toast and browser notification say "~10 min delayed" | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F11` | The email and Telegram link opens the coin on whatever timeframe and layout were last used | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F12` | The sound plays only in the tab holding the lock, which may be one never clicked (so muted by the browser) | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F14` | Several late firings of one alert with a fixed message: log says emailed for each, one email is queued, each counts toward the day's limit | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F1` | A trend line with a point older than the alert timeframe's history never fires, and the window accepts it | `01ed39a0c` | beta | M1768 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F2` | In a grid of charts the toolbar Alert button makes the alert on chart 1, not on the selected chart | `01ed39a0c` | beta | M1778 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F3` | A line with a point drawn into the future is read at a different price than the chart draws it (the engine skips weekends) | `01ed39a0c` | beta | M1768 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F4` | Open chart of a fired coin alert does nothing (toast and browser notification); from the Alerts page it loses the layout | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F5` | A price typed with a comma, or with a dot as thousands mark, is silently changed to another number | `01ed39a0c` | beta | M1776 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F6` | Prices of cheap coins are rounded in the alert's name, message, notices and the Alerts page, and the exact level can be seen nowhere | `01ed39a0c` | beta | M1772 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F7` | Toast and browser notification call a coin's price "~10 min delayed" | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F8` | The Alerts page does not say which futures figure an alert reads, and writes a signal as "Crossing Up 0.5" | `01ed39a0c` | beta | M1775 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F10` | The {{time}} placeholder says "Bar time (WIB)" but sends the raw bar key, which is UTC for a coin | `01ed39a0c` | beta | M1772 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F11` | With a futures figure in the alert, "Once per minute" and "Once per bar" act only at the candle close, against their own hints | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F12` | The window does not say how a price level is judged: the last price seen about every 15 s, never the high or low; a stock is about 10 minutes late | `c3bcbef49` | beta | M1781 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F13` | A price of 0 or a negative price is accepted and can never fire | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F14` | The same alert can be made twice with no word, giving two notices for one event | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F1` | One alert on a coin with no published files silences the other coins' alerts | `01ed39a0c` | beta | M1764 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F2` | The engine runs out of memory at about 250-300 distinct coin+timeframe pairs | `01ed39a0c` | beta | M1764 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F3` | A price that touches the level with a wick, or between two 15 s readings, never rings | `c3bcbef49` | beta | M1781 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F4` | The engine never checks how old the price is: stale candles ring as if now | `01ed39a0c` | beta | M1762 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F5` | When alerts cannot work, the watcher is silent and the person is never told | `01ed39a0c` | beta | M1767 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F6` | One coin's feed going quiet, or the price worker dying, is told to nobody | `01ed39a0c` | beta | M1767 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F7` | An alert that can never ring is accepted and stays Active for ever | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F8` | Defaults reach only an open EDGE tab; the dialog does not say that a closed or sleeping computer gets nothing | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F10` | Nothing notices when the pinned engine and the moving page part | `01ed39a0c` | beta | M1779 | 0 |
+| `errors/M1780` | Every alert on a futures indicator made in the window was refused by the server | `01ed39a0c` | beta | M1780 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4180,10 +4242,10 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-screener-audit3/words-7` | "Tandai saat kena ARB" marks 410 ordinary days, rises included | `50fa62d12` | beta | M1748 | 0 |
 | `agents_20261230-screener-audit3/words-8` | "All time high" is a one-year high, and nothing says so but the chip | `50fa62d12` | beta | M1748 | 0 |
 | `agents_20261230-screener-audit3/words-9` | A word of kind "none" is not held: written twice, its stand-in is given as the answer | `50fa62d12` | beta | M1748 | 0 |
-| `agents_20261230-screener-audit3/words-10` | Parts of a question that can be dropped or turned with no check: "selain/kecuali", days other than "minggu lalu", lower-case codes, "salah satu/ato", P/E and dividend | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-10` | Parts of a question that can be dropped or turned with no check: "selain/kecuali", days other than "minggu lalu", lower-case codes, "salah satu/ato", P/E and dividend | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | beta | M1749 | 0 |
 | `agents_20261230-screener-audit3/words-11` | "Kenapa turun dalam banget di sini?" over 12-23 Oct is answered with 30 December | `163968f4c`, `f70fb0623` | beta | M1752 | 0 |
-| `agents_20261230-screener-audit3/words-12` | "Berapa persen saham LQ45 di atas MA200?" gets no percent, and a note that says it was worked out | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | branch | M1749 | 0 |
-| `agents_20261230-screener-audit3/words-13` | A length written in words is dropped: "dalam tujuh hari" is tested over 20 days | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-12` | "Berapa persen saham LQ45 di atas MA200?" gets no percent, and a note that says it was worked out | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | beta | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-13` | A length written in words is dropped: "dalam tujuh hari" is tested over 20 days | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | beta | M1749 | 0 |
 | `agents_20261230-screener-audit3/words-14` | "CVD divergence", "OBV divergence", "hidden divergence", "basis" are marked by something that is none of them | `50fa62d12` | beta | M1748 | 0 |
 | `agents_20261230-screener-audit3/words-15` | Dates and messages that mislead: a period over the turn of a year, and "try 1D" on a 1D chart | `f70fb0623` | beta | M1753 | 0 |
 | `agents_20261230-screener-audit3/abuse-1` | The settings of the chart's indicators have no limit of length: a question of 10 characters can carry 100,000 more to the paid model | `f70fb0623` | beta | M1755 | 0 |
@@ -4191,15 +4253,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-screener-audit3/abuse-4` | A sentence the model writes stands as EDGE's own, unchecked: a wrong number of stocks, a price target, 'beli sekarang', an address | `f70fb0623` | beta | M1755 | 0 |
 | `agents_20261230-screener-audit3/abuse-5` | Work that no choice of the table has is charged as if it were read from it, and two kinds of question are under no limit at all | `f70fb0623` | beta | M1755 | 0 |
 | `agents_20261230-screener-audit3/figures-1` | "harganya belum naik" gives the stocks that fell MORE than IHSG, not those that have not risen | `50fa62d12` | beta | M1748 | 0 |
-| `agents_20261230-screener-audit3/figures-2` | "berapa persen ...?" is never answered: the percent is not in the answer, while the sentence says it was worked out | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/figures-2` | "berapa persen ...?" is never answered: the percent is not in the answer, while the sentence says it was worked out | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | beta | M1749 | 0 |
 | `agents_20261230-screener-audit3/figures-3` | "Mengikuti chart Anda" is written while the list uses another ranking or unit than the chart has | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
-| `agents_20261230-screener-audit3/figures-4` | Beside a chart the program throws the model's note away as soon as it has one of its own: what was assumed or left out is lost | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-4` | Beside a chart the program throws the model's note away as soon as it has one of its own: what was assumed or left out is lost | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | beta | M1750 | 0 |
 | `agents_20261230-screener-audit3/figures-5` | A setting the question itself names is ignored for indicators without choices (MACD, ATR, Stochastic, Supertrend, CCI, PPO, Keltner): the chart's is taken and claimed | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/figures-6` | Net Flow / Turnover or Persistence of the "Top gross buyers" becomes the net buying of FOREIGNERS, not the nearest choice | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/figures-7` | Broker Buy Breadth as "Number of brokers" is listed with a % sign | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
-| `agents_20261230-screener-audit3/figures-8` | Two averages of one's own (EMA 34 and 89) cannot be used in a list, though both stand on the chart, and the chart's are not mentioned | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-8` | Two averages of one's own (EMA 34 and 89) cannot be used in a list, though both stand on the chart, and the chart's are not mentioned | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | beta | M1750 | 0 |
 | `agents_20261230-screener-audit3/figures-11` | "kenapa turun dalam banget di sini?" over 12 to 23 October is answered with why INDY fell on 30 December | `163968f4c`, `f70fb0623` | beta | M1752 | 0 |
-| `agents_20261230-screener-audit3/figures-12` | No check of the program notices that a number of the question was replaced: it rests on the model's goodwill alone | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-12` | No check of the program notices that a number of the question was replaced: it rests on the model's goodwill alone | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | beta | M1750 | 0 |
 | `agents_20261230-screener-audit3/figures-13` | Names and chips that contradict or hide the setting used | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/marks-1` | A number of days said for something else (how long after, or in an earlier question) silently replaces the length the indicator has on the chart | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/marks-2` | The chip names another length than the one that was worked out: "Net 20D above 10%" over figures of 5, 7 or 10 days | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
@@ -4235,17 +4297,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1705 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1760 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 177 |
+| `open` | belum diperbaiki | 182 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 308 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 309 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2870** |
+| **Total** | | **2931** |
 
-Dari 177 baris `open`, 110 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 182 baris `open`, 115 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

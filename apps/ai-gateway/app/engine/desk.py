@@ -51,6 +51,12 @@ def first_open(moment):
     return at((int(moment.timestamp()) // 300 + 1) * 300)
 
 
+def in_time(now, closed):
+    """whether what is decided at `now` still goes in at the candle a signal of the close `closed` goes in at. The one gate of an entry EDGE makes by itself, whatever kept it: the engine, the indicator service, a feed or the database (the user
+    2026-12-30: "assume mesin edge digunakan real time for trading, maka pasti projected P&L akan gerak dan tidak akurat?", then "Ok gas"). A later price is not the one its rule was tested at"""
+    return first_open(now) <= closed + STEP
+
+
 def kept(reasons):
     """the reasons as ai_trader.run keeps them: never longer than its column, whatever anybody wrote; the AI is told them whole"""
     out = []
@@ -185,6 +191,9 @@ class Desk:
                         words = await getattr(self, 'left' if d['action'] == 'pass' else d['action'])(c, acc, d)
                 except psycopg.OperationalError:
                     raise                                   # the database, not the decision: the whole look is made again
+                except rules.TooLate as e:                  # its signal is one that was left, and nobody is called for it
+                    words, done = f'Not done: {e}.', False
+                    await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = 'edge_late', decision_id = NULL WHERE signal_id = %s", (d['signal_id'],))
                 except Exception as e:  # noqa: BLE001 - this decision alone falls, never the look that follows the other trades
                     if not isinstance(e, rules.NotOpened):
                         self.log('decision_failed', trader=acc['trader'], decision=d['decision_id'], error=type(e).__name__, sqlstate=getattr(e, 'sqlstate', None))
@@ -219,6 +228,8 @@ class Desk:
 
     async def open(self, c, acc, d):
         """the owner's list says what may stop an entry; here it is the owner's Pause alone, and at its candle the leverage of all positions together (enter)"""
+        if d['by_edge'] and not in_time(self.now(), d['candle_closed_at']):
+            raise rules.TooLate('EDGE could not go in within 5 minutes of the close')
         if acc['paused']:
             raise rules.NotOpened('trading is paused by the owner')
         # the newest test of the rule it uses, on this coin: a test that held on another coin or for another rule is not its own
@@ -431,7 +442,8 @@ class Desk:
 
     async def ring(self, c, acc, mine):
         """An alarm rings for a coin at the close where it became true, and then keeps quiet there. Every close is judged once, in turn. What was true when it was set is not new.
-        The entry rule of a strategy keeps no quiet, and what is true already when the strategy is saved counts (the user 2026-12-29). Only where the version before was true there too, and the engine went in by it, it is the same signal, not another
+        The entry rule of a strategy keeps no quiet. What is true already when the strategy is saved is written down, and is no new signal (`signals`; the user 2026-12-30, in place of 2026-12-29). Where the version before was true there too, and
+        the engine went in by it, it is the same signal and not written again
         -> {(alarm, coin): the close it was judged at}"""
         fresh = []
         for a in mine:
@@ -500,9 +512,11 @@ class Desk:
             far, there, room = laid(e, now, atr, at) if atr else ({'stop': None, 'target': None}, [], True)
             signal = (await self.one(c, '''INSERT INTO ai_trader.signal (trader, strategy_id, ring_id, ticker, side, timeframe, at, checks, hold_hours, stop_distance, target_distance) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING signal_id''',
                                      a['trader'], s['strategy_id'], ring, t, e['side'], a['timeframe'], closed, Jsonb(checks), min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours']), far['stop'], far['target']))['signal_id']
-            held = s['launched'] and e.get('one_at_a_time') and await self.holds(c, a['trader'], t, s['name'] if e['one_at_a_time'] == 'strategy' else None)
-            if not room or not s['launched'] or held:
-                await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = %s, answered_at = %s WHERE signal_id = %s", ('no_room' if not room else 'held' if held else 'not_launched', self.now(), signal))
+            # the gate: only what came true at this very close, and only while EDGE can still go in when its tests do
+            kept_out = 'not_new' if x['was'] else None if in_time(self.now(), closed) else 'edge_late'
+            held = not kept_out and s['launched'] and e.get('one_at_a_time') and await self.holds(c, a['trader'], t, s['name'] if e['one_at_a_time'] == 'strategy' else None)
+            if kept_out or not room or not s['launched'] or held:
+                await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = %s, answered_at = %s WHERE signal_id = %s", (kept_out or ('no_room' if not room else 'held' if held else 'not_launched'), self.now(), signal))
                 continue
             if not atr:                                     # the ring stays untold, so its AI is called for it
                 self.log('signal_without_atr', trader=a['trader'], ticker=t, timeframe=a['timeframe'])

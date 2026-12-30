@@ -1,5 +1,28 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: a file that was dropped on the way is asked for once more; `asset-indicator-worker` `7b6b49f2`
+
+- **The user's go (2026-12-30):** "Oke, jalankan.", to "Boleh saya pasang percobaan ulang otomatis itu di mesin indikator (dev)?" The live site is not in it.
+- **Sync:** `origin/main` merged before the upload; nothing WAITING or BUILDING. Between two 15-minute closes, for an entry of EDGE's own is made within 5 minutes of a close or not at all.
+- **`asset-indicator-worker` `7b6b49f2`** (it was `be285605`) SUCCESS 12:40 UTC (ERRORS M1784). No variable, no migration, no change of cost.
+- **Rollback:** `be285605`.
+
+## 2026-12-30 — EXEC-COIN-ALERTS UD1071, a touch counts: `edge-bff` `3a19f294` and `alert-worker` `42b87037`, both on `c3bcbef49`
+
+- **The user's go (2026-12-30):** "Boleh", to "Boleh saya pasang aturan sentuh sekarang ke beta dan ke mesin alert yang dipakai situs live juga?".
+- **Sync:** `origin/main` `f8b7b4d7e` merged before the push; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `main` `f8b7b4d7e` to `c3bcbef49`: `edge-bff` `3a19f294`** (it was `ef01a019`) SUCCESS 12:09 UTC, `/version` `c3bcbef49`, `/ready` 200: the window's hints, "Reached" in a message. `telegram-monitor` SKIPPED.
+- **2. `alert-worker` `42b87037`** (it was `52834a76`, `112ca0c62`) SUCCESS 12:17 UTC, pinned to `c3bcbef49` and running it (read back: `engine_lock.py`). Its health check failed once while the process started, as at every start, and passed.
+- **The live site** (`4355db7fa`) shares the engine; it holds no alert.
+- **Rollback:** `alert-worker`: its source to `112ca0c62`; `edge-bff` `ef01a019`; in any order: the server drops nothing the older engine sends, and the older engine reads a state with `began` as one without.
+
+## 2026-12-30 — EXEC-AI-TRADER: one gate before an entry EDGE makes by itself, and what stands beside a count; `ai-gateway` `2197c863`, `ai-trader-engine` `e1a0d899` on `2588ff90e`
+
+- **The user's go (2026-12-30):** "Ok gas", to the recap of A (the gate, 5 minutes), B (three pieces of information in the journal, 24 hours for "the same trade") and C (one sentence in the instructions of the ten AIs). The gate takes the place of the user's word of 2026-12-29 on what is true already when a strategy is saved. The live site, the page and the costs are not in it.
+- **Sync:** `origin/main` merged before the uploads; nothing WAITING or BUILDING.
+- **1. `ai-gateway` `2197c863`** (it was `14662ead`) and **2. `ai-trader-engine` `e1a0d899`** (it was `047e2255`), both SUCCESS 12:26 UTC. No migration, no variable. Every strategy is counted once more, since its row lacks when its trades were (`engine/replay.py` DUE). **3. The ten scheduled tasks:** the one sentence, each read back and compared with the file it was sent from.
+- **Rollback:** `ai-trader-engine` `047e2255` and `ai-gateway` `14662ead`, together with the sentence of before; the rows written meanwhile (`edge_late`, `not_new`) are read by either as signals that were left.
+
 ## 2026-12-30 — EXEC UD1061 on the beta, the engine once more: what the last 14 questions showed; `screener-table-beta` `7cdcd8dc` on `d44346b5b`
 
 - **The user's go (2026-12-30):** that of the entry below ("feel free to deploy"). The page was not deployed with it, and the live site is untouched.
@@ -13,6 +36,18 @@
 - **1. `screener-table-beta` `f11546bb`** (it was `412ebd52`) SUCCESS 11:44 UTC. **2. `main` `99f7f43bb` to `2d4e3c4ed`: `edge-bff` `ef01a019`** (it was `7d637930`) SUCCESS 11:50 UTC, `/version` `2d4e3c4ed`. **3. 14 questions to the real model**, whose fixes are the entry above. No migration, no variable, no new service.
 - **What it costs:** nothing more by itself. A call given up is now counted against the day's US$ 2 at US$ 0.001 at least (Max: 0.004), so the day's money ends sooner on slow days.
 - **Rollback:** `edge-bff` `7d637930` (`112ca0c62`), `screener-table-beta` `412ebd52` (`4af774721`), the page first; either page reads either engine's answers.
+
+## 2026-12-30 — EXEC-COIN-ALERTS, the fixes of the audit: `edge-bff` `905b2884` and `telegram-monitor` `dcf92683` on `01ed39a0c`, `alert-worker` `52834a76` on `112ca0c62`, `asset-redis-worker` `3b8c72f7`, `idx-redis-worker` `0bbdb784`
+
+- **The user's go (2026-12-30):** "Ok agree", to "Boleh saya pasang perbaikannya sekarang ke semua bagian di atas, termasuk yang dipakai situs live, lalu membangun aturan sentuh sesudahnya?" (the parts named in the question: the beta's page and server, the alert engine, both price workers, the watcher's Telegram).
+- **Sync:** `origin/main` `75b28ee03` held by the branch; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `main` `75b28ee03` to `01ed39a0c`: `edge-bff` `905b2884`** (it was `1ba59592`) and **`telegram-monitor` `dcf92683`** SUCCESS 11:28 UTC, `/ready` 200; two minutes later the beta moved on to `112ca0c62` with another session's push, which holds this one.
+- **2. `alert-worker` `52834a76`** (it was `f699bf48`, `c1ee5f8c2`) SUCCESS 11:30 UTC. **Asked for `01ed39a0c`, deployed `112ca0c62`**: with a staged source, `commitSha` holds later pushes off, but the deployment itself takes the newest commit of the branch (the service's configuration still says `01ed39a0c`).
+  The two differ for the engine in `asset-indicator-worker/src` alone (a half-built spot row is read as none, a new list the alerts do not read); its 96 tests pass on `112ca0c62`, the commit the beta runs too. Whoever pins an engine reads the deployed commit afterwards (LIVE_PROMOTION.md 1b).
+- **3. `asset-redis-worker` `3b8c72f7`** (it was `cbc28149`; `deploy.sh` at `112ca0c62`) SUCCESS 11:32 UTC: 486 assets, 10 sockets, every window compared, 0 missed, 0 wrong. **4. `idx-redis-worker` `0bbdb784`** (it was `d30fcd60`; its folder of the same commit) SUCCESS 11:34 UTC, 18:34 WIB, the exchange closed: 954 securities, 56 of 56 sockets, frames arriving.
+  Prices stood still for about half a minute in each.
+- **The live site** (`4355db7fa`, `/ready` 200) shares the alert engine and the stock price worker; it holds no alert.
+- **Rollback:** `alert-worker`: its source to `c1ee5f8c2` (`f699bf48`); `asset-redis-worker` `cbc28149`; `idx-redis-worker` `d30fcd60`; `edge-bff` `1ba59592` and `telegram-monitor` as before `dcf92683`; in any order: each reads what the other's version before writes.
 
 ## 2026-12-30 — EXEC-AI-TRADER, the audit of seven sub-agents: `asset-indicator-worker` `be285605`, `ai-trader-engine` `047e2255`, `ai-gateway` `14662ead`, `edge-bff` `7d637930` on `112ca0c62`
 
