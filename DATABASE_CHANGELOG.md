@@ -4,7 +4,7 @@
 
 - **The user's go (2026-12-30):** "boleh", to the reload of the data of 8 November 2022 and 1 November 2021 with the install of the futures audit's fixes.
 - **`asset_derivative_long`** (no migration): the step `derivatives_long` run again for BTC, ETH and XMR with the rule `thin_days` (`asset-price-loader` `81f74cf1`, 07:09 to 07:10 UTC): 133,522 rows, 3 log rows SUCCESS (`LONG_CANDLES`, cutoff 2026-12-30T00:00Z).
-- **Read back:** READBACK
+- **Read back:** the publisher wrote the three coins again (07:39 to 07:41 UTC, `why={"derivatives":3}`). The three new daily files against the ones before, every column of 9,364 rows: 12 figures differ, the liquidations of both sides on 1 November 2021 and 8 November 2022, a number before and null now; nothing else.
 
 ## 2026-12-30 — EXEC-AI-TRADER: what comes while an AI works goes to the session at work
 
