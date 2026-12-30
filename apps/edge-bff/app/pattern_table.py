@@ -15,31 +15,15 @@ import logging
 
 import psycopg
 
-from .backtest import loads
-from .pattern_scan import ANSWER_BYTES, TIMEFRAMES, NotStored
-from .screener import WorkerUnavailable, inflate
+from . import aside
+from .pattern_parts import DRAWN, KEPT, TIMEFRAMES, shape_of, short_rows     # noqa: F401 - read by app/ai_screener.py and the tests
+from .pattern_scan import ANSWER_BYTES, NotStored
+from .screener import WorkerUnavailable
 
 logger = logging.getLogger('edge_bff.pattern_table')
 EVERY_SECONDS = 120
 PROFILE = 'strict'                                  # the page's first profile, and the scheduled scans'
 TIMEOUT = 20
-# the stages a condition can ask for (apps/screener-table/src/patterns.ts); a pattern that ended another way is no longer one to find
-KEPT = ('forming', 'awaiting', 'confirmed', 'reached')
-# the lines Pattern Scan's own chart draws (pattern_scan/src/model.ts DRAWN_LINES; tests/test_ai_screener.py compares them)
-DRAWN = ('pole', 'upper', 'lower', 'neckline')
-
-
-def shape_of(row):
-    """What a pattern looks like on the chart (UD957): [its first bar, the bar it broke out on or None, [[role, bar, price, bar, price], ...]]."""
-    at = lambda p: [p.get('t'), p.get('price')]  # noqa: E731
-    return [row.get('t_start'), row.get('t_confirmed'), [[x['role'], *at(x.get('a') or {}), *at(x.get('b') or {})] for x in row.get('lines') or []
-                                                         if isinstance(x, dict) and x.get('role') in DRAWN]]
-
-
-def short_rows(result):
-    """A stored result's patterns as the service takes them: [ticker, type, stage, breakout, target, to_breakout, age_bars, shape]."""
-    return [[r.get('ticker'), r.get('type'), r.get('stage'), r.get('breakout'), r.get('target'), r.get('to_breakout'), r.get('age_bars'), shape_of(r)]
-            for r in result.get('patterns') or [] if isinstance(r, dict) and r.get('stage') in KEPT]
 
 
 def version_of(row):
@@ -71,9 +55,9 @@ class PatternTable:
             gz = await asyncio.to_thread(self.results.result, row['result_id'])
             if gz is None:
                 continue                             # replaced meanwhile: the next look finds the newer one
-            result = await asyncio.to_thread(lambda b: loads(inflate(b, ANSWER_BYTES)), gz)
+            got, _ = await aside.run('rows', {'answer_bytes': ANSWER_BYTES}, [gz])
             body[tf] = {'version': version_of(row), 'as_of': row['as_of'], 'finished_at': row['finished_at'].isoformat().replace('+00:00', 'Z'),
-                        'rows': short_rows(result)}
+                        'rows': got['rows']}
         if not body:
             return []
         sent = await self.service.call('PUT', '/v1/patterns', body=body, timeout=TIMEOUT)

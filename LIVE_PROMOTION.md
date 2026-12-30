@@ -418,6 +418,8 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
      from its GitHub source at the pushed commit, Railway's `serviceInstanceDeployV2(serviceId, environmentId,
      commitSha)` (the dashboard's deploy of a commit; never `railway up`).
    - `GET https://app.edgefinance.id/version` must show the commit.
+   - The services of `live` start at the same moment, so an engine may ask the older `terminal-api-live` for something only the new one gives it. When the commits give an engine a new right there, read that engine's log after the move
+     (`file_left_out` on screener-table) and deploy it once more if it was refused (ERRORS M1510).
    - Never claim the deployment worked before both hold.
 8. **Run the smoke from outside.** Neither script needs credentials.
 
