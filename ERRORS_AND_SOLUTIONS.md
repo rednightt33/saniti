@@ -26045,7 +26045,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `engine.test.ts`, `loop.test.ts`, `coins.test.ts`.
 - **Lesson:** the newest is not the present.
 
-### M1743 — "Akhir tahun" and "jual saat naik" were read as words of traders, so a question that can be answered was told of nothing or of RSI (found 2026-12-30 by the agent, reading the dictionary for EXEC UD1060; fixed the same day, on the branch; tested by its author only)
+### M1743 — "Akhir tahun" and "jual saat naik" were read as words of traders, so a question that can be answered was told of nothing or of RSI (found 2026-12-30 by the agent, reading the dictionary for EXEC UD1060; fixed the same day in `ffd78ffc8`, on the beta; tested by its author only)
 
 - **Symptom:** before "saham yang naik sejak akhir tahun lalu" the model was told that there is no figure of "akhir tahun" (a way to write "window dressing"); before "saham yang asing jual saat naik", RSI above 70 ("sell on strength"). Seen in what the model is told, not in an answer of the beta.
 - **Verified root cause:** `terms.json` lists phrases of everyday language among the ways to write a jargon word; the program looks for the phrase alone.
