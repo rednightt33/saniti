@@ -179,8 +179,19 @@ drawing only; the panel's controls, its table and the page stay (`PAGE_PERFORMAN
 on the selection is drawn from the same series as the rest of the chart (ERRORS M641: the big-day arrows stayed the whole
 group's while the lots pane followed the broker clicked).
 
-**C12. Touch and keyboard.** A tap in the plot shows the crosshair there (and keeps it); the page keeps its scroll. A chart
-that offers arrow keys (Sector's Breadth) moves and zooms by them as by the gestures. A tap that also picks a line or a dot
+**C12. Touch and keyboard.** The user 2026-12-30 ("Kerjakan 6 dulu", to "Chart bisa digeser dengan jari di HP? Ini aturan bersama
+semua chart EDGE"): a finger does on every chart of the module what it does on the Terminal's main chart.
+- One finger **sideways** moves the view, and a quick one lets it glide on (C3, C15); on the dates' axis it stretches them (C4).
+- **Two fingers** zoom what is between them: the dates of a date chart, both axes of a scatter (C2).
+- A finger that **rests a moment** first (240 ms, the Terminal's own) takes the crosshair along and leaves the view.
+- A **tap** shows the crosshair there and keeps it, also when the tap chose a line, a dot or a day and the chart was drawn again.
+- **Up and down is the page's scroll**, always. Where there is nothing to move (the whole of it is in view) a slide reads, as before.
+- Not by a finger: a value axis stretched (up and down is the scroll; the pinch, or Reset), a Ctrl box, a range picked by a drag (C14 B: the
+  slide moves, as Shift + drag). The Leaderboard's rank chart keeps its own: a slide picks a range of ranks.
+A chart that offers a menu by a held finger (Pattern Scan, the Strategy Monitor's Indicators tab) opens it at 550 ms, while the finger is still.
+Module: `fingers` in `chart-zoom.ts`, bound by `dateZoom` and `scatterZoom`; a page adds nothing. Checks: section 4.
+
+A chart that offers arrow keys (Sector's Breadth) moves and zooms by them as by the gestures. A tap that also picks a line or a dot
 draws the chart again and the crosshair comes back at the tapped point (SECTOR-QA-20261214 F-05). The Sector expand
 windows' date charts take the focus: ← → move the dates by a tenth of the view, + − zoom at its middle, 0 gives the full
 view (E-09, `apps/edge-bff/sector/src/xv.ts` `lineChart`). On a touch screen a long press (half a second, the finger still) does
@@ -502,6 +513,11 @@ A new or changed chart adds browser steps to its page's look check for C1-C5 at 
 `apps/edge-bff/sector/tests/look/zoom_hover.mjs` A1-A10, run on seven charts in light and dark), and C6-C8 where they apply
 (`verification/terminal_api/terminal_look/look_check11.mjs`, the UD188 block; Broker P&L `tests/look/check.mjs` DS1,
 DS2, ZA1; Leaderboard ZA1). The module's arithmetic has unit tests (`apps/edge-bff/sector/tests/chart-zoom.test.ts`).
+
+C12 is tried on every chart a page can draw from made-up data, with the browser's own touch input at 390 px: `verification/charts/finger_check.mjs`
+(Sector, Broker P&L, Overview, Leaderboard, Pattern Scan, the Indicators tab; every tab and window), `terminal_look/finger_check.mjs` (the Terminal's
+three small charts, panel and window) and the Strategy Monitor's `check.mjs` part finger. A new page adds itself to the first; one chart is tried by
+`fingerCheck(page, selector)` of `verification/charts/finger.mjs`.
 
 C17 is measured frame by frame by `verification/terminal_api/terminal_look/live_check.mjs` (the glide's frames, its
 length, the slowest frame, every drawn value between the old and the new one, the axis label on the real price, no

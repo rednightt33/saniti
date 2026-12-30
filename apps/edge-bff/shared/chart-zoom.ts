@@ -324,14 +324,14 @@ interface FingerBind {
 }
 type Finger = { x: number; y: number };
 /** a gesture under way, kept on the host: a chart drawn again in the middle of it binds anew and goes on */
-interface Fingers extends Track { o: FingerBind; on: Map<number, Finger>; how: 'wait' | 'read' | 'pinch' | 'none' | 'move'; as: string; x: number; y: number; from: [number, number]; far: number; calm: boolean; held: number }
+interface Fingers extends Track { o: FingerBind; on: Map<number, Finger>; how: 'wait' | 'read' | 'pinch' | 'none' | 'move'; as: string; x: number; y: number; from: [number, number]; far: number; calm: boolean; held: number; tapped: number }
 const inside = (p: Plot, mx: number, my: number): [number, number] => [Math.max(p.L, Math.min(p.R, mx)), Math.max(p.T, Math.min(p.B, my))];
 /** px a finger goes before it is a slide; ms it rests before a slide reads instead (the Terminal's main chart: lightweight-charts' own long tap) */
 const SLIDE = 6, HELD_MS = 240;
 /** as on the Terminal's main chart: one finger sideways moves the view and a quick one lets it glide on, two zoom it between them, a tap shows the crosshair and keeps it, and a finger that rests a moment first takes
     the crosshair along instead. Up and down is the page's scroll, always (`touch-action`), and so is what the browser takes for one */
 function fingers(host: Host, o: FingerBind): void {
-  host.style.touchAction = 'pan-y'; const s: Fingers = host.__fingers ||= { o, on: new Map(), how: 'none', as: '', x: 0, y: 0, from: [0, 0], far: 1, calm: false, held: 0 }; s.o = o; if (host.__fingersOn) return; host.__fingersOn = true;
+  host.style.touchAction = 'pan-y'; const s: Fingers = host.__fingers ||= { o, on: new Map(), how: 'none', as: '', x: 0, y: 0, from: [0, 0], far: 1, calm: false, held: 0, tapped: -Infinity }; s.o = o; if (host.__fingersOn) return; host.__fingersOn = true;
   const two = () => { const [a, b] = [...s.on.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)) } };
   const starts = (how: Fingers['how'], as: string, x: number, y: number) => { s.how = how; s.as = as; s.x = x; s.y = y; s.lt = undefined; s.vx = s.vy = 0; s.o.leave(); s.o.begin(); host.dataset.drag = '1' };
   const rests = () => { if (!host.dataset.drag) return; delete host.dataset.drag; host.__noClick = true; setTimeout(() => { if (!s.on.size) host.__noClick = false }, 400); host.dispatchEvent(new Event('dragend', { bubbles: true })) };        // a short slide may still be told as a click
@@ -352,10 +352,12 @@ function fingers(host: Host, o: FingerBind): void {
   const up = (e: PointerEvent) => {
     if (!s.on.delete(e.pointerId)) return; clearTimeout(s.held); const was = s.how, off = e.type !== 'pointerup';
     if (was === 'pinch' && s.on.size === 1) { const [f] = s.on.values(); starts('move', s.o.slide(...s.from) ?? '', f.x, f.y); return }        // one finger lifted: the other goes on
-    s.how = 'none'; if (was === 'wait' && !off) { const p = s.o.at(e); if (p) s.o.read(...p) }
+    s.how = 'none'; if (!off && Math.hypot(e.clientX - s.x, e.clientY - s.y) < SLIDE && (was === 'wait' || was === 'read')) { s.tapped = performance.now(); s.o.read(...s.from) }
     if (was === 'move' && !off && !s.calm && thrown(s)) glideThrow(host, s.as === 'pan' ? s.vx || 0 : 0, s.as === 'pan' ? s.vy || 0 : 0); if (was === 'move' || was === 'pinch') rests();
   };
   host.addEventListener('pointerdown', down); host.addEventListener('pointermove', move); host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+  /* what a tap also chooses (a line, a dot, a day) draws the chart again, and the crosshair comes back where it was tapped */
+  host.addEventListener('click', () => { if (performance.now() - s.tapped < 800) requestAnimationFrame(() => { if (host.isConnected) s.o.read(...s.from) }) });
 }
 
 /* ===================== 1B: a scatter's window ===================== */

@@ -32740,10 +32740,23 @@ paling lama 5 detik menunggu semua berkas sebelum stream dibuka lagi. Isian angk
 
 **Tidak dikerjakan, dicatat saja:** kolom atau koin yang ditarik ke tempat paling akhir jatuh satu tempat sebelumnya; menekan satu jam di 24h map membuka chart di candle terbaru, bukan di jam itu; umur sinyal tidak tertulis di sel; open interest hari ini milik TradingView dan direvisi sedikit oleh Binance besoknya, tanpa keterangan di halaman; Trap di chart Terminal untuk hari selain 3 masih dari baris per jam.
 
+### Chart digeser dengan jari di HP (user 2026-12-30: "Kerjakan 6 dulu / Chart apa saja yang akan kena?")
+
+Pilihan 6 dari audit, dikerjakan di branch yang sama, **belum dipasang di mana pun**. Aturannya satu untuk semua chart (`CHART_INTERACTIONS.md` C12), disamakan dengan chart candle utama Terminal: geser ke samping memindahkan chart, dua jari zoom, jari yang diam sebentar (240 milidetik) lalu digeser membaca angka, ketukan
+memunculkan garis silang, atas-bawah tetap menggulung halaman.
+
+- **Yang kena** (modul `shared/chart-zoom.ts`): Overview (Sector Performance, % Above EMA); Sector (Cumulative return, saham, pair ratio, Breadth vs price, Momentum, Rotation map, Market map, Beta; kartu dan jendela); Leaderboard (peta titik dan chart per sesi); Broker P&L (Who holds the inventory, Depth vs size); Terminal (Institutional vs
+  Retail, Broker inventory, Foreign × Domestic map; panel dan jendela); Pattern Scan; Strategy Monitor (setup, trade, tab Indicators).
+- **Yang tidak kena:** chart candle utama dan Flow Timeline di Terminal (lightweight-charts, sudah bisa); chart peringkat Leaderboard (geser = memilih rentang peringkat); chart Backtest dan Radar; gambar di AI Screener.
+- **Mouse di desktop tidak berubah:** pemeriksaan chart tiap halaman yang sudah ada lolos semua.
+- **Ikut diperbaiki:** garis silang yang hilang sesudah ketukan yang juga memilih garis, titik, atau hari (Sector: 6 dari 9 ketukan; jendela Institutional vs Retail).
+- **Ditemukan, tidak dikerjakan:** di HP, jendela yang dibuka dari panel kanan Terminal muncul di belakang panel itu.
+- **Diuji:** 29 chart di enam halaman, 6 di Terminal, dan chart setup, dengan sentuhan browser di 390 px (`verification/charts/finger_check.mjs`). Tidak dilihat di iPhone sungguhan.
+
 ### Menunggu user
 
 - Izin memasang sembilan perbaikan ini di beta.
-- Enam pilihan dari audit (daftar "Pilihan user" di atas), belum dijawab; semuanya dibiarkan seperti sebelumnya.
+- Lima pilihan dari audit (daftar "Pilihan user" di atas, tanpa chart dengan jari, yang sudah dikerjakan), belum dijawab; semuanya dibiarkan seperti sebelumnya.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
 
 ### Tidak termasuk
