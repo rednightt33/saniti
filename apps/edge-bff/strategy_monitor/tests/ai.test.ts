@@ -76,6 +76,7 @@ describe('words and figures', () => {
     const s = 'EDGE went in by itself: every condition of second_push v2 was true at the 1h close of 30 Dec 01:00 WIB. Price: crosses below Price, low, the lowest of 24 candles, 1 candle before (2.2934 beside 2.4465); Relative Volume: above 2 (11.683)';
     expect(byRule(s + '.')).toEqual({ timeframe: '1h', at: '30 Dec 01:00 WIB', held: ['Price: crosses below Price, low, the lowest of 24 candles, 1 candle before (2.2934 beside 2.4465)', 'Relative Volume: above 2 (11.683)'] });
     expect(byRule(s + '; first, on one of the 6 candles before: RSI: above 50; MACD: below 0; and before that first, on one of the 12 candles before: Liquidations: above 0.5. The stop stands at Swing low on 1h, 2.1.')!.held.slice(2)).toEqual(['First, on one of the 6 candles before: RSI: above 50; MACD: below 0', 'Before that first, on one of the 12 candles before: Liquidations: above 0.5', 'The stop stands at Swing low on 1h, 2.1']);
+    expect(byRule(s.replace('30 Dec 01:00 WIB', '29 Dec 18:00 UTC = 30 Dec 01:00 WIB'))!.at).toBe('30 Dec 01:00 WIB');
     expect(byRule('LIT tutup di atas EMA 20; stop 2 ATR.')).toBeNull();
   });
   it('a trade is copied with why it was made and the version of the strategy it went in by', () => {

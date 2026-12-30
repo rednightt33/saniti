@@ -6,8 +6,9 @@ from datetime import date, datetime, timezone
 
 LEAST_CI = 5                                                # trades below which no confidence interval is given
 DIFFER_PCT, DIFFER_LEAST = 10, 3                            # the two differ where the number of trades does by more than this and by at least so many: on the same candles the same rule goes in as often
+ANOTHER_PCT = .25                                           # as often, but a trade made this much more or less (percent of the position): at the middle of 43 that agree they are .01 apart, 5 are farther than .15
 Z = 1.959964
-HEAD = 'EDGE also counts each by itself, on every candle it has, as the rule goes in live. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff.'
+HEAD = 'EDGE also counts each by itself, on every candle it has: in at the close the rule comes true at, one 5-minute candle before a trade goes in live. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff.'
 
 
 def t95(n):
@@ -73,7 +74,12 @@ def beside(f, own):
     pair = lambda edge, mine: {'edge': edge, 'own': mine, 'differ': differ(edge, mine)}  # noqa: E731
     trades = sum(v[0] for v in said.values())
     whole = lambda i: sum(v[0] * v[i] for v in said.values() if v[i] is not None) / trades if trades else None  # noqa: E731
-    return {**f, 'own': [trades, whole(1), whole(2)] if said else None, 'match': pair(sum(f['coins'][t]['same'][0] for t in both), sum(said[t][0] for t in both)) if both else None,
+    match = pair(sum(f['coins'][t]['same'][0] for t in both), sum(said[t][0] for t in both)) if both else None
+    if match:
+        net = lambda rows: sum(n * v for n, v in rows if v is not None) / max(1, sum(n for n, v in rows if v is not None))       # noqa: E731
+        match.update(nets=[net([(f['coins'][t]['same'][0], f['coins'][t]['same'][4]) for t in both]), net([(said[t][0], said[t][2]) for t in both])], apart=[t for t in both if differ(f['coins'][t]['same'][0], said[t][0])])
+        match['other'] = not match['differ'] and abs(match['nets'][0] - match['nets'][1]) > ANOTHER_PCT
+    return {**f, 'own': [trades, whole(1), whole(2)] if said else None, 'match': match,
             'coins': {t: {**c, 'own': said.get(t), 'match': pair(c['same'][0], said[t][0]) if t in both else None} for t, c in f['coins'].items()}}
 
 
@@ -91,7 +97,11 @@ def match_said(b):
     m = b.get('match')
     if not m:
         return ' Not compared with your test: the dates of its data are not known.' if b.get('own') else ''
-    return f' On the dates of your test {b["test"][0]} it goes in {m["edge"]} times, you counted {m["own"]}' + ('. THEY DIFFER.' if m['differ'] else ': the same.' if m['edge'] == m['own'] else ': nearly the same.')
+    # by what each trade made too: a rule that lost as often as another won was "the same" (audit 2026-12-30)
+    (edge, own), away = m['nets'], abs(m['nets'][0] - m['nets'][1])
+    words = '. THEY DIFFER' if m['differ'] else '. AS OFTEN, WITH ANOTHER RESULT' if m['other'] else ': the same' if m['edge'] == m['own'] and away < .05 else ': nearly the same'
+    where = ', '.join(f'{t.split(":")[1]} {b["coins"][t]["same"][0]} for {b["coins"][t]["own"][0]}' for t in m['apart'])
+    return f' On the data you fetched for your test {b["test"][0]} it goes in {m["edge"]} times ({edge:+.2f}% a trade), you counted {m["own"]} ({own:+.2f}%){words}{f", but not on {where}" if where and not m["differ"] else f", most on {where}" if where else ""}.'
 
 
 def said(row, own=(), coins=False):
@@ -109,5 +119,5 @@ def line_of(row, own, coins=False):
     b = beside(row['figures'], own)
     line = f'Counted by EDGE: {count_said(b["all"])}.{match_said(b)}'
     if coins:
-        line += ''.join(f'\n- {t.split(":")[1]}: ' + (f'could not be counted: {c["error"]}' if 'error' in c else f'{count_said(c["all"])}' + (f'; on the dates of your test {c["match"]["edge"]} trades, you counted {c["match"]["own"]}' if c['match'] else '')) for t, c in b['coins'].items())
+        line += ''.join(f'\n- {t.split(":")[1]}: ' + (f'could not be counted: {c["error"]}' if 'error' in c else f'{count_said(c["all"])}' + (f'; on the data you fetched for your test {c["match"]["edge"]} trades, you counted {c["match"]["own"]}' if c['match'] else '')) for t, c in b['coins'].items())
     return line + (f' Its last count was not whole: {row["wrong"]}' if row['wrong'] and not coins else '')

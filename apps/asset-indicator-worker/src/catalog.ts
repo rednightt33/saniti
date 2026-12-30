@@ -17,7 +17,7 @@ import { readParams } from '../../edge-bff/terminal/src/data/unreadParams.ts';
 import IND from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
 import DERIV from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
 import { TF_S } from './bars.ts';
-import { CONTRACT, DRAWING, LATE } from './contract.ts';
+import { CONTRACT, DRAWING, LATE, EVEN } from './contract.ts';
 import { MEANS, READ_AS } from './means.ts';
 import type { Means } from './means.ts';
 import type { Window } from './relative.ts';
@@ -77,7 +77,7 @@ function item(r: any, source: Item['source']): Item {
   }
   const params = defaults(r), own = source === 'price' ? ownOf(r, outs) : undefined;
   if (own) for (const o of outs) if (o.kind !== 'state' && o.kind !== 'flag' && o.k !== own) o.aside = true;
-  return { id: r.id, key: r.key, name: r.name, group: source === 'price' ? r.cat : 'Contract', source, unit: r.unit, about: String(r.tip ?? ''), guides: r.guides ?? [], params, settings, req: r.req ?? 'OHLC',
+  return { id: r.id, key: r.key, name: r.name, group: source === 'price' ? r.cat : 'Contract', source, unit: r.unit, about: String(r.tip ?? ''), guides: EVEN[r.key] ?? r.guides ?? [], params, settings, req: r.req ?? 'OHLC',
     mtf: settings.filter((q: any) => q.reads_timeframe).map((q: any) => String(q.def)), follows: settings.filter(follows).map((q: any) => q.k), dailyOnly: !!one && Array.isArray(one.opts) && one.opts.length === 1 && one.opts[0] === '1D', outs, window: windowFor(r.key, params), line: lineOf(r.key, params), means: MEANS[r.key] ?? null };
 }
 /** families of the registry that are not in a sheet. Pattern: the chart-pattern scan, taken out by the user (2026-12-28: "pattern scan kita takeout dulu entirely"); it was 40 % of the work */

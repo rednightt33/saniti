@@ -15,9 +15,11 @@ const is = (v: unknown): v is number => typeof v === 'number' && Number.isFinite
 export function comparedOf(kind: Kind, v: Col, close: Col): At {
   const val = (i: number) => { const x = v[i]; return i >= 0 && is(x) ? x : null };
   if (kind === 'line') return i => { const y = val(i), c = close[i]; return y && is(c) ? 100 * (c / y - 1) : null };
-  if (kind === 'running' || kind === 'compound') return i => { const a = val(i), b = val(i - BACK); return a === null || b === null || kind === 'compound' && !b ? null : kind === 'compound' ? 100 * (a / b - 1) : a - b };
+  if (kind === 'running' || kind === 'compound') return i => { const a = val(i), b = val(i - BACK); return a === null || b === null || kind === 'running' && !whole(val, i, BACK) || kind === 'compound' && !b ? null : kind === 'compound' ? 100 * (a / b - 1) : a - b };
   return val;
 }
+/** whether each of the `n` candles up to `i` has its number: a running sum goes on past one that has none as if nothing was traded in it, and its change is then a smaller one (as ERRORS M1521, audit 2026-12-30) */
+export function whole(at: At, i: number, n: number): boolean { for (let k = i; k > i - n; k--) if (at(k) === null) return false; return true }
 /** the newest place at or before `i` that has a number, at most `n` candles back; -1: none */
 export function newest(at: At, i: number, n: number): number { for (let k = i; k >= 0 && k > i - n; k--) if (at(k) !== null) return k; return -1 }
 
@@ -41,5 +43,8 @@ export function pointsOf(at: At, count: number, from: number, n: number, w: Wind
   for (let i = 0; i < count; i++) { const y = at(i); if (y !== null) { vals.push(y); last = i; p = null } if (i < from || last < 0 || i - last >= n) continue; const e = vals.length - 1; out[i] = p ??= point(vals[e], k => vals[e - k] ?? null, w) }
   return out;
 }
+/** the same for a rule: candle `i` has a number of its own, or none. The sheet shows the last one known, with its age; a rule that took it was true on open interest that had not come for three hours, and a test on the same candles found
+    nothing there (audit 2026-12-30) */
+export const ownPointAt = (at: At, i: number, w: Window): Point | null => at(i) === null ? null : pointAt(at, i, 1, w);
 /** its place among the window as one number, equal values counted half */
 export const place = (p: Point): number | null => p.lo === null || p.hi === null ? null : (p.lo + p.hi) / 2;

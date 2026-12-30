@@ -128,7 +128,7 @@ def unusual_text(u, catalog):
     for m in u['marks']:
         item, _ = alarms.out_of(m, catalog)
         families.setdefault(item['group'] if item else '?', []).append(m)
-    head = f'# What is outside its own habit at the {u["timeframe"]} closes\nEach line: in words (the condition), how often it begins on a day over all coins, and the coins it is so for now.' + ('' if u['days'] else ' How often is being counted: ask again in a minute.')
+    head = f'# What is outside its own habit at the {u["timeframe"]} closes{", the newest that of " + when(datetime.fromtimestamp(u["at"], timezone.utc)) if u.get("at") else ""}\nEach line: in words (the condition), how often it begins on a day over all coins, and the coins it is so for now.' + ('' if u['days'] else ' How often is being counted: ask again in a minute.')
     line = lambda m: (f'- {alarms.said(m, catalog)} ({m["indicator"]}.{m["output"]}, {m["compare"]} {m["op"]} {m["level"]:g})' + (f', {m["per_day"]:g} a day' if m['per_day'] is not None else '')        # noqa: E731
                       + (f'. NOW: {", ".join(t.split(":")[1] for t in m["now"])}' if m['now'] else ''))
     order = sorted(families, key=lambda g: g != 'Contract')
@@ -136,7 +136,7 @@ def unusual_text(u, catalog):
 
 
 # what a journal may take of an answer, so that it can be read whatever was written into it: nothing in it can ever be deleted
-RULES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN, FOUND_MOST = 10_000, 8_000, 2_500, 12, 8, 60
+RULES_CHARS, STRATEGIES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN, FOUND_MOST = 10_000, 22_000, 8_000, 2_500, 12, 8, 60
 
 
 def cut(text, most, rest=''):
@@ -188,7 +188,7 @@ def entry_text(e, catalog):
 
 def risk_text(e):
     """what an entry rule risks, and where it says another risk for a coin"""
-    own = f'{e["risk_pct"]:g}% at risk' if e.get('risk_pct') else 'the least position there may be, so that the distance of its stop says the risk'
+    own = f'{e["risk_pct"]:g}% at risk, more where the least position risks more' if e.get('risk_pct') else 'the least position there may be, so that the distance of its stop says the risk'
     return own + (f' ({", ".join(f"{t.split(":")[1]} {v:g}%" for t, v in e["risks"].items())})' if e.get('risks') else '') + near_text(e)
 
 
@@ -263,18 +263,25 @@ def runs_text(s, catalog, most_hours=None):
     return f'EDGE runs: {entry_text(s["entry"], catalog)} Goes in {AGAIN[s["entry"].get("one_at_a_time")]}.{closed}' if s['entry'] else f'It has no entry rule: EDGE goes in by it only when you do.{closed}'
 
 
-def strategies_text(active, j, catalog):
+def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
     """the strategies in use: first those with an open position, then the launched ones, which are never left out, then the newest. Twelve in the order of their names hid eight launched ones, one with an open trade (audit 2026-12-30)"""
     traded, tested, counts = j['traded'], j['tested'], j['replayed']
     held = {s['name'] for s in active if any(r['open'] for r in traded.get(s['name'], []))}
     active = sorted(active, key=lambda s: (s['name'] not in held, not s['launched'], -s['created_at'].timestamp()))
     many = max(ACTIVE_SHOWN, sum(s['launched'] or s['name'] in held for s in active))
-    share, rows = RULES_CHARS // max(1, min(many, len(active))), []
-    for s in active[:many]:
+
+    def row(s, share, least):
+        """what EDGE runs is never cut; the words, the tests and the counts beside it are, the more strategies there are"""
         n, coins, whole = s['strategy_id'], (s['entry'] or {}).get('coins'), f' (all of it: read_journal with strategy "{s["name"]}")'
-        rows.append(f'- {s["name"]} v{s["version"]} ({"LAUNCHED" if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}). ' + '\n  '.join([
-            runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(260, share * 3 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(200, share // 4))}',
-            cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 700), *([cut(replayed.said(*counts.get(n, (None, ()))), 500)] if s['entry'] and counts is not None else [])]))
+        return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}). ' + '\n  '.join([
+            runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(least, share * 5 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(least, share // 4))}',
+            cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 500)] if s['entry'] and counts is not None else [])]))
+    share = RULES_CHARS // max(1, min(many, len(active)))
+    for least in (260, 220, 180, 140, 100, 60, 20):
+        rows = [row(s, share, least) for s in active[:many]]
+        if sum(map(len, rows)) <= room:
+            break
+        share = share * 2 // 3
     rest, judged = active[many:], any(s['entry'] for s in active)
     head = '# Strategies, the newest version of each: those with an open position, the launched ones, then the newest' + (f'. "EDGE runs" is said by EDGE from the rule itself: where your words say otherwise, they are out of date. {replayed.HEAD}' if judged else '')
     more = f'\n{len(rest)} more are in use and not launched (read_journal with strategy "NAME" shows one whole; retire those you are done with): {", ".join(s["name"] for s in rest)}' if rest else ''
@@ -293,7 +300,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
     if j['files']:
         out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
     active, retired = [s for s in j['strategies'] if s['status'] == 'active'], [s for s in j['strategies'] if s['status'] != 'active']
-    out.append(strategies_text(active, j, catalog))
+    out.append(strategies_text(active, j, catalog, min(STRATEGIES_CHARS, MOST_CHARACTERS - 21_000 - sum(map(len, out)))))
     if any(not s['entry'] for s in active):
         out.append('# NO ENTRY RULE: EDGE cannot tell when these come true, so it can neither launch nor follow them. Save each again with entry\n' + cut(', '.join(s['name'] for s in active if not s['entry']), 400))
     if retired:
@@ -380,8 +387,14 @@ def why_text(t, catalog):
 AFTER = ('h24', 'h48', 'h72', 'best_r', 'worst_r', 'target_hours')
 
 
-def report_csv(rows):
-    """every signal and every trade of an AI trader as one table, for its own code: what came of each, and each indicator at the entry by timeframe, with its percentile among the coin's own 30 days"""
+# what a photograph keeps of an output that history.csv gives as it is (reading.py value_of): the same name for both let a rule learned on one be written for the other (audit 2026-12-30)
+HELD_AS = {'line': '.away_pct', 'running': '.change20', 'compound': '.change20_pct'}
+
+
+def report_csv(rows, catalog):
+    """every signal and every trade of an AI trader as one table, for its own code: what came of each, and each indicator at the entry by timeframe, with its percentile among the coin's own 30 days. A column says in its name what
+    it holds where that is not the output itself"""
+    held_as = {f'{x["key"]}.{o["k"]}': HELD_AS.get(o['kind'], '') for x in catalog['indicators'] for o in x['outs']}
     plain_columns = [k for k in (rows[0] if rows else {}) if k not in ('way', 'after', 'frames', 'btc')]
     figures, names = [], {}
     for r in rows:
@@ -389,9 +402,9 @@ def report_csv(rows):
         for where, frames in (('', r['frames']), ('btc.', {tf: v for tf, v in (r['btc'] or {}).items()})):
             for tf, outs in (frames or {}).items():
                 for k, x in outs.items():
-                    f[f'{where}{tf}.{k}'] = int(x['on']) if 'on' in x else x.get('v')
+                    f[f'{where}{tf}.{k}{held_as.get(k, "")}'] = int(x['on']) if 'on' in x else x.get('v')
                     if x.get('pct') is not None:
-                        f[f'{where}{tf}.{k}.pct'] = x['pct']
+                        f[f'{where}{tf}.{k}.pct30d'] = x['pct']
         names.update(dict.fromkeys(f))
         figures.append(f)
     out = io.StringIO()
@@ -429,7 +442,7 @@ def account_text(a, now=None, catalog=None):
            + (' TRADING IS PAUSED by the owner: nothing can be opened.' if acc['paused'] else '') + ('' if acc['running'] else f' THE ENGINE STANDS STILL since {when(acc["ticked_at"])}: decisions wait for it.'),
            f'What holds for a trade, and nothing else does: at most {acc["risk_pct"]:g}% of the balance at risk; worth at least {acc["least_leverage"]:g}x the balance, unless that would risk more; all together at most {acc["max_leverage"]:g}x; closed by EDGE after {acc["hold_hours"]} hours at the latest. '
            f'Any number of positions, also of one coin. {acc["calls_per_day"]} calls a day ({a["calls_today"]} used); your owner\'s calls do not count.' + (' An entry of your own names the technical indicators that confirm it.' if acc['must_confirm'] else '')]
-    rows = [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, in at {plain(t["entry"], 8)} {when(t["entry_at"])}, now {plain(t["price"], 8)}, stop {plain(t["stop"], 8)}, target {number(t["target"]) or "none"}, '
+    rows = [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, in at {plain(t["entry"], 8)} {when(t["entry_at"])}, {plain(t["price"], 8)} at {t["read_to"]:%H:%M} UTC, stop {plain(t["stop"], 8)}, target {number(t["target"]) or "none"}, '
             f'{held_text(t, now)}, {t["risk_pct"]:.1f}% at risk, {t["leverage"]:.1f}x, {usd(v)} ({v / t["risk_usd"]:+.2f} R){", closing" if t["close_from"] else ""}'
             + (f'. NO CANDLE OF IT SINCE {when(t["read_to"])}: its stop is not followed until one comes' if now - t['read_to'] > timedelta(minutes=NO_PRICE_MINUTES) else '') + why_text(t, catalog) for t, v in running]
     rows += [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} goes in at the next 5-minute candle' + why_text(t, catalog) for t in a['open'] if t['status'] == 'entering' and not waits(t)]
@@ -626,7 +639,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
     @tool('Read your account', READS)
     async def read_account(trader) -> str:
         """Your paper account now: balance, open positions, limits, your alarms and what each brought, what each strategy made and the last trades that ended."""
-        return account_text(await store.account(trader), catalog=await named_catalog()) + (f'\n\n# Your report, to learn from: a CSV with a row for every signal of your rules, launched or not, and every trade, what came of it, and every indicator as it stood at the entry (the address works for {FILE_HOURS} hours: curl -sS --compressed -o FILE \'ADDRESS\')\n'
+        return account_text(await store.account(trader), catalog=await named_catalog()) + (f'\n\n# Your report, to learn from: a CSV with a row for every signal of your rules, launched or not, and every trade, what came of it, and every indicator as it stood at the entry. A column that ends in away_pct is how far the price stood from that line in %, change20 what a running sum had changed by over 20 candles (history.csv has the line and the sum themselves), pct30d a percentile among the coin\'s own last 30 days (1D 180), while a percentile in a rule is one of its last 100 or 300 candles (the address works for {FILE_HOURS} hours: curl -sS --compressed -o FILE \'ADDRESS\')\n'
                                                        + links.make(public_url(), trader, 'GET', REPORT_PATH, 60 * FILE_HOURS))
 
     @tool('Learn from trades that ended', READS)
@@ -735,7 +748,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         files = '\n'.join(links.make(public_url(), trader, 'GET', '/data/history.csv', 60 * FILE_HOURS, experiment=n, ticker=t) + (f' ({held[t]["past"]:,} candles, {held[t]["past"] * step / 86400:.0f} days{further(held[t], step, time.time())})' if t in held else '') for t in tickers)
         longer = ('Price, futures and spot data further back: put &from=2022-01-01 behind an address, or &from=2022-01-01&to=2023-12-31, inside the quotes. ' if '; from ' in files else '')
         return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n{longer}'
-                f'A value stands at the close of its candle: go in at the next open. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
+                f'A row is named by the time its candle OPENED, and what stands in it is known only when that candle has closed, {timeframe} later: go in at the next open, and beside a longer timeframe take only candles that had closed by then. Live EDGE goes in one 5-minute candle after the close. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
                 'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out.')
 
     @tool('Finish an experiment', WRITES)
@@ -757,7 +770,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
     async def save_strategy(trader, name: Annotated[str, Field(pattern=r'^[a-z][a-z0-9_]{2,39}$', description='Lower case with "_"; the name of an earlier one makes its next version')],
                             reason: Annotated[str, Field(min_length=20, max_length=2000, description='Why this version')],
                             rules: Annotated[str | None, Field(min_length=20, max_length=6000, description='All of it in words, not only what changed. None: those of the version before, with a line EDGE adds on what changed in entry')] = None,
-                            experiments: Annotated[list[cases.Stand], Field(max_length=20, description='The experiments it stands on, each with the name of the rule it uses')] = [],
+                            experiments: Annotated[list[cases.Stand], Field(max_length=20, description='The experiments it stands on, each with the name of the rule it uses. None: those of the version before, while its rule stays the same')] = [],
                             trades: Annotated[list[int], Field(max_length=20, description='Your trades that ended and that this change comes from, by number')] = [],
                             hold_hours: Annotated[int | None, Field(ge=1, le=720, description='The longest it holds a trade, in hours: then EDGE closes it. None, or more than the longest in read_account: that one')] = None, entry: Annotated[alarms.Entry | None, Field(description='The entry rule as conditions EDGE judges itself. None: the one of the version before stays. Without conditions: that one with only what you give here changed, {"risk_pct": 1.5}')] = None,
                             launch: Annotated[bool | None, Field(description='Your decision. true: you agree to it, and from now on EDGE goes in by itself whenever the entry rule comes true. false: you still doubt it, its signals are only written down and followed. None: as the version before, a new one is not launched')] = None,
@@ -785,6 +798,10 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             rules = before['rules'] + (f'\nv{before["version"] + 1}: {moved}.' if moved else '')
             if len(rules) > 6000:
                 raise Refused('With what changed added, the rules are longer than 6,000 characters: write them anew.')
+        # a version that names no test keeps those of the one before while its rule is the same: seven that were launched stood there as never tested, and as rules nobody had launched (audit 2026-12-30)
+        lost = not stands and before and before['experiments']
+        if lost and (retired or alarms.same_test(old, judged)):
+            stands, lost = dict(zip(before['experiments'], before['experiment_rules'])), None
         launched = not retired and bool(before and before['launched'] if launch is None else launch)
         if launched and not judged:
             raise Refused('To launch it give entry: EDGE goes in by the conditions it can judge itself.')
@@ -799,10 +816,11 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         except psycopg.errors.UniqueViolation as e:
             raise Refused('Another call saved a version of it at this moment. Read your journal and try again.') from e
         if retired:
-            return f'{name} v{s["version"]} is saved as retired.'
+            left = [t for t in (await store.account(trader))['open'] if t['name'] == name]
+            return f'{name} v{s["version"]} is saved as retired.' + (f' What it began goes on: {", ".join(f"trade {t["trade_id"]} ({t["side"]} {t["ticker"]}" + (f", waits for {plain(t["enter_at"], 8)})" if waits(t) else ")") for t in left)}. Close it with submit_decision if it should not.' if left else '')
         if judged is None:
             return f'{name} v{s["version"]} is saved, without an entry rule: EDGE cannot tell when it comes true, so it can neither be launched nor followed. Save it again with entry where its rules can be said as conditions.'
-        return ' '.join([f'{name} v{s["version"]} is saved, {"with the entry rule of the version before" if kept else f"with the conditions of the version before, changed: {moved or "nothing"}" if entry and entry.conditions is None else "and its entry rule is judged from now on"}: {entry_text(judged, await worker.catalog())}', 'LAUNCHED: EDGE goes in by itself whenever it is true.' if launched else 'NOT LAUNCHED: its signals are written down and followed, nothing is traded. Save it with launch when you agree to it.', *said, 'An alarm of yours that stood in for it can go (remove_alarm).'])
+        return ' '.join([f'{name} v{s["version"]} is saved, {"with the entry rule of the version before" if kept else f"with the conditions of the version before, changed: {moved or "nothing"}" if entry and entry.conditions is None else "and its entry rule is judged from now on"}: {entry_text(judged, await worker.catalog())}', 'LAUNCHED: EDGE goes in by itself whenever it is true.' if launched else 'NOT LAUNCHED: its signals are written down and followed, nothing is traded. Save it with launch when you agree to it.', *said, *([f'It stands on no test: experiment {", ".join(map(str, lost))} of the version before was of another rule. Name the test of this one with experiments.'] if lost else []), 'An alarm of yours that stood in for it can go (remove_alarm).'])
 
     @tool('Submit a decision', WRITES)
     async def submit_decision(trader, action: Annotated[Literal['open', 'close', 'adjust'], Field(description='adjust: another stop or target for an open position, or how near to them you are called')], ticker: Ticker,

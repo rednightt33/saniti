@@ -133,7 +133,7 @@ def create_app(settings=None, store=None, worker=None):
         return StreamingResponse(parts(), media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), None
 
     async def report(trader, request, q):
-        body, packed = report_csv(await store.report(trader)).encode(), 'gzip' in request.headers.get('accept-encoding', '')
+        body, packed = report_csv(await store.report(trader), await worker.catalog()).encode(), 'gzip' in request.headers.get('accept-encoding', '')
         body = await asyncio.to_thread(gzip.compress, body, 6) if packed else body
         return Response(body, media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), len(body)
 

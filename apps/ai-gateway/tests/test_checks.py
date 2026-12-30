@@ -188,7 +188,7 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
     way = {'hours': 71.5, 'best_r': 1., 'worst_r': -1., 'coin_pct': 1., 'others_pct': 1., 'btc_pct': 1.}
     coins = [f'CRYPTO:COIN{i}' for i in range(20)]
     held = {'experiment_id': 1000, 'rule': 'x' * 40, 'ticker': coins[0], 'timeframe': '15m', 'trades': 99, 'win_rate_pct': 55.5, 'average_net_pct': 1.5, 'without_signal_pct': .1, 'without_best_pct': .2}
-    j.update(themes=[{'created_at': t, 'name': 'n' * 40, 'words': 'w' * 2000, 'retired': True}] * 2, tested={i: [{'rule': '', 'ticker': c, 'verdict': 'supported', 'trades': 10, 'average_net_pct': 1.} for c in coins] for i in range(300)}, traded={i: [{'ticker': c, 'trades': 9, 'average_r': 1.} for c in coins] for i in range(300)},
+    j.update(replayed={}, hold_hours=48, themes=[{'created_at': t, 'name': 'n' * 40, 'words': 'w' * 2000, 'retired': True}] * 2, tested={i: [{'rule': '', 'ticker': c, 'verdict': 'supported', 'trades': 10, 'average_net_pct': 1.} for c in coins] for i in range(300)}, traded={i: [{'ticker': c, 'trades': 9, 'average_r': 1.} for c in coins] for i in range(300)},
              holds=[held] * 20, almost=[{**held, 'trades': 12}] * 10, shared=[{'note_id': 10_000, 'created_at': t, 'trader': 'claude-10', 'kind': 'avoid', 'ticker': 'CRYPTO:COIN1', 'text': 'Paruh kedua rugi. ' + 'a' * 580}] * 500,
              milestones=[{'name': f'idea_{i}', 'version': 1, 'trades': 20, 'won': 9, 'average_r': .1, 'usd': 10.} for i in range(5)],
              to_judge=[{'trade_id': 1000, 'side': 'long', 'ticker': 'CRYPTO:COIN1', 'ended_by': 'ai', 'by_rule': False, 'result_r': -1., 'moments': {'exit': {'way': way}, 'after': {'h24': 1., 'h48': 1., 'h72': 1., 'best_r': 1., 'worst_r': 1., 'target_hours': 9.}}}] * 5)

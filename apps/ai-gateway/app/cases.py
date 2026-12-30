@@ -206,7 +206,7 @@ def case_text(t, moments, lessons, catalog, ends):
     was, then = (flat(given(moments.get(m, {}).get('frames', {}), catalog)) for m in ('entry', 'exit'))
     odd = sorted(((abs(x['pct'] - 50), k) for k, x in was.items() if x.get('pct') is not None and not ODD < x['pct'] < 100 - ODD), reverse=True)
     if odd:
-        out.append(f'# Unusual at the entry (in the outer {ODD}% of the coin\'s own 30 days)\n' + '\n'.join(f'- {named(k, tf, catalog)}: {reading(was[tf, k])}' for _, (tf, k) in odd[:40]))
+        out.append(f'# Unusual at the entry (in the outer {ODD}% of the coin\'s own 30 days; p: the percentile there, p0 the lowest: of a figure that is written below zero, longs liquidated or shorts closed, p0 is the largest and p100 almost none)\n' + '\n'.join(f'- {named(k, tf, catalog)}: {reading(was[tf, k])}' for _, (tf, k) in odd[:40]))
     moved = sorted(((abs(then[k]['pct'] - x['pct']), k) for k, x in was.items() if x.get('pct') is not None and then.get(k, {}).get('pct') is not None and abs(then[k]['pct'] - x['pct']) >= MOVED), reverse=True)
     if moved:
         out.append('# What changed most until the exit\n' + '\n'.join(f'- {named(k, tf, catalog)}: {reading(was[tf, k])} to {reading(then[tf, k])}' for _, (tf, k) in moved[:15]))
