@@ -29,11 +29,13 @@
    A firing's id is the alert's id, its `arm` (the state edge-bff starts at each edit and each turning on again, ERRORS M1763) and its bar (and the minute, for minute), so a firing handed twice is written once
    (edge-bff's unique (owner_key, firing_id)), and an alert that was changed can fire again on a candle that already fired. */
 
+import type { Began, Touch } from './touch.ts';
+
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
 export const TRIGGERS: readonly Trigger[] = ['once', 'bar', 'bar_close', 'minute'];
 /** The message placeholders a firing carries (CONTRACT 2.5): the bar's close, the first condition's subject and its
     other side, the bar's time (WIB, the bar's key); `label`: what the subject is when it is not the close (readingLabel). */
-export interface Values { close: number | null; value: number | null; target: number | null; time: string; label?: string; /** a coin's pair as its exchange names it (BTCUSDT): what a message calls it */ pair?: string }
+export interface Values { close: number | null; value: number | null; target: number | null; time: string; /** the price only touched it: `close` is the price it reached (UD1071) */ touch?: true; label?: string; /** a coin's pair as its exchange names it (BTCUSDT): what a message calls it */ pair?: string }
 export interface Evaluated {
   keys: readonly string[];
   closeMs: readonly (number | null)[];
@@ -43,6 +45,10 @@ export interface Evaluated {
   /** an alert that reads the bars and the broker data (EXEC-ALERT-LINE-GAP decisions 6, 7): read on its bars as a price
       alert (the live bar against the latest published Flow values), then its broker data dates after `day` once more */
   intraday?: boolean;
+  /** the candles whose price reached what the conditions ask for and came back (touch.ts, UD1071): the forming one and the one that closed last, by index */
+  touch?: ReadonlyMap<number, Touch>;
+  /** the forming candle now */
+  forming?: Began | null;
 }
 export interface AlertState {
   v: 1;
@@ -50,6 +56,8 @@ export interface AlertState {
   fired?: string;
   at?: number;
   day?: string;
+  /** the candle that was forming when the alert was first read, as it stood then: its high and low before that are no touch (touch.ts, UD1071) */
+  began?: Began;
   /** which life of the alert this state is of (edge-bff `fresh_state`): it goes with the state and ends with it */
   arm?: string;
   /** a current-only Flow value as read at its last data date `d`, and the one read at the data date before (`pd`,
@@ -78,6 +86,7 @@ export function stateOf(x: unknown): AlertState | null {
   const s = x as Record<string, unknown>, out: AlertState = { v: 1 };
   for (const k of ['seen', 'fired', 'day', 'arm'] as const) if (typeof s[k] === 'string') out[k] = s[k] as string;
   if (typeof s.at === 'number' && Number.isFinite(s.at)) out.at = s.at;
+  const b = s.began as Began | undefined; if (b && typeof b === 'object' && typeof b.k === 'string' && [b.h, b.l, b.c].every(x => typeof x === 'number' && Number.isFinite(x))) out.began = { k: b.k, h: b.h, l: b.l, c: b.c };
   if (s.prev && typeof s.prev === 'object' && !Array.isArray(s.prev)) {
     const prev: NonNullable<AlertState['prev']> = {};
     for (const [k, p] of Object.entries(s.prev as Record<string, unknown>)) {
@@ -96,6 +105,9 @@ const minuteOf = (ms: number) => new Date(ms).toISOString().slice(0, 16);
 export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertState | null, now: number, current = true): { firings: Firing[]; state: AlertState } {
   const n = e.keys.length, s: AlertState = state ? { ...state } : { v: 1 }, firings: Firing[] = [], alertId = s.arm ? `${id}:${s.arm}` : id;
   if (!n) return { firings, state: s };
+  // a touch counts from the first reading on: the candle that forms then is written down once (also for an alert that was read before this rule)
+  if (e.forming && !s.began && current) s.began = e.forming;
+  const hit = (i: number): Partial<Firing> | null => { const t = e.touch?.get(i); return t ? { values: { ...e.values(i), close: t.price, value: t.value, target: t.target, touch: true } } : null };
   let done = false;
   const fire = (i: number, extra: Partial<Firing> = {}, fid = `${alertId}:${e.keys[i]}`) => {
     if (done || firings.length >= MAX_FIRINGS) return;
@@ -154,7 +166,7 @@ export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertSta
     const key = e.keys[i];
     if (key <= s.seen) continue;
     const age = now - (e.closeMs[i] ?? now);                      // a candle that others follow has closed, whatever its mark says (it was passed over, unread)
-    if (age > CATCH_UP_MS || !e.signal[i]) continue;
+    if (age > CATCH_UP_MS || !e.signal[i] && (trigger === 'bar_close' || !e.touch?.has(i))) continue;
     if (trigger !== 'bar_close' && s.fired === key) continue;     // fired while it was forming
     cand.push({ i, old: age > LOG_ONLY_MS, late: age > LATE_MS });
   }
@@ -162,12 +174,12 @@ export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertSta
   const real = cand.filter(c => !c.old), old = cand.filter(c => c.old);
   const chosen = trigger === 'once' ? [...old.slice(-1), ...real.slice(0, 1)]
     : [...old.slice(Math.max(0, old.length - Math.max(0, MAX_FIRINGS - real.length))), ...real.slice(-MAX_FIRINGS)];
-  for (const c of chosen) fire(c.i, { late: c.late, ...(c.old ? { log_only: true } : {}) }, trigger === 'minute' ? `${alertId}:${e.keys[c.i]}:close` : undefined);
+  for (const c of chosen) fire(c.i, { late: c.late, ...(e.signal[c.i] ? {} : hit(c.i)), ...(c.old ? { log_only: true } : {}) }, trigger === 'minute' ? `${alertId}:${e.keys[c.i]}:close` : undefined);
   // the live bar
-  if (live && current && !done && trigger !== 'bar_close' && e.signal[last]) {
-    const key = e.keys[last];
-    if (trigger === 'minute') { if (s.fired !== key || s.at === undefined || now - s.at >= MINUTE_MS) fire(last, {}, `${alertId}:${key}:${minuteOf(now)}`) }
-    else if (s.fired !== key) fire(last);
+  if (live && current && !done && trigger !== 'bar_close' && (e.signal[last] || e.touch?.has(last))) {
+    const key = e.keys[last], how = e.signal[last] ? {} : hit(last)!;
+    if (trigger === 'minute') { if (s.fired !== key || s.at === undefined || now - s.at >= MINUTE_MS) fire(last, how, `${alertId}:${key}:${minuteOf(now)}`) }
+    else if (s.fired !== key) fire(last, how);
   }
   // an alert that reads the bars and the broker data: the data dates after `day`, read on that day's own data (decision 7:
   // a candle that already fired does not fire again; the first reading marks where it starts)

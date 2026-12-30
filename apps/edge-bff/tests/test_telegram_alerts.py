@@ -388,6 +388,7 @@ def test_housekeeping_deletes_what_is_finished_and_old(app, store):
 def test_m1772_a_cheap_coin_reads_its_price_and_no_zero():
     at = lambda close, **v: T.reading({'values': {'close': close, **v}})                                # noqa: E731
     assert [at(x) for x in (0.0000071, 0.4567, 187.3421, 97123.456, 4310)] == ['Close 0.0000071', 'Close 0.4567', 'Close 187.3421', 'Close 97,123.46', 'Close 4,310']
+    assert at(97520.5, touch=True) == 'Reached 97,520.5'                                                 # UD1071: a price that went there and came back
     assert at(1, label='Funding', value=0.000012) == 'Funding 0.000012' and at(1, label='RSI', value=28.6123) == 'RSI 28.6'
 
 

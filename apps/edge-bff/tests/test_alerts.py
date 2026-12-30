@@ -1051,3 +1051,14 @@ def test_m1780_a_futures_alert_as_the_window_sends_it(app):
     for bad, field in (({**src, 'says': ''}, 'says'), ({**src, 'says': 'a\nb'}, 'says'), ({**src, 'out': 'x'}, 'out')):
         r = app.post('/api/v1/alerts', headers=app.h, json=alert(ticker='CRYPTO:BTC', timeframe='1h', conditions=[{**FUTURES, 'src': [bad]}], trigger='bar_close'))
         assert r.status_code == 422 and r.json()['error']['field'].endswith(field), r.text
+
+
+def test_ud1071_a_price_that_only_touched_the_level_says_what_it_reached(app, store):
+    s, a = app.app.state.alerts.store, app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
+    now = datetime.now(timezone.utc)
+    s.apply({'firing_id': 't1', 'alert_id': a['alert_id'], 'bar_time': '2026-12-17', 'values': {'close': 4350, 'value': 4350, 'target': 4340, 'touch': True}}, _star, now=now)
+    s.apply({'firing_id': 't2', 'alert_id': a['alert_id'], 'bar_time': '2026-12-18', 'values': {'close': 4350, 'touch': 'yes'}}, _star, now=now)
+    with store.connect() as c:
+        got = [r['values'] for r in c.execute('SELECT "values" FROM edge_bff.alert_events ORDER BY event_id').fetchall()]
+    assert got[0]['touch'] is True and 'touch' not in got[1]
+    assert 'Price reached: 4,350' in repr(A.alert_email(a, 'x', now, '2026-12-17', None, False, got[0]))
