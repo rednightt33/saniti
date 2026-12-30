@@ -8,6 +8,16 @@
 - **Records check:** five failures about the live site's commit (M381 to M384 and others) stood on `main` before this push, the same ones without it.
 - **Rollback:** the two deployments named; hold_hours by a new migration.
 
+## 2026-12-30 — EXEC-EXHAUSTION on the beta: Exhaustion for coins (DV20); `edge-bff` `06c26020` on `2f1459dd4`, `alert-worker` `a65ca823` on `428e3a608`
+
+- **The user's go (2026-12-30):** "Pasang ke beta", to "Boleh saya pasang ke beta dan ke mesin alert yang dipakai situs live juga?".
+- **Sync:** `origin/main` `2c99e039a` merged before the push; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `main` `2c99e039a` to `2f1459dd4`: `edge-bff` `06c26020`** (it was `d5bca63b`) SUCCESS 18:41 UTC, `/version` `2f1459dd4`, `/ready` 200. Another session's push took the page on to `428e3a608` (`cd6b4133`, 18:54 UTC), which holds it. `telegram-monitor` SKIPPED.
+- **2. `alert-worker` `a65ca823`** (it was `42b87037`, `c3bcbef49`) SUCCESS 18:56 UTC. Pinned to `2f1459dd4`, it runs `428e3a608`, pushed two minutes before: Railway takes the newest commit of `main` (LIVE_PROMOTION.md 1b). Compared: not one file of the engine differs between the two.
+- **Asked after the install** (`verification/terminal_api/alerts/coins_install/exhaustion_ask.log`): the running engine takes the six readings, on HYPE and BTC, and refuses a switch that is a number, nine signs and a share, each with its reason; the same code on the live files and Redis of all 11 coins, 5m and 1h: every one has its signs on the newest closed candle, none of the last 300 holds a sign that cannot be told.
+- **The live site** (`f2f7c047d`) shares the engine and holds no alert; its pages do not name the indicator (lab). `asset-indicator-worker` and `screener-table` are not touched: neither is told of it.
+- **Rollback:** `alert-worker`: its source to `c3bcbef49`, after alerts on Exhaustion are taken away (the older engine calls them unreadable); `edge-bff` `d5bca63b`.
+
 ## 2026-12-30 — EXEC UD1087 stage 1, UD1084 and ERRORS M1804 to M1817 on the beta: questions over time, what goes on from an answer; `edge-bff` `d5bca63b` on `2c99e039a`, `screener-table-beta` `f85ee39d` on `12f8354dc`
 
 The user: "Pasang dan bangun", to "Apakah saya pasang ke beta sekarang, dan bangun tabel nama broker sesuai mockup?".
