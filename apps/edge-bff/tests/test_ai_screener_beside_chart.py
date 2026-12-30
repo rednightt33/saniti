@@ -371,9 +371,9 @@ def test_an_answer_of_a_coin_stands_until_it_is_updated(chat):
     f.wait_for_selector('text=As of 30 Dec 02:15 UTC')
     now = f.locator('.an').last.inner_text()
     assert '48,777.25' in now and '48,777.25' not in first and len(SENT) == asked and f.locator('.an').last.locator('.st, .bt.p').count() == 1
-    # and so does the next question
+    # and so does the next question: three readings of the chart, one for each, also where no price came between them
     ask(f, 'yang mana sekarang')
-    assert told(p, 'data').count(None) == 2 and 'As of 30 Dec 02:15 UTC' in f.locator('.an').last.inner_text()
+    assert told(p, 'data').count(None) == 3 and 'As of 30 Dec 02:15 UTC' in f.locator('.an').last.inner_text()
     # longer candles come from the chart; shorter ones are said not to be there; a chart of other candles than the answer's cannot update it
     ask(f, 'level di 4 jam')
     assert told(p, 'data')[-1] == '4h'

@@ -177,7 +177,7 @@ export function open(base: Api, Said: new (m: string) => Error): Api & { stands(
   function take(e: HTMLElement, s: State): void { if (cur && cur !== e) { const w = states.get(cur); if (w && w.at === 'on') { w.at = 'off'; dress(cur) } } s.at = 'on'; s.off.clear(); if (!s.shapes?.length) s.shapes = shapesOf(s); cur = e; dress(e); draw() }
   /** worked out again from the chart as it stands now, without the model; what it said stays until the new answer is there */
   function again(e: HTMLElement, s: State): void {
-    const off = new Set(s.off), of = s.r as Of<'days'>, then = () => { take(e, s); s.off = off; dress(e); draw() }; s.shapes = null; if (of.alike) { s.like = undefined; s.asof = undefined; return then() } s.reading = lookBack(e, s).then(then);
+    data = null; const off = new Set(s.off), of = s.r as Of<'days'>, then = () => { take(e, s); s.off = off; dress(e); draw() }; s.shapes = null; if (of.alike) { s.like = undefined; s.asof = undefined; return then() } s.reading = lookBack(e, s).then(then);
   }
   const press = (b: HTMLElement): void => {
     const a = b.dataset.c!, e = b.closest<HTMLElement>('.an'), s = e ? states.get(e) : undefined; if (a === 'pick') return H.pick(); if (a === 'unpick') return H.unpick(); if (a === 'back') { field = null; box(); ta()?.focus(); return } if (!e || !s) return;
@@ -200,7 +200,7 @@ export function open(base: Api, Said: new (m: string) => Error): Api & { stands(
   const short = (n: string) => n.replace(/^DeepSeek /, '');
   return { ...base, logos: () => base.logos().then(x => ({ ...x, ...H.logos?.() }), () => H.logos?.() ?? {}) /* a coin's own too, for the list of earlier questions */, hello, shown, stands, start: () => base.start().then(s => ({ ...s, models: s.models.map(m => ({ ...m, name: short(m.name) })) })), suggest: xs => xs[0] === FIRST[0] ? hello().next.slice(0, 3) : xs,
     ask: async (q: string, turns: Turn[], model: string, level: string, selected: string, chat: string) => {
-      const o = on(); asking = chart; const me = [...document.querySelectorAll<HTMLElement>('.me')].pop(); if (me && o && 'from' in o && o.from) me.insertAdjacentHTML('afterbegin', `<small><i class="sq"></i>${span(o.from, o.to!)}</small>`);
+      const o = on(); asking = chart; if (coin() && !field) { data = null /* a price that stands still says nothing of the futures' figures */; void mine().catch(() => null) } /* its newest figures are asked for beside the question, not after it */ const me = [...document.querySelectorAll<HTMLElement>('.me')].pop(); if (me && o && 'from' in o && o.from) me.insertAdjacentHTML('afterbegin', `<small><i class="sq"></i>${span(o.from, o.to!)}</small>`);
       busy(true); try { return await Promise.race([base.ask(q, turns, model, level, selected, chat, o && { ...o, shown: H.shown().map(({ id, params }) => ({ id, params })) } as typeof o).then(r => (r.by ? { ...r, by: { ...r.by, name: short(r.by.name) } } : r)).then(r => r.kind === 'days' && r.alike && r.next && r.stock === chart?.t && !likeOf({ r } as State)?.near.length ? { ...r, next: { id: r.next.id.slice(0, 1), en: r.next.en.slice(0, 1) } } /* none: nothing came after them */ : r), new Promise<never>((_, no) => { stop = () => no(new Said('Stopped. The answer was not waited for.')) })]) } finally { stop = null; busy(false) } },
     go: route => { if (route === 'terminal') { let t = ''; try { t = localStorage.getItem('ml.symbol') ?? '' } catch { /* storage off */ } if (t) H.open(t) } else H.go(route) } };
 }
