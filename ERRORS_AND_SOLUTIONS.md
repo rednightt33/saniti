@@ -25925,6 +25925,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** the ten tests with a real PostgreSQL and browser, 44 tests of the AI Screener's and the connector's routes, all suites of the engine; the new test fails with the old import. The engine's fingerprint is unchanged.
 - **Lesson for the agent:** tests left out because the machine lacks something are named in the report and run before the deploy: the local PostgreSQL starts in seconds.
 
+### M1714 — An entry rule was shown under a version of its own, behind that of its strategy (found 2026-12-30 by claude-1 and claude-6; fixed in `3248c6e7e`, on `dev`; tested by its author only)
+
+- **Symptom:** `read_account` named the rule of `habis_jual_4h` v2 where the strategy was v3, and called `long_habis_short_dipaksa_long` v1 "NOT LAUNCHED" where v3 was launched and v1 had made trade 8.
+- **Verified root cause (every rule in force compared, 2026-12-30):** an entry rule is stored as an alarm, which counts its own versions. A strategy that stood without a rule at first, or was saved without a new one, is ahead of it: 20 of 103. And what the signals of a version made was told with the launch of that version alone, not with the one that replaced it.
+- **General class:** two counters for one thing, told by the name of the thing: every strategy whose rule came later than itself, on every AI, in the account and on the page.
+- **Fixed (permanent):** the rule carries the version of the strategy it belongs to (`alarms.NEWEST` `strategy_version`, read by the account and by `engine/state.py`); a version that was replaced says by which. The page has the versions trades went in by (`before`), for the rules of today are not theirs: 8 of 11 trades of that day.
+- **Covers:** every strategy and every AI, those to come too. **Not:** an alarm that is no entry rule: it has only its own version.
+- **Verified:** tests with a real PostgreSQL of the account, the journal and the page's answer.
+
+### M1713 — A pair nobody traded for five minutes was called late, and an entry of its AI would have been refused (found 2026-12-30 in claude-4's handoffs; fixed in `3248c6e7e`, on `dev`; tested by its author only)
+
+- **Symptom:** "NOT FRESH" beside CVX, DATA, XMR and RAY several times a day, while everything ran. An entry the AI makes itself is refused while it stands there (`checks.trade`); none had been yet.
+- **Verified root cause (the exchanges' own candles against ours, 26 to 28 December):** a candle needs a trade. CVX had no spot trade in 180 of 864 five-minute candles, RAY in 13, the same ones Binance counts zero trades in; XMR in 28, of which the 21 Kraken still gave agree. In all but one of the 306 candles missing the coin's futures did trade. DATA and LIT (Bybit) could not be asked from here.
+- **General class:** silence taken for a fault: "no newer candle" said both "nobody traded" and "nothing came". Every timeframe of every thinly traded pair, today's and those to come; the quarter hour and the hour too, where nobody traded in a whole one.
+- **Fixed (permanent, `apps/asset-indicator-worker/src/room.ts` `heard`, `clock`):** a frame whose candle is due is `quiet`, and fresh, where the feeds beside it speak: another coin has a newer candle, the coin's own contract goes on, and the contract's feed knows of no trade on spot after the last candle; and no 5-minute candle of the coin lies in a longer one that is missing. Else it is late, as before.
+- **Covers:** every coin and timeframe, with nothing named by hand. **Not:** a coin whose spot is not Binance's (XMR, LIT, DATA) and whose feed alone breaks while everything else goes on: no second source tells of its trades. The engine's own watch over prices (`engine/main.py` `late`) follows the contract too.
+- **Verified:** made-up markets with a pair that is quiet, traded once in between, traded by the contract's feed, alone, without its contract, and with a quarter hour that is missing though it was traded in.
+
 ### M1709 — The past of a rule that looks back was counted from a day where it could not look back yet (found 2026-12-30 by claude-7, whose own count was 7 where EDGE said 3; fixed in `ddce99364`, on `dev`; tested by its author only)
 
 - **Symptom:** `save_strategy` told of `t1_short_pantulan_gagal` v2 LIT 3 and RAY 9 signals in 93 days; the AI counted 7 and 12 on the same data. The other four coins agreed.

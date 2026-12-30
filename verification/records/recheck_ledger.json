@@ -75538,6 +75538,61 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1712"
   },
   {
+   "key": "feature/ai-trader-reach",
+   "finding_id": "AI Trader reach",
+   "title": "What an AI trader could not see or say: whatever was written before, another coin beside a condition, a quiet pair, the version in use",
+   "errors": [
+    "M1713",
+    "M1714"
+   ],
+   "finding": "To check: that read_journal find gives whatever holds all the words, or that number, whole, of its own and of what every AI says to avoid, and nothing of another AI's own; that every note to avoid is named; that every tool that is given an indicator's name answers a wrong one with the likely ones; that a condition beside another coin's figure is true live and in the past at the same closes, and has no number where that coin has no candle; that the hour and the day of the week are refused as a condition; that a pair nobody traded is told so and may be entered, and a feed that is late is not, on every timeframe; that an entry rule and its signals are told under the version of its strategy; that a chance that was left is shown while it is followed.",
+   "fix_note": "apps/asset-indicator-worker/src/alarm.ts (Than.ticker), room.ts (heard, clock), text.ts; apps/ai-gateway/app/alarms.py (indicator, PERCENTILE), store.py (find, PASSED, SIGNALS_MADE), tools.py (found_text, shared_text)",
+   "author_test": "86 tests of the indicator service, 181 of the gateway and the engine with a real PostgreSQL, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Yang belum bisa dilihat atau ditulis AI, halaman yang bisa dicari, dan cara berpikir dari pemilik\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "3248c6e7e"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-why-page",
+   "finding_id": "AI Trader page why",
+   "title": "The strategies and ideas of the AI traders are searched and filtered, and a position opens with why it is there",
+   "errors": [
+    "M1714"
+   ],
+   "finding": "To check: that the search finds by name, coin, side, AI and word, and shows and marks where; that the filters of status and coin count what is left, hold together with the search and the AI chosen, and are cleared; that a position, one that waits and one that ended open with why, by the version of the strategy they went in by and not the newest, with that version's rules and its test; that an entry by EDGE is read condition by condition; that what is cut can be opened and what is whole has no button; that the window goes through the positions as listed and copies one whole; phone to 1920 px, light and dark.",
+   "fix_note": "apps/edge-bff/strategy_monitor/src/ai.ts, ai-copy.ts (tradeText), ai-words.ts (byRule), styles/ai.css; apps/ai-gateway/app/engine/state.py (before, WHY_SHOWN)",
+   "author_test": "82 tests of the page and all its browser checks (tests/look/check.mjs aiwhy), 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Yang belum bisa dilihat atau ditulis AI, halaman yang bisa dicari, dan cara berpikir dari pemilik\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "3248c6e7e"
+   ],
+   "from": "feature"
+  },
+  {
    "fix_note": "apps/screener-table/src/publication.ts refused, src/job.ts left_out",
    "recheck_action": "After the next move of `live` that carries it: the engine's log. With terminal-api refusing one page family for a while (a stand-in), the family's indicators get their figures within ten minutes of the refusal's end, and no new table is made while it lasts.",
    "run": "",

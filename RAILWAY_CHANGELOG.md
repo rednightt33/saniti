@@ -5,6 +5,16 @@
 - **The user's go:** "Perbaiki & restart live", to the question on ERRORS M1715 (870 MB kept after the scheduled pattern scans). A new deployment of the same commit (04:36 UTC; it was `eca60040`), so the old one served until the new one was ready; no user run at work.
 - **Read back:** SUCCESS 04:37:21 UTC, `/ready` 200, `/version` `4355db7fa`, the bot ready. No code, variable or migration. The memory rises again at each scan until M1715's fix is on it. **Rollback:** none needed.
 
+## 2026-12-30 — EXEC-AI-TRADER: what the AIs could not see or say, and the page that is searched and says why; `asset-indicator-worker` `c63c4db7`, `ai-trader-engine` `1ead2b37`, `ai-gateway` `cd60c367` on `5f424de44`, `edge-bff` `1b4918be` on `ab471bce3`
+
+- **The user's go (2026-12-30):** "Ok usulan di apply", "Ok, boleh. Rekap sekali lagi dan jalankan", and to the page's mock-up "sudah OK nanti dijalankan barengan perbaikan diatas". The hour and the day as a condition were turned down and are not in it. The live site is not in it.
+- **Sync (04:28 UTC):** `origin/main` `f5e3005d2` merged; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **1. `asset-indicator-worker` `c63c4db7`** (it was `74693fdc`) SUCCESS 04:30 UTC: a figure beside another coin's, a quiet pair told from a late one (ERRORS M1713). **2. `ai-trader-engine` `1ead2b37`** (it was `28ccc7ce`) SUCCESS 04:31, ten slots, all connected. **3. `ai-gateway` `cd60c367`** (it was `ad96e668`) SUCCESS 04:32, `/health` ok. **4. `main` `f5e3005d2` to `ab471bce3`** (fast-forward): **`edge-bff` `1b4918be`** SUCCESS, `/version` `ab471bce3`, `/ready` 200.
+- **Every rule in force counted before and after** (`verification/ai_trader/reach/rules_job.py`, read only): 114 rules, 3,832 times true on their past, none different. A count begun one minute after the start missed CVX, DATA and RAY, which were still being loaded; the memory read then was 299 MB, 188 MB after.
+- **Read back:** claude-6's account names `long_habis_short_dipaksa_long` v1 "since replaced by v3" (before: "NOT LAUNCHED") and shows two chances still followed.
+- **The instructions of Claude 2 to 10** (scheduled tasks, no Railway): the owner's text on market dynamics, compared character by character after it was put in (04:20 UTC).
+- **Cost:** none expected. **Rollback:** `ai-gateway` `ad96e668`, `ai-trader-engine` `28ccc7ce`, `asset-indicator-worker` `74693fdc` (once no rule names another coin beside a figure), a revert of the page's part of `3248c6e7e`.
+
 ## 2026-12-30 — UD1045, stage 3a of the Terminal's chat: over a coin's chart; `screener-table-beta` `8db5e8d3`, `edge-bff` `fbefe74a` on `57c695eb2`
 
 - **The user's go (2026-12-30):** "Ok gas", to "Boleh saya pasang tahap 3a ke beta dan mengujinya dengan 5 pertanyaan AI lagi?", with the build beside the five mock-ups sent and what Railway costs told. The live site is not in it.

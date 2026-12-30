@@ -12,7 +12,7 @@ from psycopg.types.json import Jsonb
 from starlette.testclient import TestClient
 
 from app.config import EngineSettings
-from app.engine import main as M
+from app.engine import main as M, state
 from app.engine.caller import Caller
 from app.pool import pool
 from app.worker import Unavailable
@@ -647,7 +647,7 @@ def test_a_trade_from_the_decision_to_its_stop(stand):
     assert stand.step() is None, 'told once'
 
 
-def test_a_trade_carries_its_reasons_however_many_decisions_came_after_it(stand):
+def test_a_trade_carries_its_reasons_however_many_decisions_came_after_it(stand, monkeypatch):
     """what is told of its end needs them, and the list of decisions holds only the newest (state.DECISIONS)"""
     def told():
         with stand.page() as page:
@@ -672,7 +672,28 @@ def test_a_trade_carries_its_reasons_however_many_decisions_came_after_it(stand)
     assert stand.trade['by_rule'] is False
     assert stand.trade['ended_by'] == 'ai' and told()[0] == {'opened': 'Alasan masuk yang ditulis AI.', 'confirmed_by': ['RSI on 1h 31'], 'closed': 'Alasan keluar yang ditulis AI.'}
     stand.m.now += 3 * 86400
-    assert told()[0] is None, 'long over: nothing is told of it any more'
+    assert told()[0]['closed'] == 'Alasan keluar yang ditulis AI.', 'the page opens it (the user 2026-12-30: "ketika klik posisi maka bisa liat strategi/ thesisnya")'
+    monkeypatch.setattr(state, 'WHY_SHOWN', 0)
+    assert told()[0] is None, 'long over, and not among the newest: its reasons stand in the journal'
+
+
+def test_the_page_has_the_version_a_trade_went_in_by(stand):
+    """8 of 11 trades of 2026-12-30 went in by a version that was replaced since: the rules of today are not theirs"""
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry, launched) VALUES (%s, 'other', 1, 'active', 'The rules of another one.', 'It was thought of too.', %s, true)", stand.trader, Jsonb({'side': 'short', 'coins': [A], 'timeframe': '4h'}))
+    stand.decide('open', side='long', stop=98., target=110., check=10_000)
+    stand.taken()
+    stand.step(100, 104, 100, 104)
+
+    def seen():
+        with stand.page() as page:
+            return page('/v1/state')[1]['traders'][0]
+    t = seen()
+    assert t['before'] == [] and [(s['name'], s['side'], s['coins'], s['timeframe']) for s in t['strategies']] == [('other', 'short', [A], '4h'), ('idea', None, None, None)]
+    for v in (2, 3):
+        stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason) VALUES (%s, 'idea', %s, 'active', %s, 'reason of twenty letters')", stand.trader, v, f'The rules of version {v}, changed.')
+    t = seen()
+    assert t['open'][0]['strategy'] == 'idea v1' and [(s['name'], s['version'], s['rules']) for s in t['before']] == [('idea', 1, 'rules of twenty letters')], 'version 2 opened nothing'
+    assert [(s['name'], s['version']) for s in t['strategies']] == [('idea', 3), ('other', 1)]
 
 
 def test_a_short_to_its_target_and_the_risk_follows_the_balance(stand):
@@ -1439,6 +1460,7 @@ def test_the_sample_is_what_the_engine_says(stand):
     stand.decide('open', side='long', stop=98., check=90)
     stand.taken()
     stand.step()
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry) SELECT trader, name, 2, status, rules, reason, %s FROM ai_trader.strategy WHERE trader = %s AND name = 'idea' LIMIT 1", Jsonb({'side': 'long', 'coins': [A], 'timeframe': '1h'}), stand.trader)
     with TestClient(M.create_app(stand.s, engine=stand.e, loop=False)) as c:
         fits(shape(sample), shape(c.get('/v1/state', headers={M.KEY_HEADER: KEY}).json()))
 

@@ -92,17 +92,14 @@ def explained(x):
         out.append('Of a running sum the figure compared is its change over 20 candles.')
     if any(o['kind'] not in ('state', 'flag') for o in x['outs']):
         beside = {'sd': f'{line["at"]:g} standard deviations either way', 'percentile': f'percentiles {100 - line["at"]:g} and {line["at"]:g}'}[line['by']] if line else None
-        out.append(f'Beside: the average of its last {w["avg"]}, deviations and percentile of its last {w["len"]}.' + (f' Its chart draws a line on {line["k"]} at {beside}.' if line else ''))
+        out.append(f'Beside: the average of its last {w["avg"]}, deviations and percentile of its last {w["len"]} ({alarms.PERCENTILE}).' + (f' Its chart draws a line on {line["k"]} at {beside}.' if line else ''))
     return '\n'.join(out)
 
 
 def catalog_text(catalog, key=None, family=None):
     items = catalog['indicators']
     if key:
-        x = next((i for i in items if i['key'] == key), None)
-        if x is None:
-            raise Refused(f'{key!r} is not an indicator. Call list_indicators without a name for all of them.')
-        return explained(x)
+        return explained(alarms.indicator(key, catalog))
     groups = {}
     for x in items:
         if x['outs'] or family:
@@ -137,20 +134,23 @@ def unusual_text(u, catalog):
 
 
 # what a journal may take of an answer, so that it can be read whatever was written into it: nothing in it can ever be deleted
-RULES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN = 10_000, 8_000, 2_500, 12, 8
+RULES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN, FOUND_MOST = 10_000, 8_000, 2_500, 12, 8, 60
 
 
 def cut(text, most, rest=''):
     return text if len(text) <= most else text[:most].rstrip() + '…' + rest
 
 
-def section(rows, most=SECTION_CHARS, one=ENTRY_CHARS):
-    """as many of the newest as fit, each at most `one` long, and how many do not"""
+FIND = ': read_journal with find opens any of them, by its number or by words'
+
+
+def section(rows, most=SECTION_CHARS, one=ENTRY_CHARS, how=''):
+    """as many of the newest as fit, each at most `one` long, and how many do not; `how`: the way to those"""
     out, used = [], 0
     for r in rows:
-        r = cut(r, one)
+        r = cut(r, one, ' (find)' if how else '')
         if out and used + len(r) > most:
-            out.append(f'({len(rows) - len(out)} older ones are left out.)')
+            out.append(f'({len(rows) - len(out)} older ones are left out{how}.)')
             break
         out.append(r)
         used += len(r)
@@ -205,6 +205,52 @@ def theme_text(themes, last):
             + ' Open positions go on.' if new else ''))
 
 
+def shared_line(n):
+    return f'- {n["note_id"]} {n["kind"]}{", " + n["ticker"] if n["ticker"] else ""} ({n["trader"]}, {when(n["created_at"])}): {n["text"]}{" (JUDGED ON HALVES of the data: it may be judged again on all of it)" if HALVES.search(n["text"]) else ""}'
+
+
+def shared_text(rows, room):
+    """the newest whole, and of every one before them its number and what it begins with: 45 of them stood nowhere, and an AI cannot leave out what it was never told (the user 2026-12-30)"""
+    out, used = [], 0
+    while rows[len(out):] and (not out or used + len(rows[len(out)]['text']) < 2_600):
+        out.append(cut(shared_line(rows[len(out)]), 800, ' (find)'))
+        used += len(out[-1])
+    before = [f'{n["note_id"]}{" " + n["ticker"].split(":")[1] if n["ticker"] else ""}: {cut(" ".join(n["text"].split()), 90)}' for n in rows[len(out):]]
+    return '\n'.join(out) + (f'\nBefore them, what each begins with{FIND}:\n' + section(before, room, 140, FIND) if before else '')
+
+
+def test_line(e, whole=False):
+    short = (lambda text, most: text) if whole else cut
+    end = 'OPEN: no result yet' if e['verdict'] is None else f'{cases.holds_on(e["verdict"], e["holds"], e["pairs"])}. {"Its first rule: " if e["by_name"] and len(e["by_name"]) > 1 else ""}{e["trades"]} trades, won {number(e["win_rate_pct"])}%, {number(e["average_net_pct"])}% a trade after costs. {rules_text(e["by_name"])}{e["note"]}'
+    return f'- {e["experiment_id"]} ({when(e["created_at"])}, {", ".join(e["tickers"])}, {e["timeframe"]}): {short(e["hypothesis"], 500)}\n  Rules: {short(e["rules"], 900)}\n  Result: {end}'
+
+
+def decision_line(d, whole=False):
+    name, end = f' by {d["name"]} v{d["version"]}' if d['name'] else '', became(d)
+    levels = ', '.join(f'{k} {number(d[k])}' for k in ('price', 'stop', 'target', 'risk_pct') if d[k] is not None)
+    return f'- {d["decision_id"]} ({when(d["created_at"])}): {d["action"]}{" " + d["side"] if d["side"] else ""}{" " + d["ticker"] if d["ticker"] else ""}{ {True: ", by its rules", False: ", outside its rules"}.get(d["by_rule"], "")}{name}{" (" + levels + ")" if levels else ""}. {d["reasons"] if whole else cut(d["reasons"], 1500)}' + (f'\n  What became of it: {end}' if end else '')
+
+
+def note_line(n):
+    return f'- {n["note_id"]} ({when(n["created_at"])}), {n["kind"]}{", " + n["ticker"] if n["ticker"] else ""}: {n["text"]}'
+
+
+FOUND = (('avoid', 'What the AI traders say to avoid', shared_line), ('tests', 'Your experiments', lambda e: test_line(e, True)), ('decisions', 'Your decisions', lambda d: decision_line(d, True)), ('notes', 'Your notes', note_line),
+         ('handoffs', 'What your calls handed over', lambda h: f'- {h["handoff_id"]} ({when(h["created_at"])}). ' + ' '.join(f'{title}: {h[k]}' for k, title in HANDED if h[k])))
+
+
+def found_text(words, found):
+    """whatever holds the words, whole; a list with little leaves its room to the others"""
+    lists = [(title, [line(r) for r in found[k]]) for k, title, line in FOUND if found[k]]
+    if not lists:
+        return f'Nothing holds all of {words!r}. Fewer words find more; a number finds what stands under it.'
+    room, out = MOST_CHARACTERS - 4_000, {}
+    for i, (title, rows) in enumerate(sorted(lists, key=lambda x: sum(map(len, x[1])))):
+        text = section(rows, room // (len(lists) - i), 12_000)
+        out[title], room = f'# {title}, {len(rows)}{" or more" if len(rows) == FOUND_MOST else ""}\n{text}', max(0, room - len(text))
+    return '\n\n'.join([f'What holds {words!r}, newest first', *(out[title] for title, _ in lists)])
+
+
 def journal_text(j, now=(), catalog=None, address=lambda f: ''):
     """`now`: the figures the last handoff named, as they are; `address`: where a file is fetched"""
     c, (last, *before) = j['counts'], j['handoffs'] or [None]
@@ -238,22 +284,13 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         out.append('# ALMOST: three of the four figures hold. An idea may be changed a little and tested again: another condition, stop, target or timeframe, or this coin alone\n' + section([f'- {result_text(r)}. Lacks: {"; ".join(cases.weak(r))}' for r in j['almost']], 1_500))
     if j['shared']:
         out.append('# What the AI traders say to avoid, read by all of them. It is what one of them saw: test it before you lean on it; one that is wrong is corrected by a note that replaces it\n'
-                   + section([f'- {n["note_id"]} {n["kind"]}{", " + n["ticker"] if n["ticker"] else ""} ({n["trader"]}, {when(n["created_at"])}): {n["text"]}{" (JUDGED ON HALVES of the data: it may be judged again on all of it)" if HALVES.search(n["text"]) else ""}' for n in j["shared"]], 3_000, 800))
+                   + shared_text(j['shared'], max(400, min(7_000, (MOST_CHARACTERS - 6_000 - sum(map(len, out))) // 5))))
     room = max(400, min(SECTION_CHARS, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 3))         # what these three may take of what is left
     out.append(f'# Experiments: {c["all"]} registered, {c["finished"]} finished, {c["supported"]} of them with a rule that holds on some coin')
-    tests = []
-    for e in j['experiments']:
-        end = 'OPEN: no result yet' if e['verdict'] is None else f'{cases.holds_on(e["verdict"], e["holds"], e["pairs"])}. {"Its first rule: " if e["by_name"] and len(e["by_name"]) > 1 else ""}{e["trades"]} trades, won {number(e["win_rate_pct"])}%, {number(e["average_net_pct"])}% a trade after costs. {rules_text(e["by_name"])}{e["note"]}'
-        tests.append(f'- {e["experiment_id"]} ({when(e["created_at"])}, {", ".join(e["tickers"])}, {e["timeframe"]}): {cut(e["hypothesis"], 500)}\n  Rules: {cut(e["rules"], 900)}\n  Result: {end}')
-    if tests:
-        out.append(section(tests, room, min(ENTRY_CHARS, room)))
-    rows = []
-    for d in j['decisions']:
-        name = f' by {d["name"]} v{d["version"]}' if d['name'] else ''
-        levels, end = ', '.join(f'{k} {number(d[k])}' for k in ('price', 'stop', 'target', 'risk_pct') if d[k] is not None), became(d)
-        rows.append(f'- {d["decision_id"]} ({when(d["created_at"])}): {d["action"]}{" " + d["side"] if d["side"] else ""}{" " + d["ticker"] if d["ticker"] else ""}{ {True: ", by its rules", False: ", outside its rules"}.get(d["by_rule"], "")}{name}{" (" + levels + ")" if levels else ""}. {cut(d["reasons"], 1500)}' + (f'\n  What became of it: {end}' if end else ''))
-    out.append('# Decisions, newest first\n' + (section(rows, room, min(ENTRY_CHARS, room)) or 'None yet.'))
-    out.append('# Notes, newest first\n' + (section([f'- {when(n["created_at"])}, {n["kind"]}{", " + n["ticker"] if n["ticker"] else ""}: {n["text"]}' for n in j['notes']], room, min(ENTRY_CHARS, room)) or 'None yet.'))
+    if j['experiments']:
+        out.append(section(list(map(test_line, j['experiments'])), room, min(ENTRY_CHARS, room), FIND))
+    out.append('# Decisions, newest first\n' + (section(list(map(decision_line, j['decisions'])), room, min(ENTRY_CHARS, room), FIND) or 'None yet.'))
+    out.append('# Notes, newest first\n' + (section(list(map(note_line, j['notes'])), room, min(ENTRY_CHARS, room), FIND) or 'None yet.'))
     return '\n\n'.join(out)
 
 
@@ -282,7 +319,7 @@ def usd(v):
 
 
 def alarm_text(a, catalog):
-    name = f'- "{a["name"]}" v{a["version"]} ({alarms.where(a)}; {"all" if a["match"] == "all" else "any"} of: {"; ".join(alarms.rule_said(a, catalog))}). '
+    name = f'- "{a["name"]}" v{a["strategy_version"] if a["strategy_id"] else a["version"]} ({alarms.where(a)}; {"all" if a["match"] == "all" else "any"} of: {"; ".join(alarms.rule_said(a, catalog))}). '
     if a['strategy_id']:
         return (name + (f'On {a["past"]["days"]} past days {a["past"]["per_day"]:g} times a day. ' if a['past'].get('days') else '') + ('The entry rule of that strategy: EDGE goes in by itself. ' if a['launched'] else 'The entry rule of a strategy that is NOT LAUNCHED: its signals are written down, nothing is traded. ')
                 + (f'Came true {a["rings"]} times since {when(a["created_at"])}, last {when(a["last"])} for {", ".join(t.split(":")[1] for t in a["last_coins"])}.' if a['rings'] else f'Not true since {when(a["created_at"])}.'))
@@ -342,11 +379,12 @@ def signals_text(a):
     r = lambda v: '' if v is None else f' ({v:+.2f} R)'      # noqa: E731
     if a['signals_made']:
         out.append('# What your entry rules make left alone: followed to stop, target or time, whatever you did with the trade\n' + '\n'.join(
-            f'- {m["name"]} v{m["version"]}{"" if m["launched"] else ", NOT LAUNCHED"}: {m["signals"]} signals, {m["ended"]} ended' + (f', {m["won"]} of them won ({100 * m["won"] / m["ended"]:.0f}%), {m["average_r"]:+.2f} R each' if m['ended'] else '')
+            f'- {m["name"]} v{m["version"]}{f", since replaced by v{m["newest"]}" if m["newest"] != m["version"] else "" if m["launched"] else ", NOT LAUNCHED"}: {m["signals"]} signals, {m["ended"]} ended' + (f', {m["won"]} of them won ({100 * m["won"] / m["ended"]:.0f}%), {m["average_r"]:+.2f} R each' if m['ended'] else '')
             + (f'; {m["taken"]} gone in for{r(m["taken_r"])}, {m["passed"]} not{r(m["passed_r"])}' if m['taken'] and m['passed'] else '')
             + (f'; besides, {m["no_room"]} not gone in for since a line stood too near{r(m["no_room_r"])}, by the distances in ATR' if m['no_room'] else '') for m in a['signals_made']))
     if a['passed']:
-        out.append('# Chances that were left, and how each ended by the rule\n' + '\n'.join(f'- {g["side"]} {g["ticker"].split(":")[1]}, {when(g["at"])}{", " + g["name"] if g["name"] else ""}: left, {BY_EDGE.get(g["why_not"]) or WHY_NOT.get(g["why_not"], g["why_not"])}; {g["ended_by"]}, {g["result_r"]:+.2f} R' for g in a['passed']))
+        way = lambda g: f'{g["ended_by"]}, {g["result_r"]:+.2f} R' if g['ended_by'] else 'STILL FOLLOWED' + ('' if g['best_r'] is None else f': at best {g["best_r"]:+.2f} R, at worst {g["worst_r"]:+.2f} R until {when(g["read_to"])}')      # noqa: E731
+        out.append('# Chances that were left, and how each goes by the rule\n' + '\n'.join(f'- {g["side"]} {g["ticker"].split(":")[1]}, {when(g["at"])}{", " + g["name"] if g["name"] else ""}: left, {BY_EDGE.get(g["why_not"]) or WHY_NOT.get(g["why_not"], g["why_not"])}; {way(g)}' for g in a['passed']))
     return out
 
 
@@ -448,13 +486,11 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         return [known(tf, catalog['timeframes'], 'timeframe') for tf in dict.fromkeys(timeframes)]
 
     async def items(indicators):
-        by = {x['key']: x for x in (await worker.catalog())['indicators']}
+        catalog = await worker.catalog()
         if 'all' in indicators:
-            return [k for k, x in by.items() if x['outs']]
+            return [x['key'] for x in catalog['indicators'] if x['outs']]
         for key in indicators:
-            if key not in by:
-                raise Refused(f'{key!r} is not an indicator. list_indicators names them.')
-            if not by[key]['outs']:
+            if not alarms.indicator(key, catalog)['outs']:
                 raise Refused(f'{key} has no value per candle.')
         return list(dict.fromkeys(indicators))
 
@@ -509,8 +545,13 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
 
     @tool('Read your journal', READS)
     async def read_journal(trader, newest: Annotated[int, Field(ge=1, le=50, description='How many experiments, decisions and notes')] = 15,
-                           strategy: Annotated[str | None, Field(description='The name of a strategy, retired or not: every version of it whole, and nothing else')] = None) -> str:
+                           strategy: Annotated[str | None, Field(description='The name of a strategy, retired or not: every version of it whole, and nothing else')] = None,
+                           find: Annotated[str | None, Field(min_length=1, max_length=200, description='Words (every one has to stand in it) or one number: only what holds them, whole: what any AI trader says to avoid, and your own experiments, decisions, notes and handovers, however old. Look here before a new idea: "LIT absorption", "132"')] = None) -> str:
         """All you know from before this call: your theme, what the last one handed over, with its figures then and now, what your owner told you, the files you kept, your strategies in force, the experiments and what they gave, your last decisions with what became of each trade, and your notes."""
+        if find is not None:
+            if strategy is not None or not find.split():
+                raise Refused('find takes words or a number, and stands by itself.')
+            return found_text(' '.join(find.split()), await store.find(trader, find, FOUND_MOST))
         if strategy is None:
             j = await store.journal(trader, newest)
             return journal_text(j, await readings(j['handoffs'][0]['watch']) if j['handoffs'] else (), await worker.catalog() if j['handoffs'] and j['handoffs'][0]['watch'] else None,

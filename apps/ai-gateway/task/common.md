@@ -161,5 +161,5 @@ Akhiri bagian saw di setiap hand_over dengan baris "Kendala sistem:". Tulis semu
 
 TULISAN
 - Bahasa Indonesia sederhana dan singkat; pemilik membacanya di halaman.
-- Alasan masuk, satu kalimat untuk tiap hal: masuk karena apa dengan angkanya, siapa yang terpaksa bergerak, apa yang melawan, stop di mana dan kenapa, target di mana dan kenapa, keluar lebih awal bila apa.
+- Alasan masuk, satu kalimat untuk tiap hal: masuk karena apa dengan angkanya, {who}, apa yang melawan, stop di mana dan kenapa, target di mana dan kenapa, keluar lebih awal bila apa.
 - Pesan penutup paling banyak lima kalimat.

@@ -10,11 +10,13 @@ from .checks import LEAST_REWARD, PRICE, Refused, known, nearest, reward
 from .reading import plain, seconds_of
 
 MOST_CONDITIONS, MOST_WITHIN, MOST_OVER = 8, 100, 300
+# asset-indicator-worker src/alarm.ts `stands`: a funding that stays at its usual rate for days gave more than twice the signals, by how one counts its equals (claude-7, 2026-12-30)
+PERCENTILE = 'above 90: more than 90% of the others in the window are lower; below 10: fewer than 10% of them are lower or equal. So a value that many others equal, as funding at its usual rate, is neither; read_sheet shows it in the middle of its equals'
 PRICES = ('close', 'open', 'high', 'low', 'volume')
 SIDES = {'above': 'above', 'below': 'below', 'crosses_above': 'crosses above', 'crosses_below': 'crosses below'}
 
-# the newest version of each name
-NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins, (SELECT launched FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS launched FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
+# the newest version of each name. strategy_version: an entry rule is the rule of that one; the alarm counts its own versions, and a strategy that stood without a rule at first is ahead of it (claude-1, 2026-12-30: "v2, padahal strateginya v3")
+NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins, (SELECT launched FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS launched, (SELECT s.version FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS strategy_version FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
 # a ring led to a trade when the call it was told in did: the decision came after that call and before the next one
 RECORD = '''WITH led AS (SELECT (SELECT q.run_id FROM ai_trader.run q WHERE q.trader = t.trader AND q.state <> 'refused' AND q.called_at <= d.created_at ORDER BY q.called_at DESC LIMIT 1) AS run_id
     FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE t.trader = %s AND t.status <> 'not_entered' AND NOT d.by_edge)
@@ -36,13 +38,14 @@ class Over(BaseModel):
 
 
 class Than(BaseModel):
-    """Another figure of the same coin and timeframe, to compare with in place of a fixed level."""
+    """Another figure of the same timeframe, of the same coin or of another, to compare with in place of a fixed level."""
     model_config = ConfigDict(extra='forbid')
     indicator: str = Field(description='The key of an indicator, or "price"')
     output: str | None = Field(None, description='Of price: close, open, high, low or volume')
     over: Over | None = None
     before: int = Field(0, ge=0, le=MOST_WITHIN, description='Read so many candles earlier. The highest high of the 18 candles before this one: price, high, over max 18, before 1')
     setup: bool = Field(False, description='true: read at the candle of the setup, for example its high; with before, so many candles before that one')
+    ticker: str | None = Field(None, description='Of another coin, at the same moments. A coin weaker than BTC over three days: price, over change_pct 72, below, than price, over change_pct 72, ticker CRYPTO:BTC; with level -5, weaker by more than 5 points')
 
 
 class Alternative(BaseModel):
@@ -51,7 +54,7 @@ class Alternative(BaseModel):
     indicator: str = Field(description='The key of an indicator from list_indicators, or "price"')
     output: str | None = Field(None, description='Which output of the indicator; not needed for an indicator with one output. Of price: close (none is the close), open, high, low or volume')
     compare: Literal['value', 'average', 'sd', 'percentile'] = Field('value', description='What stands beside the level: the value itself; the value against its own average (no level); how many standard deviations it is from its mean; '
-                                                                                       'its percentile, 0 to 100. The windows are fixed, read_sheet shows the same numbers in [ ]. '
+                                                                                       'its percentile, 0 to 100 (' + PERCENTILE + '). The windows are fixed, read_sheet shows the same numbers in [ ]. '
                                                                                        'Of a price line (kind line: SMA, Bollinger, VWAP) the value is how far the price stands above (+) or below (-) it in %, never the line\'s own price: the price crossing the line is crosses_above 0. '
                                                                                        'Of a running sum (kind running or compound: OBV, CVD) it is the change over 20 candles')
     op: Literal['above', 'below', 'crosses_above', 'crosses_below']
@@ -143,6 +146,8 @@ def rule(conditions, setup, catalog, timeframe, coins):
     each = [[*(x for c in cs for x in (c, *c.either))] for cs in (*(s.conditions for s in steps), conditions)]
     if (n := sum(map(len, each))) > MOST_CONDITIONS:
         raise Refused(f'{n} conditions, those of setup and of or among them: at most {MOST_CONDITIONS}.')
+    for c in (c for cs in each for c in cs if c.than and c.than.ticker):
+        known(c.than.ticker, coins, 'coin that is read')
     for k, cs in enumerate(each):
         if any(c.than and c.than.setup and (not k or c.timeframe not in (None, timeframe) or c.ticker) for c in cs):
             raise Refused('than with setup reads the candle of the step before: it needs one, and belongs to a condition of the same coin and timeframe.')
@@ -227,13 +232,19 @@ def alarm_of(name, e):
             'reason': 'The entry rule of this strategy: when it rings, all of it is true.'}
 
 
-def output_of(c, catalog):
-    """(the indicator, which of its outputs) that is meant"""
-    item = next((x for x in catalog['indicators'] if x['key'] == c.indicator), None)
+def indicator(key, catalog):
+    """the indicator of that key, for every tool that is given one"""
+    item = next((x for x in catalog['indicators'] if x['key'] == key), None)
     if item is None:
         # by its key, its name, or an output that goes by the word given: what an AI guessed most (bb_bandwidth, relative_volume, dv_oi) is found so
-        meant = nearest(c.indicator, {x['key']: f'{x["key"]} {x["name"]} {" ".join(o["k"] for o in x["outs"])}' for x in catalog['indicators']})
-        raise Refused(f'{c.indicator!r} is not an indicator. ' + (f'Do you mean {", ".join(meant)}? ' if meant else '') + 'list_indicators names them; "price" is the close.')
+        meant = nearest(key, {x['key']: f'{x["key"]} {x["name"]} {" ".join(o["k"] for o in x["outs"])}' for x in catalog['indicators']})
+        raise Refused(f'{key!r} is not an indicator. ' + (f'Do you mean {", ".join(meant)}? ' if meant else '') + 'list_indicators without a name gives all of them; "price" is the close.')
+    return item
+
+
+def output_of(c, catalog):
+    """(the indicator, which of its outputs) that is meant"""
+    item = indicator(c.indicator, catalog)
     outs = [o['k'] for o in item['outs']]
     if not outs:
         raise Refused(f'{c.indicator} has no value per candle.')
@@ -272,7 +283,7 @@ def figure(c: Alternative, catalog):
         if c.compare == 'percentile' and not 0 <= c.level <= 100:
             raise Refused('A percentile is from 0 to 100.')
         if c.than is not None:
-            base['than'] = {'indicator': c.than.indicator, 'output': taken(c.than, catalog)[1], **{k: v for k, v in (('over', c.than.over and c.than.over.model_dump()), ('before', c.than.before or None), ('setup', c.than.setup or None)) if v is not None}}
+            base['than'] = {'indicator': c.than.indicator, 'output': taken(c.than, catalog)[1], **{k: v for k, v in (('over', c.than.over and c.than.over.model_dump()), ('before', c.than.before or None), ('setup', c.than.setup or None), ('ticker', c.than.ticker)) if v is not None}}
         return base
     if item is None:
         if c.compare != 'value' or c.level is None or c.level <= 0:
@@ -349,7 +360,7 @@ def which(c, by):
 
 def first_said(setup, catalog=None):
     """what came before, in words"""
-    return f'first, on one of the {setup["within"]} candles before: {"; ".join(said(c, catalog) for c in setup["conditions"])}' + (f'; and before that {first_said(setup["setup"], catalog)}' if setup.get('setup') else '')
+    return f'first, on {"the candle" if setup["within"] == 1 else f"one of the {setup["within"]} candles"} before: {"; ".join(said(c, catalog) for c in setup["conditions"])}' + (f'; and before that {first_said(setup["setup"], catalog)}' if setup.get('setup') else '')
 
 
 def level_said(e, kind, catalog=None):
