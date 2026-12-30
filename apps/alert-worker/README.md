@@ -94,6 +94,7 @@ row over the budget, at a live source failing for five minutes, and when both ar
   is computed again only when its bars or the alert changed.
 - A coin's futures figures: nothing is asked of Redis between two closes of 5 minutes. 120 alerts on 12 coins in three timeframes (36 pairs, real files, 30 December 2026): the process 300 MB with the image's two limits
   (544 without them), 0.022 vCPU, no reading over 2.8 s, the first one after a start.
+- A coin's open interest or accounts that come later than 120 seconds after the close: a 5-minute alert reading them does not judge that candle, then or later (3 of 253 candles on 30 December 2026). A longer candle reads the last one it has.
 - A Flow value is computed on the whole broker history at every new data date (as the Backtest reads it); a Flow alert is
   1D, once or once per bar (edge-bff refuses the others).
 

@@ -328,7 +328,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-states` | The Terminal's chat marks a state of any indicator: extreme, normal, positive, rising, turned, back to normal, highest | `55adccd2e`, `41b7f6d46`, `cf5331453` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-lists` | The Terminal's chat lists stocks with the settings of the charts, and the stocks like marked days | `be2f8fcf7`, `ceb9c782a`, `43dd9b8be` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-net` | Lists of stocks by net buying with any setting of the chart, on any day | `48f3c3dfa`, `49091a1fb`, `1a8f9c0a0`, `79d973ff7`, `b97011f1f` | beta |
-| Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `80b1f73f3`, `8eabe047a` | branch |
+| Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `c1ee5f8c2` | beta |
 
 ## Menunggu uji ulang: 1641 item
 
