@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-COIN-ALERTS: the alerts of coins
+
+- **The user's go (2026-12-30):** "Ok sure", to "Boleh saya pasang alert koin ke beta, mencakup ketiga langkah di atas?" (the database takes a coin's code, the alert engine's lock to the live site opened for a while, the beta's pages).
+- **`20261230_010_edge_bff_alerts_instrument_code.sql`** (sha256 `1a79cbac…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 07:52 UTC), then applied (07:53), before the code. `edge_bff.alerts` and `edge_bff.alert_events` take a ticker CLASS:CODE beside an IDX code, `edge_bff.alerts` the timeframe `30m`. Expand-only: older code, the live site's included, writes what it wrote.
+- **Read back:** the three checks as written and validated; the one alert and its four events of the beta as before, none of the live site. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/terminal_api/alerts/coins_install/migrate_010_*.log`. Rollback: the block at the migration's end, once no row holds a coin or 30m.
+
 ## 2026-12-30 — ERRORS M1732: two days whose liquidations nobody wrote down are not known
 
 - **The user's go (2026-12-30):** "boleh", to the reload of the data of 8 November 2022 and 1 November 2021 with the install of the futures audit's fixes.
