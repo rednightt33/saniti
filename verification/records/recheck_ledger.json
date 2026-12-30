@@ -75995,7 +75995,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -76131,7 +76131,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
