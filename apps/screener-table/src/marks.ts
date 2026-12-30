@@ -39,6 +39,11 @@ export function nameOf(i: Entry, p: Params): string {
   return `${base}${len ? ` ${r ? `${own[len]}D` : own[len]}` : ''}${more.length ? ` (${more.join(', ')})` : ''}`;
 }
 
+/** settings of a chart that no choice of the catalog names, where they are another than usual: "high" of an RSI of the highs */
+export function besides(i: Ind, as: Params): string[] {
+  const own = known(i.id, as), usual = known(i.id, defaultsOf(i.id)), told = new Set(i.p.flatMap(q => q.o.flatMap(o => Object.keys(o.s)))); return Object.keys(own).filter(k => !told.has(k) && !LENGTH.test(k) && !DRAWN.test(k) && !same(own[k], usual[k])).map(k => SAID[k] ? SAID[k](own[k]) : typeof own[k] === 'boolean' ? '' : typeof own[k] === 'number' ? `${k.replace(/_/g, ' ').replace(/ length$/, '')} ${own[k]}` : String([own[k]].flat().join(' + '))).filter(Boolean).slice(0, 3);
+}
+
 /* ---- the reading ---- */
 export interface Read1 { def: SeriesDef; st: Marked; row: Row; /** the filter its figure is of, for its unit; null where it is a mark alone */ f: string | null }
 /** How a state is read. `at`: the series of one of its filters with its settings, those of the chart included, on the chart's candles */
@@ -87,15 +92,17 @@ export function namedKeys(i: Ind, c: Pick<Cond, 'p' | 'x' | 'br'>, set: readonly
   return out;
 }
 /** Two of one indicator stand on the chart and the question does not say which: the person says it */
-export class WhichOne extends Error { readonly names: string[]; constructor(names: string[]) { super('Which one?'); this.names = names } }
+export class WhichOne extends Error { readonly names: string[]; /** the chart each stands on, where it is not the one in front */ readonly on: string[]; constructor(names: string[], on: string[] = []) { super('Which one?'); this.names = names; this.on = on } }
 /** of an indicator that is not on the chart: the lengths the Terminal opens it with, but for those the question names. Whose trades and which market stay as they were written */
 export const asOpened = (i: Entry, c: Cond, set: readonly string[], words: string): Params | undefined => { const d = Object.fromEntries(Object.entries(kept(i.id, defaultsOf(i.id))).filter(([, v]) => typeof v === 'number')), not = namedKeys(i, c, set, d, words); for (const k of not) delete d[k]; return Object.keys(d).length ? d : undefined };
 /** The settings an indicator has on the chart, but for those the question names; none where it is not there */
-export function asOn(i: Entry, c: Cond, set: readonly string[], shown: readonly OnChart[], q: string, words: string): Params | undefined {
-  const all = shown.filter(x => x.id === i.id); if (!all.length || (i.f.find(f => f.k === c.f) as { two?: 1 } | undefined)?.two) return undefined; const of = (x: OnChart) => { const p = kept(i.id, x.params), not = namedKeys(i, c, set, p, words); return { p, not } };
-  if (all.length === 1) { const { p, not } = of(all[0]); for (const k of not) delete p[k]; return p }
-  const plain = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `, names = all.map(x => nameOf(i, { ...defaultsOf(i.id), ...x.params })), hit = names.map((n, k) => ({ n, k })).filter(({ n }) => plain(q).includes(plain(n))).sort((a, b) => b.n.length - a.n.length)[0]; if (hit) return kept(i.id, all[hit.k].params);
-  const fit = all.map(of).filter(x => !x.not.size); if (fit.length === 1) return fit[0].p; if (!fit.length) return undefined /* the question names a setting neither has */; throw new WhichOne([...new Set(names)]);
+export const asOn = (i: Entry, c: Cond, set: readonly string[], shown: readonly OnChart[], q: string, words: string): Params | undefined => onOne(i, c, set, shown, q, words)?.as;
+/** the same with all of its settings there (`all`), the ones the question names too: whose levels and line a state is read by */
+export function onOne(i: Entry, c: Cond, set: readonly string[], shown: readonly OnChart[], q: string, words: string): { as: Params; all: Params } | undefined {
+  const all = shown.filter(x => x.id === i.id); if (!all.length || (i.f.find(f => f.k === c.f) as { two?: 1 } | undefined)?.two) return undefined; const of = (x: OnChart) => { const p = kept(i.id, x.params), not = namedKeys(i, c, set, p, words); return { p, not, all: x.params } };
+  if (all.length === 1) { const { p, not, all: a } = of(all[0]); for (const k of not) delete p[k]; return { as: p, all: a } }
+  const plain = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `, names = all.map(x => nameOf(i, { ...defaultsOf(i.id), ...x.params })), hit = names.map((n, k) => ({ n, k })).filter(({ n }) => plain(q).includes(plain(n))).sort((a, b) => b.n.length - a.n.length)[0]; if (hit) return { as: kept(i.id, all[hit.k].params), all: all[hit.k].params };
+  const fit = all.map(of).filter(x => !x.not.size); if (fit.length === 1) return { as: fit[0].p, all: fit[0].all }; if (!fit.length) return undefined /* the question names a setting neither has */; throw new WhichOne([...new Set(names)]);
 }
 
 /* ---- the words of a question ---- */
@@ -156,9 +163,9 @@ export function stateOf(i: Entry, c: SaidCond): { c: SaidCond; st?: State; lim?:
   return { ...own, c: { ...c, f: f!.k, op: f!.kind === 'signal' ? 'is' : 'above', v: f!.kind === 'number' ? 0 : null, v2: null, past: null, by: null, second: null, pick: f!.pick ? f!.pick.find(y => y.v === c.pick)?.v ?? f!.pick[0].v : null, change: 0 } };
 }
 /** A state asked of a list of stocks, a table or a test of the market, which the table knows by numbers alone: the same said with the indicator's own levels, or with its usual band. Refused where it has neither */
-export function plainState(i: Entry, c: SaidCond, at: string): SaidCond {
-  const s = c.op as State; if (!isState(s) || s === 'highest' || s === 'lowest') return c; const f = (i.f.find(x => x.k === c.f) ?? i.f[0]) as Ind['f'][number] & { past?: object; ch?: number; two?: 1 }, num = f.kind === 'number', L = limitsOf(i, defaultsOf(i.id), () => undefined), has = num && !L.sign && (L.lo !== undefined || L.hi !== undefined), out = (op: string, v: number | null = null, v2: number | null = null, more: Partial<SaidCond> = {}): SaidCond => ({ ...c, f: f.k, op, v, v2, ...more }), mid = L.mid ?? 0;
-  const none = (): never => { throw new Refused(`${at}op`, `op is "${s}", and ${i.n} has no such state for a list of stocks. Write it with a number: right {"op":"below","v":30}${(f.past as { sd?: 1 } | undefined)?.sd ? ', or {"op":"above","v":1,"past":"sd"} for unusually high' : ''}; wrong {"op":"${s}"}.`) }, sd = (op: string) => (f.past as { sd?: 1 } | undefined)?.sd ? out(op, 1, null, { past: 'sd' }) : none();
+export function plainState(i: Entry, c: SaidCond, at: string, /** the settings of the chart it is taken from, and whether it is a figure of prices, which may be held against its own past whatever it is */ by: { params?: Params; priced?: boolean } = {}): SaidCond {
+  const s = c.op as State; if (!isState(s) || s === 'highest' || s === 'lowest') return c; const f = (i.f.find(x => x.k === c.f) ?? i.f[0]) as Ind['f'][number] & { past?: object; ch?: number; two?: 1 }, num = f.kind === 'number', L = limitsOf(i, { ...defaultsOf(i.id), ...by.params }, () => undefined), has = num && !L.sign && (L.lo !== undefined || L.hi !== undefined), out = (op: string, v: number | null = null, v2: number | null = null, more: Partial<SaidCond> = {}): SaidCond => ({ ...c, f: f.k, op, v, v2, ...more }), mid = L.mid ?? 0;
+  const none = (): never => { throw new Refused(`${at}op`, `op is "${s}", and ${i.n} has no such state for a list of stocks. Write it with a number: right {"op":"below","v":30}${(f.past as { sd?: 1 } | undefined)?.sd ? ', or {"op":"above","v":1,"past":"sd"} for unusually high' : ''}; wrong {"op":"${s}"}.`) }, past = f.past as Record<string, unknown> | undefined, sd = (op: string): SaidCond => { const r = L.ref; /* the line the person has on the chart: a percentile of its days, or its own average */ if (r?.kind === 'pctl' && past?.pct && op !== 'outside') return out(op, op === 'below' ? 100 - r.q! : r.q!, null, { past: 'percentile' }); if (r?.kind === 'avg' && past?.avg && op !== 'outside') return out(op, null, null, { past: 'average' }); return past?.sd || by.priced ? out(op, r?.kind === 'sd' ? r.k ?? 1 : 1, null, { past: 'sd' }) : none() };
   if (f.kind === 'signal') return s === 'extreme' || s === 'extreme_high' || s === 'positive' ? out('is') : isTurn(s) && s !== 'turns' && TURN[i.id] ? { ...out('is'), f: TURN[i.id][s === 'turns_up' ? 0 : 1] } : none(); if (f.kind === 'line') return s === 'positive' || s === 'extreme_high' ? out('above') : s === 'negative' || s === 'extreme_low' ? out('below') : s === 'turns_up' ? out('crosses_above') : s === 'turns_down' ? out('crosses_below') : none();
   switch (s) { case 'extreme': return !has ? sd('outside') : L.lo === undefined ? out('above', L.hi!) : L.hi === undefined ? out('below', L.lo) : out('outside', L.lo, L.hi); case 'extreme_high': return has && L.hi !== undefined ? out('above', L.hi) : sd('above'); case 'extreme_low': return has && L.lo !== undefined ? out('below', L.lo) : sd('below'); case 'normal': return has && L.lo !== undefined && L.hi !== undefined ? out('between', L.lo, L.hi) : none();
     case 'positive': return out('above', mid); case 'negative': return out('below', mid); case 'rising': return f.ch ? out('above', 0, null, { change: 5 }) : none(); case 'falling': return f.ch ? out('below', 0, null, { change: 5 }) : none(); case 'turns_up': return out('crosses_above', mid); case 'turns_down': return out('crosses_below', mid); default: return none() }

@@ -7,6 +7,8 @@ import type { Ind } from './keys.ts';
 import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 
 export type Exact = Record<string, number>;
+/** What any figure of prices may be held against, where the catalog has no comparison of its own for it: the Terminal's usual band, so many standard deviations from its average of the 120 days before (EXEC UD1052) */
+export const USUAL_PAST: { sd: [number, number] } = { sd: [1, 120] };
 type Choice = { t: string; s: Record<string, unknown> }; type Setting = Ind['p'][number] & { o: Choice[] };
 /** the one number a choice stands for; null where it is a word, or several numbers */
 export const numberOf = (o: Choice): number | null => { const xs = Object.values(o.s); return xs.length === 1 && typeof xs[0] === 'number' ? xs[0] : null };
@@ -15,6 +17,10 @@ const numbers = (q: Setting): number[] | null => { const xs = q.o.map(numberOf);
 export function askedFor(q0: Ind['p'][number], word: string): number | null {
   const q = q0 as Setting, xs = numbers(q), m = /^(?:top\s+|last\s+)?(\d+(?:[.,]\d+)?)\s*([a-z]*)$/i.exec(String(word).trim()); if (!xs || !m) return null; const unit = m[2] ? DAYS.find(([x]) => x.test(m[2]))?.[1] : 1; if (unit === undefined) return null;
   const v = Number(m[1].replace(',', '.')) * unit; return v > 0 && Number.isFinite(v) && !xs.includes(v) ? v : null;
+}
+/** a condition with the settings of a chart: its numbers as numbers asked for, for the words that tell them */
+export function withNumbers<C extends { p?: Record<string, number>; x?: Exact; as?: Record<string, unknown> }>(i: { p: Ind['p'] }, c: C): C {
+  if (!c.as || !c.p) return c; const x = Object.fromEntries((i.p as Setting[]).flatMap(q => { const o = q.o[c.p![q.k]], ks = o ? Object.keys(o.s) : [], v = c.as![ks[0]]; return ks.length === 1 && typeof v === 'number' && numbers(q) && numberOf(o) !== v ? [[q.k, v]] : [] })); return Object.keys(x).length ? { ...c, x: { ...c.x, ...x } } : c;
 }
 /** its choice nearest to a number, by how many times one is the other */
 export const nearestOf = (q: Ind['p'][number], v: number): number => numbers(q as Setting)!.reduce((b, x, k, xs) => Math.abs(Math.log(x / v)) < Math.abs(Math.log(xs[b] / v)) ? k : b, 0);
