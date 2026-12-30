@@ -28,7 +28,7 @@ describe('rolling candles', () => {
       const began = D.oi[i] - sum(D.xl, i, R) - sum(D.xs, i, R) + sum(D.yl, i, R) + sum(D.ys, i, R); close(o.xs[i], 100 * sum(D.xs, i, R) / began);
     }
     for (const x of [f.delta, l.short, o.xl, t.pct]) expect([x[R - 2], x[R - 1] === null]).toEqual([null, false]);
-    for (const r of (REG as any[]).filter(x => x.params.some((q: any) => q.k === 'roll'))) { const { roll, ...without } = DEFAULTS[r.key] as any; expect(roll, r.id).toBe(1); expect(run(r.key, { roll:1 }), r.id).toEqual(run(r.key, without)) }
+    for (const r of (REG as any[]).filter(x => x.key !== 'dv_exhaustion' /* counts five together from the start */ && x.params.some((q: any) => q.k === 'roll'))) { const { roll, ...without } = DEFAULTS[r.key] as any; expect(roll, r.id).toBe(1); expect(run(r.key, { roll:1 }), r.id).toEqual(run(r.key, without)) }
     expect(run('dv_cvd_futures', { show:'Cumulative', roll:R }).cvd).toEqual(run('dv_cvd_futures', { show:'Cumulative' }).cvd);
   });
   it('a candle that is not known leaves every total over it unknown; one nobody traded in adds nothing', () => {
@@ -126,7 +126,7 @@ describe('what the pane says of them', () => {
   });
   it('every one that counts per candle can roll, the levels cannot, and a cumulative CVD does not ask', () => {
     const has = (k: string) => (REG as any[]).filter(r => r.params.some((q: any) => q.k === k)).map(r => r.key);
-    expect(has('roll')).toEqual(['dv_cvd_futures', 'dv_cvd_spot', 'dv_liquidations', 'dv_oi_flow', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption', 'dv_bubbles']); expect(has('days')).toEqual(['dv_ls_zscore', 'dv_trap']);
+    expect(has('roll')).toEqual(['dv_cvd_futures', 'dv_cvd_spot', 'dv_liquidations', 'dv_oi_flow', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption', 'dv_bubbles', 'dv_exhaustion']); expect(has('days')).toEqual(['dv_ls_zscore', 'dv_trap']);
     const roll = def('dv_cvd_futures', [{ key:'roll' }]).inputs[0]; expect([roll.when({ show:'Per candle' }), roll.when({ show:'Cumulative' })]).toEqual([true, false]); expect(def('dv_oi_flow', [{ key:'roll' }]).inputs[0].when({})).toBe(true);
     for (const r of REG as any[]) for (const q of r.params.filter((x: any) => /^(roll|days|big_len|big_pct|moved)$/.test(x.k))) { expect(q.max, `${r.id} ${q.k}: any number`).toBeUndefined(); expect(q.type).not.toBe('enum') }
   });

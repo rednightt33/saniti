@@ -534,7 +534,7 @@ def known_end(series: Series, bar_open_s: int) -> int | None:
 def known_to(state: State, series: Series, now_s: float) -> float:
     """Until when everything that was traded is known, by the socket of the series (a derived one: of its source). The clock closes a
     bar up to there and no further: while the feed is away a bar stays live, for closed with the part that had come it was read as
-    the bar's close by alerts that never read it again (the audit of 2026-12-30, ERRORS M1771)."""
+    the bar's close by alerts that never read it again (the audit of 2026-12-30, ERRORS M1783)."""
     source = state.series.get((DERIVED_FROM, series.ticker)) if series.tf in DERIVED else series
     return min(now_s, source.line.heard_s) if source is not None and source.linked else 0.0
 

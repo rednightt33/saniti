@@ -1,0 +1,56 @@
+[
+ {
+  "id": "DV20",
+  "name": "Exhaustion",
+  "key": "dv_exh",
+  "short": "Exhaustion",
+  "zone": "panel",
+  "unit": "count",
+  "outs": [
+   {
+    "k": "buy",
+    "label": "Buyer exhaustion",
+    "r": "histogram",
+    "role": "histogram_bars",
+    "vis": true,
+    "w": 1,
+    "rule": "single_line",
+    "cond": "",
+    "colors": [
+     "#f8b4ba",
+     "#f23645"
+    ]
+   },
+   {
+    "k": "sell",
+    "label": "Seller exhaustion",
+    "r": "histogram",
+    "role": "histogram_bars",
+    "vis": true,
+    "w": 1,
+    "rule": "single_line",
+    "cond": "",
+    "colors": [
+     "#a5d8cf",
+     "#089981"
+    ]
+   }
+  ],
+  "params": [],
+  "guides": [
+   0.0
+  ],
+  "position": "Separate indicator pane",
+  "cat": "Derivatives",
+  "req": "C",
+  "needs": [
+   "C"
+  ],
+  "colorRule": "distinct_lines",
+  "fill": null,
+  "fillOpacity": 14,
+  "display": "",
+  "tip": "Tenaga pembeli atau penjual mulai habis sesudah harga bergerak jauh.",
+  "info": "Exhaustion menghitung tanda bahwa pembeli atau penjual mulai habis sesudah harga bergerak jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Menggambarkan keadaan, bukan kepastian harga berbalik."
+ }
+]

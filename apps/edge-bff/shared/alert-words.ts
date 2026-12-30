@@ -55,7 +55,7 @@ export function readNumber(text: string, near?: number | null): { v: number | nu
   return { v: NaN, odd: true };
 }
 /** The settings that say what a number of an indicator counts (lots or rupiah, a percentile or a z-score, a year or a payment). An alert that
-    holds a number keeps them as they were when the number was given: "above 8" a year is not "above 8" a payment (ERRORS M1770) */
+    holds a number keeps them as they were when the number was given: "above 8" a year is not "above 8" a payment (ERRORS M1782) */
 export const MEANING = /^(num_|den_)?(unit|measure|stat|form|even|view|show|per)$/;
 /** an amount of the Std dev unit: "2 std dev", its bars only when not the default 20 ("2 std dev over 60 bars") */
 export const sdWords = (sd: number, bars: unknown) => `${stdNum.format(Math.abs(Number(sd)))} std dev${Number(bars ?? GAP_N.default) !== GAP_N.default ? ` over ${Number(bars)} bars` : ''}`;
