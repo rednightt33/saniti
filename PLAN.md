@@ -34,6 +34,8 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
+## COIN-ALERTS — dipindah ke `EXEC.md` EXEC-COIN-ALERTS (rencana 2026-12-30; go tahap 1 sampai 3 user 2026-12-30: "A"; tahap 4, Watchlist koin, menunggu mockup)
+
 ## ALERT-WORKER-LONG-READINGS — the alert worker's two long readings at 10,000 alerts (ERRORS M952, L-07 and E-03; found 2026-12-18)
 
 - **What:** at 10,000 alerts the first reading after a start (about 21 s) and the evening publish reading (about 22 s, every

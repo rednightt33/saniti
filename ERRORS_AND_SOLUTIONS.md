@@ -25836,6 +25836,79 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1734 — Names, titles and explanations of the futures indicators that said less, or another thing, than the figure (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-1-F3, A3-1-F6, A3-1-F7, A3-1-F8, B3-5, A3-7, A3-8, A3-9, A3-12, A3-13, A3-14, A3-15, A3-17 (all three checkers); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** "price up" on a red candle (the contract's price, the chart shows spot); two readings of Open Interest Flow under one title; an explanation of Long/Short Trap that was false since the new reading; orange for two things in one pane; "price 0.0%, usually −0.0%"; "1000.00K"; a candle that holds the ten minutes before it, or misses a part of the change of open interest, without a word; the base of a percent after a hole; bars and line of long ÷ short both ending at 10×.
+- **Verified root cause:** words written for the first form of an indicator and not read again when it changed.
+- **General class:** an explanation that no test ties to what it explains (KS-21, KS-24).
+- **Solution (permanent):** each says it: "futures price up", "by price" or "by aggressor" in the title, the minutes a candle holds more, the part that is not known; two decimals under one percent; the line past 10× is not drawn.
+- **Checked:** `derivatives_view.test.ts`, `derivatives.test.ts`, `derivatives_reference.test.ts`.
+- **Does not cover:** The reading of the AI traders and of the chat over a coin stays by the aggressive side (A3-1-F9, open in UD1051).
+
+### M1733 — The button that folds a pane stood over its newest figure and hid the unit (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-1 (checker 3); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** HYPE, 1H, 1440 × 900: "−56.5" for −56.52K, "5.32" with half an M.
+- **Verified root cause:** the button stands over the axis where that is 62 px or wider, and the badge needs all of it; whether the axis was already as wide when the row was placed decided it, so panes of one page differed.
+- **General class:** a control laid over an area whose content moves (KS-08).
+- **Solution (permanent):** the button goes to the plot's edge, where a narrow axis has it already, while the badge would reach under it; placed again when the axis grows or the figure moves.
+- **Checked:** the browser path "no figure under a button": what is written under the button on six panes at 1152, 1440 and 1920 px (red before on all three).
+
+### M1732 — The day FTX fell read as one of the calmest days for liquidations (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-1-F5 (checker 1); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** BTC, 8 November 2022: 0.42M USDT liquidated on 39.3 billion of volume and −9.9%; 1 November 2021: 0.024M. XMR near zero the same days.
+- **Verified root cause:** the source (TradingView) wrote down a few hours of those days only; the rule of ERRORS M1525 takes a day as known when it has any.
+- **General class:** a sum over what was recorded, told as the whole (KS-14, KS-21).
+- **Solution (permanent):** a day on which Binance's busiest contract has under 5% of its usual share of the volume, against the 30 days on either side, is not known for any coin (`asset-price-loader/derivatives.py` `thin_days`). Derived, no date in it: 2 of 2,344 days, at 0.2% and 2.3%; the next lowest is over 5%.
+- **Checked:** `test_derivatives.py`; the rule on the real daily rows of six coins. The stored rows of BTC, ETH and XMR were loaded again the same day (DATABASE_CHANGELOG).
+
+### M1731 — One file Binance left out held back a coin's official figures for four days, and nobody was told (found 2026-12-30 by the futures audit of 2026-12-30, three agents: B3-2 (checker 2); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** XMR, 28 December: the candles' file is missing, the readings' file is out since 29 Dec 14:46 WIB and was not read either; 29 and 30 December waited behind it. No top traders, and longs and shorts by the aggressive side up to 8% off.
+- **Verified root cause:** the two files of a day were one step, the days one queue, and a day was given up after three days (`GONE_S`), without a line in the log.
+- **General class:** a queue that one missing piece holds (KS-24, KS-14).
+- **Solution (permanent):** a day is waited for one day longer than usual, then what there is of it is read and the days after it go on; the day is asked for again for 30 days and read when it comes (kept in the log table, so after a restart too); each wait is written in the log.
+- **Checked:** `test_worker.py` `test_a_day_binance_never_published_is_not_waited_for_for_ever`, with the readings there and the candles not, a restart, and the file that comes after all.
+
+### M1730 — The funding rate of a year was half or twice as high around a change of the payment interval (found 2026-12-30 by the futures audit of 2026-12-30, three agents: B3-3 (checker 2); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** RAY, 12 Dec 2024, from every 8 hours to every 4: "Running rate" 5.475% for 10.95% in the four hours before; recorded live, the paid one would have read 21.9% until the month's file.
+- **Verified root cause:** the page read the running rate over the hours of the last payment and not of the one to come; the live service wrote with a payment the hours until the next one.
+- **General class:** a rate divided by the length of another period than its own (KS-16, KS-23).
+- **Solution (permanent):** `Rows.on` gives `due`, the hours of the payment to come; `asset-derivative-feed` writes the hours since the payment before, where it heard it.
+- **Checked:** `derivatives.test.ts`, `test_worker.py` `test_a_settlement_is_for_the_hours_before_it_and_not_for_those_after` (both red before).
+
+### M1729 — Late live figures were told only when something else had the page written again (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-2, A3-10, A3-11, B3-6 (checkers 2 and 3); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** The futures service silent for 20 minutes: Loaders said "Latest futures price: 88,010" at 90,410, Inventory nothing until the chart was dragged, and with the connection lost no pane said "late" until the pointer moved. "Could not be loaded: trying again" stayed for good after the fourth try. Yesterday's top traders reached an open page up to 12 hours late.
+- **Verified root cause:** `late` was a question of the page's, answered while drawing; a silent service sends nothing, so nothing was drawn. The files were read once a page.
+- **General class:** the absence of an event as news that nobody tells (KS-14, KS-24).
+- **Solution (permanent):** The contract tells its panes once when `late` begins and once when it ends (`data/derivatives.ts` poll); Loaders says it; files that failed are asked for once a minute while the page is seen, and once an hour while yesterday's top traders are not in them.
+- **Checked:** `derivatives.test.ts` (two cases, red before), the browser path "a service that falls silent": four boxes and panes, nobody touching the page.
+
+### M1728 — A candle that was never measured was called "wajar", and an orange bar "luar biasa" without saying to which side (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-1-F1, A3-1-F2, A3-1-F4, A3-4, A3-5, A3-6, A3-16 (checkers 1 and 3); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** The largest liquidation of HYPE's life (10 Oct 2025) read "Long, wajar": its reference line needs 300 candles and had 150; all of HYPE's and RAY's weeks and months. With the contrast on, a funding rate unusually low and buying unusually weak were orange under "luar biasa (atas long bayar short …)". Accounts said "As usual" beside a bar the chosen line had marked. Absorption said for 174 days that the price had not followed the flow, where there was too little history.
+- **Verified root cause:** the marks are 0 both within the line and before there is one, and the words read the mark alone; the legend named the side of zero for a band that is left on either side; `usual` was always measured by a line of its own; the candles needed were counted from the chart's first candle and not the contract's.
+- **General class:** a default (0) that means two things, read by words that know one (KS-21, KS-15).
+- **Solution (permanent):** The legend says "belum terukur" where nothing in view has a line and "wajar atau belum terukur" where some have none, written again as the chart moves; the candle says how many it needs. The contrast's legend says "luar biasa tinggi atau rendah", the candle "unusually weak". Accounts follow the line that is drawn. History is counted from the first candle of the figure.
+- **Checked:** `derivatives_view.test.ts` (red before), the browser path "what is not measured yet, and a reading that stopped".
+
+### M1727 — A reading that had stopped coming stood as the current one on 4h, D, W and M (found 2026-12-30 by the futures audit of 2026-12-30, three agents: B3-1, B3-4 (checker 2); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** HYPE, 29 Dec, open interest silent since 10:00: today's candle kept the open interest of 10:00 and Open Interest Flow said "Long unwinding 1.23%" where the truth was "Short buildup 8.69%". After a hole of three hours Long/Short Trap showed 3.88M USDT for 14.55M, where the published files say nothing.
+- **Verified root cause:** `sumRows` keeps the last reading of a candle however old it is; `trapped` of the page counted as unknown only what has no buyers, not what open interest moved while nobody read it (the publisher does).
+- **General class:** a state carried forward with no age; one rule written twice, one of the two without a case (KS-14, KS-24).
+- **Solution (permanent):** A live candle whose last reading is over 15 minutes behind its newest 5 minutes has none, nor what is made of it, and the pane says since when; a week whose last day has none, too. What moved over a hole is unknown to both rules, held together by `apps/asset-publisher/trap_rule.json`, read by the tests of both sides.
+- **Checked:** the auditor's own reproductions with the real rows of BTC, HYPE, CVX, XMR and RAY; `derivatives.test.ts` (red before), the browser path "what is not measured yet, and a reading that stopped".
+
+### M1726 — Several charts with Crosshair sync: the line stood on one day in the other chart and its figures were of another (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-3 (checker 3, the user's own example: "tanggal 12 tapi di displaynya angka tanggal 13"); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** Two charts, 1H and D, sync on: the line and the date chip of chart 2 on 19 Dec, its legends the figures of 24 Dec; in 25 places 229 of 400 legends of another candle. Every indicator of the Terminal, not the futures alone.
+- **Verified root cause:** `grid/coordinator.ts` put the line with `setCrosshairPosition`, which tells nobody; the chart that follows never wrote its legends.
+- **General class:** a mark moved by code while the figures beside it wait for an event of the user (KS-23, KS-14).
+- **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
+- **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
+
 ### M1723 — A new setting of the publisher for eleven coins made it write all 486 again (found 2026-12-30 in its first run, stopped after two minutes; fixed the same hour, on `dev`; tested by its author only)
 
 - **Symptom:** `event="planning" todo=486 why={"all":486}` where 11 were meant.
@@ -25933,7 +26006,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (planned):** the values of the picked days come from the chart, with its settings; the same settings are made for the other stocks; what cannot be compared is named. "On that day too" is a question of its own: prices since 2018, broker data since 4 May 2026, told where it ends.
 - **Lesson:** every part of a question ends in the answer or in its note.
 
-### M1721 — The Terminal's chat marks the days of an indicator by settings that are not the chart's: only a changed length is followed (found 2026-12-30 by the agent, on the user's question "bagimana kalau user buat speisifikasi sendiri"; fixed the same day with EXEC UD1052 step 1, on the branch; tested by its author only)
+### M1721 — The Terminal's chat marks the days of an indicator by settings that are not the chart's: only a changed length is followed (found 2026-12-30 by the agent, on the user's question "bagimana kalau user buat speisifikasi sendiri"; fixed the same day with EXEC UD1052 step 1 in `55adccd2e` and `41b7f6d46`, on the beta since 2026-12-30; tested by its author only)
 
 - **Symptom:** over INDY with Institutional vs Retail Net on the chart, "below −10%" gives the same 22 periods (112 days, the last 19 Nov) whether its market board is Regular or Nego and its investors all or Foreign alone. Counted apart from it: Nego 5 periods (42 days, the last 27 Nov), Foreign 28 (204 days, the last 6 Nov). RSI 14 of the highs gives the periods of the closes. With RSI 7 and RSI 21 both on the chart the answer is of RSI 14, which is not on it. The answer names its length alone, so nothing tells the reader. A changed length is right (RSI 21: 18 periods; the net of 10 days: 30).
 - **The same in a list of stocks asked for over the chart:** a length the Screener has is taken from the chart (RSI 21: 41 stocks, RSI 14: 104), one it has not is told ("RSI 10 tidak ada untuk daftar saham, jadi dipakai 9"), and the board, the investors and the price source are dropped in silence (157 stocks whatever they are).
