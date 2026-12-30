@@ -1,6 +1,7 @@
 /* The traders' words of a question that is asked over no chart (EXEC UD1057, the user 2026-12-30: "jadi kalo huruf rada ambigu ai has ideas juga tahu whar indicstor use to screen"): the words of terms.json that the rules and the topics
    of the model's own text say nothing of, each with a filter of the table that answers it, told right before the question. What the rules say of a word goes before this list, and an indicator the question names goes before both. */
 import { itemOf, namesIt, plainState, plainWords, stateFor, wordsIn, type Term } from './marks.ts';
+import { withoutContext } from './context.ts';
 import { isBare } from './no-figure.ts';
 import { TOPICS } from './topics.ts';
 import { Refused, type Ask, type Screener } from './screen.ts';
@@ -12,9 +13,9 @@ type Cat = { indicators: any[] };
 
 /* what the model's text says already: a word that stands in it, or whose every part stands in one line of what the words usually mean ("volume ... meledak"). Read from the text itself, so a rule added there takes its word from here */
 const FROM = '# What the words usually mean', DICTIONARY = '# Dictionary'; let read: { of: string; has: (w: string) => boolean } | null = null;
-function inRules(prompt: string): (w: string) => boolean {
-  if (read?.of === prompt) return read.has; const end = prompt.indexOf(DICTIONARY), a = prompt.indexOf(FROM), b = prompt.indexOf('\n#', a + 1), rules = plainWords(end < 0 ? prompt : prompt.slice(0, end)), topics = plainWords(Object.values(TOPICS).map(t => `${t.words}, ${t.levels.map(l => `${l[0]}, ${l[1]}`).join(', ')}`).join(', '));
-  const lines = a < 0 ? [] : prompt.slice(a, b < 0 ? undefined : b).split('\n').slice(1).map(plainWords); read = { of: prompt, has: w => rules.includes(` ${w} `) || topics.includes(` ${w} `) || lines.some(l => w.includes(' ') && w.split(' ').every(x => l.includes(` ${x} `))) }; return read.has;
+function inRules(whole: string): (w: string) => boolean {
+  if (read?.of === whole) return read.has; const prompt = withoutContext(whole), end = prompt.indexOf(DICTIONARY), a = prompt.indexOf(FROM), b = prompt.indexOf('\n#', a + 1), rules = plainWords(end < 0 ? prompt : prompt.slice(0, end)), topics = plainWords(Object.values(TOPICS).map(t => `${t.words}, ${t.levels.map(l => `${l[0]}, ${l[1]}`).join(', ')}`).join(', '));
+  const lines = a < 0 ? [] : prompt.slice(a, b < 0 ? undefined : b).split('\n').slice(1).map(plainWords); read = { of: whole, has: w => rules.includes(` ${w} `) || topics.includes(` ${w} `) || lines.some(l => w.includes(' ') && w.split(' ').every(x => l.includes(` ${x} `))) }; return read.has;
 }
 /** whether the table takes a filter; one whose side the question says is tried with any */
 type Takes = (c: Partial<SaidCond>) => boolean;
