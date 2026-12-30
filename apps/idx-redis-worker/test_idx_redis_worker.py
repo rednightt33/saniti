@@ -236,6 +236,22 @@ def test_clock_closes_at_the_bar_end_plus_feed_delay_plus_grace():
     assert w.closable(s5, edge - 1) == [] and w.closable(s5, edge) == [(at(11, 55), "clock")]
 
 
+def test_the_clock_closes_a_bar_only_as_far_as_the_feed_was_heard():
+    """ERRORS M1771: while the feed is away a bar stays live; a derived one goes by the socket of the bars it is made of."""
+    state, late = planned(), at(16)
+    for tf in ("5m", w.DERIVED_FROM):
+        feed(state, tf, "BBCA", [bar(at(h, m), 100, 101, 99, 100, 10) for h in (9, 10, 11) for m in (0, 15, 30, 45)])
+    line = w.Line(at(11, 50))
+    for tf in ("5m", w.DERIVED_FROM):
+        state.series[(tf, "BBCA")].linked, state.series[(tf, "BBCA")].line = True, line
+    known = lambda tf: w.closable(state.series[(tf, "BBCA")], w.known_to(state, state.series[(tf, "BBCA")], late))   # noqa: E731
+    assert known("5m") == [] and known("1h") == [] and known("4h") == []
+    line.heard_s = late
+    assert known("5m") == [(at(11, 45), "clock")] and [by for _, by in known("1h")] == ["clock"]
+    state.series[(w.DERIVED_FROM, "BBCA")].linked = False                               # its socket was opened again: what was missed is still to come
+    assert known("1h") == [] and known("5m") != []
+
+
 def test_a_daily_bar_ends_at_the_session_end():
     state = planned()
     d = state.series[("D", "BBCA")]

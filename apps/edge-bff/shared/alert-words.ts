@@ -33,7 +33,30 @@ export const GAP_N = { default: 20, min: 5, max: 250 } as const;
    is that distance crossing +k, and a channel between the bands is the distance against +k and -k. Its words here, for the
    Terminal's names and the Alerts page alike. */
 export type BandSide = 'upper' | 'lower';
-const stdNum = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
+const stdNum = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }), small = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 8 });
+/** the number a person gave an alert, with every digit that counts: two levels of a coin at 0.0000068 and 0.0000071 read the same (ERRORS M1772) */
+export const levelWords = (v: number) => (v && Math.abs(v) < 1 ? small : stdNum).format(v);
+/** What a person typed as a number: null for nothing, NaN for what is none. The pages write 97,500.5; a trader here also writes 97.500,5 and
+    0,5, and a number field of the browser turned those into another number without a word (ERRORS M1776). "97.500" and "97,500" can
+    be either: the reading nearer to `near` (the price now) is taken, without it the pages' own way; `odd` is true where it was not
+    written the pages' way, so the window says how it was read. */
+export function readNumber(text: string, near?: number | null): { v: number | null; odd: boolean } {
+  const s = text.replace(/[\s\u00a0'_]/g, '').replace(/^[\u2212\u2013]/, '-'), m = /^([+-]?)(.*)$/.exec(s)!, b = m[2], sign = m[1] === '-' ? -1 : 1;
+  if (!b) return { v: m[1] ? NaN : null, odd: false };
+  const n = (t: string) => sign * Number(t), either = /^([1-9]\d{0,2})([.,])(\d{3})$/.exec(b);
+  if (either) {
+    const whole = n(either[1] + either[3]), part = n(`${either[1]}.${either[3]}`), own = either[2] === ',' ? whole : part;
+    const far = (x: number) => Math.abs(Math.log(Math.abs(x) / Math.abs(near!)));
+    return { v: near ? (far(whole) < far(part) ? whole : part) : own, odd: true };
+  }
+  if (/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(b)) return { v: n(b), odd: false };
+  if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(b)) return { v: n(b.replace(/,/g, '')), odd: false };
+  if (/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(b) || /^\d*,\d+$/.test(b)) return { v: n(b.replace(/\./g, '').replace(',', '.')), odd: true };
+  return { v: NaN, odd: true };
+}
+/** The settings that say what a number of an indicator counts (lots or rupiah, a percentile or a z-score, a year or a payment). An alert that
+    holds a number keeps them as they were when the number was given: "above 8" a year is not "above 8" a payment (ERRORS M1770) */
+export const MEANING = /^(num_|den_)?(unit|measure|stat|form|even|view|show|per)$/;
 /** an amount of the Std dev unit: "2 std dev", its bars only when not the default 20 ("2 std dev over 60 bars") */
 export const sdWords = (sd: number, bars: unknown) => `${stdNum.format(Math.abs(Number(sd)))} std dev${Number(bars ?? GAP_N.default) !== GAP_N.default ? ` over ${Number(bars)} bars` : ''}`;
 /** a band after its line's name: "Upper band (2 std dev)", both of a channel "bands (2 std dev)" */
@@ -102,3 +125,11 @@ export function refTestWords(output: unknown, p: Readonly<Record<string, unknown
   const line = !w ? 'the reference line' : r.test === 'below' ? w.lower ?? w.line : r.test === 'out' ? w.both ?? w.line : w.line;
   return `${series ? `${series} ${how.toLowerCase()}` : how} ${line}`;
 }
+
+/** why an active alert is not being checked now (the server's `not_checked`; apps/alert-worker market.ts Blind, and `engine`), in words (ERRORS M1767) */
+export interface NotChecked { why: string; since: string; message?: string }
+const NOT_CHECKED: Record<string, string> = { live_down: 'its live price cannot be read', live_stopped: 'its live price has stopped', live_gap: 'its live price has a gap', no_data: 'there is no price data for it',
+  no_contract: 'there is no futures data for this coin', contract_stopped: 'its futures data has stopped', files_down: 'its price history cannot be read', no_figure: 'its indicator has no value on this candle',
+  failed: 'it could not be read', engine: 'alerts are not running' };
+const SINCE = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export const notCheckedWords = (n: NotChecked) => `Not checked since ${SINCE.format(new Date(n.since)).replace(',', '')} WIB: ${n.why === 'unreadable' && n.message ? n.message.replace(/\.$/, '') : NOT_CHECKED[n.why] ?? 'its condition cannot be read'}. It cannot fire until this passes.`;

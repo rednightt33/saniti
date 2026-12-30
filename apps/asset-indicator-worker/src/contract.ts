@@ -25,5 +25,7 @@ export const CONTRACT: Record<string, Said> = {
   dv_absorption: { took_l: ['Selling absorbed (USDT)', 'figure'], took_s: ['Buying absorbed (USDT, written below zero)', 'figure'], big: ['A large flow the price did not follow', 'flag'], net: ['Net taker flow, futures (USDT)', 'figure'], ret: null, usual: null },
   dv_bubbles: {},                                            // the large ones of dv_absorption, drawn on the price
 };
+/** where the line of a chart stands for the output a sheet gives, where that is counted otherwise than what is drawn: a part in percent is even at 50, not at the 0 of the points from half or the 1 of longs per short (audit 2026-12-30: "crossed above 0" of a part of 90%) */
+export const EVEN: Record<string, number[]> = { dv_taker_futures: [50], dv_taker_spot: [50], dv_long_short: [50] };
 /** outputs of a file that comes a day later (terminal/src/data/derivativeRows.ts FROM_FILE: what the live candles do not give either) */
 export const LATE = new Set(['dv_ls_top.top']);

@@ -130,7 +130,8 @@ export class Rows {
   /** the figures on the candles that open at `starts` (ascending): a candle's own row, with those since the candle before it that no candle of the chart opens with (a coin that trades little
       has no price in some 5 minutes, and its contract has figures there: CVD Futures of XMR read −7,112 for −5,386; UD1041, ERRORS M1695). With the candle after them, never the one before: what
       a closed candle says must not change later. On a weekly or monthly chart (`fold`): the sum of the days from a candle to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
-  on(starts: readonly number[], fold: boolean): Record<Name | More, Col> {
+  /** `until`: on a folded chart, where the last candle of `starts` ends when it is not the newest one: the days from there on are none of its own (ERRORS M1766: an alert on a week that had closed read the days of the running one with it) */
+  on(starts: readonly number[], fold: boolean, until = Infinity): Record<Name | More, Col> {
     const n = starts.length, others: Col = new Array(n).fill(0), on: (Row | undefined)[] = new Array(n).fill(undefined);        // filled: `map` passes over a place never written, and a week before the data then read NaN (ERRORS M1693)
     if (!fold) starts.forEach((t, i) => {
       const own = this.rows.get(t); on[i] = own; if (!i || t - starts[i - 1] <= this.step || !own && this.every.futures) return;      // a missing row of a contract that trades in every one is a hole: its sum is not known
@@ -139,10 +140,10 @@ export class Rows {
     });
     else {
       const parts: Row[][] = starts.map(() => []); let i = 0;
-      for (const t of [...this.rows.keys()].sort((a, b) => a - b)) { while (i + 1 < n && starts[i + 1] <= t) i++; if (n && t >= starts[i]) parts[i].push(this.rows.get(t)!) }
+      for (const t of [...this.rows.keys()].sort((a, b) => a - b)) { while (i + 1 < n && starts[i + 1] <= t) i++; if (n && t >= starts[i] && t < until) parts[i].push(this.rows.get(t)!) }
       /* a week whose newest day has no reading has none: yesterday's is not its own. The day just begun has it within minutes, and is told apart by `quietSince` */
       const quiet = this.quietSince(), stopped = { [OI]:quiet.oi, [LS]:quiet.ls };
-      parts.forEach((p, k) => { if (!p.length) return; const row = sumRows(p); on[k] = row; for (const c of [OI, LS]) if (p[p.length - 1][c] === null && (k < n - 1 || stopped[c] !== null)) { row[c] = null; if (c === OI) for (let h = HELD; h < HELD + 4; h++) row[h] = null } });
+      parts.forEach((p, k) => { if (!p.length) return; const row = sumRows(p); on[k] = row; for (const c of [OI, LS]) if (p[p.length - 1][c] === null && (k < n - 1 || until < Infinity || stopped[c] !== null)) { row[c] = null; if (c === OI) for (let h = HELD; h < HELD + 4; h++) row[h] = null } });
     }
     const out = Object.fromEntries(COLUMNS.map((name, k) => [name, on.map(r => r ? r[k] : null)])) as Record<Name | More, Col>; out.with = others;
     const at = [...this.paid.keys()].sort((a, b) => a - b); let k = -1;
@@ -153,7 +154,7 @@ export class Rows {
        the same a year (B3-3: RAY's running rate of a year read 5.5 % for 10.95 % in the hours before). Not known yet: those of the last one */
     out.due = new Array(n).fill(null);
     out.paid = starts.map((t, i) => {
-      const end = fold ? starts[i + 1] ?? Infinity : t + this.step;
+      const end = fold ? starts[i + 1] ?? until : t + this.step;
       while (k + 1 < at.length && at[k + 1] < end) k++;
       const hours = (j: number) => this.covers.get(at[j]) ?? (j > 0 ? Math.min(8, (at[j] - at[j - 1]) / 3600) : null);
       if (k >= 0) out.gap[i] = hours(k); out.due[i] = k + 1 < at.length ? hours(k + 1) ?? out.gap[i] : out.gap[i];

@@ -21,7 +21,7 @@ import type { Packed } from './packed.ts';
 import type { Contract5m, Live } from './live.ts';
 import { sig } from './read.ts';
 import type { Col } from './read.ts';
-import { comparedOf, pointAt } from './relative.ts';
+import { comparedOf, ownPointAt } from './relative.ts';
 import type { Point } from './relative.ts';
 import { beyond, change, CLOSES, trend, just, loaders, odd, readOne } from './sheet.ts';
 import type { Loaders, Readings } from './sheet.ts';
@@ -158,10 +158,12 @@ export class Room {
     return { ticker, at, frames: out };
   }
   /** every alarm at the closes of each of its coins since `after` (the newest alone without it, and always), oldest first. A coin whose candles have a hole is left out until it is filled. `waits`: a close has passed that cannot be
-      judged yet, for a candle or the contract of one of its conditions is not there. Per close: at; met, was: whether it is true, and was a candle before; each, now, beside: every condition (alarm.ts Seen) */
+      judged yet, for a candle or the contract of one of its conditions is not there. Per close: at; met, was: whether it is true, and was a candle before; known, each, now, beside: every condition (alarm.ts Seen). One that cannot be judged says so and costs no other */
   check(alarms: readonly (Alarm & { after?: number | null })[], now = Date.now() / 1000) {
     if (this.judgedOn !== this.figures) { this.judged.clear(); this.judgedOn = this.figures }
-    return alarms.map(a => {
+    return alarms.map(a => { try { return this.checked(a, now) } catch (e) { return { id: a.id, coins: [], error: `It could not be judged: ${(e as Error).message}` } } });
+  }
+  private checked(a: Alarm & { after?: number | null }, now: number): { id: string; coins: { ticker: string; waits: boolean; closes: (Seen & { at: number; was: boolean })[] }[]; error?: string } {
       const rule = JSON.stringify([a.timeframe, a.match, a.conditions, a.setup]), far = reach(a) + CLOSES, gone = this.coins.size ? others(a).find(t => !this.coins.has(t)) : undefined; if (gone) return { id: a.id, coins: [], error: `${gone} is not read any more.` };
       return { id: a.id, coins: (a.tickers ?? [...this.coins.keys()]).flatMap(ticker => {
         const f = this.coins.get(ticker)?.frames.get(a.timeframe); if (!f?.bars.t.length || f.gap) return []; const s = TF_S[a.timeframe], b = f.bars, n = b.t.length - 1, of = all(a).map(c => this.source(a, c, ticker, b, far)); if (of.some(q => q === null)) return [];
@@ -169,7 +171,6 @@ export class Room {
         const some = Array.from({ length: Math.min(CLOSES, n + 1) }, (_, k) => n - k).reverse().filter(j => of.every(q => q!.there(close(j), now))), top = some.at(-1) ?? -1;
         return [{ ticker, waits: top < n, closes: some.filter(j => j === top || a.after != null && close(j) > a.after).map(j => ({ at: close(j), ...at(j), was: at(j - 1).met })) }].filter(x => x.closes.length);
       }) };
-    });
   }
   /** what a condition reads for a coin now; `there`: whether its candle closed by a moment has come. A coin that did not trade has none: after WAIT_S the one before it stands, but never an older one, nor for a contract, whose every
       candle comes. null: the candles are not there, or have a hole */
@@ -182,7 +183,7 @@ export class Room {
     const raw = (indicator: string, output: string | null, k: number): number | null => { if (k < 0 || k > end) return null; if (indicator === CLOSE) return priceOf(bars, output, k); const x = itemOf(indicator)!, v = this.tail(q, f, x, output!, far), y = v[v.length - 1 - (last(x) - k)]; return typeof y === 'number' && Number.isFinite(y) ? y : null };
     const point = (k: number): Point | null => {
       if (k < 0 || k > end || !it) return null; const back = last(it) - k; if (back <= CLOSES) return list?.[CLOSES - back] ?? null;
-      const v = this.tail(q, f, it, c.output!, far), off = last(it) - (v.length - 1); return pointAt(comparedOf(it.outs.find(o => o.k === c.output)!.kind, v, bars.c.slice(off, off + v.length)), k - off, windowOf(tf), it.window);
+      const v = this.tail(q, f, it, c.output!, far), off = last(it) - (v.length - 1); return ownPointAt(comparedOf(it.outs.find(o => o.k === c.output)!.kind, v, bars.c.slice(off, off + v.length)), k - off, it.window);
     };
     const spot = (i: number): number => { if (i < 0) return -1; if (bars === b) return Math.min(i, end); const T = b.t[i] + step; let k = end; while (k >= 0 && t[k] + s > T) k--; return k };
     // the other coin that a figure beside it is of: read like a condition of its own, and waited for like one
@@ -245,10 +246,11 @@ export class Room {
     return { days: Math.floor(days), per_day: n.map(x => days ? sig(x / days, 3) : 0) };
   }
   /** what stands outside its own habit now, coin by coin, and how often each of it begins on a day over all coins (null: not counted yet) */
-  unusual(tf: string): { timeframe: string; days: number | null; marks: (Mark & { per_day: number | null; now: string[] })[] } {
+  unusual(tf: string): { timeframe: string; days: number | null; /** the newest close any coin was judged at; one that is behind it is told of nothing "now" */ at: number | null; marks: (Mark & { per_day: number | null; now: string[] })[] } {
     const held = this.begins.get(tf);
     const seen = this.check(MARKS.map((m, i) => ({ id: String(i), tickers: null, timeframe: tf, match: 'all' as const, conditions: [m] })));
-    return { timeframe: tf, days: held?.days ?? null, marks: MARKS.map((m, i) => ({ ...m, per_day: held?.per_day[i] ?? null, now: seen[i].coins.filter(x => x.closes.at(-1)!.met).map(x => x.ticker) })) };
+    const ends = seen.flatMap(x => x.coins.map(k => k.closes.at(-1)!.at)), at = ends.length ? Math.max(...ends) : null;
+    return { timeframe: tf, days: held?.days ?? null, at, marks: MARKS.map((m, i) => ({ ...m, per_day: held?.per_day[i] ?? null, now: seen[i].coins.filter(x => x.closes.at(-1)!.met && (x.waits || x.closes.at(-1)!.at === at)).map(x => x.ticker) })) };
   }
   /** whether the 5-minute candles of a coin come: they do too where nobody trades its spot pair for a while, for then there is no candle (CVX on Binance: one in five, 26 to 28 Dec 2026, the same ones its exchange has without a trade, while
       its futures went on). Told from a feed that stands still by what comes beside it: a newer candle of another coin, the coin's own contract, and no trade of the pair that the contract's feed knows of */

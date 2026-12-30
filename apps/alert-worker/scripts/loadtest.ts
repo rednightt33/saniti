@@ -142,7 +142,7 @@ const fired: unknown[] = [], record = sites.record.bind(sites);
 sites.record = (site, id, firings, state) => { for (const f of firings) fired.push(f); record(site, id, firings, state) };
 const digest = () => {
   const h = createHash('sha256');
-  h.update(JSON.stringify(fired)); fired.length = 0;
+  h.update(JSON.stringify(fired, (k, v) => k === 'arm' && v === null ? undefined : v)); fired.length = 0;      // these alerts have no arm: a build without it decides the same
   for (const a of sites.alerts('beta')) h.update(a.alert_id + JSON.stringify(a.state));
   return h.digest('hex').slice(0, 16);
 };

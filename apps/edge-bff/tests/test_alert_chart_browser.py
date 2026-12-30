@@ -309,3 +309,43 @@ def test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_p
     wait_shown(page, sym='BBRI', tf='W', layout='Swing')
     assert page.evaluate('window.__late') == 1, 'the late answer came'
     assert saved(store, DAILY)['state']['ml.chart.style'] == 'line', 'and the change is in the layout it was made in'
+
+
+@pytest.mark.parametrize('start', [True, False], indirect=True, ids=['with tabs', 'without tabs'])
+def test_the_link_of_an_email_opens_the_alert_and_not_the_last_timeframe(start):
+    """The audit of 2026-12-30 (ERRORS M1773): the button of an email and of a Telegram message (alerts.py chart_path)"""
+    page, _ = start
+    page.goto(page.url.split('/', 3)[0] + '//' + page.url.split('/')[2] + A.chart_path({'ticker': 'BBRI', 'alert_id': aid(0)}))
+    wait_shown(page, sym='BBRI', tf='W', layout='Swing')
+
+
+@pytest.mark.parametrize('start', [False], indirect=True, ids=['without tabs'])
+def test_alerts_that_fire_together_are_all_told_and_a_browser_that_may_not_say_so(start):
+    """The audit of 2026-12-30 (ERRORS M1774): of alerts that fired together one was shown, the others nowhere; a browser without leave was written down as sent"""
+    page, store = start
+    with store.connect() as c:
+        owner = c.execute('SELECT owner_key FROM edge_bff.alerts LIMIT 1').fetchone()['owner_key']
+        c.execute("UPDATE edge_bff.alerts SET notify = notify || '{\"toast\": false, \"browser\": true}'")
+    fire = lambda n, name: A.AlertStore(store, 'beta').apply({'firing_id': name, 'alert_id': aid(n), 'bar_time': '2026-11-13', 'values': {'close': 1}}, lambda k: _Can())       # noqa: E731
+    page.context.add_init_script("""window.__told = []; window.Notification = class { constructor(t, o) { window.__told.push([t, o.body]) } close() {} static requestPermission() { return Promise.resolve('granted') } static get permission() { return localStorage.getItem('__may') || 'default' } }""")
+    page.reload()
+    page.locator('.side-nav .nav-terminal').wait_for(timeout=20000)
+    page.wait_for_timeout(1200)
+    assert A.page_open(owner) and not A.may_notify(owner)
+    fire(0, 'n0')
+    with store.connect() as c:
+        assert c.execute("SELECT sent FROM edge_bff.alert_events WHERE firing_id='n0'").fetchone()['sent'] == {'browser': 'no_permission'}
+    page.evaluate("() => { localStorage.setItem('__may', 'granted'); dispatchEvent(new Event('focus')) }")                                   # allowed: the stream says so
+    for _ in range(100):
+        if A.may_notify(owner):
+            break
+        page.wait_for_timeout(100)
+    assert A.may_notify(owner)
+    for n in range(3):
+        fire(n, f'n{n + 1}')
+    page.wait_for_function('() => window.__told.length > 0', timeout=15000)
+    page.wait_for_timeout(5600)
+    told = page.evaluate('window.__told')
+    assert len(told) <= 2 and sum(int(t.split()[0]) if t.endswith(' alerts') else 1 for t, _ in told) == 3, told          # each is told, in one notice or two
+    fire(2, 'n9')
+    page.wait_for_function("() => window.__told.at(-1)[0] === 'TLKM, 1W · plain'", timeout=8000)

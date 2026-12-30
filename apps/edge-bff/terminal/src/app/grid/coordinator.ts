@@ -329,7 +329,7 @@ export function startGrid() {
   /* ---- the selected chart: the toolbar shows it and acts on it ---- */
   function mirror() {
     if (!S.active) return;
-    const t = symOf(S.active), tf = tfOf(S.active), d = win(S.active)?.document as Document | undefined;
+    const t = labelOf(symOf(S.active) || ''), tf = tfOf(S.active), d = win(S.active)?.document as Document | undefined;
     const st = $('#symText'), pill = $('#symbolPill .tk-pill');
     if (t && st && st.textContent !== t) st.textContent = t; if (t && pill && pill.textContent !== t.slice(0, 2)) pill.textContent = t.slice(0, 2);
     document.querySelectorAll<HTMLElement>('#timeframeGroup button').forEach(b => { const onIt = b.dataset.timeframe === tf; if (b.classList.contains('active') !== onIt) { b.classList.toggle('active', onIt); b.setAttribute('aria-pressed', String(onIt)) } });
@@ -337,7 +337,7 @@ export function startGrid() {
       mine.forEach((b, i) => { const onIt = theirs[i] ? theirs[i].classList.contains('active') : b.classList.contains('active'); if (b.classList.contains('active') !== onIt) b.classList.toggle('active', onIt) }) }
   }
   /** the main chart's toolbar as its own build drew it (a new build of the page draws it again) */
-  const unmirror = () => { const t = S.main?.SYMBOL; if (!t) return; const st = $('#symText'), pill = $('#symbolPill .tk-pill');
+  const unmirror = () => { const t = labelOf(S.main?.SYMBOL || ''); if (!t) return; const st = $('#symText'), pill = $('#symbolPill .tk-pill');
     if (st) st.textContent = t; if (pill) pill.textContent = t.slice(0, 2);
     const tf = tfOf(0); document.querySelectorAll<HTMLElement>('#timeframeGroup button').forEach(b => { const onIt = b.dataset.timeframe === tf; b.classList.toggle('active', onIt); b.setAttribute('aria-pressed', String(onIt)) });
     for (const g of ['styleGroup', 'modeGroup']) document.querySelectorAll<HTMLElement>(`#${g} button`).forEach(b => b.classList.toggle('active', g === 'styleGroup' ? b.dataset.style === (store.get('ml.chart.style') || 'candle') : b.dataset.mode === (store.get('ml.chart.mode') || 'price'))) };
@@ -345,7 +345,7 @@ export function startGrid() {
   on(document, 'pointerdown', e => { gestureAt = Date.now(); if ((e.target as HTMLElement).closest?.('.chart-wrap')) { select(0); S.driver = 0 } }, true);
   on(document, 'wheel', e => { if ((e.target as HTMLElement).closest?.('.chart-wrap')) S.driver = 0 }, true);
   let passMain = false;                                    // a click the grid itself sends to the main chart's buttons
-  const FWD = '#timeframeGroup button, #styleGroup button, #modeGroup button, #indBtn, #evBtn, #toggleAddPanel, #symbolPill, #symSearch';
+  const FWD = '#timeframeGroup button, #styleGroup button, #modeGroup button, #indBtn, #evBtn, #alertBtn, #toggleAddPanel, #symbolPill, #symSearch';
   on(document, 'click', e => {
     if (passMain || !S.active) return;
     const b = (e.target as HTMLElement).closest?.(FWD) as HTMLElement | null; if (!b || !$('header.tvbar')?.contains(b)) return;
@@ -358,6 +358,14 @@ export function startGrid() {
     if (!t) return;
     modal[S.active] = true; setPE(S.active, true);           // its pop-up opens in the frame, over the page
     t.click(); setTimeout(mirror, 80);
+  }, true);
+
+  /* Alt+A is the chosen chart's too: with the focus on this page it opened chart 1's window (ERRORS M1778) */
+  on(document, 'keydown', e => {
+    if (!S.active || !e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"], .idlg-back, .lay-back')) return;
+    const w = win(S.active), d = w?.document as Document | undefined; if (!d) return;
+    e.preventDefault(); e.stopImmediatePropagation(); modal[S.active] = true; setPE(S.active, true);
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key:e.key, code:e.code, altKey:true, bubbles:true, cancelable:true }));
   }, true);
 
   /* ---- changing one chart: its timeframe in place; its ticker as well (app/pick.ts, UD604) ---- */

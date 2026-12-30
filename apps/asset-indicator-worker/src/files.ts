@@ -16,6 +16,9 @@ export interface Published { stamp: string; reach?: Record<string, Reach>; instr
 export interface FilesOptions { url: string; proxyKey: string; fileOrigin: string; fetch?: typeof fetch; timeoutMs?: number; maxBytes?: number }
 /** an asset this service cannot read, for a reason that waiting does not change */
 export class NotSupported extends Error {}
+/** terminal-api or the bucket itself does not answer: every asset waits for it. Any other failure is the asset's own (it is not published, one of its files is not as announced), and no reason to leave the others unread:
+    one alert on a coin that was gone kept the engine from reading every other coin (the audit of 2026-12-30, ERRORS M1764) */
+export class Unreachable extends Error { override name = 'Unreachable' }
 const CALENDAR = '24/7 UTC';
 
 /** the candles of published documents, oldest first; a day's row is keyed by its date */
@@ -34,8 +37,8 @@ export class AssetFiles {
   constructor(o: FilesOptions) { this.o = o; this.onBucket = fileOriginOf(o.fileOrigin)!; this.max = o.maxBytes ?? 64 * 1024 * 1024 }
 
   private async ask(url: string, init: RequestInit, what: string): Promise<Uint8Array> {
-    const r = await (this.o.fetch ?? fetch)(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(this.o.timeoutMs ?? 20000) });
-    if (!r.ok) throw new Error(`${what}: answered ${r.status}`);
+    let r: Response; try { r = await (this.o.fetch ?? fetch)(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(this.o.timeoutMs ?? 20000) }) } catch (e) { throw new Unreachable(`${what}: ${(e as Error).name}`) }
+    if (!r.ok) throw new (r.status >= 500 || [401, 403, 408, 429].includes(r.status) ? Unreachable : Error)(`${what}: answered ${r.status}`);
     const size = Number(r.headers.get('content-length') ?? 0); if (size > this.max) throw new Error(`${what}: ${size} bytes is too large`);
     const b = new Uint8Array(await r.arrayBuffer()); if (b.byteLength > this.max) throw new Error(`${what}: ${b.byteLength} bytes is too large`);
     return b;

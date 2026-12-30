@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER, the audit of seven sub-agents: `asset-indicator-worker` `be285605`, `ai-trader-engine` `047e2255`, `ai-gateway` `14662ead`, `edge-bff` `7d637930` on `112ca0c62`
+
+- **The user's go (2026-12-30):** "Setelah temuan tersebut ada, kamu verifikasi kembali, dan unless ada yang perlu saya konfirmasi, feel free untuk lakukan deployment." New conditions, limits, risk, cost and looks are not in it and were not touched. The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `ai-gateway` `3283a3b3`** (it was `2d5616b6`) SUCCESS 10:52 UTC: the journal of one strategy opens again (ERRORS M1746). **2. `asset-indicator-worker` `be285605`** (it was `940d1421`) SUCCESS 11:20 UTC (M1744). **3. `ai-trader-engine` `047e2255`** (it was `e1fda103`) SUCCESS 11:21 UTC (M1744, M1745). **4. `ai-gateway` `f2658ecb`** SUCCESS 11:21 UTC (M1746). **5. Migration `20261230_120`** (`DATABASE_CHANGELOG.md`), 11:24 UTC. **6. `main` `01ed39a0c` to `112ca0c62`: `edge-bff` `7d637930`** (it was `905b2884`) SUCCESS 11:30 UTC, `/version` `112ca0c62`: two sentences of the AI Trader tab. **7. `ai-gateway` `14662ead`** SUCCESS 11:30 UTC: one wording.
+- **Seen after it:** trades followed at each 5-minute close, two AIs called, three journals read. No variable, no service, no change of cost.
+- **Rollback:** `asset-indicator-worker` `940d1421`, `ai-trader-engine` `e1fda103`, `ai-gateway` `2d5616b6`, in any order: each reads the answers of the other's version before.
+
 ## 2026-12-30 — EXEC UD1060 on the beta: one fixed sentence for whatever cannot be answered; `edge-bff` `1ba59592` and `screener-table-beta` `412ebd52`, both on `4af774721`
 
 - **The user's go (2026-12-30):** "ok", to "Boleh saya pasang kalimat baku ini ke beta?". The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine locked to `live`.

@@ -226,6 +226,16 @@ def changed(old, new):
     return '; '.join(f'{"tickers" if k == "coins" else k} {said(old.get(k))} -> {said(new.get(k))}' for k in SINGLE if old.get(k) != new.get(k))
 
 
+# what a test of a rule does not depend on: how much is risked, when its AI is called, whether a second position goes in beside one
+BESIDE_THE_TEST = ('risk_pct', 'risks', 'near_stop_pct', 'near_target_pct', 'one_at_a_time')
+
+
+def same_test(old, new):
+    """whether what was tested of one entry rule is a test of the other"""
+    rest = lambda e: {k: v for k, v in e.items() if k not in BESIDE_THE_TEST and v is not None}       # noqa: E731
+    return bool(old and new) and rest(old) == rest(new)
+
+
 def alarm_of(name, e):
     """the alarm that is the entry rule of a strategy: it keeps no quiet (engine/desk.py ring)"""
     return {'alarm_id': 'new', 'name': name, 'coins': e['coins'], 'timeframe': e['timeframe'], 'match': 'all', 'conditions': e['conditions'], 'setup': e.get('setup'), 'quiet_minutes': 5, 'once': False,

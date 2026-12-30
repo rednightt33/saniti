@@ -113,7 +113,10 @@ def create_app(settings=None, store=None, worker=None):
                 days[k] = date.fromisoformat(v).isoformat()
             except ValueError:
                 raise Refused(f'{k} is a day: &from=2022-01-01, or &from=2022-01-01&to=2023-12-31.') from None
-        frame = (await worker.past([q['ticker']], e['timeframe'])).get(q['ticker'])
+        try:                                                # from when on it is, for EDGE's own count of the same dates; without it the past goes out all the same
+            frame = (await worker.past([q['ticker']], e['timeframe'])).get(q['ticker'])
+        except Unavailable:
+            frame = None
         past, packed = await worker.past_csv(q['ticker'], e['timeframe'], e['indicators'], days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
         began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days, 'begins': begins(frame, days.get('from'))}
 
@@ -130,7 +133,7 @@ def create_app(settings=None, store=None, worker=None):
         return StreamingResponse(parts(), media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), None
 
     async def report(trader, request, q):
-        body, packed = report_csv(await store.report(trader)).encode(), 'gzip' in request.headers.get('accept-encoding', '')
+        body, packed = report_csv(await store.report(trader), await worker.catalog()).encode(), 'gzip' in request.headers.get('accept-encoding', '')
         body = await asyncio.to_thread(gzip.compress, body, 6) if packed else body
         return Response(body, media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), len(body)
 

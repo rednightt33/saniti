@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=15627f92e53fb45a678150c22b01a6cc9121924c0649ea8e5d599a402a830866 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=92959de9c4ea5c96ebc7f01e3a6eaa54586cf6e0e1fb54ad5bba401e252dc74a by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -371,6 +371,13 @@ var EdgeWorkspace = (() => {
     return t ? { page: t.page, sym: typeof t.sym === "string" ? t.sym : null } : null;
   }
 
+  // shared/instrument-code.ts
+  var IDX_CODE = /^[A-Z0-9]{1,12}$/;
+  var ASSET_CODE = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/;
+  var isInstrumentCode = (s) => typeof s === "string" && (IDX_CODE.test(s) || ASSET_CODE.test(s));
+  var isAssetCode = (s) => typeof s === "string" && ASSET_CODE.test(s);
+  var codeText = (code) => code.slice(code.indexOf(":") + 1);
+
   // shared/alert-open.ts
   var chartsOf = (grid) => grid && typeof grid.a === "string" ? +(/^[1-9]/.exec(grid.a)?.[0] || 1) : 1;
   function chartWith(grid, ticker) {
@@ -381,14 +388,13 @@ var EdgeWorkspace = (() => {
     try {
       if (!ask.layout || JSON.parse(get("ml.layout.active") || "null")?.id !== ask.layout) return ask.ticker;
       const grid = JSON.parse(get("ml.layout.gridbase") || "null"), own = grid?.cells?.[0]?.s;
-      return chartWith(grid, ask.ticker) && typeof own === "string" && TICKER.test(own) ? own : ask.ticker;
+      return chartWith(grid, ask.ticker) && isInstrumentCode(own) ? own : ask.ticker;
     } catch {
       return ask.ticker;
     }
   }
   var HAND = "edgeAlert";
   var HAND_MESSAGE = "alert-chart";
-  var TICKER = /^[A-Z0-9]{1,12}$/;
   var LAYOUT = /^lay_[0-9a-f]{32}$/;
   var TF = /^(?:\d{1,2}[mh]|[DWM])$/;
   var terminalTf = (tf) => ({ "1D": "D", "1W": "W", "1M": "M" })[tf] || tf;
@@ -402,7 +408,7 @@ var EdgeWorkspace = (() => {
     return named.find((l) => typeof l === "string" && LAYOUT.test(l)) ?? null;
   }
   function alertChart(a) {
-    if (!isRec2(a) || typeof a.ticker !== "string" || !TICKER.test(a.ticker)) return null;
+    if (!isRec2(a) || !isInstrumentCode(a.ticker)) return null;
     const tf = typeof a.timeframe === "string" ? terminalTf(a.timeframe) : "";
     return { alert: typeof a.alert_id === "string" ? a.alert_id : "", ticker: a.ticker, tf: TF.test(tf) ? tf : null, layout: layoutOf(a.conditions) };
   }
@@ -504,13 +510,6 @@ var EdgeWorkspace = (() => {
     } catch {
     }
   }
-
-  // shared/instrument-code.ts
-  var IDX_CODE = /^[A-Z0-9]{1,12}$/;
-  var ASSET_CODE = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/;
-  var isInstrumentCode = (s) => typeof s === "string" && (IDX_CODE.test(s) || ASSET_CODE.test(s));
-  var isAssetCode = (s) => typeof s === "string" && ASSET_CODE.test(s);
-  var codeText = (code) => code.slice(code.indexOf(":") + 1);
 
   // shared/instruments.ts
   var HOME_MARKET = "IDX";
@@ -819,7 +818,7 @@ var EdgeWorkspace = (() => {
   var UNSEEN_REST_MS = 6e4;
   var NEW = "new";
   var SHELL_KEYS = { KeyT: "new tab", KeyW: "close the tab" };
-  var TICKER2 = { test: (s) => isInstrumentCode(s) };
+  var TICKER = { test: (s) => isInstrumentCode(s) };
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   var ID_CHARS = 8;
   function randomTabId(bytes2 = (n) => {
@@ -882,7 +881,7 @@ var EdgeWorkspace = (() => {
       return this.tabs.findIndex((t) => t.id === id);
     }
     symOf(page, sym) {
-      return this.symbolic(page) && sym && TICKER2.test(sym) ? sym : null;
+      return this.symbolic(page) && sym && TICKER.test(sym) ? sym : null;
     }
     order() {
       this.tabs.sort((a, b) => Number(b.pinned) - Number(a.pinned));
@@ -944,7 +943,7 @@ var EdgeWorkspace = (() => {
     /** the Terminal of the tab moved to another ticker (it says so after a choice) */
     follow(id, sym) {
       const t = this.get(id);
-      if (!t || !this.symbolic(t.page) || !TICKER2.test(sym) || t.sym === sym) return false;
+      if (!t || !this.symbolic(t.page) || !TICKER.test(sym) || t.sym === sym) return false;
       t.sym = sym;
       delete t.q;
       this.dress(t);
@@ -2053,7 +2052,7 @@ var EdgeWorkspace = (() => {
       },
       follow(page, sym, how) {
         if (destroyed || !pageInfo(page)) return;
-        sym = page === link.tickerPage && sym && TICKER2.test(sym) ? sym : null;
+        sym = page === link.tickerPage && sym && TICKER.test(sym) ? sym : null;
         const cur = model.current;
         if (cur && cur.page === page && (sym === null || cur.sym === sym)) {
           syncFrames();

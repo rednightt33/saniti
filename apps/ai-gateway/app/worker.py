@@ -32,11 +32,22 @@ class Worker:
     def _read(r):
         """an answer, or why there is none, in words for the AI"""
         if r.status_code in (404, 422, 503):               # 503: too many ask for a past at once
-            e = r.json().get('error', {})
+            try:
+                e = r.json()['error']
+            except (ValueError, LookupError, TypeError):
+                e = {}
             raise Unavailable(str(e.get('message', 'Not found.')), e.get('code') in ('STARTING', 'BUSY'))
         if r.status_code != 200:
             raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
         return r
+
+    @classmethod
+    def _json(cls, r):
+        """what cannot be read is no answer: it once ended the look of every trader before a stop was followed (audit 2026-12-30)"""
+        try:
+            return cls._read(r).json()
+        except ValueError as e:
+            raise Unavailable('The indicator service gave an answer that cannot be read. Try again in a minute.') from e
 
     async def _get(self, path, **q):
         try:
@@ -50,7 +61,7 @@ class Worker:
             r = await self.http.post(path, json=body, **({} if seconds is None else {'timeout': httpx.Timeout(seconds, connect=5)}))
         except httpx.HTTPError as e:
             raise Unavailable('The indicator service does not answer. Try again in a minute.', True) from e
-        return self._read(r).json()
+        return self._json(r)
 
     async def check(self, alarms):
         """{alarm id: {coins: [{ticker, waits, closes: [{at, met, was, each, now}]}], error?}}: the newest close of each coin that can be judged, and those since the alarm's `after`; waits: a later one is on its way"""
@@ -66,7 +77,7 @@ class Worker:
 
     async def catalog(self):
         if self.held is None or self.clock() - self.held_at > CATALOG_S:
-            held = (await self._get('/v1/catalog')).json()
+            held = self._json(await self._get('/v1/catalog'))
             self.held, self.held_at = {**held, 'timeframes': [tf for tf in held['timeframes'] if self.given(tf)]}, self.clock()
         return self.held
 
@@ -74,11 +85,11 @@ class Worker:
         return self.longest is None or seconds_of(tf) <= seconds_of(self.longest)
 
     async def coins(self):
-        return [c['ticker'] for c in (await self._get('/health')).json()['coins']]
+        return [c['ticker'] for c in self._json(await self._get('/health'))['coins']]
 
     async def past(self, tickers, timeframe):
         """{coin: its frame: past, how many candles a past gives, first, when the first of them opened, and reach {from, begins}, from when its price and its contract are both there, with the older files}"""
-        return {c['ticker']: f for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
+        return {c['ticker']: f for c in self._json(await self._get('/health'))['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
 
     async def map_text(self):
         text = (await self._get('/v1/map', **{'as': 'text'})).text     # a line a timeframe under each coin, which begins with it
@@ -88,11 +99,11 @@ class Worker:
         return (await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes), **{'as': 'text'})).text
 
     async def sheet(self, ticker, timeframes):
-        return (await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes))).json()
+        return self._json(await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes)))
 
     async def history(self, ticker, timeframe, keys, candles=None):
         """`candles`: the newest alone"""
-        return (await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles)).json()
+        return self._json(await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles))
 
     async def past_csv(self, ticker, timeframe, keys, since=None, until=None):
         """the published past of a coin, from and to a day where they are named, one row a candle -> an open answer whose CSV is on its way, compressed: its reader closes it"""
@@ -109,14 +120,14 @@ class Worker:
 
     async def then(self, ticker, at, timeframes):
         """every reading of a coin as it stood at a moment of the past"""
-        return (await self._get('/v1/then', ticker=ticker, at=int(at), tf=','.join(timeframes))).json()
+        return self._json(await self._get('/v1/then', ticker=ticker, at=int(at), tf=','.join(timeframes)))
 
     async def unusual(self, timeframe):
         """{timeframe, days, marks: [{indicator, output, compare, op, level, per_day, now}]}: what can stand outside its own habit, how often it begins on a day (none: being counted) and the coins it is so for"""
-        return (await self._get('/v1/unusual', tf=timeframe)).json()
+        return self._json(await self._get('/v1/unusual', tf=timeframe))
 
     async def map(self):
-        return (await self._get('/v1/map')).json()['coins']
+        return self._json(await self._get('/v1/map'))['coins']
 
     async def close(self):
         await self.http.aclose()

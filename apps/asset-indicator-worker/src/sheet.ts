@@ -8,17 +8,18 @@ import type { Item, Kind } from './catalog.ts';
 import type { Computed, Values } from './compute.ts';
 import { crossed, read, sig } from './read.ts';
 import type { Cross, Flag, Reading } from './read.ts';
-import { comparedOf, place, pointAt } from './relative.ts';
+import { comparedOf, ownPointAt, place, pointAt } from './relative.ts';
 import type { Point } from './relative.ts';
 
-/** last: the number compared at the last candles of its source, the newest at the end, each beside the ones before it (relative.ts); as many as an alarm may have to be judged on after its reader was away, and one more */
-export interface Read { k: string; kind: Kind; r: Reading; cross?: Cross; last: (Point | null)[] }
+/** beside: the newest number among the ones before it (relative.ts), as `r` is the newest reading. last: that of each of the last candles of its source, the newest at the end, null where a candle has none; as many as an alarm may have
+    to be judged on after its reader was away, and one more. missing: its source has a newer candle without it, though it is no output that comes late by its nature */
+export interface Read { k: string; kind: Kind; r: Reading; cross?: Cross; beside: Point | null; last: (Point | null)[]; missing?: true }
 export const CLOSES = 6;
 export type Readings = Map<string, Read[]>;
 /** `end`: the newest candle its source has: the contract may be one behind the price */
 export function readOne(x: Item, v: Values, bars: Bars, tf: string, end = bars.t.length - 1): Read[] {
   const n = windowOf(tf), got: Read[] = [];
-  x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; const at = comparedOf(o.kind, v[o.k], bars.c); got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}), last: Array.from({ length: CLOSES + 1 }, (_, k) => pointAt(at, end - CLOSES + k, n, x.window)) }) });
+  x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; const at = comparedOf(o.kind, v[o.k], bars.c); got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}), beside: pointAt(at, end, n, x.window), last: Array.from({ length: CLOSES + 1 }, (_, k) => ownPointAt(at, end - CLOSES + k, x.window)), ...(!o.late && ((r as { late?: number }).late ?? 0) > bars.t.length - 1 - end ? { missing: true as const } : {}) }) });
   // "Outside the band" beside "Below the lower band": the wider flag of the same moment repeats the other
   const flags = got.filter(q => q.kind === 'flag' && (q.r as Flag).ago !== null), last = bars.t.length - 1;
   for (const a of flags) for (const b of flags) { const p = a.r as Flag, q = b.r as Flag; if (a === b || p.often <= q.often || p.on !== q.on || p.ago !== q.ago || p.ran !== q.ran) continue; const wide = v[a.k], one = v[b.k]; let all = true; for (let i = last; all && i >= 0 && i > last - n; i--) all = one[i] !== 1 || wide[i] === 1; if (all) p.general = true }
@@ -43,12 +44,12 @@ function old(all: Readings): (key: string, r: Reading) => boolean {
 /** the numbers that stand outside the reference line their chart draws by default */
 export interface Beyond { key: string; k: string; v: number; up: boolean; sd: number; place: number }
 export function sideOfLine(x: Item, q: Read): 1 | -1 | 0 {
-  const p = q.last.at(-1), l = x.line; if (!l || l.k !== q.k || !p || p.sd === null) return 0;
+  const p = q.beside, l = x.line; if (!l || l.k !== q.k || !p || p.sd === null) return 0;
   return l.by === 'sd' ? p.sd > l.at ? 1 : p.sd < -l.at ? -1 : 0 : p.lo! > l.at ? 1 : p.hi! < 100 - l.at ? -1 : 0;
 }
 export function beyond(all: Readings): Beyond[] {
   const out: Beyond[] = [], stale = old(all);
-  for (const [key, list] of all) for (const q of list) { const s = stale(key, q.r) ? 0 : sideOfLine(itemOf(key)!, q); if (s) out.push({ key, k: q.k, v: sig(q.last.at(-1)!.x, 4), up: s > 0, sd: sig(q.last.at(-1)!.sd!, 3), place: Math.round(place(q.last.at(-1)!)!) }) }
+  for (const [key, list] of all) for (const q of list) { const s = stale(key, q.r) ? 0 : sideOfLine(itemOf(key)!, q); if (s) out.push({ key, k: q.k, v: sig(q.beside!.x, 4), up: s > 0, sd: sig(q.beside!.sd!, 3), place: Math.round(place(q.beside!)!) }) }
   return out;
 }
 export interface Odd { key: string; k: string; pct: number }

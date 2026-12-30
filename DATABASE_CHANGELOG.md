@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: a strategy keeps the test of its rule
+
+- **The user's go (2026-12-30):** as in `RAILWAY_CHANGELOG.md` of the same day: verify the findings of the audit, mend what is a fault of the system, install.
+- **`20261230_120_ai_trader_tests_stay.sql`** (sha256 `216fbcdb…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied (11:24 UTC). `ai_trader.strategy`: `experiments` and `experiment_rules` of the version before given back to 9 versions that were saved without them while their entry rule was the same (ERRORS M1746). `ai_trader.replay`: 115 rows due again, for a missing figure is judged otherwise since (M1744); their figures stay until the new count. No table, no column, no right.
+- **Read back:** the nine; one launched strategy without a test is left (its rule was changed). 255 strategies, 16 trades as before. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-30 — EXEC-AI-TRADER: what EDGE counts of a strategy
 
 - **The user's go (2026-12-30):** "Gas", to the recap of six pieces of work with three figures of the installer (they differ: another number of trades by more than 10% and at least 3; a confidence interval from 5 trades; a summary after 3 days). The live site is not in it.

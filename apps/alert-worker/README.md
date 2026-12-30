@@ -87,6 +87,8 @@ first within after a run. The beta's edge-bff reads `/health` every minute and t
 row over the budget, at a live source failing for five minutes, and when both are normal again
 (`apps/edge-bff/app/alert_health.py`). The load test (`scripts/loadtest.ts`) measures the same `ms`.
 
+What is not read is told (ERRORS M1767): `blind` of `/health` counts the alerts by reason and since when, the answer of `/v1/exchange` names each, and the person sees it on the alert. The price is the price now only while its writer is heard (`src/feed.ts`).
+
 ## Limits known now
 
 - One reading costs one Redis read per (ticker, timeframe) and, every `ALERT_REFRESH_SECONDS`, one terminal-api call
@@ -94,7 +96,9 @@ row over the budget, at a live source failing for five minutes, and when both ar
   is computed again only when its bars or the alert changed.
 - A coin's futures figures: nothing is asked of Redis between two closes of 5 minutes. 120 alerts on 12 coins in three timeframes (36 pairs, real files, 30 December 2026): the process 300 MB with the image's two limits
   (544 without them), 0.022 vCPU, no reading over 2.8 s, the first one after a start.
-- A coin's open interest or accounts that come later than 120 seconds after the close: a 5-minute alert reading them does not judge that candle, then or later (3 of 253 candles on 30 December 2026). A longer candle reads the last one it has.
+- A coin's open interest or accounts are waited for up to 15 minutes, by the conditions that read them (`src/contract.ts` `contractNeed`); a candle whose reading never comes is unknown (3 of 253 candles of 5 minutes on 30 December 2026 came after 120 seconds).
+- Memory: 1,000 pairs of a coin and a timeframe, 60 MB of text and 816 MB of numbers; what nobody reads for 10 minutes is let go (ERRORS M1764). More than that has not been measured.
+- A price that touches a level between two readings (about 15 seconds apart) and comes back is not seen: EXEC-MU-ACCOUNTS register, UD1071.
 - A Flow value is computed on the whole broker history at every new data date (as the Backtest reads it); a Flow alert is
   1D, once or once per bar (edge-bff refuses the others).
 

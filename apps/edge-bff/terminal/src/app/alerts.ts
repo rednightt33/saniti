@@ -149,7 +149,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
-    openAlertDialog({ ticker, timeframe, ...coin, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id, ...(pick.group ? { scope: pick.group } : {}) } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
+    openAlertDialog({ ticker, timeframe, ...coin, existing: alerts, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id, ...(pick.group ? { scope: pick.group } : {}) } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
       layoutId: drawingScope.layout(),
       onSaved: (a: Alert) => {
         // EXEC-ALERT-LAYOUTS L1: an alert names its indicators by their ids: they are saved with the chart's indicators now
@@ -246,15 +246,19 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     const layout = drawingScope.layout();
     let all: Alert[];
     try { all = (await alertsApi.list()).alerts } catch { return }          // no account, no plan: nothing to follow
-    let patched = 0;
-    const live = new Map([...changed].map(([k, v]) => [k, v.live]));
+    let patched = 0, refused = 0;
+    const live = new Map([...changed].map(([k, v]) => [k, v.live])), stays: Alert[] = [];
     for (const a of all) {
-      const f = followed(a, live, layout);
+      const f = followed(a, live, layout, x => { stays.push(x as Alert) });
       if (!f) continue;
       try { await alertsApi.patch(a.alert_id, { conditions: f.conditions, ...(f.name !== a.name ? { name: f.name } : {}), ...(f.message !== a.message ? { message: f.message } : {}) }, a.revision); patched++ }
-      catch { /* refused (the worker's check) or changed meanwhile: it keeps its settings; read again below */ }
+      catch (e: any) { if (e?.status !== 409) refused++ /* the worker's check: it keeps its settings; read again below */ }
     }
-    if (patched) refresh();
+    // ERRORS M1770: an alert that does not follow is said, not left to be found out
+    const n = stays.length;
+    if (n || refused) say([n ? `${n === 1 ? `The alert "${stays[0].name}" keeps` : `${n} alerts keep`} the settings ${n === 1 ? 'its number was' : 'their numbers were'} given in. Make a new alert to read the new ones.` : '',
+      refused ? `${refused === 1 ? 'One alert' : `${refused} alerts`} could not take the new settings and ${refused === 1 ? 'keeps' : 'keep'} the old ones.` : ''].filter(Boolean).join(' '));
+    if (patched || refused) refresh();
   }
   seen = snapshot(indicatorsNow());
   (ctx.Ind.saved ||= []).push(() => { clearTimeout(followTimer); followTimer = setTimeout(() => { followPanes(); followIndicators() }, 600) });

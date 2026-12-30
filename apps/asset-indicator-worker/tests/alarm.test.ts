@@ -101,10 +101,10 @@ test('what is wrong with the new forms is said', () => {
   assert.match(String(alarmOf({ ...ok, conditions: Array(5).fill(r), setup: { conditions: Array(4).fill(r), within: 3 } })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: Array(4).fill({ ...r, or: [r] }), setup: S1 })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: [r], setup: { ...S1, within: 0 } })), /1 to 100/);
   assert.match(String(alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true }, timeframe: '4h' }], setup: S1 })), /own coin and timeframe/); assert.equal(typeof alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }], setup: S1 }), 'object');
 });
-test('a figure beside that of another coin is read at the same moments, and where the other has no candle there is no number', () => {
+test('a figure beside that of another coin is read at the same moments, and where the other has no candle there is no number: the rule stands as it stood', () => {
   const o = frame(77, '1h', 1300).bars, gone = 700, other = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v as number[]).filter((_, i) => i !== gone)])) as any, pct = { over: { how: 'change_pct', n: 24 } }, Y = 'CRYPTO:Y';
   const a = alarmOf({ id: 'a', tickers: null, timeframe: '1h', match: 'all', conditions: [{ ...c('price', null, 'value', 'below', -1), ...pct, than: { ...px(null), ...pct, ticker: Y } }] }) as Alarm; assert.equal(typeof a, 'object', String(a)); assert.deepEqual(o.t, B.t);
-  const got_ = rings(a, B, [{ tf: '1h', bars: B, values: new Map(), from: 400, n: N, than: { tf: '1h', bars: other, values: new Map(), from: 300, n: N } }], 400, 0), ch = (v: number[], i: number) => 100 * (v[i] / v[i - 24] - 1), by = (i: number) => i !== gone && i - 24 !== gone && ch(B.c, i) < ch(o.c, i) - 1;
+  const got_ = rings(a, B, [{ tf: '1h', bars: B, values: new Map(), from: 400, n: N, than: { tf: '1h', bars: other, values: new Map(), from: 300, n: N } }], 400, 0), ch = (v: number[], i: number) => 100 * (v[i] / v[i - 24] - 1), known = (i: number) => i !== gone && i - 24 !== gone, by = (i: number): boolean => known(i) ? ch(B.c, i) < ch(o.c, i) - 1 : by(i - 1);
   const start = B.t.findIndex(t => t + S === got_.since), live: number[] = []; for (let i = start; i < 1300; i++) if (by(i) && !by(i - 1)) live.push(B.t[i] + S); assert.equal(start, 424); assert.ok(live.length > 8, String(live.length)); assert.deepEqual(got_.at, live);
   // from where the other's figures are right, where that is later
   assert.equal(B.t.findIndex(t => t + S === rings(a, B, [{ tf: '1h', bars: B, values: new Map(), from: 400, n: N, than: { tf: '1h', bars: o, values: new Map(), from: 500, n: N } }], 400, 0).since), 524);
@@ -114,6 +114,25 @@ test('which of several was true is said, and data that one coin does not have ho
   const a = alarm('all', { ...c('dv_cvd_spot', 'delta', 'value', 'above', 0), or: [c('rsi', 'rsi', 'value', 'above', 50)] }), track = (v: number | null) => ({ spot: (k: number) => k, point: () => v === null ? null : { x: v, avg: null, sd: null, lo: null, hi: null }, raw: () => v });
   const at = (x: number | null, y: number | null) => { const j = judge(a, [track(x), track(y)]), s = j.at(5); return [s.met, s.each, s.now, s.by, j.known(5)] };
   assert.deepEqual(at(3, 60), [true, [true], [3], [0], true]); assert.deepEqual(at(-3, 60), [true, [true], [60], [1], true]); assert.deepEqual(at(null, 60), [true, [true], [60], [1], true]); assert.deepEqual(at(-3, 40), [false, [false], [-3], [0], true]); assert.deepEqual(at(null, null), [false, [false], [null], [0], false]);
+});
+test('a close at which a figure is missing is no word on a rule, unless another of its conditions is false', () => {
+  const a = alarm('all', c('dv_open_interest', 'oi', 'value', 'above', 0), c('rsi', 'rsi', 'value', 'above', 50)), any = alarm('any', c('dv_open_interest', 'oi', 'value', 'above', 0), c('rsi', 'rsi', 'value', 'above', 50)), track = (v: number | null) => ({ spot: (k: number) => k, point: () => v === null ? null : { x: v, avg: null, sd: null, lo: null, hi: null }, raw: () => v });
+  const at = (r: Alarm, x: number | null, y: number | null) => { const s = judge(r, [track(x), track(y)]).at(5); return [s.met, s.known] };
+  assert.deepEqual([at(a, 3, 60), at(a, null, 60), at(a, null, 40), at(a, -3, 60)], [[true, true], [false, false], [false, true], [false, true]]); assert.deepEqual([at(any, null, 60), at(any, null, 40), at(any, -3, 40)], [[true, true], [false, false], [false, true]]);
+  // the same rule over candles, one of them without its figure in the middle of a time it is true
+  const v = B.t.map((_, i) => i < 500 ? -1 : i === 510 ? null : i < 520 ? 1 : i < 530 ? -1 : 1), past = { tf: '1h', bars: B, values: new Map([['dv_open_interest', { oi: v } as any]]), from: 400, n: N }, one = alarm('all', c('dv_open_interest', 'oi', 'value', 'above', 0));
+  assert.deepEqual(rings(one, B, [past], 400, 0).at.map(t => B.t.indexOf(t - S)), [500, 530]);
+});
+test('a sum over candles is that of all of them or none, and so is what a running sum changed by', () => {
+  const d = B.t.map((_, i) => i === 600 ? null : 100); let sum = 0; const cvd = d.map(x => x === null ? null : sum += x), past = { tf: '1h', bars: B, values: new Map([['dv_cvd_futures', { delta: d, cvd } as any]]), from: 400, n: N };
+  const less = (output: string, more: any) => rings(alarm('all', { ...c('dv_cvd_futures', output, 'value', 'below', 1950), ...more }), B, [past], 400, 0).at.map(t => B.t.indexOf(t - S));
+  assert.deepEqual([less('delta', { over: { how: 'sum', n: 20 } }), less('cvd', { over: { how: 'change', n: 20 } }), less('cvd', {})], [[], [], []], 'nineteen hundred stood there for a while: a candle was missing');
+  assert.deepEqual(less('delta', { over: { how: 'sum', n: 19 } }).length, 0); assert.deepEqual(rings(alarm('all', { ...c('dv_cvd_futures', 'delta', 'value', 'above', 90), over: { how: 'mean', n: 20 } }), B, [past], 400, 0).at, [], 'an average goes on');
+});
+test('of a condition of the last candles it is said where it was true, and what it was there', () => {
+  const v = B.t.map((_, i) => i === 500 ? -7 : i > 500 ? .1 : 0), past = { tf: '1h', bars: B, values: new Map([['roc', { roc: v } as any]]), from: 400, n: N }, a = alarm('all', { ...c('roc', 'roc', 'value', 'below', -4), within: 16 });
+  const track = { spot: (k: number) => k, point: (k: number) => ({ x: v[k], avg: null, sd: null, lo: null, hi: null }), raw: (_: string, __: string | null, k: number) => v[k] ?? null }, at = (i: number) => { const x = judge(a, [track]).at(i); return [x.met, x.now, x.ago, x.then] };
+  assert.deepEqual([at(500), at(507), at(515), at(516)], [[true, [-7], [0], [null]], [true, [.1], [7], [[-7, null]]], [true, [.1], [15], [[-7, null]]], [false, [.1], [0], [null]]]); assert.equal(rings(a, B, [past], 400, 0).at.length, 1);
 });
 test('the past is judged from where all that a rule looks back over is there', () => {
   const since = (x: any) => { const a = alarmOf({ id: 'a', tickers: null, timeframe: '1h', match: 'all', ...x }) as Alarm; assert.equal(typeof a, 'object', String(a)); return B.t.findIndex(t => t + S === rings(a, B, all(a).map(() => ({ tf: '1h', bars: B, values: got.values, from: 400, n: N })), 400, 0).since) }, r = c('rsi', 'rsi', 'value', 'above', 50), hi = { ...px('high'), over: { how: 'max', n: 18 }, before: 1 };

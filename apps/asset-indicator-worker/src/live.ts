@@ -24,8 +24,8 @@ const net = (bought: unknown, traded: unknown) => typeof bought === 'number' && 
 export function contractRows(futures: Record<string, string>, spot: Record<string, string>, paid: Record<string, string>, now: number, quiet = 30): Contract5m {
   const out: Contract5m = { rows: [], paid: { t: [], rate: [] }, through: 0 }, hasSpot = Object.keys(spot).length > 0;
   for (const t of Object.keys(futures).map(Number).filter(Number.isSafeInteger).sort((a, b) => a - b)) {
-    const f = parsed(futures[t]), s = spot[t] === undefined ? null : parsed(spot[t]); if (!f || !f[17]) continue;
-    if (hasSpot && !(s?.[5]) && now < t + STEP + quiet) break;
+    const f = parsed(futures[t]), got = spot[t] === undefined ? null : parsed(spot[t]), s = got?.[5] ? got : null; if (!f || !f[17]) continue;      // one that still runs is none: its first trades once stood for the whole of it
+    if (hasSpot && !s && now < t + STEP + quiet) break;
     out.rows.push([t, num(f[3]), net(f[7], f[4]), net(f[8], f[5]), net(s?.[3], s?.[0]), net(s?.[4], s?.[1]), num(f[9]), num(f[11]), num(f[12]), num(f[13]), num(f[14]), null, num(f[5]), num(s?.[1])]);
     out.through = t + STEP;
   }
