@@ -5,7 +5,7 @@ def raw(p):
     b=open(glob.glob(F+p+'*')[0],'rb').read(); return json.loads(gzip.decompress(b) if b[:2]==b'\x1f\x8b' else b)
 nan=lambda v:np.array([np.nan if x is None else x for x in v],float)
 def table(coin,tf):
-    D=raw(f'deriv__CRYPTO__{coin}__{tf}-'); 
+    D=raw(f'deriv__CRYPTO__{coin}__{tf}-');
     if tf=='1D':
         k=raw(f'pack__CRYPTO__{coin}__price'); t=[x if isinstance(x,(int,float)) else int(dt.datetime.fromisoformat(x+'T00:00:00+00:00').timestamp()) for x in k.get('d') or k['t']]; P={'t':t,'c':k['c']}
     else: P=raw(f'intraday__CRYPTO__{coin}__{tf}-')
