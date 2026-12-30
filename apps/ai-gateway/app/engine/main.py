@@ -7,7 +7,9 @@ no order leaves EDGE. One process works at a time (an advisory lock), so a deplo
    POST /v1/pause            key: {"trader", "paused"}: no call and no new trade; open ones keep their stop and target
    POST /v1/limit            key: {"trader", "calls_per_day"}: the most calls in a day (WIB) for its own reasons
    POST /v1/call             key: {"trader", "message"?}: call it now; {.., "at", "days"?}: at that moment (UTC seconds), and again on those days of the week (1 Monday to 7 Sunday, WIB) at that time
-   POST /v1/uncall           key: {"trader", "id"}: take such a call back
+   GET  /v1/talk             key: ?trader=&talk=: its talks with the owner and what was said in one (talk.py)
+  POST /v1/say              key: {"trader", "message", "talk"?}: the owner's words in a talk, without its number in a new one; the session at work is given them, else one is opened
+  POST /v1/uncall           key: {"trader", "id"}: take such a call back
 
 Settings (app/config.py engine): AI_ENGINE_DATABASE_URL (ai_trader_engine_login), AI_ENGINE_KEY (edge-bff's), INDICATOR_WORKER_URL, INDICATOR_WORKER_KEY, AI_TRADERS (the slots) and per slot AI_TRADER_TASK_<NAME> (the id
 of its scheduled task) with AI_TRADER_FIRE_TOKEN_<NAME> (its token). A slot without both is empty; one that lost them later is followed and never called."""
@@ -26,14 +28,16 @@ from starlette.routing import Route
 
 from .. import config
 from ..alarms import for_worker
+from ..checks import MOST_SAID
 from ..pool import pool
 from ..worker import Unavailable, Worker
-from . import state
+from . import state, talk
 from .caller import Caller
 from .desk import WIB, Desk, next_due
 
 LOOK_S, LATE_S, LOCK, KEY_HEADER, COINS_S = 10, 180, 'ai_trader.engine', 'x-ai-engine-key', 20
 MOST_PLANNED, MOST_MESSAGE, YEAR_S = 20, 1000, 366 * 86400
+SOON_S = .3                                                # the look that opens a session for the owner's words comes once they are written
 BARS = {'5m': (300, 8064), '1h': (3600, 2160)}             # what the page's charts take: 28 days for a trade, 90 for BTC beside the accounts
 PRICES_LATE_S = 900                                        # a coin nothing came of for this long has no price: neither a candle nor the 5 minutes of its contract, which come whether or not anybody trades it
 
@@ -55,7 +59,7 @@ class Engine:
         self.worker, self.caller = worker or Worker(s.worker_url, s.worker_key, seconds=20), caller or Caller(s.tasks)
         self.desk = Desk(self.pool, self.worker, self.caller, clock, log)
         self.desk.sub_agents = s.sub_agents
-        self.began, self.looked, self.said, self.lock = clock(), {}, {}, None
+        self.began, self.looked, self.said, self.lock, self.soon = clock(), {}, {}, None, asyncio.Event()
         self.coins, self.heard, self.asked_at = [], {}, 0       # heard: {coin: the end of the newest 5 minutes anything of it came for}
 
     async def alone(self):
@@ -120,7 +124,9 @@ class Engine:
                 await self.once()
             except Exception as e:  # noqa: BLE001 - the database away: the next look tries again
                 log('engine_failed', error=type(e).__name__)
-            await asyncio.sleep(LOOK_S)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self.soon.wait(), LOOK_S)
+            self.soon.clear()
 
     async def prices(self, every=COINS_S):
         if self.clock() - self.asked_at > every:
@@ -257,6 +263,30 @@ def create_app(settings=None, engine=None, loop=True):
         o = await e.desk.one(c, 'INSERT INTO ai_trader.owner_call (trader, due_at, days, message) VALUES (%s, %s, %s, %s) RETURNING owner_call_id', trader, due, days, (message or '').strip() or None)
         return {'id': o['owner_call_id'], 'due': int(due.timestamp())}
 
+    async def say(c, trader, b):
+        words, at = b.get('message'), b.get('talk')
+        if not isinstance(words, str) or not 1 <= len(words.strip()) <= MOST_SAID:
+            return bad(f'message is a text of 1 to {MOST_SAID:,} characters.')
+        if at is not None and (not isinstance(at, int) or isinstance(at, bool)):
+            return bad('talk is the number of a talk, or left out for a new one.')
+        if not e.caller.connected(trader):
+            return bad('This AI has no scheduled task to call.', 409, 'NOT_CONNECTED')
+        if (await e.desk.one(c, 'SELECT paused FROM ai_trader.account WHERE trader = %s', trader))['paused']:
+            return bad('It is paused. Continue it first.', 409, 'PAUSED')
+        got = await talk.begin(c, trader, at, words.strip(), e.desk.now())
+        if got is None:
+            return bad('There is no such talk.', 404, 'NO_TALK')
+        asyncio.get_running_loop().call_later(SOON_S, e.soon.set)
+        return {'talk': got[0], 'id': got[1]}
+
+    async def get_talk(request):
+        q = request.query_params
+        if q.get('trader') not in s.traders or not (q.get('talk') or '0').isdigit() or len(q.get('talk') or '') > 15:
+            return bad('trader is one of the traders, talk the number of a talk: 0 for the list alone, left out for the newest.')
+        async with e.pool.connection() as c:
+            acc = await e.desk.one(c, 'SELECT paused FROM ai_trader.account WHERE trader = %s', q['trader'])
+            return JSONResponse(await talk.shown(c, q['trader'], int(q['talk']) if q.get('talk') else None, e.desk, bool(acc and acc['paused'])), headers={'cache-control': 'no-store'})
+
     async def uncall(c, trader, b):
         n = b.get('id')
         gone = isinstance(n, int) and not isinstance(n, bool) and await e.desk.one(c, "UPDATE ai_trader.owner_call SET status = 'removed' WHERE trader = %s AND owner_call_id = %s AND status = 'active' RETURNING owner_call_id", trader, n)
@@ -291,5 +321,5 @@ def create_app(settings=None, engine=None, loop=True):
         await e.worker.close()
         await e.caller.close()
 
-    return Starlette(routes=[Route('/health', health), Route('/v1/state', private(get_state)), Route('/v1/bars', private(get_bars)),
-                             *(Route(f'/v1/{n}', of_a_trader(h), methods=['POST']) for n, h in (('pause', pause), ('limit', limit), ('call', call), ('uncall', uncall), ('theme', theme)))], lifespan=lifespan)
+    return Starlette(routes=[Route('/health', health), Route('/v1/state', private(get_state)), Route('/v1/bars', private(get_bars)), Route('/v1/talk', private(get_talk)),
+                             *(Route(f'/v1/{n}', of_a_trader(h), methods=['POST']) for n, h in (('pause', pause), ('limit', limit), ('call', call), ('uncall', uncall), ('theme', theme), ('say', say)))], lifespan=lifespan)

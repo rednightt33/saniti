@@ -27,11 +27,11 @@ from .checks import Refused
 from .door import Door, trader_of_request
 from .links import FREE, Links
 from .store import Store
-from .tools import FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, build, report_csv
+from .tools import FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, WAIT_PATH, WAIT_S, build, report_csv
 from .worker import Unavailable, Worker
 
 here: ContextVar[str] = ContextVar('here', default='')
-MOST_BODY, HEALTH_S = 256 * 1024, 5
+MOST_BODY, HEALTH_S, WAIT_LOOK_S = 256 * 1024, 5, 2
 
 
 def log(event, **fields):
@@ -152,6 +152,15 @@ def create_app(settings=None, store=None, worker=None):
         await store.add_file(trader, q['name'], q['about'], bytes(body))
         return JSONResponse({'kept': q['name'], 'bytes': len(body)}), len(body)
 
+    async def wait(trader, request, q):
+        """held until something comes for the session that asks, or WAIT_S have passed: then it asks again"""
+        run, until = one(q, 'call', 'Which call? The address answer_owner gave holds it.'), time.monotonic() + WAIT_S
+        words = await server.waited(trader, run, True)
+        while words is None and time.monotonic() < until and not await request.is_disconnected():
+            await asyncio.sleep(WAIT_LOOK_S)
+            words = await server.waited(trader, run, False)
+        return Response((words or '') + '\n' * bool(words), media_type='text/plain', headers={'cache-control': 'no-store'}), None
+
     @contextlib.asynccontextmanager
     async def lifespan(_):
         await store.pool.open()
@@ -162,5 +171,5 @@ def create_app(settings=None, store=None, worker=None):
         await worker.close()
 
     logging.basicConfig(stream=sys.stdout, level=logging.WARNING)
-    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Mount('/', mcp)], lifespan=lifespan)
+    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(WAIT_PATH, data('wait', wait)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Mount('/', mcp)], lifespan=lifespan)
     return Door(Here(app), s.traders, links=links)

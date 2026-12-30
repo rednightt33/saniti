@@ -1885,3 +1885,55 @@ def test_a_rule_ends_at_its_stop_or_target_with_costs_taken_off():
     assert by_rule(g, way((100, 102.5, 96, 99)), 10 ** 9)['ended_by'] == 'stop', 'a candle that touches both is the stop'
     out = by_rule(g, way((100, 100.5, 99, 99)), 10 ** 9)
     assert 'ended_by' not in out and out['entry'] == 100
+
+
+def test_the_owner_talks_with_an_ai(stand):
+    """the owner 2026-12-30, "E2 ok": one session for a talk. It is opened for the first words, given the next ones by the gateway, and followed by another when it is gone"""
+    said = lambda: stand.rows('SELECT s.* FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s ORDER BY said_id', stand.trader)      # noqa: E731
+    at = lambda: datetime.fromtimestamp(stand.m.now, timezone.utc)      # noqa: E731
+    def page(*ask):
+        with stand.page() as p:
+            return p(*ask)
+    for wrong, code in (({'message': ' '}, 422), ({'message': 'x' * 4001}, 422), ({'message': 'Halo', 'talk': 10 ** 9}, 404), ({'message': 'Halo', 'talk': 'a'}, 422)):
+        assert page('/v1/say', {'trader': stand.trader, **wrong})[0] == code, wrong
+    page('/v1/pause', {'trader': stand.trader, 'paused': True})
+    assert page('/v1/say', {'trader': stand.trader, 'message': 'Halo'})[1]['error']['code'] == 'PAUSED'
+    page('/v1/pause', {'trader': stand.trader, 'paused': False})
+    assert page(f'/v1/talk?trader={stand.trader}')[1]['talk'] is None
+    n, out = len(stand.claude.calls), page('/v1/say', {'trader': stand.trader, 'message': 'Kenapa M3 tidak\ndiluncurkan? ' + 'x' * 100})[1]
+    view = page(f'/v1/talk?trader={stand.trader}')[1]
+    assert view['talk']['state'] == 'opening' and view['talk']['title'].startswith('Kenapa M3 tidak diluncurkan? xx') and len(view['talk']['title']) == 80 and view['talk']['said'][0]['waits']
+    assert stand.look() is not None and len(stand.claude.calls) == n + 1
+    text = stand.claude.calls[-1]
+    assert 'uses none of your calls' in text and f'YOUR OWNER TALKS WITH YOU, talk {out["talk"]}' in text and 'YOUR OWNER SAYS: Kenapa M3 tidak' in text and 'SAID BEFORE' not in text
+    [first] = said()
+    run = stand.rows('SELECT * FROM ai_trader.run WHERE run_id = %s', first['run_id'])[0]
+    assert abs((first['read_at'] - at()).total_seconds()) < 1 and run['owner'] and 'Your owner talks with you: Kenapa' in run['reasons'][0]
+    # it answers and waits: thinking no more, and no silence however long, while it is heard
+    stand.m.now += 30
+    stand.sql("INSERT INTO ai_trader.said (talk_id, at, by, words, run_id, did, about) VALUES (%s, %s, 'ai', 'Karena belum terbukti.', %s, '[[\"read_journal\", \"\"]]', '[{\"kind\": \"e\", \"id\": \"193\"}]')", out['talk'], at(), run['run_id'])
+    for _ in range(25):
+        stand.m.now += 170
+        stand.sql('UPDATE ai_trader.run SET waits_at = %s WHERE run_id = %s', at(), run['run_id'])
+        stand.look()
+    view, me = page(f'/v1/talk?trader={stand.trader}&talk={out["talk"]}')[1]['talk'], page('/v1/state')[1]['traders'][0]
+    assert view['state'] == 'yours' and view['said'][1]['took'] == 30 and view['said'][1]['did'] == [['read_journal', '']] and me['calls']['thinking'] is False and me['talk']['waiting'] and me['talk']['said'] == view['said'][1]['at']
+    # what comes meanwhile goes to it, and is seen in the talk; the owner's next words open no second session
+    stand.alarm()
+    assert page('/v1/say', {'trader': stand.trader, 'talk': out['talk'], 'message': 'Oke, cari short.'})[0] == 200
+    n = len(stand.claude.calls)
+    stand.sql('UPDATE ai_trader.run SET waits_at = %s WHERE run_id = %s', at() + timedelta(seconds=300), run['run_id'])      # a step takes five minutes
+    stand.look()
+    assert stand.step(104, 107, 104, 106) is None and len(stand.claude.calls) == n and said()[-1]['read_at'] is None
+    view = page(f'/v1/talk?trader={stand.trader}')[1]['talk']
+    assert view['state'] == 'working' and any(x['by'] == 'edge' and 'Your alarm "near" rang' in x['text'] for x in view['said']) and [x['text'] for x in view['said'] if x.get('waits')] == ['Oke, cari short.']
+    # its session is gone: not heard for three minutes. The words open a new one, with what was said before
+    stand.m.now += 400
+    assert stand.look() is not None and len(stand.claude.calls) == n + 1
+    text = stand.claude.calls[-1]
+    assert text.index('SAID BEFORE') < text.index('- owner, ') < text.index('- you, ') < text.index('YOUR OWNER SAYS: Oke, cari short.') and 'near' in text
+    assert stand.rows('SELECT state FROM ai_trader.run WHERE run_id = %s', run['run_id'])[0]['state'] == 'answered'
+    stand.hand(check=10_000)
+    stand.look()
+    view = page(f'/v1/talk?trader={stand.trader}')[1]
+    assert view['talk']['state'] == 'over' and view['talks'][0]['n'] == 3 and page(f'/v1/talk?trader={stand.trader}&talk=0')[1]['talk'] is None

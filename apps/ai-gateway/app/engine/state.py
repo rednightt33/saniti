@@ -137,6 +137,8 @@ async def of(c, trader, desk, late, catalog=None):
     rang = {r['run_id']: r['coin'] for r in await rows(c, 'SELECT DISTINCT ON (run_id) run_id, tickers[1]::text AS coin FROM ai_trader.alarm_ring WHERE trader = %s AND run_id = ANY(%s) ORDER BY run_id, ring_id', trader, [d['run_id'] for d in decisions if d['run_id']])}
     today = midnight(now)
     day, thinking = await desk.used(c, trader)
+    talk = await desk.one(c, "SELECT max(s.at) AS said FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.by = 'ai'", trader)
+    waiting = await desk.one(c, "SELECT 1 AS x FROM ai_trader.run WHERE trader = %s AND state = 'called' AND waits_at IS NOT NULL", trader) is not None
     calls = (await rows(c, "SELECT count(*) FILTER (WHERE owner AND called_at >= %s) AS owner, max(called_at) AS last FROM ai_trader.run WHERE trader = %s AND state <> 'refused'", today, trader))[0]
     mine = await alarms.in_force(lambda statement, args: rows(c, statement, *args), trader)
     tests = await rows(c, """SELECT e.experiment_id, e.hypothesis, e.tickers::text[] AS tickers, e.timeframe, e.created_at, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note, n.holds, n.pairs FROM ai_trader.experiment e CROSS JOIN LATERAL (SELECT count(*) AS pairs, count(*) FILTER (WHERE x.verdict = 'supported') AS holds FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id) n LEFT JOIN ai_trader.experiment_result r
@@ -164,7 +166,7 @@ async def of(c, trader, desk, late, catalog=None):
         'prices_late': (late({t['ticker'] for t in alive}) or behind and {'since': secs(min(t['read_to'] for t in behind)), 'tickers': sorted({t['ticker'] for t in behind})} or None) if alive else late({t for a in mine for t in a['coins'] or []}, held=False),
         'limits': {k: acc[k] for k in ('start_balance', 'risk_pct', 'least_leverage', 'max_leverage', 'hold_hours', 'calls_per_day', 'rest_minutes')},
         # day: its own calls today (WIB); owner: those the owner asked for
-        'calls': {'day': day, 'owner': calls['owner'], 'last': secs(calls['last']), 'thinking': thinking, 'free': secs(free)}, 'next_check': secs(due[0]),
+        'calls': {'day': day, 'owner': calls['owner'], 'last': secs(calls['last']), 'thinking': thinking and not waiting, 'free': secs(free)}, 'talk': {'said': secs(talk['said']), 'waiting': waiting}, 'next_check': secs(due[0]),
         'alarms': [alarm_out(a, desk, catalog) for a in mine],
         'themes': themes_out(themes, closed), 'sub_agents': trader in desk.sub_agents,
         'owner_calls': [{'id': o['owner_call_id'], 'due': secs(o['due_at']), 'days': o['days'], 'message': o['message']} for o in await rows(c, "SELECT * FROM ai_trader.owner_call WHERE trader = %s AND status = 'active' ORDER BY due_at, owner_call_id", trader)],
