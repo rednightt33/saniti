@@ -3,14 +3,15 @@
    kondisi ekstrim"). Pure: no page and no network, so it runs in a worker. A figure at a candle reads that candle and the ones before it only. */
 import { F } from '../../../calc/indicators';
 import '../../../calc/edgeIndicators';
-import { measure, type ContractBars } from '../deriv/formulas';
+import { measure, rolling, type ContractBars } from '../deriv/formulas';
 import { DISTANCES, isContract, LEVELLED, type Params, SIGNALS } from './columns';
 
 export type Col = (number | null)[];
 /** a ticker's candles in one timeframe, oldest first, the running one last; `D`: its perpetual contract on them (data/derivativeRows.ts) */
 export interface Bars { T: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; D?: ContractBars }
-/** `v`: the figure; `side`: 1 extreme on its high side, -1 on its low side, 0 not; `up`, `lo`: the limits it is read against, for the chart; `raw`: every output of the indicator */
-export interface Series { v: Col; side: Int8Array; up: Col | null; lo: Col | null; raw: Record<string, Col> }
+/** `v`: the figure; `side`: 1 extreme on its high side, -1 on its low side, 0 not; `up`, `lo`: the limits it is read against, for the chart; `raw`: every output of the indicator; `by`: what
+    is held against a limit, where that is not the figure itself */
+export interface Series { v: Col; side: Int8Array; up: Col | null; lo: Col | null; raw: Record<string, Col>; by?: { size: Col; limit: Col } }
 
 const BOARD_ONLY = new Set(['show', 'dir', 'level', 'over', 'under', 'ref', 'ref_avg', 'ref_pct', 'ref_sd', 'ref_len']);
 /** what the formula itself is given: a technical indicator does not know the settings the board adds to it */
@@ -22,10 +23,31 @@ const SIGNED = new Set(['delta', 'change', 'rate', 'paid']);
 export const middleOf = (key: string, k: string): string | null => SIGNED.has(k) || key === 'dv_strength' ? '0' : /^dv_(trap|taker_)/.test(key) && k === 'share' ? '50%' : key === 'dv_trap' && k === 'ratio' ? '1' : null;
 /** beyond a limit that is not Off and not an average: those say above or below, never extreme */
 const limited = (p: Params) => p.ref === 'Percentile' || p.ref === 'Standard deviation';
+/** whether a figure stands between limits, so that it can be said how far out it is. An average is one line and no limit; of the two figures of "All vs Top" one has the line */
+export const banded = (key: string, k: string, p: Params): boolean => !SIGNALS.has(key) && (key === 'dv_ls_zscore' || LEVELLED.has(key) || key === 'alpha_stochastic' || (limited(p) ? key !== 'dv_ls_top' || (k === 'all') === (p.ref_of === 'All accounts') : key === 'dv_absorption' && p.ref === 'Off'));
+/** how far out candle `i` is: 1 at the limit, 2 twice as far from the middle of its band; of a size, which has no middle, from nothing. Null: there is no limit there (too few candles yet, a
+    scale that ends before it, or a limit of nothing, which any size is beyond) */
+export function timesOut(s: Series, i: number, one: boolean): number | null {
+  const v = (s.by?.size ?? s.v)[i]; if (v === null || v === undefined) return null; const u = (s.by?.limit ?? s.up)?.[i] ?? null, l = s.by ? null : s.lo?.[i] ?? null;
+  if (one || s.by) { const line = Math.abs((v < 0 ? l : u) ?? 0); return line ? Math.abs(v) / line : null } if (u === null || l === null || !(u > l)) return null; return Math.abs(v - (u + l) / 2) / ((u - l) / 2);
+}
+/** how many standard deviations a figure is from the mean of its last `n`, itself among them, and the part of the others it is above, 0 to 1: what the Reference line is drawn by
+    (formulas.ts measure), for one candle. `of`: the figure as it is read (a size without its sign) */
+export function standOf(v: Col, i: number, n: number, of: (x: number) => number = x => x): { sd: number | null; above: number } | null {
+  const x = v[i]; if (x === null || x === undefined) return null; const a = of(x); let m = 0, d = 0, dd = 0, under = 0;        // sums of the distance from the figure: those of billions would lose the spread
+  for (let j = i; j >= 0 && m < n; j--) { const y = v[j]; if (y === null || y === undefined) continue; const q = of(y) - a; m++; d += q; dd += q * q; if (q < 0) under++ }
+  if (m < 2) return null; const mean = d / m, sd = Math.sqrt(Math.max(0, dd / m - mean * mean)); return { sd: sd > 1e-12 * Math.max(1, Math.abs(a)) ? -mean / sd : null, above: under / (m - 1) };
+}
 const sides = (v: Col, of: (i: number, x: number) => number | null | undefined): Int8Array => Int8Array.from(v, (x, i) => x === null || x === undefined ? 0 : of(i, x) || 0);
 
 /** beyond its limit and on its own side of the middle: above it and high, or below it and low */
 const ownSide = (v: Col, st: Col): Int8Array => sides(v, (i, x) => st[i] === (x >= 0 ? 1 : -1) ? st[i] : 0);
+
+/** the flow of Absorption and what makes it large: the percentile of the flows whose time had ended when this one began, as formulas.ts absorbed() takes it */
+function largeFlow(raw: Record<string, Col>, p: Params): NonNullable<Series['by']> {
+  const size = raw.net.map((x, i) => x === null || raw.ret[i] === null ? null : Math.abs(x)), line = measure(size, { ref:'Percentile', ref_pct:p.big_pct, ref_len:Math.max(5, Math.floor(+p.big_len || 300)) }).up, back = rolling(p); let last: number | null = null;
+  return { size, limit:size.map((x, i) => { if (i >= back && size[i - back] !== null) last = line[i - back]; return x === null ? null : last }) };
+}
 
 /** the futures and spot indicators: the side is read from what the formula gives the Terminal to colour by */
 function ofContract(key: string, p: Params, k: string, B: Bars): Series {
@@ -36,7 +58,7 @@ function ofContract(key: string, p: Params, k: string, B: Bars): Series {
      the futures figures beyond their own usual were not coloured, and half of the coloured ones were within it) */
   if (key === 'dv_strength' && p.ref !== 'Off') { const m = measure(v, p), far = ownSide(v, m.st), own = v.map((x, i) => x === null ? null : (x >= 0 ? 0 : 2) + (far[i] ? 1 : 0)), at = (is: number): Col => own.map(x => x === null ? null : +(x === is)); return { v, side:p.ref === 'Average' ? new Int8Array(v.length) : far, up:m.up, lo:limited(p) ? m.lo : null, raw:{ ...raw, up:m.up, lo:limited(p) ? m.lo : v.map(() => null), own, far_a:at(1), far_b:at(3) } } }
   if (p.ref === 'Average') return out(new Int8Array(v.length));
-  if (key === 'dv_absorption') return out(sides(v, (i, x) => raw.big[i] === 1 && (k === 'took_l' ? x > 0 : x < 0) ? 1 : 0), p.ref !== 'Off');      // a size of its own ("Large flow") where the line is off
+  if (key === 'dv_absorption') { const s = out(sides(v, (i, x) => raw.big[i] === 1 && (k === 'took_l' ? x > 0 : x < 0) ? 1 : 0), p.ref !== 'Off'); return p.ref === 'Off' ? { ...s, by:largeFlow(raw, p) } : s }      // a size of its own ("Large flow") where the line is off
   if (!limited(p)) return out(new Int8Array(v.length), false);
   const far = ({ dv_liquidations:{ short:raw.bar_s, long:raw.bar_l }, dv_trap:{ trap_l:raw.big_l, trap_s:raw.big_s }, dv_oi_flow:{ open_l:raw.far_a, close_l:raw.far_b }, dv_taker_futures:{ buy:raw.big_b, sell:raw.big_s }, dv_taker_spot:{ buy:raw.big_b, sell:raw.big_s } } as Record<string, Record<string, Col>>)[key]?.[k];
   if (far) return out(one(far));

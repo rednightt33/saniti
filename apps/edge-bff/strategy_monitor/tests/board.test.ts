@@ -1,13 +1,15 @@
 /* EXEC-INDICATOR-BOARD stage 3: the Indicators tab without its page: a column's settings and words, and the picture the worker makes of coins */
 import { describe, expect, it } from 'vitest';
 import { Coin, TIMEFRAMES } from '../../terminal/src/app/lab/board/coin.ts';
-import { COLUMNS as KEYS, defaultsOf, figuresOf, isContract } from '../../terminal/src/app/lab/board/columns.ts';
+import { COLUMNS as KEYS, defaultsOf, figuresOf, isContract, paramsOf } from '../../terminal/src/app/lab/board/columns.ts';
 import { foldCandles } from '../../terminal/src/app/lab/board/fold.ts';
 import type { Link } from '../../terminal/src/app/lab/board/feed.ts';
 import { COLUMNS } from '../../terminal/src/data/derivativeRows.ts';
 import { late, standing } from '../src/board/ctx.ts';
 import { frameOf, needsOf } from '../src/board/frame.ts';
-import { alsoColumn, chipOf, type Column, column, FIRST, inksOf, limitText, ownOf, placeOf, ruleOf, sentence, setParam } from '../src/board/model.ts';
+import { banded, seriesOf, standOf, timesOut } from '../../terminal/src/app/lab/board/cell.ts';
+import { measure } from '../../terminal/src/app/lab/deriv/formulas.ts';
+import { alsoColumn, chipOf, type Column, column, figureOf, FIRST, formOf, formsOf, inksOf, limitText, ownOf, placeOf, ruleOf, sentence, setParam } from '../src/board/model.ts';
 import type { Frame, Want } from '../src/board/protocol.ts';
 import { Sheet } from '../src/board/sheet.ts';
 
@@ -16,7 +18,7 @@ const NOW = Date.UTC(2026, 0, 20, 23, 57) / 1000, plain = (c: Column, who = '', 
 /** candles of `step` seconds up to now, whose close is f(i): i counted back from the running one, 0 */
 const candles = (step: number, f: (back: number) => number, n = 400) => { const last = Math.floor(NOW / step) * step, B = Array.from({ length: n }, (_, k) => n - 1 - k), c = B.map(f); return { t: B.map(b => last - b * step), o: c, h: c.map(x => x + .1), l: c.map(x => x - .1), c, v: c.map(() => 1) } };
 const coin = (tfs: Record<string, ReturnType<typeof candles>>) => { const x = new Coin(); for (const [tf, d] of Object.entries(tfs)) x.long(tf, [d], []); x.meet(); return x };
-const sheetOf = (o: Record<string, Coin>) => new Sheet(new Map(Object.entries(o)), t => t.split(':').pop()!), wantOf = (columns: Column[], tickers: string[], x: Partial<Want> = {}): Want => ({ id: 1, tickers, columns, pick: { ticker: tickers[0], u: columns[0].u }, tf: null, list: 'ev', ...x }), LINK: Link = { prices: 'on', heard: NOW * 1000, asked: NOW * 1000 - 9e5, out: false }, feed = { state: () => 'ready' as const, link: LINK };
+const sheetOf = (o: Record<string, Coin>) => new Sheet(new Map(Object.entries(o)), t => t.split(':').pop()!), wantOf = (columns: Column[], tickers: string[], x: Partial<Want> = {}): Want => ({ id: 1, tickers, columns, pick: { ticker: tickers[0], u: columns[0].u }, tf: null, list: 'ev', now: false, ...x }), LINK: Link = { prices: 'on', heard: NOW * 1000, asked: NOW * 1000 - 9e5, out: false }, feed = { state: () => 'ready' as const, link: LINK };
 /** flat, then falling to now: RSI is far under 30 */
 const falling = (b: number) => b > 12 ? 100 + (b % 2) * .4 : 100 - (12 - b) * 2, flat = (b: number) => 100 + (b % 2) * .4;
 
@@ -88,6 +90,30 @@ describe('the picture', () => {
   it('Latest: where it became extreme in 24 hours, once each time; the map: the hours it was', () => {
     const S = sheetOf({ A: coin({ '1h': candles(3600, falling) }) }), c = column('rsi', 'rsi', '1h'), E = S.events(c, 'A', NOW - 86400), n = S.series(c, 'A')!.side.slice(-24).filter(x => x < 0).length; expect(E).toHaveLength(1); expect(E[0].side).toBe(-1); expect(E[0].since).toBeLessThan(0); expect(n).toBeGreaterThan(3);
     const from = Math.floor(NOW / 3600) * 3600 - 23 * 3600, m = S.hours(c, 'A', from, NOW, feed.state)!; expect(m.side.filter(x => x < 0)).toHaveLength(n); expect(m.side[23]).toBe(-1); expect(m.side[0]).toBe(0); const long = sheetOf({ A: coin({ '4h': candles(14400, falling) }) }).hours({ ...c, tf: '4h' }, 'A', from, NOW, feed.state)!; expect(long.side[23]).toBe(-1); expect(long.n.every(x => x <= 1)).toBe(true);
+  });
+  /* the user 2026-12-30: "display as a raw value. Display as current standard deviation berapa, ... percentile, display as ratio 1, sekian x if applicable" */
+  it('a cell writes its figure in the form asked, of the candle it was farthest out on, with how long ago that was', () => {
+    /* over 70 and then, 6 candles ago, far under 30; now back between */
+    const back = (b: number) => b > 40 ? 100 + (b % 2) * .4 : b > 12 ? 100 + (40 - b) * .05 : b > 5 ? 100 - (13 - b) * 3 : 82 + (6 - b) * (b % 2 ? 1 : 1.6), S = sheetOf({ A: coin({ '1h': candles(3600, back) }) }), c = { ...column('rsi', 'rsi', '1h'), keep: 20 }, cellOf = (q: Column, now = false) => S.cell(q, 'A', feed.state, now), s = S.series(c, 'A')!, last = s.v.length - 1;
+    const low = [...s.side].slice(-21).map((x, i) => x < 0 ? s.v[last - 20 + i]! : 99), ago = 20 - low.indexOf(Math.min(...low)), q = cellOf(c); expect(q.far).toMatchObject({ ago, side: -1 }); expect(q.x!.ago).toBeLessThan(ago); expect(q.text).toBe(`${((50 - s.v[last - ago]!) / 20).toFixed(1)}×`); expect(q.v).toBeCloseTo((50 - s.v[last - ago]!) / 20, 9);
+    expect(cellOf({ ...c, as: 'value' }).text).toBe(s.v[last - ago]!.toFixed(1)); expect(cellOf({ ...c, as: 'sd' }).text).toMatch(/^−\d+\.\d SD$/); expect(cellOf({ ...c, as: 'pct' }).text).toMatch(/^P\d/); expect(cellOf({ ...c, as: 'value' }, true)).toMatchObject({ text: s.v[last]!.toFixed(1), far: { ago } }); expect(S.detail(c, 'A')!.far).toEqual({ ago, text: s.v[last - ago]!.toFixed(1), times: q.text });
+    /* nothing out of its band in that time: the running figure, no colour */ expect(cellOf({ ...c, keep: 0 })).toMatchObject({ far: null, x: null, text: `${(Math.abs(s.v[last]! - 50) / 20).toFixed(1)}×` });
+    /* a ticker's own form; the column is still in one order */ const o = structuredClone(c); o.own.A = { ...ownOf(o), as: 'value' }; expect(cellOf(o).text).toBe(s.v[last - ago]!.toFixed(1)); expect(cellOf(o).v).toBeCloseTo(q.v!, 9);
+  });
+  it('the farther out, the stronger its colour: from the limit to three times it', () => {
+    const at = (to: number) => { const S = sheetOf({ A: coin({ '1h': candles(3600, b => b ? 100 + Math.sin(b) : 100 + to) }) }), c = column('ema', 'away', '1h', { ref_len: 100, ref_sd: 2 }); return S.cell(c, 'A', feed.state).far?.deep ?? -1 }, D = [0, 2, 2.5, 3, 4, 5, 30].map(at); expect(D[0]).toBe(-1); expect(D.at(-1)).toBe(5); expect(D.every((d, i) => !i || d >= D[i - 1])).toBe(true); expect(new Set(D).size).toBeGreaterThan(3);
+  });
+  it('a form is offered only where it can be said: no ratio without a limit, and no form of a word', () => {
+    expect(formsOf(column('alpha_extract', 'signal', '1h'))).toEqual([]); expect(formsOf(column('dv_liquidations', 'long', '1h'))).toEqual(['value', 'sd', 'pct', 'ratio']); for (const ref of ['Off', 'Average']) { const c = { ...column('dv_liquidations', 'long', '1h', { ref }), as: 'ratio' as const }; expect(formsOf(c)).not.toContain('ratio'); expect(formOf(c)).toBe('value') }
+    const top = (k: string, ref_of: string) => formOf(column('dv_ls_top', k, '1h', { ref_of })); expect([top('top', 'Top traders'), top('all', 'Top traders'), top('all', 'All accounts'), top('top', 'All accounts')]).toEqual(['ratio', 'value', 'ratio', 'value']); expect(formOf(column('dv_absorption', 'took_l', '5m'))).toBe('ratio');
+  });
+  it('of every indicator with a band, what is coloured is beyond 1×, and its SD and percentile are those its Reference line is drawn by', () => {
+    let z = 11; const r = () => (z = z * 16807 % 2147483647) / 2147483647, n = 900, d = candles(3600, b => 100 + 10 * Math.sin(b / 40) + r() * 2, n), g: Record<string, () => number> = { ls: () => 1 + r(), fr: () => (r() - .4) * 1e-4, tp: () => 1 + r(), oi: () => 1e6 * (1 + r()), el: () => 101, es: () => 99, fv: () => 2e6 * (1 + r()), sv: () => 1e6 * (1 + r()) };
+    const doc = { every: { futures: true, spot: true }, paid: { t: [], rate: [], h: [] }, t: d.t, ...Object.fromEntries(COLUMNS.map(k => [k, d.t.map((_, i) => k === 'c' ? d.c[i] : /^(f|s|fu|su)$/.test(k) ? (r() - .5) * 1e6 * (r() > .95 ? 4 : 1) : g[k]?.() ?? (r() > .6 ? r() ** 4 * 1e5 : 0))])) }, x = new Coin(); x.long('1h', [d], [doc]); x.meet(); const b = x.at('1h')!; let lit = 0; const seen = new Set<string>();
+    for (const key of KEYS) for (const show of paramsOf(key).find(q => q.k === 'show')?.opts ?? [undefined]) for (const ref of ['Percentile', 'Standard deviation', 'Off']) { const p = { ...defaultsOf(key), ...(show ? { show } : {}), ref }; for (const f of figuresOf(key, p)) if (banded(key, f.k, p)) {
+      const s = seriesOf(key, p, f.k, b as any); s.v.forEach((v, i) => { const t = timesOut(s, i, !!f.one); if (!s.side[i] || t === null) return; lit++; seen.add(key); if (!(t > 1 - 1e-9)) throw new Error(`${key} ${f.k} ${show} ${ref}: coloured at ${t}× on ${i}`) }) } }
+    expect(lit).toBeGreaterThan(2000); expect(seen.size).toBeGreaterThanOrEqual(17);
+    const v = seriesOf('dv_open_interest', defaultsOf('dv_open_interest'), 'oi', b as any).v, m = measure(v, { ref: 'Standard deviation', ref_sd: 1, ref_len: 120 }); for (const i of [300, 555, 899]) expect(standOf(v, i, 120)!.sd).toBeCloseTo(m.score[i]!, 6);
   });
   it('a figure among many equal ones is neither high nor low', () => { const S = sheetOf({ A: coin({ '1h': candles(3600, () => 100) }) }); expect(S.place(column('ema', 'away', '1h'), 'A')).toEqual({ above: 0, below: 0 }) });
   it('asks for the files of every column, condition and chart, and nothing of a contract a coin has not', () => {

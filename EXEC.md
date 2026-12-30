@@ -32832,8 +32832,27 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
   (Broker P&L, M1800); panel dan jendela kecil Terminal diuji ulang dengan mouse: tidak berubah.
 - **Diuji:** 29 chart di enam halaman, 6 di Terminal, dan chart setup, dengan sentuhan browser di 390 px (`verification/charts/finger_check.mjs`). Tidak dilihat di iPhone sungguhan.
 
+### Seberapa jauh keluar dari band, dan layout (user 2026-12-30: "Buat keduanya di branch")
+
+Di branch `claude/indicator-board`, **belum dipasang di mana pun**. Mockup disetujui dulu: bentuk A ("2.2× 9c") lalu "klik kanan either di kolom header atau specific cell kita bisa display as a raw value ... standard
+deviation ... percentile, display as ratio", dan "minta opsi untuk save layout. Layout isinya table-table saja".
+
+- **Yang ditulis sel:** candle yang **paling jauh** keluar band dalam "Stay coloured", dengan umurnya (`9c`); tanpa itu angka sekarang, abu-abu. "Show last close" menulis angka sekarang dan penutupan terakhir.
+- **Show as**, per kolom atau satu ticker: Value, SD, Percentile, Ratio. SD dan Percentile terhadap jendela Reference line kolom itu (300 bila tidak ada), dengan hitungan garisnya sendiri. Ratio hanya bila ada
+  batas: 1× = di garis, dihitung dari tengah band, atau dari nol untuk besaran (likuidasi, posisi rugi). Bawaan: Ratio bila ada batas, selain itu Value. Y/N dan BULL/BEAR tidak punya.
+- **Warna:** makin jauh makin pekat, dari 1× sampai 3× ke atas, apa pun bentuk angkanya; umur tidak lagi memudarkan (Y/N tetap). Urutan sortir mengikuti angka yang tampil, dalam bentuk kolomnya.
+- **Selling/Buying absorbed** (batasnya pada arus bersih, bukan angka di sel): Ratio = arus terhadap batas arus besar. Sel abu-abu di atas 1× berarti arusnya besar tetapi harga mengikuti.
+- **"Stay coloured (candles)"** ada di klik kanan (Now, 3, 10, 20); bawaannya tetap 3.
+- **Layout:** nama di kiri atas tabel; New, Save as new, Rename, Delete (dengan Undo). Tersimpan sendiri di layout yang terbuka. Isinya hanya tabel. Tabel lama tetap di `edge.board` sebagai **Main** (halaman versi
+  lama tetap membacanya); yang lain bersama di `edge.board_layouts`, item demi item, jadi `mergeById` berlaku juga. Yang terbuka milik browser itu (`edge.board_open`).
+- **Batas yang sudah ada dan kena:** 64 KB per data akun, jadi selain Main muat sekitar 12 layout seukuran tabel awal (17 kolom, 11 ticker). Lewat dari itu tab memberitahu. Tidak ada batas baru.
+- **Dihapus di satu perangkat selagi diubah di perangkat lain:** terhapus utuh, dan perangkat lain diberi tahu lalu membuka layout pertama.
+- **Diuji:** data asli HYPE, semua kolom awal, 200 candle: setiap candle berwarna lebih dari 1×; semua indikator dengan band pada data buatan; dua perangkat lewat shell, server dan database sungguhan
+  (`test_strategy_browser.py`); `board.mjs` bagian forms dan layouts. Beban satu gambar tabel naik 1 sampai 2 ms dari 9 sampai 10 ms.
+
 ### Menunggu user
 
+- Izin memasang "Show as" dan layout ke beta.
 - Dicoba user di iPhone: geser dan zoom chart, tekan lama satu sel, buka satu jendela dari panel kanan Terminal.
 - Lima pilihan lain dari audit tidak dikerjakan (user 2026-12-30: "Abaikan 5 review dari audit"): semuanya tetap seperti sekarang.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.

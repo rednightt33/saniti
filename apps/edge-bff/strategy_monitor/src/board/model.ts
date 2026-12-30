@@ -1,12 +1,14 @@
 /* EXEC-INDICATOR-BOARD stage 3 (the agreed mockup v17): what a column of the Indicators tab is, and its settings in words. A column's settings are every ticker's; `own` holds the tickers
    with settings of their own ("Setting for specific coin"). Which settings there are, their first values and what they mean is the Terminal's (terminal/src/app/lab/board). */
 import { defaultsOf, DISTANCES, type Figure, figuresOf, isContract, LEVELLED, type Params, rowOf, SIGNALS } from '../../../terminal/src/app/lab/board/columns.ts';
-import { middleOf, type Side } from '../../../terminal/src/app/lab/board/cell.ts';
+import { banded, middleOf, type Side } from '../../../terminal/src/app/lab/board/cell.ts';
 
 export type Ink = 'g' | 'r' | 'a' | 'v';
 /** another indicator that has to be extreme at the same time: the highest or lowest of its last candles, `n` its percentile */
 export interface Also { key: string; k: string; tf: string; side: 'high' | 'low'; n: number }
-export interface Rule { p: Params; side: Side; /** the colours of its two sides */ up: Ink; down: Ink; also: Also[]; /** how many candles back an extreme still counts */ keep: number }
+/** how a cell writes its figure (the user 2026-12-30: "display as a raw value. Display as current standard deviation berapa, ... percentile, display as ratio 1, sekian x if applicable") */
+export type Form = 'value' | 'sd' | 'pct' | 'ratio';
+export interface Rule { p: Params; side: Side; /** the colours of its two sides */ up: Ink; down: Ink; also: Also[]; /** how many candles back an extreme still counts */ keep: number; /** '': the first form (formOf) */ as: Form | '' }
 export interface Column extends Rule { u: string; key: string; /** the figure (columns.ts figuresOf) */ k: string; tf: string; /** the tickers it is shown for; null: every one */ only: string[] | null; own: Record<string, Rule> }
 export const TFS = ['5m', '15m', '1h', '4h', '1D'], KEEP = 3;
 /** how many candles a chart opens with */
@@ -26,6 +28,14 @@ export const figureOf = (c: Pick<Column, 'key' | 'k' | 'p'>): Figure => { const 
 export const twoSided = (c: Pick<Column, 'key' | 'k' | 'p'>) => !figureOf(c).one;
 export const signal = (c: Pick<Column, 'key'>) => SIGNALS.has(c.key), yesNo = (c: Pick<Column, 'key'>) => signal(c) && c.key !== 'alpha_extract';
 
+/** the forms a column's figure can be written in; how many times its limit only where it has one. Y and N, BULL and BEAR are words */
+export const formsOf = (c: Pick<Column, 'key' | 'k' | 'p'>): Form[] => signal(c) ? [] : ['value', 'sd', 'pct', ...(banded(c.key, figureOf(c).k, c.p) ? ['ratio' as const] : [])];
+/** the form it is written in: the one chosen while the column has it, else how many times its limit, else the figure */
+export const formOf = (c: Pick<Column, 'key' | 'k' | 'p' | 'as'>): Form => { const L = formsOf(c); return c.as && L.includes(c.as) ? c.as : L.includes('ratio') ? 'ratio' : 'value' };
+export const FORMS: Record<Form, [string, string]> = { value: ['Value', 'The figure itself'], sd: ['SD', 'How many standard deviations it is from its average'], pct: ['Percentile', 'P97: higher than 97% of its last candles'], ratio: ['Ratio', '1× is on the reference line, 2× is twice as far out'] };
+/** the candles a figure is held against: those of its Reference line, else 300 */
+export const spanOf = (c: Pick<Column, 'p'>): number => Math.max(5, Math.floor(+c.p.ref_len || 300));
+
 /** names where a choice changes what the figure is, and short ones */
 const NAME: Record<string, string> = { 'dv_cvd_futures.Cumulative': 'CVD Futures, total', 'dv_cvd_spot.Cumulative': 'CVD Spot, total', 'dv_funding.Paid rate': 'Funding Paid', 'dv_long_short.Long %': 'Long Accounts', 'dv_long_short.Short %': 'Short Accounts, all', 'dv_long_short.Ratio': 'Long/Short Ratio', 'dv_trap.Long ÷ short': 'Long ÷ Short Trap', 'dv_taker_futures.Buyers %': 'Futures Buyers', 'dv_taker_spot.Buyers %': 'Spot Buyers' };
 export const nameOf = (c: Pick<Column, 'key' | 'k' | 'p'>) => NAME[`${c.key}.${c.p.show}`] ?? figureOf(c).name;
@@ -39,7 +49,7 @@ export function inksOf(c: Pick<Column, 'key' | 'k' | 'p'>): { up: Ink; down: Ink
 /** a name of its own for a column, on every device a person has open (store.ts) */
 const fresh = () => `c${Math.random().toString(36).slice(2, 10)}`;
 export function column(key: string, k: string, tf: string, p: Params = {}, only: string[] | null = null): Column {
-  const c = { key, k, tf, only, p: { ...defaultsOf(key), ...p }, side: 'both' as Side, also: [], keep: KEEP, own: {}, u: fresh() }; c.k = figureOf(c).k; return { ...c, ...inksOf(c) };
+  const c = { key, k, tf, only, p: { ...defaultsOf(key), ...p }, side: 'both' as Side, also: [], keep: KEEP, as: '' as const, own: {}, u: fresh() }; c.k = figureOf(c).k; return { ...c, ...inksOf(c) };
 }
 /** changes a column's setting. What it shows decides its figure and its colours too, also those of a ticker with settings of its own, unless they were chosen by hand */
 export function setParam(c: Column, k: string, v: unknown): void {
@@ -47,7 +57,7 @@ export function setParam(c: Column, k: string, v: unknown): void {
 }
 const ownPart = (p: Params): Params => Object.fromEntries(Object.entries(p).filter(([k]) => !VIEW.has(k)));
 /** a ticker's settings as they begin: the column's */
-export const ownOf = (c: Column): Rule => structuredClone({ p: ownPart(c.p), side: c.side, up: c.up, down: c.down, also: c.also, keep: c.keep });
+export const ownOf = (c: Column): Rule => structuredClone({ p: ownPart(c.p), side: c.side, up: c.up, down: c.down, also: c.also, keep: c.keep, as: c.as });
 export const ruleOf = (c: Column, ticker: string): Column => { const o = c.own[ticker]; return o ? { ...c, ...o, p: { ...c.p, ...o.p } } : c };
 /** the first columns of the table (the user 2026-12-29: the futures ones, then "Price Structure V2, edge volatility, edge price action, alpha extract, edge stochastic ... EMA, across time frame. Stochastic, RSI") */
 export const FIRST = (): Column[] => ([['dv_absorption', 'took_l', '5m'], ['dv_liquidations', 'short', '15m'], ['dv_liquidations', 'long', '15m'], ['dv_trap', 'share', '15m', { show: 'Long %', days: 2 }], ['dv_short_interest', 'short', '1h'], ['dv_funding', 'rate', '1h'], ['dv_open_interest', 'change', '1h', { show: 'Change %' }],
