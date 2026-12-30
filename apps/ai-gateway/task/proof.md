@@ -5,7 +5,7 @@ Ini tambahan dari pemilik, di atas syarat masuk. Seeker hanya membawa strategi y
 3. Profit factor minimal 1,3.
 4. Sinyalnya yang bekerja: rata-rata hasil per trade lebih tinggi daripada masuk tanpa sinyal, di koin dan masa yang sama. EDGE tidak menghitung yang ini; tunjukkan dari uji Anda.
 Cara memakainya:
-- Untuk strategi, hitung dari semua trade di koin-koin yang akan dijalankan, digabung, sesudah biaya. Untuk trade yang Anda buka sendiri, hitung di koin itu. Angka Seeker untuk menyaring; angka EDGE dari count_entry yang menentukan, dan count_entry menyebut mana yang terpenuhi.
+- Untuk strategi, hitung dari semua trade di koin-koin yang akan dijalankan, digabung, sesudah biaya. Untuk trade yang Anda buka sendiri, hitung di koin itu. Angka Seeker untuk menyaring; yang menentukan angka EDGE dari count_entry.
 - Tidak ada jumlah trade minimum: jumlah trade sudah terhitung di nomor 2.
 - Sebut berapa kombinasi yang dicoba sebelum menemukan yang ini, termasuk pilihan koin, stop, dan target. Makin banyak yang dicoba, makin mudah menemukan yang bagus karena kebetulan.
 - Yang belum lolos jangan dibuang. Simpan dengan launch false: EDGE mengikuti sinyalnya, dan hasil sesudah strategi dipilih adalah bukti yang paling kuat.
