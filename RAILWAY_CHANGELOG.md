@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: a file that was dropped on the way is asked for once more; `asset-indicator-worker` `7b6b49f2`
+
+- **The user's go (2026-12-30):** "Oke, jalankan.", to "Boleh saya pasang percobaan ulang otomatis itu di mesin indikator (dev)?" The live site is not in it.
+- **Sync:** `origin/main` merged before the upload; nothing WAITING or BUILDING. Between two 15-minute closes, for an entry of EDGE's own is made within 5 minutes of a close or not at all.
+- **`asset-indicator-worker` `7b6b49f2`** (it was `be285605`) SUCCESS 12:40 UTC (ERRORS M1784). No variable, no migration, no change of cost.
+- **Rollback:** `be285605`.
+
 ## 2026-12-30 — EXEC-COIN-ALERTS UD1071, a touch counts: `edge-bff` `3a19f294` and `alert-worker` `42b87037`, both on `c3bcbef49`
 
 - **The user's go (2026-12-30):** "Boleh", to "Boleh saya pasang aturan sentuh sekarang ke beta dan ke mesin alert yang dipakai situs live juga?".

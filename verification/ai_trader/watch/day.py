@@ -4,7 +4,7 @@ dijalankan oleh AI"). params.json: since, UTC seconds: trades opened or ended af
 For each: is its signal in EDGE's count, and what did the count make of it beside what the trade made. For the rule it went in by, on its coin: every trade of the count is followed again from the candles by the code below, which shares nothing
 with apps/asset-indicator-worker src/replay.ts, and the figures the AI and the page are shown are counted again from those. Whether the rule was true at a close is not judged again here: that is the same function live and counted.
 Run beside the database with INDICATOR_WORKER_KEY (scripts/onboarding/run_job.sh); prints TRADE, RULE, FAILED and SUM lines."""
-import csv, io, json, math, os, sys, urllib.parse, urllib.request
+import csv, gzip, io, json, math, os, sys, urllib.parse, urllib.request
 import psycopg
 from psycopg.rows import dict_row
 
@@ -17,7 +17,8 @@ say = lambda k, v: print(k + ' ' + json.dumps(v, default=str, ensure_ascii=False
 def ask(path, body=None):
     q = urllib.request.Request(WORKER + path, data=body and json.dumps(body).encode(), headers={'x-indicator-worker-key': os.environ['INDICATOR_WORKER_KEY'], 'content-type': 'application/json'})
     with urllib.request.urlopen(q, timeout=300) as a:
-        return a.read().decode()
+        b = a.read()
+    return (gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b).decode()
 
 
 def again(entry, hours, rows, when):

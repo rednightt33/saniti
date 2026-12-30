@@ -26289,6 +26289,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
 - **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
 
+### M1784 — A published file that was dropped on the way was given up at once: an AI got no test data, and EDGE's counts missed a coin for an hour (found 2026-12-30 in the hourly report; fixed the same day, on `dev`; tested by its author only)
+
+- **Symptom:** "The 1h files of CRYPTO:BTC: answered 408" twice at 12:22 UTC (claude-4's `history.csv`, status 500 to it; its next question was answered), once in the count of 11:24, and "CRYPTO:BTC 4h: fetch failed" for five strategies in the count of 12:26. No trade reads these.
+- **Verified root cause (`apps/asset-indicator-worker/src/files.ts` `ask`):** each file and each question to terminal-api was asked once, and a connection that broke or a 408 ended the whole read. A break in the middle of a body was not even told as one. **Suspected, not measured:** the bucket closes a connection that stood idle, and the next question on it meets a 408 or a reset; a log of how long each such question took would settle it.
+- **General class:** one question over the network whose failure costs a piece of work many times its size: every coin and timeframe of the sheets, the pasts and the counts, and the alert engine, which reads with the same class.
+- **Fixed (permanent):** a broken connection, half a body, 408 and 5xx are asked once more after 0.3 seconds. Not: our own 20 seconds being up, 401, 403, 404, 422 and 429.
+- **Covers:** `asset-indicator-worker`; `alert-worker` from its next upload on. **Not:** the bucket away for longer: said as before, and tried again at the next round.
+- **Verified:** `apps/asset-indicator-worker/tests/files.test.ts` (3 tests), both services' suites.
+
 ### M1744 — A rule of an AI trader was judged on the last figure known, hours old, where its candle had none (found 2026-12-30 by a sub-agent of the audit the user asked for; verified by the author; fixed the same day, on `dev`; tested by its author only)
 
 - **Symptom (reproduced, not seen live):** open interest and long/short that stop coming for three hours while the price goes on: the figures of those candles are null, and a rule "open interest above 0" was true at each of them. 28 of 35 launched strategies read a figure of the contract this way. The figures the ten AIs read over 400 candles of 11 coins had one hole in 187 series, so no trade is known to have gone in by it.

@@ -32378,6 +32378,12 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 
 - Teks pemilik, kata demi kata, menjadi bagian 4 "Capital Utilization" di `apps/ai-gateway/task/thinking.md` (judulnya dari pemasang), dan dipasang ke sembilan scheduled task Claude 2 sampai 10. Claude 1 tidak berubah. Ini saran: batas 3%, posisi minimal 1x kecuali berisiko lebih dari 3%, dan syarat lain tetap.
 
+### Audit harian statistik EDGE per trade (user 2026-12-30: "Untuk schedule harian, kamu juga nanti akan mengaudit hasil statistik yang dihitung oleh Edge untuk setiap thread yang dijalankan oleh AI")
+
+- **Jadwal:** tiap hari 09:41 WIB ke sesi pemasang (`trig_011AtCbdV95itE7xq8R5vnAR`), sesudah hitungan harian EDGE pukul 09:00. Hanya membaca dan melapor; perbaikan menunggu "go".
+- **Alatnya** (`verification/ai_trader/watch/day.py`): untuk aturan setiap trade, di koinnya, semua trade hitungan EDGE diikuti lagi dari candle dengan kode terpisah, lalu angka yang ditampilkan dihitung ulang dari situ. Untuk tiap trade: apakah sinyalnya ada di hitungan, dan hasil menurut hitungan di samping hasil nyata. **Tidak diperiksa di situ:** apakah syaratnya benar di sebuah candle (fungsi yang sama dengan live), dan stop atau target yang berdiri di garis.
+- **Audit pertama 2026-12-30:** hasilnya di laporan hari itu; angka yang ditampilkan sama dengan kedua hitungan ulang di semua aturan yang selesai diperiksa saat catatan ini ditulis.
+
 ### Gate untuk entry otomatis, dan info tambahan di jurnal AI (user 2026-12-30: "kalau spt itu casenya malah seharusnya tidak usah masuk right", "point 2 catat saya setuju", "Ok gas")
 
 - **Gate** (`apps/ai-gateway/app/engine/desk.py` `in_time`, `signals`, `open`): EDGE hanya masuk otomatis kalau syaratnya baru terpenuhi di candle yang baru tutup, dan ia bisa masuk paling lambat 5 menit sesudah candle itu tutup. Dicek saat sinyal ditulis dan sekali lagi saat order dibuat. Yang tertahan dicatat `not_new` atau `edge_late`, diikuti hasilnya, dan tidak memanggil AI. 5 menit adalah waktu masuk normal EDGE; usul pemasang, disetujui user.
