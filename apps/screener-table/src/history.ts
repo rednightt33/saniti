@@ -5,13 +5,17 @@
    question is asked again (`ready`). The Screener of a past day (`onDay`) is the same Screener over a table that has nothing but such series: every way to ask works on it unchanged. Its bars end on that day, so nothing of a later one is read.
 
    Of a past day there are prices, what is worked out from them, and net buying since the broker sums begin (flows.ts). Which stocks are listed, their sector, their indices and the types of brokers are those of today. */
+import { createHash } from 'node:crypto';
+import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 import { universeAttributes, tickerCalc, type TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { readSeries } from './build.ts';
 import { KEEP, bindAll, compute, onFrame, reader, widthOf, type Bound, type SeriesDef } from './calc.ts';
+import { USUAL_PAST, exactly } from './exact.ts';
 import { periodOf } from './flows.ts';
-import type { Ind } from './keys.ts';
+import type { Ind, PastKind } from './keys.ts';
 import { INDEX, type Bars } from './prices.ts';
-import { Screener } from './screen.ts';
+import { Screener, type Cond } from './screen.ts';
+import { drawnAs } from './states.ts';
 import { LONG, sumsOf } from './sums.ts';
 import type { Table } from './table.ts';
 
@@ -30,7 +34,23 @@ export const pause = () => { let t = performance.now(); return async (): Promise
 
 let known: Map<string, SeriesDef> | null = null; const tech = (): Map<string, SeriesDef> => known ??= new Map(readSeries().series.filter(s => s.group === 'tech').map(s => [s.key, s]));
 /** whether a series is one of the day's prices */
-export const isPrice = (key: string): boolean => tech().has(key);
+export const isPrice = (key: string): boolean => tech().has(key) || mine.has(key);
+/* ---- settings no choice of the catalog has (EXEC UD1052 step 2; the user 2026-12-30: "bagaimana kalau menggunakan settingan yang diatur oleh user, dia minta untuk screen saham"): the RSI of 10 candles of the highs, as it stands on a chart. Its
+   series is that of its nearest choices with those settings in their place, and it is worked out for every stock when it is asked for. The program decides, never the model: where one of the table's own series is the same, the table is read ---- */
+const mine = new Map<string, SeriesDef>(), MOST_MINE = 400; 
+const seriesOf = (k: string): SeriesDef | undefined => tech().get(k) ?? mine.get(k), partsOf = (key: string): { k: string; tf?: string; past?: PastKind } => { const [, k, tf, past] = /^(.*?)(?:\^([^!]+))?(?:!(\w+))?$/.exec(key)!; return { k, ...(tf ? { tf } : {}), ...(past ? { past: past as PastKind } : {}) } };
+/** a series of a stock's prices by its name: one of the table's list or one of these, also held against its own past */
+const defAt = (k: string, past?: PastKind): SeriesDef | undefined => { const d = seriesOf(k); return !d || !past ? d : past === 'sd' && d.kind === 'num' ? { ...d, key: `${k}!sd`, kind: 'past', past: ['sd', USUAL_PAST.sd[1]] } : undefined };
+/** what a series reads, whatever it is called: its indicators with every setting they have */
+function readsOf(d: SeriesDef): string { const walk = (x0: any): any => { if (Array.isArray(x0)) return x0.map(walk); if (!x0 || typeof x0 !== 'object') return x0; const r = x0.kind === 'indicator' && (BY_ID as any)[x0.indicator], x = r ? { ...x0, params: resolveParams(r, x0.params ?? {}) } : x0; return Object.fromEntries(Object.keys(x).sort().map(k => [k, walk(x[k])])) }, { key: _, ...x } = d; return JSON.stringify(walk(x)) }
+let reads: Map<string, string> | null = null; const sameAs = (r: string): string | undefined => (reads ??= new Map([...tech().values()].reverse().map(d => [readsOf(d), d.key]))).get(r);
+/** The name of a condition's series with settings of its own; null where it is no figure of prices, or none its formula takes. `key`: that of its nearest choices, `of` that of others */
+export function ownSeries(i: Ind, c: Pick<Cond, 'p' | 'x' | 'as'>, key: string, of: (p: Record<string, number>) => string): string | null {
+  const base = tech().get(key); if (!base) return null; const x = c.x ? exactly(i, c.p, c.x, p => tech().get(of(p))) : base; if (!x) return null; const d = c.as ? drawnAs(x, i.id, c.as) : x, r = readsOf(d), had = sameAs(r); if (had) return had;
+  const k = `${key}*${createHash('sha256').update(r).digest('hex').slice(0, 10)}`; if (!mine.has(k)) { if (mine.size >= MOST_MINE) mine.delete(mine.keys().next().value!); mine.set(k, { ...d, key: k }) } return k;
+}
+
+let dayOnly: Record<string, string> | null = null;
 /** the figures of a stock's prices, as the formulas are given them */
 export const priceInput = (bars: TickerBars) => ({ bars, rows: () => undefined, flow: { first: null, last: null, classification: {} } }) as any;
 /** a stock's bars as candles of a week or a month */
@@ -41,7 +61,7 @@ export function longer(b: TickerBars, every: 'week' | 'month'): TickerBars {
 }
 /** series bound to the bars up to a market day, of a day or of a longer candle */
 export function boundTo(keys: readonly string[], bars: Bars, to: number, tf?: string): Bound[] {
-  const defs = keys.flatMap(k => tech().get(k) ?? []), idx = bars.bars(INDEX, to), long = tf ? LONG[tf] : null; return bindAll(long ? onFrame(defs, readSeries().day, tf!, { through: '', per_year: long.per_year, window: Infinity }) : defs, { capBudgetMs: 1e9, index: long ? longer(idx, long.every) : idx, withinMax: 130 } as any).bound;
+  const defs = keys.flatMap(k => { const y = partsOf(k); return defAt(y.k, y.past) ?? [] }), idx = bars.bars(INDEX, to), long = tf ? LONG[tf] : null; return bindAll(long ? onFrame(defs, readSeries().day, tf!, { through: '', per_year: long.per_year, window: Infinity }) : defs, { capBudgetMs: 1e9, index: long ? longer(idx, long.every) : idx, withinMax: 130 } as any).bound;
 }
 
 /** The series that are made when they are asked for, of one Screener */
@@ -49,18 +69,20 @@ export class Made {
   private has = new Map<string, Block | null>(); private bars: Bars; private to: number; private names: readonly string[]; /** the day's own figures too, not the longer candles' alone */ private all: boolean; private own: ReadonlyMap<string, Float32Array>;
   constructor(bars: Bars, to: number, names: readonly string[], own?: ReadonlyMap<string, Float32Array>) { this.bars = bars; this.to = to; this.names = names; this.all = !!own; this.own = own ?? new Map() }
   /** over how many days a series is made here; 0: it is not */
-  width(key: string): number { const [k, tf] = key.split('^'); if (tf ? !(tf in LONG) || k in readSeries().day : !this.all) return 0; const d = tech().get(k); return d ? widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
+  width(key: string): number { const { k, tf, past } = partsOf(key); if (tf ? !(tf in LONG) || k in (dayOnly ??= readSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
+  /** the name of a condition's series with settings of its own */
+  named(...x: Parameters<typeof ownSeries>): string | null { return ownSeries(...x) }
   keys(): string[] { return this.all ? [...tech().keys(), ...this.own.keys()] : [] }
   read(key: string, days: number): Block | null {
     const o = this.own.get(key); if (o) return { t: Uint16Array.from(o.keys()), v: o, n: o.length, days: 1 }; const b = this.has.get(key); if (b === undefined) throw new Later(key); return b && { ...b, days: Math.min(days, b.days), v: b.v.subarray(0, Math.min(days, b.days) * b.n) };
   }
   /** the newest value of one stock alone: a card of one stock waits for no other's (seven series on weekly candles: 7 seconds for all of them, some milliseconds for one) */
   lone(key: string, name: string): number {
-    const had = this.has.get(key), j = this.names.indexOf(name); if (had) { const at = had.t.indexOf(j); return at < 0 ? NaN : had.v[at] } const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], day = this.bars.bars(name, this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (!b || !x.dates.length) return NaN;
+    const had = this.has.get(key), j = this.names.indexOf(name); if (had) { const at = had.t.indexOf(j); return at < 0 ? NaN : had.v[at] } const { k, tf, past } = partsOf(key), b = boundTo([past ? `${k}!${past}` : k], this.bars, this.to, tf)[0], day = this.bars.bars(name, this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (!b || !x.dates.length) return NaN;
     const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); return out[0];
   }
   make(key: string): Promise<void> { return alone(async () => {
-    if (this.has.has(key)) return; const [k, tf] = key.split('^'), b = boundTo([k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
+    if (this.has.has(key)) return; const { k, tf, past } = partsOf(key), b = boundTo([past ? `${k}!${past}` : k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
     if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
     const m = all.length, v = new Float32Array(m * (b?.width ?? 0)); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(key, m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: b.width } : null) }) }
 }

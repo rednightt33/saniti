@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-30 — UD1052 step 1: the Terminal's chat marks a state of any indicator; `screener-table-beta` `56ac0374`, `edge-bff` `327d1faa` on `cf5331453`
+
+- **The user's go (2026-12-30):** "ok", to "Boleh saya mulai langkah 1 sekarang, lalu memasang tiap langkah ke beta setelah tesnya lolos?". The live site is not in it.
+- **Sync (06:24 and 06:35 UTC):** `origin/main` `b508f169d` merged (the past of the coins, another session's: `asset-publisher`, `terminal-api`, the AI traders' worker and gateway, installed by it before); nothing WAITING or BUILDING. No migration, no variable, no new service, volume or schedule.
+- **1. `screener-table-beta` `849ec610`** SUCCESS 06:28 UTC (a CLI upload of `c0eefdbcd`; it was `8db5e8d3`): the same fingerprint, the table `2026-12-29-7ca274977156` in use at once, 143 MB at the start, 156 MB after the questions.
+- **Five paid questions there** (orc-test-runner `4b041ad0`, US$ 0.0061, 2.1 to 8.6 s, about 26,500 tokens each of which the provider keeps up to 26,368): the two the user had been refused ("remark kondisi ketika trade flow extreme", "remark kondisi ketika insti flow sangat negatif"), smart money coming in heavily, an RSI far too cheap with foreigners selling hard, takers buying aggressively in BTC. All read right at the first try, with the chart's settings.
+- **2. `screener-table-beta` `56ac0374`** SUCCESS 06:33 UTC (`cf5331453`): "Kalau di bawah 25?" for an indicator with levels of its own, as in the mockup.
+- **3. `main` `b508f169d` to `cf5331453`** (fast-forward): **`edge-bff` `327d1faa`** SUCCESS, `/version` `cf5331453`, `/ready` 200. The page is handed to the signed-in admin alone, so it was seen on the built page with INDY's and BTC's real rows, not on the signed-in beta.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Cost:** none expected; a pressed button asks no model. **Rollback:** `screener-table-beta` to `8db5e8d3`, a revert of `55adccd2e`, `41b7f6d46` and `cf5331453` on `main`.
+
 ## 2026-12-30 — EXEC-AI-TRADER: the past of price and contract as far back as both are stored, 1 and 4 hours; `terminal-api` `6b5e7a62`, `asset-publisher` `2b98dbaf`, `asset-indicator-worker` `7c0cd798`, `ai-gateway` `5c7b358f`
 
 - **The user's go (2026-12-30):** "Ya pokoknya yang ada di database harus ada juga di AI / Selama data deriv dan pricenya beririsan", "Ok, boleh. Rekap sekali lagi dan jalankan". The live site is not in it: it has its own `terminal-api-live`.
