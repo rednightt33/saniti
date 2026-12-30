@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'; import fs from 'node:fs'; import os fro
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { SCHEMA, read, systemPrompt } from '../src/chat.ts';
 import { loadConfig } from '../src/config.ts';
-import { heardIn } from '../src/heard.ts';
+import { heardIn, readings } from '../src/heard.ts';
 import { bareIn, isBare } from '../src/no-figure.ts';
 import { TERMS_ALL } from '../src/marks.ts';
 import { Refused } from '../src/screen.ts';
@@ -56,6 +56,11 @@ test('a word of buying or selling says only the side: beside a buyer it is no hi
   const of = (q: string) => heardIn(q, prompt, S, cat, () => true).map(x => [x.said, x.xs[0].i]);
   for (const q of ['domestik lagi buang saham apa', 'ritel buang barang di saham apa', 'YP lagi buang saham apa', 'institusi nampung saham apa']) assert.deepEqual(of(q), [], q);
   assert.deepEqual(of('saham yang lagi dibuang').map(x => x[1]), ['FL58'], 'nobody named'); assert.ok(of('asing beli saham yang lagi sideways').some(x => x[0] === 'sideways'), 'no word of buying');
+});
+test('where the question names the buyer, a word of buying is not told as one of several readings; alone it is (ERRORS M1810)', () => {
+  const told = (q: string, conds: object[]) => readings(heardIn(q, prompt, S, cat, () => true), { conds } as never, 'id', i => S.ind(i).n)?.note ?? '';
+  for (const [q, i] of [['asing net sell 20 hari', 'fnet'], ['broker ritel net sell, investor domestik net buy', 'FL11'], ['YP borong saham apa', 'FL11']]) assert.equal(told(q, [{ i }]), '', q);
+  assert.match(told('saham yang net sell 20 hari', [{ i: 'FL11' }]), /^"net sell" dibaca sebagai .*; bisa juga /);
 });
 test('a share asked for is told as a share, not as a count alone', async () => {
   const a = await ask('berapa persen saham yang RSI-nya di bawah 90?', [C('I13', 'below', 90)]), n = a.answer; assert.equal(a.note, `${n.match} dari ${n.eligible} saham, yaitu ${(100 * n.match / n.eligible).toFixed(1).replace('.', ',')}%.`); assert.equal((await ask('saham yang naik lebih dari 5 persen', [C('chg_1d_pct', 'above', 5)])).note, '');

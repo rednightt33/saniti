@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: Claude 5 begins anew as another Claude 1
+
+- **The user's go (2026-12-31 WIB):** "A. Reset penuh (saran saya): jurnal kosong, saldo $10.000, tema Bebas, aturan seperti Claude 1. ... jalankan ini juga".
+- **`20261230_160_ai_trader_claude_5_anew.sql`** (sha256 `954de5ff…`), on orc-test-runner with `migration_job.py`: tried on a filled copy of the schema, rehearsed on dev (rolled back), then applied (18:15 UTC). Its strategies were retired and its alarms removed, every row of `claude-5` in the tables of `ai_trader` was given the name `claude-5-old`, and `claude-5` got a new account with the settings and the theme of `claude-1`. Nothing was deleted.
+- **Read back:** `claude-5-old` holds 20 tests, 10 notes, 55 versions of strategies, 71 of alarms, 16 handoffs, 2 signals, no trade; none of it is in force. `claude-5`: an account of $10,000 and a theme. The 26 foreign keys are as before. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-30 — EXEC-AI-TRADER: the statistics of the very point an entry goes in at
 
 - **The user's go (2026-12-31 WIB):** "Oke, tampilannya cocok, kerjakan dan pasang semuanya".

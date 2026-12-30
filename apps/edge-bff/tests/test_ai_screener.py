@@ -329,6 +329,20 @@ def test_every_question_of_a_conversation_is_kept_and_stands_in_its_order(app, s
     assert [t['answer']['kind'] for t in app.get(f'{ai_screener.BASE}/history/{OTHER}').json()['turns']] == ['cannot'] and len(service.calls) == n
 
 
+def test_an_answer_of_the_calculator_is_kept_by_its_parts_and_worked_out_again(app, service, store):     # noqa: F811
+    """EXEC UD1087: the parts of the question alone, never a figure; opened again the service works it out, and a part changed goes to the service as it came."""
+    parts = {'of': ['IHSG', 'BBTN'], 'fig': {'own': 'change'}, 'tell': 'length', 'per': 'period', 'which': None}
+    service.answers['/v1/ask'] = (200, {'kind': 'measure', 'language': 'id', 'note': '', 'ask': ASK, 'measure': parts, 'names': [{'t': 'BBTN', 'm': {'all': 958.4}}], 'says': {'id': '<b>8 hari</b>', 'en': ''}}, {})
+    assert call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h).status_code == 200
+    kept, = rows(store)
+    assert '958.4' not in json.dumps(kept['turns']) and '8 hari' not in json.dumps(kept['turns']) and app.get(ai_screener.BASE + '/history').json()['items'][0]['top'] == ['BBTN']
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'measure', 'measure': parts}]}, {})
+    got, = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns']
+    assert service.calls[-1]['body']['turns'] == [{'kind': 'measure', 'ask': ASK, 'measure': parts}] and got['answer']['kind'] == 'measure' and got['answer']['language'] == 'id'
+    service.answers['/v1/ask/screen'] = (200, {'kind': 'measure'}, {})
+    assert call(app, 'POST', '/screen', {'ask': ASK, 'measure': parts}, app.h).json() == {'kind': 'measure'} and service.calls[-1]['body'] == {'ask': ASK, 'measure': parts}
+
+
 def test_what_is_no_answer_and_what_has_no_conversation_is_not_kept(app, service, store):         # noqa: F811
     service.answers['/v1/ask'] = (429, {'error': {'code': 'RATE_LIMITED', 'message': 'Later.'}}, {})
     call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h)

@@ -4,7 +4,7 @@ import '@edge-lab';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { buildTable, readCatalog, readSeries } from '../src/build.ts'; import { loadConfig } from '../src/config.ts'; import { Publication, type Docs } from '../src/publication.ts'; import { updateBars, Bars } from '../src/prices.ts'; import { Made } from '../src/history.ts';
 import { Refused, Screener } from '../src/screen.ts'; import { Table } from '../src/table.ts'; import { updateFlows, Flows } from '../src/flows.ts'; import { withPatterns } from '../src/patterns.ts'; import { Questions } from '../src/ask.ts'; import { question, readTable, tellTable, type SaidTable } from '../src/chat.ts'; import { figures } from '../src/said.ts';
-import { tableOf } from '../src/tables.ts'; import { shortSpan } from '../src/words.ts'; import { market } from './market.ts'; import { envFor, startTerminal } from './terminal.ts';
+import { tableOf, tabled } from '../src/tables.ts'; import { shortSpan } from '../src/words.ts'; import { market } from './market.ts'; import { envFor, startTerminal } from './terminal.ts';
 
 setLogSink(() => undefined); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-tables-')), M = market({ stocks: 8 }), cat = withPatterns(readCatalog() as any) as any, list = readSeries(); let term: Awaited<ReturnType<typeof startTerminal>>, S: Screener, B: Bars, Q: Questions, D: string[];
 before(async () => {
@@ -71,3 +71,10 @@ test('single days are counted over as many as are asked, the newest shown; a wee
   await assert.rejects(table({ shape: 'time', figures: [fig('I13', { last: 40 })] }, { stocks: { only: ['T001'] } }), (e: any) => { assert.ok(e instanceof Refused); assert.match(e.message, /kept for 21 days.*Up to 250 are there of the change of a day/); return true }); await assert.rejects(table({ shape: 'time', figures: [fig('FL11', { set: ['who=One broker', 'window=1 day'], broker: 'YP', last: 30 })] }, { stocks: { only: ['T001', 'T002'] } }), /one stock at a time/);
   const i = await table({ shape: 'months' }, { stocks: { only: ['IHSG'] } }); assert.equal(i.data.index, 1); assert.equal(i.data.months.length, 12); assert.equal(i.data.months[0].all, undefined); assert.match(i.says.id, /^<b>IHSG<\/b> paling sering naik di /); const b = (await table({ shape: 'months' }, { stocks: { only: ['T001', 'IHSG'] } })).data; assert.deepEqual([b.index, b.names], [undefined, ['T001']]);
 });
+/* ERRORS M1817: "Healthcare: saham dengan Momentum tertinggi" listed ten of 39 stocks that all have their sector's 102.4 */
+test('a figure of the sector itself is told as such, and a list by it says that no stock comes first', async () => {
+  // the invented market holds no figures of a sector: the RSI stands for one, each stock given its sector's
+  const secOf = (k: number) => (S.stock(k) as any).sector as string, secs = Array.from({ length: S.n }, (_, k) => secOf(k)), sec = secs.find((x, _, xs) => x && xs.filter(y => y === x).length > 1)!, T: any = Object.assign(Object.create(Object.getPrototypeOf(S)), S), flat = Float64Array.from(secs, x => 90 + secs.indexOf(x));
+  T.column = (c: any) => ({ ...S.column(c), ...(c.i === 'I13' ? { v: flat } : {}) }); const c = { i: 'I13', f: 'n1', p: { period: cat.indicators.find((y: any) => y.id === 'I13').p[0].d }, br: '', tf: 'daily', sh: 0 }, by = async (X: any, g = 'sector') => (await tabled(X, cat, X.ask({ conds: [], uni: {} }), tableOf({ shape: 'groups', by: g, figures: [c] }, X))).figures[0].same;
+  assert.equal(await by(T), 1); assert.equal(await by(S), undefined); assert.equal(await by(T, 'index'), undefined);
+  const list = (X: any) => X.screen(X.ask({ conds: [], uni: { sec: [sec] }, rank: { c: { id: 'rank', op: 'gt', v: 0, n: 1, ...c }, dir: 'high', n: 1 } })).rank; assert.deepEqual([list(T).flat, list(T).tied], [1, secs.filter(x => x === sec).length]); assert.equal(list(S).flat, undefined) });

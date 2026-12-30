@@ -1620,6 +1620,20 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1799 | A press lost because the figure under it was written anew while it lasted | KS-10 |
 | M1800 | The crosshair gone after a tap that also chose something: the browser's own mousemove after a touch taken for a mouse | KS-10 |
 | M1801 | A window opened from the phone's panel lay under that panel, unseen | KS-08 |
+| M1804 | "Industri telekomunikasi" read as one of two telecommunication industries | KS-44 |
+| M1805 | A table's note counted to a day after its figures end | KS-21, KS-23 |
+| M1806 | "Kapan AK beli unusual?" told as not there: the word was held to an indicator that knows no single broker | KS-44 |
+| M1807 | The declared Railway configuration behind the live one: applying it would delete the beta's engine | KS-23 |
+| M1808 | A question of how low a figure went between two crossings: no kind of answer has a place for it | KS-44 |
+| M1809 | A sequence of events screened over 20 days or over 5, and "divergence" as one of two figures, by the wording alone | KS-44 |
+| M1810 | "Net sell" told as open to four readings where the question names the seller | KS-21 |
+| M1811 | The side a question asks for read as the other side it names | KS-44 |
+| M1812 | An answer that was cut off taken before a whole one still being written, because it came first: the question then told as one that cannot be answered | KS-24 |
+| M1813 | A thing to take off called by its name on the page, and another taken off: the reader knew it by the name of its form | KS-44, KS-21 |
+| M1814 | An average price over shares of before and after a split, the status that said so not read | KS-21, KS-24 |
+| M1815 | What one answer can show refused beside another; a table that cannot be put in the order of its own column | KS-24, KS-44 |
+| M1816 | Three brokers asked for by name, a sum without a name shown | KS-44 |
+| M1817 | A ranking by a figure every stock of the list has the same of | KS-21 |
 
 ### Checker findings with no ERRORS entry
 

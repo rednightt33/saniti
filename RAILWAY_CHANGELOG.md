@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-30 — `screener-table-volume` 5 → 10 GB (UD1022; the live site's Screener engine)
+
+The user: "oke perbesar", to "Sebelum ke situs live: disk mesin diperbesar dari 5 ke 10 GB".
+
+- **Before:** `screener-table-volume` (`b9025248`, `/data`, sfo) 2,537 of 5,000 MB used. **Now:** 10,000 MB, 2,537 used, READY (read back 15:52 UTC).
+- **How:** `railway config plan` of the repository's `.railway/railway.ts` showed nine deletions beside the resize, `screener-table-beta` and its volume among them (ERRORS M1807), so it was not applied. A copy of the live configuration was pulled into the scratchpad (`config pull --variables=unmanaged`; its plan:
+  "already up to date"), the one number changed there, the plan written to a file (one change, "safe") and that file applied.
+- **It restarted the engine**, though the plan said "deployEffect none": deployment `e5c18d9b` SUCCESS 15:52:46 UTC in place of `b756a2be`, the same commit `4355db7fa` and the same image; it had its table within 6 s. The live site answered 200 after it.
+- **Way back:** none, a volume cannot be made smaller. Billed by what is used, not by its size.
+
 ## 2026-12-30 — EXEC UD1080, UD1081, UD1082 on the beta: the context the AI reads first, moments some candles back, a sector's average prices and its brokers; `edge-bff` `0132dcd1` on `8c24e53e3`, `screener-table-beta` `2331458b` on `627bb05a4`
 
 - **The user's go (2026-12-30):** "Ok Update conector jg", to "Boleh saya pasang konteks ini dan perbaikan 10 kombinasi ke beta?" The live site is untouched.

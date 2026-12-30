@@ -1,6 +1,6 @@
 /* At what average price somebody bought and sold a stock (UD1013; the user 2026-12-29: "ini kenapa ya? apa karena di data kita blm ada" of a question for each broker's average price, then "Ok sure"): the rupiah of the trades over the shares
    of them, in the regular market, over the last so many broker days or between two days. The table has the rupiah alone, so it is worked out of the stock's own broker file (one.ts), whose lots stand on the prices' basis: a split in the
-   stretch changes nothing.
+   stretch changes nothing once the publisher has decided its footing. Until then no price is told across it: lots of before and after are different shares (PRDA, 1 for 5 on 18 Dec 2026, "876" beside a price of 535; ERRORS M1814).
 
    It is told in a table of figures (figures.ts) and nowhere else: it is no condition of a screen, for that would need the files of every stock. No route of the connector has it (the user 2026-12-28: "Saya tidak mau data raw broker summary
    bisa ditarik melalui konektor."; tests/figures.test.ts holds that). */
@@ -16,6 +16,8 @@ const CLASS: Record<string, string> = { Institutions: 'Institutional-heavy', Ret
 export const EACH = 'Every broker', WHO = ['Foreign', 'Domestic', ...Object.keys(CLASS), 'One broker', EACH] as const /* the last one is of a table by broker alone */;
 /** the days without a word on them, the most there are, and stocks told at once (each has a file of its own) */
 export const USUAL = 10, MOST = 250, MOST_STOCKS = 150 /* a whole sector (137 the largest): 46 banks took 3.2 s and 25 MB for the moment, measured on 2026-12-30 (ERRORS M1771) */, AT_ONCE = 12;
+/** what the rows of a table with average prices go by, where the question says so (ERRORS M1815): a column of the first of them, `farthest` the last price from the average buy on either side; `first`, the first figure */
+export const SORTS = ['last_vs_buy', 'farthest', 'avg_buy', 'avg_sell', 'net', 'first'] as const;
 export interface Average { who: (typeof WHO)[number]; /** of a type of broker or of one: whose clients */ clients?: 'Foreign' | 'Domestic'; br?: string; days?: number; dates?: { from: string; to: string } }
 
 const show = (x: unknown) => JSON.stringify(x)?.slice(0, 60) ?? 'nothing', same = (a: unknown, b: string) => String(a).trim().toLowerCase() === b.toLowerCase();
@@ -33,6 +35,9 @@ export function rangeOf(a: Average, S: Screener, at = ''): Range {
   if (y) { if (!iso(y.from) || !iso(y.to) || y.from > y.to) throw new Refused(`${at}dates`, `dates is ${show(y)}. Send two days, the earlier first.`); const r = W.range(y.from < W.first ? W.first : y.from, y.to); if (!r) throw new Refused(`${at}dates`, `There is no trading day with broker data from ${y.from} to ${y.to}: the newest is ${W.last}.`); if (reach(r, S) > MOST) throw new Refused(`${at}dates`, `The average price goes back ${MOST} trading days. Take a later first day.`); return r }
   const r = W.ending(0, a.days!); if (!r) throw new Refused(`${at}days`, `The broker data starts on ${W.first}. Take fewer days.`); return r;
 }
+const ACTION: Record<string, string> = { STOCK_SPLIT: 'stock split', REVERSE_SPLIT: 'reverse split', BONUS_SHARE: 'bonus share issue', RIGHT_ISSUE: 'rights issue', STOCK_DIVIDEND: 'stock dividend' };
+/** a corporate action between the first of these days and the newest price that the lots are not yet known to be on the right side of */
+export function openIn(open: readonly { ex: string; type: string }[] | undefined, r: Range, now: string): { ex: string; name: string } | null { const a = open?.find(x => x.ex > r.from && x.ex <= (now > r.to ? now : r.to)); return a ? { ex: a.ex, name: ACTION[a.type] ?? a.type.toLowerCase().replaceAll('_', ' ') } : null }
 /** how many broker days back its first day is */
 export const reach = (r: Range, S: Screener): number => S.flows!.places({ from: r.from, to: S.flows!.last }).length;
 

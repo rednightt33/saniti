@@ -1,4 +1,4 @@
-# The mock-up of Exhaustion (EXEC-EXHAUSTION, UD1084, 2026-12-30)
+# The mock-up of Exhaustion (EXEC-EXHAUSTION, UD1090, 2026-12-30)
 
 Drawn by the Terminal's own code from real rows of HYPE (1h) and BBRI (days); the pictures hold market data and stay out of Git. A mock-up's code: the build writes the formula in the Terminal's own modules.
 

@@ -222,3 +222,33 @@ Twelve questions written by the three reviewers of the context, the first four o
 - **The time is the provider's, not the context's.** The same text is thought over 2.6 times as long at one provider as at another (Cohere 2,087 words, Doubleword 801, both without the context). Three of the questions with the context at Doubleword (`"provider": "doubleword"` in the params, one call each): 969, 535 and 854 words against 788/659, 626/492 and 606/647; 4.7, 3.0 and 4.5 s against 3.6/3.2, 2.9/3.6 and 3.0/3.7. So about a quarter more, on three questions. Two versions are compared at one provider alone.
 - Most of these questions were read right without the context too: it is a guard for wordings nobody has tried, and the measured gain is small.
 
+## Ten questions of at least eight parts, 30 December 2026 (eight.json, High, on the beta with the context; US$ 0.030)
+
+The user: "Coba tanya 10 pertanyaan yang menggunakan 8 komponen minimal": a sector, an industry, an investor type and a market in every one, and four to seven more. 95 parts in all, the right reading written before any was asked.
+
+- **94 of 95 parts read right, 9 of 10 questions whole.** The one that was not: "industri telekomunikasi" as one of the two such industries, said in the note (ERRORS M1804).
+- The answers against another road: eight of them by a form written by hand through the connector (the same stocks, or none, each time); average prices of ZP and BK for foreign clients in AMMN, TINS, ANTM and INCO, and the two property stocks foreigners bought in Nego and sold in the regular market, from the raw broker rows: equal.
+- Six of the seven lists hold no stock, and the share asked for (m10) is 0 of 29: that many conditions together leave none. The answer names which one to loosen.
+- Two notes were wrong beside right figures (M1810, M1805).
+- **Time:** 6.8 to 30.0 s, median 10.7 s. It is the words the model writes, not the provider and not the length of what it reads: all ten were answered at Doubleword (each cost divides without a rest into its public prices), the provider that took 4.8 s at the median in the trial above, at the same 190 words a second; but 2,043 words were written a question, for 727 of the 42 at the same provider in the third audit. Whether the longer text makes the model think longer is not measured (three questions above: about a quarter more).
+- **Cost, US$ 0.0296:** the prompt read 0.0056 (19%; 0.0050 of it two questions that found it not kept, at 33 times the price of a kept word), the answers written 0.0085 (29%), the second tries 0.0155 (52%). The last is the program's estimate, as much as the answer taken and US$ 0.001 at least: nobody tells what a call given up is billed, and OpenRouter's documentation says a call that is not streamed is billed whole. The 2,033 words of the context are about 1% of the whole.
+- The second try was the one taken in 4 of the 10; all ten took more than 6 s, so the older limit would have asked them twice as well.
+
+## A hundred of the thousand by chance, 30 December 2026 (`hundred.mjs`, params `"set": "hundred"`; `parts.mjs`, `"set": "parts"`)
+
+Before stage 1 of the calculator of parts goes to the beta (EXEC UD1087): the rules of the branch, DeepSeek V4.1 Flash 1214 High, every answer read by hand with its figures worked out on the market files of 23 December.
+
+| | |
+|---|---|
+| Answered | 61: 29 screens, 9 tests, 9 of one stock, 8 tables, 5 by the calculator, 1 meaning |
+| "Cannot" | 37: about 20 of what EDGE has not, about 17 of what stage 2 is for (every stock, sectors, brokers through time) |
+| Unread | 2, both cut off (ERRORS M1812) |
+| Read otherwise than asked | 3 (ERRORS M1811) |
+| The 11 that were cut off, asked again after M1812 | one still cut off (both calls thought to their limits), ten not; two that were "cannot" have an answer, the two unread are "cannot"; the middle wait 35 s before, 23 s after |
+| The trial's own limits | it holds no figures, so weekly candles are refused here and taken by the service; what the service would try on the figures and ask back is not tried |
+| Time and cost | the middle one 13.3 s, 9 of 10 within 24 s; US$ 0.11 together; all of them at one provider (Together), 2,379 words written the middle one |
+
+`parts.mjs` holds the two questions the user showed unanswered (M1806, M1808), the sequence (M1809) and two of the mockups: five of five right. Of the thousand few are of a figure through time, so the calculator took five of the hundred.
+
+`taken-off.mjs` (params `"set": "taken-off"`; 30 December 2026, DeepSeek V4.1 Flash 1214 Low, under US$ 0.01): what goes on from an answer by what stands in it, the user's own conversations (ERRORS M1813, M1815). Four of five read as meant with one call, 2.0 to 4.8 s. The fifth, an average price
+added to a ranking, was written rightly and refused here alone, for the trial holds no figures to rank by; `tests/figures.test.ts` holds that road.
