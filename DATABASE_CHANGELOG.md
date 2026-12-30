@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-30 — The questions asked of the AI Screener, readable without who asked them (`edge_bff.ai_screener_questions`)
+
+- **The user's go (2026-12-30):** "Pasang jendela baca pertanyaan Screener", for the hourly check of the service ("pertanyaan, cara AI memahaminya, jumlah saham, contoh kodenya, ditanya di atas grafik apa, dan jamnya, TANPA identitas penggunanya").
+- **`20261230_150_ai_screener_questions_view.sql`** (sha256 `0d202c55…`), on orc-test-runner with `migration_job.py`: rehearsed (job `f819fac2`, rolled back), then applied (job `19ad6b3a`, 17:03 UTC). One view over `edge_bff.ai_screener_history`, SELECT for `pgweb_reader`; no table, row or other grant changes.
+- **What it shows:** one row per question of the last 7 days: when, the question, the ones before it in the same conversation, the chart beside it, what it was read as, how many stocks, up to three codes. **Not:** the owner, the conversation's id, a conversation its owner removed. A name somebody types into a question stays in it.
+- **Read back as `pgweb_reader`:** 97 questions of 27 to 30 December; 0 rows hold a conversation id or an owner's key; the table under it still refuses. Only `pgweb_reader` (and `pgweb`, its member) may read it.
+- **Rollback:** `DROP VIEW edge_bff.ai_screener_questions;`
+
 ## 2026-12-30 — EXEC-AI-TRADER: the signals are followed as a trade goes in live
 
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya ubah statistik EDGE supaya masuk 5 menit sesudah candle tutup, di masa yang data 5 menitnya ada?"

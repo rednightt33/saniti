@@ -1,6 +1,6 @@
 -- The questions asked of the AI Screener, readable without who asked them, for the hourly check of the service (user 2026-12-30:
 -- "Siapkan cara membaca yang paling kecil: pertanyaan, cara AI memahaminya, jumlah saham, contoh kodenya, ditanya di atas grafik apa,
--- dan jamnya, TANPA identitas penggunanya"). NOT APPLIED until the user allows it.
+-- dan jamnya, TANPA identitas penggunanya"; the go, 2026-12-30: "Pasang jendela baca pertanyaan Screener").
 --
 --   edge_bff.ai_screener_questions   one row per question of the last 7 days, from the page AI Screener and from the AI beside the
 --                                    Terminal's chart. Left out: the owner, the conversation's id, and every conversation its owner removed.
