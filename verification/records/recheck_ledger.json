@@ -81081,19 +81081,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1803"
+    "M1810"
    ],
-   "key": "agent_20261230-eight/M1803",
-   "finding_id": "M1803",
+   "key": "agent_20261230-eight/M1810",
+   "finding_id": "M1810",
    "title": "\"Net sell\" told as open where the seller is named",
    "finding": "\"asing ... net sell di pasar reguler\" was read right, and the note said: \"net sell\" dibaca sebagai Foreign net buying; bisa juga Net buying, % of value, Top buyers − sellers atau Net buying rank. Beside \"broker ritel net sell, investor domestik net buy\" it named the figure of the domestic investors as the reading of the retail brokers' selling.",
    "fix_commits": [
     "2c2173c50"
    ],
-   "fix_note": "ERRORS M1803, Solution",
+   "fix_note": "ERRORS M1810, Solution",
    "author_test": "By its author only: tests/heard.test.ts.",
    "recheck_action": "Ask with each kind of buyer and each word of buying and selling; read the note and the figures offered beside it.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1803"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1810"
   },
   {
    "run": "agent_20261230-eight",

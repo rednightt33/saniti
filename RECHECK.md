@@ -4301,7 +4301,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-combinations/M1785` | Which broker bought most of a sector's stocks | `0f79ec041`, `a36edec4e` | beta | M1785 | 0 |
 | `agent_20261230-combinations/M1786` | "Asing" gone from the sentence of a table over some days | `9efefdddf` | beta | M1786 | 0 |
 | `agent_20261230-context/M1787` | What the data is, told to the model before any rule | `30b5865ea` | beta | M1787 | 0 |
-| `agent_20261230-eight/M1803` | "Net sell" told as open where the seller is named | `2c2173c50` | branch | M1803 | 0 |
+| `agent_20261230-eight/M1810` | "Net sell" told as open where the seller is named | `2c2173c50` | branch | M1810 | 0 |
 | `agent_20261230-eight/M1804` | "Industri telekomunikasi" was one of two industries | `2c2173c50` | branch | M1804 | 0 |
 | `agent_20261230-eight/M1805` | A table's note counted to a day after its figures | `2c2173c50` | branch | M1805 | 0 |
 
