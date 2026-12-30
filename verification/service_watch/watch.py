@@ -264,6 +264,59 @@ def show_sql(name, f):
         print(f'  TIDAK TERBACA: {e}')
 
 
+# ---------- D. dampak perubahan yang dipasang (TEMUAN.md bagian 6) ----------
+SITES = {'beta': 'https://edge-bff-dev.up.railway.app/ready', 'live': 'https://app.edgefinance.id/ready'}
+
+
+def stopped():
+    d = graphql('''query($p:String!){ project(id:$p){environments{edges{node{name serviceInstances{edges{node{serviceName cronSchedule sleepApplication
+        activeDeployments{deploymentStopped}}}}}}}} }''', {'p': PROJECT})
+    return sorted(i['node']['serviceName'] for e in d['project']['environments']['edges'] for i in e['node']['serviceInstances']['edges']
+                  if not i['node']['cronSchedule'] and not i['node']['sleepApplication'] and i['node']['activeDeployments'] and all(a['deploymentStopped'] for a in i['node']['activeDeployments']))
+
+
+def answers(url):
+    t = D.datetime.now(UTC)
+    try: code = urllib.request.urlopen(url, timeout=20).status
+    except urllib.error.HTTPError as e: code = e.code
+    except Exception as e: code = type(e).__name__
+    return f'{code} dalam {(D.datetime.now(UTC) - t).total_seconds():.1f} dtk'
+
+
+def impact(S, F, runs, start):
+    print('\n## D. DAMPAK PERUBAHAN (bandingkan dengan TEMUAN.md bagian 6)')
+    print('Situs menjawab: ' + ', '.join(f'{k} {f.result()}' for k, f in F['sites'].items()))
+    print('Sengaja berhenti (terbaca dari Railway): ' + (', '.join(F['stopped'].result()) or 'tidak ada'))
+    by = collections.defaultdict(list)
+    for l in F['clean'].result():
+        m = re.search(r'PG_RESTART (\{.*\})', l['msg'])
+        if m: by[json.loads(m[1]).get('database') or 'Postgres'].append((l['t'], json.loads(m[1])))
+    print('Pembersih cache sejak pemeriksaan terakhir:' + ('' if by else ' tidak ada giliran'))
+    for name, rows in by.items():
+        n = collections.Counter(d['action'] for _, d in rows if d.get('action'))
+        why = collections.Counter(x for _, d in rows if d.get('action') == 'skipped' for x in d.get('reasons') or [d.get('reason')])
+        drops = ', '.join(f"{wib(t, '%H:%M')} dari {(d.get('memory_gb') or 0) * 1000:.0f} MB" for t, d in rows if d.get('action') == 'evicted')
+        print(f"  {name}: {dict(n)}; alasan dilewati {dict(why)}; dibuang: {drops or '-'}")
+    rows = []           # setiap jalan pekerjaan terjadwal, juga yang dipicu, dibanding jalan pada jam yang mirip di hari-hari sebelumnya
+    for s, ex in runs.items():
+        took = [(when(e['createdAt']), (when(e['completedAt']) - when(e['createdAt'])).total_seconds() / 60) for e in ex if e['completedAt']]
+        clock = lambda t: t.hour * 60 + t.minute
+        for t, m in took:
+            if t < start - D.timedelta(hours=1): continue
+            old = [x for u, x in took if u.date() < t.date() and abs(clock(u) - clock(t)) <= 40]
+            if m >= 3 or old and m > 3 * max(old):
+                rows.append([S[s]['name'], wib(t), f'{m:.1f}', f'{statistics.median(old):.1f} (terlama {max(old):.1f}, {len(old)} jalan)' if old else 'belum ada pembanding',
+                             'LEBIH LAMA' if old and m > 1.5 * max(old) and m > max(old) + 3 else ''])
+    print('Lama pekerjaan (menit):'); table(['layanan', 'mulai', 'kini', 'biasanya di jam ini', ''], sorted(rows, key=lambda r: r[1])) if rows else print('  tidak ada pekerjaan 3 menit atau lebih')
+    cpu, week = F['cpu'].result(), F['cpu7'].result()
+    for s, v in S.items():
+        if v['name'] in ('Postgres', 'Postgres-Assets'):
+            now = [x / 1000 for t, x in cpu.get(s, []) if t >= start.timestamp()]
+            hours = {(D.datetime.fromtimestamp(t, UTC).hour) for t, _ in cpu.get(s, []) if t >= start.timestamp()}
+            old = [x / 1000 for t, x in week.get(s, []) if D.datetime.fromtimestamp(t, UTC).hour in hours and t < start.timestamp() - 3600]
+            if now and old: print(f"  prosesor {v['name']}: tertinggi {max(now):.2f} inti, 7 hari terakhir di jam yang sama {max(old):.2f}")
+
+
 # ---------- log ----------
 BAD = re.compile(r'fail|error|refus|unread|left_out|unavailable|crash|killed|out of memory', re.I)
 NOISE = re.compile(r'\bINFO\b|level=info|\] LOG:|^OUT |^\s*$')
@@ -353,7 +406,9 @@ def main():
              'deploys': x.submit(deployments, start - D.timedelta(minutes=20)),
              'bad': x.submit(logs, 'failed OR error OR refused OR unavailable OR FAILED OR @level:error', start), 'events': x.submit(logs, '@event:done OR @event:check OR @event:JOB_DONE OR @event:published OR @event:mode_done', day),
              'scans': x.submit(logs, '@event:http AND @status:200 AND @method:GET', day), 'tables': x.submit(logs, '@event:table OR @event:TABLE_FAILED OR @event:file_left_out OR @event:state_unavailable', NOW - D.timedelta(days=4)),
-             'asks': x.submit(logs, '@event:ask', start), 'http': x.submit(logs, '@event:http AND @status:>=400', start), 'questions': x.submit(questions, start)}
+             'asks': x.submit(logs, '@event:ask', start), 'http': x.submit(logs, '@event:http AND @status:>=400', start), 'questions': x.submit(questions, start),
+             'stopped': x.submit(stopped), 'clean': x.submit(logs, 'PG_RESTART', start), 'cpu': x.submit(metric, late, 900, 'CPU_USAGE'),
+             'cpu7': x.submit(metric, NOW - D.timedelta(days=7), 900, 'CPU_USAGE'), 'sites': {k: x.submit(answers, u) for k, u in SITES.items()}}
         R = {s: x.submit(executions, s) for s, v in S.items() if v.get('cronSchedule')}
         Q = {k: x.submit(sql, v) for k, v in QUERIES.items()} | {k: x.submit(sql, v.format(s=iso(late))) for k, v in SINCE_QUERIES.items()}
 
@@ -366,6 +421,7 @@ def main():
         part('penerbitan', lambda: feeds(S, F))
         part('log', lambda: trouble(S, F['bad'].result()))
         part('Screener', lambda: engines(S, F, start))
+        part('dampak perubahan', lambda: impact(S, F, {s: f.result() for s, f in R.items()}, start))
     print(f'\nSelesai dalam {(D.datetime.now(UTC) - NOW).total_seconds():.0f} detik.')
 
 

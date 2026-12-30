@@ -59,3 +59,18 @@ Belum diuji: broker, sektor, pola grafik, Radar, screen siap pakai, tanggal lamp
 ## 5. Kesalahan Screener per jenis (untuk laporan pagi)
 
 Belum ada.
+
+## 6. Perubahan yang dipantau (perintah user 2026-12-30: "setiap perubahan yang kamu lakukan ini dimasukkan ke dalam schedule. Takutnya kamu ada unintended impact yang kita overload")
+
+Setiap jam, bandingkan bagian D keluaran `watch.py` dengan tabel ini. Tanda bahaya yang muncul dilaporkan sebagai PERLU DILIHAT, dengan usul mengembalikannya; mengembalikan
+tetap menunggu izin user. Perubahan baru yang dipasang (oleh sesi mana pun atas pemeriksaan ini) mendapat barisnya sendiri di sini pada hari yang sama.
+
+| Id | Sejak (WIB) | Perubahan | Yang diharapkan | Tanda bahaya | Cara kembali | Dipantau sampai |
+|---|---|---|---|---|---|---|
+| P1 | 30/12 23:36 | 7 layanan dihentikan: market-ai-orc, market-web-governor, market-sql-governor, market-audit-store, Postgres-E8GM, DB2, market-brief-staging-poc | Tetap berhenti; memori total turun sekitar 471 MB | Salah satunya menyala lagi; edge-bff atau mesin Screener mencatat error baru yang menyebut layanan itu; AI Screener tidak bisa menjawab (kunci OpenRouter-nya disimpan di market-ai-orc) | RAILWAY_CHANGELOG 2026-12-30 "Seven idle services stopped" (branch `claude/zen-albattani-v2h88f`) | 06/01/2027, lalu ringkas |
+| P2 | 30/12 23:53 | postgres-memory-cron `cf905360`: cache Postgres dibuang di sela pekerjaan (hanya ditahan 10 menit sebelum jadwal, dulu 45 menit di kedua sisi) | Lebih sering "dibuang" sekitar 06:15, 16:45, 17:15, 18:45; rata-rata memori Postgres turun dari 850 MB | Pekerjaan sore atau pagi LEBIH LAMA; prosesor Postgres jauh di atas 7 hari terakhir; error "statement timeout"; `action failed` | Unggah lagi versi `main` dengan `apps/postgres-memory-cron/deploy.sh` (sebelumnya `09c483bb`) | 02/01/2027 malam: bandingkan 3 hari sebelum dan sesudah, laporkan hemat yang sebenarnya |
+| P3 | 30/12 23:53 | Database kripto ikut dibersihkan pembersih yang sama (`EVICT_URL_POSTGRES_ASSETS`) | Baris "Postgres-Assets" muncul di Pembersih cache; rata-ratanya turun dari 432 MB (30/12) | `action failed`; asset-publisher atau asset-price-cron LEBIH LAMA; harga kripto di Redis terlambat | Hapus variabel itu, lalu unggah lagi | sama dengan P2 |
+
+Angka sebelum P2 dan P3 (menit): idx-price-cron 1,8 sampai 2,1; indikator F04 harian 6,1 sampai 7,2 (22/12: 14,5); idx-intraday-cron 11,7 sampai 14,2; terminal-publisher sesudah harga 5,9 dan 25,2, sesudah
+intraday 19,1 dan 19,9, pukul 19:00 3,4 dan 16,6, pukul 06:03 12,9; asset-price-cron 8,9 sampai 10,2; asset-publisher pagi 49,5, biasanya 0,3 sampai 11,6. Prosesor Postgres tertinggi pukul 17:00 sampai 18:00: 0,30 inti.
+"terminal-publisher 30/12 19:00: 16,6 menit" terjadi SEBELUM P2: bukan dampaknya.
