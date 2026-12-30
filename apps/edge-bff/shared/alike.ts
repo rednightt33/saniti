@@ -13,7 +13,7 @@ export interface Alike { from: number; to: number; figs: Two[]; /** what is usua
 /** the average of some values and where they went; null where too few of them are there */
 export function two(x: ArrayLike<number | null>, from = 0, n = x.length): Two | null { const y: number[] = []; for (let j = from; j < from + n; j++) { const v = x[j]; if (typeof v === 'number' && Number.isFinite(v)) y.push(v) } if (!y.length || y.length < WHOLE * n) return null; const q = Math.max(1, Math.floor(y.length / 4)); return [mean(y), mean(y.slice(-q)) - mean(y.slice(0, q))] }
 /** up, down, or neither where it is little beside what is usual */
-export const wayOf = (went: number, usual: number): -1 | 0 | 1 => Math.abs(went) < .2 * usual ? 0 : went > 0 ? 1 : -1;
+export const wayOf = (went: number, usual: number): -1 | 0 | 1 => Math.abs(went) <= .2 * usual ? 0 : went > 0 ? 1 : -1;
 /** the candles picked, and how many of them are compared: the newest of them, where they are more than there are of the others */
 export interface Span { from: string; to: string; n: number }
 /** a figure of them: its average, where it went, and what is usual of both */
