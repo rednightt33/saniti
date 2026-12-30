@@ -42,6 +42,7 @@ const legend = (n: string): string => n.replace(/^Trade Flow · /, '');
 export function nameOf(i: Entry, p: Params, /** settings told whatever they are: those two of them differ by */ all: ReadonlySet<string> = new Set()): string {
   const own = known(i.id, p), usual = known(i.id, defaultsOf(i.id)), r = flowOf.get(i.id), base = r ? legend(String(r.name)) : /^DV/.test(i.id) ? i.n /* futures and spot are told apart */ : (i.s ?? i.h ?? i.n), len = Object.keys(own).find(k => LENGTH.test(k) && typeof own[k] === 'number'), brokers = Array.isArray(own.brokers) && own.brokers.length ? SAID.brokers(own.brokers) : '';
   const other = Object.keys(own).filter(k => k !== len && k !== 'brokers' && (all.has(k) || !DRAWN.test(k) && !smoothing(own, k) && !same(own[k], usual[k]))).map(k => sayOf(i.id, k, own[k])).filter(Boolean), more = [brokers, ...other].filter(Boolean).slice(0, Math.max(4, all.size));
+  if (!REG.has(i.id) && typeof p.window === 'number') return `${base} ${p.window}D` /* one the Terminal has not: "Foreign net" of how many days */;
   return `${base}${len ? ` ${r ? `${own[len]}D` : own[len]}` : ''}${more.length ? ` (${more.join(', ')})` : ''}`;
 }
 
