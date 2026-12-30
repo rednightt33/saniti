@@ -76,12 +76,13 @@ def test_the_five_texts_speak_of_tools_that_exist():
     tools = set(build(None, None, 1, lambda: '', None)._tool_manager._tools)
     given = {p for t in build(None, None, 1, lambda: '', None)._tool_manager._tools.values() for p in (*t.parameters['properties'], *(q for d in t.parameters.get('$defs', {}).values() for q in d.get('properties', {})))}
     texts = [text(n) for n in range(1, 11)]
-    # the outputs of the indicator the text names, as EDGE's own list of indicators has them
-    swings = {'swing_high', 'swing_low'}
-    known = (here.parent / 'edge-bff' / 'terminal' / 'src' / 'data' / 'indRegistry.json').read_text()
-    assert all(f'"{x}"' in known for x in (*swings, 'alpha_price_structure_v2')) and all('alpha_price_structure_v2' in t for t in texts)
+    # the indicators and outputs the texts name, as EDGE's own lists of indicators have them
+    src = here.parent / 'edge-bff' / 'terminal' / 'src'
+    listed = {x for f in ('data/indRegistry.json', 'app/lab/deriv/registry.json') for x in re.findall(r'"([a-z0-9_]+)"', (src / f).read_text())}
+    assert {'swing_high', 'swing_low', 'alpha_price_structure_v2', 'dv_trap', 'in_l'} <= listed and all('alpha_price_structure_v2' in t for t in texts)
     for n, t in enumerate(texts, 1):
         assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
-        assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | swings, set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - swings
+        assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | listed, set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - listed
         assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n > 1) and ('siapa yang terpaksa bergerak' in t) == (n == 1)
+        assert ('8. Setiap masuk punya sekurangnya satu kondisi ekstrem' in t) == (n > 1), 'the owner asks it of 2 to 10'
     assert len(set(texts)) == 10

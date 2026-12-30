@@ -380,9 +380,9 @@ export function mountInvWindow(o: { ctx: Ctx; S: BrokerShared; w: Win; st: InvSt
   const clampI = (i: number) => Math.max(0, Math.min(N() - 1, i));
   const pickBtn = () => { const b = chipsEl.querySelector('.iw-pick'); if (b) b.setAttribute('aria-pressed', String(R.picking)); chart.classList.toggle('picking', R.picking); if (R.z) note(...inView()) };
   hosts.forEach((host, j) => {
-    /* the limits follow the gesture: a press in the plot moves (pan), the wheel and the axes zoom (zoom); C3, C2 */
+    /* the limits follow the gesture: a press in the plot moves (pan), the wheel, the axes and a second finger zoom (zoom); C3, C2, C12 */
     host.addEventListener('pointerdown', e => { const g = R.geo[j]; if (!g?.svg) return; const r = g.svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-      R.mode = mx >= g.P.L && mx <= g.P.R && my >= g.P.T && my <= g.P.B && !e.ctrlKey && !e.metaKey && !R.picking ? 'pan' : 'zoom' }, true);
+      R.mode = e.isPrimary && mx >= g.P.L && mx <= g.P.R && my >= g.P.T && my <= g.P.B && !e.ctrlKey && !e.metaKey && !R.picking ? 'pan' : 'zoom' }, true);
     host.addEventListener('wheel', e => { R.mode = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) ? 'pan' : 'zoom' }, { capture:true, passive:true });
     dateZoom(host, {
       view:() => R.z ? { z:R.z[j], F:limits(R.z[j]) } : null, svg:() => R.geo[j]?.svg || null,

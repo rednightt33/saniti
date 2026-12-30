@@ -5,7 +5,7 @@ import '@edge-lab';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { buildTable, readCatalog, readSeries } from '../src/build.ts'; import { bindAll, compute, reader } from '../src/calc.ts'; import { loadConfig } from '../src/config.ts'; import { Publication, type Docs } from '../src/publication.ts';
 import { updateBars, Bars } from '../src/prices.ts'; import { Later, Made, longer, onDay, priceInput, ready } from '../src/history.ts'; import { afterwards, reachOf } from '../src/after.ts'; import { TRAITS, apart } from '../src/apart.ts'; import { heldOf, tellTest } from '../src/tested.ts'; import { seasons } from '../src/seasons.ts';
-import { Refused, Screener } from '../src/screen.ts'; import { Table } from '../src/table.ts'; import { updateFlows, Flows } from '../src/flows.ts'; import { rowOf } from '../src/sums.ts'; import { readForm, figures } from '../src/said.ts'; import { tellWords } from '../src/words.ts'; import { withPatterns } from '../src/patterns.ts';
+import { Refused, Screener, lastIn } from '../src/screen.ts'; import { Table } from '../src/table.ts'; import { updateFlows, Flows } from '../src/flows.ts'; import { rowOf } from '../src/sums.ts'; import { readForm, figures } from '../src/said.ts'; import { tellWords } from '../src/words.ts'; import { withPatterns } from '../src/patterns.ts';
 import { random } from './old.ts'; import { market } from './market.ts'; import { envFor, startTerminal } from './terminal.ts';
 
 setLogSink(() => undefined); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-history-')), M = market({ stocks: 8 }), cat = withPatterns(readCatalog() as any) as any, list = readSeries(); let term: Awaited<ReturnType<typeof startTerminal>>, S: Screener, B: Bars; const names = () => S.table.file.tickers, last = () => B.days.length - 1;
@@ -42,13 +42,36 @@ test('the change of a price between two days is counted from the close before th
   const f = readForm({ figures: [{ i: 'I17', dates: `${from}..${to}`, every: 'month' }] }, cat, S), r = figures({ stocks: ['T002'], of: f.figures }, cat, S), m = B.periods({ from, to }, 'month'), c = B.column('T002', 'c'); assert.match(r.of[0].text, /^Price change \(/); (r.rows.T002[0] as number[]).forEach((x, j) => assert.ok(Math.abs(x - (c[D.indexOf(m[j].to)] / c[D.indexOf(m[j].from) - 1] - 1) * 100) < 1e-3)); assert.throws(() => readForm({ conditions: [{ i: 'I17', op: 'above', v: 0, dates: `${D[0]}..${to}` }] }, cat, S), /prices start on/);
 });
 test('a day of a test over the years is the Screener of that day: the stocks on which a condition began to hold', async () => {
-  const rnd = random(20261228), pick = (xs: any[]) => xs[Math.floor(rnd() * xs.length)], inds = cat.indicators.filter((i: any) => tech.some(s => s.key.startsWith(`${i.id}.`)) || ['fnet', 'FL11', 'FL56'].includes(i.id)); let n = 0, hits = 0;
+  const rnd = random(20261228), pick = (xs: any[]) => xs[Math.floor(rnd() * xs.length)], inds = cat.indicators.filter((i: any) => tech.some(s => s.key.startsWith(`${i.id}.`)) || ['fnet', 'FL11', 'FL56'].includes(i.id)); let n = 0, hits = 0, back = 0;
   for (let round = 0; round < 9; round++) { const k = last() - 2 - Math.floor(rnd() * 150), A = await onDay(S, B, k, cat), Z = await onDay(S, B, k - 1, cat); for (let q = 0; q < 18; q++) {
     const i = pick(inds), f = pick(i.f), num = f.kind === 'number', op = num ? pick(f.x ? ['gt', 'lt', 'bt', 'no', 'xu', 'xd'] : ['gt', 'lt', 'bt', 'no']) : f.kind === 'line' ? pick(['ab', 'be', 'xu', 'xd']) : pick(['in', 'in', 'out']), v = num ? pick([f.v ?? 0, 0, 1, -1, 20, 50]) : null, p = Object.fromEntries(i.p.map((x: any) => [x.k, Math.floor(rnd() * x.o.length)])); if (i.p.some((x: any) => x.o[p[x.k]].b)) continue;
     const c: any = { id: 'a', i: i.id, f: f.k, op, v, v2: op === 'bt' || op === 'no' ? v + 15 : null, n: f.st ? 1 : 1 + Math.floor(rnd() * 8), p, ...(f.two ? { two: (p[i.p[0].k] + 1) % i.p[0].o.length } : {}), ...(f.pick ? { pick: f.pick[0].v } : {}), ...(op[0] !== 'x' && f.kind !== 'signal' && rnd() < .5 ? { w: 5, ...(num && rnd() < .5 ? { times: 3 } : {}) } : {}) }, got: string[] = [];
+    // some candles back as well: a stretch that ended before the day (ERRORS M1770)
+    if (op !== 'out' && !c.times && rnd() < .4) { const lo = 1 + Math.floor(rnd() * 6), to = lo + 1 + Math.floor(rnd() * 4); c.ago = lo; if (op[0] === 'x' || f.kind === 'signal') c.n = to; else c.w = to; back++ }
     const held = async (X: Screener) => ready(X, () => X.matching(X.ask({ conds: [c] })).hit); let on: Uint8Array, was: Uint8Array; try { [on, was] = [await held(A), await held(Z)]; await afterwards(S, S.ask({ conds: [c], uni: { adv: 0 } }), { from: B.days[k], to: B.days[k], days: [1], every: t => got.push(t) }) } catch (e) { if (e instanceof Refused) continue; throw e }
     const want = names().filter((t, j) => { const b = B.bars(t) as any, x = at(t, B.days[k]); return x > 0 && on[j] && !was[j] && x + 1 < b.dates.length && b.bars.O[x + 1] > 0 && b.bars.V[x + 1] > 0 }); assert.deepEqual(got.sort(), want.sort(), `${B.days[k]} ${JSON.stringify(c)}`); n++; hits += want.length } }
-  assert.ok(n > 60 && hits > 25, `${n} conditions, ${hits} signals`);
+  assert.ok(n > 60 && hits > 25 && back > 15, `${n} conditions, ${hits} signals, ${back} some candles back`);
+});
+
+test('a moment some candles back is the Screener of those days, for every kind of condition: that candle alone, a stretch that ends before now (ERRORS M1770)', async () => {
+  const rnd = random(20261231), pick = (xs: any[]) => xs[Math.floor(rnd() * xs.length)], inds = cat.indicators.filter((i: any) => tech.some(s => s.key.startsWith(`${i.id}.`))), then = new Map<number, Screener>(), of = async (d: number) => then.get(d) ?? then.set(d, await onDay(S, B, last() - d, cat)).get(d)!;
+  // a stock's own candles are the market's days only where it traded on each of them
+  const whole = names().map(t => { const xs = B.bars(t).dates.slice(-22), D = B.days.slice(-22); return xs.length === 22 && xs.every((d, k) => d === D[k]) }); assert.ok(whole.filter(Boolean).length > 3); let n = 0, hits = 0; const seen = new Set<string>();
+  for (let q = 0; q < 170; q++) {
+    const i = pick(inds), f = pick(i.f), num = f.kind === 'number', op = num ? pick(f.x ? ['gt', 'lt', 'bt', 'xu', 'xd'] : ['gt', 'lt', 'bt']) : f.kind === 'line' ? pick(['ab', 'be', 'xu', 'xd']) : 'in', v = num ? pick([f.v ?? 0, 0, 1, 20, 50]) : null, p = Object.fromEntries(i.p.map((x: any) => [x.k, Math.floor(rnd() * x.o.length)])); if (i.p.some((x: any) => x.o[p[x.k]].b)) continue;
+    const lo = 1 + Math.floor(rnd() * 9), to = rnd() < .5 ? lo : Math.min(19, lo + 1 + Math.floor(rnd() * 6)), dated = op[0] === 'x' || f.kind === 'signal', c: any = { id: 'a', i: i.id, f: f.k, op, v, v2: op === 'bt' ? v + 15 : null, n: 1, p, ...(f.two ? { two: (p[i.p[0].k] + 1) % i.p[0].o.length } : {}), ...(f.pick ? { pick: f.pick[0].v } : {}) }, cc = { ...c, ago: lo, [dated ? 'n' : 'w']: to + 1 };
+    let got; try { got = await ready(S, () => S.column(S.ask({ conds: [cc] }).conds[0])) } catch (e) { if (e instanceof Refused) continue; throw e } const on: (number | undefined)[] = names().map(() => undefined);
+    let skip = false; for (let d = lo; d <= to && !skip; d++) { const P = await of(d); try { const x = await ready(P, () => P.column(P.ask({ conds: [c] }).conds[0])); names().forEach((t, k) => { const j = P.at(t); if (j >= 0 && x.ok[j]) on[k] ??= d }) } catch (e) { if (!(e instanceof Refused)) throw e; skip = true } } if (skip) continue;
+    names().forEach((t, k) => { if (!whole[k]) return; assert.deepEqual([got.ok[k], got.ok[k] ? got.ago[k] : undefined], [+(on[k] !== undefined), on[k]], `${t} ${JSON.stringify(cc)}`); hits += got.ok[k] }); n++; seen.add(`${f.kind} ${op[0] === 'x' ? 'x' : op}`); assert.equal(S.lastAlone(S.ask({ conds: [cc] }).conds[0]), false);
+  }
+  assert.ok(n > 90 && hits > 60 && ['line x', 'line ab', 'signal in', 'number x', 'number gt'].every(k => seen.has(k)), `${n} conditions, ${hits} hits, ${[...seen]}`);
+  // a figure of brokers' trades is counted back over its own days, as "the last 5 days" of one are
+  const f = S.ask({ conds: [{ id: 'a', i: 'fnet', f: 'n1', op: 'gt', v: 0, p: { window: 0 }, w: 4, ago: 3 }] }).conds[0], x = S.column(f), y = S.past(f, 3); names().forEach((_, k) => assert.equal(x.ok[k], +(y[k] > 0)));
+});
+test('where the last time alone is kept, a moment before it is told from that and from the last turn the other way, or not counted', () => {
+  // [how long ago it last was, how long ago the other side, since when it is on this side]
+  assert.deepEqual([[[3, 8], 3, 4], [[1, 8], 3, 4], [[-1, 2], 3, 4], [[3, 1], 1, 3], [[12, 15], 9, 20]].map(([x, lo, hi]) => lastIn(x as number[], lo as number, hi as number)), [3, -1, -1, -1, 12]);
+  assert.deepEqual([[[0, -1, -1], 3, 4], [[0, 9, 5], 3, 4], [[0, 6, 2], 5, 11], [[0, 2, 1], 5, 11], [[7, 6, -1], 3, 6]].map(([x, lo, hi]) => lastIn(x as number[], lo as number, hi as number)), [3, 3, 7, -1, -1]);
 });
 
 /* ---- a market of three stocks and an index, small enough to work out by hand ---- */

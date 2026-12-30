@@ -303,7 +303,11 @@ export function initBroker(ctx: Ctx) {
     ws.classList.toggle('rp-drawer', open); $('rpDrawerBtn').setAttribute('aria-expanded', String(open));
     if(open) { if(ws.classList.contains('right-collapsed')) setRightCollapsed(false); renderWhenReady(); ($('rpCollapse') as HTMLElement).focus({ preventScroll:true }) }
   };
-  $('rpDrawerBtn').onclick = () => setDrawer(!ws.classList.contains('rp-drawer'));
+  /* a window opened from the drawer lay under it: the drawer makes way, and comes back when the last window has gone */
+  let gaveWay = false;
+  document.addEventListener('fwopen', () => { if(drawerMode() && ws.classList.contains('rp-drawer')) { setDrawer(false); gaveWay = true } });
+  document.addEventListener('fwclose', () => { if(gaveWay && !document.querySelector('.fw')) { gaveWay = false; if(drawerMode()) setDrawer(true) } });
+  $('rpDrawerBtn').onclick = () => { gaveWay = false; setDrawer(!ws.classList.contains('rp-drawer')) };
   document.addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && ws.classList.contains('rp-drawer') && !document.querySelector('.fw, .idlg-back:not([hidden])')) { setDrawer(false); ($('rpDrawerBtn') as HTMLElement).focus() } });
   /* RF35: while the drawer is stepped aside for a pick on the chart, a press on the chart is the pick's: the drawer comes back */
   document.addEventListener('pointerdown', (e: PointerEvent) => { const t = e.target as HTMLElement;

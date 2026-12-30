@@ -163,7 +163,7 @@ export function waiting(left: number, id: boolean): string {
 /** candles whose newest one is still open on most days */
 const LONG: Record<string, [string, string]> = { weekly: ['Weekly', 'week'], monthly: ['Monthly', 'month'] };
 /** whether the Screener can hold the screen of an answer: not stocks like another, which have no conditions, nor what its page has no place for (a setting that is none of its choices, two days, two figures, days counted, an order, a past day, the candles of weeks and months) */
-export const holds = (s: Screen) => !s.words.like && !s.ask.topics && !s.ask.as_of && ![...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])].some(c => c.dates || c.with || c.times || c.after || c.place || c.x || c.as || LONG[c.tf]);
+export const holds = (s: Screen) => !s.words.like && !s.ask.topics && !s.ask.as_of && ![...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])].some(c => c.dates || c.with || c.times || c.after || c.ago || c.place || c.x || c.as || LONG[c.tf]);
 /** the words of a condition for its chip */
 export const say = (w: Words): string => w.say ?? w.text;
 /** under an answer that is a screen: kept as one of the person's own (save.ts), and opened in the Screener. `kept`: the name it was saved under; in the small panel and on a phone in one word, so that the row stays one line */

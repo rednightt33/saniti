@@ -7,6 +7,13 @@ import re
 OWNER = 'Your owner asks for this call'                   # how the reasons of a call name its owner's words (engine/desk.py), and where the journal finds them again
 TALKS = 'Your owner talks with you'                       # the same for a talk on the page: what is said there holds for the talk, it is no standing word
 MOST_SAID, WAIT_MINUTES, WAIT_HEARD_S = 4000, 60, 180     # characters of one message; how long a session waits for the owner's next word (the user 2026-12-30: "Ok" to 60 minutes and 4,000); after this long without a sign of it, it waits no more
+
+
+def seen(said):
+    """what the owner had open on the page when they wrote (`said`: a row of ai_trader.said), as an AI reads it beside their words; empty: nothing"""
+    return ''.join(f'open on their page: {a["said"]}' for a in (said.get('about') or [])[:1] if a.get('said'))
+
+
 HANDED = (('saw', 'What it saw'), ('positions', 'Open positions'), ('waiting_for', 'Waiting for'), ('ruled_out', 'Looked at and ruled out'))     # the parts of a handoff, as they are read
 FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
 PRICE = 'price'
@@ -72,6 +79,20 @@ def laid(e, price, atr, lines):
             far[kind] = there
             at.append(kind)
     return far, at, True
+
+
+HELD_MINUTES = 240                                          # with a position open its AI is called this long after its last handoff at the latest (the user 2026-12-30: "Pemeriksaan nggak apa-apa 4 jam")
+PROOF_CASES = 30                                            # a stop or a target of an open trade is moved on so many cases like it at least (the user 2026-12-30: "harus statistically proven menggeser TP/ SL dapat membantu trade")
+
+
+def proven(p, asked=False):
+    """what a proof that a moved stop or target helps must be: enough cases like this one with the same time left, and a difference to leaving it that is above zero for sure. -> its words, for the reasons. `asked`: its owner asked for the move, so the figures are told and hold nothing up"""
+    lacks = [f'{p.cases} cases like it, fewer than {PROOF_CASES}'] * (p.cases < PROOF_CASES) + ['changed it does no better than left as it is'] * (p.changed_r <= p.left_r) + ['the lower end of the 90% interval of the difference is not above 0'] * (p.low_r <= 0)
+    if p.low_r > p.changed_r - p.left_r + .005:
+        lacks.append(f'the lower end of the difference ({p.low_r:+.2f}) is above the difference itself ({p.changed_r - p.left_r:+.2f})')
+    if lacks and not asked:
+        raise Refused(f'Leave the stop and the target where they are: {"; ".join(lacks)}. Your owner asks that a move is proven to help. If the idea of the trade is over, close it and say why.')
+    return f'Proof: {p.cases} cases like it with the same time left: left as it is {p.left_r:+.2f} R, changed {p.changed_r:+.2f} R; the difference is {p.low_r:+.2f} R at least (90%).'
 
 
 def waits(t):

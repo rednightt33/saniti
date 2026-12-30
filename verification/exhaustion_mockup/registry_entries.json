@@ -1,0 +1,318 @@
+[
+ {
+  "id": "DV20",
+  "name": "Exhaustion",
+  "key": "dv_exh",
+  "short": "Exhaustion",
+  "zone": "panel",
+  "unit": "count",
+  "outs": [
+   {
+    "k": "buy",
+    "label": "Buyer exhaustion",
+    "r": "histogram",
+    "role": "histogram_bars",
+    "vis": true,
+    "w": 1,
+    "rule": "single_line",
+    "cond": "",
+    "colors": [
+     "#f8b4ba",
+     "#f23645"
+    ]
+   },
+   {
+    "k": "sell",
+    "label": "Seller exhaustion",
+    "r": "histogram",
+    "role": "histogram_bars",
+    "vis": true,
+    "w": 1,
+    "rule": "single_line",
+    "cond": "",
+    "colors": [
+     "#a5d8cf",
+     "#089981"
+    ]
+   }
+  ],
+  "params": [
+   {
+    "k": "show",
+    "label": "Show",
+    "type": "enum",
+    "def": "Score",
+    "ev": "PROPOSED_DEFAULT",
+    "opts": [
+     "Score",
+     "Signs"
+    ],
+    "hint": "How many signs there are, or which ones",
+    "control": "segment"
+   },
+   {
+    "k": "mark",
+    "label": "Mark from (signs)",
+    "type": "integer",
+    "def": 3,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 1,
+    "step": 1,
+    "hint": "Full colour, and a mark on the price, from this many signs"
+   },
+   {
+    "k": "avg",
+    "label": "Average price of the last (candles)",
+    "type": "integer",
+    "def": 50,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 1,
+    "step": 1,
+    "hint": "What the price is far from"
+   },
+   {
+    "k": "far",
+    "label": "Far from it (standard deviations)",
+    "type": "number",
+    "def": 2,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 0.5,
+    "step": 0.5,
+    "hint": "Nothing is counted while the price is nearer"
+   },
+   {
+    "k": "roll",
+    "label": "Rolling candles",
+    "type": "integer",
+    "def": 5,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 1,
+    "step": 1,
+    "hint": "The buying and selling of this many candles together"
+   },
+   {
+    "k": "s1",
+    "label": "HAKA/HAKI fading",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "A new high, and buyers are half as strong as they were; the mirror at a low"
+   },
+   {
+    "k": "s2",
+    "label": "Buying/selling held back",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "A large flow that hardly moves the price, as in Absorption"
+   },
+   {
+    "k": "s3",
+    "label": "Positions closing",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "A rise on short covering, a fall on long unwinding"
+   },
+   {
+    "k": "s4",
+    "label": "Liquidations",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "Unusually many shorts closed by force in a rise, longs in a fall"
+   },
+   {
+    "k": "s5",
+    "label": "Crowded side",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "Funding or long accounts unusually high; low at a fall"
+   },
+   {
+    "k": "hist",
+    "label": "Usual over the last (candles)",
+    "type": "integer",
+    "def": 300,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 1,
+    "step": 1,
+    "hint": "What unusual is measured against, never later candles"
+   },
+   {
+    "k": "legend",
+    "label": "Colour legend",
+    "type": "enum",
+    "def": "Show",
+    "ev": "PROPOSED_DEFAULT",
+    "opts": [
+     "Show",
+     "Hide"
+    ],
+    "hint": "What the colours mean, at the bottom left of the pane",
+    "control": "segment"
+   }
+  ],
+  "guides": [
+   0.0
+  ],
+  "position": "Separate indicator pane",
+  "cat": "Derivatives",
+  "req": "C",
+  "needs": [
+   "C"
+  ],
+  "colorRule": "distinct_lines",
+  "fill": null,
+  "fillOpacity": 14,
+  "display": "",
+  "tip": "Tenaga pembeli atau penjual mulai habis sesudah harga bergerak jauh.",
+  "info": "Exhaustion menghitung tanda bahwa pembeli atau penjual mulai habis sesudah harga bergerak jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Menggambarkan keadaan, bukan kepastian harga berbalik."
+ },
+ {
+  "id": "DV21",
+  "name": "Exhaustion Marks",
+  "key": "dv_exh_marks",
+  "short": "Exhaustion Marks",
+  "zone": "overlay",
+  "unit": "count",
+  "outs": [
+   {
+    "k": "held",
+    "label": "Exhaustion",
+    "r": "bubble",
+    "role": "bubble",
+    "vis": true,
+    "w": 1,
+    "rule": "single_line",
+    "cond": "",
+    "colors": [
+     "#089981",
+     "#f23645"
+    ],
+    "on": "shown",
+    "every": true,
+    "paletteLabels": [
+     "Seller exhaustion",
+     "Buyer exhaustion"
+    ]
+   },
+   {
+    "k": "shown",
+    "label": "shown",
+    "r": "state",
+    "role": "internal_state_not_plot",
+    "vis": false,
+    "w": 1,
+    "rule": "single_line",
+    "cond": ""
+   }
+  ],
+  "params": [
+   {
+    "k": "mark",
+    "label": "Mark from (signs)",
+    "type": "integer",
+    "def": 3,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 1,
+    "step": 1,
+    "hint": "Full colour, and a mark on the price, from this many signs"
+   },
+   {
+    "k": "avg",
+    "label": "Average price of the last (candles)",
+    "type": "integer",
+    "def": 50,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 1,
+    "step": 1,
+    "hint": "What the price is far from"
+   },
+   {
+    "k": "far",
+    "label": "Far from it (standard deviations)",
+    "type": "number",
+    "def": 2,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 0.5,
+    "step": 0.5,
+    "hint": "Nothing is counted while the price is nearer"
+   },
+   {
+    "k": "roll",
+    "label": "Rolling candles",
+    "type": "integer",
+    "def": 5,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 1,
+    "step": 1,
+    "hint": "The buying and selling of this many candles together"
+   },
+   {
+    "k": "s1",
+    "label": "HAKA/HAKI fading",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "A new high, and buyers are half as strong as they were; the mirror at a low"
+   },
+   {
+    "k": "s2",
+    "label": "Buying/selling held back",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "A large flow that hardly moves the price, as in Absorption"
+   },
+   {
+    "k": "s3",
+    "label": "Positions closing",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "A rise on short covering, a fall on long unwinding"
+   },
+   {
+    "k": "s4",
+    "label": "Liquidations",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "Unusually many shorts closed by force in a rise, longs in a fall"
+   },
+   {
+    "k": "s5",
+    "label": "Crowded side",
+    "type": "boolean",
+    "def": true,
+    "ev": "PROPOSED_DEFAULT",
+    "hint": "Funding or long accounts unusually high; low at a fall"
+   },
+   {
+    "k": "hist",
+    "label": "Usual over the last (candles)",
+    "type": "integer",
+    "def": 300,
+    "ev": "PROPOSED_DEFAULT",
+    "min": 1,
+    "step": 1,
+    "hint": "What unusual is measured against, never later candles"
+   }
+  ],
+  "guides": [],
+  "position": "On price",
+  "cat": "Derivatives",
+  "req": "C",
+  "needs": [
+   "C"
+  ],
+  "colorRule": "distinct_lines",
+  "fill": null,
+  "fillOpacity": 14,
+  "display": "",
+  "tip": "Tenaga pembeli atau penjual mulai habis sesudah harga bergerak jauh.",
+  "info": "Exhaustion menghitung tanda bahwa pembeli atau penjual mulai habis sesudah harga bergerak jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Menggambarkan keadaan, bukan kepastian harga berbalik."
+ }
+]

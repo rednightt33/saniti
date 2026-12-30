@@ -1,5 +1,17 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: a week in place of 48 hours, an extreme behind each entry, how a test won and lost
+
+- **The user's go (2026-12-30):** "Oke, jalankan tahap 1 sekarang"; "batas trade maks hold 48 jam tolong dihilangkan juga ya, ganti dengan seminggu".
+- **`20261230_140_ai_trader_exits.sql`** (sha256 `9cfeeb1a…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied (16:39 UTC), before the gateway and the engine of this change. `ai_trader.account`: `hold_hours` 168 (default too), + `must_extreme` (false for `claude-1`). `ai_trader.strategy` and the signals still on their way: `hold_hours` 48 where none or more was named, for they were counted with 48. `ai_trader.experiment_coin`: + `average_win_pct`, `average_loss_pct`, `ci_low_pct`. `ai_trader.trade`: + `shift_at`.
+- **Read back:** ten accounts at 168; 284 versions of strategies at 48, 24 or 12; the ten open trades keep the time they went in with. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-30 — EXEC-AI-TRADER: the signals are followed as a trade goes in live
+
+- **The user's go (2026-12-30):** "Ok", to "Boleh saya ubah statistik EDGE supaya masuk 5 menit sesudah candle tutup, di masa yang data 5 menitnya ada?"
+- **`20261230_130_ai_trader_signals_as_live.sql`** (sha256 `5101f4a9…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied (13:07 UTC), after the engine that counts the new way ran. `ai_trader.signal`: what became of the signals followed so far (81 signals, the first of 29 December) is let go and counted again by `ai-trader-engine` from candles that are all still held. What was true at the close, the distances and what was answered: untouched.
+- **Read back:** 81 signals, none followed at that moment. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-30 — EXEC-AI-TRADER: a strategy keeps the test of its rule
 
 - **The user's go (2026-12-30):** as in `RAILWAY_CHANGELOG.md` of the same day: verify the findings of the audit, mend what is a fault of the system, install.

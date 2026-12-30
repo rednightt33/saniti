@@ -204,3 +204,21 @@ Five questions as the Terminal's chat sends them, the stock, its candles and the
 | "berapa banyak saham sektor energi yang dibeli oleh broker AK?" | right: 16 of 79, "5 hari terakhir karena tidak disebut berapa hari"; 4.1 s |
 | two sectors, "MACD golden cross 3 candle lalu", RSI above 30 "minimal 9 candle lalu" | another thing, told in the note: in the last 3, back to 20; 15.5 s, two tries (ERRORS M1770) |
 | average price of AK, BK and ZP, foreign clients, the technology sector, 1 November to 23 December | "cannot": 41 stocks, and 12 is the most (ERRORS M1771); 14.8 s, three tries |
+
+## Ten combinations like the user's own, 30 December 2026 (combos.json, High; 10 questions on the beta as it was, 7 of the new rules, US$ 0.032)
+
+Right as it was: 3 of 10. Of the other seven, asked again of the new rules before a deploy: 6 read right at once; "broker AK, BK dan ZP, investor asing" was written as four buyers (ERRORS M1771), which led to the context below. With the model's own first answer played again, the program now answers it.
+
+## The context before the rules (blind.mjs, EXEC UD1082, 30 December 2026; High, 51 questions, US$ 0.049)
+
+Twelve questions written by the three reviewers of the context, the first four of each, asked twice of the rules without it and twice with it:
+
+| | Right | Right at the first try | Provider | Words thought, median | Time, median |
+|---|---|---|---|---|---|
+| without | 22 of 24 | 21 | Doubleword | 923 | 4.8 s |
+| with | 24 of 24 | 22 | River | 1,946 | 11.6 s |
+
+- The two that were wrong without it: "lokal nambah bersih lebih dari 20 miliar 5 hari ini" was called "not there"; with it, the foreigners' figure turned round.
+- **The time is the provider's, not the context's.** The same text is thought over 2.6 times as long at one provider as at another (Cohere 2,087 words, Doubleword 801, both without the context). Three of the questions with the context at Doubleword (`"provider": "doubleword"` in the params, one call each): 969, 535 and 854 words against 788/659, 626/492 and 606/647; 4.7, 3.0 and 4.5 s against 3.6/3.2, 2.9/3.6 and 3.0/3.7. So about a quarter more, on three questions. Two versions are compared at one provider alone.
+- Most of these questions were read right without the context too: it is a guard for wordings nobody has tried, and the measured gain is small.
+

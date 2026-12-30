@@ -5,6 +5,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # thinking.md is the owner's own text for 2 to 10 (2026-12-30), word for word, with what ties it to EDGE after it; Claude 1 has none and is free
+# extreme.md: what 2 to 10 name for every way in (the user 2026-12-30); Claude 1 is free of it
 ALONE = 5                                                  # 1 to 5 work alone; 6 to 10 must divide their research among sub-agents (the user 2026-12-29)
 
 
@@ -12,6 +13,7 @@ def text(n):
     part = lambda name: (HERE / f'{name}.md').read_text().strip()  # noqa: E731
     return (part('common').replace('{thinking}', '' if n == 1 else f'\n{part("thinking")}\n').replace('{who}', 'siapa yang terpaksa bergerak' if n == 1 else 'dugaan Anda tentang siapa yang bergerak dan kenapa').replace('{n}', str(n)).replace('{connector}', '' if n == 1 else f' {n}')
             .replace('{helpers}', 'Sub-agent wajib dipakai untuk riset (lihat RISET DENGAN SUB-AGENT); untuk yang lain boleh.' if n > ALONE else 'Sub-agent boleh dipakai bila memang perlu. Tidak wajib.')
+            .replace('{extreme}', '' if n == 1 else part('extreme') + '\n').replace('{alone}', '' if n == 1 else ' Yang wajib hanya satu kondisi ekstrem dari derivatif (syarat nomor 8).')
             .replace('{roles}', part('subagents') + '\n\n' if n > ALONE else ''))
 
 

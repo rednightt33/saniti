@@ -18,11 +18,11 @@ export function needsOf(w: Want, sheet: Sheet): Need[] {
 }
 let before = '';
 /** `now` in seconds. The chart is sent only when it changed: what it draws is most of a picture's weight */
-export function frameOf(w: Want, sheet: Sheet, feed: Pick<Feed, 'state' | 'heard'>, now: number, again = false): Frame {
-  const cells: Frame['cells'] = {}, about: Frame['about'] = {}; for (const t of w.tickers) { about[t] = sheet.about(t, now); for (const c of w.columns) cells[`${c.u}|${t}`] = sheet.cell(c, t, () => feed.state(t, c.tf)) }
+export function frameOf(w: Want, sheet: Sheet, feed: Pick<Feed, 'state' | 'link'>, now: number, again = false): Frame {
+  sheet.begin(); const cells: Frame['cells'] = {}, about: Frame['about'] = {}; for (const t of w.tickers) { about[t] = sheet.about(t, now); for (const c of w.columns) cells[`${c.u}|${t}`] = sheet.cell(c, t, () => feed.state(t, c.tf)) }
   const pick = w.pick, column = pick && w.columns.find(c => c.u === pick.u), from = Math.floor(now / HOUR) * HOUR - 23 * HOUR, tf = column && (w.tf ?? column.tf);
   const key = column ? JSON.stringify([pick.ticker, ruleOf(column, pick.ticker), tf, sheet.coins.get(pick.ticker)?.version, feed.state(pick.ticker, tf!)]) : '', same = key === before && !again; before = key;
-  return { of: w.id, about, cells, events: w.list === 'ev' ? w.columns.flatMap(c => w.tickers.flatMap(t => sheet.events(c, t, now - DAY))) : null,
-    map: w.list === 'map' && column ? { u: column.u, from, rows: w.tickers.map(t => sheet.hours(column, t, from, now)).filter(r => r !== null) } : null,
-    detail: column ? sheet.detail(column, pick.ticker) : null, ...(same ? {} : { drawn: column ? sheet.drawn(column, pick.ticker, tf!) : null }), priced: Math.max(0, ...[...sheet.coins.values()].map(c => c.priced())), heard: feed.heard };
+  const all = Object.values(cells); return { of: w.id, about, cells, wait: all.filter(q => q.s === 'wait').length, lost: all.filter(q => q.s === 'lost').length, events: w.list === 'ev' ? w.columns.flatMap(c => w.tickers.flatMap(t => sheet.events(c, t, now - DAY))) : null,
+    map: w.list === 'map' && column ? { u: column.u, from, rows: w.tickers.map(t => sheet.hours(column, t, from, now, () => feed.state(t, column.tf))).filter(r => r !== null) } : null,
+    detail: column ? sheet.detail(column, pick.ticker) : null, ...(same ? {} : { drawn: column ? sheet.drawn(column, pick.ticker, tf!) : null }), priced: Math.max(0, ...[...sheet.coins.values()].map(c => c.priced())), link: feed.link };
 }
