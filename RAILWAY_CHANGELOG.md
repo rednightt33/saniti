@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER, what is new must be proven, and when a trade went in and whose it was; `ai-trader-engine` `6a355e80`, `ai-gateway` `a05c63ff`, `edge-bff` `407958be` on `8a19a6bda`
+
+- **The user's go (2026-12-31 WIB):** "yang kita tambahkan adalah 1, 2, 3. Empat. ... Setuju untuk Claude yang disebut saja."; "Ya, syarat 1-3 juga berlaku untuk trade yang AI buka sendiri."; "Langsung kerjakan saja, tidak perlu kasih mockup." The live site is untouched.
+- **1.** `20261230_180_ai_trader_proof.sql` (DATABASE_CHANGELOG). **2. `ai-trader-engine` `6a355e80`** (it was `64da34b0`), which counts every strategy anew with what a proof is made of. **3. `ai-gateway` `a05c63ff`** (it was `41223a47`), `/health` ok. **4. `main` to `8a19a6bda`: `edge-bff` `407958be`** (it was `01d164cd`), `/version` read back 20:33 UTC. **5.** The texts of the ten scheduled tasks; that of claude-2 had 65,700 bytes and was refused (65,536 fit), so sentences the new section says already were taken out of the common text for the eight it holds for.
+- **Rollback:** the deployments named; the column may stay (the gateway of before does not read it).
+
 ## 2026-12-30 — EXEC-AI-TRADER, no least number of cases to move a stop or a target; `ai-gateway` `41223a47`
 
 - **The user's go (2026-12-31 WIB):** "Hapus batas minimal 30 kejadian untuk menggeser stop dan target." The live site is untouched.

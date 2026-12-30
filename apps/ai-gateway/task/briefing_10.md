@@ -230,7 +230,7 @@ Use historical research, research alarms, and forward validation to determine wh
 
 - Use `save_alarm` to investigate and monitor unproven conditions.
 - Use `save_strategy` with `launch=false` for forward validation without automatic execution.
-- Launch a strategy when you and your Statistician judge its evidence sufficient. EDGE sets no minimum figure for that evidence, but the rule must have been counted (`count_entry`) and weighed. The owner's entry requirements still apply.
+- Launch a strategy when you and your Statistician judge its evidence sufficient. The mandatory requirements for new strategies apply (SYARAT WAJIB STRATEGI BARU), and the rule must have been counted (`count_entry`) and weighed. The owner's entry requirements still apply.
 - Record both successful and failed absorption events.
 - Evaluate expectancy after costs, sample size, confidence intervals, and performance against the relevant baseline.
 - Compare absorption alone against absorption with additional filters.

@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: what is new must be proven
+
+- **The user's go (2026-12-31 WIB):** "yang kita tambahkan adalah 1, 2, 3. Empat. ... Setuju untuk Claude yang disebut saja."; "Ya, syarat 1-3 juga berlaku untuk trade yang AI buka sendiri."
+- **`20261230_180_ai_trader_proof.sql`** (sha256 `7fc5e9e5…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (20:06 UTC), before the gateway of this change. `ai_trader.account` + `must_prove` (true; false for `claude-1`, `claude-5` and `claude-5-old`).
+- **Read back:** the column in the eleven accounts; the gateway's role reads it and cannot change it. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-30 — EXEC-AI-TRADER: Claude 2 trades short term, 48 hours at most
 
 - **The user's go (2026-12-31 WIB):** "Ini short term trading, maksimal 48 jam."; "Oke, pasang ke Claude 2 dengan tambahan kalimat itu".
