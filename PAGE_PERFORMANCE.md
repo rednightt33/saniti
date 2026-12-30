@@ -52,7 +52,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    (EXEC-BROKER-PNL BP-SVC: 9 of 20 refused through PostgreSQL, 20 of 20 answered by the worker).
 2. **Independent reads start together; CPU work leaves the request's event loop.** A server route that needs several
    files reads them at once and inflates, builds and compresses in a thread; a finished answer is kept and sent again as
-   it is (M601). A page starts at once every file read whose name it can already tell (from the index), not after
+   it is (M601). An answer of more than a few MB is not parsed in the server at all but in a process that ends
+   (`app/aside.py`, ERRORS M1713): what the parsing takes is never given back to the system. A page starts at once every file read whose name it can already tell (from the index), not after
    another file answers; a guess not taken is dropped (`apps/edge-bff/shared/early-read.ts`; ERRORS M651 A, the user
    2026-12-11: "ok bangun A B C"). The shell does not wait, before it starts a page, for what that page does not read
    (M651 B: the preferences come in the session answer, the model list is not waited for). A read whose address the
