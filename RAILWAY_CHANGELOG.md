@@ -8,6 +8,14 @@
 - **Read back:** the connector's `how_to_ask` begins with the market and its data. On the engine, no model asked (`verification/screener/new_screener/tables_live.py`): average prices of AK, BK and ZP for foreign clients in 39 healthcare stocks 2.8 s, of all foreigners in the 139 stocks of the largest sector 7.6 s, the brokers of the energy stocks 0.1 s; asked again 0.03 s.
 - **Rollback:** `screener-table-beta` from `d44346b5b`; `main` back to the pages of `f70276fbc` by a revert.
 
+## 2026-12-30 — EXEC-AI-TRADER, every entry on statistics EDGE counted; `asset-indicator-worker` `55144e3c`, `ai-gateway` `da43075e`, `ai-trader-engine` `49a2cc72`
+
+- **The user's go (2026-12-31 WIB):** "Oke, tampilannya cocok, kerjakan dan pasang semuanya", to the mock-up of the card and the list of what it asks; "Oke, wajib lah untuk statistician". The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `asset-indicator-worker` `55144e3c`** (it was `3c82294b`) SUCCESS 17:32 UTC. **2.** `20261230_150_ai_trader_points.sql` (DATABASE_CHANGELOG). **3. `ai-gateway` `da43075e`** (it was `0866316d`) and **`ai-trader-engine` `49a2cc72`** (it was `2a95c2d5`) SUCCESS 17:42 UTC. **4.** The texts of the ten scheduled tasks, read back letter for letter; Claude 7's with its owner's briefing ("Oke, pasang ke Claude 7."). **5.** The page with the push of this commit (`edge-bff`). No variable.
+- **Read back:** one point on all 11 coins by the deployed service, 116 s for all of them; beside a count written apart from it, on six coins, 42 trades of 43 within a hundredth of a percent, one apart by the order of prices within a candle.
+- **Rollback:** the three services to the deployments named; the new columns and the table may stay.
+
 ## 2026-12-30 — EXEC-AI-TRADER, stage one of the ways out; `asset-indicator-worker` `3c82294b`, `ai-gateway` `0866316d`, `ai-trader-engine` `2a95c2d5`
 
 - **The user's go (2026-12-30):** "Oke, jalankan tahap 1 sekarang", to a list of twelve, and "Kemudian batas trade maks hold 48 jam tolong dihilangkan juga ya, ganti dengan seminggu". The live site is not in it.

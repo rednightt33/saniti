@@ -34,8 +34,8 @@ def test_each_login_reaches_what_the_migrations_gave_it(database, none_left):
         for _ in range(2):                                 # made, then rotated
             code, said[name] = provision(database, **{name: password})
             assert code == 0 and password not in said[name], said[name]
-    assert re.search(r'ai_gateway_login provisioned; on the 25 tables .* INSERT on 11, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
-    assert re.search(r'ai_trader_engine_login provisioned; on the 27 tables .* INSERT on 18, UPDATE on 9', said['AI_ENGINE_DB_PASSWORD']), said
+    assert re.search(r'ai_gateway_login provisioned; on the 26 tables .* INSERT on 12, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
+    assert re.search(r'ai_trader_engine_login provisioned; on the 28 tables .* INSERT on 18, UPDATE on 9', said['AI_ENGINE_DB_PASSWORD']), said
 
 
 def test_a_right_nobody_gave_in_a_migration_stops_it(database, none_left):
@@ -76,6 +76,7 @@ def test_the_five_texts_speak_of_tools_that_exist():
     tools = set(build(None, None, 1, lambda: '', None)._tool_manager._tools)
     given = {p for t in build(None, None, 1, lambda: '', None)._tool_manager._tools.values() for p in (*t.parameters['properties'], *(q for d in t.parameters.get('$defs', {}).values() for q in d.get('properties', {})))}
     texts = [text(n) for n in range(1, 11)]
+    assert ['BRIEFING PEMILIK' in t for t in texts] == [n == 7 for n in range(1, 11)] and texts[6].index('CARA BERPIKIR') < texts[6].index('# Trapped Extremes') < texts[6].index('KENAPA ANDA DIPANGGIL')
     # the indicators and outputs the texts name, as EDGE's own lists of indicators have them
     src = here.parent / 'edge-bff' / 'terminal' / 'src'
     listed = {x for f in ('data/indRegistry.json', 'app/lab/deriv/registry.json') for x in re.findall(r'"([a-z0-9_]+)"', (src / f).read_text())}
@@ -84,5 +85,5 @@ def test_the_five_texts_speak_of_tools_that_exist():
         assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
         assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | listed, set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - listed
         assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n > 1) and ('siapa yang terpaksa bergerak' in t) == (n == 1)
-        assert ('8. Setiap masuk punya sekurangnya satu kondisi ekstrem' in t) == (n > 1), 'the owner asks it of 2 to 10'
+        assert ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' in t) == ('STATISTICIAN (WAJIB' in t) == (n > 1) and '8. Setiap masuk berdiri di atas statistik titik masuknya' in t and ('Tulis di weighed, by: statistician.' in t) == (n > 1) and ('Tulis di weighed, by: myself, atau' in t) == (n == 1), 'the owner asks it of 2 to 10'
     assert len(set(texts)) == 10

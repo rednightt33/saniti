@@ -11,6 +11,7 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; the w
   POST /api/strategy/v1/ai/call    {trader, message?}: call it now; with at (UTC seconds) then, and with days (1 Monday to 7 Sunday, WIB) again at that time
   GET  /api/strategy/v1/ai/talk    ?trader=&talk=: the talks with one AI and what was said in one (0: the list alone; left out: the newest); asked every few seconds while it is open (304 while nothing is new)
   GET  /api/strategy/v1/ai/replay  ?trader=&name=&version=: the statistics of a strategy as EDGE counts them, beside those of its AI
+  GET  /api/strategy/v1/ai/entry   ?trader=&trade=: what the very way a trade went in made before, and how its AI weighed it
   POST /api/strategy/v1/ai/say     {trader, message, talk?, about?}: the owner's words in a talk, in a new one without its number; about: the strategy, test or trade they have open
   POST /api/strategy/v1/ai/uncall  {trader, id}: take a planned call back
   POST /api/strategy/v1/ai/theme   {trader, name, words, retire}: what it begins from, read at its next call; retire: its strategies and alarms are put away
@@ -261,6 +262,15 @@ class AiTrader:
             status, content, _ = await read(f'/v1/replay?trader={trader}&name={name}&version={version}')
             if status in (404, 422):
                 raise LayoutError(404, {'code': 'NO_STRATEGY', 'message': 'There is no such strategy.'})
+            if status != 200:
+                raise not_ready()
+            return sent(request, *packed(content))
+
+        @app.get(BASE + '/ai/entry')
+        async def ai_entry(request: Request, trader: str = Query(pattern=r'^[a-z][a-z0-9-]{1,30}$'), trade: int = Query(ge=1, le=10**12), p: Principal = Depends(reader)):
+            status, content, _ = await read(f'/v1/entry?trader={trader}&trade={trade}')
+            if status in (404, 422):
+                raise LayoutError(404, {'code': 'NO_TRADE', 'message': 'There is no such trade.'})
             if status != 200:
                 raise not_ready()
             return sent(request, *packed(content))

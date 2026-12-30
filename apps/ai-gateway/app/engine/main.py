@@ -8,6 +8,7 @@ no order leaves EDGE. One process works at a time (an advisory lock), so a deplo
    POST /v1/limit            key: {"trader", "calls_per_day"}: the most calls in a day (WIB) for its own reasons
    POST /v1/call             key: {"trader", "message"?}: call it now; {.., "at", "days"?}: at that moment (UTC seconds), and again on those days of the week (1 Monday to 7 Sunday, WIB) at that time
    GET  /v1/replay           key: ?trader=&name=&version=: the statistics of a strategy as EDGE counts them, beside those of its AI (replay.py)
+   GET  /v1/entry            key: ?trader=&trade=: what the very way a trade went in made before, on its coin and on all of them, and how its AI weighed it (replay.py entered)
    GET  /v1/talk             key: ?trader=&talk=: its talks with the owner and what was said in one (talk.py)
   POST /v1/say              key: {"trader", "message", "talk"?, "about"?: {"kind": s, e or t, "id"}}: the owner's words in a talk, without its number in a new one, with the strategy, test or trade they have open; the session at work is given them, else one is opened
   POST /v1/uncall           key: {"trader", "id"}: take such a call back
@@ -36,7 +37,7 @@ from ..worker import Unavailable, Worker
 from . import state, talk
 from .caller import Caller
 from .desk import SHIFT_TF, WIB, Desk, next_due
-from .replay import Replay, shown as replay_shown
+from .replay import Replay, entered, shown as replay_shown
 
 LOOK_S, LATE_S, LOCK, KEY_HEADER, COINS_S = 10, 180, 'ai_trader.engine', 'x-ai-engine-key', 20
 MOST_PLANNED, MOST_MESSAGE, YEAR_S = 20, 1000, 366 * 86400
@@ -323,6 +324,15 @@ def create_app(settings=None, engine=None, loop=True):
             got = await replay_shown(c, q['trader'], q['name'], int(q['version']))
         return State(got, headers={'cache-control': 'no-store'}) if got else bad('There is no such strategy.', 404, 'NO_STRATEGY')
 
+    async def get_entry(request):
+        q = request.query_params
+        if q.get('trader') not in s.traders or not (q.get('trade') or '').isdigit() or len(q['trade']) > 15:
+            return bad('trader is one of the traders, trade the number of a trade of it.')
+        catalog = await e.desk.names()
+        async with e.pool.connection() as c:
+            got = await entered(c, q['trader'], int(q['trade']), catalog)
+        return State(got, headers={'cache-control': 'no-store'}) if got else bad('There is no such trade.', 404, 'NO_TRADE')
+
     async def uncall(c, trader, b):
         n = b.get('id')
         gone = isinstance(n, int) and not isinstance(n, bool) and await e.desk.one(c, "UPDATE ai_trader.owner_call SET status = 'removed' WHERE trader = %s AND owner_call_id = %s AND status = 'active' RETURNING owner_call_id", trader, n)
@@ -357,5 +367,5 @@ def create_app(settings=None, engine=None, loop=True):
         await e.worker.close()
         await e.caller.close()
 
-    return Starlette(routes=[Route('/health', health), Route('/v1/state', private(get_state)), Route('/v1/bars', private(get_bars)), Route('/v1/talk', private(get_talk)), Route('/v1/replay', private(get_replay)),
+    return Starlette(routes=[Route('/health', health), Route('/v1/state', private(get_state)), Route('/v1/bars', private(get_bars)), Route('/v1/talk', private(get_talk)), Route('/v1/replay', private(get_replay)), Route('/v1/entry', private(get_entry)),
                              *(Route(f'/v1/{n}', of_a_trader(h), methods=['POST']) for n, h in (('pause', pause), ('limit', limit), ('call', call), ('uncall', uncall), ('theme', theme), ('say', say)))], lifespan=lifespan)

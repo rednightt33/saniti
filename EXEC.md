@@ -32412,6 +32412,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Sekarang:** sejak 6 November 2026 (awal candle 5 menit tiap koin) hitungan EDGE masuk 5 menit sesudah candle tutup dan mengikuti stop, target, dan batas waktu di candle 5 menit. Sebelum itu masuk saat candle tutup. Sebab dan ukurannya: ERRORS M1802.
 - **Kalimat di jurnal AI** (`replayed.py` `HEAD`) menyebut cara ini. Tidak ada syarat trade baru.
 
+### Setiap masuk membawa statistik titik masuknya, dihitung EDGE (go user 2026-12-31: "Oke, tampilannya cocok, kerjakan dan pasang semuanya")
+
+- **Asal keputusan (kata user):** "ketika sebuah titik itu masuk, maka historical kalau entry pada kondisi yang konstelasi demikian akan menghasilkan statistik yang demikian pula"; "Wajib meskipun owner yang minta"; "Tidak bisa kita patok 30 kejadian yang sama"; "dari sisi kita tidak ada minimum kriteria, tapi AI yang decide whether this strategy merits to be launched or not"; "Oke, wajib lah untuk statistician".
+- **Yang dipasang:** alat `count_entry` (kondisi, cara masuk, stop, target, batas waktu; dihitung di semua koin, satu kejadian sampai trade-nya selesai); masuk sendiri hanya dari titik yang sudah dihitung dan masih benar; meluncurkan hanya sesudah aturannya dihitung; penilaian (`weighed`) ikut disimpan, oleh Statistician untuk Claude 2 sampai 10; angka 30 dihapus dari label lulus; kartu "This entry on past candles" di setiap posisi; teks sepuluh AI.
+- **Tidak ada angka minimum dari EDGE.** Yang tetap ditolak EDGE: Risk Reward di bawah 1,2, risiko di atas 3%, dan syarat pemilik yang lain.
+- **Briefing pemilik untuk Claude 7** (`apps/ai-gateway/task/briefing_7.md`): dicek terhadap instruksinya, tiga pertentangan diselesaikan menurut jawaban user ("Ok pakai saran"), dipasang ("Oke, pasang ke Claude 7.").
+- **Diketahui:** satu hitungan untuk 11 koin sekitar 2 menit; di 15 menit BTC dan ETH baru bisa dihitung sejak 1 Oktober 2026 dan HYPE, PEPE, PUMP sejak 1 Agustus bila syaratnya memakai likuidasi, sebab data likuidasi 15 menitnya mulai di sana.
+
 ### Tahap 1: jalan keluar yang terbukti, dan pemicu panggilan yang jelas (go user 2026-12-30: "Oke, jalankan tahap 1 sekarang")
 
 - **Asal keputusan (kata user):** "average win dan average loss-nya jomplang"; "kita allow segala bentuk TP dan SL"; "TP dan SL yang digunakan adalah TP dan SL yang digunakan pada statistik strategi tersebut"; "C - dengan reasoning yang jelas dan harus statistically proven menggeser TP/ SL dapat membantu trade"; "Pemeriksaan nggak apa-apa 4 jam. Tapi harus ensure setiap pemeriksaan itu triggernya jelas. Boleh masukkan kriteria \"tidak biasa\" sebagai trigger"; "(2–10) wajib paling tidak mengikutsertakan 1 kondisi ekstrim", "angka di indikator derivatif", yang sudah berjalan: "A" (tetap berjalan); "batas trade maks hold 48 jam tolong dihilangkan juga ya, ganti dengan seminggu".
