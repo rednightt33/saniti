@@ -80626,6 +80626,33 @@
    "author_test": "By its author only: ai_screener/tests/tables.test.ts.",
    "recheck_action": "Read the sentence of every kind of table with and without days, in both languages.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1786"
+  },
+  {
+   "run": "agent_20261230-context",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1787"
+   ],
+   "key": "agent_20261230-context/M1787",
+   "finding_id": "M1787",
+   "title": "What the data is, told to the model before any rule",
+   "finding": "\"broker AK, BK dan ZP, investor asing\" was written as four buyers; the model was never told what a broker, an investor type or a type of broker is, and rules contradicted one another.",
+   "fix_commits": [
+    "30b5865ea"
+   ],
+   "fix_note": "ERRORS M1787, step 1",
+   "author_test": "By its author: tests/chat.test.ts, tests/heard.test.ts, and the blind trial verification/screener/ask_trial/blind.mjs, whose questions three agents wrote.",
+   "recheck_action": "Read the context against the rules and the dictionary for two things said otherwise; ask questions of who, when and how much in words that stand nowhere in it; the connector is not in it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1787"
   }
  ]
 }

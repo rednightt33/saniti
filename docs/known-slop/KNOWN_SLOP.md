@@ -1606,6 +1606,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1783 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
 | M1785 | "Which broker bought most of a sector's stocks" answered with "cannot", the figures being there | KS-44 |
 | M1786 | "Paling banyak dibeli" without "asing" as soon as the days stood before it | KS-21 |
+| M1787 | The model was told how to fill the form and nowhere what the data is; two rules contradicted each other | KS-44, KS-23 |
 
 ### Checker findings with no ERRORS entry
 

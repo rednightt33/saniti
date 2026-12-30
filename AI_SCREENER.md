@@ -81,7 +81,11 @@ What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens
 
 The program itself adds a ninth outcome, `unread`: both tries were refused. It is a defect of ours, not of the person's words: read why (section 6).
 
-**What the model is sent.** The rules (`RULES` in `chat.ts`), then the dictionary: one line for each of the 180 indicators of `catalog.json` with its filters, settings and where most stocks are today, the names of sectors, indices, groups, brokers,
+**What it is told before any rule** (`context.ts`, UD1082, M1787): its part, then in ten points how the data is built and what the words for it mean: stocks, the three kinds of data and what each does not know, amounts and signs, the three labels of a trade (broker, investor type of 2, market of 3), the 4 types
+of broker, what somebody did, who, when, several readings, what is not there. The numbers are counted from the data. **What a thing IS goes there; how it is WRITTEN in the form goes into the rules; neither is said in both.** It names no field and no indicator (`tests/chat.test.ts` holds that). What the program works out from the
+model's text (`heard.ts`, `shownIn`: which words the text knows already) reads it without this part (`withoutContext`): a word explained there still gets its hint. A change of it is held against `verification/screener/ask_trial/blind.mjs`, before and after.
+
+**What the model is sent.** That context, the rules (`RULES` in `chat.ts`), then the dictionary: one line for each of the 180 indicators of `catalog.json` with its filters, settings and where most stocks are today, the names of sectors, indices, groups, brokers,
 the ready-made screens, the topics, what is not in the data. Then the last 4 turns (of a longer conversation its first and the newest three, and how many are left out, M1754), each as the form it was read as, and the question with what the program knows beside it in square brackets (the first stocks of the answer above, what was taken off
 by hand, a name chosen with @). The text is made once for a table and stays the same to the letter, so the provider keeps it (`session_id`) and it costs a fraction.
 
@@ -144,7 +148,7 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 
 - **The day's money:** `SCREENER_TABLE_ASK_USD`, US$ 2 for everybody together, kept in `asked.json` beside the table (M1632). There is no limit a day for one person yet, and with reasoning Max one empties it in 28 minutes (UD1027). A call that was given up is counted at US$ 0.004 at least (M1755).
 - **A question costs** US$ 0.0004 to 0.0015; the first after a new table or new rules about 0.0014 to 0.0022, for the provider reads the whole text once; two calls or a slow provider up to 0.0034. An answer takes 1.5 to 5 s, at times 10 to 20.
-- **The text's length:** `tests/chat.test.ts` refuses rules and dictionary over 77,600 characters on its invented table (85,000 on the real one). To make room take words out first; a higher limit is told to the user with its cost.
+- **The text's length:** `tests/chat.test.ts` refuses context, rules and dictionary over 87,000 characters on its invented table (94,000 on the real one; 77,600 and 85,000 before the context, UD1082). To make room take words out first; a higher limit is told to the user with its cost.
 - **The models** (`model.ts` `MODELS`, the first is where a reader starts; changing the list needs the user's word): `deepseek/deepseek-v4.1-flash-1214`, `deepseek/deepseek-v4.1-flash-1017`, `deepseek/deepseek-v4.1-flash`, `xiaomi/mimo-v2.6-flash`. Low reads as well as High in the
   trials and is quicker; MiMo without its reasoning reads one in five wrong. A change runs `scripts/generate_ai_models_doc.py`.
 - **The page's weight** (`apps/edge-bff/ai_screener/tests/bundle.test.mjs`): the first script under 149,000 bytes (148,430 on 2026-12-29: **nearly full**). What opens on a press goes into `press.ts`, cards into `cards.ts`, a chart into `panes.ts`, each a file of its own.
@@ -156,7 +160,7 @@ Before any of it: is it there already under another name? `GET /v1/said/find?q=`
 
 | What | Start at | Then |
 |---|---|---|
-| **A word people use** that is read wrong or refused | the rule "What the words usually mean" in `chat.ts`; of an indicator its `desc` in `catalog.json` | say it by class, not for the one word; a right and a wrong example; the length test; the same questions before and after (section 6) |
+| **A word people use** that is read wrong or refused | first: is it what the thing means (`context.ts`, a principle that settles its whole class) or how it is written; then the rule "What the words usually mean" in `chat.ts`; of an indicator its `desc` in `catalog.json` | say it by class, not for the one word; a right and a wrong example; the length test; the same questions before and after (section 6) |
 | **An indicator, a filter, a setting** | `catalog.json`; a new choice goes at the **end** of its list, for saved screens name it by its place (`tests/places.json`) | `node scripts/build-series.mjs`; its phrase in `say.json`; `tests/table.test.ts` holds it to the Terminal's formula. No formula is written here. **The next round works everything out again** (9 to 15 minutes, 3 to 4 GB): tell the user first |
 | **A figure another EDGE page shows** | a file like `page-pnl.ts`, an entry in `pages.ts` | the page's own functions, never a copy; a comparison over the whole published file |
 | **A topic** | `topics.json` | its readings by hand in `tests/topics.test.ts` |

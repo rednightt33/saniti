@@ -335,7 +335,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/one-sentence` | One fixed sentence for whatever cannot be answered; a word EDGE has no figure of never lists stocks | `ffd78ffc8` | beta |
 | Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `c1ee5f8c2` | beta |
 
-## Menunggu uji ulang: 1765 item
+## Menunggu uji ulang: 1766 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -705,7 +705,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
-| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 64 | 0 | 59 | 5 | 0 | 0 |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 65 | 0 | 59 | 6 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4229,7 +4229,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-futures-audit/A3-16` | Negative Offset: the newest candles say "Read when the candle closes" | `f8003f2de` | beta | M1728 | 0 |
 | `agents_20261230-futures-audit/A3-17` | 999,999 is written "1000.00K", 999,999,999 "1000.00M" | `f8003f2de` | beta | M1734 | 0 |
 
-### The AI Screener and the AI chat in the Terminal's right panel (lab) (64)
+### The AI Screener and the AI chat in the Terminal's right panel (lab) (65)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4297,12 +4297,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-combinations/M1771` | An average price for a whole sector, and "investor asing" of brokers | `0f79ec041`, `c7a5265f6` | branch | M1771 | 0 |
 | `agent_20261230-combinations/M1785` | Which broker bought most of a sector's stocks | `0f79ec041`, `a36edec4e` | branch | M1785 | 0 |
 | `agent_20261230-combinations/M1786` | "Asing" gone from the sentence of a table over some days | `9efefdddf` | branch | M1786 | 0 |
+| `agent_20261230-context/M1787` | What the data is, told to the model before any rule | `30b5865ea` | branch | M1787 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1765 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1766 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4312,7 +4313,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 309 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2935** |
+| **Total** | | **2936** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
