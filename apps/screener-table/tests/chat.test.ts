@@ -6,6 +6,8 @@ import assert from 'node:assert/strict'; import fs from 'node:fs'; import http f
 import { clock } from '../src/clock.ts';
 import { titleOf } from '../src/words.ts';
 import { WhichStock, behind, clientsIn, inRupiah, stockOf, chartOf, WHICH, MAX_TURNS, SCHEMA, dictionary, listsOf, plainly, question, read, systemPrompt, either, lost, slip, tell, timeless, unset, type Said } from '../src/chat.ts';
+import { chipsOn, stillOn, tongueOf } from '../src/taken-off.ts';
+import { TOPICS } from '../src/topics.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
@@ -164,9 +166,9 @@ test('one call when the answer can be read; the refusal goes back once, then it 
   // earlier turns: the newest few, each with the screen it gave
   seen.length = 0; const turn = { q: 'before', ask: get({ conditions: [C({})] }) }; await asked([reply(good)], [...Array(MAX_TURNS + 2).fill(turn), { q: 'unclear', said: 'Yang mana?' }]); assert.equal(seen[0].length, 2 + 2 * MAX_TURNS); assert.equal(JSON.parse(seen[0][2].content).conditions[0].i, 'I13'); assert.equal(JSON.parse(seen[0].at(-2)!.content).question, 'Yang mana?');
   // what a person took off by hand is said before the question that follows, and only there
-  seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\n[The screen above holds: RSI (Relative Strength Index)]\nq']);
+  seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\n[The screen above holds: ${chipsOn(turn.ask, cat, S)[0].text}]\nq'.replace('${chipsOn(turn.ask, cat, S)[0].text}', chipsOn(turn.ask, cat, S)[0].text)]);
   // the stocks it was narrowed to are in force as well
-  seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ conditions: [C({})], stocks: { ...none, industries: ['Banks'], value_from: 10, radar: [{ list: 'S7', level: 'Standard', days: '' }] } }) }]); assert.match(seen[0].at(-1)!.content, /above holds: RSI \(Relative Strength Index\); stocks\.industries Banks; stocks\.value_from 10; stocks\.radar S7\]\nq$/);
+  seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ conditions: [C({})], stocks: { ...none, industries: ['Banks'], value_from: 10, radar: [{ list: 'S7', level: 'Standard', days: '' }] } }) }]); assert.match(seen[0].at(-1)!.content, /above holds: RSI [^;]*; stocks\.industries Banks; stocks\.value_from 10; stocks\.radar S7\]\nq$/);
   // nothing is in force after a list of stocks alone, or an answer that was no screen
   seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ stocks: { ...none, industries: ['Banks'] } }) }]); assert.equal(seen[0].at(-1)!.content, 'q');
   // what was asked back is answered with a few words: the question before it still holds
@@ -314,4 +316,23 @@ test('an everyday word for an industry takes the kinds of it that are listed apa
   const a = await go('industri telekomunikasi RSI di bawah 30', [both[0]], { note: 'Industri telekomunikasi dibaca sebagai Telecommunication Services. Harian.' }); assert.deepEqual([a.ask.uni.ind, a.note], [both, 'Harian. Termasuk Wireless Telecommunication Services.']);
   assert.deepEqual((await go('industri batu bara RSI di bawah 30', ['Coal'])).ask.uni.ind, ['Coal'], 'support of coal, oil and gas is no kind of coal'); assert.deepEqual((await go('saham Telecommunication Services RSI di bawah 30', [both[0]])).ask.uni.ind, [both[0]]); assert.deepEqual((await go('industri telekomunikasi RSI di bawah 30', both)).ask.uni.ind, both);
   assert.deepEqual((await go('telekomunikasi selain yang wireless, RSI di bawah 30', [both[0]], { stocks: { without: ['industry:Wireless Telecommunication Services'] } })).ask.uni.ind, [both[0]]);
+});
+/* ERRORS M1813: what a person takes off is called by the name it has on the page, and nothing else goes with it */
+test('what is taken off in words goes by the name it has on the page; a second answer stands; a sentence keeps one language', async () => {
+  const was = get({ conditions: [C({}), C({ i: 'I14', op: 'below', v: 40 })], topics: [{ name: 'brokers', is: ['accumulation'] }], stocks: { indices: ['LQ45'] } }), turn = { q: 'saham dengan RSI di atas 60', ask: was }, chips = chipsOn(was, cat, S), names = chips.map(c => c.text), seen: Message[][] = [];
+  const go = async (q: string, xs: object[]) => { seen.length = 0; const l = xs.map(x => reply(said(x))); return question(q, [turn], cat, S, async m => { seen.push([...m]); return l.shift()! }, 'P') }, same = { conditions: [C({}), C({ i: 'I14', op: 'below', v: 40 })], stocks: { indices: ['LQ45'] } }, topic = { topics: [{ name: 'brokers', is: ['accumulation'] }] };
+  const brokers = chips.find(c => c.form === 'topics brokers')!; assert.equal(brokers.text, `Topic: ${TOPICS.brokers.n}: accumulation`);
+  // the model reads the chips as the person does, and where each stands in its form
+  let a = await go('remove filter big brokers', [{ ...same }]); assert.ok(seen[0].at(-1)!.content.includes(`${brokers.text} (topics brokers)`)); assert.ok(names.slice(0, 2).every(n => seen[0].at(-1)!.content.includes(n))); assert.equal(a.calls.length, 1); assert.equal((a.result as any).ask.topics, undefined);
+  // another one taken off in its place: asked for once more, and what is wrong is said by its name; the second answer stands
+  a = await go('remove filter big brokers', [{ ...same, conditions: [C({})], ...topic }, same]); assert.equal(a.calls.length, 2); assert.ok(a.refused[0].includes(brokers.text) && a.refused[0].includes('the answer still has it') && a.refused[0].includes('has lost')); assert.equal((a.result as any).ask.conds.length, 2);
+  a = await go('remove filter big brokers', [{ ...same, ...topic }, { ...same, ...topic }]); assert.equal(a.calls.length, 2); assert.equal(a.result.kind, 'screen');
+  // any chip, in both languages: an indicator, an index, two at once; and of what is named one more thing gone is told
+  for (const [q, x] of [['tolong hapus RSI dong', { ...same, ...topic, conditions: [C({ i: 'I14', op: 'below', v: 40 })] }], ['buang lq45', { ...same, ...topic, stocks: {} }], ['hilangkan syarat RSI dan big broker', { ...same, conditions: [C({ i: 'I14', op: 'below', v: 40 })] }]] as const) { a = await go(q, [x]); assert.equal(a.calls.length, 1, q) }
+  a = await go('hapus RSI', [{ ...same, conditions: [C({ i: 'I14', op: 'below', v: 40 })] }, { ...same, ...topic, conditions: [C({ i: 'I14', op: 'below', v: 40 })] }]); assert.equal(a.calls.length, 2); assert.ok(a.refused[0].includes(`has lost "${brokers.text}"`));
+  // no word of taking off, a name that stands nowhere, a column: nothing is held against the answer
+  for (const q of ['asing buang RSI', 'yang RSI di atas 70', 'hapus yang jelek', 'hapus kolom RSI', 'remove the RSI column']) assert.equal(stillOn(q, chips, chips), null, q); assert.ok(stillOn('coba hapus topik big brokers', chips, chips));
+  // the words of the program are in the language of the note, unless the question is plainly in the other
+  a = await go('remove filter big brokers', [{ ...same, language: 'id', note: 'The topic was removed and the other filters stay as they were.' }]); assert.equal(a.language, 'en'); a = await go('yang ini tidak dipakai dan hapus saja', [{ ...same, language: 'id', note: 'The topic was removed and the other filters stay as they were.' }]); assert.equal(a.language, 'id');
+  assert.deepEqual(['Net beli dihitung 5 hari dan yang dipakai pasar reguler.', 'RSI', 'Read as the 5 days of the regular market.'].map(tongueOf), ['id', null, 'en']);
 });

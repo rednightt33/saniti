@@ -102,6 +102,7 @@ by hand, a name chosen with @). The text is made once for a table and stays the 
 | `inRupiah` | a broker ranked by its share where rupiah was meant |
 | `nearby` | "near a line" without how near |
 | `otherCandles` | a timeframe named once and not on every condition |
+| `stillThere` | "remove filter big brokers" with another chip taken off in its place, or with it (`src/taken-off.ts`) |
 | `denied` | "bukan uptrend", "tidak oversold" written as the thing itself |
 | `kept` | "selain bank", "kecuali BBCA", and nothing left out |
 | `anotherDay` | "kemarin", "tanggal 16 Desember", "2 hari lalu", and the newest day in the form |
@@ -218,6 +219,7 @@ Read before you build; each cost a deploy, a day or the user's trust at least tw
 | What happens | Why | What to do, and what holds it | ERRORS |
 |---|---|---|---|
 | A part of the question is gone and nothing says so | a field is read by one reader and not by the other; a reader returns before the rest | every field is used or refused; try the field with **every** kind of answer, not with the one it was made for. `form.ts`, `lost`, `either`, `otherCandles`; a check is tried with the same thing said in words, in small letters and in slang | M1507, M1510, M1555, M1559, M1612, M1670, M1749, M1752 |
+| The person calls a thing by its name on the page, and the model knows it by the name in its form ("remove filter big brokers") | what the model is told of the screen above was written for the form, not from the page's own words | tell it in the words of the page (`chipsOn` in `src/taken-off.ts`, from `words.ts`) and hold the answer against the name; tests/chat.test.ts takes off every kind of chip | M1813 |
 | The words of an answer name another setting, side or day than the one that was worked out | the figure and its label are made from two sources | one source for both (`paramsOf`, `withName`), and a test over the whole catalog that compares the number in the words with the one in the series | M1699, M1717, M1747, M1751, M1753 |
 | "EDGE cannot answer", and it can for fewer stocks or with one word less | a limit, or who the buyer is, told to the model in a refusal it cannot act on; the person hears the fixed sentence | a refusal for size ends in a smaller answer that says so; what the question says in as many words ("investor asing" beside brokers) the program puts in the form itself (`theirs` in `chat.ts`) | M1771, M1785 |
 | "That is not in the data", and it is | the rules tell how a thing is made, not the word a person uses for it | write the person's word into the rules; `cannot` names what can be asked | M1588, M1605, M1688 |

@@ -26301,6 +26301,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1813 — "Remove filter big brokers" took off another filter and left the one of that name, and one sentence was half English and half Indonesian (found 2026-12-30 by the user on the beta, two pictures; fixed the same day in `SHA`, on the branch; tested by its author only)
+
+- **Symptom:** a screen held RSI, "Net buying by type (Institutions, Foreign clients ...)" and "Topic: Big brokers: accumulation". Asked "remove filter big brokers", the answer took off the net buying and kept the topic. Its sentence: "Filter net buying by broker type (institutions, foreign clients) was removed; the bandar accumulation topic stays. Ada 17 saham yang broker besarnya akumulasi ...".
+- **Verified root cause:** (1) the model is told the screen above in the words of its form, not of the page (`src/chat.ts` `question`, the line "The screen above holds"): "Net buying by broker type" and "topic brokers accumulation". The name "Big brokers" stands nowhere in what it reads, so it took the nearest. Nothing held the answer against the name. (2) The note is the model's, the rest of the sentence the program's in the language the model gives as a field; the two were not held together. In 159 earlier notes they never differed: it takes an English question in a conversation in Indonesian.
+- **General class:** a person calls a thing by the name the screen shows, and the reader knows it by another. Every chip whose name is not the form's: topics, Radar lists, a ranking, a size, an index by its code.
+- **Solution (permanent, the names derived from the page's own words, `src/taken-off.ts`):** the line gives the chips as the page writes them. An answer to a question that takes something off is held against it: what was named is gone, and what was not named is still there; else it is asked for once more, with both told by name. The second answer stands. The rule stands in the text the model reads. The sentence takes the language of the note, unless the question is plainly in the other.
+- **The same fix elsewhere:** "hapus RSI", "buang lq45", "hilangkan syarat RSI dan big broker". **Not here:** "hapus kolom RSI" (a column has its own way), "asing buang BBCA" (it sells).
+- **Not covered:** a thing called by neither its name nor its topic's ("hapus yang tadi"): the model's own reading; a test, a table or a figure over time asked to lose a condition is not held against its chips.
+
 ### M1812 — One answer in nine was thrown away for one that had been cut off: of two calls under way the first to come was taken, whole or not (found 2026-12-30 by the agent in a hundred of the thousand questions; fixed the same day in `6d7485f67`, on the branch; tested by its author only)
 
 - **Symptom:** 11 of 100 answers came back "cut off", were asked again, and ended as 5 "cannot", 2 unread and 4 answers, after 24 to 51 s. The user's question over BBTN (M1808) lost its first try the same way.
