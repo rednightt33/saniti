@@ -1,6 +1,6 @@
 # TEMUAN pemeriksaan EDGE tiap jam
 
-Pemeriksaan terakhir: 2026-12-31T01:50:53+07:00
+Pemeriksaan terakhir: 2026-12-31T04:50:46+07:00
 
 Dibaca dan diperbarui oleh scheduled task "Pemeriksaan EDGE tiap jam" (perintah user 2026-12-30). Baris "Pemeriksaan terakhir" dipakai `watch.py` sebagai
 awal pemeriksaan berikutnya. Pertanyaan pengguna Screener tidak pernah ditulis di sini: hanya jenis masalahnya dan contoh buatan sendiri.
@@ -24,6 +24,9 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 | T8 | 31/12 00:39 | AI Screener (beta) | 10 saham urut abjad dari 38 yang angkanya sama (102,4) | Contoh buatan: tabel satu sektor dibuka, lalu diminta "tambahkan yang paling banyak dibeli asing". Kolom pembeliannya ditambahkan, tetapi urutannya tetap memakai momentum sektor, yang sama untuk semua saham sektor itu (terbaca di `rank` pada bacaan AI). Yang tampil penjualan bersih asing (HEAL -1,70, DKHH -1,72, DGNS -0,18 miliar, 5 hari sampai 23/12); yang benar KLBF 15,67, MIKA 3,00, SIDO 2,15. ERRORS M1817 (dipasang di beta sesudah itu) hanya membuat urutan yang seri itu diberitahukan; permintaan urutan baru yang terlewat belum tercatat di sana. Belum diuji ulang ke AI (berbayar). | BARU: usul ke sesi AI Screener yang sedang bekerja |
 | T9 | 31/12 00:04 | AI Screener (beta) | 1 saham (UNIC), naik 3 dari 5 hari | Kata "konsisten" pada "naik tajam 5 hari secara konsisten" tidak menjadi syarat dan tidak diberitahukan: yang dibaca hanya "lebih tinggi dari 5 hari lalu". Angka UNIC 0,837, 0,835, 0,814, 0,898, 1,035, 1,102: turun dua hari dulu. Penyebab di sisi model belum dibuktikan. | BARU |
 | T10 | 31/12 00:34 sampai 00:43 | AI Screener (beta) | 5 pertanyaan | Sudah dicatat sesi lain dari pengguna: ERRORS M1813, M1814, M1815 (dua pertanyaan), M1816. Perbaikan M1813 sampai M1815 ada di beta (`2f1459dd`, memuat `e230c83`; screener-table-beta diunggah 01:15), diuji pembuatnya saja. M1816 (nama 3 broker per saham) belum dibuat: menunggu user, UD1089. | SUDAH DIKETAHUI |
+| T11 | 31/12 03:22 | AI Screener (beta) | 35 saham, seharusnya 6 | Contoh buatan: sesudah "yang asing beli 3 hari berturut-turut" dan "hanya yang sektornya menguat", orang meminta "institusi jual 20 hari tapi beli 5 hari". Syarat sektor ikut, syarat asing hilang; catatannya hanya menyebut peringkat yang dilepas. Terbukti dari `read_as` pertanyaan sebelum dan sesudahnya. Dengan syarat asing: SDRA, TLKM, ARTO, PRDA, NAIK, TSPC. Jenis yang sama dengan baris pertama AI_SCREENER.md bagian 7. Sebab di sisi model belum dibuktikan. | BARU: usul ke sesi AI Screener |
+| T12 | 31/12 03:23 | AI Screener (beta) dan konektor | tidak terjawab; seharusnya 5 saham | Contoh buatan: "beli 5 harinya lebih besar dari jual 20 harinya". Log `ask` 03:23:28: 4 percobaan, 51 detik; satu jawaban terpotong, satu ditolak di `same` (pertanyaan lanjutan salah ditulis; penolakan yang mana tidak tercatat), lalu menyerah. Bentuk yang benar pun belum ada: `minus` hanya mengurangi, dan `per` menganggap kosong setiap pembagi yang tidak di atas 0 (`screen.ts:441`), jadi hasilnya 0. Konektor lalu memberi alasan yang salah: "507 stocks have no figure here, most of them for too short a history" (`screener_connector.py:266`); tanpa pembagian itu hanya 11. Benar menurut database (miliar, 5 hari / 20 hari): BRIS 16,03 / -14,86; ARTO 5,50 / -0,21; BNBR 0,74 / -0,29; KETR 0,29 / -0,10; PRDA 0,29 / -0,19. | BARU: usul ke sesi AI Screener |
+| T13 | 31/12 03:17 | AI Screener (beta) | MIKA 14,6 miliar; pasar reguler saja 4,7 | "Dibeli institusi" dihitung di semua pasar, padahal aturannya sendiri pasar reguler (`chat.ts:208`), dan catatannya kosong. Angkanya benar untuk semua pasar; tiga teratas (ASII, BBCA, SINI) sama. | BARU, kecil |
 
 ## 2. Yang memang selalu begitu (jangan dilaporkan sebagai masalah)
 
@@ -62,10 +65,13 @@ Pilih jenis yang belum ada atau yang paling lama tidak diuji.
 | 31/12 01:50 | broker | broker YP beli bersih 5 hari di atas Rp 5 miliar | benar: 9 dari 9, angkanya sama; nyaris masuk VKTR (4,305) memang tidak |
 | 31/12 01:50 | candlestick dan volume | Bullish Engulfing hari ini, volume di atas 1,5x | benar: 11 dari 11. DILD dan ZYRX memenuhi versi TA-Lib di database tetapi dilewati: rentang candle sebelumnya 2 tick, aturan EDGE minimal 3 |
 | 31/12 01:50 | tanggal lampau | RSI 14 di bawah 30 pada 30/11, nilai transaksi minimal Rp 10 miliar | benar: 2 dari 2 (MTEL 23,56; CTRA 29,17); nyaris masuk MMIX (Rp 8,75 miliar) memang tidak |
+| 31/12 04:50 | sektor | sektor di posisi Leading, dan kenaikan sektor dibanding IHSG sebulan | benar: 189 saham dari 3 sektor (Healthcare, Financials, Infrastructures); kekuatan dan momentumnya sama dengan hitungan dari indeks IDX. Nyaris masuk IDXPROPERT (kekuatan 99,92) memang tidak. "1 month" dihitung sejak 30/11 |
+| 31/12 04:50 | Radar | ada di minimal 2 daftar, Standard | benar: 17. Database 19 bila varian S6D dihitung terpisah; BELL dan BUVA hanya S6 dan S6D_RANK (bukan varian bawaan) |
+| 31/12 04:50 | timeframe 1h | RSI 14 di 1h di bawah 30 | benar: 57. Database 53 pada bar 16:00, dan DCII serta KOPI dari bar terakhirnya sendiri (2 sisanya tidak dirinci). 14 saham dicocokkan satu per satu, 13 sama. Nyaris masuk AVIA (30,43) memang tidak. WSKT 0 di Screener, 7,49 di database: riwayatnya dimulai ulang (UD670) |
 
 Pemeriksaan 30/12 23:39: tidak ada uji, alat konektor tidak ada (T5). Pemeriksaan 23:50: sama.
 
-Belum diuji: sektor, pola grafik, Radar, screen siap pakai, timeframe 1h dan 4h, volatilitas, untung-rugi broker, musiman.
+Belum diuji: pola grafik (tidak ada tabelnya di database, jadi hanya bisa dicocokkan dengan harga), screen siap pakai, timeframe 4h, volatilitas, untung-rugi broker, musiman.
 
 ## 5. Kesalahan Screener per jenis (untuk laporan pagi)
 
@@ -79,6 +85,13 @@ Belum diuji: sektor, pola grafik, Radar, screen siap pakai, timeframe 1h dan 4h,
 | Nama broker per saham diganti satu angka gabungan | 1 | M1816, terbuka |
 | Urutan yang diminta terlewat | 1 | T8, baru |
 | Syarat "konsisten" terlewat tanpa diberitahukan | 1 | T9, baru |
+
+31/12 04:50, 6 pertanyaan (semuanya halaman Screener, tidak ada dari Terminal): 4 benar, 2 salah (T11, T12). Dicocokkan dengan database: net institusi 5 dan 20 hari 15 saham, net asing harian, rata-rata beli Top 3 (RATU, POLA, IDEA), indeks sektor.
+
+| Jenis | Kali | Status |
+|---|---|---|
+| Syarat dari pertanyaan sebelumnya hilang tanpa diberitahukan | 1 | T11, baru |
+| "Tidak bisa dijawab" padahal datanya ada (dua periode dibandingkan) | 1 | T12, baru |
 
 ## 6. Perubahan yang dipantau (perintah user 2026-12-30: "setiap perubahan yang kamu lakukan ini dimasukkan ke dalam schedule. Takutnya kamu ada unintended impact yang kita overload")
 
