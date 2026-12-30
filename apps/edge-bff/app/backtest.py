@@ -36,6 +36,7 @@ from .shell_files import first_read, not_modified
 OWNER_TRIAL_DAYS = 90        # contract.ts OWNER_TRIAL_DAYS (K6 a)
 from .store import StoreError
 from . import logs, wake
+from .strict_json import dumps, loads
 
 logger = logging.getLogger('edge_bff.backtest')
 # The service's uvicorn configures only its own loggers (uvicorn, uvicorn.error, uvicorn.access) and nothing here sets
@@ -92,42 +93,6 @@ class WorkerTimeout(WorkerUnavailable):
     def __init__(self, error):
         self.error = error
         super().__init__(error['code'])
-
-
-def _reject(value):
-    raise ValueError(f'{value} is not JSON')   # NaN / Infinity: the contract never sends them (contract.ts units)
-
-
-def _double(text):
-    """A JSON number with a fraction or an exponent as the double it is; one beyond a double (1e400, -1e999 would load
-    as inf) is refused as NaN and Infinity are (review V2): the relay could not send it (httpx's JSON refuses inf)."""
-    value = float(text)
-    if not math.isfinite(value):
-        _reject(text)
-    return value
-
-
-def _whole(text):
-    """A JSON integer as the int it is; one beyond a double (1 and 400 zeros) is refused as _double refuses 1e400, by
-    the double it rounds to (review V2a): the relay would send its digits, and the worker's JSON.parse reads them as
-    Infinity, as it reads 1e400."""
-    if not math.isfinite(float(text)):
-        _reject(text)
-    return int(text)
-
-
-def loads(raw):
-    """JSON that the contract can carry: no NaN or Infinity, no number beyond a double, no string UTF-8 cannot encode
-    (a lone surrogate, the escape "\\ud800" or the bytes that would encode it, which json reads too; review V2b). Input
-    nested deeper than the parser's recursion limit is no such JSON either: its RecursionError is a ValueError here.
-    Every caller refuses these as it refuses malformed JSON (a request body 422 INVALID_INPUT before anything is
-    relayed, a worker answer outside its API)."""
-    try:
-        value = json.loads(raw, parse_constant=_reject, parse_float=_double, parse_int=_whole)
-        dumps(value)    # UTF-8, as the relay sends it: UnicodeEncodeError (a ValueError) on a lone surrogate
-    except RecursionError as e:
-        raise ValueError('JSON nested deeper than the parser takes') from e
-    return value
 
 
 def same_request(stored, sent):
@@ -271,10 +236,6 @@ def finite(value):
         return math.isfinite(value)
     except OverflowError:
         return False
-
-
-def dumps(value):
-    return json.dumps(value, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()
 
 
 def failure_of(e, url=''):
