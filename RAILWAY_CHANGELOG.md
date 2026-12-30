@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER, EDGE calls no AI for an unusual change by itself; `ai-trader-engine` `64da34b0`, `ai-gateway` `1d7766b5`
+
+- **The user's go (2026-12-31 WIB):** "Agree. Panggilan otomatis Edge. Dinonaktifkan dulu saja." The live site is untouched.
+- **1. `ai-trader-engine` `64da34b0`** (it was `49a2cc72`) SUCCESS 19:30 UTC. **2. `ai-gateway` `1d7766b5`** (it was `cf4bd723`). **3.** The texts of the ten scheduled tasks: the sentence about the call replaced by who decides when an AI is called.
+- **Rollback:** the two deployments named, or `SHIFT_ON = True` with the sentences of before.
+
 ## 2026-12-30 — EXEC-AI-TRADER, the figures of a test by a file and a page without dollars; `ai-gateway` `cf4bd723`, `edge-bff` `01d164cd` on `a9f6ebfaa`
 
 - **The user's go (2026-12-31 WIB):** "Oke, pasang ke Claude 2 dengan tambahan kalimat itu dan kerjakan keluhan AI."; "saya tidak mau melihat angka dolar dimanapun ... hanya berlaku untuk di page AI trader". The live site is untouched.
