@@ -81068,6 +81068,33 @@
    "author_test": "By its author: tests/chat.test.ts, tests/heard.test.ts, and the blind trial verification/screener/ask_trial/blind.mjs, whose questions three agents wrote.",
    "recheck_action": "Read the context against the rules and the dictionary for two things said otherwise; ask questions of who, when and how much in words that stand nowhere in it; on the page, in the chat and through the connector.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1787"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Database",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1804"
+   ],
+   "key": "errors/M1804",
+   "finding_id": "M1804",
+   "title": "Postgres's cache stood between the jobs, for an eviction kept a restart's margin",
+   "finding": "Postgres at about 2 GB from 06:00 to 09:00 and 16:15 to 20:50 WIB; of 25 refused drops in 37 hours 10 had no reason but the clock. Postgres-Assets is cleaned only by its own jobs.",
+   "fix_commits": [
+    "9e54b3869"
+   ],
+   "fix_note": "EVICT_AHEAD_MINUTES, evict_other, EVICT_URL_<NAME>",
+   "author_test": "By its author only: test_restart_postgres.py, the function on a throwaway PostgreSQL 16.",
+   "recheck_action": "After the deploy: the cron's log at the ticks between the evening's jobs, the length of those jobs before and after, a restart by the button still refused within 45 minutes of a cron, a second database that refuses or fails.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1804"
   }
  ]
 }
