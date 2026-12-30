@@ -52,3 +52,6 @@ test('a word EDGE has no figure of: the model is told, a list by its nearest ind
   // told once, the model answers as it should; where the question says itself what it takes the word for, or uses it for something else, its second answer stands
   assert.equal((await says(`${q} dong`, { conditions: [side] }, no)).kind, 'cannot'); assert.equal((await says('gorengan, maksudnya ATR in Percent di atas 5', { conditions: [C('I31', 'above', 5)] }, { conditions: [C('I31', 'above', 5)] })).kind, 'screen'); assert.equal((await says('saham yang RSI di bawah 90, buat spring cleaning', { conditions: [C('I13', 'below', 90)] }, { conditions: [C('I13', 'below', 90)] })).kind, 'screen');
 });
+test('a share asked for is told as a share, not as a count alone', async () => {
+  const a = await ask('berapa persen saham yang RSI-nya di bawah 90?', [C('I13', 'below', 90)]), n = a.answer; assert.equal(a.note, `${n.match} dari ${n.eligible} saham, yaitu ${(100 * n.match / n.eligible).toFixed(1).replace('.', ',')}%.`); assert.equal((await ask('saham yang naik lebih dari 5 persen', [C('chg_1d_pct', 'above', 5)])).note, '');
+});
