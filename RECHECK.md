@@ -326,7 +326,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-coins` | The AI chat over a coin's chart, stage 3a | `4dddb6745`, `fd5b428b4`, `26531b7f3`, `40ad1f9be`, `4b6115eb5`, `5f8b4c68d` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-states` | The Terminal's chat marks a state of any indicator: extreme, normal, positive, rising, turned, back to normal, highest | `55adccd2e`, `41b7f6d46` | branch |
 
-## Menunggu uji ulang: 1607 item
+## Menunggu uji ulang: 1638 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -694,6 +694,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
+| Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 0 | 31 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4113,21 +4114,57 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1715` | edge-bff keeps about 200 MB after every scheduled pattern scan | `be973e6ec` | beta | M1715 | 0 |
 
+### Futures indicators: audit 30 Desember (31)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261230-futures-audit/A3-1-F1` | Candles that were never measured are called "wajar" (normal): on every weekly and monthly chart, and in the first 300 days of a daily one | `5f872ca62` | branch | M1728 | 0 |
+| `agents_20261230-futures-audit/A3-1-F2` | Contrast colour on Funding Rate: an unusually LOW positive rate is orange and the legend reads it as longs paying unusually much | `5f872ca62` | branch | M1728 | 0 |
+| `agents_20261230-futures-audit/A3-1-F3` | Open Interest Flow says "price up" on a red candle (and the reverse): it reads the futures price from close to close, the chart draws another market, and nothing says so | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-1-F4` | Absorption gives a false reason, and a false count of candles, where the chart is older than the contract | `5f872ca62` | branch | M1728 | 0 |
+| `agents_20261230-futures-audit/A3-1-F5` | Two days on which the source hardly recorded liquidations read as days with almost none, one of them the day of the FTX fall | `5f872ca62` | branch | M1732 | 0 |
+| `agents_20261230-futures-audit/A3-1-F6` | Long/Short Trap, Long ÷ short: orange and grey bars of the same height, both ending at the line | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-1-F7` | A candle that carries the figures of the 5 minutes before it says "per candle" and nothing else | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-1-F8` | Aggressive side, % of OI: after a hole in the readings the percentage is of a number that was never open | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/B3-1` | When open interest stops coming, today's 4h, daily, weekly and monthly candle keeps an hours-old open interest as the current one, and Open Interest Flow can say the opposite | `5f872ca62` | branch | M1727 | 0 |
+| `agents_20261230-futures-audit/B3-2` | XMR 28 December: Binance's price file is missing, so its readings file, out since 29 December 07:46 UTC, is not read either; nobody is told | `5f872ca62` | branch | M1731 | 0 |
+| `agents_20261230-futures-audit/B3-3` | Funding Rate per year is wrong around a change of the funding interval | `5f872ca62` | branch | M1730 | 0 |
+| `agents_20261230-futures-audit/B3-4` | Trap: over a hole in open interest the page shows a figure where the published file says 'not known' | `5f872ca62` | branch | M1727 | 0 |
+| `agents_20261230-futures-audit/B3-5` | Open Interest Flow by Aggressive side adds up only the 5 minutes that have open interest and does not say so | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/B3-6` | A page that stays open gets yesterday's top traders up to 12 hours late | `5f872ca62` | branch | M1729 | 0 |
+| `agents_20261230-futures-audit/A3-1` | The Collapse button of a pane stands over the newest figure on the axis and hides its unit | `5f872ca62` | branch | M1733 | 0 |
+| `agents_20261230-futures-audit/A3-2` | Loaders and Inventory never say that the live figures are late (audit2/3 F7 is only half fixed) | `5f872ca62` | branch | M1729 | 0 |
+| `agents_20261230-futures-audit/A3-3` | Several charts with Crosshair sync: the line stands on 19 Dec, the figures are those of 24 Dec | `5f872ca62` | branch | M1726 | 0 |
+| `agents_20261230-futures-audit/A3-4` | Contrast colour: weak buying is painted orange as "Luar biasa (atas beli, ...)" (audit/5 F4 came back in the new switch) | `5f872ca62` | branch | M1728 | 0 |
+| `agents_20261230-futures-audit/A3-5` | Too little history: false reasons, on real HYPE (audit/5 F11 fixed only where the chart begins with the contract) | `5f872ca62` | branch | M1728 | 0 |
+| `agents_20261230-futures-audit/A3-6` | Accounts long / short: "As usual" and "More long than usual" do not follow the chosen Reference line | `5f872ca62` | branch | M1728 | 0 |
+| `agents_20261230-futures-audit/A3-7` | Open Interest Flow does not say which reading is on | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-8` | The info of Long/Short Trap is false since 30 Dec: "Siapa yang masuk dibaca seperti Open Interest Flow" | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-9` | Long/Short: All vs Top Traders with the contrast on All accounts has two oranges with two meanings | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-10` | Connection lost: nothing says the figures are old until the pointer goes over the chart | `5f872ca62` | branch | M1729 | 0 |
+| `agents_20261230-futures-audit/A3-11` | "Could not be loaded: trying again" stays after it stopped trying | `5f872ca62` | branch | M1729 | 0 |
+| `agents_20261230-futures-audit/A3-12` | Contrast legends of Open Interest Flow and HAKA/HAKI Strength leave out what is above and below zero | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-13` | Tips and infos that do not hold for what opens or for the switch | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-14` | "price up" on a red candle: the name reads the contract's price, the chart shows spot | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-15` | Absorption writes the move it compares with as "0.0%" or "−0.0%" | `5f872ca62` | branch | M1734 | 0 |
+| `agents_20261230-futures-audit/A3-16` | Negative Offset: the newest candles say "Read when the candle closes" | `5f872ca62` | branch | M1728 | 0 |
+| `agents_20261230-futures-audit/A3-17` | 999,999 is written "1000.00K", 999,999,999 "1000.00M" | `5f872ca62` | branch | M1734 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1607 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1638 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 170 |
+| `open` | belum diperbaiki | 171 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 300 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2757** |
+| **Total** | | **2789** |
 
-Dari 170 baris `open`, 103 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 171 baris `open`, 104 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
