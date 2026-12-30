@@ -26308,11 +26308,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a ranking by a figure that belongs to the group: every figure of the part "Sector strength", by sector and by industry.
 - **Solution (permanent):** the engine tells of a figure whether every stock of a row has one and the same (`same`, read from the figures, no list of names); such a row opens with all its stocks and no ranking. A ranking asked in words whose stocks all have one figure says so: "All 38 stocks have the same figure, so none comes first".
 
-### M1816 — Asked for the three brokers that bought each stock most, the AI Screener showed one sum without a name (found 2026-12-30 by the user, picture with an X: "harusnya ada nama broker X Y Z"; open: a mockup is with the user, UD1089)
+### M1816 — Asked for the three brokers that bought each stock most, the AI Screener showed one sum without a name (found 2026-12-30 by the user, picture with an X: "harusnya ada nama broker X Y Z"; fixed the same day in `SHA`, on the branch; tested by its author only)
 
 - **Symptom:** "Coba sekarang keluarin Top 3 broker loadersnya untuk setiap ticker, investor type domestic" added a column "Top buyers − sellers, Rp".
 - **Verified root cause:** no answer has a place for it. The brokers are told by name of one stock (its card), or of several stocks added together (`by-broker.ts`). The figures are there: every broker's net buying of every stock, by its clients, is on the engine's disk (`flows.ts`).
-- **Plan:** a table with a row for each stock and its three brokers by name and amount; the AI Screener and the Terminal's chat only, never the connector (the user's rule).
+- **General class:** a question for names answered with their sum, because the form has a figure and no names.
+- **Solution (permanent, `src/top-brokers.ts`; EXEC UD1089, by the mockup the user agreed to):** a table with a row for each stock and its first, second and third broker by code and amount, and the three together: buyers or sellers, of everybody, of foreigners or domestic investors, through every broker or one type, over 1 to 250 days or between two days. Read off the sums on the
+  engine's disk, so no stock's own file is asked for. It can be added to a list like an average price. The connector has it as `top_brokers` ("Konektor oke juga sih"): three names at most, over 5 trading days or more.
+- **Not covered:** a condition by a named broker's place ("saham yang YP masuk top 3"); the brokers over time (stage 2).
 
 ### M1815 — An average price could not be added to a list, nor a table put in the order of its own column: twice "EDGE tidak dapat menjawab" (found 2026-12-30 by the user, picture with two X; fixed the same day in `e230c8315`, on the beta since 2026-12-30 (`2c99e039a`); tested by its author only)
 
