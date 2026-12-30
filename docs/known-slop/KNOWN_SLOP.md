@@ -353,7 +353,7 @@ names what to measure.
   0; a locked or refused file read as an empty one; a guard around the fetch but not the parsing.
 - **Detect (measured).** A poison probe (a field of some bars set to missing: the Screener generator's), an empty view, a
   view past the last data date, a refused file, in the unit tests and the page check.
-- **Examples.** M791 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
+- **Examples.** M1819 (a count of 0 on a week chart where four of five signs had no 300 candles), M1820 (a percentile of a series that is mostly zero: 8 cents "unusual"; try a limit on the quietest coin), M791 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
   `C1207-C03`, `C1207-F02`, `C1207-F03`, `C1207-F04`, `C1207-I03`, `3f/SERVE-4`, `3f/SERVE-8`,
   `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`.
 
@@ -430,7 +430,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1821 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -1605,6 +1605,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1781 | A price that touched its level between two readings, and came back, was never alerted | KS-45, KS-19 |
 | M1782 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
 | M1783 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
+| M1819 | Exhaustion wrote 0 where nothing could be counted | KS-14, KS-21 |
+| M1820 | A liquidation of eight cents was "unusual" on a quiet coin | KS-14, KS-19 |
+| M1821 | Exhaustion said more than it had read: "shorts crowded" while most accounts were long | KS-21, KS-45 |
+| M1822 | An alert silent when a sign could not be told just before the mark | KS-45, KS-26 |
 | M1785 | "Which broker bought most of a sector's stocks" answered with "cannot", the figures being there | KS-44 |
 | M1786 | "Paling banyak dibeli" without "asing" as soon as the days stood before it | KS-21 |
 | M1787 | The model was told how to fill the form and nowhere what the data is; two rules contradicted each other | KS-44, KS-23 |
