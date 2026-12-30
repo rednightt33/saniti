@@ -83,6 +83,7 @@ DAILY = '1D'
 PART_BARS = 10_000              # the most candles of one part (D5)
 PART_MONTHS = (1, 3, 6, 12, 24, 48, 96)
 OLDER_TIMEFRAMES = '30m,1h,4h'  # ASSET_OLDER_TIMEFRAMES: the timeframes whose parts before `archive` are published (T4)
+CONTRACT_OLDER = ''             # ASSET_CONTRACT_OLDER_TIMEFRAMES: those published so beside them of a coin with a perpetual contract alone, price and contract (EXEC-AI-TRADER)
 # what a calendar of asset_catalog means for a file; an asset of another calendar is left out and logged, as
 # asset-redis-worker leaves it out: its day needs its own rule first
 # what a page reads of a market's clock, so it writes no "when the market never closes" of its own (D7): the zone its
@@ -436,12 +437,13 @@ def named_keys(manifest):
 
 
 class Publisher:
-    def __init__(self, conn, store, n=None, clock=None, sleep=time.sleep, get=None, older=None):
+    def __init__(self, conn, store, n=None, clock=None, sleep=time.sleep, get=None, older=None, deep=None):
         self.conn, self.store, self.sleep = conn, store, sleep
         self.uploads = Uploads(store, n or threads())
         self.clock = clock or (lambda: dt.datetime.now(UTC))
         self.get = get or fetch
         self.older = {t for t in (older if older is not None else os.environ.get('ASSET_OLDER_TIMEFRAMES', OLDER_TIMEFRAMES)).split(',') if t in TIMEFRAMES}
+        self.deep = {t for t in (deep if deep is not None else os.environ.get('ASSET_CONTRACT_OLDER_TIMEFRAMES', CONTRACT_OLDER)).split(',') if t in TIMEFRAMES}
         self.months = {tf: part_months(s) for tf, s in TIMEFRAMES.items()}
         self.written = self.bytes = self.read_rows = self.reread = 0
         self.ref_written = {}
@@ -512,7 +514,7 @@ class Publisher:
             intraday.pop(tf, None)
             return
         blocks = parts_between(first, last, months)
-        wanted = blocks if tf in self.older else blocks[-2:]
+        wanted = blocks if tf in self.older_of(key) else blocks[-2:]
         had, empty, out = entries_of(old), set(old.get('empty', [])), {}
         for pid, lo, hi in wanted:
             e = had.get(pid)
@@ -551,6 +553,10 @@ class Publisher:
             'history': {'first': iso(first), 'published_from': min(out.values(), key=lambda e: e['from'])['first'],
                         'parts': len(out), 'rows': sum(e['rows'] for e in out.values())}}
 
+    def older_of(self, key):
+        """The timeframes whose every part is published of an asset."""
+        return self.older | (self.deep if key in self.contracts else set())
+
     # ---- one asset ---------------------------------------------------------------------------------------------------
     def publish_asset(self, a, m, changes, full):
         """Every file of the asset that changed, then its manifest (after its files are in the bucket)."""
@@ -561,7 +567,7 @@ class Publisher:
             self.publish_series(a, tf, m, changes.get(tf), full)
         if not m.get('intraday'):
             m.pop('intraday', None)
-        if full or derivatives.due(self.conn, self.contracts.get(a['key']), m.get('derivatives'), self.clock().timestamp()):
+        if full or derivatives.due(self.conn, self.contracts.get(a['key']), m.get('derivatives'), self.clock().timestamp(), self.older_of(a['key'])):
             derivatives.publish(self, a, m, self.contracts.get(a['key']), TIMEFRAMES, parts_between, encode, iso)
         m.update({'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'ticker': code, 'kind': 'asset', 'instrument': a['instrument'],
                   'signature': signature(a['instrument'], self.older), 'generated_at': self.clock().isoformat()})
@@ -733,7 +739,7 @@ class Publisher:
             if state:
                 self.store.put('state.json', json.dumps({**state, 'refs': refs}, separators=(',', ':')).encode(), 'application/json')
             return {'logos': len(chosen)}
-        parts = {'bars': PART_BARS, 'older': sorted(self.older)}
+        parts = {'bars': PART_BARS, 'older': sorted(self.older), 'deep': sorted(self.deep)}
         everything = mode == 'backfill' or state.get('format') != FORMAT or state.get('parts') != parts or state.get('seen_load') is None
         changes = {}
         if not everything:
@@ -747,7 +753,7 @@ class Publisher:
             m = manifests.get(code)
             reason = 'all' if everything else 'new' if not m else 'pairs' if m.get('signature') != signature(a['instrument'], self.older) \
                 else 'candles' if a['key'] in changes else 'name' if m.get('instrument') != a['instrument'] \
-                else 'derivatives' if derivatives.due(self.conn, self.contracts.get(a['key']), m.get('derivatives'), self.clock().timestamp()) else None
+                else 'derivatives' if derivatives.due(self.conn, self.contracts.get(a['key']), m.get('derivatives'), self.clock().timestamp(), self.older_of(a['key'])) else None
             if reason:
                 todo.append((a, reason))
                 why[reason] = why.get(reason, 0) + 1
@@ -814,7 +820,8 @@ def verify(conn, store, only=None):
     """Every published file against the database, candle by candle -> the list of differences."""
     assets, _ = read_assets(conn)
     problems, files, candles = [], 0, 0
-    older = set(((store.get_json('state.json') or {}).get('parts') or {}).get('older', []))
+    held = (store.get_json('state.json') or {}).get('parts') or {}
+    older, deep = set(held.get('older', [])), set(held.get('deep', []))
     with_candles = []
     contracts = derivatives.contracts(conn)
 
@@ -865,7 +872,7 @@ def verify(conn, store, only=None):
             if series['current'] != parts_between(last, last, series['months'])[0][0]:
                 problems.append(f"{code} {tf}: the current part is {series['current']}, the newest candle is in another")
             named, blocks = entries_of(series), parts_between(first, last, series['months'])
-            for pid, lo, hi in (blocks if tf in older else blocks[-2:]):
+            for pid, lo, hi in (blocks if tf in older or tf in deep and a['key'] in contracts else blocks[-2:]):
                 if pid in named:
                     same(f'{code} {tf} {pid}', named.pop(pid), conn.execute(BARS_SQL, (a['key'], tf, lo, hi)).fetchall(), INTRADAY_COLUMNS)
                 elif conn.execute(COUNT_SQL, (a['key'], tf, lo, hi)).fetchone()[0]:
