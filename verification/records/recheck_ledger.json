@@ -75473,7 +75473,9 @@
    "fix_commits": [
     "4dddb6745",
     "fd5b428b4",
-    "26531b7f3"
+    "26531b7f3",
+    "40ad1f9be",
+    "4b6115eb5"
    ],
    "fix_note": "apps/screener-table/src/coin.ts, ask.ts; apps/edge-bff/ai_screener/src/over-coin.ts, beside-coin.ts, beside-chart.ts, beside-past.ts; apps/edge-bff/terminal/src/app/lab/chat/, app/rail.ts, main.ts, app/context.ts",
    "author_test": "By its author: apps/screener-table/tests/coin.test.ts, ai_screener/tests/beside-coin.test.ts, chat_frames.test.ts, tests/test_ai_screener_beside_chart.py, chat_check.mjs; BTC's real figures against a count made apart from it (the mock-ups). The paid model has not been asked yet.",

@@ -318,7 +318,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-1` | The AI chat beside the Terminal's chart, stage 1 | `16cc8abb6`, `2ce51ec71` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-alike` | "Find what is like this" beside the Terminal's chart | `27be03584`, `d756cb704`, `6c562646a`, `0419d00a1` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-2` | The AI chat beside the Terminal's chart, stage 2: big days, a broker's trail, a test of the past, settings by their number | `9897ff32e`, `be89c60be` | beta |
-| The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-coins` | The AI chat over a coin's chart, stage 3a | `4dddb6745`, `fd5b428b4`, `26531b7f3` | branch |
+| The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-coins` | The AI chat over a coin's chart, stage 3a | `4dddb6745`, `fd5b428b4`, `26531b7f3`, `40ad1f9be`, `4b6115eb5` | branch |
 
 ## Menunggu uji ulang: 1602 item
 
