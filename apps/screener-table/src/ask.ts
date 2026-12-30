@@ -16,7 +16,7 @@ import { today } from './clock.ts';
 import { dayT } from './idle.ts';
 import { log } from '../../screener-worker/src/log.ts';
 import { INDEX } from './prices.ts';
-import { FORM, WRITES, exampleOf, explain, usedInTable, usedOf, type Explained } from './explain.ts';
+import { FORM, WRITES, exampleOf, explain, usedInMeasure, usedInTable, usedOf, type Explained } from './explain.ts';
 import { MODELS, ModelError, Prices, callSoon, type Client, type Message, type Reply } from './model.ts';
 import { Refused, figuresOf, type Ask, type Screener, type Cond } from './screen.ts';
 import { tabled, tableOf } from './tables.ts';
@@ -166,7 +166,7 @@ export class Questions {
       const reading = known ?? (book ? questionOfCoin(q, turnsOfCoin(book, body.turns), book, S, call(level, schemaOf()), this.prompt.text, selected) as unknown as Promise<Asked> : question(q, turns, this.cat, S, call(level, schemaOf()), this.prompt.text, selected, (b, t) => tabled(S, this.cat, b, t), { day: d => this.past(d, S), test: (b, t) => this.run(S, b, t), measure: (b, m) => ready(S, () => measured(S, b, m, S.table.file.meta.price ?? '')), on })); if (!known) this.hold(key, reading); const a = await reading, r = a.result, calls = known ? [] : [...a.calls], tries = calls.length, sum = (f: (r: Reply) => number) => calls.reduce((s, r) => s + f(r), 0); let said: Explained | null = null; const card = turns.findLast(t => t.ask && !t.table || t.stock) ?? {} as Partial<Turn> /* what stands above: a screen, or the card of one stock */;
       // what something means: the program's own text and a figure of the screen above, written again in the language of the question by a second, short call
       // what the screen above used is the program's to tell: no second call
-      const top = turns.findLast(t => t.ask || t.stock) /* what stands right above, a chart or a table included */; if (r.kind === 'explain' && r.above && top?.table && top.ask) said = { kind: 'explain', items: usedInTable(S, top.ask, top.table, this.asks(S, top.ask).words, this.cat, a.language === 'id'), plain: false };
+      const top = turns.findLast(t => t.ask || t.stock) /* what stands right above, a chart or a table included */; if (r.kind === 'explain' && r.above && top?.measure && top.ask) said = { kind: 'explain', items: usedInMeasure(S, top.ask, top.measure, askedOf(S, top.ask, top.measure, S.table.file.meta.price ?? '').parts.map(p => p.text), this.cat, a.language === 'id'), plain: false }; else if (r.kind === 'explain' && r.above && top?.table && top.ask) said = { kind: 'explain', items: usedInTable(S, top.ask, top.table, this.asks(S, top.ask).words, this.cat, a.language === 'id'), plain: false };
       else if (r.kind === 'explain' && r.above && !card.ask && card.stock) said = { kind: 'explain', items: [readFrom(S, card.stock, card.part ?? 'all', card.over, a.language === 'id')], plain: false };
       else if (r.kind === 'explain' && r.above) { const b = turns.findLast(t => t.ask && !t.table)?.ask; said = !b ? { kind: 'explain', items: [], plain: false } : { kind: 'explain', items: [], plain: false, used: usedOf(b, this.screen(S, b).words, r.things, this.cat) } }
       else if (r.kind === 'explain') {
