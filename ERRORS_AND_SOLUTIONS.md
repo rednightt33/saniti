@@ -26445,6 +26445,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
 - **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
 
+### M1803 — A strategy whose coins alone were changed stood there as never tested (found 2026-12-30 while reading what an AI is told of a new version; fixed the same day, on `dev`; tested by its author only)
+
+- **Symptom:** a version saved with other `tickers` and nothing else was answered with "It stands on no test", and its row lost the experiments of the version before; the page and the journal then had no test beside it.
+- **Verified root cause:** `apps/ai-gateway/app/alarms.py` `BESIDE_THE_TEST` names what a test of a rule does not depend on, and the coins were not among it, though a test is written down coin by coin.
+- **General class:** a list of what may change without a new test that misses a field: the coins, and any field an entry rule gets later (a stop that follows the price is no such field: it changes the test).
+- **Fixed (permanent):** `coins` is in the list. A coin the test was never tried on is told so by itself (`cases.per_coin`). The longest time (`hold_hours`), which stands beside the rule, now is part of the test: with another one the tests are named anew.
+- **Verified:** `tests/test_gateway.py` `test_the_week_and_a_time_that_stays_with_what_was_tested`; the suites of gateway and engine (235).
+
 ### M1802 — EDGE's count of a strategy went in 5 minutes before a trade does, so that a trade could have its stop reached in the count and not live (found 2026-12-30 in the first daily audit; changed the same day on the user's "Ok", on `dev`; tested by its author only)
 
 - **Symptom:** trade 10 (claude-6, long LIT): by its rule stopped at 2.1258, itself still open, its stop at 2.1203. The fills of eight trades were −0.4% to +1.5% off the count's.

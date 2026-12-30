@@ -8,6 +8,14 @@
 - **Read back:** the connector's `how_to_ask` begins with the market and its data. On the engine, no model asked (`verification/screener/new_screener/tables_live.py`): average prices of AK, BK and ZP for foreign clients in 39 healthcare stocks 2.8 s, of all foreigners in the 139 stocks of the largest sector 7.6 s, the brokers of the energy stocks 0.1 s; asked again 0.03 s.
 - **Rollback:** `screener-table-beta` from `d44346b5b`; `main` back to the pages of `f70276fbc` by a revert.
 
+## 2026-12-30 — EXEC-AI-TRADER, stage one of the ways out; `asset-indicator-worker` `3c82294b`, `ai-gateway` `0866316d`, `ai-trader-engine` `2a95c2d5`
+
+- **The user's go (2026-12-30):** "Oke, jalankan tahap 1 sekarang", to a list of twelve, and "Kemudian batas trade maks hold 48 jam tolong dihilangkan juga ya, ganti dengan seminggu". The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `asset-indicator-worker` `3c82294b`** (it was `150bd150`) SUCCESS 16:39 UTC. **2.** `20261230_140_ai_trader_exits.sql` (DATABASE_CHANGELOG). **3. `ai-gateway` `0866316d`** (it was `5420ce14`) and **`ai-trader-engine` `2a95c2d5`** (it was `a143fcb8`) SUCCESS 16:40 UTC. **4. The ten scheduled tasks:** their text, read back and compared with the file it was sent from; nobody had changed one since. **5. The beta's page** with this push: the talk carries what the owner has open. No variable. The table of stops and targets costs some 15 ms a strategy and coin once a day: no change of cost.
+- **First look:** 16:40 UTC, `claude-1` and `claude-4` called for an unusual change of XMR, which both hold: 8 indicators at the 16:30 close.
+- **Rollback:** `ai-trader-engine` `a143fcb8`, `ai-gateway` `5420ce14`, then `asset-indicator-worker` `150bd150`, and the texts of before (`git show f5e9ec9db:apps/ai-gateway/task/`); the columns of the migration may stay, `hold_hours` goes back by its last lines.
+
 ## 2026-12-30 — EXEC-AI-TRADER: EDGE's counts go in as a trade does live; `asset-indicator-worker` `150bd150`, `ai-gateway` `5420ce14`, `ai-trader-engine` `a143fcb8`
 
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya ubah statistik EDGE supaya masuk 5 menit sesudah candle tutup, di masa yang data 5 menitnya ada?" The live site is not in it.
