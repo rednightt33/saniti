@@ -2,6 +2,9 @@
    `data`: what it is counted from. Two indicators that share a source say the same thing twice. tests/catalog.test.ts fails when an indicator of the contract has no entry here. */
 export interface Means { what: string; high: string; low: string; data: readonly string[] }
 const FUT = 'futures taker flow', SPOT = 'spot taker flow', OI = 'open interest', ACC = 'accounts', PRICE = 'price';
+/** the reading a figure is described by here, where the Terminal opens with another: Open Interest Flow by who was aggressive, not by the way of the price (UD1051). Whoever tells a figure in these words
+    calculates it so: the AI traders (catalog.ts) and the AI chat over a coin (apps/screener-table/src/coin.ts) */
+export const READ_AS: Readonly<Record<string, Record<string, unknown>>> = { dv_oi_flow: { by: 'Aggressive side' } };
 export const MEANS: Readonly<Record<string, Means>> = {
   dv_cvd_futures: { what: 'Aggressive (taker) buying minus aggressive selling on the futures market: per candle (delta) and summed (cvd).', high: 'buyers hit the offer more than sellers hit the bid', low: 'sellers hit the bid more than buyers hit the offer', data: [FUT] },
   dv_cvd_spot: { what: 'The same on the spot market, where coins are bought to hold and no leverage is used: per candle (delta) and summed (cvd).', high: 'spot buyers are the aggressive side', low: 'spot sellers are the aggressive side', data: [SPOT] },

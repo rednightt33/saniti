@@ -1542,6 +1542,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1702 | Five tests red on `main` for a day: lists not told of new files, test files sharing one database (the agent in CI, 2026-12-29) | KS-24, KS-29 |
 | M1703 | A live price made every indicator draw its whole history again: the pointer stood still up to 0.75 s (the user, 2026-12-29) | KS-13 |
 | M1715 | A server that stays up reads 18 MB of JSON itself and keeps what the reading took: 200 MB a scan (the user, 2026-12-30) | KS-12, KS-39 |
+| M1717 | The futures' Reference line without the contrast colour of the stocks', and nobody told (the user, 2026-12-30) | KS-24, KS-44 |
 
 ### Checker findings with no ERRORS entry
 

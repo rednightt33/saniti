@@ -69,6 +69,14 @@ const times = (a: number | null, b: number | null) => a === null || b === null ?
     chart"): the second form is an output of its own, so each keeps its colours -> the figure it draws */
 export const FORMS: Record<string, string> = { cvd_b:'cvd', delta_l:'delta', oi_l:'oi', change_l:'change', rate_l:'rate', paid_l:'paid', short_l:'short', long_l:'long', ls_b:'ls', short_b:'short', z_l:'z', all_b:'all',
   trap_l_l:'trap_l', trap_s_l:'trap_s', ratio_l:'ratio', share_l:'share', buy_l:'buy', sell_l:'sell', took_l_l:'took_l', took_s_l:'took_s' };
+/** "Contrast colour above the line" (UD1050, the user 2026-12-30: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"): on, and a line to be beyond */
+export const isLit = (p: Params): boolean => !!p.ref_color && (p.ref ?? 'Off') !== 'Off';
+/** `lit`: 1 beyond the line of a figure with one measure (above an average; outside a band or two percentiles, on either side, as the Flow indicators' data/refLine.ts), 0 within and
+    before there is a line. The sizes on two sides have a mark each already */
+const withLit = (o: Record<string, Col>, p: Params) => { if (!isLit(p)) return o;
+  if (o.st) o.lit = o.st.map(x => p.ref === 'Average' ? +(x === 1) : +!!x);
+  if (o.took_l) for (const k of ['took_l', 'took_s']) o[`lit_${k}`] = o.big.map((x, i) => +(x === 1 && !!o[k][i]));      // one mark of both directions: a side without a bar has none
+  return o };
 const bothForms = (o: Record<string, Col>) => { for (const [k, of] of Object.entries(FORMS)) if (of in o) o[k] = o[of]; return o };
 
 /* "Rolling candles (1 = per candle)" (the user 2026-12-28: "identify indikator yang sifatnya futures, tapi tidak ada rolling"), as the stocks' "Rolling days (1 = daily)": the total of the
@@ -92,7 +100,7 @@ function add(key: string, defaults: Params, outs: string[], calc: (D: ContractBa
   DEFAULTS[key] = defaults;
   F[key] = ((B: any, given: Params = {}) => {
     const n = B.C.length, D = B.D as ContractBars | undefined;
-    return bothForms(D ? calc(D, { ...defaults, ...given }, n) : Object.fromEntries(outs.map(o => [o, empty(n)])));
+    const p = { ...defaults, ...given }; return bothForms(D ? withLit(calc(D, p, n), p) : Object.fromEntries(outs.map(o => [o, empty(n)])));
   }) as any;
 }
 
@@ -149,12 +157,25 @@ add('dv_ls_top', { plot:'Line', ...SD, ref:'Off', ref_of:'Top traders' }, ['all'
 /* who opened and who closed (the user 2026-12-27: "Long open hijau pekat, Long close hijau muda, Short merah pekat, short close merah muda"; "Yang saya maksud cara 2 adalah
    cara 2 di sini"): opened above zero, closed below it. In percent of the open interest the candle, or the first of the rolling ones, began with (what is open at its end less what
    was added), or in USDT at each candle's price ("in value"). The bars of one side stand on each other: `open_l` and `close_l` are drawn to the end of both, with the shorts in front */
+/** the usual names, by the way of the price over the candle (UD1051, the user 2026-12-30: "maybe diganti namanya dengan istilah umum"): open interest up with the price a long buildup, against it
+    a short buildup; open interest down with the price a long unwinding, against it a short covering. One of the four for each candle; none where the price stands still. The Terminal opens with it (registry.json); a reader that names no reading gets the one by who was aggressive, as before:
+    the AI traders and the AI chat, whose words say so */
+export const byPrice = (p: Params) => p.by === 'Price direction';
+function buildups(D: ContractBars, n: number): Col[] {
+  const out = [empty(n), empty(n), empty(n), empty(n)];
+  for (let i = 1; i < n; i++) { const a = D.oi[i - 1], b = D.oi[i], c = D.c[i - 1], d = D.c[i]; if (a === null || b === null || c === null || d === null) continue;
+    const move = b - a, up = d > c; for (const o of out) o[i] = 0; if (move && d !== c) out[move > 0 ? up ? 0 : 1 : up ? 3 : 2][i] = Math.abs(move) }
+  return out;
+}
 add('dv_oi_flow', { plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
-  const value = p.unit === 'USDT', parts = [D.xl, D.xs, D.yl, D.ys].map(v => rolled(!v ? empty(n) : value ? v.map((x, i) => times(x, D.c[i])) : v, rolling(p))), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
-  const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = D.oi[i] === null ? 0 : D.oi[i]! - net(i); return began > 0 ? 100 / began : null });
+  const value = p.unit === 'USDT', parts = (byPrice(p) ? buildups(D, n) : [D.xl, D.xs, D.yl, D.ys]).map(v => rolled(!v ? empty(n) : value ? v.map((x, i) => times(x, D.c[i])) : v, rolling(p))), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
+  const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = byPrice(p) ? D.oi[i - rolling(p)] ?? 0 : D.oi[i] === null ? 0 : D.oi[i]! - net(i);      // by the price a candle that stood still counts for nothing, so the parts do not add up to the way there
+    return began > 0 ? 100 / began : null });
   const [xl, xs, yl, ys] = parts.map(v => v.map((x, i) => times(x, by[i]))), both = (a: Col, b: Col) => each(n, i => a[i] === null || b[i] === null ? null : a[i]! + b[i]!);
   const opened = both(xl, xs), closed = both(yl, ys), { up, lo, far_a, far_b } = sided(opened, closed, p);
-  return { up, lo, far_a, far_b, open_l:opened, open_s:xs, close_l:under(closed), close_s:under(ys), xl, xs, yl:under(yl), ys:under(ys) };
+  /* one colour for both sides leaves them told apart by its strength: the shorts are pale then and are drawn to the end of both, over the longs (the same colour, so what lies under them stays full) */
+  const front = isLit(p) ? { open_l:xl, open_s:opened, close_l:under(yl), close_s:under(closed) } : { open_l:opened, open_s:xs, close_l:under(closed), close_s:under(ys) };
+  return { up, lo, far_a, far_b, ...front, xl, xs, yl:under(yl), ys:under(ys) };
 });
 
 /* what is left of the longs and shorts opened in the last days and is at a loss now (the user 2026-12-27: "Long trap, short trap, seberapa besar"), longs below zero, shorts above it;
@@ -172,7 +193,7 @@ add('dv_trap', { show:'USDT', plot:'Histogram', days:PUBLISHED_DAYS, ...PCT }, [
   const share = each(n, i => l[i] === null || s[i] === null || l[i]! + s[i]! <= 0 ? null : 100 * l[i]! / (l[i]! + s[i]!) - 50), top = Math.log10(RATIO_TOP), fold = (v: number) => Math.max(-top, Math.min(top, v));
   /* the line of a comparison is measured on the longs' part, in both views, so that they mark the same candles; it ends where the bars can */
   const m = measure(share, p), line = (v: Col): Col => v.map(x => { if (x === null) return null; const y = Math.max(-50, Math.min(50, x)); return p.show === 'Long ÷ short' ? fold(Math.log10((50 + y) / (50 - y))) : y }), one = p.show === 'Long %' || p.show === 'Long ÷ short';
-  return { share, ratio:share.map((x, i) => x === null ? null : fold(Math.log10(l[i]! / s[i]!))), tone:barTone(share, m.st, p.ref === 'Off'), up:one ? line(m.up) : sizes.up, lo:one ? line(m.lo) : sizes.lo, trap_l:under(l), trap_s:s, big_l:sizes.far_b, big_s:sizes.far_a, in_l:of(H.el, n), in_s:of(H.es, n), px:D.c };
+  return { share, ratio:share.map((x, i) => x === null ? null : fold(Math.log10(l[i]! / s[i]!))), tone:barTone(share, m.st, p.ref === 'Off'), ...(one ? { st:m.st } : {}), up:one ? line(m.up) : sizes.up, lo:one ? line(m.lo) : sizes.lo, trap_l:under(l), trap_s:s, big_l:sizes.far_b, big_s:sizes.far_a, in_l:of(H.el, n), in_s:of(H.es, n), px:D.c };
 });
 /* over the chart's own candles, each candle's average of what came in since the first one; the chart itself counts a chosen period from the contract's rows (entryDef.ts) */
 add('dv_entry', {}, ['in_l', 'in_s', 'in_b'], (D, _p, n) => {

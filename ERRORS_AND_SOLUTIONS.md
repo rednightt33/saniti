@@ -25836,6 +25836,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1717 — The futures indicators' Reference line came without the contrast colour every stock indicator has, and the user was not told (found 2026-12-30 by the user: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"; fixed on the session branch, not deployed)
+
+- **Symptom:** Average, Percentile and Standard deviation were there, "Contrast colour above the line" was not. On HAKA/HAKI Strength, Open Interest Flow and All vs Top Traders a bar beyond its line looked like any other.
+- **Verified root cause:** UD1030 ("Semuanya harus ada sih kotak kayak gini") was built from the names of the choices in the user's screenshot; the stocks' block has one more parameter (`ref_color`, `flowRegistry.json`), left out because the futures bars had colours of their own for it. That choice was the agent's and stands in no record.
+- **General class:** a setting block copied to new members by its look and not by its parameters (KS-24); a part left out without a word (KS-44).
+- **Solution (permanent):** the switch on all fourteen that draw every bar, off by default; which output marks each figure stands in one table (`HITS`, `app/lab/deriv/index.ts`). `derivatives_reference.test.ts` walks the registry: a futures indicator with a Reference line and no switch fails, and each bar is held against the line as drawn, in every view.
+- **Does not cover:** Absorption Bubbles (a bubble is drawn beyond its line only); the line form of Strength and Open Interest Flow, which has no Reference line.
+- **Lesson:** a block that is to be "the same as" another is compared parameter by parameter, and what is left out is told.
+- **Found beside it:** five tests of `fullscreen.test.ts` red on `main` since `4dddb6745`: their stand-in page had no `<body>`, which the right side's fold reads since then. The page itself was right; the stand-in has one now.
+
 ### M1703 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed in `25fc40ce0`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** 5M chart of a coin, the pointer moved without rest: smooth while the price stands, smooth without indicators; with six futures indicators and a price a second frames of 116 to 750 ms, about 20 over 100 ms in 14 seconds (1.9 s at half the processor's speed).
