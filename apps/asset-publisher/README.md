@@ -47,7 +47,8 @@ in the form of the stock files. Every key this job names is made in one place, w
 | `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | the display bucket `terminal-display` (references to its variables) |
 | `ASSET_PUBLISH_MODE` | `daily` (default), `backfill`, `logos`, `verify`, `cleanup`, `neighbours` (lists the bucket, read-only: what is beside `assets/`); several in order with commas |
 | `ASSET_PUBLISH_ONLY` | optional, a comma list of asset codes: a trial with those assets only |
-| `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4) |
+| `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4), of the candles and, since 2026-12-30, of a coin's contract (manifest `derivatives.older`) |
+| `ASSET_CONTRACT_OLDER_TIMEFRAMES` | those published so beside them for a coin with a perpetual contract alone, candles and contract (default none). No chart asks for them: a test on the past does (`/bundle` `since`, EXEC-AI-TRADER) |
 | `ASSET_BUCKET_THREADS` (16), `ASSET_DELETE_AFTER_SECONDS` (600) | only to change the default |
 
 What a run reads stays in Postgres-Assets' memory as file cache, which Railway bills (the night's run of 1.9 million rows left 1.8 GB for an hour and more on 2026-12-28: the loader's own

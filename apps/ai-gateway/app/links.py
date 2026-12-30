@@ -7,6 +7,7 @@ import time
 from urllib.parse import parse_qsl, urlencode
 
 PREFIX = '/data/'
+FREE = ('from', 'to')       # the days of a past: whoever holds the address may set them himself
 
 
 class Links:
@@ -14,7 +15,7 @@ class Links:
         self.secrets, self.clock = {t: hashlib.sha256(b'links of ' + k.encode()).digest() for t, k in traders}, clock
 
     def _sig(self, trader, method, path, q):
-        said = '\n'.join([method, path, *(f'{k}={q[k]}' for k in sorted(q) if k != 'sig')])
+        said = '\n'.join([method, path, *(f'{k}={q[k]}' for k in sorted(q) if k not in ('sig', *FREE))])
         return base64.urlsafe_b64encode(hmac.new(self.secrets[trader], said.encode(), hashlib.sha256).digest()).decode().rstrip('=')
 
     def make(self, base, trader, method, path, minutes, **q):

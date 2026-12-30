@@ -27,7 +27,7 @@ class FakeWorker:
     def __init__(self):
         self.fresh, self.down, self.long, self.price, self.asked = True, False, False, 100.0, []
         self.past, self.busy, self.lines = PAST, False, {}
-        self.transport = httpx.MockTransport(self.answer)
+        self.transport, self.reach = httpx.MockTransport(self.answer), None
 
     def answer(self, r):
         self.asked.append((r.url.path, dict(r.url.params)))
@@ -36,7 +36,7 @@ class FakeWorker:
         assert r.headers['x-indicator-worker-key'] == 'w' * 32
         q, path = r.url.params, r.url.path
         if path == '/health':
-            return httpx.Response(200, json={'coins': [{'ticker': 'CRYPTO:BTC', 'frames': [{'tf': '1h', 'past': 2160}]}, {'ticker': 'CRYPTO:HYPE'}]})
+            return httpx.Response(200, json={'coins': [{'ticker': 'CRYPTO:BTC', 'frames': [{'tf': '1h', 'past': 2160, **({'reach': self.reach} if self.reach else {})}]}, {'ticker': 'CRYPTO:HYPE'}]})
         if path == '/v1/catalog':
             return httpx.Response(200, json=CATALOG)
         if path == '/v1/rehearse' and r.method == 'POST':

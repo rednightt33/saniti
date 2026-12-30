@@ -248,6 +248,11 @@ class BundleRequest(Strict):
     # also alone; lab (the beta's admin only, DERIVATIVES_LOCK) until the user releases it. `board` (EXEC-INDICATOR-BOARD):
     # the coin's one short file for the Indicators tab, the newest candles and rows of five timeframes (asset-publisher board.py)
     derivatives: str | None = Field(default=None, pattern=r'^(?:[0-9]{1,3}[mh]|1D|board)$')
+    # EXEC-AI-TRADER (user 2026-12-30: "Ya pokoknya yang ada di database harus ada juga di AI"): a test on the past reads an asset's
+    # older parts too (manifest `older`, which no chart asks for): of the timeframe's candles and of its contract every part that holds
+    # a moment from `since` up to `until` (days, UTC; `until` alone means nothing). Without `since` the answer is what it was
+    since: dt.date | None = None
+    until: dt.date | None = None
     # UD601 step 1 (user 2026-12-24, ERRORS M1081): the reference files the opening page reads beside the ticker (its
     # ticker, broker, logo and bond lists) in the same call, granted in the same transaction: five calls of one opening
     # waited for each other at the account's lock. Which names exist is the publication's (GET /reference/NAME), never a
@@ -271,6 +276,28 @@ class BundleRequest(Strict):
 ALGO_LOCK = {'locked': True, 'capability': 'terminal.edge_algo',
              'reason': 'EDGE algo is a lab feature: the administrator\'s beta only, until it is released'}
 ALGO_PARTS = ('recent', 'older')
+
+
+def past_of(m):
+    """{timeframe: {from, begins}} of a coin with a contract: the first candle its price and its contract are both published of, the older parts included
+    (/bundle `since`), and the first one each column of the contract is known of (epoch seconds)."""
+    out = {}
+    for tf, begins in ((m.get('derivatives') or {}).get('begins') or {}).items():
+        files = (m.get('datasets') or {}).get('price', {}).get('files') or {}
+        price = instant(((m.get('intraday') or {}).get(tf, {}).get('history') or {}).get('published_from') if tf != '1D' else min((f['first'] for f in files.values()), default=None))
+        if price is not None and 'c' in begins:
+            out[tf] = {'from': int(max(price, begins['c'])), 'begins': begins}
+    return out
+
+
+def parts_of(files, older, body):
+    """[(part, file)] of an asset's series, oldest first: what a chart opens with, and with `since` every part of the span asked for."""
+    opening = [(p, files[p]) for p in ('all', 'archive', 'current') if p in files]
+    if not body.since:
+        return opening
+    lo, hi = body.since.isoformat(), (body.until or dt.date.max).isoformat()
+    # an entry's `from` and `to` (exclusive) are UTC moments that begin with their day
+    return [(p, f) for p, f in [*((f['part'], f) for f in older or []), *opening] if p == 'all' or (f['to'][:10] > lo and f['from'][:10] <= hi)]
 DERIVATIVES_LOCK = {'locked': True, 'capability': 'terminal.derivatives',
                     'reason': 'The derivatives of a coin are at the lab stage: the unlimited caller of the beta only.'}
 
@@ -1105,7 +1132,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         # process holds, which its cached manifest belongs to; a reader that pairs it with /state (the Screener's
         # cross-check) sees when two answers come from two publications (two processes, or a run between the reads)
         return {'ticker': ticker, 'window': m.get('window'), 'generated_at': m.get('generated_at'), 'datasets': out,
-                'intraday': intraday, 'published_at': bucket.publication()}
+                'intraday': intraday, 'published_at': bucket.publication(), **({'past': past_of(m)} if caps is None and m.get('derivatives') else {})}
 
     pruned = {'at': None}                                    # the first grant of a worker prunes once
 
@@ -1277,8 +1304,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         # the published files, which hold older bars
         bars_capped = bool(series and not intraday_lock and caps and caps.history_days is not None)
         if series and not intraday_lock and not bars_capped:
-            chosen += [('intraday', part, series['files'][part]) for part in ('archive', 'current')
-                       if part in series.get('files', {})]
+            chosen += [('intraday', *x) for x in parts_of(series.get('files', {}), series.get('older'), body)]
         # FUTURE_PLAN EDGE-ALGO-FLOW: the EDGE algo parts (recent first), counted with the bundle; lab: the unlimited
         # caller only (ALGO_LOCK); a ticker without them (not a common stock, not built yet) answers no file
         algo = m.get('algo') or {}
@@ -1288,7 +1314,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         perpetual = m.get('derivatives') or {}
         if body.derivatives and caps is None:
             series_of = perpetual.get('files', {}).get(body.derivatives) or {}
-            chosen += [('derivatives', part, series_of[part]) for part in ('all', 'archive', 'current') if part in series_of]
+            chosen += [('derivatives', *x) for x in parts_of(series_of, (perpetual.get('older') or {}).get(body.derivatives), body)]
         made = {}
         if capped or bars_capped:
             ticker_quota(caller, body.ticker)                # before any bucket read of a cut
@@ -1353,6 +1379,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         if body.derivatives:
             out['derivatives'] = dict(DERIVATIVES_LOCK) if caps is not None else {
                 'timeframe': body.derivatives, **{k: perpetual.get(k) for k in ('contract', 'venue', 'spot', 'through')},
+                **({'begins': (perpetual.get('begins') or {}).get(body.derivatives) or {}} if body.since else {}),
                 'files': [{**file_answer(None, f, ttl), 'part': part} for n, part, f in chosen if n == 'derivatives']}
         # every intraday timeframe of the ticker, so a page knows which it can offer before asking for one
         timeframes = {tf: {k: s.get(k) for k in ('first', 'last', 'rows', 'bars_per_year')} for tf, s in intraday.items()}
