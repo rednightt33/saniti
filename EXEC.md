@@ -32705,8 +32705,34 @@ server (sekitar 10 MB per tab yang terbuka, tanpa kebocoran).
 **Pilihan user:** OI change (nama "12h" atau diubah ke 1 candle); warna hanya untuk yang ekstrem sekarang; Stochastic 20/80 atau 10/90 (sekarang ekstrem 33% waktu); nilai terkecil likuidasi; arti hijau dan merah; chart digeser dengan jari di HP (aturan
 bersama semua chart, `shared/chart-zoom.ts`).
 
+### Sembilan perbaikan sesudah audit (user 2026-12-30: "Ok" untuk "Boleh saya kerjakan sembilan perbaikan itu di branch, tanpa memasangnya dulu ke beta?")
+
+Di branch `claude/indicator-board`, **belum dipasang di mana pun**; pemasangan ke beta (`edge-bff` saja) menunggu izin terpisah. Commit `41dd99fcc` dan `f77b71e5b`. Setiap perilaku lama dikembalikan sekali untuk melihat tesnya gagal.
+
+| No | Yang diminta | Sekarang | ERRORS |
+|---|---|---|---|
+| 1 | Trap dari 5 menit | Tepat sampai 3 hari untuk saat ini dan 24 jam terakhir, angka yang sama di semua timeframe (HYPE: meleset 0,00). Lebih dari 3 hari: bagian lamanya masih dari baris per jam | M1744 |
+| 2 | Urutan terbalik | Angka satu sisi diurutkan dan diperingkat menurut besarnya, untuk semua indikator yang satu sisi | M1745 |
+| 3 | "Live" yang jujur | Label menyebut keadaan sebenarnya; angka dari berkas tampil abu-abu tanpa warna sampai data live masuk; koin yang berhenti diberi cincin kecil; stream diam dan berkas gagal dicoba terus | M1749 |
+| 4 | Setting panjang yang berat | Dicoba dulu apakah berkas pendek sudah cukup: RSI 15 dan EMA 50 tidak lagi meminta berkas penuh; EMA 200 menyimpan 1.200 dari 8.712 candle; yang tidak dipakai dilepas | M1750 |
+| 5 | Short Accounts kosong | Memakai angka terakhir yang diketahui, paling lama 15 menit (aturan Terminal yang sudah ada) | M1747 |
+| 6 | "Only if also" | Candle yang lebih panjang dibaca seperti keadaannya saat itu | M1746 |
+| 7 | HAKA/HAKI | Angka, warna, garis dan kalimat dari satu market yang sama; kalimat menyebut titik tengahnya | M1748 |
+| 8 | HP | Tekan lama membuka menu, chart muncul sesudah sel ditekan, Add indicator tidak bertumpuk, huruf kolom isian 16 px | M1751 |
+| 9 | Pesan yang keliru | "Loading" saat memuat; timeframe kolom disebut; angka di luar batas ditolak dengan keterangan; koma diterima | M1752 |
+| + | Ditemukan saat menguji | Satu dari enam tekanan pada sel yang angkanya bergerak hilang; sekarang tidak ada | M1753 |
+
+**Batasan, asalnya, dan apakah sudah disetujui:** tidak ada batas baru untuk hitungan atau warna. Yang dipakai adalah yang sudah ada: 7 menit untuk harga yang terlambat dan 3 menit untuk layanan futures (tahap 3), 50 detik untuk stream yang diam dan 15 menit untuk rasio akun (Terminal). Yang baru hanya cara kerja, bukan penolakan: tekan lama 550 milidetik (sama dengan Pattern Scan), coba lagi setiap 60 detik,
+paling lama 5 detik menunggu semua berkas sebelum stream dibuka lagi. Isian angka memakai batas Terminal yang sama; dulu diganti diam-diam, sekarang diberi tahu.
+
+**Diuji:** tes Terminal, Strategy Monitor, dan cek tampilan sebelas bagian (dua baru: fresh, phone); angka HYPE yang sebenarnya; satu gambar 11 koin 97 menjadi 104 milidetik. Tidak dilihat di iPhone sungguhan.
+
+**Tidak dikerjakan, dicatat saja:** kolom atau koin yang ditarik ke tempat paling akhir jatuh satu tempat sebelumnya; menekan satu jam di 24h map membuka chart di candle terbaru, bukan di jam itu; umur sinyal tidak tertulis di sel; open interest hari ini milik TradingView dan direvisi sedikit oleh Binance besoknya, tanpa keterangan di halaman; Trap di chart Terminal untuk hari selain 3 masih dari baris per jam.
+
 ### Menunggu user
 
+- Izin memasang sembilan perbaikan ini di beta.
+- Enam pilihan dari audit (daftar "Pilihan user" di atas), belum dijawab; semuanya dibiarkan seperti sebelumnya.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
 
 ### Tidak termasuk

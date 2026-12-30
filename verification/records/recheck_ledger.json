@@ -77147,6 +77147,277 @@
     "2e799b904"
    ],
    "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1744",
+   "finding_id": "M1744",
+   "title": "Long/Short Trap of another number of days than 3 said a different figure in every timeframe",
+   "errors": [
+    "M1744"
+   ],
+   "finding": "HYPE, 2 days, 07:00 WIB: 66.8 % of the open positions at a loss were longs on 15 minutes, 51.6 % on an hour. Against every 5 minutes: 15 minutes 1.2 points off in the median (12 % of the candles over 5 points), an hour 2.6 (23 %).",
+   "fix_note": "ERRORS M1744, Fixed",
+   "author_test": "By its author only: HYPE's real files: 0.00 points off in the last 24 hours, 1 and 2 days, 15m and 1h; coin.test.ts (1, 2, 3 days in five timeframes against every 5 minutes; fails on the old code).",
+   "recheck_action": "Hold Long/Short Trap at 2 days of other coins against a count from every 5 minutes, in the first minutes of an hour and of a day too.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1744",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1745",
+   "finding_id": "M1745",
+   "title": "The largest \"Longs liquidated\" came last: figures drawn under zero were ranked upside down",
+   "errors": [
+    "M1745"
+   ],
+   "finding": "Sorted high to low, Longs liquidated began with $0 and ended with the largest; \"Lower than 99 % of the last 300\" stood beside the largest of them; \"Sort by most extreme\" was right by accident only.",
+   "fix_note": "ERRORS M1745, Fixed",
+   "author_test": "By its author only: board.test.ts: every one-sided figure of every futures indicator, a large coin over a small one (fails on the old code).",
+   "recheck_action": "Sort each liquidation, trap, flow, taker and absorption column and look at the order and the line over the chart.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1745",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1746",
+   "finding_id": "M1746",
+   "title": "\"Only if also\" on longer candles read what nobody knew yet",
+   "errors": [
+    "M1746"
+   ],
+   "finding": "A 5-minute column with \"RSI 1h low\" beside it: the candle of 16:05 was coloured by the RSI the hour had at 16:59. Latest and the 24h map showed signals that could not have been seen.",
+   "fix_note": "ERRORS M1746, Fixed",
+   "author_test": "By its author only: coin.test.ts: for four moments and four timeframes, every figure of all 23 indicators on the candles \"as they stood\" is that of a coin that was given nothing later; board.test.ts: a fall in the last ten minutes of an hour (fails on the old code).",
+   "recheck_action": "Pick a signal of Latest with a condition on longer candles and compute it by hand with the data until its close.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1746",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1747",
+   "finding_id": "M1747",
+   "title": "Short Accounts, Long Accounts and the Z-Score said \"–\" in the first minutes of every candle",
+   "errors": [
+    "M1747"
+   ],
+   "finding": "At 16:00 to about 16:06 every cell of the three on an hour is empty, on 5 minutes always.",
+   "fix_note": "ERRORS M1747, Fixed",
+   "author_test": "By its author only: coin.test.ts: 5, 15 and 60 minutes, one to four readings late.",
+   "recheck_action": "Look at the three columns at the first minutes of an hour.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1748",
+   "finding_id": "M1748",
+   "title": "HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them",
+   "errors": [
+    "M1748"
+   ],
+   "finding": "A futures figure beyond its own 95th percentile without a colour, and coloured ones within it: on 5 minutes about half of each (four coins). The sentence of the settings said \"above the 95th percentile\"; for Funding, CVD, Trap and Buyers % it also left out that a low has to be under the middle.",
+   "fix_note": "ERRORS M1748, Fixed",
+   "author_test": "By its author only: cell.test.ts: for every futures figure and kind of limit, the line drawn is the one that coloured, and the middle that is named is the one that kept a side out.",
+   "recheck_action": "Read the sentence of each futures column beside its chart for a coin that is just over and just under the line.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1749",
+   "finding_id": "M1749",
+   "title": "The Indicators tab said \"Live\" of figures that were not",
+   "errors": [
+    "M1749"
+   ],
+   "finding": "No live price ever came: \"Loading\" beside 32 cells coloured from the files of 07:00. The futures service dead before the page was opened: \"Live\" for ever. One coin stopped: \"Live\". A stream that hangs: \"Live\" for 6 minutes, never asked for again. The session ended: nothing says so, and the prices do not come back after signing in again. A coin whose files failed for 79 seconds was not asked for again for 12 hours, under \"EDGE tries again\".",
+   "fix_note": "ERRORS M1749, Fixed",
+   "author_test": "By its author only: door.test.ts, feed.test.ts, board.test.ts; look check part fresh: each of these states in the built page, and back again by itself.",
+   "recheck_action": "Open the tab with the live service stopped, stop one coin, end the session, and read the pill, the ring and the colours.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1749",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1750",
+   "finding_id": "M1750",
+   "title": "One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times",
+   "errors": [
+    "M1750"
+   ],
+   "finding": "RSI 15 in place of 14: the full files of 11 coins with their futures rows, the worker from 50 to 400 MB and one picture up to 1.6 s (7 s on a slow phone). Settings tried and left kept their figures. At the first opening on the beta 8 streams and 2.8 MB for what one gives in 0.7.",
+   "fix_note": "ERRORS M1750, Fixed",
+   "author_test": "By its author only: HYPE: RSI 15 and 21, EMA 50 stay on the short file (at most 2e-7 off); EMA 200 keeps 1,200 of 8,712 candles, 7e-5 off, no other colour. coin.test.ts, feed.test.ts (11 files one by one: 2 streams, no day asked for twice). One picture of 11 coins: 97 to 104 ms with every coin moving.",
+   "recheck_action": "Change settings for some minutes and watch the worker's memory; open the tab on a slow line and count the streams.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1750",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1751",
+   "finding_id": "M1751",
+   "title": "On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window",
+   "errors": [
+    "M1751"
+   ],
+   "finding": "On an iPhone nothing opened a cell's menu; after a tap the chart lay below the screen; in Add indicator three indicators could not be pressed because the choices lay over the list; a field enlarged the page.",
+   "fix_note": "ERRORS M1751, Fixed",
+   "author_test": "By its author only: look check part phone, 390x664 and 360x640 with a real touch: 13 checks each.",
+   "recheck_action": "On a real iPhone: hold a cell, a title and a ticker, tap a cell, add an indicator, edit a setting.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1751",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc",
+    "f77b71e5b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1752",
+   "finding_id": "M1752",
+   "title": "The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced",
+   "errors": [
+    "M1752"
+   ],
+   "finding": "\"Nothing was extreme in the last 24 hours\" with no file read yet; with 1D chosen over a column of 1h the line above the chart said the hour's figure without a word; 999 became 99.9, \"97,5\" became 99.9, each followed by \"Settings saved\".",
+   "fix_note": "ERRORS M1752, Fixed",
+   "author_test": "By its author only: board.test.ts; look check parts windows, fresh, cells.",
+   "recheck_action": "Type numbers out of range, with a comma and empty, in the settings and in a condition.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1752",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1753",
+   "finding_id": "M1753",
+   "title": "One press in six on a cell of the Indicators tab did nothing",
+   "errors": [
+    "M1753"
+   ],
+   "finding": "A press of 90 ms on a cell whose figure changes: 4 of 24 did not pick it; of 320 ms, 7 of 24. No error, nothing in a log.",
+   "fix_note": "ERRORS M1753, Fixed",
+   "author_test": "By its author only: 0 of 24 at 90 and at 320 ms; look check part cells, a slow press fourteen times.",
+   "recheck_action": "Press cells of fast columns at a normal pace for a minute; look at the other pages with live tables (Watchlist, Leaderboard, Trades).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
   }
  ]
 }
