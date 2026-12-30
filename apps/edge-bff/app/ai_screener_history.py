@@ -46,6 +46,8 @@ def turn_of(question, answer):
         turn.update(stock=answer.get('stock'), top=[answer.get('stock')], **{k: answer[k] for k in ('part', 'over') if isinstance(answer.get(k), str)})
         if isinstance(answer.get('alike'), dict):
             turn['alike'] = {k: v for k, v in answer['alike'].items() if k in ('from', 'to', 'after', 'ids')}       # the times like the days picked on the Terminal's chart (UD1034)
+        if isinstance(answer.get('term'), dict):
+            turn['term'] = {k: v for k, v in answer['term'].items() if k in ('w', 'at', 'i', 'near', 'st')}       # a trader's word and the indicator it was taken for (UD1052)
         if isinstance(answer.get('seek'), dict):
             turn['seek'] = {k: v for k, v in answer['seek'].items() if k in ('big', 'named', 'who', 'test', 'levels', 'now')}       # its big days, a broker's trail, or what came after: worked out on that chart (stage 2); a coin's levels and figures too (UD1045)
         return turn

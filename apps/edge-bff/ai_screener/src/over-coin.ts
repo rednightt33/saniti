@@ -7,11 +7,11 @@ import { DEFAULTS, F } from '../../terminal/src/calc/indicators.ts';
 import { measure } from '../../terminal/src/app/lab/deriv/formulas.ts';
 import type { ContractOn } from '../../shared/chart-chat.ts';
 import { bigDays, type Big, type Series } from './past.ts';
-import type { OverChart } from './over-days.ts';
+import { met1, sidesOf, toneOn, type Marked, type OverChart } from './over-days.ts';
 
 type Col = (number | null)[];
 export interface CoinData extends Series { contract?: ContractOn | null; running?: boolean }
-export interface CoinCond { id: string; def: SeriesDef; how: OnDays; back?: number; past?: { k: 'sd' | 'pct' | 'avg'; n: number } }
+export interface CoinCond { id: string; def: SeriesDef; how: OnDays; back?: number; past?: { k: 'sd' | 'pct' | 'avg'; n: number }; /** a state in place of a number */ st?: Marked }
 export interface CoinRead { tf: string; conds: CoinCond[]; logic: 'all' | 'any' | 'some'; need: number; parts: number[][] }
 
 const ref = (d: SeriesDef) => (d as any).ref as { key: string; out: string; neg: boolean; params: Record<string, unknown> }, ofContract = (d: SeriesDef) => (d.group as string) === 'contract' && ref(d).key !== 'price';
@@ -33,14 +33,15 @@ function against(v: Col, p: NonNullable<CoinCond['past']>): Col { if (p.k !== 'a
 
 /** The candles on which the conditions held, all the chart has of them; `v` holds each figure as it was. Null where one of them cannot be read here (no contract, too few candles) */
 export function overCoin(read: CoinRead, x: CoinData): OverChart | null {
-  const N = x.dates.length, met: Uint8Array[] = [], figs: (Col | null)[] = []; let from = 0, to = N - 1; if (!N) return null;
+  const N = x.dates.length, met: Uint8Array[] = [], figs: (Col | null)[] = [], sides: (Col | null)[] = []; let signed: boolean | undefined, from = 0, to = N - 1; if (!N) return null;
   for (const c of read.conds) {
-    const t = told(c.def, x); if (!t || c.how.kind === 'number' && !t.num) return null; const own = t.num && (c.past ? against(t.num, c.past) : t.num); let until = N - 1; if (ofContract(c.def)) { until = closed(x); const v = column(c.def, x)!; while (until >= 0 && v[until] === null) until-- }
+    if (c.st) { const y = sidesOf(c.st, c.def, N, d => { const t = told(d, x); return t && (t.num ? { num: t.num } : t.all) }, c.st.meas ? v => measure(v, c.st!.meas as never).st : undefined); if (!y) return null; const own = ofContract(c.def), a = y.side.findIndex(z => z !== null); let z = own ? closed(x) : N - 1; while (own && z >= 0 && y.side[z] === null) z--; if (a < 0 || z < a) return null; const m = met1(c, y, N); if (c.back) m.on.fill(0, 0, Math.max(0, z + 1 - c.back)); met.push(m.on); sides.push(m.side); signed = m.signed; figs.push(y.v); from = Math.max(from, c.back && read.logic === 'all' ? z + 1 - c.back : a); to = Math.min(to, z); continue }
+    sides.push(null); const t = told(c.def, x); if (!t || c.how.kind === 'number' && !t.num) return null; const own = t.num && (c.past ? against(t.num, c.past) : t.num); let until = N - 1; if (ofContract(c.def)) { until = closed(x); const v = column(c.def, x)!; while (until >= 0 && v[until] === null) until-- }
     const on = holdsOn(c.how, N, k => own?.[k] ?? NaN, null, () => t.all); let k = 0; if (own) while (k < N && own[k] === null) k++; else if (t.all.side) while (k < N && !t.all.side(k)) k++; else if (ofContract(c.def)) { const v = column(c.def, x)!; while (k < N && v[k] === null) k++ }
     if (k >= N || until < 0) return null; if (c.back) { on.fill(0, 0, Math.max(0, until + 1 - c.back)); if (read.logic === 'all') k = Math.max(k, until + 1 - c.back) } met.push(on); figs.push(t.num); from = Math.max(from, k); to = Math.min(to, until);
   }
   const need = read.logic === 'all' ? read.parts.length : read.logic === 'any' ? 1 : read.need, on: OverChart['on'] = [];
-  for (let k = from; k <= to; k++) if (read.parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, v: Object.fromEntries(read.conds.map((c, j) => [c.id, figs[j]?.[k] ?? null])) }); return { on, from: Math.min(from, N - 1), to };
+  for (let k = from; k <= to; k++) if (read.parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, ...toneOn(sides, met, k), v: Object.fromEntries(read.conds.map((c, j) => [c.id, figs[j]?.[k] ?? null])) }); return { on, from: Math.min(from, N - 1), to, ...(signed === undefined ? {} : { signed }) };
 }
 
 /* ---- now ---- */
