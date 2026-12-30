@@ -153,7 +153,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const all = rows.length > 0 && sel.length === rows.length;
     const body = rows.map(a => `<tr data-id="${esc(a.alert_id)}" class="${picked.has(a.alert_id) ? 'on' : ''}">
       <td class="chk"><input type="checkbox" data-act="pick" aria-label="Select ${esc(a.name)}" ${picked.has(a.alert_id) ? 'checked' : ''}></td>
-      <td class="l two"><span class="nm">${esc(a.name)}</span><span class="cd">${esc(M.conditionsWords(a))}</span>${a.not_checked ? `<span class="cd down">${esc(notCheckedWords(a.not_checked))}</span>` : ''}</td>
+      <td class="l two"><span class="nm">${esc(a.name)}</span><span class="cd">${esc(M.conditionsWords(a))}</span>${a.not_checked ? `<span class="cd nc">${esc(notCheckedWords(a.not_checked))}</span>` : ''}</td>
       <td class="l stk"><span class="stkw">${logo(a.ticker)}<b>${esc(codeText(a.ticker))}</b></span></td><td class="l">${esc(M.intervalWords(a.timeframe, M.kindOf(a)))}</td>
       <td class="l">${esc(M.TRIGGER_WORDS[a.trigger])}</td><td class="l snds">${via(M.waysOf(a.notify)) || '—'}</td><td class="l">${statusPill(a)}</td>
       <td class="mono">${esc(M.whenWords(a.last_fired_at))}</td><td class="mono">${esc(M.dateWords(a.expires_at))}</td>

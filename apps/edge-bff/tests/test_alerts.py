@@ -1036,14 +1036,14 @@ def test_a_futures_alert_cannot_be_once_per_minute(app, monkeypatch):
     assert client.validate({'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'trigger': 'bar', 'conditions': []})['ok']
 
 
-def test_m1765_the_server_takes_every_source_the_window_names():
+def test_m1780_the_server_takes_every_source_the_window_names():
     """A futures alert made in the window names its indicator (src); the server took an indicator and a Flow indicator only, and refused it: the browser checks answer in the server's place, so none saw it."""
     model = (Path(__file__).resolve().parents[1] / 'terminal' / 'src' / 'app' / 'alertModel.ts').read_text(encoding='utf-8')
     rule = re.search(r"if \(at && \((.*?)\) && isRec\(x\.params\)\)", model).group(1)
     assert set(re.findall(r"x\.kind === '(\w+)'", rule)) == set(A.SOURCE_KINDS)
 
 
-def test_m1765_a_futures_alert_as_the_window_sends_it(app):
+def test_m1780_a_futures_alert_as_the_window_sends_it(app):
     src = {'at': 'test.lhs', 'iid': '0123456789abcdef', 'says': 'Liquidations · Longs liquidated', 'out': 'value'}
     r = app.post('/api/v1/alerts', headers=app.h, json=alert(ticker='CRYPTO:BTC', timeframe='1h', conditions=[{**FUTURES, 'src': [src]}], trigger='bar_close'))
     assert r.status_code == 201, r.text

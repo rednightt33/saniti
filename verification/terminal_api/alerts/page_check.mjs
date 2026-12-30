@@ -35,7 +35,8 @@ const flow = { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { 
 const drawing = { kind: 'drawing', subject: { kind: 'price', field: 'close' }, op: 'crosses', drawing: { set_id: 's', drawing_id: 'd' } };
 const ALERTS = [
   { ...mk(1, 'AAAQ trend line break', 'AAAQ', '1D', 'active', 'bar', drawing, iso(now - 3600e3), null), drawing_kinds: { 's/d': 'trend-line' } },
-  mk(2, 'Alpha KAMA ENTER LONG', 'BBBQ', '1h', 'active', 'bar_close', alpha, iso(now - 7200e3), iso(now + 30 * 864e5)),
+  // the audit of 2026-12-30 (ERRORS M1767): one that is not being checked now, which the page called Active
+  { ...mk(2, 'Alpha KAMA ENTER LONG', 'BBBQ', '1h', 'active', 'bar_close', alpha, iso(now - 7200e3), iso(now + 30 * 864e5)), not_checked: { why: 'live_stopped', since: '2026-12-30T03:05:00Z' } },
   mk(3, 'Institutional vs Retail Net Crossing Up 12.7%', 'AAAQ', '1D', 'active', 'bar', flow, iso(now - 9000e3), null),
   mk(4, 'RSI (14, close) Crossing 70', 'CCCQ', '1D', 'triggered', 'once', rsi, iso(now - 864e5), null),
   mk(5, 'Close Crossing 4,310', 'DDDQ', '15m', 'expired', 'bar', price, iso(now - 8 * 864e5), iso(now - 7 * 864e5)),
@@ -75,10 +76,12 @@ try {
     const g = await page.evaluate(() => ({ sx: document.documentElement.scrollWidth - innerWidth, rows: [...document.querySelectorAll('tbody tr[data-id]')].map(r => Math.round(r.getBoundingClientRect().height)),
       counts: [...document.querySelectorAll('[data-act=group]')].map(b => b.textContent.trim()), used: document.querySelector('.lgd')?.textContent || '' }));
     check(`${w}: no sideways scroll of the page, six rows, the status counts, the plan's use`, g.sx <= 0 && g.rows.length === 6 && g.counts.join('|') === 'All 6|Active 3|Triggered 1|Paused 1|Stopped 1' && /6 of 25 alerts used/.test(g.used), g);
+    const nc = await page.evaluate(() => { const r = document.querySelector('tr[data-id$="2"]'), l = r.querySelector('.cd.nc'), b = l?.getBoundingClientRect(), td = l?.closest('td').getBoundingClientRect(); return { pill: r.querySelector('.pill').textContent, cls: r.querySelector('.pill').className, line: l?.textContent, color: l && getComputedStyle(l).color, other: getComputedStyle(r.querySelector('.cd')).color, inside: !!b && b.right <= td.right + .5 && l.scrollWidth <= l.clientWidth && getComputedStyle(l).whiteSpace === 'normal' } });
+    check(`${w}: an alert that is not being checked says so, since when and why`, nc.pill === 'Not checked' && /neg/.test(nc.cls) && nc.line === 'Not checked since 30 Dec 10:05 WIB: its live price has stopped. It cannot fire until this passes.' && nc.color !== nc.other && nc.inside, nc);
     if (!dark) check(`${w}: rows 36 px or more (two lines: the name and what it watches)`, g.rows.every(x => x >= 36), g.rows);
     const ud = await page.evaluate(() => ({ pills: [...document.querySelectorAll('.head .pill')].map(p => [p.className, p.textContent.trim()]),
       kbd: document.querySelector('[data-act=new] kbd')?.textContent, keys: document.querySelector('[data-act=new]')?.getAttribute('aria-keyshortcuts'),
-      cd: [...document.querySelectorAll('tbody tr[data-id] .cd')].map(e => e.textContent), tf: [...document.querySelectorAll('tbody tr[data-id]')].map(r => r.cells[3].textContent),
+      cd: [...document.querySelectorAll('tbody tr[data-id] .cd:not(.nc)')].map(e => e.textContent), tf: [...document.querySelectorAll('tbody tr[data-id]')].map(r => r.cells[3].textContent),
       expired: [...document.querySelectorAll('tbody .pill')].find(p => p.textContent === 'Stopped · expired')?.className, note: !!document.querySelector('.pnote .ic') }));
     check(`${w}: UD343 the data pills, New alert with Alt+A, the conditions in words, Flow's Daily, the expired red pill, the note`,
       ud.pills[0]?.[1] === 'Prices live · ~10 min delayed' && /\bwarn\b/.test(ud.pills[1]?.[0]) && ud.pills[1]?.[1] === 'Broker data to Wed 16 Dec' && ud.kbd === 'Alt+A' && ud.keys === 'Alt+A'
