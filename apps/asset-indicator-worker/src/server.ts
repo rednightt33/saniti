@@ -71,9 +71,9 @@ export function askPast(args: readonly string[] = [...process.execArgv, fileURLT
   return async (room: Room, q: URLSearchParams, res: http.ServerResponse): Promise<void> => {
     const ticker = one(q, 'ticker'); if (!room.coins.has(ticker)) throw nothing(room, ticker);
     const day = (k: string) => { const d = q.get(k) ?? ''; if (d && !(/^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)))) throw new Refusal(422, 'INVALID_INPUT', `${k} is a day, as 2022-01-31.`); return d };
-    const tf = tfOf(one(q, 'tf')), s = TF_S[tf], since = day('since'), until = day('until'), at = (d: string) => Date.parse(d) / 1000, n = since ? Math.floor((Math.min(until ? at(until) + DAY : Infinity, Date.now() / 1000) - Math.max(at(since), room.coins.get(ticker)?.published?.reach?.[tf]?.from ?? -Infinity)) / s) : 0;
+    const tf = tfOf(one(q, 'tf')), s = TF_S[tf], since = day('since'), until = day('until'), at = (d: string) => Date.parse(d) / 1000, start = since ? Math.max(at(since), room.coins.get(ticker)?.reach[tf]?.from ?? -Infinity) : 0, n = since ? Math.floor((Math.min(until ? at(until) + DAY : Infinity, Date.now() / 1000) - start) / s) : 0;
     if (n > MOST_PAST) throw new Refusal(422, 'TOO_LONG', `Those are ${n.toLocaleString('en')} candles; one file holds at most ${MOST_PAST.toLocaleString('en')}, ${Math.floor(MOST_PAST * s / DAY)} days of ${tf}. Take it in parts, a file each, with the first and the last day of each.`);
-    const ask = [ticker, tf, keysOf(q, Infinity).join(), since, until];
+    const ask = [ticker, tf, keysOf(q, Infinity).join(), since && String(start), until];
     if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.');
     waiting++; const mine = turn.then(() => run(ask, res)); turn = mine; const wrong = await mine.finally(() => { waiting-- });
     if (wrong && !res.destroyed) throw new Error(`the past of ${ask.join(' ')}: ${wrong}`); if (wrong) log('warn', 'past_cut_off', { ask: ask.join(' '), message: wrong });
