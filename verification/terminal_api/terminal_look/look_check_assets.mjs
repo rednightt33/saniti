@@ -68,9 +68,10 @@ if (on('A')) { const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
     check(`A2 a coin's page (${nm}): no Flow Timeline, no right side, no Events button, no events rail; the chart ends where its frame ends`,
       /\bno-broker\b/.test(f.body) && !f.right && !f.bottom && !f.events && !f.rail && Math.abs(f.wrap.b - f.chart.b) <= 1 && Math.abs(f.wrap.b - 900) <= 1, f);
     check(`A3 a coin's page (${nm}): its own timeframes, 30M among them, every one enabled`, f.tfs.join(' ') === '5M 15M 30M 1H 4H D W M', f.tfs);
-    check(`A4 a coin's page (${nm}): the Alert button in its place, muted, and it says why`, f.alert?.shown && f.alert.na && f.alert.disabled === 'true' && f.alert.title === 'Alerts are not available for Crypto yet', f.alert);
-    await p.click('#alertBtn', { force:true }).catch(() => {}); await p.keyboard.press('Alt+KeyA'); await p.waitForTimeout(300);
-    check(`A5 a coin's page (${nm}): neither the button nor Alt+A opens an alert`, await p.evaluate(() => !document.querySelector('.idlg-back:not([hidden])')), null);
+    check(`A4 a coin's page (${nm}): the Alert button works as on a share (EXEC-COIN-ALERTS)`, f.alert?.shown && !f.alert.na && f.alert.disabled !== 'true' && f.alert.title === 'Create alert (Alt + A)', f.alert);
+    await p.click('#alertBtn', { force:true }).catch(() => {}); await p.waitForTimeout(400);
+    const al = await p.evaluate(() => { const d = document.querySelector('.idlg-back:not([hidden]) .al-dlg'); return d ? d.innerText.replace(/\s+/g, ' ') : null }); check(`A5 a coin's page (${nm}): it opens the alert window, under the coin's name and never its code`, !!al && /Create alert on .*PEPE/.test(al) && !/CRYPTO:/.test(al), al);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     /* the widest price of the axis, measured in the chart's font: it starts right of the drawing toolbar (41 px) */
     const room = await p.evaluate(() => { const chart = document.querySelector('#chart').__smoothNav.chart, o = chart.options().layout, c = document.createElement('canvas').getContext('2d');
       c.font = `${o.fontSize}px ${o.fontFamily}`; const labels = [...document.querySelectorAll('#chart canvas')].length;

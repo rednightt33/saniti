@@ -10,6 +10,8 @@
    LIVE_REDIS_URL                optional: the read-only Redis user of idx-redis-worker (redis:// or rediss://), as
                                  edge-bff's live_redis_url; without it the alerts read the published bars only (the
                                  newest bar is then the last published one, closed: a bar or minute trigger waits for it)
+   ASSET_REDIS_URL               optional: the read-only Redis user of asset-redis-worker and asset-derivative-feed (Redis-Assets), for the
+                                 alerts of coins (EXEC-COIN-ALERTS); without it they read the published candles, a day behind
    ALERT_EVAL_SECONDS            seconds between two readings of every alert (default 15, 5..300)
    ALERT_CYCLE_BUDGET_MS         the longest one reading of every alert should take (default 5000, 100..300000; the
                                  load test's budget, EXEC-ALERT-LINE-GAP step 7): /health counts the readings in a row
@@ -31,7 +33,7 @@ import type { TerminalOptions } from '../../backtest-worker/src/terminal.ts';
 
 export const KEY_MIN_LENGTH = 32;
 export interface Config {
-  port: number; workerKey: string; terminal: TerminalOptions; redisUrl: string | null;
+  port: number; workerKey: string; terminal: TerminalOptions; redisUrl: string | null; assetRedisUrl: string | null;
   evalSeconds: number; refreshSeconds: number; maxRequestBytes: number; cycleBudgetMs: number; cycleHardMs: number;
 }
 
@@ -53,11 +55,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   if (proxyKey.length < 32) throw new Error('TERMINAL_PROXY_KEY must be at least 32 characters.');
   const origin = need('ALERT_FILE_ORIGIN');
   if (!fileOriginOf(origin)) throw new Error('ALERT_FILE_ORIGIN must be scheme://host[:port] (a host may start with *.).');
-  const redis = raw('LIVE_REDIS_URL');
-  if (redis && !/^rediss?:\/\//.test(redis)) throw new Error('LIVE_REDIS_URL must start with redis:// or rediss://.');
+  const redisAt = (k: string) => { const v = raw(k); if (v && !/^rediss?:\/\//.test(v)) throw new Error(`${k} must start with redis:// or rediss://.`); return v || null };
+  const redisUrl = redisAt('LIVE_REDIS_URL'), assetRedisUrl = redisAt('ASSET_REDIS_URL');
   const timeoutMs = whole('ALERT_HTTP_TIMEOUT_MS', 20000, 1000, 120000);
   return {
-    port: whole('PORT', 8080, 1, 65535), workerKey, redisUrl: redis || null,
+    port: whole('PORT', 8080, 1, 65535), workerKey, redisUrl, assetRedisUrl,
     evalSeconds: whole('ALERT_EVAL_SECONDS', 15, 5, 300), refreshSeconds: whole('ALERT_REFRESH_SECONDS', 300, 30, 3600),
     cycleBudgetMs: whole('ALERT_CYCLE_BUDGET_MS', 5000, 100, 300000),
     cycleHardMs: whole('ALERT_CYCLE_HARD_MS', 600000, 60000, 3600000),
@@ -69,5 +71,5 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 }
 
 /** The configuration without its secrets (the start-up log line). */
-export const describeConfig = (c: Config) => ({ port: c.port, terminal_url: c.terminal.url, live: !!c.redisUrl, eval_seconds: c.evalSeconds,
+export const describeConfig = (c: Config) => ({ port: c.port, terminal_url: c.terminal.url, live: !!c.redisUrl, live_coins: !!c.assetRedisUrl, eval_seconds: c.evalSeconds,
   refresh_seconds: c.refreshSeconds, cycle_budget_ms: c.cycleBudgetMs, cycle_hard_ms: c.cycleHardMs, cache_bytes: c.terminal.cacheBytes, concurrency: c.terminal.concurrency });

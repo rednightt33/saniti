@@ -28,8 +28,8 @@ D-1 A), and a private HTTP API that edge-bff calls with a key (`ALERT_WORKER_URL
   "alert_id": "a_…",                 // server-made
   "name": "ANTM trend line break",  // 1-120 chars; default made from the conditions, with parameters (7A)
   "message": "{{ticker}}, {{interval}} crossed the trend line at {{close}}", // 0-1000 chars, placeholders (section 2.4)
-  "ticker": "ANTM",                  // terminal-api's ticker rule ^[A-Z0-9]{1,12}$
-  "timeframe": "1D",                 // 5m, 15m, 1h, 4h, 1D, 1W, 1M; a Flow condition makes it "1D" (daily broker data)
+  "ticker": "ANTM",                  // an IDX code ^[A-Z0-9]{1,12}$, or an instrument of the asset door CLASS:CODE ("CRYPTO:BTC"; EXEC-COIN-ALERTS)
+  "timeframe": "1D",                 // 5m, 15m, 1h, 4h, 1D, 1W, 1M, and 30m on a coin; a Flow condition makes it "1D" (daily broker data)
   "conditions": [ … ],               // 1-5, all on the same bar (AND); section 2.1
   "trigger": "bar",                  // once | bar | bar_close | minute (3B; default bar)
   "expires_at": null,                // ISO time or null (open-ended); End of day = 23:59 WIB of the day
@@ -42,6 +42,14 @@ D-1 A), and a private HTTP API that edge-bff calls with a key (`ALERT_WORKER_URL
 ### 2.1 A condition
 
 One of three kinds. Every kind reads the alert's ticker on the alert's timeframe.
+
+**On a coin (EXEC-COIN-ALERTS, the user 2026-12-30: "supaya alert worker juga bisa mendeteksi kripto dan indikator-indikator futures yang ada di kripto"):**
+- its candles are UTC's: a day ends at 00:00 UTC, a week with its Sunday; there is no market hour, no IHSG and no broker, so a Flow reference and `vs_index` are refused by name;
+- a series may be a futures indicator: `{"kind": "contract", "indicator": "DV05", "output": "long_beyond", "params": {...}}`, with the settings it has on the chart, its Reference line and "Read by" included. What can be read of
+  each is one list for the window and the worker (`terminal/src/app/lab/deriv/alertOutputs.ts`): 15 of the 19. Not: All vs Top Traders (a day late), and Loaders and the two Inventories (a period, not a candle). A figure drawn below zero is told as the size it is;
+- an alert with a futures indicator reads whole candles alone: closed, their open interest and accounts there or 120 seconds past; with "Once per bar" it fires at the close;
+- the indicators are lab items (`allow.py` REFERENCES `contract`): the beta's admin holds them, no plan does. The Alerts page names such an alert "Futures" and tells it by its own name: its build has no lab item's name;
+- `{{ticker}}` reads BTC, the time of a candle is said in UTC, and the exchange's "delayed about 10 minutes" is not said.
 
 - **`test`**: `{ "kind": "test", "test": <Test> }`, a test of the shared condition grammar
   (`screener/src/core/contract.ts` `Test`: value, state, event with `within: 1`, window, and the A1 additions: the event

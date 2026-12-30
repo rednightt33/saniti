@@ -175,6 +175,7 @@ export interface IndSurface {
   /** EXEC-TERMINAL-ALERTS A6: every output of every indicator on the chart, for the alert dialog (indicators.ts), and the
       dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
   alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown>;
+    /** a coin's futures indicator: its output's unit with these settings (derivHooks.alerts) */ unit?: string;
     /** EXEC-ALERT-LAYOUTS L1: the indicator's id on the chart (kept with its settings) and its title under other settings */
     iid: string; titleOf: (params: Record<string, unknown>) => string;
     /** ERRORS M1026: the settings that move with the chart's view alone (a start date on "view"): an alert keeps its own */

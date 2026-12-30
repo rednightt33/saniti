@@ -272,6 +272,10 @@ export type SeriesResolveContext = ParamOptions & { index?: TickerBars; flow?: F
     (what the caller asked the reference to be), so no caller reads them as a series. P5a: a flow indicator output is a
     series of the ticker's bars too (flowmetrics.ts resolveFlow: computed by the Terminal's flow.ts on the window's
     candles, aligned; `flow` = the loaded broker window, checked when given). */
+/** EXEC-COIN-ALERTS: a kind of series only one service reads and gives itself (the alert worker's `contract`: the figures of a coin's perpetual contract, whose formulas are lab items no public page may
+    name). With none given, as on every page and in every other service, such a reference is refused as before */
+const GIVEN_KINDS = new Map<string, (ref: any, field: string) => ResolvedSeries>();
+export function installSeriesKind(kind: string, resolve: (ref: any, field: string) => ResolvedSeries): void { GIVEN_KINDS.set(kind, resolve) }
 export function resolveSeries(ref: MetricRef, field: string, ctx: SeriesResolveContext, use: SeriesUse = { as: 'value' }): ResolvedSeries {
   if (!ref || typeof ref !== 'object' || Array.isArray(ref)) throw new ScreenerError('INVALID_CONDITION', `${field} must be a metric reference.`, field);
   let r: ResolvedSeries;
@@ -280,7 +284,7 @@ export function resolveSeries(ref: MetricRef, field: string, ctx: SeriesResolveC
     case 'price': r = resolvePrice(ref, field); break;
     case 'transform': r = resolveTransform(ref, field, ctx); break;
     case 'flow': r = resolveFlow(ref, field, ctx); break;
-    default: throw notSeriesRefusal(ref, field, use, ctx.place, ctx.catalog);
+    default: { const given = GIVEN_KINDS.get((ref as { kind: string }).kind); if (!given) throw notSeriesRefusal(ref, field, use, ctx.place, ctx.catalog); r = given(ref, field) }
   }
   // P5b cost: a flow-reading series resolved for a screen carries the reach it was resolved under (its cost units)
   return r.flowDepth !== undefined && ctx.flowReach !== undefined ? { ...r, flowReach: ctx.flowReach } : r;
