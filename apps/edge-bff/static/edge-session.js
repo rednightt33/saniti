@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=ae1b1a76fd1fe5873de699fb0313fe78b479e6717ffd27fe0b89205c174f8c2a by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=3c5ce9e3c8541fca44bdeef8b6b8adabe748fb3edf8948cedabcecd7b3ff6400 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -180,6 +180,7 @@ var EdgeSession = (() => {
     { key: "aiscrn.model", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the model and its reasoning chosen" },
     { key: "aiscrn.big", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the larger size of the chat" },
     { key: "aiscrn.hist", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the search history beside the chat, folded or not" },
+    { key: "aiscrn.drawn", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "how the drawings of the last 40 conversations beside a chart were left: shown, cleared or kept" },
     { key: "aitr.sort", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the order of its list" },
     { key: "aitr.folded", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the parts of its lists that are folded" },
     { key: "aitr.result", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "whether its results are in dollars or in percent" },

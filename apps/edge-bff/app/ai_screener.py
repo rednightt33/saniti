@@ -13,6 +13,7 @@ question on and keeps nothing of it.
   GET  /api/ai-screener/v1/patterns ?p=1h,INDY,resistance_breakout,confirmed,3010&p=...: the patterns an answer shows, up to 60 at once, as charts (UD957):
                                     their lines from the service, the candles Pattern Scan kept of the same scan (null where they are of another)
   GET  /api/ai-screener/v1/history  the person's own searches, the last first (UD938, app/ai_screener_history.py): a line's words, no request
+  GET  /api/ai-screener/v1/history/last?on=INDY   the same of the last one held beside that chart of the Terminal (UD1057); no turns where there is none
   GET  /api/ai-screener/v1/history/<id>   a conversation again: each question with what was found then, and its answer worked out on the
                                     newest table; no model is asked
   DELETE /api/ai-screener/v1/history[/<id>]   one or all removed -> {removed: ids}; POST /history/restore {ids} within an hour puts them back
@@ -66,9 +67,13 @@ def routes(app, auth, screener2, store, candles):
         began = datetime.now(UTC)
         body = await screener2.body(request)
         chat = body.pop('chat', None) if isinstance(body, dict) else None       # the page's id of this conversation, for the history alone
+        on = body.get('on') if isinstance(body, dict) else None
+        over = on.pop('over', None) if isinstance(on, dict) else None           # the chart it stands beside, for the history alone too
+        if on == {}:
+            body.pop('on')
         answer = await screener2.ask(request, p, 'POST', '/v1/ask', body, timeout=TIMEOUT)
         if isinstance(chat, str) and ID.match(chat):
-            answer.background = BackgroundTask(history.write, p.owner_key, chat, body.get('q'), answer, began)
+            answer.background = BackgroundTask(history.write, p.owner_key, chat, body.get('q'), answer, began, over)
         return answer
 
     @app.post(BASE + '/screen')
@@ -104,12 +109,17 @@ def routes(app, auth, screener2, store, candles):
     async def ai_screener_history(p: Principal = Depends(reader)):
         return {'items': await run_in_threadpool(history.rows, p.owner_key)}
 
+    @app.get(BASE + '/history/last')
+    async def ai_screener_history_last(on: str, request: Request, p: Principal = Depends(reader)):
+        history_id = await run_in_threadpool(history.last, p.owner_key, on)
+        return await ai_screener_history_open(history_id, request, p) if history_id else {'id': None, 'earlier': 0, 'turns': []}
+
     @app.get(BASE + '/history/{history_id}')
     async def ai_screener_history_open(history_id: str, request: Request, p: Principal = Depends(reader)):
         turns, earlier = await run_in_threadpool(history.turns, p.owner_key, history_id)
-        again = [{k: t[k] for k in ('kind', 'ask', 'stock', 'table', 'part', 'over', 'test', 'alike', 'seek', 'term') if t.get(k) is not None} for t in turns if t['kind'] in KINDS]
+        again = [{k: t[k] for k in ('kind', 'ask', 'stock', 'table', 'part', 'over', 'test', 'alike', 'seek', 'term', 'on') if t.get(k) is not None} for t in turns if t['kind'] in KINDS]
         answers = replies(turns, said(await screener2.ask(request, p, 'POST', '/v1/ask/again', {'turns': again, 'charts': True}))['answers'] if again else [])
-        return {'id': history_id, 'earlier': earlier, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
+        return {'id': history_id, 'earlier': earlier, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), **({'on': t['on']} if t.get('on') else {}), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
                                             for t, a in zip(turns, answers)]}
 
     @app.delete(BASE + '/history')

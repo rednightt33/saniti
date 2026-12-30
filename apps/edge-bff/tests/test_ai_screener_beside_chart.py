@@ -14,12 +14,12 @@ from e2e_people import CHROMIUM
 from test_ai_screener_browser import ASK, BY, DATES, SENT, STATIC, answer, playwright, serve
 
 HOST = """<!doctype html><body style="margin:0"><iframe id="f" style="border:0;width:315px;height:820px"></iframe><script>
-const said = [], hear = []; let chart = { t: 'AAXX', name: 'AAXX', tf: 'daily', tfName: '1D', to: '2026-12-23', chg: -1.4, idx: true };
+const said = [], hear = [], own = id => id && id.split('/').pop(); window.mine = []; window.times = 1; let chart = { t: 'AAXX', name: 'AAXX', tf: 'daily', tfName: '1D', to: '2026-12-23', chg: -1.4, idx: true };
 const n = 60, dates = Array.from({ length: n }, (_, k) => new Date(Date.UTC(2026, 9, 25 + k)).toISOString().slice(0, 10)), c = dates.map((_, k) => 1000 + (k % 9) * 10);
 window.told = said; window.move = x => { chart = { ...chart, days: undefined, ...x }; hear.forEach(f => f()) };
 window.edgeChatHost = { chart: () => chart, watch: f => hear.push(f), pick: () => said.push(['pick']), unpick: () => window.move({}), open: t => said.push(['open', t]), go: r => said.push(['go', r]), key: e => said.push(['key', e.code]), fold() {},
   levels: xs => xs.map(x => ({ ...x, kind: 'level', note: 'peak of 9 Sep' })), trend: () => ({ id: 'trend', kind: 'trend', tone: 'down', label: 'Downtrend, now at', note: 'peaks of 23 Oct and 3 Dec', a: { at: dates[2], v: 1100 }, b: { at: dates[9], v: 1080 }, now: 1055 }),
-  marks: ks => ks.map((k, j) => ({ id: k.from ?? k, kind: 'day', tone: 'ink', label: '', note: '', at: k.from ?? k, n: j + 1 })), view: () => ({ from: dates[24], to: dates[n - 1] }), show: xs => said.push(['show', xs.map(x => x.id)]), keep: xs => { said.push(['keep', xs.map(x => x.id)]); return true }, light: (id, go) => said.push(['light', id, !!go]),
+  marks: ks => ks.map((k, j) => ({ id: k.from ?? k, kind: 'day', tone: 'ink', label: '', note: '', at: k.from ?? k, n: j + 1 })), view: () => ({ from: dates[24], to: dates[n - 1] }), show: xs => { const ids = xs.map(x => x.id); window.whose = [...new Set(ids.map(i => i.split('/')[0]))]; if (JSON.stringify(ids) !== window.last) { window.last = JSON.stringify(ids); said.push(['show', ids.map(own)]) } }, keep: (xs, as) => { said.push(['keep', xs.map(x => own(x.id))]); window.mine.unshift({ ...as, day: '2026-12-23', hidden: false }); return true }, kept: () => window.mine, veil: (g, h) => { window.mine.find(x => x.g === g).hidden = h; hear.forEach(f => f()) }, drop: g => { window.mine = window.mine.filter(x => x.g !== g); hear.forEach(f => f()) }, opened: () => window.times, light: (id, go) => said.push(['light', own(id), !!go]),
   shown: () => window.seen, alike: (d, after, ids) => { said.push(['alike', d, after, ids ?? null]); return window.like && { ...window.like, after } },
   logos: () => ({ 'CRYPTO:BTC': 'v1' }), price: v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), now: () => window.clock,
   data: async tf => window.coin ? (said.push(['data', tf ?? null]), window.coin) : ({ dates, o: c, h: c.map(x => x + 5), l: c.map(x => x - 5), c, v: c.map(() => 1000), ...(window.rows ? { rows: window.rows } : {}) }) };
@@ -44,6 +44,9 @@ def chat():
         url = r.request.url
         if url.endswith('/host'):
             return r.fulfill(body=HOST, headers={'content-type': 'text/html'})
+        if '/history/last?on=' in url:                    # the last chat of the chart's ticker: none, but where a test puts one
+            p.asked.append(url.split('on=')[1])
+            return r.fulfill(json=p.last.get(url.split('on=')[1]) or {'id': None, 'earlier': 0, 'turns': []})
         if url.endswith('/ask') and r.request.post_data:
             body = json.loads(r.request.post_data)
             SENT.append(body)
@@ -67,12 +70,13 @@ def chat():
         browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True)
         try:
             p = browser.new_page(viewport={'width': 1000, 'height': 840})
-            p.errors = []
+            p.errors, p.asked, p.last = [], [], {}
             p.on('pageerror', lambda e: p.errors.append(str(e)))
             p.route('**/*', route)
             p.goto('http://edge.test/host')
             f = p.wait_for_selector('#f').content_frame()
             f.wait_for_selector('body[data-ready]')
+            f.wait_for_selector('.hello')                # no chat of this ticker before
             yield p, f
             assert not p.errors, p.errors
         finally:
@@ -133,8 +137,8 @@ def ask(f, q):
 
 
 def asked_over():
-    """The chart the last question went with, without the indicators seen on it."""
-    return {k: v for k, v in SENT[-1]['on'].items() if k != 'shown'}
+    """The chart the last question went with, without the indicators seen on it and without the word for the history (`over`, the chart itself)."""
+    return {k: v for k, v in SENT[-1]['on'].items() if k not in ('shown', 'over')}
 
 
 def told(p, what):
@@ -151,7 +155,7 @@ def test_a_question_goes_with_the_chart_in_front_and_the_days_picked(chat):
     p.evaluate("window.move({ days: { from: '2026-12-01', to: '2026-12-17' } })")
     assert told(p, 'pick') and '1 – 17 Dec' in f.inner_text('.cxr') and f.get_attribute('.cp textarea', 'placeholder') == 'Ask about these days'
     ask(f, 'broker di sini')
-    assert asked_over() == {'t': 'AAXX', 'tf': 'daily', 'from': '2026-12-01', 'to': '2026-12-17'} and f.locator('.me small').last.inner_text() == '1 – 17 Dec'
+    assert asked_over() == {'t': 'AAXX', 'tf': 'daily', 'from': '2026-12-01', 'to': '2026-12-17'} == SENT[-1]['on']['over'] and f.locator('.me small').last.inner_text() == '1 – 17 Dec'
     f.click('[data-c="unpick"]')
     ask(f, 'support few')
     assert 'from' not in SENT[-1]['on']
@@ -181,6 +185,128 @@ def test_what_an_answer_names_is_drawn_kept_cleared_and_taken_off(chat):
     assert told(p, 'show')[-1] == [] and f.locator('.kp').last.inner_text() == 'Draw on chart'
     ask(f, 'tandai hari turun')
     assert f.locator('.kp').nth(1).inner_text() == 'Draw on chart'
+
+
+def bar(f):
+    return f.inner_text('.dw').split('\n') if f.locator('.dw-h').count() else []
+
+
+def lines(f):
+    """The opened list: each line's name, what stands under it, and whether it is shown."""
+    return f.evaluate("[...document.querySelectorAll('.dw-r')].map(r => [r.querySelector('b').innerText, r.querySelector('span').innerText.replace(/\\d\\d:\\d\\d/, 'HH:MM'), !r.classList.contains('off')])")
+
+
+def test_an_eye_hides_what_an_answer_drew_and_a_later_answer_hides_those_before_it(chat):
+    """UD1057, the user 2026-12-30: "tambahin logo mata deh buat hide yang ada di overlay"."""
+    p, f = chat
+    assert bar(f) == []                                                                             # nothing drawn: no bar
+    ask(f, 'support few')
+    first = ['Resistance', 'Support', '52-week low']
+    eye = f.locator('.kp [data-c="eye"]')
+    assert (eye.get_attribute('title'), eye.get_attribute('aria-pressed'), bar(f)) == ('Hide', 'true', ['Drawings', '1 of 1 shown'])
+    eye.click()
+    assert told(p, 'show')[-1] == [] and eye.get_attribute('title') == 'Show' and bar(f)[1] == '0 of 1 shown' and 'Keep on chart' in f.inner_text('.kp')
+    eye.click()
+    assert told(p, 'show')[-1] == first
+    # an answer that draws nothing leaves them; one that does takes their place, and the first is an eye away
+    ask(f, 'asing gimana P/E')
+    assert told(p, 'show')[-1] == first
+    ask(f, 'tandai hari turun')
+    days = ['2026-11-03', '2026-11-12', '2026-11-21', '2026-11-30', '2026-12-09', '2026-12-18']
+    assert told(p, 'show')[-1] == days and eye.first.get_attribute('title') == 'Show' and bar(f)[1] == '1 of 2 shown'
+    eye.first.click()
+    assert told(p, 'show')[-1] == first + days and len(p.evaluate('window.whose')) == 2             # both, each known by its answer
+    f.locator('.own tr[data-k="Support"]').hover()
+    assert p.evaluate('window.told').pop() == ['light', 'Support', False]
+
+
+def test_the_bar_lists_what_is_drawn_and_kept_each_with_an_eye_and_a_cross(chat):
+    """UD1057: "semacam menu terpisah kecil saja yang intinya ada drawing apa saja di overlay beserta opsi show atau hide"."""
+    p, f = chat
+    ask(f, 'support few')
+    f.click('.kp [data-c="keep"]')
+    ask(f, 'support dan trennya')
+    ask(f, 'tandai hari turun')
+    f.click('.dw button[data-c="dw"]')
+    assert lines(f) == [['Price change (1 day) below 0', '6 days · asked HH:MM', True], ['Support and resistance, trend line', '4 lines · asked HH:MM', False], ['Support and resistance', 'Kept on the chart · 23 Dec', True]]
+    assert told(p, 'keep') == [['Resistance', 'Support', '52-week low']] and p.evaluate('[window.mine[0].name, window.mine[0].much]') == ['Support and resistance', '3 lines']
+    eye, cross = (lambda k: f.locator('.dw-r').nth(k).locator('[data-c="dw-eye"]')), (lambda k: f.locator('.dw-r').nth(k).locator('[data-c="dw-x"]'))
+    eye(1).click()
+    assert [x[2] for x in lines(f)] == [True] * 3 and len(told(p, 'show')[-1]) == 10 and f.locator('.dw-l').count() == 1        # the list stays open
+    eye(2).click()
+    assert p.evaluate('window.mine[0].hidden') is True and bar(f)[1] == '2 of 3 shown'
+    # all of them away, and those back that were there
+    f.click('.dw-f [data-c="dw-all"]')
+    assert [x[2] for x in lines(f)] == [False] * 3 and told(p, 'show')[-1] == [] and 'Show all' in f.inner_text('.dw-f')
+    f.click('.dw-h [data-c="dw-all"]')
+    assert [x[2] for x in lines(f)] == [True, True, False]
+    # a cross takes one away: its answer offers to draw it again; "Clear all" leaves what was kept
+    cross(0).click()
+    assert [x[0] for x in lines(f)] == ['Support and resistance, trend line', 'Support and resistance'] and f.locator('.kp').last.inner_text() == 'Draw on chart'
+    f.click('.dw-f [data-c="dw-clear"]')
+    assert [x[1] for x in lines(f)] == ['Kept on the chart · 23 Dec'] and told(p, 'show')[-1] == [] and f.locator('.dw-f [data-c="dw-clear"]').is_disabled()
+    cross(0).click()
+    assert p.evaluate('window.mine') == [] and bar(f) == [] and [k.strip() for k in f.locator('.kp').all_inner_texts()] == ['Draw on chart'] * 3     # nothing left, and the first can be drawn again
+    f.locator('.kp [data-c="draw"]').first.click()
+    f.click('.dw-h b')
+    assert f.locator('.dw-l').count() == 1
+    f.press('.dw button[data-c="dw"]', 'Escape')
+    assert f.locator('.dw-l').count() == 0
+    f.click('.dw-h b')
+    f.click('.me >> nth=-1')
+    assert f.locator('.dw-l').count() == 0                                                          # Escape and a press beside it close it
+
+
+def test_the_last_chat_of_the_ticker_comes_back_with_its_drawings_as_they_were_left(chat):
+    """UD1057: "kalau seandainya INDY > AI chat > close terminal > buka lagi > bisa buka latest chat di INDY? jangan new chat karena akan tertumpuk"; and, while it was built, "Kalau seandainya dari Indi pindah ke BBCA selagi chat terbuka, maka tetap Indi"."""
+    p, f = chat
+    assert p.asked == ['AAXX']
+    ask(f, 'support few')
+    ask(f, 'tandai hari turun')
+    ask(f, 'support dan trennya')
+    f.locator('.kp [data-c="eye"]').nth(1).click()                                                  # the days beside the lines
+    f.locator('.kp [data-c="clear"]').first.click()
+    shown, chat_id = told(p, 'show')[-1], SENT[-1]['chat']
+    assert len(shown) == 10
+    turn = lambda q, a, at, **on: {'q': q, 'at': f'2026-12-23T{at}:00+00:00', 'n': None, 'on': {'t': 'AAXX', 'tf': 'daily', **on}, 'answer': {**{k: v for k, v in a.items() if k != 'by'}, 'note': ''}}      # noqa: E731
+    p.last['AAXX'] = {'id': chat_id, 'earlier': 0, 'turns': [turn('support few', answer('support few'), '07:40'), turn('tandai hari turun', DAYS, '07:41'), turn('support dan trennya', answer('support dan trennya'), '07:42')]}
+
+    def again():
+        p.reload()
+        f = p.wait_for_selector('#f').content_frame()
+        f.wait_for_selector('.lc')
+        f.wait_for_function('!document.querySelector(".an .wt")')
+        return f
+    n = len(SENT)
+    f = again()
+    assert f.inner_text('.lc') == 'Your last chat on AAXX, 23 Dec 14:42 · New chat' and len(SENT) == n, 'no model is asked'
+    assert told(p, 'show')[-1] == shown and [' '.join(k.split()) for k in f.locator('.kp').all_inner_texts()] == ['Draw on chart', 'Keep on chart Clear', 'Keep on chart Clear'] and bar(f)[1] == '2 of 2 shown'
+    assert 'Dihitung ulang' not in f.inner_text('.ai-t') and f.evaluate("(([m, b]) => m.top >= b.top - 1 && m.bottom <= b.bottom)([[...document.querySelectorAll('.me')].at(-1), document.querySelector('.ai-t')].map(e => e.getBoundingClientRect()))")
+    f.click('.dw button[data-c="dw"]')
+    assert [x[1] for x in lines(f)] == ['4 lines · asked 23 Dec HH:MM', '6 days · asked 23 Dec HH:MM']
+    f.press('.dw button[data-c="dw"]', 'Escape')
+    # on a browser that does not know how it was left the newest is shown alone
+    p.evaluate("localStorage.removeItem('aiscrn.drawn')")
+    f = again()
+    assert told(p, 'show')[-1] == ['Resistance', 'Support', '200-day average', 'trend'] and [k.get_attribute('title') for k in f.locator('.kp [data-c="eye"]').all()] == ['Show', 'Show', 'Hide']
+    # another ticker while the chat stands open: the chat stays, its drawings are not of that chart; back, they are there again
+    p.evaluate("window.move({ t: 'ABXX', name: 'ABXX' })")
+    p.wait_for_timeout(400)
+    assert p.asked[-1] == 'AAXX' and f.locator('.me').count() == 3 and told(p, 'show')[-1] == [] and 'ABXX' in f.inner_text('.cxr')
+    p.evaluate("window.move({ t: 'AAXX', name: 'AAXX' })")
+    assert told(p, 'show')[-1] == ['Resistance', 'Support', '200-day average', 'trend']
+    # the chat closed, and opened again over another ticker: that one's own, which has none
+    p.evaluate("window.move({ t: 'ABXX', name: 'ABXX' }); window.times = 2; window.move({})")
+    f.wait_for_selector('.hello')
+    assert p.asked[-1] == 'ABXX' and f.locator('.me').count() == 0 and 'Ask about ABXX' in f.inner_text('.hello') and bar(f) == []
+    # nothing was asked over it: the greeting gives way to the last chat of the next ticker that has one
+    p.evaluate("window.move({ t: 'AAXX', name: 'AAXX' })")
+    f.wait_for_selector('.lc')
+    # a new chat by the plus alone: it stays, and the drawings go with the old one
+    f.click('.lc [data-a="new"]')
+    f.wait_for_selector('.hello')
+    p.wait_for_timeout(400)
+    assert f.locator('.me').count() == 0 and told(p, 'show')[-1] == [] and bar(f) == []
 
 
 def test_the_days_are_read_over_the_whole_chart_and_a_row_shows_its_day(chat):

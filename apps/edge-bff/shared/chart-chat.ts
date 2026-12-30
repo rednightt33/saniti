@@ -24,6 +24,8 @@ export interface LikePeriod { from: string; to: string; /** what the price did i
 /** the other times of the chart in front that were like some of its candles, by the indicators shown on it alone (shared/alike.ts) */
 export interface Likeness { /** the candles looked for, and how many */ from: string; to: string; n: number; /** what is compared: the indicators shown, or the price and the volume where none is */ by: { id: string; name: string; color: string }[]; figs: Went[]; /** left out: hidden on the chart, or without a figure to compare */ hidden: string[]; bare: string[];
   near: LikePeriod[]; /** where none is near: the closest, and what parts it from the picked one */ next: (LikePeriod & { at: string; went: boolean }) | null; /** the candles looked through; `late`: the indicator that begins after the chart does */ since: string; until: string; late: string | null; after: number; /** its candles were picked by their time, not by their day */ times?: boolean }
+/** what the person kept of an answer: drawings of their own, told of as one. `g`: which of them; `much`: "3 lines"; `day`: when it was kept */
+export interface Kept { g: string; name: string; much: string; day: string; hidden: boolean }
 export interface ChatHost {
   chart(): ChatChart | null;
   /** hears another ticker, timeframe, chart in front, another setting of an indicator, and days picked or let go */
@@ -49,8 +51,14 @@ export interface ChatHost {
   others?(): { t: string; shown: { id: string; params: Record<string, unknown> }[] }[];
   /** these stand on the chart in front, in place of those before; [] takes them off */
   show(xs: readonly Shape[]): void;
-  /** these become the person's own drawings; false where the plan holds none */
-  keep(xs: readonly Shape[]): boolean;
+  /** these become the person's own drawings, known as one by `as`; false where the plan holds none */
+  keep(xs: readonly Shape[], as?: { g: string; name: string; much: string }): boolean;
+  /** those kept before on the chart in front, the newest first; hidden or shown; taken away, which is asked first where an alert reads one of them */
+  kept?(): Kept[];
+  veil?(g: string, hidden: boolean): void;
+  drop?(g: string): void;
+  /** how many times the chat was opened: from its icon, or with the Terminal */
+  opened?(): number;
   /** one of them stands out, or none; `go`: the chart moves to it */
   light(id: string | null, go?: boolean): void;
   /** `tf`: longer candles than its own, put together from them ("4h", "daily"); null where they are none of them */
