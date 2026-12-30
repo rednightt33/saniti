@@ -58,6 +58,25 @@ def test_a_settlement_is_the_last_rate_before_its_time_once_for_both_lines():
     assert s.settled == {("XUSDT", due): (0.0002, 4)}
 
 
+def test_a_settlement_is_for_the_hours_before_it_and_not_for_those_after():
+    """8 hours became 4 (check round 2026-12-30, B3-3): the last payment of 8 hours was written as one of 4, twice its yearly rate"""
+    s, first = State(T), T + HOUR
+    for due, following, rate in ((first, first + 8 * HOUR, 0.0001), (first + 8 * HOUR, first + 12 * HOUR, 0.0001), (first + 12 * HOUR, first + 16 * HOUR, 0.00005)):
+        s.take("F", 0, mark(due - 1, rate, due), due - 1)
+        s.take("F", 0, mark(due + 1, rate, following), due + 1)
+    assert [s.settled["XUSDT", first + h * HOUR] for h in (0, 8, 12)] == [(0.0001, 8), (0.0001, 8), (0.00005, 4)]
+    q = State(T)                                                # away over a settlement: how long the next one is for is only known from the one after it
+    q.take("F", 0, mark(first - 600, 0.0001, first), first - 600)
+    q.take("F", 0, mark(first + 600, 0.0001, first + 4 * HOUR), first + 600)
+    q.take("F", 0, mark(first + 4 * HOUR - 1, 0.0002, first + 4 * HOUR), first + 4 * HOUR - 1)
+    q.take("F", 0, mark(first + 4 * HOUR + 1, 0.0002, first + 8 * HOUR), first + 4 * HOUR + 1)
+    assert q.settled == {("XUSDT", first + 4 * HOUR): (0.0002, 4)}
+    s.funding["XUSDT"] |= {"next": first + 16 * HOUR, "since": first + 13 * HOUR}
+    assert worker.settlements(s, {"contract": "XUSDT"}, (first + 8 * HOUR, 8), first + 13 * HOUR) == []
+    s.funding["XUSDT"] |= {"next": first + 12 * HOUR, "since": first + 20 * HOUR}
+    assert worker.settlements(s, {"contract": "XUSDT"}, (first + 8 * HOUR, 8), first + 13 * HOUR) == [first + 12 * HOUR]      # the shorter interval is seen
+
+
 def test_a_settlement_nobody_heard_is_left_to_tradingview():
     s, due = State(T), T + HOUR
     s.take("F", 0, mark(due - 300, 0.0001, due), due - 300)
@@ -396,11 +415,20 @@ def test_no_liquidation_is_zero_only_where_the_source_went_on_writing(conn, worl
 def test_a_day_binance_never_published_is_not_waited_for_for_ever(conn, world):
     """XMR's readings of 17 December 2023 are in no file: the later days were never read (ERRORS M1526)"""
     items, now = worker.scope(conn), D0 + 2 * DAY + 9 * HOUR
-    day_files(world, D0 + DAY)                                                                  # the day after it is there
+    worker.many(conn, worker.INSERT_FILE, [worker.candle_row(items[0], t, bar(9.0)) for t in range(D0, D0 + DAY, STEP)])
     with ThreadPoolExecutor(2) as pool:
-        assert worker.correct(conn, pool, items, now) == set() and items[0]["until"] == D0          # it may only be late
-        assert worker.correct(conn, pool, items, now + 2 * DAY) and items[0]["until"] == D0 + 2 * DAY
-    assert rows(conn, "taker_buy_volume")[D0 + DAY][0] == 6000.0
+        assert worker.correct(conn, pool, items, D0 + DAY + 9 * HOUR) == set() and items[0]["until"] == D0          # it may only be late
+        assert worker.correct(conn, pool, items, now) == set() and items[0]["until"] == D0                          # nor is any later day's there
+        day_files(world, D0 + DAY)
+        world.metrics("1000XUSDT", D0, D0 + DAY, lambda t: "8.0,8.0,1.5,1.25,2.5,1.1")                              # its readings are, its candles are not (XMR, 28 December 2026: B3-2)
+        assert worker.correct(conn, pool, items, now) and items[0]["until"] == D0 + 2 * DAY
+        got = rows(conn, "volume, taker_buy_volume, top_position_ratio")
+        assert got[D0 + DAY][1] == 6000.0 and got[D0] == (9000.0, 5400.0, 1.25)                                     # the day after waits no longer; of the day itself what there is
+        again = worker.scope(conn)                                                                                  # known after a restart too, and asked for until it comes
+        assert again[0]["left"] == items[0]["left"] == {"futures": [D0], "spot": [D0]} and worker.correct(conn, pool, again, now + HOUR) == set()
+        day_files(world, D0)
+        assert worker.correct(conn, pool, again, now + 2 * HOUR) == {"CRYPTO:X"} and rows(conn, "volume")[D0] == (10000.0,)
+        assert again[0]["left"] == worker.scope(conn)[0]["left"] == {"futures": [], "spot": []} and again[0]["until"] == worker.scope(conn)[0]["until"] == D0 + 2 * DAY
 
 
 def day_files(w, start, volume=10.0, quiet=()):

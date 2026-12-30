@@ -54,7 +54,7 @@ describe('the reference line', () => {
   });
   it('of a comparison stands around its middle, and marks the same candles in both views of the trap', () => {
     for (const p of REFS) { const t = run('dv_taker_spot', p), pct = D.sv.map((v: number, i: number) => 50 + 50 * D.su[i] / v), a = run('dv_trap', { ...p, show:'Long %' }), b = run('dv_trap', { ...p, show:'Long ÷ short' }), part = D.tl.map((x: number, i: number) => 100 * x / (x + D.ts[i]));
-      for (const i of AT) { close(t.up[i], over(pct, i, p) - 50); const y = Math.min(100, over(part, i, p)); close(a.up[i], y - 50); close(b.up[i], Math.min(1, Math.log10(y / (100 - y)))) } expect(a.tone).toEqual(b.tone); if (p.ref !== 'Average') expect(t.lo[AT[0]]).toBeLessThan(t.up[AT[0]]) }
+      for (const i of AT) { close(t.up[i], over(pct, i, p) - 50); const y = Math.min(100, over(part, i, p)); close(a.up[i], y - 50); const far = Math.log10(y / (100 - y)); if (Math.abs(far) < 1) close(b.up[i], far); else expect(b.up[i]).toBeNull(); /* past 10x, where the bars stop, no line is drawn: every bar at that end stood at its height, beyond it or not (A3-1-F6) */ } expect(a.tone).toEqual(b.tone); if (p.ref !== 'Average') expect(t.lo[AT[0]]).toBeLessThan(t.up[AT[0]]) }
     const top = run('dv_ls_top', { ...REFS[1] }), all = run('dv_ls_top', { ...REFS[1], ref_of:'All accounts' }); for (const i of AT) { close(top.up[i], over(top.top, i, REFS[1])); close(all.up[i], over(all.all, i, REFS[1])) }
   });
   it('of absorption is one size for both directions; without it the two limits mark as before, and the bubbles mark the same candles', () => {
@@ -100,7 +100,7 @@ describe('what the pane says of it', () => {
     const keys = (key: string, p: any) => def(key).keys({ plot:'Histogram', ...p }).map((x: any) => x[2]);
     expect(keys('dv_absorption', pc)).toEqual(['Jual ditahan pembeli, luar biasa', 'Jual ditahan, wajar', 'Beli ditahan penjual, luar biasa', 'Beli ditahan, wajar']); expect(keys('dv_trap', off)).toEqual(['Long terjebak', 'Short terjebak']); expect(keys('dv_trap', avg)).toEqual(['Long terjebak, di atas rata-rata', 'Long terjebak, di bawahnya', 'Short terjebak, di atas rata-rata', 'Short terjebak, di bawahnya']);
     const lit = (key: string, p: any) => keys(key, { ...p, ref_color:true });
-    expect(lit('dv_strength', avg)).toEqual(['Futures, di atas rata-rata', 'Spot, di atas rata-rata', 'Futures, di bawahnya', 'Spot, di bawahnya']); expect(lit('dv_absorption', pc)).toEqual(['Luar biasa (atas jual ditahan, bawah beli ditahan)', 'Wajar']); expect(lit('dv_open_interest', avg)).toEqual(['Di atas rata-rata', 'Di bawahnya']);
+    expect(lit('dv_strength', avg)).toEqual(['Futures, di atas rata-rata (atas HAKA, bawah HAKI)', 'Spot, di atas rata-rata', 'Futures, di bawahnya', 'Spot, di bawahnya']); expect(lit('dv_absorption', pc)).toEqual(['Luar biasa (atas jual ditahan, bawah beli ditahan)', 'Wajar']); expect(lit('dv_open_interest', avg)).toEqual(['Di atas rata-rata', 'Di bawahnya']);
     expect(keys('dv_taker_spot', { ...avg, show:'Buyers %' })).toEqual(['Pembeli unggul, di atas rata-rata', 'Pembeli unggul', 'Penjual unggul, di bawah rata-rata', 'Penjual unggul']);
   });
 });

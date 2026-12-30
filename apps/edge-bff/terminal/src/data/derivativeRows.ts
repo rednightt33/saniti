@@ -6,8 +6,11 @@ type Name = typeof COLUMNS[number];
 export type Row = (number | null)[];
 type Col = (number | null)[];
 /** a reading at the candle's end keeps the last one known; every other figure is summed */
-const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp', 'tl', 'ts', 'el', 'es']), IS_READING = COLUMNS.map(n => READING.has(n)), TOP = COLUMNS.indexOf('tp'), OI = COLUMNS.indexOf('oi'), NET = COLUMNS.indexOf('f'), FLOW = COLUMNS.indexOf('xl'), HELD = COLUMNS.indexOf('tl'), FROM_FILE = [TOP, HELD, HELD + 1, HELD + 2, HELD + 3];
+const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp', 'tl', 'ts', 'el', 'es']), IS_READING = COLUMNS.map(n => READING.has(n)), TOP = COLUMNS.indexOf('tp'), OI = COLUMNS.indexOf('oi'), LS = COLUMNS.indexOf('ls'), NET = COLUMNS.indexOf('f'), FLOW = COLUMNS.indexOf('xl'), HELD = COLUMNS.indexOf('tl'), FROM_FILE = [TOP, HELD, HELD + 1, HELD + 2, HELD + 3];
 export const DAY = 86400, STEP = 300;
+/** open interest and the accounts follow a candle by up to a minute; a live candle whose last reading is older than this many of the newest 5 minutes has none: what was open hours ago is not
+    what is open now, and who opened since is not known (check round 2026-12-30, B3-1: today's candle said "Long unwinding" where open interest had stopped coming and the truth was a buildup) */
+const OLD_STEPS = 3;
 export const SECONDS: Record<string, number> = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400 };
 /** the length of the rows a timeframe is read in: its own, a day for D, W and M */
 export const rowSeconds = (tf: string) => SECONDS[tf] ?? DAY;
@@ -35,13 +38,13 @@ export function positions(moved: number | null, net: number | null): Row {
   return [0, 1, 2, 3].map(k => k === side ? Math.abs(moved) : 0);
 }
 /** what is left of the longs and shorts opened in 3 days, at the end of each 5 minutes of `rows` (oldest first; `moved`: the change of open interest, `net`: taker buy minus taker
-    sell) -> [longs at a loss, shorts at a loss, the longs' mean price, the shorts'], the rule of apps/asset-publisher/derivatives.py `trapped`; null until 3 days are known, and
+    sell; `over`: the change over candles without a reading, where nobody knows who moved it) -> [longs at a loss, shorts at a loss, the longs' mean price, the shorts'], the rule of apps/asset-publisher/derivatives.py `trapped`; null until 3 days are known, and
     while more than UNKNOWN_MOST of what open interest moved in them is of candles whose buyers and sellers are not known; and before `from`, where nobody asks */
 export const HELD_BARS = 864, UNKNOWN_MOST = .02;
-export function trapped(rows: { t: number; c: number | null; moved: number | null; before: number | null; net: number | null }[], from = -Infinity): (Row | null)[] {
+export function trapped(rows: { t: number; c: number | null; moved: number | null; over?: number | null; before: number | null; net: number | null }[], from = -Infinity): (Row | null)[] {
   const lots: [number, number, number, number][][] = [[], []], kept = [0, 0], first = rows[0]?.t ?? 0, all: [number, number, number][] = [], sum = [0, 0]; let old = 0;
-  return rows.map(({ t, c, moved, before, net }) => {
-    if (moved) { const a = Math.abs(moved), u = net === null ? a : 0; all.push([t, a, u]); sum[0] += a; sum[1] += u }
+  return rows.map(({ t, c, moved, over, before, net }) => {
+    const a = Math.abs(moved ?? over ?? 0); if (a) { const u = moved === null || net === null ? a : 0; all.push([t, a, u]); sum[0] += a; sum[1] += u }
     while (old < all.length && all[old][0] <= t - HELD_BARS * STEP) { sum[0] -= all[old][1]; sum[1] -= all[old++][2] }
     if (moved && net && before && c !== null) {
       const side = (moved > 0) === (net > 0) ? 0 : 1;        // opened: buyers are longs; closed: sellers were longs
@@ -101,12 +104,13 @@ export class Rows {
   private lay(moved: number[]): void {
     if (!moved.length) return;
     /* what is open is carried from candle to candle, so every live one from the first that moved on is made again */
-    const since = Math.min(...moved), all = [...this.live].sort((a, b) => a[0] - b[0]), lots = trapped(all.map(([t, r]) => ({ t, c:r[0], moved:this.moved(t, r), before:this.before(t), net:r[NET] })), since - since % this.step);
+    const since = Math.min(...moved), all = [...this.live].sort((a, b) => a[0] - b[0]); let known = all.length ? this.before(all[0][0]) : null;
+    const lots = trapped(all.map(([t, r]) => { const m = this.moved(t, r), over = m === null && r[OI] !== null && known !== null ? r[OI]! - known : null; known = r[OI] ?? known; return { t, c:r[0], moved:m, over, before:this.before(t), net:r[NET] } }), since - since % this.step);
     const held = new Map(all.map(([t], i) => [t, lots[i]]));
     /* a contract that trades every 5 minutes and lacks some in a candle has a hole there, not a quiet moment: the file's row where there is one, else no sum (audit-3 A3-2; the
        files' rule is apps/asset-publisher/derivatives.py wants_all). The same of spot, whose figures can be missing beside the futures'; not in the 5 minutes just begun, where
        the first spot trade comes after the first futures one */
-    const newest = all.length ? all[all.length - 1][0] : 0;
+    const newest = all.length ? all[all.length - 1][0] : 0, lastly = (k: number, end: number) => { for (let i = all.length - 1; i >= 0; i--) if (all[i][0] <= end && all[i][1][k] !== null) return all[i][0]; return null };
     for (const t of new Set(all.filter(([x]) => x >= since).map(([x]) => x - x % this.step))) {
       if (t < this.from) continue;
       const parts: Row[] = []; let noSpot = false;
@@ -114,7 +118,9 @@ export class Rows {
       const row = this.step === STEP ? parts[0] : sumRows(parts), due = (Math.min(newest, t + this.step - STEP) - t) / STEP + 1;
       if (this.step > STEP && this.every.futures && parts.length < due) { const file = this.published.get(t); if (file) { this.rows.set(t, file); continue } IS_SUM.forEach((sum, k) => { if (sum) row[k] = null }) }
       else if (this.step > STEP && this.every.spot && noSpot) for (const k of SPOTS) row[k] = null;
-      for (const k of FROM_FILE) row[k] ??= this.rows.get(t)?.[k] ?? null;            // the file's own: never live, or not yet known from the live candles
+      const old = (k: number) => { const end = Math.min(newest, t + this.step - STEP), at = lastly(k, end); return at !== null && end - at > OLD_STEPS * STEP }, oi = old(OI);
+      if (oi) for (const k of [OI, FLOW, FLOW + 1, FLOW + 2, FLOW + 3, HELD, HELD + 1, HELD + 2, HELD + 3]) row[k] = null; if (old(LS)) row[LS] = null;
+      for (const k of FROM_FILE) if (k === TOP || !oi) row[k] ??= this.rows.get(t)?.[k] ?? null;            // the file's own: never live, or not yet known from the live candles
       this.rows.set(t, row);
     }
   }
@@ -124,27 +130,33 @@ export class Rows {
   /** the figures on the candles that open at `starts` (ascending): a candle's own row, with those since the candle before it that no candle of the chart opens with (a coin that trades little
       has no price in some 5 minutes, and its contract has figures there: CVD Futures of XMR read −7,112 for −5,386; UD1041, ERRORS M1695). With the candle after them, never the one before: what
       a closed candle says must not change later. On a weekly or monthly chart (`fold`): the sum of the days from a candle to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
-  on(starts: readonly number[], fold: boolean): Record<Name | 'paid' | 'gap', Col> {
-    const n = starts.length, on: (Row | undefined)[] = new Array(n).fill(undefined);        // filled: `map` passes over a place never written, and a week before the data then read NaN (ERRORS M1693)
+  on(starts: readonly number[], fold: boolean): Record<Name | More, Col> {
+    const n = starts.length, others: Col = new Array(n).fill(0), on: (Row | undefined)[] = new Array(n).fill(undefined);        // filled: `map` passes over a place never written, and a week before the data then read NaN (ERRORS M1693)
     if (!fold) starts.forEach((t, i) => {
       const own = this.rows.get(t); on[i] = own; if (!i || t - starts[i - 1] <= this.step || !own && this.every.futures) return;      // a missing row of a contract that trades in every one is a hole: its sum is not known
       const parts: Row[] = []; for (let x = starts[i - 1] + this.step; x < t; x += this.step) { const r = this.rows.get(x); if (r) parts.push(r) }
-      if (parts.length) on[i] = sumRows(own ? [...parts, own] : parts);
+      if (parts.length) { on[i] = sumRows(own ? [...parts, own] : parts); others[i] = parts.length }
     });
     else {
       const parts: Row[][] = starts.map(() => []); let i = 0;
       for (const t of [...this.rows.keys()].sort((a, b) => a - b)) { while (i + 1 < n && starts[i + 1] <= t) i++; if (n && t >= starts[i]) parts[i].push(this.rows.get(t)!) }
-      parts.forEach((p, k) => { if (p.length) on[k] = sumRows(p) });
+      /* a week whose newest day has no reading has none: yesterday's is not its own. The day just begun has it within minutes, and is told apart by `quietSince` */
+      const quiet = this.quietSince(), stopped = { [OI]:quiet.oi, [LS]:quiet.ls };
+      parts.forEach((p, k) => { if (!p.length) return; const row = sumRows(p); on[k] = row; for (const c of [OI, LS]) if (p[p.length - 1][c] === null && (k < n - 1 || stopped[c] !== null)) { row[c] = null; if (c === OI) for (let h = HELD; h < HELD + 4; h++) row[h] = null } });
     }
-    const out = Object.fromEntries(COLUMNS.map((name, k) => [name, on.map(r => r ? r[k] : null)])) as Record<Name | 'paid' | 'gap', Col>;
+    const out = Object.fromEntries(COLUMNS.map((name, k) => [name, on.map(r => r ? r[k] : null)])) as Record<Name | More, Col>; out.with = others;
     const at = [...this.paid.keys()].sort((a, b) => a - b); let k = -1;
     /* `gap`: the hours the last settled rate is for; where only its time is known (a live one), the hours since the settlement before it, 8 at most. Read from the times alone,
        a settlement missing in Binance's file halved the yearly rate after it (audit-5, F14) */
     out.gap = new Array(n).fill(null);
+    /* `due`: the hours of the settlement still to come, which the running rate at the candle's end is for. A contract that goes from every 8 hours to every 4 pays half as much each time and
+       the same a year (B3-3: RAY's running rate of a year read 5.5 % for 10.95 % in the hours before). Not known yet: those of the last one */
+    out.due = new Array(n).fill(null);
     out.paid = starts.map((t, i) => {
       const end = fold ? starts[i + 1] ?? Infinity : t + this.step;
       while (k + 1 < at.length && at[k + 1] < end) k++;
-      if (k >= 0) out.gap[i] = this.covers.get(at[k]) ?? (k > 0 ? Math.min(8, (at[k] - at[k - 1]) / 3600) : null);
+      const hours = (j: number) => this.covers.get(at[j]) ?? (j > 0 ? Math.min(8, (at[j] - at[j - 1]) / 3600) : null);
+      if (k >= 0) out.gap[i] = hours(k); out.due[i] = k + 1 < at.length ? hours(k + 1) ?? out.gap[i] : out.gap[i];
       return k < 0 || t - at[k] > DAY || !on[i] ? null : this.paid.get(at[k])!;
     });
     return out;
@@ -165,7 +177,16 @@ export class Rows {
   private times(): number[] { if (this.inOrder?.length !== this.rows.size) this.inOrder = [...this.rows.keys()].sort((a, b) => a - b); return this.inOrder! }
   private inOrder: number[] | null = null;
   newest(): number { return Math.max(0, ...this.live.keys()) }
+  /** since when a reading does not come any more though the candles do (the end of the last candle that has it); null: it comes */
+  quietSince(): { oi: number | null; ls: number | null } {
+    const newest = this.newest(), of = (k: number) => { const at = Math.max(-1, ...[...this.live].filter(([, r]) => r[k] !== null).map(([t]) => t)); return at >= 0 && newest - at > OLD_STEPS * STEP ? at + STEP : null };
+    return { oi:of(OI), ls:of(LS) };
+  }
+  /** whether the top traders of a day whose rows are there are still to come: Binance's file brings them, never the live candles */
+  topsMissing(from: number): boolean { let any = false; for (const [t, r] of this.rows) if (t >= from && t < from + DAY) { if (r[TOP] !== null) return false; any = true } return any }
 }
 
 /** the columns on the chart's candles, the length of a candle in seconds, and the account ratio before the first one */
-export type Figures = Record<Name | 'paid' | 'gap', Col> & { step: number; lsBefore: Col; quiet: { futures: boolean; spot: boolean } };
+/** `paid` the last settled rate, `gap` the hours it is for, `due` the hours of the settlement to come, `with` the rows without a price candle that are counted with this one */
+type More = 'paid' | 'gap' | 'due' | 'with';
+export type Figures = Record<Name | More, Col> & { step: number; lsBefore: Col; quiet: { futures: boolean; spot: boolean } };

@@ -35,6 +35,7 @@ import math
 import multiprocessing
 import os
 import re
+import statistics
 import time
 import urllib.parse
 import zipfile
@@ -408,6 +409,21 @@ def dark_spans(opens, step: int, until: int) -> list[tuple[int, int]]:
     return [(a + step, b) for a, b in zip(t, t[1:] + [until]) if b - a - step >= DARK_S]
 
 
+THIN, THIN_AROUND = 0.05, 30                        # a day of the witness under this part of its usual share, against the 30 days on either side
+
+
+def thin_days(forced: dict[int, float], volume: dict[int, float]) -> list[tuple[int, int]]:
+    """[from, to) of every day on which the source wrote down a trace of the liquidations and not the day: some hours of it, so it is not dark by `dark_spans`. BTC has two in 2,344 days, at 0.2 %
+    and 2.3 % of its usual share of the volume, one of them the fall of FTX, which read as the calmest day of its year (check round 2026-12-30, A3-1-F5); the next lowest is over 5 %"""
+    days = [(t, forced.get(t, 0.0) / v) for t, v in sorted(volume.items()) if v and t >= min(forced, default=math.inf)]
+    out = []
+    for i, (t, x) in enumerate(days):
+        around = [y for _, y in days[max(0, i - THIN_AROUND):i] + days[i + 1:i + 1 + THIN_AROUND]]
+        if len(around) >= THIN_AROUND and x < THIN * statistics.median(around):
+            out.append((t, t + DAY))
+    return out
+
+
 @functools.lru_cache(maxsize=1)
 def dark() -> tuple[tuple[int, int], ...]:
     """When TradingView wrote no liquidation down at all (28 June to 1 July 2025, every contract at once): no candle there says "nothing known" and not "nothing
@@ -415,8 +431,13 @@ def dark() -> tuple[tuple[int, int], ...]:
     out, now = [], int(time.time())
     for timeframe in ("1h", "4h", "1D"):
         step = LONGER[timeframe]
-        opens = [b[0] for series in ("_LQSELL", "_LQBUY") for b in tv.fetch_bars(f"BINANCE:{WITNESS}.P{series}", timeframe, since=0, page=5000)[0]]
-        out += dark_spans(opens, step, now // step * step)
+        got = [b for series in ("_LQSELL", "_LQBUY") for b in tv.fetch_bars(f"BINANCE:{WITNESS}.P{series}", timeframe, since=0, page=5000)[0]]
+        out += dark_spans([b[0] for b in got], step, now // step * step)
+        if timeframe == "1D":                                   # the day that runs is not whole yet
+            forced: dict[int, float] = {}
+            for b in got:
+                forced[b[0]] = forced.get(b[0], 0.0) + (b[5] or 0.0)
+            out += thin_days(forced, {b[0]: b[5] for b in tv.fetch_bars(f"BINANCE:{WITNESS}.P", "1D", since=0, page=5000)[0] if b[0] + DAY <= now})
     return tuple(sorted(out))
 
 
