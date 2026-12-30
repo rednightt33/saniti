@@ -80590,7 +80590,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80617,7 +80617,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80644,7 +80644,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80671,7 +80671,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80698,7 +80698,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80725,7 +80725,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80752,7 +80752,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80779,7 +80779,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80807,7 +80807,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80834,7 +80834,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80861,7 +80861,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80890,7 +80890,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80915,7 +80915,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Charts",
    "fix_commits": [

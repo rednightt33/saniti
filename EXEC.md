@@ -32758,7 +32758,7 @@ bersama semua chart, `shared/chart-zoom.ts`).
 
 ### Sembilan perbaikan sesudah audit (user 2026-12-30: "Ok" untuk "Boleh saya kerjakan sembilan perbaikan itu di branch, tanpa memasangnya dulu ke beta?")
 
-Di branch `claude/indicator-board`, **belum dipasang di mana pun**; pemasangan ke beta (`edge-bff` saja) menunggu izin terpisah. Commit `41dd99fcc` dan `f77b71e5b`. Setiap perilaku lama dikembalikan sekali untuk melihat tesnya gagal.
+**Di beta sejak 2026-12-30 13:23 UTC** (`edge-bff` `de30fd85`, `f70276fbc`; go user: "Ok"). Situs live tidak berubah. Commit `41dd99fcc` dan `f77b71e5b`. Setiap perilaku lama dikembalikan sekali untuk melihat tesnya gagal.
 
 | No | Yang diminta | Sekarang | ERRORS |
 |---|---|---|---|
@@ -32782,7 +32782,7 @@ paling lama 5 detik menunggu semua berkas sebelum stream dibuka lagi. Isian angk
 
 ### Chart digeser dengan jari di HP (user 2026-12-30: "Kerjakan 6 dulu / Chart apa saja yang akan kena?")
 
-Pilihan 6 dari audit, dikerjakan di branch yang sama, **belum dipasang di mana pun**. Aturannya satu untuk semua chart (`CHART_INTERACTIONS.md` C12), disamakan dengan chart candle utama Terminal: geser ke samping memindahkan chart, dua jari zoom, jari yang diam sebentar (240 milidetik) lalu digeser membaca angka, ketukan
+Pilihan 6 dari audit, **di beta sejak 2026-12-30 13:23 UTC** bersama sembilan perbaikan (`f70276fbc`). Aturannya satu untuk semua chart (`CHART_INTERACTIONS.md` C12), disamakan dengan chart candle utama Terminal: geser ke samping memindahkan chart, dua jari zoom, jari yang diam sebentar (240 milidetik) lalu digeser membaca angka, ketukan
 memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 - **Yang kena** (modul `shared/chart-zoom.ts`): Overview (Sector Performance, % Above EMA); Sector (Cumulative return, saham, pair ratio, Breadth vs price, Momentum, Rotation map, Market map, Beta; kartu dan jendela); Leaderboard (peta titik dan chart per sesi); Broker P&L (Who holds the inventory, Depth vs size); Terminal (Institutional vs
@@ -32796,7 +32796,7 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 ### Menunggu user
 
-- Izin memasang chart dengan jari dan sembilan perbaikan ini di beta.
+- Dicoba user di iPhone: geser dan zoom chart, tekan lama satu sel, buka satu jendela dari panel kanan Terminal.
 - Lima pilihan lain dari audit tidak dikerjakan (user 2026-12-30: "Abaikan 5 review dari audit"): semuanya tetap seperti sekarang.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
 
