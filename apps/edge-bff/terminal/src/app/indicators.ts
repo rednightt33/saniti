@@ -1183,7 +1183,7 @@ export function initIndicators(ctx: Ctx) {
   /* the colours of a pane in words, at its bottom left (the user 2026-12-27, for the futures indicators of a coin: "label atau legend seperti ini, biar gampang saya bacanya"; "Untuk legend
      kasih opsi untuk hide ya"). `def.keys(params)` -> [output, its palette index (null: its one colour), words]; the setting `legend` or the × puts it away -> the room it takes, px */
   const keyInk = (inst: any, k: string, i: number | null) => { const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
-    return o.contrast ? (i ? s.cAbove || o.palette[1] : s.cBelow || o.palette[0]) : i !== null && o.palette ? palInk(s, o, i) : s.color };
+    return o.contrast ? alpha(i ? s.cAbove || o.palette[1] : s.cBelow || o.palette[0], o.alpha ?? 1) : i !== null && o.palette ? palInk(s, o, i) : s.color };
   function placeKeys(inst: any, er: DOMRect, sr: DOMRect, axis: number): number {
     const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
     /* a low pane keeps its legend, laid over the bars and a little transparent, and the bars keep their height (the user 2026-12-28: "Kotak legendnya dibuat menutupi chart saja") */
@@ -1502,7 +1502,7 @@ export function initIndicators(ctx: Ctx) {
         /* UD186: a fixed palette (a bar left as is, Bar N: orange above its reference line) keeps its own colours */
         /* CHK1210-A2-1: a bar inside FL34's STD band is the user's own colour faded, not a fixed pale one */
         /* UD188: a contrast as Block Money's: grey below its line, orange above, both the Style tab's colours */
-        const palColor = (i: number) => { const k = pal ? pal[i] : null; if(pt.o.contrast && (k === 0 || k === 1)) return alpha(k ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0]), op); if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return alpha(k % 2 ? (s.color2 || s.color) : s.color, op * (k >= 2 ? .4 : 1));
+        const palColor = (i: number) => { const k = pal ? pal[i] : null; if(pt.o.contrast && (k === 0 || k === 1)) return alpha(k ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0]), op * (pt.o.alpha ?? 1)); if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return alpha(k % 2 ? (s.color2 || s.color) : s.color, op * (k >= 2 ? .4 : 1));
           return isN(k) && pt.o.palette[k] ? alpha(palInk(s, pt.o, k), op) : null };
         /* EXEC-QA5-FIX (QA 2026-11-07, agent 5 F1): a day without a value is a gap (whitespace), never bridged */
         setPoints(pt.series, inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:pt.o.mirror ? -v : v,   // UD186: a Sell bar down
