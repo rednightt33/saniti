@@ -1,5 +1,15 @@
 # Database changelog
 
+## 2026-12-30 — PKPK pulled again after its split 1:10 of 29 December (UPDATE_TABLE.md part C)
+
+- **Go:** the user, 2026-12-30: "Oke, sesuaikan harga PKPK. Lihat prosedurnya." ERRORS D22, M1111, M1477. All times UTC; jobs on orc-test-runner from a clean copy of `main` (`911e47e5f`), one at a time, each write after its dry run, `DATABASE_URL` removed after each (`VAR_REMOVED`). No migration, table, column or grant changes.
+- **Daily prices** (`price_job.py`, dry run `a500be0d`, write `fd6aaca2` 10:07, after the day's price cron): 2,093 stored rows (2018-01-02 to 2026-12-30) against TradingView: one ratio, exactly 10, on the 2,091 rows up to 28 December, 1 on the two after; no date missing, no odd day. 28 December closes at 700 (was 7,000); 29 December 675, −3.6 % (read as −90.4 %).
+- **The share count of 29 December** (`shares_row_job.py`, dry run `7bf6c7ff`, write `b153ccb0`): 120,000,001.8 → 12,000,000,000 shares (turned round in the source's row, as PRDA's); market value 81.0B → 8.1T, `free_float_pct` empty → 99.8251.
+- **Indicators:** Feature 01 by its worker, 2,093 rows, every close equal to the price; Feature 04 by `f04_job.py` (`e05ffb15`, `claim_repair`), 2,093 rows, 7 checkpoints, every close equal, the queue DONE. The day's own Feature 04 run (10:09) counts PKPK as its one failure of 858: it met the rewritten history before this job.
+- **Sector figures** (Feature 08, `backfill_job.py` from 2026-12-28; dry run `48c801dc`, write `b99ec08e`): 3 dates, 210 rows, the independent validator 0 differences. 30 December: Energy +1.2643 % → +1.2775 %, Oil, Gas & Coal Support +2.0277 % → +2.1392 %; 29 December as it was.
+- **Intraday** (`intraday_job.py`, dry run `3437c112` 09:30, write `8e4a35c4` 10:55, after the day's intraday cron): four series `rescale`, factor 0.1, 0 invalid: 5m 7,134 of 7,494 rows changed (2,400 older than TradingView's reach multiplied), 15m 5,857 of 5,977 (626 multiplied), 1h 5,577 of 5,609, 4h 3,158 of 3,166; the intraday Feature 01 and 04 queue DONE.
+- **Open: the intraday bars of 28 December** stand at 66.5 to 71.25 in every timeframe, the daily candle at 665 to 712.5 (all other days agree). TradingView's own bars of that day were right at 09:30 and divided once more by 10:36, when the cron read them. `intraday_scale_job.py` (dry run `76ec21ee`) answers `judge_unclear`: its third source, the broker rows, ends at 23 December. Not written. The daily intraday cron reads that day again while it is in its window; else step 2b once the broker data holds the day (EXEC.md UD1062).
+
 ## 2026-12-30 — EXEC-AI-TRADER: what EDGE counts of a strategy
 
 - **The user's go (2026-12-30):** "Gas", to the recap of six pieces of work with three figures of the installer (they differ: another number of trades by more than 10% and at least 3; a confidence interval from 5 trades; a summary after 3 days). The live site is not in it.
