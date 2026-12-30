@@ -25875,7 +25875,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 
 ### M1749 — Parts of a question went missing without a word: "selain", "kemarin", numbers in words, codes in small letters, how many (found 2026-12-30 by an agent of the same check with replies written by hand, and by the agent in "berapa persen saham LQ45"; fixed the same day in `4f11bf7a3` and `50fa62d12`, on the beta; tested by its author only)
 
-- **Symptom:** "saham selain bank" could give the banks; "RSI di bawah 30 kemarin" today's; "net buy asing antm" another stock's; "5 saham" ten; "lima ratus miliar" five billion; "berapa persen" a count and no percent, and asked again of the model after the first fix a table of all forty indices in which LQ45 was one row.
+- **Symptom:** "saham selain bank" could give the banks; "RSI di bawah 30 kemarin" today's; "net buy asing antm" another stock's; "5 saham" ten; "lima ratus miliar" five billion; "berapa persen" a count and no percent, and asked again of the model after the first fix a table of all forty indices in which LQ45 was one row (asked once more after `d44346b5b`, on the page and beside a chart: 6 of 45, 13.3%, both times).
 - **Verified root cause:** the checks after the model (`lost`, `slip`, `either`, `timeless`) read digits, capitals and "atau" alone.
 - **General class:** a check made for the form the first case had. KS-44.
 - **Solution (at the checks):** `said-in.ts` reads number words, codes in small letters, exclusions, past days and counts; `kept`, `anotherDay`, `asMany`, `denied` ask for them once, each with a right and a wrong form. A table by index narrowed to one index is the list of that index, with its share (`d44346b5b`); "kemarin" is not asked for again where the broker data ends before it, and `behind` says so.
@@ -25936,6 +25936,22 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `tests/audit3.test.ts`; of 683 notes of earlier trials none was changed but two lists of ranges.
 - **Open, asked of the user:** what one account may spend in a day (UD1027) and what the page's own route hands out of broker data (UD1022).
 - **Lesson:** a limit is measured on what is sent, not on what was typed.
+
+### M1770 — "3 candles ago" is read as "in the last 3 candles", which leaves that very candle out, and "at least 9 candles ago" cannot be asked (found 2026-12-30 in a question of the user's; OPEN, asked of the user)
+
+- **Symptom:** "berapa jumlah saham di sektor energi dan sektor keuangan yang MACD golden cross 3 candle lalu dan RSI menembus ke atas 30 minimal 9 candle lalu?" gave 7 stocks, in 15.5 s and two tries. The note says how it was read (in the last 3; back to 20), so nothing is hidden, but none of the seven is what was asked: their newest MACD crossings are 0, 1 and 2 candles old.
+- **Verified root cause:** a crossing has `within` alone, how far back at most (`src/screen.ts`: `for (let d = 0; d < c.n; d++)`, so 3 looks at today, 1 and 2 candles ago). The form has no place for one candle, nor for the nearest one a crossing may be from, so the model takes what there is (`src/chat.ts`, the rule of `within`).
+- **General class:** a moment in the past that is a point or a lower bound, read as an upper bound. Every event of the catalog: crossings, candle patterns, breakouts, signals, on every timeframe, on the page, in the Terminal's chat and in the connector.
+- **Proposed (the form and the engine):** a window with two ends, from so many to so many candles ago; "3 candle lalu" both ends 3, "minimal 9 candle lalu" from 9 to as far as is kept (20), "dalam 3 candle terakhir" as now. Where only the newest event of a stock is kept (`X`, `Y` of an event), one that came again since is told as such.
+- **Lesson:** a note that says "read as" is no answer where the engine holds the figures for the right one.
+
+### M1771 — An average price asked for a whole sector is answered with "EDGE cannot answer this question", though it can for twelve stocks (found 2026-12-30 in a question of the user's; OPEN, asked of the user)
+
+- **Symptom:** "harga rata-rata beli broker AK, BK dan ZP, investor asing, untuk saham sektor teknologi, 1 November sampai 23 Desember 2026": three tries, 14.8 s, then the fixed sentence. Nothing says that 41 stocks are too many, or that naming some of them works.
+- **Verified root cause:** `src/figures.ts` refuses more than 12 stocks (`MOST_STOCKS` in `src/average.ts`: each stock has a broker file of its own), the refusal is told to the model alone, which can neither choose twelve by itself nor say why. The same request for BBCA, INDY and ADRO is answered; the six averages of BBCA and INDY are those of the raw broker rows to the rupiah.
+- **General class:** a limit of the program told to the model and not to the person: any request whose size, and not its meaning, is refused (stocks of an average price, of a table by the day, of figures of one's own).
+- **Proposed (the engine):** more stocks at once after a measurement of its seconds and memory, or the twelve these brokers bought most of with "12 of 41" and a button for the next; and in every case the limit told to the person in place of the fixed sentence.
+- **Lesson:** a refusal for size ends in a smaller answer or in the limit itself, never in "cannot".
 
 ### M1743 — "Akhir tahun" and "jual saat naik" were read as words of traders, so a question that can be answered was told of nothing or of RSI (found 2026-12-30 by the agent, reading the dictionary for EXEC UD1060; fixed the same day in `ffd78ffc8`, on the beta; tested by its author only)
 

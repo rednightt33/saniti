@@ -1,10 +1,16 @@
 # Railway changelog
 
-## 2026-12-30 — EXEC UD1061 on the beta: the fixes of the third audit of the AI Screener and the Terminal's AI chat; `edge-bff` `ef01a019` on `2d4e3c4ed`, `screener-table-beta` `f11546bb` on `bcda7ddfe`, then `7cdcd8dc` on `d44346b5b`
+## 2026-12-30 — EXEC UD1061 on the beta, the engine once more: what the last 14 questions showed; `screener-table-beta` `7cdcd8dc` on `d44346b5b`
+
+- **The user's go (2026-12-30):** that of the entry below ("feel free to deploy"). The page was not deployed with it, and the live site is untouched.
+- **`screener-table-beta` `7cdcd8dc`** (it was `f11546bb`) SUCCESS 12:01 UTC (ERRORS M1749, M1750). No migration, no variable. Asked of the real model after it: "berapa persen saham LQ45 di atas MA200?", on the Screener's page and beside a chart: 6 of 45, 13.3%, both times.
+- **Rollback:** `f11546bb` (`bcda7ddfe`).
+
+## 2026-12-30 — EXEC UD1061 on the beta: the fixes of the third audit of the AI Screener and the Terminal's AI chat; `edge-bff` `ef01a019` on `2d4e3c4ed`, `screener-table-beta` `f11546bb` on `bcda7ddfe`
 
 - **The user's go (2026-12-30):** "Setiap temuan kamu verifikasi kembali, dan apabila ada yang perlu dikonfirmasi, konfirmasi ke saya. Otherwise, feel free to deploy." The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine `screener-table` locked to `live`.
 - **Sync:** `origin/main` (`99f7f43bb`, EXEC-AI-TRADER and the alerts of other sessions) merged before the uploads, the tests run on the merge; nothing WAITING or BUILDING.
-- **1. `screener-table-beta` `f11546bb`** (it was `412ebd52`) SUCCESS 11:44 UTC. **2. `main` `99f7f43bb` to `2d4e3c4ed`: `edge-bff` `ef01a019`** (it was `7d637930`) SUCCESS 11:50 UTC, `/version` `2d4e3c4ed`. **3. 14 questions to the real model. 4. `screener-table-beta` `7cdcd8dc`** on `d44346b5b`: what those showed (ERRORS M1749, M1750). No migration, no variable, no new service.
+- **1. `screener-table-beta` `f11546bb`** (it was `412ebd52`) SUCCESS 11:44 UTC. **2. `main` `99f7f43bb` to `2d4e3c4ed`: `edge-bff` `ef01a019`** (it was `7d637930`) SUCCESS 11:50 UTC, `/version` `2d4e3c4ed`. **3. 14 questions to the real model**, whose fixes are the entry above. No migration, no variable, no new service.
 - **What it costs:** nothing more by itself. A call given up is now counted against the day's US$ 2 at US$ 0.001 at least (Max: 0.004), so the day's money ends sooner on slow days.
 - **Rollback:** `edge-bff` `7d637930` (`112ca0c62`), `screener-table-beta` `412ebd52` (`4af774721`), the page first; either page reads either engine's answers.
 
