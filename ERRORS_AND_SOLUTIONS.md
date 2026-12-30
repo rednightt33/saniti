@@ -25836,7 +25836,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1720 — A cell of the Indicators tab could miss a signal of some candles ago: the short file was held to be enough by each setting alone, not by what they add up to (found 2026-12-30 by the agent before the tab was on any site, holding HYPE's short file against its chart's files; fixed on `claude/indicator-board`)
+### M1721 — A cell of the Indicators tab could miss a signal of some candles ago: the short file was held to be enough by each setting alone, not by what they add up to (found 2026-12-30 by the agent before the tab was on any site, holding HYPE's short file against its chart's files; fixed on `claude/indicator-board`)
 
 - **Symptom:** HAKA/HAKI on 4 hours, 8, 18 and 23 candles ago: the chart's files give an extreme, the short file none (13 of 50 candles; 2 of 50 on 1 hour). The figures themselves were the same.
 - **Verified root cause (both files computed side by side):** its bars are measured in their usual size over 100 candles and its line is the percentile of 300 of those, so a candle's side needs 401 candles. The short file has 400 and a day. `coin.ts` `enough` asked only whether each setting was no longer than its first value, and nothing said how far back a cell is read ("Y up to N candles ago" can be any number).
@@ -25855,6 +25855,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1720 — A strategy was told of on every coin its test had tried, and a test by its first rule beside a count over all of them (found 2026-12-30 while drawing the filter on statistics; fixed on `dev` and the beta; tested by its author only)
+
+- **Symptom:** the owner asked what "2 of 22" meant beside "798 trades": the 22 were two rules on eleven coins, the 798 trades those of the first rule alone (1,531 together). `squeeze_gagal_short` runs on BTC and was told of with 1,308 trades and 43% won; its rule made 93 trades there, 59% won.
+- **Verified root cause (`apps/ai-gateway/app/engine/state.py`):** `own` summed the rows of the strategy's rule over all coins of the test, never asking which the strategy names in its entry; and `experiment_result` keeps the figures of a test's first rule, which stood beside `holds` and `pairs`, counted over all.
+- **General class:** a figure shown beside a name whose range it is not of. On the page, in the text that is copied for another AI and beside a position, for every strategy that runs on fewer coins than were tried, and every test of more than one rule (121 of the 189 the page shows).
+- **Fixed (permanent):** `own` is summed over the coins of the strategy's entry (all, where it names none), with how many it passed on; the page gets every rule on every coin (`grid`) and says how many rules on how many coins, all trades, and where it passed; the copied text goes rule by rule.
+- **Covers:** every strategy and test, those to come too. **Not:** the 28 tests that have no figures coin by coin (the oldest, and what is still open), which keep what they had.
+- **Verified:** a test with a real PostgreSQL of a strategy on two of three coins, on all, and on one its rule was never tried on; the real state of 2026-12-30, 100 of 113 strategies with figures.
+
 ### M1717 — The futures indicators' Reference line came without the contrast colour every stock indicator has, and the user was not told (found 2026-12-30 by the user: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"; fixed in `5b9df6fc5`, on the beta since 2026-12-30; tested by its author only)
 
 - **Symptom:** Average, Percentile and Standard deviation were there, "Contrast colour above the line" was not. On HAKA/HAKI Strength, Open Interest Flow and All vs Top Traders a bar beyond its line looked like any other.

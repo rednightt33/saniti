@@ -75693,6 +75693,33 @@
     "5b9df6fc5"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-statistics",
+   "finding_id": "AI Trader statistics",
+   "title": "A test says on how many of how many it passed and on which coins; strategies and ideas are filtered by their statistics",
+   "errors": [
+    "M1720"
+   ],
+   "finding": "To check: that a strategy's figures are those of its rule on the coins it runs on, on the page, in the copied text and beside a position; that the label, the trades and the coins of a test are counted over all its rules; that its window has every rule on every coin, with what passed; that each field of the filter leaves out what is below it and what has no such figure, together with the search, the status and the coin; that an idea must meet all of it with one rule on one coin; that what is typed is not lost while the page is drawn anew; that chips and Clear take it back; phone to 1920 px, light and dark.",
+   "fix_note": "apps/ai-gateway/app/engine/state.py (own, grid); apps/edge-bff/strategy_monitor/src/ai-stats.ts, ai.ts, ai-copy.ts, styles/ai.css",
+   "author_test": "87 tests of the page and all its browser checks (tests/look/check.mjs aiwhy), 182 of the gateway and the engine, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Label uji, tabel per koin, dan filter statistik\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "7a0139575"
+   ],
+   "from": "feature"
   }
  ]
 }

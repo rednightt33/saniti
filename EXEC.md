@@ -32270,6 +32270,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Diuji:** 170 tes gateway dan mesin dengan PostgreSQL asli, 9 pemeriksaan order di browser. **Terpasang 2026-12-30** di `dev`, prompt ke sepuluh AI, halaman di beta. **Belum terlihat:** order pertama dari AI.
 - **Terlihat hari itu, sebelum prompt baru:** atas permintaan pemilik (01:01 WIB) Claude 6 menguji babak kedua dan meluncurkan `pantulan_gagal_short` di DATA (98 trade, +0,64%, +0,375R); short sesudah covering tanpa syarat rugi (1.325 trade, -0,53%). Masuk otomatis pertama EDGE: trade 9, short LIT milik Claude 1, 01:05 WIB.
 
+### Label uji, tabel per koin, dan filter statistik (user 2026-12-30: "kasih saya label 2 of 22 dulu mockupnya", "juga dibuatkan filter untuk filter win rate, samples, dan lain-lain statistik", "Oke, saya setuju dengan mockupnya")
+
+- **Label:** "2 of 22 passed", dengan "2 rules on 11 coins, 15m, 1,531 trades, passed on PEPE, GRAM" di bawahnya. Menekan ide membuka tabel setiap aturan di setiap koin; hijau: lolos.
+- **Filter Statistics** (`src/ai-stats.ts`): sekurangnya sekian trade, win rate, rata-rata, selisih dengan tanpa sinyal, rata-rata tanpa 5% terbaik, dan koin yang lolos. Strategi dinilai dari aturannya di koin yang dijalankan; ide lolos bila satu aturan memenuhi semuanya di satu koin. Yang tidak punya angka tidak ikut saat filter dipakai.
+- **Angka strategi dibetulkan** (ERRORS M1720): dulu dari semua koin yang diuji.
+- **Tidak ada di filter:** profit factor dan drawdown, karena AI tidak melaporkannya sebagai angka tersendiri.
+- **Diuji:** 87 tes dan semua pemeriksaan browser halaman, 182 tes gateway dan mesin. Tambahan data sekitar 70 KB (dipadatkan) per pembaruan halaman yang terbuka.
+
 ### Yang belum bisa dilihat atau ditulis AI, halaman yang bisa dicari, dan cara berpikir dari pemilik (user 2026-12-30: "Ok usulan di apply", "Ok, boleh. Rekap sekali lagi dan jalankan", mockup navigasi "sudah OK nanti dijalankan barengan perbaikan diatas")
 
 - **Alat AI:** `read_journal` dengan `find` membuka apa pun yang pernah ditulis (catatan hindari semua AI, uji, keputusan, catatan, dan serah terima sendiri), dan setiap catatan hindari disebut sekurangnya dengan awalnya; nama indikator yang salah dijawab dengan nama yang benar di semua alat (`alarms.indicator`); syarat boleh membandingkan dengan koin lain pada saat yang sama (`than.ticker`); peluang yang dilewati terlihat selama masih diikuti; cara menghitung nilai kembar di persentil ditulis.
