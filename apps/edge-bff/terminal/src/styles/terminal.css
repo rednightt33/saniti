@@ -1289,7 +1289,7 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
    data or events that is not a bond (an instrument of the asset door, a coin first) has no Flow Timeline, no right side and no
    Events, as a bond's page; the class says what the instrument lacks, not what it is */
 .no-broker .main-col > .bottom,.no-broker:not(.rail-more) .side.right,.no-broker #evBtn,.no-broker:not(.rail-more) .rp-drawer-btn{display:none !important}
-/* EXEC UD1045 (the user 2026-12-30: "Ok" to a right side with the chat alone): a further view of the rail stands there by itself; those of the shares read broker data, or lists that hold no coin */
+/* EXEC UD1046 (the user 2026-12-30: "Ok" to a right side with the chat alone): a further view of the rail stands there by itself; those of the shares read broker data, or lists that hold no coin */
 .rail-more .rl-rail :is([data-view="broker"],[data-view="watchlist"],[data-view="alerts"]){display:none}
 /* the live checker after the switch-on (F1; TEMPORARY until 3e): a dataset the server answered as locked for this
    principal is left out as for a bond (main.ts lockedPage), never shown as empty or zero */

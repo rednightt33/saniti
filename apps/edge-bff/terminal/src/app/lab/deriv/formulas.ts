@@ -69,7 +69,7 @@ const times = (a: number | null, b: number | null) => a === null || b === null ?
     chart"): the second form is an output of its own, so each keeps its colours -> the figure it draws */
 export const FORMS: Record<string, string> = { cvd_b:'cvd', delta_l:'delta', oi_l:'oi', change_l:'change', rate_l:'rate', paid_l:'paid', short_l:'short', long_l:'long', ls_b:'ls', short_b:'short', z_l:'z', all_b:'all',
   trap_l_l:'trap_l', trap_s_l:'trap_s', ratio_l:'ratio', share_l:'share', buy_l:'buy', sell_l:'sell', took_l_l:'took_l', took_s_l:'took_s' };
-/** "Contrast colour above the line" (UD1045, the user 2026-12-30: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"): on, and a line to be beyond */
+/** "Contrast colour above the line" (UD1046, the user 2026-12-30: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"): on, and a line to be beyond */
 export const isLit = (p: Params): boolean => !!p.ref_color && (p.ref ?? 'Off') !== 'Off';
 /** `lit`: 1 beyond the line of a figure with one measure (above an average; outside a band or two percentiles, on either side, as the Flow indicators' data/refLine.ts), 0 within and
     before there is a line. The sizes on two sides have a mark each already */
@@ -157,8 +157,17 @@ add('dv_ls_top', { plot:'Line', ...SD, ref:'Off', ref_of:'Top traders' }, ['all'
 /* who opened and who closed (the user 2026-12-27: "Long open hijau pekat, Long close hijau muda, Short merah pekat, short close merah muda"; "Yang saya maksud cara 2 adalah
    cara 2 di sini"): opened above zero, closed below it. In percent of the open interest the candle, or the first of the rolling ones, began with (what is open at its end less what
    was added), or in USDT at each candle's price ("in value"). The bars of one side stand on each other: `open_l` and `close_l` are drawn to the end of both, with the shorts in front */
-add('dv_oi_flow', { plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
-  const value = p.unit === 'USDT', parts = [D.xl, D.xs, D.yl, D.ys].map(v => rolled(!v ? empty(n) : value ? v.map((x, i) => times(x, D.c[i])) : v, rolling(p))), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
+/** the usual names, by the way of the price over the candle (UD1047, the user 2026-12-30: "maybe diganti namanya dengan istilah umum"): open interest up with the price a long buildup, against it
+    a short buildup; open interest down with the price a long unwinding, against it a short covering. One of the four for each candle; none where the price stands still */
+export const byPrice = (p: Params) => p.by === 'Price direction';
+function buildups(D: ContractBars, n: number): Col[] {
+  const out = [empty(n), empty(n), empty(n), empty(n)];
+  for (let i = 1; i < n; i++) { const a = D.oi[i - 1], b = D.oi[i], c = D.c[i - 1], d = D.c[i]; if (a === null || b === null || c === null || d === null) continue;
+    const move = b - a, up = d > c; for (const o of out) o[i] = 0; if (move && d !== c) out[move > 0 ? up ? 0 : 1 : up ? 3 : 2][i] = Math.abs(move) }
+  return out;
+}
+add('dv_oi_flow', { by:'Aggressive side', plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
+  const value = p.unit === 'USDT', parts = (byPrice(p) ? buildups(D, n) : [D.xl, D.xs, D.yl, D.ys]).map(v => rolled(!v ? empty(n) : value ? v.map((x, i) => times(x, D.c[i])) : v, rolling(p))), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
   const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = D.oi[i] === null ? 0 : D.oi[i]! - net(i); return began > 0 ? 100 / began : null });
   const [xl, xs, yl, ys] = parts.map(v => v.map((x, i) => times(x, by[i]))), both = (a: Col, b: Col) => each(n, i => a[i] === null || b[i] === null ? null : a[i]! + b[i]!);
   const opened = both(xl, xs), closed = both(yl, ys), { up, lo, far_a, far_b } = sided(opened, closed, p);

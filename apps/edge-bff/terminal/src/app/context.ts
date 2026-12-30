@@ -46,7 +46,7 @@ export function chartNote(container: HTMLElement, cls = ''): HTMLElement {
   stack.appendChild(note);
   return note;
 }
-/** whether the right side is folded: a page without broker data (a coin, whose right side is the chat alone, EXEC UD1045) keeps a choice of its own, folded until it is opened there */
+/** whether the right side is folded: a page without broker data (a coin, whose right side is the chat alone, EXEC UD1046) keeps a choice of its own, folded until it is opened there */
 const alone = () => document.body.classList.contains('no-broker');
 export const rightFold = { get:() => alone() ? store.get('ml.broker.coin') ?? '1' : store.get('ml.broker.collapsed'), put:(v: string | null) => alone() ? v === null ? store.remove('ml.broker.coin') : store.set('ml.broker.coin', v) : v === null ? store.remove('ml.broker.collapsed') : store.set('ml.broker.collapsed', v) };
 export const foldedAtStart = (side: 'stats' | 'broker', brokerLater: boolean) =>

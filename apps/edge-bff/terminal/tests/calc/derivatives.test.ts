@@ -236,7 +236,7 @@ describe('the contract on the chart\'s candles', () => {
     const lost = new Contract('CRYPTO:X', '1h', async () => { throw new Error('away') }, async () => { throw new Error('away') });
     await lost.first; expect(lost.state).toBe('failed');
   });
-  it('a reader that comes now and then gets the newest figures though nobody listens for them, and asks no more than once in a while (UD1045)', async () => {
+  it('a reader that comes now and then gets the newest figures though nobody listens for them, and asks no more than once in a while (UD1046)', async () => {
     let asked = 0, rows = [[T0, ...row(1)]]; const c = new Contract('CRYPTO:X', '5m', async () => ({ contract:'XUSDT', docs:[] }), async () => { asked++; return { rows, paid:{ t:[], rate:[] }, at:null } }), at = () => c.on(['2026-12-27 00:00', '2026-12-27 00:05']).f;
     await c.first; expect([asked, at()]).toEqual([1, [1, null]]);
     rows = [[T0, ...row(1)], [T0 + 300, ...row(4)]]; await c.fresh(); expect([asked, at()]).toEqual([1, [1, null]]) /* a moment ago */;
