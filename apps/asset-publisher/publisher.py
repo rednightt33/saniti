@@ -431,7 +431,7 @@ def named_keys(manifest):
     entries = [f for ds in m.get('datasets', {}).values() for f in ds.get('files', {}).values()]
     entries += list(m.get('packs', {}).values())
     entries += [e for s in m.get('intraday', {}).values() for e in entries_of(s).values()]
-    entries += [e for files in (m.get('derivatives') or {}).get('files', {}).values() for e in files.values()]
+    entries += [e for tf in (m.get('derivatives') or {}).get('files', {}) for e in derivatives.entries_of(m['derivatives'], tf)]
     return {e['key'][len(PREFIX) + 1:] for e in entries if str(e.get('key', '')).startswith(f'{PREFIX}/')}
 
 

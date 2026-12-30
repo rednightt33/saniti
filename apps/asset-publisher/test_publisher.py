@@ -1200,6 +1200,37 @@ def test_a_new_month_moves_the_derivatives_parts_too(world):
 
 
 @needs_db
+def test_the_derivatives_before_what_a_chart_opens_with_are_published_with_the_older_candles(world):
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    begin, today = ts(2026, 9, 10) + 3600, ts(2026, 12, 24)
+    perpetual(world, a, begin, today, spot=False)
+    known = ts(2026, 10, 5) + 600                               # open interest begins later than the contract
+    world.db.execute('UPDATE asset_derivative_5m SET open_interest = NULL WHERE bar_time < to_timestamp(%s)', (known,))
+    world.run(older='1h')
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    assert m['older'] == {} and m['begins']['5m']['f'] == ts(2026, 11, 1) and m['begins']['1h']['f'] == begin and 's' not in m['begins']['1h']
+    assert m['begins']['1h']['oi'] == known // 3600 * 3600
+    opened = m['files']
+    world.run(older='1h,5m')
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    assert m['files'] == opened and [e['part'] for e in m['older']['5m']] == ['2026-09', '2026-10'] and '15m' not in m['older']
+    five = [t for e in P.derivatives.entries_of(m, '5m') for t in world.doc(e)['t']]
+    assert five == list(range(begin, today, 300)) and m['begins']['5m']['f'] == begin and m['begins']['5m']['oi'] == known
+    assert P.verify(world.db, world.store) == [] and {e['key'].split('/', 2)[2] for e in m['older']['5m']} <= P.named_keys(world.manifest('CRYPTO:AAA')), 'the cleanup keeps them'
+    # a closed part is not read again on another day, and a correction in one of them writes that one
+    perpetual(world, a, today, today + DAY, spot=False, logged=False)
+    world.now = NOW + dt.timedelta(days=1)
+    _, p = world.run(older='1h,5m')
+    after = world.manifest('CRYPTO:AAA')['derivatives']
+    assert after['older'] == m['older'] and p.read_rows < 60_000
+    perpetual(world, a, ts(2026, 10, 3), ts(2026, 10, 4), spot=False, factor=1.5)
+    world.run(older='1h,5m')
+    third = world.manifest('CRYPTO:AAA')['derivatives']
+    assert [x == y for x, y in zip(third['older']['5m'], m['older']['5m'])] == [True, False] and P.verify(world.db, world.store) == []
+
+
+@needs_db
 def test_the_figures_before_their_five_minutes_come_from_the_longer_candles(world):
     """ERRORS M1497: the running funding rate and the liquidations begin later in the 5 minutes than in each longer timeframe"""
     a, va = world.asset(1, 'AAA')
