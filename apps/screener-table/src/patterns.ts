@@ -46,9 +46,9 @@ export function withPatterns<T extends { indicators: any[] }>(file: T): T {
 const RANK = ['awaiting', 'forming', 'confirmed', 'reached'];
 /** the patterns of each stock an indicator asks for, the one nearest its breakout first */
 /** `within`: broken out, or first seen, on one of the newest so many candles (`age` counts from there) */
-export function found(scan: Scan | undefined, id: string, stage: string, within = Infinity): Map<string, Pattern[]> {
+export function found(scan: Scan | undefined, id: string, stage: string, within = Infinity, /** not newer than so many candles */ ago = 0): Map<string, Pattern[]> {
   const x = WHAT.get(id), out = new Map<string, Pattern[]>(); if (!scan || !x) return out;
-  for (const r of scan.rows) if ((x.one ? r.k === x.one : r.d === x.d) && (stage === ACTIVE ? r.st !== 'reached' : r.st === stage) && r.age < within) { const y = out.get(r.t); if (y) y.push(r); else out.set(r.t, [r]) }
+  for (const r of scan.rows) if ((x.one ? r.k === x.one : r.d === x.d) && (stage === ACTIVE ? r.st !== 'reached' : r.st === stage) && r.age < within && r.age >= ago) { const y = out.get(r.t); if (y) y.push(r); else out.set(r.t, [r]) }
   for (const y of out.values()) y.sort((a, b) => RANK.indexOf(a.st) - RANK.indexOf(b.st) || Math.abs(a.to ?? 99) - Math.abs(b.to ?? 99)); return out;
 }
 

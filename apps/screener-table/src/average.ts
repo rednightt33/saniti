@@ -14,7 +14,7 @@ const CLASS: Record<string, string> = { Institutions: 'Institutional-heavy', Ret
 /** whose average price: the clients of every broker, a type of broker, or one */
 export const EACH = 'Every broker', WHO = ['Foreign', 'Domestic', ...Object.keys(CLASS), 'One broker', EACH] as const /* the last one is of a table by broker alone */;
 /** the days without a word on them, the most there are, and stocks told at once (each has a file of its own) */
-export const USUAL = 10, MOST = 250, MOST_STOCKS = 12;
+export const USUAL = 10, MOST = 250, MOST_STOCKS = 150 /* a whole sector (137 the largest): 46 banks took 3.2 s and 25 MB for the moment, measured on 2026-12-30 (ERRORS M1771) */, AT_ONCE = 12;
 export interface Average { who: (typeof WHO)[number]; /** of a type of broker or of one: whose clients */ clients?: 'Foreign' | 'Domestic'; br?: string; days?: number; dates?: { from: string; to: string } }
 
 const show = (x: unknown) => JSON.stringify(x)?.slice(0, 60) ?? 'nothing', same = (a: unknown, b: string) => String(a).trim().toLowerCase() === b.toLowerCase();

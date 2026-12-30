@@ -29,7 +29,7 @@ export async function callModel(c: Client, model: string, level: string, message
   }
 }
 
-export const SLOW_MS = 6000;
+export const SLOW_MS = 4000 /* 6 s before 2026-12-30 (UD1063, the user: "Tiga dan 4 oke"): of 46 answers on High 22 took more than 4 s, 10 more than 6; a call more costs US$ 0.0001 to 0.0003 */;
 /** An answer that does not come for a while is thought over at length, now and then, by chance (UD937: one question took 215 tokens once and 5,846 another time; 8 in 100 answers took more than 6 s and a fifth of the cost). The same
     model is then asked once more (`again`), and the first answer is taken; the other call is given up. `level`: the reasoning of the answer taken. */
 export async function callSoon(c: Client, m: Model, level: string, messages: Message[], schema: unknown, slowMs = SLOW_MS): Promise<{ reply: Reply; level: string; /** a second call was made and given up */ given?: 1 }> {

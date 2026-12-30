@@ -14,7 +14,7 @@ export class Away extends Error { constructor(what: string) { super(`${what} can
 
 export class One {
   private client: TerminalClient; private held = { bars: new Map<string, Promise<TickerBars>>(), rows: new Map<string, Promise<Traded>>() }; private of = ''; /** how many of its broker days what is held of a stock reaches back: Infinity where every file there is was read */ private back = new Map<string, number>();
-  constructor(t: TerminalOptions, fetcher?: typeof fetch) { this.client = new TerminalClient({ ...t, cacheBytes: 0, cacheDir: undefined, cacheDirBytes: undefined, concurrency: 4, retries: 1, timeoutMs: WAIT_MS, ...(fetcher ? { fetch: fetcher } : {}) }) }
+  constructor(t: TerminalOptions, fetcher?: typeof fetch) { this.client = new TerminalClient({ ...t, cacheBytes: 0, cacheDir: undefined, cacheDirBytes: undefined, concurrency: 16, retries: 1, timeoutMs: WAIT_MS, ...(fetcher ? { fetch: fetcher } : {}) }) }
   /** another table is in use: what was read belongs to the one before */
   renew(id: string): void { if (id === this.of) return; this.of = id; this.held.bars.clear(); this.held.rows.clear(); this.back.clear() }
   private hold<T>(m: Map<string, Promise<T>>, most: number, key: string, what: string, get: () => Promise<T>): Promise<T> {
