@@ -1,7 +1,8 @@
 /* The Indicators tab on made-up data, for its look check (board.mjs) and for eyes: the lab build of the page, and edge-bff's answers in the form the real services give them (the short file:
    apps/asset-publisher/board.py; the live routes: apps/edge-bff/app/live_prices.py). After npm run build:
      node tests/look/board-serve.mjs <port>
-     POST /__set {"away": ["CVX"] (their files fail), "old": ["XMR"] (their files end 6 days ago), "stop": true (no live prices), "deaf": true (no live contracts)}
+     POST /__set {"away": ["CVX"] (their files fail), "old": ["XMR"] (their files end 6 days ago), "stop": true (no live prices), "deaf": true (no live contracts),
+       "hush": ["RAY"] (their prices and contracts ended a quarter of an hour ago), "dead": true (the service lives and hears no exchange), "out": true (the session ended), "slow": 3000 (the files take so many ms)}
    No market data; never in the image. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -40,23 +41,24 @@ function board(c, end) { const id = c.ticker + end; if (!kept.has(id)) { const b
 const long = (c, tf) => { const [k] = fold(c, STEP[tf], END); return tf === '1D' ? put({ d: k.t.map(t => new Date(t * 1000).toISOString().slice(0, 10)), o: k.o, h: k.h, l: k.l, c: k.c, v: k.v }) : put(k) };
 
 export function serve(port) {
-  const set = { away: [], old: [], stop: false, deaf: false }, streams = new Set(), log = []; let sent = 0;
-  const codes = L => new Set(L.map(c => `CRYPTO:${c}`)), rows = (c, since) => { const out = [], T = now(); for (let i = Math.max(0, (since - c.B.t[0]) / 300 | 0); c.B.t[i] <= T; i++) if (c.B.t[i] >= END) out.push([c.B.t[i], ...COLUMNS.slice(0, 13).map(k => c.K[k][i])]); return out };
+  const set = { away: [], old: [], hush: [], stop: false, deaf: false, dead: false, out: false, slow: 0 }, streams = new Set(), log = []; let sent = 0;
+  const codes = L => new Set(L.map(c => `CRYPTO:${c}`)), rows = (c, since) => { const out = [], T = till(c); for (let i = Math.max(0, (since - c.B.t[0]) / 300 | 0); c.B.t[i] <= T; i++) if (c.B.t[i] >= END) out.push([c.B.t[i], ...COLUMNS.slice(0, 13).map(k => c.K[k][i])]); return out };
+  const till = c => now() - (codes(set.hush).has(c.ticker) ? 900 : 0), wake = () => ({ worker: set.dead ? null : { sockets_open: 1 }, live: true });
   const bar = (c, i, live) => ({ t: c.ticker, b: c.B.t[i], o: c.B.o[i], h: c.B.h[i], l: c.B.l[i], c: live ? g9(c.B.c[i] * (1 + Math.sin(Date.now() / 1700 + c.B.t[0] % 7 + i) * 4e-4)) : c.B.c[i], v: c.B.v[i] });
   const srv = http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x'), p = u.pathname, json = (o, status = 200) => { const b = JSON.stringify(o); sent += b.length; r.writeHead(status, { 'content-type': 'application/json' }); r.end(b) }, file = (f, type) => { if (!fs.existsSync(f)) { r.writeHead(404); return r.end() } r.writeHead(200, { 'content-type': type ?? ({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' })[path.extname(f)] ?? 'application/octet-stream', 'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'" }); r.end(fs.readFileSync(f)) };
     let body = ''; q.on('data', d => { body += d }); q.on('end', () => {
       if (p.startsWith('/api') || p.startsWith('/f/')) log.push(p + u.search.slice(0, 80));
       if (p === PAGE) return file(path.join(APP, 'index.html')); if (p.startsWith(`${PAGE}lab/assets/`)) return file(path.join(APP, 'assets', path.basename(p))); if (p.startsWith('/fonts/')) return file(path.join(APP, '../fonts', path.basename(p)));
-      if (p === '/__set') { Object.assign(set, JSON.parse(body)); if (set.stop) for (const s of streams) s.end(); return json({}) } if (p === '/__said') { const o = { log: log.splice(0), sent, streams: streams.size }; sent = 0; return json(o) }
+      if (p === '/__set') { Object.assign(set, JSON.parse(body)); if (set.stop || set.out) for (const s of streams) s.end(set.out ? 'event: end\ndata: {"reason":"signed_out"}\n\n' : ''); return json({}) } if (set.out && /^\/api\/(v1\/live|terminal)/.test(p)) return json({ error: { code: 'AUTH_REQUIRED', message: 'Sign in.' } }, 401); if (p === '/__said') { const o = { log: log.splice(0), sent, streams: streams.size }; sent = 0; return json(o) }
       if (p === '/api/v1/auth/session') return json({ authenticated: true, csrf_token: 'x', user: { login: 'made-up' }, access: { capabilities: ['*'], limits: {} } });
       if (p === '/api/terminal/v1/reference/assets') return json(put({ columns: ['ticker', 'name', 'contract'], ticker: [...DATA.keys()], name: [...DATA.values()].map(c => c.name), contract: [...DATA.values()].map(c => c.contract ? 'X' : null) }));
-      if (p === '/api/terminal/v1/bundle') { const a = JSON.parse(body), c = DATA.get(a.ticker); if (!c || codes(set.away).has(a.ticker)) return json({ error: { code: 'AWAY', message: 'away' } }, 503); const tf = a.timeframe ?? '1D', end = codes(set.old).has(a.ticker) ? END - 6 * DAY : END;
+      if (p === '/api/terminal/v1/bundle') { const a = JSON.parse(body), c = DATA.get(a.ticker); if (set.slow && !q.waited) { q.waited = true; return setTimeout(() => q.emit('end'), set.slow) } if (!c || codes(set.away).has(a.ticker)) return json({ error: { code: 'AWAY', message: 'away' } }, 503); const tf = a.timeframe ?? '1D', end = codes(set.old).has(a.ticker) ? END - 6 * DAY : END;
         return json({ instrument: { name: c.name, price_decimals: c.decimals }, datasets: a.derivatives === 'board' ? c.contract ? { derivatives: { contract: 'X', files: [board(c, end)] } } : {} : { [tf === '1D' ? 'price' : 'intraday']: { files: [long(c, tf)] } } }) }
       if (p.startsWith('/f/')) { const b = files.get(p.slice(3)); sent += b.length; r.writeHead(200, { 'content-type': 'application/gzip' }); return r.end(b) }
       if (p === '/api/v1/live/derivatives') { const coins = {}; if (!set.deaf) for (const t of u.searchParams.get('tickers').split(',')) if (DATA.get(t)?.contract) coins[t] = { rows: rows(DATA.get(t), +u.searchParams.get('since')), paid: { t: [END, END + 28800], rate: [1e-4, 1e-4] } }; return json({ at: set.deaf ? START - 900 : now(), poll_s: 10, coins }) }
       if (p === '/api/v1/live/bars') { if (set.stop) return json({ error: { code: 'LIVE', message: 'no' } }, 503); const L = u.searchParams.get('tickers').split(',').map(t => DATA.get(t)), since = Math.max(END, +u.searchParams.get('since')); r.writeHead(200, { 'content-type': 'text/event-stream' }); const say = (e, d) => { const x = `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`; sent += x.length; r.write(x) };
-        const run = (c, live) => bar(c, Math.floor((now() - c.B.t[0]) / 300), live); say('snapshot', { bars: L.flatMap(c => { const o = []; for (let i = (since - c.B.t[0]) / 300 | 0; c.B.t[i] <= now(); i++) o.push(bar(c, i)); return o }) }); const turn = setInterval(() => say('bars', L.map(c => run(c, true))), 1000); streams.add(r); r.on('close', () => { clearInterval(turn); streams.delete(r) }); return }
+        const run = (c, live) => bar(c, Math.floor((now() - c.B.t[0]) / 300), live); say('snapshot', { ...wake(), bars: L.flatMap(c => { const o = []; for (let i = (since - c.B.t[0]) / 300 | 0; c.B.t[i] <= till(c); i++) o.push(bar(c, i)); return o }) }); let pings = 0; const turn = setInterval(() => { if (!set.dead) say('bars', L.filter(c => !codes(set.hush).has(c.ticker)).map(c => run(c, true))); if (set.dead || ++pings % 5 === 0) say('ping', wake()) }, 1000); streams.add(r); r.on('close', () => { clearInterval(turn); streams.delete(r) }); return }
       if (p === '/api/strategy/v1/state') return json({ error: { code: 'STRATEGY_NOT_READY', message: 'The engine is starting.' } }, 503); if (p.includes('/logo/')) { r.writeHead(404); return r.end() } r.writeHead(404); r.end() }) }).listen(port, '127.0.0.1');
   return srv;
 }

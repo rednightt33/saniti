@@ -10,7 +10,7 @@ const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp', 'tl', 'ts', 'el', 'e
 export const DAY = 86400, STEP = 300;
 /** open interest and the accounts follow a candle by up to a minute; a live candle whose last reading is older than this many of the newest 5 minutes has none: what was open hours ago is not
     what is open now, and who opened since is not known (check round 2026-12-30, B3-1: today's candle said "Long unwinding" where open interest had stopped coming and the truth was a buildup) */
-const OLD_STEPS = 3;
+export const OLD_STEPS = 3;
 export const SECONDS: Record<string, number> = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400 };
 /** the length of the rows a timeframe is read in: its own, a day for D, W and M */
 export const rowSeconds = (tf: string) => SECONDS[tf] ?? DAY;

@@ -41,7 +41,9 @@ export function figureText(key: string, coin: string, tf: string, p: Params, k: 
 export function axisText(key: string, coin: string, tf: string, p: Params, v: number): string {
   if (DISTANCES.has(key)) return signed(v, false); if (!isContract(key)) return spec.indicator(v); const d = defOf(key, coin, tf); return d.axisFmt ? d.axisFmt(p, v) : String(d.format(v));
 }
-export function titleOf(key: string, coin: string, tf: string, p: Params): string {
+/** `k`: the figure of the column, where the indicator has two */
+export function titleOf(key: string, coin: string, tf: string, p: Params, k = ''): string {
+  if (key === 'dv_strength') return defOf(key, coin, tf).title(p).replace('futures + spot', k === 'spot' ? 'spot' : 'futures');
   if (key === 'alpha_price_structure_v2') return `EDGE Price Structure V2 (distance to ${p.show === 'Support' ? 'support' : 'resistance'}, % of the price)`; if (key === 'ema') return `EMA ${p.length} (distance of the price, %)`;
   return isContract(key) ? defOf(key, coin, tf).title(p) : spec.titled(rowOf(key).short, spec.titleParams(rowOf(key).params).map(q => p[q.k]));
 }
@@ -52,9 +54,11 @@ export interface Line { k: string; bars: boolean; /** a dot on each candle, in t
 export interface Pane { /** its lines below the price */ under: Line[]; /** and on it */ over: Line[]; guides: number[]; /** what the colours mean */ legend: { color: string; words: string }[] }
 const BLUE = '#0070f3', INK = '#000000', OTHERS = [BLUE, '#f5a623', '#7928ca', '#0e7490', '#d6409f'];
 const line = (o: any, i: number): Line => ({ k:o.k, bars:o.r === 'histogram', ...(o.r === 'dots' ? { dots:[o.colors[0], o.colors[1]] as [string, string] } : {}), color:o.colors?.[0] ?? OTHERS[i % 5], ...(o.palette ? { palette:o.palette, from:o.paletteFrom } : {}), limit:!!o.mute, step:!!o.step });
-export function paneOf(key: string, coin: string, tf: string, p: Params): Pane {
+export function paneOf(key: string, coin: string, tf: string, p: Params, k = ''): Pane {
   const outs = ((isContract(key) ? defOf(key, coin, tf).outsOf(p) : rowOf(key as string) && (rowOf(key) as any).outs) as any[]).filter(o => !/^(state|marker)$/.test(o.r) && (isContract(key) || !/^smooth_/.test(o.k)));
   if (DISTANCES.has(key)) return { under:[{ k:'away', bars:false, color:BLUE }, ...(p.ref === 'Off' ? [] : [{ k:'up', bars:false, color:INK, limit:true }, { k:'lo', bars:false, color:INK, limit:true }])], over:outs.filter(o => o.k === (key === 'ema' ? 'ema' : p.show === 'Support' ? 'swing_low' : 'swing_high')).map(line), guides:[0], legend:[] };
+  /* the bars of the one figure the column holds, against its own line (cell.ts) */
+  if (key === 'dv_strength' && p.ref !== 'Off') { const T = ['#a5d8cf', '#089981', '#f8b4ba', '#f23645']; return { under:[{ k:k || 'fut', bars:true, color:T[1], palette:T, from:'own' }, { k:'up', bars:false, color:INK, limit:true }, { k:'lo', bars:false, color:INK, limit:true }], over:[], guides:[], legend:p.legend === 'Hide' ? [] : [['HAKA, luar biasa', 1], ['HAKA', 0], ['HAKI, luar biasa', 3], ['HAKI', 2]].map(([words, i]) => ({ words:words as string, color:T[i as number] })) } }
   const lines = outs.map(line); if (key === 'price_action_buy') return { under:[], over:lines, guides:[], legend:[] };
   if (LEVELLED.has(key)) return { under:lines, over:[], guides:[+p.under, +p.over], legend:[] };
   if (!isContract(key)) return { under:lines, over:[], guides:(rowOf(key) as any).guides ?? [], legend:[] };

@@ -28,7 +28,7 @@
 import { readAhead, readRefused } from '../../../shared/opening-ask';
 import { isAssetCode } from '../../../shared/instrument-code';
 import { onSeen, seen } from '../../../shared/seen';
-import { retryAfterMs, sseEvents, type SseEvent } from '../../../shared/sse';
+import { heardWithin, retryAfterMs, SILENT_MS, sseEvents, type SseEvent } from '../../../shared/sse';
 export { retryAfterMs, sseEvents, type SseEvent };
 import { barKey, isIntraday, type Timeframe } from './timeframe';
 import type { PriceRow } from './worker';
@@ -82,12 +82,7 @@ export function liveKey(bar: Pick<LiveBar, 'tf' | 'b'>, offsetSeconds: number): 
     feed: the stored prices are behind), `gap` a bar of them has no link or links to a bar that is not the one before
     it (the feed missed bars) */
 export type JoinRefusal = 'behind' | 'gap';
-/** the server says something every 15 s at least (live_prices.py PING_SECONDS): a stream silent for three of them is dead, whatever its socket says, and is opened again
-    (a badge that went on saying "Live", ERRORS M1523) */
-export const SILENT_MS = 50_000;
-function heardWithin<T>(p: Promise<T>, ms: number): Promise<T> {
-  return new Promise((ok, no) => { const t = setTimeout(() => no(new Error('the live stream is silent')), ms); p.then(v => { clearTimeout(t); ok(v) }, e => { clearTimeout(t); no(e) }) });
-}
+export { SILENT_MS };
 /** the live bars after the newest stored candle `storedLast` that join it, oldest first, and why the bars after them do
     not (null: all join). UD226 (a), the user 2026-12-11: "UD208 b": a hole in the feed stops the live at the hole; the
     bars before it stay drawn, also after a reload (handOff reads the same chain). `behind` and a first bar without a link

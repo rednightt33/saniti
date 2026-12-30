@@ -1,7 +1,7 @@
 /* EXEC-INDICATOR-BOARD stage 3 (the agreed mockup v17): what a column of the Indicators tab is, and its settings in words. A column's settings are every ticker's; `own` holds the tickers
    with settings of their own ("Setting for specific coin"). Which settings there are, their first values and what they mean is the Terminal's (terminal/src/app/lab/board). */
 import { defaultsOf, DISTANCES, type Figure, figuresOf, isContract, LEVELLED, type Params, rowOf, SIGNALS } from '../../../terminal/src/app/lab/board/columns.ts';
-import type { Side } from '../../../terminal/src/app/lab/board/cell.ts';
+import { middleOf, type Side } from '../../../terminal/src/app/lab/board/cell.ts';
 
 export type Ink = 'g' | 'r' | 'a' | 'v';
 /** another indicator that has to be extreme at the same time: the highest or lowest of its last candles, `n` its percentile */
@@ -72,9 +72,11 @@ export const ago = (n: number) => n ? `now or up to ${n} ${n > 1 ? 'candles' : '
 /** when a figure of the column is extreme, after "is" */
 export function when(c: Pick<Column, 'key' | 'k' | 'p' | 'side'>): string {
   const p = c.p, s = twoSided(c) ? c.side : 'high', or = (a: string, b: string) => s === 'high' ? a : s === 'low' ? b : `${a} or ${b}`, [a, b] = levels(c), away = c.key === 'alpha_price_structure_v2';
+  /* a figure of two sides is extreme on its own side alone: a low that is still positive is no extreme low, and the words have to say so (the audit of 2026-12-30, A5) */
+  const mid = middleOf(c.key, figureOf(c).k), own = mid === null ? '' : s === 'both' ? `, each on its own side of ${mid}` : `, and ${or('above', 'below')} ${mid}`;
   switch (kindOf(c.key, p)) {
-    case 'percentile': return away ? `${or('farther', 'nearer')} than usual: beyond the ${nth(s === 'low' ? rest(p.ref_pct) : p.ref_pct)} percentile of its last ${p.ref_len} candles` : `${or(`above the ${nth(p.ref_pct)}`, `below the ${nth(rest(p.ref_pct))}`)} percentile of its last ${p.ref_len} candles`;
-    case 'deviation': return away ? `${or('farther', 'nearer')} than usual: more than ${p.ref_sd} standard deviations from the average of its last ${p.ref_len} candles` : `${or('above', 'below')} the average of its last ${p.ref_len} candles by more than ${p.ref_sd} standard deviations`;
+    case 'percentile': return away ? `${or('farther', 'nearer')} than usual: beyond the ${nth(s === 'low' ? rest(p.ref_pct) : p.ref_pct)} percentile of its last ${p.ref_len} candles` : `${or(`above the ${nth(p.ref_pct)}`, `below the ${nth(rest(p.ref_pct))}`)} percentile of its last ${p.ref_len} candles${own}`;
+    case 'deviation': return away ? `${or('farther', 'nearer')} than usual: more than ${p.ref_sd} standard deviations from the average of its last ${p.ref_len} candles` : `${or('above', 'below')} the average of its last ${p.ref_len} candles by more than ${p.ref_sd} standard deviations${own}`;
     case 'flow': return `more than the ${nth(p.big_pct)} percentile of its last ${p.big_len} candles, while the price moved less than ${p.moved}% of the usual`;
     case 'usual': return `${or('above', 'below')} its usual of ${p.days} days by more than ${p.sd} standard deviations`;
     case 'levels': return or(`above ${b}`, `below ${a}`);

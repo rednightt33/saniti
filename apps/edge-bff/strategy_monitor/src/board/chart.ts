@@ -69,7 +69,7 @@ export function makeChart(host: HTMLElement, legend: HTMLElement) {
   /** what stands in words over each pane, of one candle; over the candles their prices while the pointer reads one, else the name of what is drawn on them */
   function words(i: number, reading = false): void {
     if (!D) return; const L = art.querySelectorAll<HTMLElement>('.pl'), code = codeText(D.ticker), main = parts[0]; if (!L.length) return; L[0].innerHTML = reading ? `<span>O ${P(D.O[i])}&nbsp; H ${P(D.H[i])}&nbsp; L ${P(D.L[i])}&nbsp; C ${P(D.C[i])}</span>` : main.pane.over.length && !main.pane.under.length ? `<span>${esc(titleOf(main.c.key, code, D.tf, main.c.p))}</span>` : '';
-    under.forEach(({ q, at }, m) => { const { c, s } = q, k = at(i), v = k >= 0 && s ? s.v[k] : null; L[m + 1].innerHTML = `<span>${esc(titleOf(c.key, code, c.tf, c.p))}${q === main ? '' : ` ${c.tf}`}</span><p><b>${s && !signal(c) ? esc(figureText(c.key, code, c.tf, c.p, figureOf(c).k, v)) : ''}</b> ${s && k >= 0 ? noteOf(c.key, k, s, c.p) : ''}</p>` });
+    under.forEach(({ q, at }, m) => { const { c, s } = q, k = at(i), v = k >= 0 && s ? s.v[k] : null; L[m + 1].innerHTML = `<span>${esc(titleOf(c.key, code, c.tf, c.p, c.k))}${q === main ? '' : ` ${c.tf}`}</span><p><b>${s && !signal(c) ? esc(figureText(c.key, code, c.tf, c.p, figureOf(c).k, v)) : ''}</b> ${s && k >= 0 ? noteOf(c.key, k, s, c.p) : ''}</p>` });
   }
   function layer(): void { const sv = svg(); if (!sv) return; stale = false; sv.querySelector(':scope > g.axh')?.remove(); ax = axHover(sv, [G.L, G.R]); hover() }
   function hover(): void {
@@ -85,7 +85,7 @@ export function makeChart(host: HTMLElement, legend: HTMLElement) {
   /** a picture of the worker. The view stays where it was put; one that stood at the newest candle goes with it */
   function draw(d: Drawn | null): void {
     if (!d) { D = null; art.innerHTML = ''; legend.hidden = true; return } const id = `${d.ticker}|${d.tf}`, stays = D !== null && id === of && ago === null, followed = stays && atHome(), moved = stays && first !== d.t[0] ? (first > d.t[0] ? 1 : -1) * Math.abs(placeOf(d.t, first) - placeOf(D!.t, d.t[0])) : 0;
-    D = d; of = id; first = d.t[0]; parts = d.parts.map(q => ({ ...q, pane: paneOf(q.c.key, codeText(d.ticker), q.c.tf, q.c.p) })); const keys = parts[0].pane.legend; legend.hidden = !keys.length; legend.innerHTML = keys.map(k => `<span><i style="background:${ink(k.color)}"></i>${esc(k.words)}</span>`).join('');
+    D = d; of = id; first = d.t[0]; parts = d.parts.map(q => ({ ...q, pane: paneOf(q.c.key, codeText(d.ticker), q.c.tf, q.c.p, q.c.k) })); const keys = parts[0].pane.legend; legend.hidden = !keys.length; legend.innerHTML = keys.map(k => `<span><i style="background:${ink(k.color)}"></i>${esc(k.words)}</span>`).join('');
     if (!stays) { viewStop(host); z = { ...z, ...home() }; auto = true; fy = null; ago = null } else if (moved) { z.x0 += moved; z.x1 += moved } if (followed) Object.assign(z, newest()); if (viewMoving(host)) return; paint(); bind();
   }
   /* the module's gestures begin from the range drawn; a stretch of the price axis, or a box, ends the automatic one */

@@ -3,7 +3,7 @@
    kondisi ekstrim"). Pure: no page and no network, so it runs in a worker. A figure at a candle reads that candle and the ones before it only. */
 import { F } from '../../../calc/indicators';
 import '../../../calc/edgeIndicators';
-import { measure, type ContractBars } from '../deriv/formulas';
+import { barTone, measure, type ContractBars } from '../deriv/formulas';
 import { DISTANCES, isContract, LEVELLED, type Params, SIGNALS } from './columns';
 
 export type Col = (number | null)[];
@@ -17,6 +17,9 @@ const BOARD_ONLY = new Set(['show', 'dir', 'level', 'over', 'under', 'ref', 'ref
 const asked = (p: Params): Params => Object.fromEntries(Object.entries(p).filter(([k]) => !BOARD_ONLY.has(k)));
 const run = (key: string, B: Bars, p: Params): Record<string, Col> => (F as any)[key](B, p);
 const percent = (a: number, b: number) => 100 * (a / b - 1);
+/** figures on two sides of a middle, bought or sold, longs or shorts: extreme on their own side of it only (`sides` below; formulas.ts barTone). What the middle is, in words */
+const SIGNED = new Set(['delta', 'change', 'rate', 'paid']);
+export const middleOf = (key: string, k: string): string | null => SIGNED.has(k) || key === 'dv_strength' ? '0' : /^dv_(trap|taker_)/.test(key) && k === 'share' ? '50%' : key === 'dv_trap' && k === 'ratio' ? '1' : null;
 /** beyond a limit that is not Off and not an average: those say above or below, never extreme */
 const limited = (p: Params) => p.ref === 'Percentile' || p.ref === 'Standard deviation';
 const sides = (v: Col, of: (i: number, x: number) => number | null | undefined): Int8Array => Int8Array.from(v, (x, i) => x === null || x === undefined ? 0 : of(i, x) || 0);
@@ -26,16 +29,18 @@ function ofContract(key: string, p: Params, k: string, B: Bars): Series {
   const raw = run(key, B, p), v = raw[k], one = (at: Col | undefined) => sides(v, (i, x) => at?.[i] === 1 && x !== 0 ? 1 : 0), tone = (at: Col) => sides(v, i => at[i] === 1 ? 1 : at[i] === 3 ? -1 : 0);
   const out = (side: Int8Array, line = true): Series => ({ v, side, up:line ? raw.up ?? null : null, lo:line ? raw.lo ?? null : null, raw });
   if (key === 'dv_ls_zscore') return out(tone(raw.bar));
+  /* the Terminal stands the futures' bar on the spot's and draws one line for both; a cell holds one of the two, so it is read against a line of its own (the audit of 2026-12-30, A5: half
+     the futures figures beyond their own usual were not coloured, and half of the coloured ones were within it) */
+  if (key === 'dv_strength' && p.ref !== 'Off') { const m = measure(v, p), own = barTone(v, m.st, false), at = (is: number): Col => own.map(x => x === null ? null : +(x === is)); return { v, side:p.ref === 'Average' ? new Int8Array(v.length) : tone(own), up:m.up, lo:limited(p) ? m.lo : null, raw:{ ...raw, up:m.up, lo:limited(p) ? m.lo : v.map(() => null), own, far_a:at(1), far_b:at(3) } } }
   if (p.ref === 'Average') return out(new Int8Array(v.length));
   if (key === 'dv_absorption') return out(sides(v, (i, x) => raw.big[i] === 1 && (k === 'took_l' ? x > 0 : x < 0) ? 1 : 0), p.ref !== 'Off');      // a size of its own ("Large flow") where the line is off
   if (!limited(p)) return out(new Int8Array(v.length), false);
   const far = ({ dv_liquidations:{ short:raw.bar_s, long:raw.bar_l }, dv_trap:{ trap_l:raw.big_l, trap_s:raw.big_s }, dv_oi_flow:{ open_l:raw.far_a, close_l:raw.far_b }, dv_taker_futures:{ buy:raw.big_b, sell:raw.big_s }, dv_taker_spot:{ buy:raw.big_b, sell:raw.big_s } } as Record<string, Record<string, Col>>)[key]?.[k];
   if (far) return out(one(far));
-  if (key === 'dv_strength') return out(sides(v, (i, x) => (x >= 0 ? raw.far_a : raw.far_b)[i] === 1 ? x >= 0 ? 1 : -1 : 0));
   if (raw.tone) return out(tone(raw.tone));
   if (key === 'dv_ls_top') return (k === 'all') === (p.ref_of === 'All accounts') ? out(sides(v, i => raw.st[i])) : out(new Int8Array(v.length), false);             // the line is of one of the two
   /* a figure that is bought or sold on either side of zero is unusual on its own side only: a small sale because selling is weak is no unusual sale (formulas.ts barTone) */
-  return out(['delta', 'change', 'rate', 'paid'].includes(k) ? sides(v, (i, x) => raw.st[i] === (x >= 0 ? 1 : -1) ? raw.st[i] : 0) : sides(v, i => raw.st[i]));
+  return out(SIGNED.has(k) ? sides(v, (i, x) => raw.st[i] === (x >= 0 ? 1 : -1) ? raw.st[i] : 0) : sides(v, i => raw.st[i]));
 }
 
 /** Y and N: what happened on a candle. EDGE Volatile: the dot is outside its band. Price Action: a break of the chosen level. Extract: 1 the last signal was BULL, -1 BEAR */
