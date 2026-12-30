@@ -81,7 +81,7 @@ describe('a coin of the Indicators tab', () => {
   }, 30_000);
   it('has the account ratio in the first minutes of a candle: the last one known, a quarter of an hour old at the most (A3)', () => {
     const at = (cut: number) => { const x = new Coin(); x.short(SHORT); x.prices(price.filter(b => b.b >= END)); x.figures(since(END).map(r => r[0]! > cut ? r.map((v, k) => k === 7 ? null : v) : r), paid); return x }, last = t[t.length - 1], ls = (back: number) => LIVE.at(-1 - back)![7];
-    for (const tf of ['5m', '15m', '1h']) { expect(at(last - STEP).at(tf)!.D!.ls.at(-1), tf).toBe(ls(1)); expect(at(last - 3 * STEP).at(tf)!.D!.ls.at(-1), tf).toBe(ls(3)) } expect(at(last - 4 * STEP).at('5m')!.D!.ls.at(-1)).toBeNull(); expect(at(last - STEP).at('5m')!.D!.ls.at(-2)).toBe(ls(1)); expect(at(last - 2 * STEP).at('5m')!.D!.ls.at(-2), 'a closed candle is not filled').toBeNull();
+    for (const tf of ['5m', '15m', '1h']) { expect(at(last - STEP).at(tf)!.D!.ls.at(-1), tf).toBe(ls(1)); expect(at(last - 3 * STEP).at(tf)!.D!.ls.at(-1), tf).toBe(ls(3)) } for (const tf of ['5m', '1h']) expect(at(last - 4 * STEP).at(tf)!.D!.ls.at(-1), `${tf}: the Terminal's own rows stop at the same reading`).toBeNull(); expect(at(last - STEP).at('5m')!.D!.ls.at(-2)).toBe(ls(1)); expect(at(last - 2 * STEP).at('5m')!.D!.ls.at(-2), 'a closed candle is not filled').toBeNull();
   });
   it('gives the candles as they stood at a moment that is past: what a coin had that knew nothing after it (A4)', () => {
     const x = filled(); for (const end of [END + 3 * 3600 + 5 * 60, END + 4 * 3600, END + 6 * 3600 + 40 * 60, END + 1500]) {

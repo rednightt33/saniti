@@ -59,7 +59,7 @@ export function measure(v: Col, p: Params): { up: Col; lo: Col; st: Col; score: 
 }
 /** a bar's palette index: 0 up, 1 up and unusually so, 2 down, 3 down and unusually so (without a measure every bar is full). A small sale outside the band because selling is
     unusually weak is not an unusual sale (check round audit-5, F4) */
-export const barTone = (v: Col, st: Col, off: boolean): Col => v.map((x, i) => x === null ? null : (x >= 0 ? 0 : 2) + (off || st[i] === (x >= 0 ? 1 : -1) ? 1 : 0));
+const barTone = (v: Col, st: Col, off: boolean): Col => v.map((x, i) => x === null ? null : (x >= 0 ? 0 : 2) + (off || st[i] === (x >= 0 ? 1 : -1) ? 1 : 0));
 
 /** green above the line, grey at or below it: the Flow indicators' contrast (data/refLine.ts `<k>_hit`) */
 const hitOf = (v: Col, st: Col): Col => v.map((x, i) => x === null ? null : st[i] === 1 ? 1 : 0);

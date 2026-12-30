@@ -1,7 +1,7 @@
 /* EXEC-INDICATOR-BOARD stage 2 (the user 2026-12-29: "Pakai cara B"): what the page holds of one coin: its published candles and contract rows, and the live 5 minutes since, as the
    candles of any timeframe a column asks for. The contract follows the Terminal's own rules for a live row over a file (data/derivativeRows.ts). Pure: no page and no network. */
 import { barKey } from '../../../../../shared/price-rows';
-import { COLUMNS, DAY, OLD_STEPS, type Row, Rows, STEP, sumRows } from '../../../data/derivativeRows';
+import { COLUMNS, DAY, type Row, Rows, STEP, sumRows } from '../../../data/derivativeRows';
 import { heldOn, type HeldRow } from '../deriv/held';
 import { type Bars, seriesOf } from './cell';
 import { figuresOf, isContract, type Params, paramsOf } from './columns';
@@ -10,7 +10,7 @@ import { type Candles, foldCandles } from './fold';
 export const TIMEFRAMES: Record<string, number> = { '5m':300, '15m':900, '1h':3600, '4h':14400, '1D':DAY };
 /** days the live service keeps of a coin's 5-minute candles (apps/asset-redis-worker): files older than that leave a hole before the live ones */
 export const LIVE_DAYS = 3;
-const LIVE = COLUMNS.indexOf('sv') + 1, RATIO = COLUMNS.indexOf('ls') + 1, HOURS = 3600;            // a live row: its time and the columns up to `sv` (edge-bff DERIVATIVES_COLUMNS)
+const LIVE = COLUMNS.indexOf('sv') + 1, RATIO = COLUMNS.indexOf('ls') + 1, OLD_STEPS = 3, HOURS = 3600;            // a live row: its time and the columns up to `sv` (edge-bff DERIVATIVES_COLUMNS)
 export interface LiveBar { b: number; o: number; h: number; l: number; c: number; v: number | null }
 type LiveRow = (number | null)[];
 interface Paid { t: number[]; rate: number[]; h?: number[] }
@@ -129,7 +129,7 @@ export class Coin {
     this.made.set(tf, { version:this.version, bars }); return bars;
   }
   /** the account ratio as the running candle has it: it follows a 5-minute candle by a minute, so the first minutes of every candle had none (the audit of 2026-12-30, A3). The last one
-      known, while it is no older than the Terminal takes one for (derivativeRows.ts OLD_STEPS) */
+      known, while it is no older than the Terminal takes one for (derivativeRows.ts OLD_STEPS: coin.test.ts holds the two together) */
   private ratio(start: number): number | null {
     const now = this.newest(); if (now < start) return null; for (let t = now, i = 0; i <= OLD_STEPS; i++, t -= STEP) { const x = this.live.get(t)?.[RATIO]; if (x !== null && x !== undefined) return x } return null;
   }

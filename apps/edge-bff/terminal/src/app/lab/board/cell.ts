@@ -3,7 +3,7 @@
    kondisi ekstrim"). Pure: no page and no network, so it runs in a worker. A figure at a candle reads that candle and the ones before it only. */
 import { F } from '../../../calc/indicators';
 import '../../../calc/edgeIndicators';
-import { barTone, measure, type ContractBars } from '../deriv/formulas';
+import { measure, type ContractBars } from '../deriv/formulas';
 import { DISTANCES, isContract, LEVELLED, type Params, SIGNALS } from './columns';
 
 export type Col = (number | null)[];
@@ -24,6 +24,9 @@ export const middleOf = (key: string, k: string): string | null => SIGNED.has(k)
 const limited = (p: Params) => p.ref === 'Percentile' || p.ref === 'Standard deviation';
 const sides = (v: Col, of: (i: number, x: number) => number | null | undefined): Int8Array => Int8Array.from(v, (x, i) => x === null || x === undefined ? 0 : of(i, x) || 0);
 
+/** beyond its limit and on its own side of the middle: above it and high, or below it and low */
+const ownSide = (v: Col, st: Col): Int8Array => sides(v, (i, x) => st[i] === (x >= 0 ? 1 : -1) ? st[i] : 0);
+
 /** the futures and spot indicators: the side is read from what the formula gives the Terminal to colour by */
 function ofContract(key: string, p: Params, k: string, B: Bars): Series {
   const raw = run(key, B, p), v = raw[k], one = (at: Col | undefined) => sides(v, (i, x) => at?.[i] === 1 && x !== 0 ? 1 : 0), tone = (at: Col) => sides(v, i => at[i] === 1 ? 1 : at[i] === 3 ? -1 : 0);
@@ -31,7 +34,7 @@ function ofContract(key: string, p: Params, k: string, B: Bars): Series {
   if (key === 'dv_ls_zscore') return out(tone(raw.bar));
   /* the Terminal stands the futures' bar on the spot's and draws one line for both; a cell holds one of the two, so it is read against a line of its own (the audit of 2026-12-30, A5: half
      the futures figures beyond their own usual were not coloured, and half of the coloured ones were within it) */
-  if (key === 'dv_strength' && p.ref !== 'Off') { const m = measure(v, p), own = barTone(v, m.st, false), at = (is: number): Col => own.map(x => x === null ? null : +(x === is)); return { v, side:p.ref === 'Average' ? new Int8Array(v.length) : tone(own), up:m.up, lo:limited(p) ? m.lo : null, raw:{ ...raw, up:m.up, lo:limited(p) ? m.lo : v.map(() => null), own, far_a:at(1), far_b:at(3) } } }
+  if (key === 'dv_strength' && p.ref !== 'Off') { const m = measure(v, p), far = ownSide(v, m.st), own = v.map((x, i) => x === null ? null : (x >= 0 ? 0 : 2) + (far[i] ? 1 : 0)), at = (is: number): Col => own.map(x => x === null ? null : +(x === is)); return { v, side:p.ref === 'Average' ? new Int8Array(v.length) : far, up:m.up, lo:limited(p) ? m.lo : null, raw:{ ...raw, up:m.up, lo:limited(p) ? m.lo : v.map(() => null), own, far_a:at(1), far_b:at(3) } } }
   if (p.ref === 'Average') return out(new Int8Array(v.length));
   if (key === 'dv_absorption') return out(sides(v, (i, x) => raw.big[i] === 1 && (k === 'took_l' ? x > 0 : x < 0) ? 1 : 0), p.ref !== 'Off');      // a size of its own ("Large flow") where the line is off
   if (!limited(p)) return out(new Int8Array(v.length), false);
@@ -40,7 +43,7 @@ function ofContract(key: string, p: Params, k: string, B: Bars): Series {
   if (raw.tone) return out(tone(raw.tone));
   if (key === 'dv_ls_top') return (k === 'all') === (p.ref_of === 'All accounts') ? out(sides(v, i => raw.st[i])) : out(new Int8Array(v.length), false);             // the line is of one of the two
   /* a figure that is bought or sold on either side of zero is unusual on its own side only: a small sale because selling is weak is no unusual sale (formulas.ts barTone) */
-  return out(SIGNED.has(k) ? sides(v, (i, x) => raw.st[i] === (x >= 0 ? 1 : -1) ? raw.st[i] : 0) : sides(v, i => raw.st[i]));
+  return out(SIGNED.has(k) ? ownSide(v, raw.st) : sides(v, i => raw.st[i]));
 }
 
 /** Y and N: what happened on a candle. EDGE Volatile: the dot is outside its band. Price Action: a break of the chosen level. Extract: 1 the last signal was BULL, -1 BEAR */
