@@ -937,6 +937,28 @@ def test_a_strategy_that_was_tested_marks_its_trades(stand):
     assert stand.trade['tested'] is True
 
 
+def test_the_page_is_told_of_a_strategy_on_its_own_coins_and_of_every_rule_of_a_test(stand):
+    """a test tries more coins than the strategy runs on, and its own figures are those of its first rule (ERRORS M1720)"""
+    stand.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'hypothesis of twenty letters', 'rules of twenty letters', '{CRYPTO:BTC,CRYPTO:HYPE,CRYPTO:XMR}', '1h', '{}')", stand.trader)
+    n = stand.rows('SELECT experiment_id AS n FROM ai_trader.experiment WHERE trader = %s', stand.trader)[0]['n']
+    stand.sql("INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, note) VALUES (%s, %s, 'supported', 100, 'a note of twenty letters')", n, stand.trader)
+    for rule, ticker, verdict, trades, won, net, none, best in (('A', 'BTC', 'rejected', 100, 40, -1, 0, -2), ('B', 'BTC', 'supported', 40, 60, 2, .5, 1), ('B', 'HYPE', 'unclear', 10, 50, 1, None, .5), ('B', 'XMR', 'rejected', 500, 10, -5, 0, -6)):
+        stand.sql('INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct, without_signal_pct, without_best_pct) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)', n, stand.trader, rule, 'CRYPTO:' + ticker, verdict, trades, won, net, none, best)
+    stand.sql("UPDATE ai_trader.strategy SET experiments = %s, experiment_rules = '{B}', entry = jsonb_build_object('coins', jsonb_build_array('CRYPTO:BTC', 'CRYPTO:HYPE')) WHERE trader = %s", [n], stand.trader)
+    with stand.page() as page:
+        told = lambda: page('/v1/state')[1]['traders'][0]  # noqa: E731
+        t = told()
+        # one that names no coin runs on every coin, and one whose rule was never tried on its coins has no figures
+        stand.sql("UPDATE ai_trader.strategy SET entry = '{}' WHERE trader = %s", stand.trader)
+        every = told()['strategies'][0]['own']
+        stand.sql("""UPDATE ai_trader.strategy SET entry = '{"coins": ["CRYPTO:PEPE"]}' WHERE trader = %s""", stand.trader)
+        elsewhere = told()['strategies'][0]['own']
+    [own] = t['strategies'][0]['own']
+    assert (own['trades'], own['win_rate_pct'], own['average_net_pct'], own['coins'], own['passed']) == (50, 58, pytest.approx(1.8), 2, 1) and own['without_signal_pct'] == .5 and own['without_best_pct'] == pytest.approx(.9)
+    assert t['experiments'][0]['grid'] == [['A', [[100, 40, -1, 0, 0, -2], 0, 0]], ['B', [[40, 60, 2, 1, .5, 1], [10, 50, 1, 0, None, .5], [500, 10, -5, 0, 0, -6]]]]
+    assert every[0]['trades'] == 550 and elsewhere == []
+
+
 def test_the_ai_closes_and_moves_stop_and_target(stand):
     stand.decide('open', side='long', stop=98., target=110., check=10_000)
     stand.taken()
@@ -1863,3 +1885,55 @@ def test_a_rule_ends_at_its_stop_or_target_with_costs_taken_off():
     assert by_rule(g, way((100, 102.5, 96, 99)), 10 ** 9)['ended_by'] == 'stop', 'a candle that touches both is the stop'
     out = by_rule(g, way((100, 100.5, 99, 99)), 10 ** 9)
     assert 'ended_by' not in out and out['entry'] == 100
+
+
+def test_the_owner_talks_with_an_ai(stand):
+    """the owner 2026-12-30, "E2 ok": one session for a talk. It is opened for the first words, given the next ones by the gateway, and followed by another when it is gone"""
+    said = lambda: stand.rows('SELECT s.* FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s ORDER BY said_id', stand.trader)      # noqa: E731
+    at = lambda: datetime.fromtimestamp(stand.m.now, timezone.utc)      # noqa: E731
+    def page(*ask):
+        with stand.page() as p:
+            return p(*ask)
+    for wrong, code in (({'message': ' '}, 422), ({'message': 'x' * 4001}, 422), ({'message': 'Halo', 'talk': 10 ** 9}, 404), ({'message': 'Halo', 'talk': 'a'}, 422)):
+        assert page('/v1/say', {'trader': stand.trader, **wrong})[0] == code, wrong
+    page('/v1/pause', {'trader': stand.trader, 'paused': True})
+    assert page('/v1/say', {'trader': stand.trader, 'message': 'Halo'})[1]['error']['code'] == 'PAUSED'
+    page('/v1/pause', {'trader': stand.trader, 'paused': False})
+    assert page(f'/v1/talk?trader={stand.trader}')[1]['talk'] is None
+    n, out = len(stand.claude.calls), page('/v1/say', {'trader': stand.trader, 'message': 'Kenapa M3 tidak\ndiluncurkan? ' + 'x' * 100})[1]
+    view = page(f'/v1/talk?trader={stand.trader}')[1]
+    assert view['talk']['state'] == 'opening' and view['talk']['title'].startswith('Kenapa M3 tidak diluncurkan? xx') and len(view['talk']['title']) == 80 and view['talk']['said'][0]['waits']
+    assert stand.look() is not None and len(stand.claude.calls) == n + 1
+    text = stand.claude.calls[-1]
+    assert 'uses none of your calls' in text and f'YOUR OWNER TALKS WITH YOU, talk {out["talk"]}' in text and 'YOUR OWNER SAYS: Kenapa M3 tidak' in text and 'SAID BEFORE' not in text
+    [first] = said()
+    run = stand.rows('SELECT * FROM ai_trader.run WHERE run_id = %s', first['run_id'])[0]
+    assert abs((first['read_at'] - at()).total_seconds()) < 1 and run['owner'] and 'Your owner talks with you: Kenapa' in run['reasons'][0]
+    # it answers and waits: thinking no more, and no silence however long, while it is heard
+    stand.m.now += 30
+    stand.sql("INSERT INTO ai_trader.said (talk_id, at, by, words, run_id, did, about) VALUES (%s, %s, 'ai', 'Karena belum terbukti.', %s, '[[\"read_journal\", \"\"]]', '[{\"kind\": \"e\", \"id\": \"193\"}]')", out['talk'], at(), run['run_id'])
+    for _ in range(25):
+        stand.m.now += 170
+        stand.sql('UPDATE ai_trader.run SET waits_at = %s WHERE run_id = %s', at(), run['run_id'])
+        stand.look()
+    view, me = page(f'/v1/talk?trader={stand.trader}&talk={out["talk"]}')[1]['talk'], page('/v1/state')[1]['traders'][0]
+    assert view['state'] == 'yours' and view['said'][1]['took'] == 30 and view['said'][1]['did'] == [['read_journal', '']] and me['calls']['thinking'] is False and me['talk']['waiting'] and me['talk']['said'] == view['said'][1]['at']
+    # what comes meanwhile goes to it, and is seen in the talk; the owner's next words open no second session
+    stand.alarm()
+    assert page('/v1/say', {'trader': stand.trader, 'talk': out['talk'], 'message': 'Oke, cari short.'})[0] == 200
+    n = len(stand.claude.calls)
+    stand.sql('UPDATE ai_trader.run SET waits_at = %s WHERE run_id = %s', at() + timedelta(seconds=300), run['run_id'])      # a step takes five minutes
+    stand.look()
+    assert stand.step(104, 107, 104, 106) is None and len(stand.claude.calls) == n and said()[-1]['read_at'] is None
+    view = page(f'/v1/talk?trader={stand.trader}')[1]['talk']
+    assert view['state'] == 'working' and any(x['by'] == 'edge' and 'Your alarm "near" rang' in x['text'] for x in view['said']) and [x['text'] for x in view['said'] if x.get('waits')] == ['Oke, cari short.']
+    # its session is gone: not heard for three minutes. The words open a new one, with what was said before
+    stand.m.now += 400
+    assert stand.look() is not None and len(stand.claude.calls) == n + 1
+    text = stand.claude.calls[-1]
+    assert text.index('SAID BEFORE') < text.index('- owner, ') < text.index('- you, ') < text.index('YOUR OWNER SAYS: Oke, cari short.') and 'near' in text
+    assert stand.rows('SELECT state FROM ai_trader.run WHERE run_id = %s', run['run_id'])[0]['state'] == 'answered'
+    stand.hand(check=10_000)
+    stand.look()
+    view = page(f'/v1/talk?trader={stand.trader}')[1]
+    assert view['talk']['state'] == 'over' and view['talks'][0]['n'] == 3 and page(f'/v1/talk?trader={stand.trader}&talk=0')[1]['talk'] is None

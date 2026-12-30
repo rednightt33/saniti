@@ -5,6 +5,8 @@ import difflib
 import re
 
 OWNER = 'Your owner asks for this call'                   # how the reasons of a call name its owner's words (engine/desk.py), and where the journal finds them again
+TALKS = 'Your owner talks with you'                       # the same for a talk on the page: what is said there holds for the talk, it is no standing word
+MOST_SAID, WAIT_MINUTES, WAIT_HEARD_S = 4000, 60, 180     # characters of one message; how long a session waits for the owner's next word (the user 2026-12-30: "Ok" to 60 minutes and 4,000); after this long without a sign of it, it waits no more
 HANDED = (('saw', 'What it saw'), ('positions', 'Open positions'), ('waiting_for', 'Waiting for'), ('ruled_out', 'Looked at and ruled out'))     # the parts of a handoff, as they are read
 FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
 PRICE = 'price'

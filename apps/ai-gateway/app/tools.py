@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import alarms, cases
 from .cases import BEST_PCT, PROVEN_TRADES
-from .checks import BY_EDGE, FEE_PCT, HANDED, LEAST_REWARD, PLAN_ATR, PRICE, WHY_NOT, Refused, known, laid, reward, session, trade, waits
+from .checks import BY_EDGE, FEE_PCT, HANDED, LEAST_REWARD, PLAN_ATR, PRICE, WAIT_MINUTES, WHY_NOT, Refused, known, laid, reward, session, trade, waits
 from .door import trader_of_request
 from .engine.rules import moved_too_far, open_value, past, risk_at
 from .reading import plain, seconds_of, stands_at, value_of
@@ -27,6 +27,7 @@ from .worker import Unavailable
 MOST_CHARACTERS, MOST_FRAMES, MOST_RECENT = 50_000, 3, 200
 FILE_NAME = r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$'
 REPORT_PATH, FILE_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', 6, 5, 2 * 1024 * 1024
+WAIT_PATH, WAIT_S = '/data/wait', 45                       # where a session waits for its owner's next word, and how long one question there is held
 READS = dict(readOnlyHint=True, openWorldHint=False)
 WRITES = dict(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 
@@ -36,6 +37,7 @@ You remember nothing between calls: each is a new session. Start with read_journ
 positions with why each was opened). End every call with hand_over: what the next one needs to know, and what of this system stood in your way.
 One session of you works at a time: give call, the number you were called with, with everything you write. What happens meanwhile (an alarm, a trade that ends, your owner's words) opens no second session, it stands under an answer of yours as NEW.
 hand_over is your last act: let your sub-agents finish first, for nothing is taken from a session that has handed over.
+Your owner may talk with you on EDGE's page: YOUR OWNER SAYS in your call, or as NEW. They read there what you say with answer_owner, and nothing else you write in this session. Answer first what was asked, short and in their language; with more, that you go on; then without, and wait as it tells you.
 
 The entry rule of a strategy (save_strategy, entry) is judged by EDGE at every close. Which strategy is launched is yours to decide (launch): once you agree to one, EDGE goes in by itself the moment all of it is true, on each coin it is true for, and then calls you: look at the trade with all you have. Move its stop or its target, close it, note what you think, watch it,
 or go on with your research. While you doubt a strategy leave it unlaunched: its signals are written down and followed to their end, and nothing is traded. Stop, target and the longest time a trade is held work without you. A chance you saw yourself and left is worth a line of pass_signals; EDGE follows it to its end.
@@ -261,7 +263,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
     if j['owner']:
         out.append('# What your owner told you, newest first\n' + section([f'- {when(o["at"])}: {o["text"]}' for o in j['owner']], 3_000))
     if j['files']:
-        out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000))
+        out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
     active, retired = [s for s in j['strategies'] if s['status'] == 'active'], [s for s in j['strategies'] if s['status'] != 'active']
     share, more = RULES_CHARS // max(1, min(ACTIVE_SHOWN, len(active))), lambda s: f' (all of it: read_journal with strategy "{s["name"]}")'
     out.append('# Strategies, the newest version of each\n' + ('\n'.join(f'- {s["name"]} v{s["version"]} ({"launched" if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}): {cut(s["rules"], share * 3 // 4, more(s))}\n  Why this version{after(s)}: {cut(s["reason"], max(200, share // 4))}\n  {cut(cases.per_coin(j["tested"].get(s["strategy_id"], []), j["traded"].get(s["strategy_id"], [])), max(160, share // 5))}' for s in active[:ACTIVE_SHOWN]) or 'None in use.')
@@ -285,6 +287,8 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
     if j['shared']:
         out.append('# What the AI traders say to avoid, read by all of them. It is what one of them saw: test it before you lean on it; one that is wrong is corrected by a note that replaces it\n'
                    + shared_text(j['shared'], max(400, min(7_000, (MOST_CHARACTERS - 6_000 - sum(map(len, out))) // 5))))
+    if j['talk']:
+        out.append('# What you and your owner said in your last talks, oldest first. What is said there is for the talk: what holds from now on goes into your notes or your strategies\n' + section([f'- {when(s["at"])} (talk {s["talk_id"]}) {"your owner" if s["by"] == "owner" else "you"}: {cut(s["words"], 700)}' for s in j['talk'][::-1]], max(400, min(5_000, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 6))))
     room = max(400, min(SECTION_CHARS, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 3))         # what these three may take of what is left
     out.append(f'# Experiments: {c["all"]} registered, {c["finished"]} finished, {c["supported"]} of them with a rule that holds on some coin')
     if j['experiments']:
@@ -416,6 +420,21 @@ def account_text(a, now=None, catalog=None):
 
 
 PRICES = ('open', 'high', 'low', 'close')                   # a stop and a target are met by the high and the low, not by the close
+BEGINS = {'oi': 'open interest', 'ls': 'long and short accounts', 'fr': 'running funding', 'lo': 'liquidations'}
+
+
+def further(frame, step, now):
+    """how far back a coin's past goes with the older files, where that is further than it goes without them, and which futures figures begin later"""
+    reach, day = frame.get('reach'), lambda t: datetime.fromtimestamp(t, timezone.utc).date().isoformat()
+    if not reach:
+        return ''
+    if reach['from'] > now - (frame['past'] + 2) * step - 2 * 86400:
+        traded = reach['begins'].get('c')
+        return f'; its futures figures from {day(traded)}' if traded and traded > reach['from'] + 7 * 86400 else ''
+    late = [f'{name} from {day(t)}' for k, name in BEGINS.items() if (t := reach['begins'].get(k)) and t > reach['from'] + 7 * 86400]
+    return f'; from {day(reach["from"])}: {(now - reach["from"]) / step:,.0f} candles' + (f', {", ".join(late)}' if late else '')
+
+
 ENDS = {'stop': 'stop', 'target': 'target', 'ai': 'closed by you', 'gap': 'opened past the stop', 'time': 'its time was over'}
 
 
@@ -437,11 +456,16 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         """what came for the session at work since it was called"""
         if now is None or now['over']:
             return ''
-        new = [r for r in await store.news(now['run_id'], told) if told or r['added_id'] > shown.get(now['run_id'], 0)]
-        if not new:
-            return ''
-        shown[now['run_id']] = new[-1]['added_id']
-        return f'\n\n# NEW since call {now["run_id"]} began\n' + '\n'.join(f'- {r["words"]}' for r in new)
+        seen = shown.setdefault(now['run_id'], {'added': 0, 'said': 0})
+        new = [r for r in await store.news(now['run_id'], told) if told or r['added_id'] > seen['added']]
+        said = [r for r in await store.spoken(now['trader'], now['run_id'], told) if told or r['said_id'] > seen['said']]
+        if new:
+            seen['added'] = new[-1]['added_id']
+        if said:
+            seen['said'] = said[-1]['said_id']
+        if told and now['waits_at'] and (new or said):      # what it waited for is there: it is at work again
+            await store.waits(now['run_id'], False)
+        return f'\n\n# NEW since call {now["run_id"]} began\n' + '\n'.join([*(f'- {r["words"]}' for r in new), *(f'- YOUR OWNER SAYS (talk {r["talk_id"]}): {r["words"]}' for r in said)]) if new or said else ''
 
     def tool(title, annotations):
         """A tool that knows its trader from the key, says a refusal in words, and is written down in ai_trader.call."""
@@ -457,9 +481,13 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                         session(now, asked['call'])
                     if fn.__name__ == 'hand_over' and (new := await news(now, True)):
                         raise Refused(f'Not yet: see to this first, or say in saw why you leave it. Then hand over again.{new}')
+                    if now and now['waits_at'] and not now['over'] and fn.__name__ != 'answer_owner':
+                        await store.waits(now['run_id'], False)                      # it does not wait, it works
                     text = await fn(trader, **{k: v for k, v in asked.items() if k != 'call' or not writes})
                     if len(text) > MOST_CHARACTERS:
                         raise Refused(f'The answer is {len(text):,} characters and {MOST_CHARACTERS:,} fit. Ask for less: fewer timeframes, candles or rows.')
+                    if fn.__name__ == 'answer_owner':
+                        now = await store.call_now(trader)
                     return text + await news(now, writes)
                 except (Refused, Unavailable) as e:
                     refused = str(e)
@@ -672,15 +700,16 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                                   rules: Annotated[str, Field(min_length=20, max_length=4000, description='When it goes in, when it goes out, how it is judged: exact enough for another to repeat it. Several rules in one test: give each a name')],
                                   tickers: Annotated[list[str], Field(min_length=1, max_length=50)], timeframe: Timeframe,
                                   indicators: Annotated[list[str], Field(description='The keys the rules read, any number of them; ["all"]: every indicator, to see which matter most')] = []) -> str:
-        """Write an idea down before testing it, and get the address of the past data for it: the whole published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, longer ones as far as there is data; the last day is not in it yet. Without an open experiment there is no past data."""
+        """Write an idea down before testing it, and get the address of the past data for it: the published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, 4h up to six; with &from=DAY behind an address as far as its line says; the last day is not in it yet. Without an open experiment there is no past data."""
         coins, [tf], keys = await worker.coins(), await frames([timeframe]), await items(indicators)
         for t in tickers:
             known(t, coins, 'coin that is read')
         tickers = list(dict.fromkeys(tickers))
         n = await store.add_experiment(trader, hypothesis, rules, tickers, tf, keys)
         held, step = await worker.past(tickers, tf), seconds_of(tf)
-        files = '\n'.join(links.make(public_url(), trader, 'GET', '/data/history.csv', 60 * FILE_HOURS, experiment=n, ticker=t) + (f' ({held[t]:,} candles, {held[t] * step / 86400:.0f} days)' if t in held else '') for t in tickers)
-        return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n'
+        files = '\n'.join(links.make(public_url(), trader, 'GET', '/data/history.csv', 60 * FILE_HOURS, experiment=n, ticker=t) + (f' ({held[t]["past"]:,} candles, {held[t]["past"] * step / 86400:.0f} days{further(held[t], step, time.time())})' if t in held else '') for t in tickers)
+        longer = ('Price, futures and spot data further back: put &from=2022-01-01 behind an address, or &from=2022-01-01&to=2023-12-31, inside the quotes. ' if '; from ' in files else '')
+        return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n{longer}'
                 f'A value stands at the close of its candle: go in at the next open. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
                 'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out.')
 
@@ -919,6 +948,43 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             w['v'], w['pct'] = r or (None, None)
         await store.add_handoff(trader, {'saw': saw, 'positions': positions, 'waiting_for': waiting_for, 'ruled_out': ruled_out, 'watch': named, 'next_check_minutes': next_check_minutes})
         return f'Handed over. You are called again by {len(mine["alarms"])} alarms, when a trade ends, and in {next_check_minutes or (mine["account"] or {"rest_minutes": 120})["rest_minutes"]} minutes at the latest.'
+
+    @tool('Answer your owner', WRITES)
+    async def answer_owner(trader, text: Annotated[str, Field(min_length=1, max_length=8000, description='What you say to your owner, in the language they write in: short, the answer first. Paragraphs, lines that begin with "- " and **bold** are shown as such')],
+                           about: Annotated[list[Annotated[str, Field(pattern=r'^(strategy|experiment|trade) \S{1,60}$')]], Field(max_length=6, description='What they may open beside it: "strategy NAME", "experiment 193", "trade 12". What you saved since their last words is added by itself')] = [],
+                           more: Annotated[bool, Field(description='true: you go on working on it and answer again. false: you have said all, and wait for their next word')] = False) -> str:
+        """Say something to your owner in the talk they began on EDGE's page. Only this is shown there. Without more the answer says how to wait for their next word in this same session."""
+        now = await store.call_now(trader)
+        talk = now and not now['over'] and await store.talk_now(trader, now['run_id'])
+        if not talk:
+            raise Refused('Your owner began no talk in this call. What you did and saw goes into hand_over: they read that too.')
+        named = []
+        for x in about:
+            what, name = x.split(' ')
+            if not await store.owns(trader, what[0], name):
+                raise Refused(f'You have no {x}. Leave it out, or name one of yours.')
+            named.append({'kind': what[0], 'id': name})
+        await store.answer(trader, now['run_id'], talk, text.strip() or text, named, more)
+        if more:
+            return 'They read it now. Go on, and answer again when you have it.'
+        address = links.make(public_url(), trader, 'GET', WAIT_PATH, WAIT_MINUTES + 20, call=now['run_id'])
+        return (f'They read it now. Unless something NEW stands below, wait for their next word in this session: run this with run_in_background true and timeout {(WAIT_MINUTES + 15) * 60_000}, then end your turn without another tool. You are woken when it ends, and it prints what came. '
+                f'If it ends without a word, hand over.\nend=$((SECONDS+{(WAIT_MINUTES + 10) * 60})); while [ $SECONDS -lt $end ]; do r=$(curl -fsS --max-time {WAIT_S + 20} \'{address}\' 2>/dev/null); [ -n "$r" ] && {{ echo "$r"; break; }}; sleep 2; done')
+
+    async def waited(trader, run_id, first):
+        """what a waiting session is told: what came, or that it need not wait any longer; none: nothing yet"""
+        now = await store.call_now(trader)
+        if now is None or now['run_id'] != run_id or now['over']:
+            return 'This session is over: another call of yours has begun, or you handed over. Stop here, without another tool.'
+        if new := await news({**now, 'waits_at': now['waits_at'] or True}, True):
+            return f'{new.strip()}\nAnswer your owner with answer_owner (call {run_id}); see to anything else first if it cannot wait.'
+        if first:                                           # a sign of it, once a question: the engine gives up one that was not heard for a while (engine/desk.py answers)
+            await store.waits(run_id, True)
+        talk = await store.talk_now(trader, run_id)
+        if talk and talk['said_at'] and (talk['now'] - max(talk['said_at'], talk['asked_at'])).total_seconds() >= WAIT_MINUTES * 60:
+            return f'Your owner has said nothing for {WAIT_MINUTES} minutes. Hand over now (call {run_id}): their next word opens a new session, and what was said here is given to it.'
+        return None
+    server.waited = waited
 
     @tool('Keep a file', WRITES)
     async def keep_file(trader, name: Annotated[str, Field(pattern=FILE_NAME, description='For example trap_test.py or hype_1h.png')], about: Annotated[str, Field(min_length=5, max_length=300, description='What is in it and what it is good for')]) -> str:

@@ -3,7 +3,7 @@
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
 import type { LinkCode } from '../../shared/telegram-link.ts';
-import type { AiApi, AiState } from './ai-types.ts';
+import type { AiApi, AiState, AiTalks } from './ai-types.ts';
 import type { Api, BarsAnswer, ChartAnswer, Past, Settings, State, Telegram } from './types.ts';
 
 edge.ahead = pageAhead();
@@ -25,6 +25,8 @@ export const api: Api & AiApi = {
   aiLimit: (trader, calls_per_day) => send('POST', '/ai/limit', { trader, calls_per_day }),
   aiCall: (trader, o) => send('POST', '/ai/call', { trader, ...o }),
   aiUncall: (trader, id) => send('POST', '/ai/uncall', { trader, id }),
+  aiTalk: (trader, talk) => get<AiTalks>('/ai/talk' + q({ trader, talk })),
+  aiSay: (trader, message, talk) => send('POST', '/ai/say', { trader, message, ...(talk ? { talk } : {}) }),
   aiTheme: (trader, o) => send('POST', '/ai/theme', { trader, ...o }),
   state: () => get<State>('/state'),
   past: () => get<Past>('/trades'),
@@ -37,6 +39,7 @@ export const api: Api & AiApi = {
   telegramLink: () => send<LinkCode>('POST', '/telegram/link'),
   telegramTest: () => send('POST', '/telegram/test'),
   telegramOff: () => send<Telegram>('DELETE', '/telegram'),
+  async ask(path, body) { try { const r = await edge.send(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { ok: r.ok, status: r.status, text: await r.text() } } catch { return { ok: false, status: 0, text: '' } } },
   // the shell opens a page only for its own frame (static/edge-app.js "edge-nav"); the Terminal opens on the ticker stored here
   terminal: ticker => { try { localStorage.setItem('ml.symbol', ticker) } catch { /* storage off: the Terminal opens on its own */ } try { parent.postMessage({ type: 'edge-nav', route: 'terminal', tf: '5m' }, location.origin) } catch { /* not framed */ } },
 };

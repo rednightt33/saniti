@@ -54,6 +54,7 @@ strategy_monitor/node_modules
 strategy_monitor/tests
 strategy_monitor/dist*
 static/strategy_monitor-app
+static/strategy_monitor-app-lab
 ai_screener/node_modules
 ai_screener/tests
 ai_screener/dist*

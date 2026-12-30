@@ -20,6 +20,8 @@ import { buildFrame } from './market.ts';
 import type { Frame, HistorySource, LiveSource } from './market.ts';
 import { SITES } from './sites.ts';
 import type { HeldAlert, Site, Sites } from './sites.ts';
+import { isAsset } from './coins.ts';
+import type { CoinSource } from './coins.ts';
 
 const r12 = (x: unknown): number | null => typeof x === 'number' && Number.isFinite(x) ? Number(x.toPrecision(12)) : null;
 const at = (s: ConditionRead['value'] | ConditionRead['target'], i: number): number | null => s === null ? null : typeof s === 'number' ? r12(s) : r12(s[i]);
@@ -79,7 +81,7 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
   }
   const first = reads[0], C = c.bars.C, label = readingLabel(a.conditions[0]);
   const tail: Values[] = [];
-  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}) });
+  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}), ...(f.pair ? { pair: f.pair } : {}) });
   return { e: { keys, closeMs: f.closeMs, signal, values: keptValues(a.alert_id, from, tail), dataDays, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined, floor };
 }
 
@@ -96,9 +98,11 @@ export class Evaluator {
   /** when the reading now running started (null between readings): check round r2 L-02 */
   startedAt: number | null = null;
   private sites: Sites; private src: HistorySource; private live: LiveSource | null;
+  /** the coins' candles (EXEC-COIN-ALERTS); without it their alerts wait */
+  private coins: Pick<CoinSource, 'frame'> | null;
   private o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number };
-  constructor(sites: Sites, src: HistorySource, live: LiveSource | null, o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number } = {}) {
-    this.sites = sites; this.src = src; this.live = live; this.o = o;
+  constructor(sites: Sites, src: HistorySource, live: LiveSource | null, o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number; coins?: Pick<CoinSource, 'frame'> | null } = {}) {
+    this.coins = o.coins ?? null; this.sites = sites; this.src = src; this.live = live; this.o = o;
   }
 
   /** One reading of every alert; null while the previous one still runs. */
@@ -109,14 +113,14 @@ export class Evaluator {
     this.startedAt = t0;                // check round r2 L-02: a reading still running is seen (/health, the watchdog)
     const report: CycleReport = { alerts: 0, pairs: 0, read: 0, firings: 0, failed: 0, ms: 0 };
     try {
-      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; items: [Site, HeldAlert][] }>();
+      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; contract: boolean; items: [Site, HeldAlert][] }>();
       for (const site of SITES) for (const a of this.sites.alerts(site)) {
         if (a.error) continue;
         // a frame per (ticker, timeframe, what its alerts read): the bars with the live bar; the broker data without it; both,
         // the live bar against the latest published Flow values (market.ts buildFrame `mixed`)
-        const mixed = a.reads_flow && a.reads_bars, k = `${a.ticker}|${a.timeframe}|${a.reads_flow}|${mixed}`;
+        const mixed = a.reads_flow && a.reads_bars, k = `${a.ticker}|${a.timeframe}|${a.reads_flow}|${mixed}|${a.reads_contract}`;
         let g = groups.get(k);
-        if (!g) groups.set(k, g = { ticker: a.ticker, timeframe: a.timeframe, flow: a.reads_flow, mixed, items: [] });
+        if (!g) groups.set(k, g = { ticker: a.ticker, timeframe: a.timeframe, flow: a.reads_flow, mixed, contract: a.reads_contract, items: [] });
         g.items.push([site, a]);
         report.alerts++;
       }
@@ -127,7 +131,7 @@ export class Evaluator {
           const g = list[next++];
           report.pairs++;
           let f: Frame | null;
-          try { f = await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed) }
+          try { f = isAsset(g.ticker) ? this.coins ? await this.coins.frame(g.ticker, g.timeframe, g.contract, now(), once) : null : await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed) }
           catch (e) { report.failed++; log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
           if (!f) continue;
           for (const [site, a] of g.items) {

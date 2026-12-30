@@ -13,8 +13,8 @@ import { rowSeconds, Rows, startOf, STEP, DAY, SECONDS, type Figures } from './d
 export * from './derivativeRows';
 
 export type State = 'loading' | 'ready' | 'none' | 'failed';
-const AGAIN_MS = [4_000, 15_000, 60_000];                    // as the trade flow (ERRORS M1406): a failed read is asked again, then only a later opening asks
-const POLL_MS = 10_000, JUST_MS = 5_000, WHOLE_MS = 600_000, LATE_MS = 180_000, KEPT = 6, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
+const AGAIN_MS = [4_000, 15_000, 60_000];                    // as the trade flow (ERRORS M1406): a failed read is asked again, and after these once a minute while the page is seen (A3-11: it said "trying again" and had stopped)
+const POLL_MS = 10_000, JUST_MS = 5_000, WHOLE_MS = 600_000, LATE_MS = 180_000, FILES_MS = 3600_000, KEPT = 6, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
 
 /** one contract in one timeframe while the page is open */
 export class Contract {
@@ -26,7 +26,10 @@ export class Contract {
   private stop: (() => void) | null = null;
   private asking: Promise<void> | null = null;
   private askedAt = 0;
+  private wasLate = false;                                   // what the listeners were told last of `late`
+  private spent = false;                                     // the files' own tries are over: asked again now and then while the page is seen
   private heard = 0;                                         // when the live service last heard the exchange
+  private filesAt = Date.now();                              // when the files were read last
   private wholeAt = 0;                                       // when every live candle was asked for, not the newest alone
   private memo: { key: string; out: Figures } | null = null;
   readonly made = Date.now();
@@ -55,27 +58,40 @@ export class Contract {
   /** the rows themselves, for what is counted over a period and not per candle (app/lab/deriv/entryDef.ts) */
   between(from: number, to: number) { return this.rows.between(from, to) }
   begins(): number { return this.rows.begins() }
+  /** since when open interest, or the accounts, do not come any more though the candles do */
+  quietSince() { return this.rows.quietSince() }
   /** a reader that fails is not a read that failed */
   private tell(): void { this.version++; for (const fn of [...this.listeners]) try { fn() } catch (e) { console.error('Terminal: the figures of a contract could not be drawn', e) } }
   private async files(tries: number): Promise<void> {
+    this.filesAt = Date.now(); this.spent = false;
     try {
       const { contract, docs } = await this.read(this.ticker, SECONDS[this.tf] ? this.tf : '1D');
       docs.forEach(d => this.rows.addFile(d));
       this.state = contract ? 'ready' : 'none';
     } catch {
       this.state = 'failed';
-      if (AGAIN_MS[tries]) setTimeout(() => { void this.files(tries + 1) }, AGAIN_MS[tries]);
+      if (AGAIN_MS[tries]) setTimeout(() => { void this.files(tries + 1) }, AGAIN_MS[tries]); else this.spent = true;
     }
     this.tell();
   }
-  private poll(): Promise<void> { return this.asking ??= this.live().finally(() => { this.asking = null }) }
+  /** yesterday's top traders come with the files of the day after, about 09:40 UTC: a page that stays open looks for them, once an hour while they are not there (B3-6: it showed them up to 12 hours late) */
+  private async tops(): Promise<void> {
+    if (this.state !== 'ready' || Date.now() - this.filesAt < FILES_MS || !this.rows.topsMissing(Math.floor(Date.now() / 1000 / DAY) * DAY - DAY)) return;
+    this.filesAt = Date.now();
+    try { const { docs } = await this.read(this.ticker, SECONDS[this.tf] ? this.tf : '1D'); docs.forEach(d => this.rows.addFile(d)); this.tell() } catch { /* the next hour */ }
+  }
+  /** a service that falls silent sends nothing, so nothing was told: "late" stood on a page only once something else had it written again (check round 2026-12-30, A3-2, A3-10). Told once as it begins and once as it ends */
+  private poll(): Promise<void> {
+    if (this.spent && Date.now() - this.filesAt >= AGAIN_MS[AGAIN_MS.length - 1]) void this.files(AGAIN_MS.length);
+    return this.asking ??= this.live().finally(() => { this.asking = null; if (this.late !== this.wasLate) { this.wasLate = this.late; this.tell() } });
+  }
   private async live(): Promise<void> {
     this.askedAt = Date.now();
     try {
       /* a closed candle's readings follow within minutes; what an outage left out is filled an hour later and Binance's file corrects a day the next morning, so every live candle is
          asked for again now and then (a page open since before kept half an hour under the hour's name, ERRORS M1523) */
       const newest = this.rows.newest(), whole = !newest || Date.now() - this.wholeAt > WHOLE_MS, a = await this.ask(this.ticker, whole ? 0 : newest - 6 * STEP);
-      if (whole) this.wholeAt = Date.now();
+      if (whole) { this.wholeAt = Date.now(); void this.tops() }
       if (a.at) this.heard = a.at * 1000;
       if (this.rows.addLive(a.rows, a.paid)) this.tell();
     } catch { /* the next turn asks again; `late` says so meanwhile */ }

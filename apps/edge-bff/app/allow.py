@@ -63,7 +63,9 @@ CAPABILITY_REQUIRED = 'CAPABILITY_REQUIRED'
 # item's kind)}; a pattern is a candlestick pattern or a Screener metric, by the release file. The workers' own table is
 # backtest-worker src/grammar.ts ITEM_KEY (tests/test_allow.py reads it and fails when the two differ).
 REFERENCES = {'indicator': ('indicator', 'indicator'), 'flow': ('metric', 'flow_indicator'), 'pattern': ('type', None),
-              'xsection': ('metric', 'screener_metric'), 'universe': ('attr', 'screener_metric')}
+              'xsection': ('metric', 'screener_metric'), 'universe': ('attr', 'screener_metric'),
+              # a futures indicator of a coin, read by the alerts alone (EXEC-COIN-ALERTS): an indicator of the Terminal like the others, lab ones held by `*` only
+              'contract': ('indicator', 'indicator')}
 KIND_WORDS = {'indicator': 'indicator', 'flow_indicator': 'Flow indicator', 'candle_pattern': 'candlestick pattern',
               'screener_metric': 'Screener metric'}
 # the context of a call no principal made (a direct latest_preview call): no right, no item

@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Redis } from '../../alert-worker/src/redis.ts';
 import { alarmOf, MOST_ALARMS } from './alarm.ts';
 import type { Alarm } from './alarm.ts';
-import { TIMEFRAMES } from './bars.ts';
+import { DAY, STEP, TF_S, TIMEFRAMES } from './bars.ts';
 import { itemOf, ITEMS } from './catalog.ts';
 import { describeConfig, loadConfig } from './config.ts';
 import { AssetFiles } from './files.ts';
@@ -55,8 +55,9 @@ async function then(room: Room, q: URLSearchParams): Promise<unknown> {
   const ticker = one(q, 'ticker'), s = await room.then(ticker, at, one(q, 'tf').split(',').map(tfOf)); if (!s) throw nothing(room, ticker);
   return { ...s, frames: s.frames.map(f => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r }]))])) })) };
 }
-/** the whole published past as CSV (past.ts): one process at a time, a question waits for the one before it. `args`: what node is started with, by default as this process was */
-const PAST_MS = 120_000, MOST_WAITING = 12;
+/** the most candles of one past: a year of 5 minutes, three of 15 minutes; all there is of an hour and longer. Measured 2026-12-30 with all 82 indicators under the heap of the Dockerfile: 106,000 in 30 s, 245,000 end it */
+const PAST_MS = 120_000, MOST_WAITING = 12, MOST_PAST = 366 * DAY / STEP;
+/** the published past as CSV (past.ts), from the day `since` to the day `until` where they are named: one process at a time, a question waits for the one before it. `args`: what node is started with, by default as this process was */
 export function askPast(args: readonly string[] = [...process.execArgv, fileURLToPath(new URL('./past.ts', import.meta.url))], env = process.env) {
   let waiting = 0, turn: Promise<unknown> = Promise.resolve();
   const run = (ask: readonly string[], res: http.ServerResponse) => new Promise<string | null>(ok => {
@@ -68,7 +69,11 @@ export function askPast(args: readonly string[] = [...process.execArgv, fileURLT
     p.on('close', code => { res.off('close', gone); if (code === 0 && res.headersSent) { res.end(); return ok(null) } if (res.headersSent) res.destroy(); ok(said || `ended with ${code}`) });
   });
   return async (room: Room, q: URLSearchParams, res: http.ServerResponse): Promise<void> => {
-    const ticker = one(q, 'ticker'), ask = [ticker, tfOf(one(q, 'tf')), keysOf(q, Infinity).join()]; if (!room.coins.has(ticker)) throw nothing(room, ticker);
+    const ticker = one(q, 'ticker'); if (!room.coins.has(ticker)) throw nothing(room, ticker);
+    const day = (k: string) => { const d = q.get(k) ?? ''; if (d && !(/^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)))) throw new Refusal(422, 'INVALID_INPUT', `${k} is a day, as 2022-01-31.`); return d };
+    const tf = tfOf(one(q, 'tf')), s = TF_S[tf], since = day('since'), until = day('until'), at = (d: string) => Date.parse(d) / 1000, start = since ? Math.max(at(since), room.coins.get(ticker)?.reach[tf]?.from ?? -Infinity) : 0, n = since ? Math.floor((Math.min(until ? at(until) + DAY : Infinity, Date.now() / 1000) - start) / s) : 0;
+    if (n > MOST_PAST) throw new Refusal(422, 'TOO_LONG', `Those are ${n.toLocaleString('en')} candles; one file holds at most ${MOST_PAST.toLocaleString('en')}, ${Math.floor(MOST_PAST * s / DAY)} days of ${tf}. Take it in parts, a file each, with the first and the last day of each.`);
+    const ask = [ticker, tf, keysOf(q, Infinity).join(), since && String(start), until];
     if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.');
     waiting++; const mine = turn.then(() => run(ask, res)); turn = mine; const wrong = await mine.finally(() => { waiting-- });
     if (wrong && !res.destroyed) throw new Error(`the past of ${ask.join(' ')}: ${wrong}`); if (wrong) log('warn', 'past_cut_off', { ask: ask.join(' '), message: wrong });

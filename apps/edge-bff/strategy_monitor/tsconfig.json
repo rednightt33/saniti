@@ -12,7 +12,8 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": { "@edge-lab-board": ["./src/board/index.ts"] }
   },
   "include": ["src", "tests"],
   "exclude": ["tests/look"]

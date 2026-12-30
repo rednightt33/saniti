@@ -12,6 +12,8 @@ import { floatDialog } from '../ui/floatDialog';
 import { CALENDAR, OP_ICONS, TRIGGER_ICONS, closePicks, fitNames, pick, pickOpen } from './alertPick';
 import type { PickOpt } from './alertPick';
 import { logoHtml } from './context';
+import { derivHooks } from './derivHooks';
+import { codeText, isAssetCode } from '../../../shared/instrument-code';
 import { CHANNEL_NAMES, channelsOf } from '../../../shared/alert-words';
 import { PLANE, TELEGRAM_WORDS, linkScreen, phaseButton, telegramDefault, telegramOn, telegramWho } from '../../../shared/telegram-link';
 import type { LinkScreen, TelegramState } from '../../../shared/telegram-link';
@@ -40,6 +42,8 @@ export interface AlertDrawingTarget { setId: string; drawingId: string; kind: st
   /** UD348 C: a long or short position's right edge in words ("Fri 26 Dec"): its alert reads the levels up to there */
   ends?: string }
 export interface AlertDialogOpen {
+  /** a coin (EXEC-COIN-ALERTS): the currency of its price and how the chart writes one (0.00001234); absent: rupiah, whole */
+  currency?: string; price?: (v: number) => string; label?: string;
   ticker: string; timeframe: AlertTimeframe; sources: AlertSourceOption[];
   source?: string;                       // the option the condition opens on (the legend menu's indicator)
   /** UD548: the indicator the alert is opened from (its options' group): the lists are the price's and its own only; absent (the
@@ -62,7 +66,7 @@ export function withLayout(cond: Condition, layoutId?: string): Condition {
 }
 
 export const TIMEFRAMES: { v: AlertTimeframe; t: string }[] = [
-  { v: '5m', t: '5 minutes' }, { v: '15m', t: '15 minutes' }, { v: '1h', t: '1 hour' }, { v: '4h', t: '4 hours' },
+  { v: '5m', t: '5 minutes' }, { v: '15m', t: '15 minutes' }, { v: '30m', t: '30 minutes' }, { v: '1h', t: '1 hour' }, { v: '4h', t: '4 hours' },
   { v: '1D', t: 'Daily' }, { v: '1W', t: 'Weekly' }, { v: '1M', t: 'Monthly' }];
 // UD343 (ALERTS_MOCKUP box 6): each trigger with the line that says what it does
 export const TRIGGERS: { v: Trigger; t: string; hint: string }[] = [
@@ -170,6 +174,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const op = c.op as LineOp, ids = CHANNEL_OPS.includes(op) ? [c.upper, c.lower] : MOVE_OPS.includes(op) ? [] : [c.target];
     return ids.some(id => (byId.get(id) ?? bandById.get(id)?.line)?.flow) })());
   const flowNow = () => srcFlow() || lineFlow();
+  const called = o.label ?? codeText(o.ticker);              // a coin by the name of its chart (BTCUSDT), as its messages call it
+  const words1 = (v: number, unit: string | null | undefined) => unit === 'price' && o.price && Number.isFinite(v) ? o.price(v) : valueWords(v, unit);
   let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
   // ERRORS I-04: an edited alert's expiry shows its own date (WIB) and is sent back as stored unless the date is changed
   const storedDate = o.edit?.expires_at ? WIB_DATE.format(new Date(o.edit.expires_at)) : '';
@@ -184,7 +190,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   const back = document.createElement('div'); back.className = 'idlg-back al-back';
   back.innerHTML = `<div class="idlg al-dlg" role="dialog" aria-label="${o.edit ? 'Edit alert' : 'Create alert'}">
-    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-symw al-onsym">${logoHtml(o.ticker, 'tk-sm')}<span class="al-sym">${esc(o.ticker)}</span></span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
+    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-symw al-onsym">${logoHtml(o.ticker, 'tk-sm')}<span class="al-sym">${esc(called)}</span></span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
     <div class="idlg-body al-body"></div>
     <div class="al-err" role="alert" hidden></div>
     <div class="idlg-foot"><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">${o.edit ? 'Save' : 'Create'}</button></div></div>`;
@@ -197,7 +203,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   const optionOf = (s: Source) => o.sources.find(x => JSON.stringify(x.source) === JSON.stringify(s));
   const labelOf = (s: Source) => { const x = optionOf(s); return x ? nameOf(x) : fallback(s) };
-  const fallback = (s: Source) => s.kind === 'price' ? s.field : s.kind === 'indicator' ? s.indicator : s.metric;
+  const fallback = (s: Source) => s.kind === 'price' ? s.field : s.kind === 'flow' ? s.metric : s.kind === 'contract' ? derivHooks.alerts?.name(s.indicator) ?? s.indicator : s.indicator;
   const targetOf = (id: string, v: number | ''): Target | undefined => { const b = bandById.get(id);
     return id === 'value' ? (v === '' ? undefined : { value: Number(v) }) : b ? { band: b.side, line: b.line.source, sd: b.sd, bars: b.bars } : byId.get(id)?.source };
   /** UD548: whether a row's Std dev amount and bars are its line's Deviation bands as drawn: the alert then follows them */
@@ -375,7 +381,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       out.push(pick(drawingOps(c.drawing.kind).map(x => ({ v: x.op, t: x.label, icon: OP_ICONS[x.op] })), c.op, 'Operator', v => { c.op = v; paint() }, 'al-sel al-op'));
       // ERRORS M843: the drawing's level now in the unit of the place it is drawn on (a price on the chart, the pane's unit)
       const unit = c.drawing.setId === 'chart' ? 'price' : src.unit, name = c.drawing.name.charAt(0).toUpperCase() + c.drawing.name.slice(1);
-      out.push(fixedBox(`${name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}`, typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? `${c.drawing.setId === 'chart' ? 'now ' : ''}${valueWords(c.drawing.now, unit)}` : ''));
+      out.push(fixedBox(`${name}${c.drawing.level !== undefined ? ` ${c.drawing.level}` : ''}`, typeof c.drawing.now === 'number' && Number.isFinite(c.drawing.now) ? `${c.drawing.setId === 'chart' ? 'now ' : ''}${words1(c.drawing.now, unit)}` : ''));
       // UD348 C (the user 2026-12-18): a position's alert stops at the box's right edge, and the dialog says so
       if (c.drawing.ends) { const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
         (n.lastChild as HTMLElement).textContent = `Read up to the box's right edge, ${c.drawing.ends}; after it the alert stops. Move the edge to read longer.`; out.push(n) }
@@ -422,7 +428,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       if (b?.on) (note.lastChild as HTMLElement).textContent = bandsFit(b) ? "Taken from this indicator's Deviation bands. Change the bands there and the alert follows." : bandsOff(b);
       const amount = num(c.amount, 'Amount above or below the line', v => { c.amount = v; own() }, 'al-num');
       amount.min = '0'; amount.placeholder = 'amount';
-      out.push(pair('al-pn', amount, pick(GAP_UNITS.map(u => ({ v: u.v, t: u.t, side: u.side })), c.gapUnit, 'Unit',
+      out.push(pair('al-pn', amount, pick(GAP_UNITS.map(u => ({ v: u.v, t: u.t, side: u.v === 'price' && o.currency ? o.currency : u.side })), c.gapUnit, 'Unit',
         v => { c.gapUnit = v as GapUnit; c.gapOwn = true; paint() }, 'al-sel al-gapunit')));
       if (c.gapUnit === 'sd') {
         const n = bars(c.gapN, 'Bars the spread is measured over', v => { c.gapN = v; own() });
@@ -457,15 +463,15 @@ export function openAlertDialog(o: AlertDialogOpen): void {
      sent stays the template the server fills when the alert fires (app/alerts.py message_of). */
   let view: 'main' | 'message' | 'notify' | 'link' = 'main';
   const examples = (): Partial<Record<Placeholder, string>> => {
-    const c = conds[0], src = c && byId.get(c.src), close = typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? valueWords(o.priceNow, 'price') : undefined;
-    const target = c?.drawing && typeof c.drawing.now === 'number' ? valueWords(c.drawing.now, c.drawing.setId === 'chart' ? 'price' : src?.unit)
-      : c && c.target === 'value' && c.value !== '' ? valueWords(Number(c.value), src?.unit) : undefined;
+    const c = conds[0], src = c && byId.get(c.src), close = typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? words1(o.priceNow, 'price') : undefined;
+    const target = c?.drawing && typeof c.drawing.now === 'number' ? words1(c.drawing.now, c.drawing.setId === 'chart' ? 'price' : src?.unit)
+      : c && c.target === 'value' && c.value !== '' ? words1(Number(c.value), src?.unit) : undefined;
     // a distance from a line or its bands is read in its own unit, not as the close: the word, no example (UD548)
     const gap = !!c && (GAP_OPS.includes(c.op as LineOp) || bandById.has(CHANNEL_OPS.includes(c.op as LineOp) ? c.upper : c.target));
-    return { ticker: o.ticker, interval: tf, close, value: !gap && src?.source.kind === 'price' && src.source.field === 'close' ? close : undefined, target: gap ? undefined : target,
+    return { ticker: called, interval: tf, close, value: !gap && src?.source.kind === 'price' && src.source.field === 'close' ? close : undefined, target: gap ? undefined : target,
       time: WIB_HM.format(new Date()), name: name || autoName() || 'Alert' };
   };
-  const wordsNow = () => message.trim() ? messageWords(message, examples()) : `${o.ticker}, ${tf} ${name || autoName()}`;
+  const wordsNow = () => message.trim() ? messageWords(message, examples()) : `${called}, ${tf} ${name || autoName()}`;
   const msgBtn = document.createElement('button'); msgBtn.type = 'button'; msgBtn.className = 'al-msgbtn al-setv'; msgBtn.dataset.fk = 'message';
   msgBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; msgBtn.onclick = () => { nameBefore = [name, nameTouched]; view = 'message'; paint() };
   const showMessage = () => { const w = wordsNow(); (msgBtn.firstChild as HTMLElement).textContent = w; msgBtn.title = w; msgBtn.setAttribute('aria-label', `Edit message: ${w}`) };
@@ -623,7 +629,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     item(!!n.sound, 'Play sound', 'Only while an EDGE page is open.', v => { n.sound = v ? 'chime' : null }, soundRow);
     const sc: Schedule = n.schedule ?? o.schedule ?? { mode: '24/7' };
-    const schedOpts: PickOpt[] = SCHEDULES.map(x => ({ ...x, label: x.v === 'custom' ? 'Custom' : x.t,
+    const schedOpts: PickOpt[] = SCHEDULES.map(x => ({ ...x, ...(o.currency && x.v === 'market_hours' ? { side: 'a coin never closes: all day' } : {}), label: x.v === 'custom' ? 'Custom' : x.t,
       sub: x.v === 'market_hours' ? 'Mon–Fri' : x.v === 'custom' ? daysWords(sc.days ?? []) : undefined }));
     const schedPick = pick(schedOpts, sc.mode, 'Schedule', v => {
       n.schedule = v === 'custom' ? { mode: 'custom', days: sc.days ?? [1, 2, 3, 4, 5], from: sc.from ?? '09:00', to: sc.to ?? '16:00' } : { mode: v as Schedule['mode'] };
@@ -663,7 +669,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
     // box 2: "BBCA, 15m"; box 5: "BBCA · Flow" (a Flow alert reads the day's broker data, not the chart's bars)
     // ALERT_LINE_GAP_MOCKUP box 1: a price against a Flow line reads the chart's bars ("BBCA, 1D"), only a Flow series "· Flow"
-    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) && !o.edit.line_alert : srcFlow()) ? `${o.ticker} · Flow` : `${o.ticker}, ${o.edit?.timeframe ?? tf}`;
+    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) && !o.edit.line_alert : srcFlow()) ? `${o.ticker} · Flow` : `${called}, ${o.edit?.timeframe ?? tf}`;
     body.innerHTML = '';
     const grid = document.createElement('div'); grid.className = 'al-grid'; body.appendChild(grid);
     const cell = (label: string, el: HTMLElement, mid = true) => {
@@ -699,18 +705,23 @@ export function openAlertDialog(o: AlertDialogOpen): void {
         { v: '#daily', t: 'A Flow line is published once a day: the alert reads the daily bar.', foot: true }], '1D', 'Interval', () => {}, 'al-sel al-tf'));
       else if (conds[0].drawing) { tf = o.timeframe; cell('Interval', fixedBox('Same as chart', words(o.timeframe))) }
       else cell('Interval', pick([{ v: o.timeframe, t: 'Same as chart', sub: words(o.timeframe), side: words(o.timeframe) },
-        ...TIMEFRAMES.filter(x => x.v !== o.timeframe).map(x => ({ v: x.v, t: x.t }))], tf, 'Interval', v => { tf = v as AlertTimeframe; paint() }, 'al-sel al-tf'));
+        ...TIMEFRAMES.filter(x => x.v !== o.timeframe && (x.v !== '30m' || isAssetCode(o.ticker))).map(x => ({ v: x.v, t: x.t }))], tf, 'Interval', v => { tf = v as AlertTimeframe; paint() }, 'al-sel al-tf'));
     }
     if (flow) {
       const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
       // box 5: and where the line stays (its level does not follow the pane's settings)
-      const d = !o.edit ? conds[0]?.drawing : undefined, lv = d && typeof d.now === 'number' && Number.isFinite(d.now) ? valueWords(d.now, byId.get(conds[0].src)?.unit) : '';
+      const d = !o.edit ? conds[0]?.drawing : undefined, lv = d && typeof d.now === 'number' && Number.isFinite(d.now) ? words1(d.now, byId.get(conds[0].src)?.unit) : '';
       // an edited one says what the created one said (the server's `line_alert`: the price on the live bar against the line; found 2026-12-24)
       (n.lastChild as HTMLElement).textContent = (o.edit ? !!o.edit.line_alert : !srcFlow())
         // EXEC-ALERT-LINE-GAP decisions 6 and 7: the price on the live bar against the line as last published, then the day's line
         ? 'Checked through the day against the Flow line as last published (the day before), and again when the day’s broker data is in.'
         : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
       cell('', n);
+    }
+    /* EXEC-COIN-ALERTS: a futures figure is whole when its candle has closed and its last reading has come: said, for a price condition is read while the candle runs */
+    if (conds.some(c => [c.src, c.target].some(id => byId.get(id)?.source.kind === 'contract'))) {
+      const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
+      (n.lastChild as HTMLElement).textContent = 'A futures figure is read when its candle has closed, up to 2 minutes later.'; cell('', n);
     }
     /* UD545: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
        words would be cut ("Above Percentile 90 (40)") takes a line of its own, the indicator above it */

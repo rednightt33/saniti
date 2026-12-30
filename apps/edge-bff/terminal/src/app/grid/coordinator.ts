@@ -450,11 +450,11 @@ export function startGrid() {
     const y = from && p.point && (p.paneIndex ?? 0) === 0 ? valueSeries(from).coordinateToPrice(p.point.y) : null;
     applying++;
     try { for (const j of shown()) { if (j === k) continue; const c = ctxOf(j) as any; if (!c) continue;
-        if (p.time === undefined) { c.chart.clearCrosshairPosition(); continue }
+        if (p.time === undefined) { c.chart.clearCrosshairPosition(); c.tipAt?.(null); continue }
         const s = toSec(p.time) + tfSeconds(tfOf(k)) - 1, d = c.candle.data(), i = indexAt(timesOf(c), s);
-        if (i < 0) { c.chart.clearCrosshairPosition(); continue }
+        if (i < 0) { c.chart.clearCrosshairPosition(); c.tipAt?.(null); continue }
         const at = y != null && Number.isFinite(y) && c.displayMode === from.displayMode ? y : null, off = at === null ? offPane(c) : null;
-        c.chart.setCrosshairPosition(at ?? (Number.isFinite(off) ? off : d[i].close ?? d[i].value), d[i].time, valueSeries(c)) } }
+        c.chart.setCrosshairPosition(at ?? (Number.isFinite(off) ? off : d[i].close ?? d[i].value), d[i].time, valueSeries(c)); c.tipAt?.(i) } }      // the line and the figures are of one candle
     finally { applying-- }
   }
   function span(k: number, r: any, whole: boolean, to: number[] = shown()) {
@@ -607,6 +607,7 @@ export function startGrid() {
   };
 
   gridHooks.front = () => ctxOf(S.active);                    // the chart a view of the right rail is about (app/railHooks.ts)
+  gridHooks.all = () => charts().flatMap(k => ctxOf(k) ?? []);  // and the others beside it (app/lab/chat: their settings of an indicator the one in front has not)
   return {
     /** after every build of the main page: its chart, its toolbar button, its label */
     life(ctx: Ctx) { S.main = ctx; readRights(); ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook();

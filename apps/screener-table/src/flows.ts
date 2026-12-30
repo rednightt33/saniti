@@ -14,20 +14,23 @@
      another class for a broker, a new form, no room left          everything, into a new file
    A slot the file in use names is never written, so a reader goes on with what it has until the new sums.json stands. An update that fails or is stopped leaves the old one whole.
    It is a file of its own beside the Screener's table, as the DuckDB file is: when it cannot be made the Screener answers as before, and a question between two days is told to wait. */
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrokerDay } from '../../screener-worker/src/broker.ts';
-import { ALL, MARKETS, SIDES, rowOf, sideOf, type Market } from './sums.ts';
+import { ALL, BOARDS_KEPT, MARKETS, SIDES, buyOf, rowOf, sideOf, type Board, type Market } from './sums.ts';
 
-/** 2: a class of brokers by whose clients (UD988); a file of another form is made again, whole */
-const FORM = 2;
+/** 3: each market apart, and what foreigners and the others bought in it (UD1052 step 3); 2: a class of brokers by whose clients (UD988). A file of another form is made again, whole */
+const FORM = 3;
 export interface DayRef { date: string; sha256: string }
 interface Kept { form: number; file: string; room: { rows: number; stocks: number }; classes: string; rows: string[]; stocks: string[]; days: (DayRef & { slot: number })[] }
 export interface Updated { days: number; from: string | null; to: string | null; /** the first day that was written, and how many */ since: string | null; written: number; whole: boolean; mb: number }
 
 const readKept = (dir: string): Kept | null => { try { const x = JSON.parse(fs.readFileSync(path.join(dir, 'sums.json'), 'utf8')) as Kept; return x.form === FORM && fs.existsSync(path.join(dir, x.file)) ? x : null } catch { return null } };
 const roomFor = (n: number): number => Math.ceil(n * 1.15 / 32) * 32, print = (classes: Record<string, string>): string => crypto.createHash('sha256').update(JSON.stringify(Object.entries(classes).sort())).digest('hex').slice(0, 16);
+/** the memory of an array handed on in another size; to nothing gives it back now, not whenever the next cleaning comes: some 30 MB a figure stood there else (2026-12-30) */
+const moved = (x: ArrayBufferView, bytes: number): ArrayBuffer => (x.buffer as ArrayBuffer & { transfer(n: number): ArrayBuffer }).transfer(bytes);
 const asBytes = (x: Float64Array) => new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
 function readAll(fd: number, into: Float64Array, at: number): void { const b = asBytes(into); let n = 0; while (n < b.length) { const k = fs.readSync(fd, b, n, b.length - n, at + n); if (!k) throw new Error('the broker sums end early'); n += k } }
 
@@ -38,9 +41,9 @@ class Sums {
   get block(): Float64Array { return this.x }
   private place(of: Map<string, number>, name: string, most: number): number { let k = of.get(name); if (k === undefined) { if (of.size >= most) throw new NoRoom(); of.set(name, k = of.size) } return k }
   add(d: BrokerDay): void {
-    const { rows, stocks } = this.room, market = Object.entries(MARKETS).map(([m, boards]) => ({ m: m as Market, holds: [0, 1, 2].map(b => (boards as readonly number[]).includes(b)) }));
+    const { rows, stocks } = this.room, market = [...Object.entries(MARKETS).map(([m, boards]) => ({ m: m as Market | Board, holds: [0, 1, 2].map(b => (boards as readonly number[]).includes(b)) })), ...[1, 2].map(b => ({ m: BOARDS_KEPT[b] as Market | Board, holds: [0, 1, 2].map(x => x === b) }))];
     for (let t = 0; t < d.tickers.length; t++) { const s = this.place(this.stock, d.tickers[t], stocks), put = (name: string, v: number) => { if (v) this.x[this.place(this.row, name, rows) * stocks + s] += v };
-      for (let r = d.starts[t]; r < d.starts[t + 1]; r++) { const code = d.brokers[d.b[r]], side = SIDES[d.i[r]], net = d.bv[r] - d.sv[r], cls = this.classes[code]; if (d.m[r] === 0) put(sideOf(code, side), net);
+      for (let r = d.starts[t]; r < d.starts[t + 1]; r++) { const code = d.brokers[d.b[r]], side = SIDES[d.i[r]], net = d.bv[r] - d.sv[r], cls = this.classes[code]; if (d.m[r] === 0) put(sideOf(code, side), net); put(buyOf(BOARDS_KEPT[d.m[r]], side), d.bv[r]);
         for (const { m, holds } of market) if (holds[d.m[r]]) { put(rowOf(m, side), net); put(rowOf(m, ALL), d.bv[r]); if (cls) put(rowOf(m, sideOf(cls, side)), net) } } }
   }
 }
@@ -76,7 +79,7 @@ async function write(dir: string, want: readonly DayRef[], classes: Record<strin
   return { days: days.length, from: days[0]?.date ?? null, to: days.at(-1)?.date ?? null, since: todo[0]?.date ?? null, written: todo.length, whole: !held, mb: Math.round(fs.statSync(path.join(dir, file)).size / 1e6) };
 }
 /** room for the brokers and stocks of a day, or of the file before where that had more, with some to spare */
-const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 2 * (3 + 2 * new Set(Object.values(classes)).size), old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
+const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 4 * (3 + 2 * new Set(Object.values(classes)).size) + 6, old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
 
 /** by the place of a stock in the sums: 1 for each broker day it was traded on */
 export type OwnDays = Map<number, Uint8Array>;
@@ -89,9 +92,11 @@ export function periodsIn(days: readonly string[], r: Pick<Range, 'from' | 'to'>
 export const periodOf = (d: string, every: 'week' | 'month'): string => { if (every === 'month') return d.slice(0, 7); const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10) };
 /** The kept sums as they are read: two rows a figure, straight from the disk. */
 export class Flows {
-  private k: Kept; private fd: number; private size: number; private row: Map<string, number>; readonly stocks: readonly string[];
-  constructor(dir: string) { const k = readKept(dir); if (!k?.days.length) throw new Error('there are no broker sums'); this.k = k; this.fd = fs.openSync(path.join(dir, k.file), 'r'); this.size = k.room.rows * k.room.stocks * 8; this.row = new Map(k.rows.map((r, n) => [r, n])); this.stocks = k.stocks }
+  private k: Kept; private fd: number; private size: number; private file: string; private row: Map<string, number>; readonly stocks: readonly string[];
+  constructor(dir: string) { const k = readKept(dir); if (!k?.days.length) throw new Error('there are no broker sums'); this.k = k; this.file = path.join(dir, k.file); this.fd = fs.openSync(this.file, 'r'); this.size = k.room.rows * k.room.stocks * 8; this.row = new Map(k.rows.map((r, n) => [r, n])); this.stocks = k.stocks }
   close(): void { fs.closeSync(this.fd) }
+  /** what the system still holds in memory of the file given back, after much of it was read: Railway counts it as the service's memory (table.ts dropCache, here without waiting for it) */
+  release(): void { spawn('dd', [`if=${this.file}`, 'iflag=nocache', 'count=0'], { stdio: 'ignore' }).on('error', () => undefined).unref() }
   /** the same sums as they stood on a day: nothing after it is there; null before the first */
   until(day: string): Flows | null { const days = this.k.days.filter(d => d.date <= day); if (!days.length) return null; const x = Object.create(Flows.prototype) as Flows; return Object.assign(x, this, { k: { ...this.k, days } }) }
   get first(): string { return this.k.days[0].date }
@@ -121,6 +126,19 @@ export class Flows {
     const D = this.k.days, S = this.k.stocks.length, cum = new Float64Array(D.length * S), v = new Float64Array(D.length * S).fill(NaN); for (const name of rows) { const k = this.row.get(name); if (k !== undefined) for (let d = 0; d < D.length; d++) { const x = this.at(d, k); for (let s = 0; s < S; s++) cum[d * S + s] += x[s] } }
     for (let d = n - 1; d < D.length; d++) for (let s = 0; s < S; s++) v[d * S + s] = cum[d * S + s] - (d >= n ? cum[(d - n) * S + s] : 0);
     for (const [s, on] of own ?? []) { const run: number[] = [0]; for (let d = 0; d < D.length; d++) { v[d * S + s] = NaN; if (!on[d]) continue; run.push(run.at(-1)! + cum[d * S + s] - (d ? cum[(d - 1) * S + s] : 0)); if (run.length > n) v[d * S + s] = run.at(-1)! - run[run.length - 1 - n] } } const days = D.map(d => d.date); return { days, at: new Map(days.map((d, k) => [d, k])), v };
+  }
+  /** how many broker days there are, whether there is such a row, and the brokers by name with rows of their own */
+  get sessions(): number { return this.k.days.length }
+  has(row: string): boolean { return this.row.has(row) }
+  codes(): string[] { return [...new Set([...this.row.keys()].flatMap(r => /^\w{2} [DF]$/.test(r) ? [r.slice(0, 2)] : []))] }
+  /** What these rows hold on each of the newest `days` days by itself (0 the oldest of them), for every stock, wherever it is not nothing: by stock, then by day. A day is read once and in one piece where the rows lie together: read stock by stock and row by row a figure of every broker took 134,577 reads, 18 seconds on a cold disk
+      with nobody else answered (2026-12-30). Most of what brokers did on a day in a stock is nothing, so little is held; of a stock nothing before `since` of it, a place among these days. `rest` gives others their turn between two days */
+  async trades(rows: readonly string[], days: number, since: Uint16Array, rest: () => Promise<void>): Promise<{ /** where a stock's begin in `at`, one more than there are stocks */ start: Uint32Array; at: Uint32Array; day: Uint16Array; row: Uint16Array; v: Float64Array; /** gives their memory back at once, when they are done with */ done(): void }> {
+    const S = this.k.room.stocks, D = this.k.days.length, R = rows.length, ks = rows.map(r => this.row.get(r)!), lo = Math.min(...ks), span = Math.max(...ks) + 1 - lo, whole = span <= 2 * R, line = whole ? new Float64Array(span * S) : null; let was = new Float64Array(R * S), now = new Float64Array(R * S), n = 0, room = 1 << 17, stock = new Uint16Array(room), day = new Uint16Array(room), row = new Uint16Array(room), v = new Float64Array(room);
+    const read = (d: number, into: Float64Array) => { if (d < 0) return void into.fill(0); const at = this.k.days[d].slot * this.size; if (line) { readAll(this.fd, line, at + lo * S * 8); ks.forEach((k, r) => into.set(line.subarray((k - lo) * S, (k - lo + 1) * S), r * S)) } else ks.forEach((k, r) => readAll(this.fd, into.subarray(r * S, (r + 1) * S), at + k * S * 8)) };
+    const more = <T extends Uint16Array | Float64Array>(x: T): T => new (x.constructor as new (b: ArrayBuffer) => T)(moved(x, room * x.BYTES_PER_ELEMENT)), N = this.k.stocks.length, start = new Uint32Array(N + 1);
+    read(D - days - 1, was); for (let d = 0; d < days; d++) { await rest(); read(D - days + d, now); for (let r = 0; r < R; r++) for (let s = 0, o = r * S; s < N; s++, o++) { const x = now[o] - was[o]; if (!x || d < since[s]) continue; if (n === room) { room = Math.ceil(room * 1.4); stock = more(stock); day = more(day); row = more(row); v = more(v) } stock[n] = s; day[n] = d; row[n] = r; v[n++] = x; start[s + 1]++ } [was, now] = [now, was] }
+    for (let s = 0; s < N; s++) start[s + 1] += start[s]; const next = start.slice(), at = new Uint32Array(n); for (let j = 0; j < n; j++) at[next[stock[j]]++] = j; for (const x of [was, now, stock, ...(line ? [line] : [])]) moved(x, 0); return { start, at, day, row, v, done: () => { for (const x of [at, day, row, v]) moved(x, 0) } };
   }
   private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
   private one(day: number, row: number, stock: number): number { const x = new Float64Array(1); readAll(this.fd, x, this.k.days[day].slot * this.size + (row * this.k.room.stocks + stock) * 8); return x[0] }

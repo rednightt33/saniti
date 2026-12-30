@@ -50,6 +50,8 @@ export interface Frame {
   live: boolean;
   /** the Calc when one was built (an alert of the frame was read), else null: for the loop to let go of what it computed */
   built(): Calc | null;
+  /** a coin's pair (coins.ts), the name its chart has */
+  pair?: string;
 }
 
 interface Rows { dates: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: (number | null)[]; closeMs: (number | null)[]; stamp: string; live: boolean }

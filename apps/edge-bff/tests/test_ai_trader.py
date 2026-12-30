@@ -38,7 +38,10 @@ class Engine:
         if r.url.path == '/v1/bars':
             q = r.url.params
             return httpx.Response(200, json={'ticker': q['ticker'], 'step': 300, 'c': [1, 2, len(self.asked)]}) if q['ticker'] != 'CRYPTO:NO' else httpx.Response(404, json={'error': {'code': 'NO_CANDLES'}})
-        if r.url.path in ('/v1/limit', '/v1/call', '/v1/uncall'):
+        if r.url.path == '/v1/talk':
+            q = dict(r.url.params)
+            return httpx.Response(200, json={'asked': q, 'talks': []}) if q['trader'] == 'claude-1' else httpx.Response(422, json={'error': {'code': 'INVALID_INPUT', 'message': 'no'}})
+        if r.url.path in ('/v1/limit', '/v1/call', '/v1/uncall', '/v1/say'):
             b = json.loads(r.content)
             return httpx.Response(200, json={**b, 'id': 5}) if b['trader'] == 'claude-1' else httpx.Response(409, json={'error': {'code': 'PAUSED', 'message': 'It is paused. Continue it first.'}})
         if r.url.path == '/v1/pause':
@@ -87,12 +90,15 @@ def test_the_owner_calls_plans_and_limits(settings, store, engine):
     with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
         c.app.state.ai_trader.transport = httpx.MockTransport(engine.handler)
         h = login(c)
-        for name, body in (('limit', {'calls_per_day': 12}), ('call', {'message': 'Lihat HYPE'}), ('call', {'at': 1_800_000_000, 'days': [1, 5]}), ('uncall', {'id': 5})):
+        for name, body in (('limit', {'calls_per_day': 12}), ('call', {'message': 'Lihat HYPE'}), ('call', {'at': 1_800_000_000, 'days': [1, 5]}), ('uncall', {'id': 5}), ('say', {'message': 'Halo'}), ('say', {'message': 'Halo', 'talk': 3})):
             said = {'trader': 'claude-1', **body}
             assert c.post(f'{BASE}/ai/{name}', headers=ORIGIN, json=said).status_code == 403 and c.post(f'{BASE}/ai/{name}', headers=h, json=said).json()['id'] == 5 and engine.asked[-1] == ('POST', f'/v1/{name}', said)
         r = c.post(BASE + '/ai/call', headers=h, json={'trader': 'claude-2'})
         assert r.status_code == 409 and r.json()['error'] == {'code': 'PAUSED', 'message': 'It is paused. Continue it first.'}, 'the refusal in the engine\'s words'
+        assert c.get(BASE + '/ai/talk?trader=claude-1').json()['asked'] == {'trader': 'claude-1'} and c.get(BASE + '/ai/talk?trader=claude-1&talk=0').json()['asked'] == {'trader': 'claude-1', 'talk': '0'}
+        assert c.get(BASE + '/ai/talk?trader=claude-9').status_code == 422 and c.get(BASE + '/ai/talk?trader=x%26talk=3').status_code == 422
         engine.fail = 'gone'
+        assert c.get(BASE + '/ai/talk?trader=claude-1').status_code == 503
         assert c.post(BASE + '/ai/limit', headers=h, json={'trader': 'claude-1', 'calls_per_day': 3}).status_code == 503
 
 

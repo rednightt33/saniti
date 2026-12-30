@@ -38,6 +38,7 @@ import logging
 import re
 import secrets
 import time
+from urllib.parse import quote
 
 import httpx
 import psycopg
@@ -66,6 +67,8 @@ LATE_SECONDS = 300                     # a firing applied this long after the wo
 LOG_ONLY_SECONDS = 3600                # ... and logged only after this long (engine.ts LOG_ONLY_MS, UD330 3A)
 FIRING_TRIES = 5                       # a firing that fails this many exchanges in a row is acknowledged as dropped (D-01)
 TICKER = re.compile(r'[A-Z0-9]{1,12}')
+# EXEC-COIN-ALERTS (the user 2026-12-30: "supaya alert worker juga bisa mendeteksi kripto"): an instrument of the asset door, CLASS:CODE (catalog/instrument_codes.json `asset`; the tables' check: migration 20261230_010)
+ASSET = re.compile(r'[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}')
 ALERT_ID = re.compile(r'a_[0-9a-f]{20}')
 SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')
 # EXEC-ALERT-LAYOUTS L1: a condition's `src`, the chart's indicator each of its sources was read from (edge-bff's alone)
@@ -73,6 +76,7 @@ IID = re.compile(r'[0-9a-f]{16}')
 SRC_AT = re.compile(r'[a-z_]{1,24}(\.[a-z_]{1,24}){0,5}')
 SRC_MAX = 8
 TIMEFRAMES = ('5m', '15m', '1h', '4h', '1D', '1W', '1M')
+ASSET_TIMEFRAMES = ('5m', '15m', '30m', '1h', '4h', '1D', '1W', '1M')      # those of a coin's chart (apps/alert-worker/src/coins.ts; tests/test_alerts.py)
 TRIGGERS = ('once', 'bar', 'bar_close', 'minute')
 # the ways an alert reaches the person (`notify`, an event's `sent`): the one list this module reads, the same as the pages'
 # (shared/alert-words.ts CHANNELS; tests/test_alerts.py compares them, KNOWN_SLOP KS-24)
@@ -106,6 +110,26 @@ def page_open(owner, now=None):
     t = _pages_seen.get(owner)
     return t is not None and (now or time.monotonic()) - t <= PAGE_SEEN_SECONDS
 STREAM_SECONDS, STREAM_POLL = 240, 3.0
+
+
+def is_asset(ticker):
+    """Whether a code is an instrument of the asset door (CLASS:CODE, a coin): no session, no brokers, its prices live and its clock UTC."""
+    return isinstance(ticker, str) and ASSET.fullmatch(ticker) is not None
+
+
+def is_ticker(ticker):
+    """An IDX code or an asset's: every ticker this API takes."""
+    return isinstance(ticker, str) and (TICKER.fullmatch(ticker) is not None or is_asset(ticker))
+
+
+PAIR = re.compile(r'[A-Z0-9]{2,24}')
+
+
+def code_text(ticker, values=None):
+    """What a person reads for a code: a coin's pair where the firing names it (BTCUSDT, as on its chart), else its code without the class (CRYPTO:BTC reads BTC; shared/instrument-code.ts codeText)."""
+    return (values or {}).get('pair') or ticker.rsplit(':', 1)[-1]
+
+
 PLACEHOLDER = re.compile(r'\{\{\s*(ticker|interval|close|value|target|time|name)\s*\}\}')
 FIELDS = ('alert_id', 'name', 'message', 'ticker', 'timeframe', 'conditions', 'trigger', 'expires_at', 'notify', 'status',
           'revision', 'created_at', 'updated_at', 'last_fired_at', 'line_alert')
@@ -356,10 +380,12 @@ def checked_alert(body, now=None):
     if unknown:
         raise invalid(sorted(unknown)[0], 'an alert has name, message, ticker, timeframe, conditions, trigger, expires_at, notify and revision')
     ticker = body.get('ticker')
-    if not isinstance(ticker, str) or not TICKER.fullmatch(ticker):
-        raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
-    if body.get('timeframe') not in TIMEFRAMES:
-        raise invalid('timeframe', f'timeframe is one of {", ".join(TIMEFRAMES)}')
+    asset = is_asset(ticker)
+    if not is_ticker(ticker):
+        raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits, or a coin with its class (right: "BBRI", "CRYPTO:BTC")')
+    frames = ASSET_TIMEFRAMES if asset else TIMEFRAMES
+    if body.get('timeframe') not in frames:
+        raise invalid('timeframe', f'timeframe is one of {", ".join(frames)}')
     if body.get('trigger') not in TRIGGERS:
         raise invalid('trigger', f'trigger is one of {", ".join(TRIGGERS)}')
     conds = body.get('conditions')
@@ -387,6 +413,13 @@ def alert_of(row):
 
 
 # ---- schedule and message ----------------------------------------------------------------------------------------------
+
+def schedule_of(alert, settings):
+    """The schedule an alert's notices follow: its own, else the account's. "Market hours" are the exchange's: a coin's market never closes, so on a coin they hold nothing back (EXEC-COIN-ALERTS; the window says it)."""
+    own = (alert['notify'] or {}).get('schedule')
+    out = {'schedule': own} if own else (settings['settings'] if settings else {})
+    return {} if is_asset(alert['ticker']) and (out.get('schedule') or {}).get('mode') == 'market_hours' else out
+
 
 def in_schedule(settings, moment):
     """Whether a notification may go at `moment` (UTC) by the owner's schedule: 24/7 (default), market_hours (Mon-Fri,
@@ -458,22 +491,23 @@ def figure(x):
 def message_of(alert, values):
     """The alert's message with its placeholders filled (CONTRACT.md 2.5); one without a value reads as a dash."""
     v = values or {}
-    fill = {'ticker': alert['ticker'], 'interval': alert['timeframe'], 'name': alert['name'],
+    name = code_text(alert['ticker'], v)
+    fill = {'ticker': name, 'interval': alert['timeframe'], 'name': alert['name'],
             'close': v.get('close'), 'value': v.get('value'), 'target': v.get('target'), 'time': v.get('time')}
     def one(m):
         x = fill.get(m.group(1))
         return '—' if x is None else figure(x)
-    return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{alert["ticker"]}, {alert["timeframe"]} {alert["name"]}'
+    return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{name}, {alert["timeframe"]} {alert["name"]}'
 
 
 BAR_TIME = re.compile(r'^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?')
 
 
-def data_words(timeframe, bar_time, data_date, late, fired_at=None):
+def data_words(timeframe, bar_time, data_date, late, fired_at=None, ticker=''):
     """ERRORS M847 (the design system: every figure says the date of its data; ALERTS_MOCKUP box 10, the Alerts page's Log):
     the data a firing read, in one wording for the shell's toast and browser notification, the email and the Alerts page's
     Log: "Broker data of Tue 16 Dec" for a Flow condition (the broker data's date), "1D bar of Thu 17 Dec" for a daily or
-    longer bar, "15m bar of 10:30" for an intraday bar of the day it fired ("15m bar of Tue 09 Dec, 10:15" of another day;
+    longer bar, "15m bar of 10:30" (a coin's, whose clock is UTC: "15m bar of 10:30 UTC") for an intraday bar of the day it fired ("15m bar of Tue 09 Dec, 10:15" of another day;
     UD343, the mockup's words), " · late" when the engine was catching up; "" when the firing names neither."""
     late_s = ' · late' if late else ''
     if data_date:
@@ -486,8 +520,9 @@ def data_words(timeframe, bar_time, data_date, late, fired_at=None):
         d = date.fromisoformat(m.group(1))
         if not m.group(2) or timeframe in ('1D', '1W', '1M'):
             return f'{timeframe} bar of {d.strftime("%a %d %b")}{late_s}'
-        today = fired_at.astimezone(WIB).date() if fired_at else None
-        return f'{timeframe} bar of {m.group(2) if d == today else d.strftime("%a %d %b") + ", " + m.group(2)}{late_s}'
+        coin = is_asset(ticker)
+        today = fired_at.astimezone(timezone.utc if coin else WIB).date() if fired_at else None
+        return f'{timeframe} bar of {m.group(2) if d == today else d.strftime("%a %d %b") + ", " + m.group(2)}{" UTC" if coin else ""}{late_s}'
     return 'late' if late else ''
 
 
@@ -514,7 +549,7 @@ def event_of(row, now=None):
     """A log or stream row as the browser reads it: the row with its data words (data_words). The stream (`now` given) says
     whether the shell shows it (`show`: still within the delivery window, deliverable); an older row the tab gets after a
     sleep or a long disconnect counts in the dot only."""
-    out = {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'], row.get('fired_at'))}
+    out = {**dict(row), 'data_words': data_words(row['timeframe'], row['bar_time'], row['data_date'], row['late'], row.get('fired_at'), row.get('ticker'))}
     if now is not None and isinstance(row.get('fired_at'), datetime):
         # UD467: a firing held for the schedule is judged from when it was sent (deliver_at), not when it was read
         sent_at = row.get('deliver_at') if isinstance(row.get('deliver_at'), datetime) else row['fired_at']
@@ -532,29 +567,29 @@ def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, o
     v = values or {}
     num = lambda x: None if x in (None, '') else figure(x)
     when = fired_at.astimezone(WIB).strftime('%a %d %b %Y, %H:%M WIB')
-    data = data_words(alert['timeframe'], bar_time, data_date, late, fired_at)      # ERRORS D-10: the toast's and the Log's words
+    data = data_words(alert['timeframe'], bar_time, data_date, late, fired_at, alert['ticker'])      # ERRORS D-10: the toast's and the Log's words
     # ERRORS I2-13: the name is the heading (box 10), so no row repeats it; the condition in words is not known here (the
     # Terminal names an alert by its condition unless the user renamed it)
     rows = [('Close', num(v.get('close'))),
             ('Value', num(v.get('value')) if v.get('value') != v.get('close') else None), ('Compared with', num(v.get('target'))),
             ('Data', data or None), ('Fired', when), ('Trigger', TRIGGER_WORDS.get(alert.get('trigger'), alert.get('trigger')))]
     rows = [(k, x) for k, x in rows if x]
-    link = f'{origin.rstrip("/")}/terminal?s={alert["ticker"]}' if origin else ''
+    link = f'{origin.rstrip("/")}/terminal?s={quote(alert["ticker"])}' if origin else ''
     note = ('Sent late: the alert engine was catching up. ' if late else '') + \
-        'Prices are delayed about 10 minutes. Manage this alert in the Terminal or on the Alerts page.'
+        ('' if is_asset(alert['ticker']) else 'Prices are delayed about 10 minutes. ') + 'Manage this alert in the Terminal or on the Alerts page.'
     # ERRORS I2-13: the text part's rows one under another, as the table (no blank line between them)
-    lines = [f'{alert["name"]}: {alert["ticker"]}, {alert["timeframe"]}', text, '\n'.join(f'{k}: {x}' for k, x in rows),
+    lines = [f'{alert["name"]}: {code_text(alert["ticker"], v)}, {alert["timeframe"]}', text, '\n'.join(f'{k}: {x}' for k, x in rows),
              *([f'Open in Terminal: {link}'] if link else []), note]
     table = ''.join(f'<tr><td style="padding:8px 0;color:#666;border-top:1px solid #eee">{email_texts.escape(k)}</td>'
                     f'<td style="padding:8px 0;text-align:right;border-top:1px solid #eee">{email_texts.escape(str(x))}</td></tr>' for k, x in rows)
     html = [f'<strong style="font-size:17px">{email_texts.escape(alert["name"])}</strong><br>'
-            f'<span style="color:#666">{email_texts.escape(alert["ticker"])}, {email_texts.escape(alert["timeframe"])}</span>',
+            f'<span style="color:#666">{email_texts.escape(code_text(alert["ticker"], v))}, {email_texts.escape(alert["timeframe"])}</span>',
             email_texts.escape(text),
             f'<table style="width:100%;border-collapse:collapse;font-size:14px">{table}</table>',
             *([f'<a href="{email_texts.escape(link)}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#1a1a1a;'
                f'color:#fff;text-decoration:none;font-weight:600">Open in Terminal</a>'] if link else []),
             f'<span style="color:#666;font-size:13px">{email_texts.escape(note)}</span>']
-    return email_texts._mail(f'EDGE alert: {alert["ticker"]}, {alert["timeframe"]} · {alert["name"]}', lines, html)
+    return email_texts._mail(f'EDGE alert: {code_text(alert["ticker"], v)}, {alert["timeframe"]} · {alert["name"]}', lines, html)
 
 
 # ---- the store -------------------------------------------------------------------------------------------------------
@@ -808,7 +843,7 @@ class AlertStore:
             # UD467: a firing held for the schedule is not sent to the page until it is delivered (deliver_due gives it a
             # new event id then, so the stream sends it as it goes)
             return c.execute('''SELECT e.event_id, e.alert_id, e.alert_name, e.ticker, e.timeframe, e.fired_at, e.bar_time,
-                    e.data_date, e.late, e.message, e.sent, e.deliver_at, a.notify->>'sound' AS sound
+                    e.data_date, e.late, e.message, e."values", e.sent, e.deliver_at, a.notify->>'sound' AS sound
                     FROM edge_bff.alert_events e LEFT JOIN edge_bff.alerts a ON a.alert_id = e.alert_id AND a.owner_key = e.owner_key
                     WHERE e.owner_key=%s AND e.site=%s AND e.event_id > %s
                       AND NOT (e.deliver_at IS NOT NULL AND e.sent::text LIKE '%%"deferred"%%')
@@ -854,8 +889,7 @@ class AlertStore:
                 # stopped is not
                 if a and a['status'] in ('active', 'expired'):
                     settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
-                    own = (a['notify'] or {}).get('schedule')
-                    sched = {'schedule': own} if own else (settings['settings'] if settings else {})
+                    sched = schedule_of(a, settings)
                     if not in_schedule(sched, now):
                         later = next_open(sched, now)
                         if later is not None:             # the schedule changed and is closed now: its next opening
@@ -989,6 +1023,8 @@ class AlertStore:
             values = {k: v for k, v in (firing.get('values') or {}).items() if k in ('close', 'value', 'target', 'time')}
             if isinstance((firing.get('values') or {}).get('label'), str):    # what the value is, for a short message (readingLabel)
                 values['label'] = firing['values']['label'][:120]
+            if is_asset(a['ticker']) and PAIR.fullmatch(str((firing.get('values') or {}).get('pair') or '')):
+                values['pair'] = firing['values']['pair']                     # BTCUSDT: what a coin is called on its chart
             text = message_of(a, values)[:2000]
             late, data_date, bar_time = bool(firing.get('late')), firing.get('data_date'), firing.get('bar_time')
             # ERRORS D-03: one that waited (edge-bff down or slow) is late after 5 minutes and, after an hour, logged only (as a
@@ -997,8 +1033,7 @@ class AlertStore:
             late = late or waited > LATE_SECONDS
             log_only = bool(firing.get('log_only')) or not deliverable(fired, now)
             settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
-            own = (a['notify'] or {}).get('schedule')                  # UD343: the alert's own schedule, else the account's
-            sched = {'schedule': own} if own else (settings['settings'] if settings else {})
+            sched = schedule_of(a, settings)                           # UD343: the alert's own schedule, else the account's
             # ERRORS D2-06: judged at the moment the worker read the firing, not when edge-bff applies it
             open_now = in_schedule(sched, fired)
             # UD467 (check round r2 D-03): a firing that read broker data (its data date: a Flow alert, a price alert's evening
@@ -1083,9 +1118,9 @@ class AlertStore:
             return 'telegram_not_linked'
         return self.telegram.enqueue(c, a['owner_key'], firing_id, {
             'ticker': a['ticker'], 'name': a['name'], 'text': text, 'values': values or {},
-            'data': data_words(a['timeframe'], bar_time, data_date, late, fired),
-            # the published broker data waits for nothing; a price bar is about 10 minutes behind the market
-            'delayed': not data_date})
+            'data': data_words(a['timeframe'], bar_time, data_date, late, fired, a['ticker']),
+            # the published broker data waits for nothing; a price bar of the exchange is about 10 minutes behind the market, a coin's is live
+            'delayed': not data_date and not is_asset(a['ticker'])})
 
 
 def alert_email_unsent(c, key, status):
@@ -1272,7 +1307,7 @@ class Alerts:
 
         @app.get('/api/v1/alerts')
         async def list_alerts(ticker: str = '', status: str = '', p: Principal = Depends(reader)):
-            if ticker and not TICKER.fullmatch(ticker):
+            if ticker and not is_ticker(ticker):
                 raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
             if status and status not in STATUSES:
                 raise invalid('status', f'status is one of {", ".join(STATUSES)}')
@@ -1301,7 +1336,7 @@ class Alerts:
         async def log(days: int = 30, ticker: str = '', before: int = 0, p: Principal = Depends(reader)):
             if not 1 <= days <= LOG_DAYS:
                 raise invalid('days', f'days is from 1 to {LOG_DAYS}')
-            if ticker and not TICKER.fullmatch(ticker):
+            if ticker and not is_ticker(ticker):
                 raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
             rows = await asyncio.to_thread(store.log, p.owner_key, days, ticker or None, before or None)
             # ERRORS P-02: a page of LOG_PAGE rows, the period's total and whether older rows follow (?before=<oldest id>)
@@ -1315,7 +1350,7 @@ class Alerts:
         async def log_csv(days: int = 30, ticker: str = '', q: str = '', p: Principal = Depends(reader)):
             if not 1 <= days <= LOG_DAYS:
                 raise invalid('days', f'days is from 1 to {LOG_DAYS}')
-            if ticker and not TICKER.fullmatch(ticker):
+            if ticker and not is_ticker(ticker):
                 raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
             if len(q) > 100:
                 raise invalid('q', 'q is a search of at most 100 characters')

@@ -235,7 +235,7 @@ def test_a_coins_derivatives_come_with_its_bundle_for_the_unlimited_caller_only(
     limited plan is told the lock."""
     file = lambda tf, part: {'key': f'{ASSETS_PREFIX}/deriv/CRYPTO/BTC/{tf}-{part}.json.gz', 'sha256': SHA('a'), 'bytes': 9_000, 'rows': 500}
     held = {'contract': 'BTCUSDT', 'venue': 'BINANCE', 'spot': True, 'through': 1798329600,
-            'files': {'1D': {'all': file('1D', 'all')}, '1h': {'archive': file('1h', '2025-01'), 'current': file('1h', '2026-01')}}}
+            'files': {'1D': {'all': file('1D', 'all')}, 'board': {'all': file('board', 'all')}, '1h': {'archive': file('1h', '2025-01'), 'current': file('1h', '2026-01')}}}
 
     class WithContract(AssetShelf):
         def manifest(self, ticker):
@@ -250,7 +250,47 @@ def test_a_coins_derivatives_come_with_its_bundle_for_the_unlimited_caller_only(
     assert all(f['url'] and f['sha256'] for f in d['files'])
     assert [f['part'] for f in ask(ADMIN, derivatives='1D', timeframe='1h').json()['datasets']['derivatives']['files']] == ['all']
     assert 'derivatives' not in ask(ADMIN, timeframe='1h').json()['datasets'] and ask(ADMIN).status_code == ask(ADMIN, derivatives='1W').status_code == 400
-    limited = ask(owner(capabilities=caps(tickers='*', datasets=['price', 'intraday', 'assets'], history_days=None)), derivatives='1h').json()['datasets']['derivatives']
-    assert limited['locked'] is True and limited['capability'] == 'terminal.derivatives' and 'files' not in limited
+    # EXEC-INDICATOR-BOARD: the short file of the Indicators tab is asked by its name, one file, under the same lock
+    short = ask(ADMIN, derivatives='board').json()['datasets']
+    assert list(short) == ['derivatives'] and [(f['part'], bool(f['url'])) for f in short['derivatives']['files']] == [('all', True)]
+    for asked in ('1h', 'board'):
+        limited = ask(owner(capabilities=caps(tickers='*', datasets=['price', 'intraday', 'assets'], history_days=None)), derivatives=asked).json()['datasets']['derivatives']
+        assert limited['locked'] is True and limited['capability'] == 'terminal.derivatives' and 'files' not in limited
     held.clear()
     assert ask(ADMIN, derivatives='1D').json()['datasets']['derivatives'] == {'timeframe': '1D', 'contract': None, 'venue': None, 'spot': None, 'through': None, 'files': []}
+
+
+def test_a_test_on_the_past_gets_the_older_parts_of_the_span_it_names_and_a_chart_gets_what_it_got():
+    """EXEC-AI-TRADER: `since` and `until` over the candles and the contract alike; a part is given where it holds a moment of the span."""
+    def file(kind, year, c):
+        return {'key': f'{ASSETS_PREFIX}/{kind}/CRYPTO/BTC/1h-{year}-01.{c * 16}.json.gz', 'sha256': SHA(c), 'bytes': 9_000, 'rows': 500, 'part': f'{year}-01',
+                'from': f'{year}-01-01T00:00:00+00:00', 'to': '2026-12-25T00:00:00+00:00' if year == 2026 else f'{year + 1}-01-01T00:00:00+00:00'}
+
+    def series(kind):
+        return {'files': {'archive': file(kind, 2025, 'a'), 'current': file(kind, 2026, 'b')}, 'older': [file(kind, y, c) for y, c in ((2023, 'c'), (2024, 'd'))]}
+
+    class Longer(AssetShelf):
+        def manifest(self, ticker):
+            m, contract = super().manifest(ticker), series('deriv')
+            return m and {**m, 'intraday': {'1h': {**m['intraday']['1h'], **series('intraday'), 'history': {'published_from': '2023-01-01T00:00:00+00:00'}}},
+                          'derivatives': {'contract': 'BTCUSDT', 'venue': 'BINANCE', 'spot': True, 'through': 1798329600, 'files': {'1h': contract['files'], '4h': contract['files']},
+                                          'older': {'1h': contract['older']}, 'begins': {'1h': {'c': 1650000000, 'oi': 1700000000}, '15m': {'c': 1650000000}}}}
+    client, _ = client_with(Longer)
+
+    def ask(**body):
+        r = client.post(f'{API}/bundle', headers=ADMIN, json={'ticker': 'CRYPTO:BTC', 'datasets': [], 'timeframe': '1h', 'derivatives': '1h', **body})
+        assert r.status_code == 200, r.text
+        return r.json()['datasets']
+
+    def parts(d):
+        assert [f['part'] for f in d['intraday']['files']] == [f['part'] for f in d['derivatives']['files']]
+        return [f['part'] for f in d['derivatives']['files']]
+    assert parts(ask()) == ['archive', 'current'] and 'begins' not in ask()['derivatives']
+    assert parts(ask(since='2020-01-01')) == ['2023-01', '2024-01', 'archive', 'current'] and ask(since='2020-01-01')['derivatives']['begins']['oi'] == 1700000000
+    assert parts(ask(since='2024-06-30', until='2025-01-01')) == ['2024-01', 'archive'] and parts(ask(since='2024-01-01', until='2024-12-31')) == ['2024-01']
+    assert parts(ask(since='2026-05-01')) == ['current'] and parts(ask(until='2023-05-01')) == ['archive', 'current']
+    assert [f['part'] for f in ask(derivatives='4h', since='2020-01-01')['derivatives']['files']] == ['archive', 'current']      # none older published of it
+    assert client.post(f'{API}/bundle', headers=ADMIN, json={'ticker': 'CRYPTO:BTC', 'derivatives': '1h', 'since': 'yesterday'}).status_code in (400, 422)
+    # and the manifest says where the past of a timeframe begins: price and contract both there
+    said = client.get(f'{API}/manifest/CRYPTO:BTC', headers=ADMIN).json()
+    assert said['past'] == {'1h': {'from': 1672531200, 'price': 1672531200, 'begins': {'c': 1650000000, 'oi': 1700000000}}}

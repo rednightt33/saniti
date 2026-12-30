@@ -2,11 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { drop, isSession, nice, px, spark, wib } from '../src/ai.ts';
 import { ideaText, strategyText, tradeText } from '../src/ai-copy.ts';
+import { askedOf, passedOn, statsOf, strategyFits, testFits, tradesOf, wholeOf, type Cell } from '../src/ai-stats.ts';
 import { byRule, called, plain } from '../src/ai-words.ts';
 import { at, btcOf, curves, held, stack, versus, type Price } from '../src/ai-curve.ts';
 import { dateOf, daysOf, moment, often } from '../src/ai-panel.ts';
 import { byTheme, choices, rules, winRate } from '../src/ai-theme.ts';
-import type { AiDecision, AiMeasure, AiOne, AiState } from '../src/ai-types.ts';
+import type { AiDecision, AiMeasure, AiOne, AiState, AiStrategy, AiTest } from '../src/ai-types.ts';
 import { add, aiView, shownDecision, shownTrade } from '../src/ai-view.ts';
 import SAID from './look/ai_state.json';
 const S = SAID as unknown as AiState, T = S.traders[0];
@@ -103,4 +104,22 @@ describe('the themes', () => {
   it('who has it now stands beside it, not who had it once', () => { const b = byTheme(all).find(r => r.name === 'Momentum')!; expect([b.alone.length, b.helped.map(t => t.trader)]).toEqual([0, ['claude-6']]) });
   it('a new theme is chosen from every one there was, with who has it', () => { expect(choices([{ name: 'Free', words: '' }, { name: 'Momentum', words: '' }, { name: 'Old', words: '' }], all, all[0], nice).map(c => c.who)).toEqual(['Its theme now', 'Claude 6', 'Nobody has it now']) });
   it('what no theme changes comes from the limits of the account', () => { expect(rules({ ...T.limits, risk_pct: .5, least_leverage: 1, max_leverage: 25, hold_hours: 48 })).toEqual(['At most 0.5% at risk in a trade', 'A stop on every trade', 'Each position at least 1x the balance, where that risk allows it', 'All positions at most 25x the balance', 'Closed after 48 hours at the latest', 'A reason and a handover for every call']); expect(winRate({ trades: 0, won: 0 })).toBe('—') });
+});
+
+describe('the statistics of the tests', () => {
+  const c = (...v: unknown[]) => v as unknown as Cell, e = { experiment_id: 82, hypothesis: 'Momentum.', tickers: ['CRYPTO:BTC', 'CRYPTO:PEPE', 'CRYPTO:GRAM'], timeframe: '15m', verdict: 'supported', holds: 2, pairs: 6, trades: 140, win_rate_pct: 45, average_net_pct: -.2, note: null, at: 0,
+    grid: [['L', [c(68, 43, -.23, 0, -.1, -.6), c(72, 50, .67, 1, -.11, .12), 0]], ['S', [c(77, 42, -.01, 0, null, null), 0, c(73, 52.1, .42, 1, 0, .09)]]] } as unknown as AiTest;
+  const s = (own?: object) => ({ name: 'x', own: own ? [own] : [] }) as unknown as AiStrategy, mine = { experiment_id: 82, rule: 'L', trades: 72, win_rate_pct: 50, average_net_pct: .67, without_signal_pct: -.11, without_best_pct: .12, coins: 1, passed: 1 };
+  it('a test counts the trades of all its rules, and says where it passed', () => { expect([tradesOf(e), passedOn(e)]).toEqual([290, ['CRYPTO:PEPE', 'CRYPTO:GRAM']]); expect(tradesOf({ ...e, grid: undefined })).toBe(0); expect(wholeOf(e.grid![0][1]).trades).toBe(140); expect(wholeOf(e.grid![0][1]).won).toBeCloseTo(46.6, 1); expect(wholeOf([0, 0])).toEqual({ trades: 0, won: null, net: null }) });
+  it('what is filled in is asked, and nothing else', () => { expect(askedOf({ won: '55', trades: ' ', net: 'x', edge: '-0.5', best: '0' }).map(q => [q.key, q.least])).toEqual([['won', 55], ['edge', -.5], ['best', 0]]); expect(askedOf({})).toEqual([]) });
+  it('a strategy fits by its rule on its own coins; one without a test fits only while nothing is asked', () => {
+    const fits = (f: Record<string, string>, x = s(mine)) => strategyFits(x, askedOf(f)); expect([fits({}), fits({}, s()), fits({ trades: '1' }, s()), fits({ trades: '1' }, s({ ...mine, trades: 0 }))]).toEqual([true, true, false, false]);
+    expect([fits({ trades: '72', won: '50' }), fits({ trades: '73' }), fits({ edge: '0.7' }), fits({ edge: '0.8' }), fits({ best: '0' }), fits({ passed: '1' }), fits({ passed: '2' })]).toEqual([true, false, true, false, true, true, false]);
+    expect([fits({ best: '-9' }, s({ ...mine, without_best_pct: null })), fits({ edge: '-9' }, s({ ...mine, without_signal_pct: null }))], 'what is not known meets nothing').toEqual([false, false]); expect(statsOf(s(mine))!.trades).toBe(72);
+  });
+  it('an idea fits when one rule meets all of it on one coin, not one coin each', () => {
+    const fits = (f: Record<string, string>) => testFits(e, askedOf(f)); expect([fits({ won: '52' }), fits({ net: '0.6' }), fits({ won: '52', net: '0.6' }), fits({ won: '50', net: '0.6' }), fits({ passed: '2' }), fits({ passed: '3' }), fits({ trades: '78' })]).toEqual([true, true, false, true, true, false, false]);
+    expect(testFits({ ...e, grid: undefined }, askedOf({ trades: '1' }))).toBe(false); expect(testFits({ ...e, grid: undefined }, [])).toBe(true);
+  });
+  it('the text for another AI has every rule, not the first one beside a count of all', () => { const t = ideaText('Claude 2', e); expect(t).toContain('it passed on 2 of the 6 pairs'); expect(t).toContain('Rule "L": 140 trades, 47% won, +0.23% a trade after costs; it passed on PEPE.'); expect(t).toContain('Rule "S": 150 trades'); expect(t).not.toContain('140 trades, 45% won') });
 });

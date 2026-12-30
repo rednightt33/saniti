@@ -11,7 +11,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from .. import alarms
-from ..checks import OWNER, laid, waits
+from ..checks import OWNER, TALKS, WAIT_HEARD_S, laid, waits
 from ..reading import plain, seconds_of, stands_at, value_of
 from ..worker import Unavailable
 from . import rules
@@ -29,6 +29,7 @@ OWNER_CHARS = 1100                                          # and of its owner's
 FILES_ROOM = 100 * 1024 * 1024                              # what one AI may keep in files; above it the oldest go
 RINGS_TOLD, RINGS_CHARS = 8, 4000                           # the newest rings in a call; the ones before are counted
 GONE = timedelta(minutes=30)                                # an entry or a close asked for, of a coin that is not read any more: after this long there is no price to wait for
+TALK_CHARS = 14_000                                         # what a new session is given of the talk before it, the newest
 POSITIONS_TOLD = 30                                         # of the open positions in a call, the newest; the rest are counted
 RATES = 24                                                  # candles before the first one read, for the last known funding rate: the one of the newest candle comes after its price
 CARRIED, FIRST, PASSED = 'Your last call ended without a handoff', 'This is your first call', 'minutes have passed since your last call'
@@ -140,7 +141,7 @@ class Desk:
             await c.execute('UPDATE ai_trader.engine SET ticked_at = %s, decision_id = %s, pending = %s WHERE trader = %s', (self.now(), handled, Jsonb(kept(why[-MOST_REASONS:])), trader))
         self.judged.update(await self.apart(trader, self.ring, {}, acc, mine))              # only what was written: else they are judged again
         asked = await self.apart(trader, self.owner_calls, [], acc)
-        return await self.call(acc, eng, latest, why, asked)
+        return await self.call(acc, eng, latest, why, asked, await self.apart(trader, self.unread, [], trader))
 
     async def apart(self, trader, what, otherwise, *given):
         """one part of a look in a transaction of its own, after the trades are written: whatever goes wrong there undoes itself alone"""
@@ -516,6 +517,27 @@ class Desk:
         except Unavailable:
             return {}
 
+    # ---- the talks with the owner
+
+    async def unread(self, c, trader):
+        """what the owner said on the page and no session was given yet. The session at work is given it by the gateway; it waits here for one to be opened"""
+        return await (await c.execute("SELECT s.* FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.by = 'owner' AND s.read_at IS NULL ORDER BY s.said_id", (trader,))).fetchall()
+
+    async def talked(self, c, said):
+        """a talk as a new session is given it: what was said before, the newest that fit, and the words that open it"""
+        out = []
+        for talk in dict.fromkeys(s['talk_id'] for s in said):
+            new, before, room = [s for s in said if s['talk_id'] == talk], [], TALK_CHARS
+            for s in await (await c.execute('SELECT at, by, words FROM ai_trader.said WHERE talk_id = %s AND said_id < %s ORDER BY said_id DESC LIMIT 60', (talk, new[0]['said_id']))).fetchall():
+                line = f'- {"owner" if s["by"] == "owner" else "you"}, {s["at"]:%d %b %H:%M} UTC: {s["words"]}'
+                room -= len(line)
+                if room < 0:
+                    before.append('- (what came before that is left out)')
+                    break
+                before.append(line)
+            out += [f'YOUR OWNER TALKS WITH YOU, talk {talk}. Answer with answer_owner: it is read on the page, nothing else is.', *(['SAID BEFORE', *before[::-1]] if before else []), *(f'YOUR OWNER SAYS: {s["words"]}' for s in new)]
+        return out
+
     # ---- what the owner asks for
 
     async def owner_calls(self, c, acc):
@@ -539,11 +561,16 @@ class Desk:
         now = self.now()
         await c.execute('''UPDATE ai_trader.run r SET state = 'called', ended_at = NULL WHERE r.trader = %s AND r.state = 'silent' AND r.run_id = (SELECT max(n.run_id) FROM ai_trader.run n WHERE n.trader = r.trader AND n.state <> 'refused')
             AND EXISTS (SELECT 1 FROM ai_trader.call u WHERE u.trader = r.trader AND u.created_at > r.ended_at AND u.created_at <= %s)''', (trader, now))
+        # and one that was not heard waiting for a while, and waits after all
+        await c.execute('''UPDATE ai_trader.run r SET state = 'called', ended_at = NULL WHERE r.trader = %s AND r.state = 'answered' AND r.waits_at > %s AND r.run_id = (SELECT max(n.run_id) FROM ai_trader.run n WHERE n.trader = r.trader AND n.state <> 'refused')
+            AND NOT EXISTS (SELECT 1 FROM ai_trader.handoff h WHERE h.trader = r.trader AND h.created_at > r.called_at)''', (trader, now - timedelta(seconds=WAIT_HEARD_S)))
         await c.execute('''UPDATE ai_trader.run r SET state = 'answered', ended_at = d.at FROM (SELECT r2.run_id, min(d.created_at) AS at FROM ai_trader.run r2 JOIN ai_trader.handoff d ON d.trader = r2.trader
             AND d.created_at > r2.called_at AND d.created_at < r2.called_at + make_interval(mins => %s) AND NOT EXISTS (SELECT 1 FROM ai_trader.run n WHERE n.trader = r2.trader AND n.state <> 'refused' AND n.called_at > r2.called_at AND n.called_at < d.created_at) WHERE r2.trader = %s AND (r2.state = 'called' OR r2.state = 'silent' AND r2.called_at > %s) GROUP BY r2.run_id) d WHERE d.run_id = r.run_id''',
                         (MOST_SILENCE_MINUTES, trader, now - timedelta(days=1)))
+        # one that answered its owner and waited for the next word: it is heard every minute, so when it is not its session is gone. Nothing is owed: what it was called for it has answered
+        await c.execute("UPDATE ai_trader.run SET state = 'answered', ended_at = %s WHERE trader = %s AND state = 'called' AND waits_at < %s", (now, trader, now - timedelta(seconds=WAIT_HEARD_S)))
         await c.execute('''UPDATE ai_trader.run r SET ended_at = %s, state = CASE WHEN EXISTS (SELECT 1 FROM ai_trader.ended d WHERE d.trader = r.trader AND d.created_at > r.called_at) THEN 'answered' ELSE 'silent' END
-            WHERE r.trader = %s AND r.state = 'called' AND r.called_at < %s AND NOT EXISTS (SELECT 1 FROM ai_trader.call u WHERE u.trader = r.trader AND u.created_at > %s)''', (now, trader, now - timedelta(minutes=ANSWER_MINUTES), now - TESTING))
+            WHERE r.trader = %s AND r.state = 'called' AND r.waits_at IS NULL AND r.called_at < %s AND NOT EXISTS (SELECT 1 FROM ai_trader.call u WHERE u.trader = r.trader AND u.created_at > %s)''', (now, trader, now - timedelta(minutes=ANSWER_MINUTES), now - TESTING))
 
     async def silent(self, c, trader):
         """how many of its newest calls in a row brought nothing, and what the last of them was made for"""
@@ -579,7 +606,7 @@ class Desk:
             waits.append(eng['hold_until'])
         return max(waits, default=None)
 
-    async def call(self, acc, eng, latest, why, asked=()):
+    async def call(self, acc, eng, latest, why, asked=(), said=()):
         trader, now = acc['trader'], self.now()
         async with self.pool.connection() as c, c.transaction():
             due, words = await self.next_check(c, acc, latest)
@@ -590,17 +617,20 @@ class Desk:
             if thinking:                                    # one session at a time: what comes goes to the one at work
                 await self.add(c, trader, told, why, asked)
                 return None
-            if eng['hold_until'] and eng['hold_until'] > now or not why and not asked and due > now or not asked and day >= acc['calls_per_day']:
+            if eng['hold_until'] and eng['hold_until'] > now or not why and not asked and not said and due > now or not asked and not said and day >= acc['calls_per_day']:
                 return None                                 # nothing to call for, Claude takes no call, or its day is used up: the reasons wait
-            reasons = [*told, *why] or [words]
+            talks = [f'{TALKS}: {s["words"]}' for s in said]
+            reasons = [*told, *talks, *why] or [words]
             silent, before = await self.silent(c, trader)
             if silent:                                      # what it was called for then was never looked at: a stop that was hit, its owner's words
                 reasons += [CARRIED] * (CARRIED not in reasons) + [f'You were called for: {x.removeprefix("You were called for: ")}' for x in before if x not in (CARRIED, FIRST) and not x.endswith(PASSED)]
             # written before it is sent: a call that is made is counted, whatever happens to this process
-            run = await self.one(c, 'INSERT INTO ai_trader.run (trader, called_at, reasons, owner) VALUES (%s, %s, %s, %s) RETURNING run_id', trader, now, Jsonb(kept(reasons)), bool(asked))
+            run = await self.one(c, 'INSERT INTO ai_trader.run (trader, called_at, reasons, owner) VALUES (%s, %s, %s, %s) RETURNING run_id', trader, now, Jsonb(kept(reasons)), bool(asked or said))
             for o in asked:
                 await self.move_on(c, o, 'done', run['run_id'])
-            text = await self.told(c, acc, run['run_id'], reasons, 'Your owner asked for it: it uses none of your calls.' if asked else f'Call {day + 1} of at most {acc["calls_per_day"]} today.')
+            text = await self.told(c, acc, run['run_id'], [*told, *(f'{TALKS}, see below' for _ in talks[:1]), *(r for r in reasons if r not in told and r not in talks)], 'Your owner asked for it: it uses none of your calls.' if asked or said else f'Call {day + 1} of at most {acc["calls_per_day"]} today.')
+            if said:
+                text = '\n'.join([text, *await self.talked(c, said)])
         url = held = trouble = None
         try:
             url = await self.caller.call(trader, text)
@@ -615,6 +645,7 @@ class Desk:
                 await c.execute(f'UPDATE ai_trader.alarm_ring r SET run_id = %s WHERE {UNTOLD}', (run['run_id'], trader))
                 await c.execute('UPDATE ai_trader.added SET told_at = %s WHERE told_at IS NULL AND run_id IN (SELECT run_id FROM ai_trader.run WHERE trader = %s AND run_id < %s)', (self.now(), trader, run['run_id']))
                 await c.execute('UPDATE ai_trader.run SET session_url = %s WHERE run_id = %s', (url, run['run_id']))
+                await c.execute('UPDATE ai_trader.said SET read_at = %s, run_id = %s WHERE said_id = ANY(%s) AND read_at IS NULL', (self.now(), run['run_id'], [s['said_id'] for s in said]))
             await c.execute("UPDATE ai_trader.engine SET hold_until = %s, trouble = %s, pending = CASE WHEN %s THEN pending ELSE '[]' END WHERE trader = %s", (held, trouble, trouble is not None, trader))
         return None if trouble else reasons
 

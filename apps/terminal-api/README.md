@@ -143,7 +143,11 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   reason}` and no file (`main.py` `ALGO_LOCK`). `algo` must be a JSON boolean.
 - `/bundle` with `"derivatives": "1h"` (EXEC-ASSET-DERIVATIVES; `1D` or an intraday timeframe, also with `"datasets": []`): `datasets.derivatives` = `{timeframe, contract, venue, spot, through,
   files}` from the manifest's `derivatives` (asset-publisher `derivatives.py`); a coin without a contract answers no file. Lab: the unlimited caller only, any other gets `{locked, capability
-  terminal.derivatives, reason}` (`DERIVATIVES_LOCK`). Every `/bundle` of a coin with one says `perpetual: {contract, venue, spot}`.
+  terminal.derivatives, reason}` (`DERIVATIVES_LOCK`). Every `/bundle` of a coin with one says `perpetual: {contract, venue, spot}`. `"derivatives": "board"` (EXEC-INDICATOR-BOARD) answers
+  the coin's one short file for the Indicators tab (asset-publisher `board.py`), under the same lock.
+- `/bundle` with `"since": "2020-01-01"` (and `"until"`; an asset's intraday timeframe and its contract, EXEC-AI-TRADER 2026-12-30): every published part that holds a moment of those days, the
+  older ones too (manifest `older`), and `derivatives.begins`, the first candle each column is known of. Without it the answer is a chart's. `/manifest/{ticker}` of a coin with a contract says `past`:
+  `{timeframe: {from, begins}}`, the first candle that price and contract are both published of.
 - `/bundle` with `"references": ["tickers", ...]` (UD601 step 1, 2026-12-24, ERRORS M1081; at most 8 names) also answers
   `references: {name: <the answer of GET /reference/name> | {"unavailable": true}}`: the lists an opening page reads
   beside its ticker, granted in the same transaction (one lock, one count, one audit row of their own under `REF`). A

@@ -7,13 +7,16 @@
    holds. */
 import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
 import { numberFormat } from '../data/intlCache';
+import { derivHooks } from './derivHooks';
 import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, bandWords, outputKind, refLineWords, refTestOf, refTestWords, sdWords, type BandSide, type GapUnit, type LineOp } from '../../../shared/alert-words';
 
 export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
 export type Source =
   | { kind: 'price'; field: PriceField }
   | { kind: 'indicator'; indicator: string; output: string; params: Record<string, unknown> }
-  | { kind: 'flow'; metric: string; output: string; params: Record<string, unknown> };
+  | { kind: 'flow'; metric: string; output: string; params: Record<string, unknown> }
+  /** a futures indicator of a coin (EXEC-COIN-ALERTS; the lab build alone has them) */
+  | { kind: 'contract'; indicator: string; output: string; params: Record<string, unknown> };
 /** UD548: a band of a Flow line (its Deviation bands): the line plus or minus `sd` of its spreads over `bars` sessions */
 export type BandTarget = { band: BandSide; line: Source; sd: number; bars: number };
 export type Target = { value: number } | Source | BandTarget;
@@ -77,12 +80,14 @@ export function valueWords(v: number, unit: string | null | undefined): string {
     ("asym_above", shared/alert-words.ts) a state (UD545). */
 export function kindOf(s: Source): OutputKind {
   if (s.kind === 'price') return 'value';
+  if (s.kind === 'contract') return derivHooks.alerts?.output(s.indicator, s.output)?.kind ?? 'none';
   const table = s.kind === 'indicator' ? K.indicators[s.indicator] : K.flows[s.metric];
   return (outputKind(table, s.output) as OutputKind | undefined) ?? 'none';
 }
 /** Whether a series never goes below zero, from its unit's class (6A); `unit` is the registry's. */
 export function positive(s: Source, unit: string | null | undefined): boolean {
   if (s.kind === 'price') return true;
+  if (s.kind === 'contract') return !!derivHooks.alerts?.output(s.indicator, s.output)?.positive;
   if (!unit) return false;
   return (s.kind === 'indicator' ? K.units.indicators[unit] : K.units.flows[unit]) === 'positive';
 }
@@ -109,7 +114,7 @@ const PRICE_LEVELS = (KINDS as any).price_levels as Record<string, string[]>, ON
 /** whether a series is a price level, so a price is compared with it (a direction code or a percent of an indicator in price
     units is not one) */
 export const isPriceLevel = (s: Source, unit: string | null | undefined): boolean => s.kind === 'price' ? s.field !== 'volume'
-  : s.kind === 'indicator' ? !!PRICE_LEVELS[s.indicator]?.includes(s.output) : unit === 'price';
+  : s.kind === 'indicator' ? !!PRICE_LEVELS[s.indicator]?.includes(s.output) : s.kind === 'flow' && unit === 'price';
 /** the one way a price crosses a line that holds the bar's own high or low (Donchian's Upper: up, Lower: down); null for any other */
 export const crossesOneWay = (s: Source | undefined): LineOp | null => s?.kind === 'indicator' ? ONE_WAY[s.indicator]?.[s.output] ?? null : null;
 /** why Crossing (either way) is off between two series, null when it is offered (the worker refuses it: condition.ts `crosses`) */
@@ -173,6 +178,7 @@ export function alertParams(flowId: string | null | undefined, params: Record<st
 /** ERRORS E2-03 (the re-check of 2026-12-18): whether an indicator or a Flow indicator has an output an alert can read (a kind
     other than none in shared/alert-output-kinds.json); the Terminal offers "Add alert on …" only then */
 export function hasAlertKind(id: string, flow: boolean): boolean {
+  if (!flow && derivHooks.alerts?.has(id)) return true;
   const k = (flow ? (KINDS as any).flows : (KINDS as any).indicators)?.[id] as Record<string, string> | undefined;
   return !!k && Object.values(k).some(x => x !== 'none');
 }
@@ -256,7 +262,7 @@ const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 /** the places of the indicator and Flow sources in a condition ("test.signal.lhs", "subject"), in their order; `src` not read */
 export function sourcePaths(x: unknown, at = ''): string[] {
   if (!isRec(x)) return [];
-  if (at && (x.kind === 'indicator' || x.kind === 'flow') && isRec(x.params)) return [at];
+  if (at && (x.kind === 'indicator' || x.kind === 'flow' || x.kind === 'contract') && isRec(x.params)) return [at];
   return Object.entries(x).flatMap(([k, v]) => k === 'src' && !at ? [] : sourcePaths(v, at ? `${at}.${k}` : k));
 }
 /** what stands at a place of a condition */
@@ -367,7 +373,7 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
         moved = true;
       }
       const was = valueAt(conditions[k], r.at) as { kind?: string; indicator?: string; metric?: string; output?: string; params?: Record<string, unknown> } | undefined;
-      if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow')) continue;
+      if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow' && was.kind !== 'contract')) continue;
       const id = `${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:`, test = was.kind === 'flow' ? refTestOf(was.output) : null;
       // a test against a Reference line that is off now: the series it reads (UD545, followedRef)
       const now = live.outs.get(id + was.output) ?? (test ? live.outs.get(id + test.of) : undefined);
@@ -407,7 +413,7 @@ const fmtNum = (v: number) => numberFormat('en-US', { maximumFractionDigits: 6 }
 /** A source's words: "Close", "RSI (14, close) RSI", "FL34 value"; `label` names an indicator with its parameters (7A). */
 export function sourceWords(s: Source, label?: (s: Source) => string): string {
   if (s.kind === 'price') return s.field[0].toUpperCase() + s.field.slice(1);
-  return label ? label(s) : s.kind === 'indicator' ? `${s.indicator} ${s.output}` : `${s.metric} ${s.output}`;
+  return label ? label(s) : s.kind === 'flow' ? `${s.metric} ${s.output}` : `${s.indicator} ${s.output}`;
 }
 const targetWords = (t: Target | undefined, label?: (s: Source) => string) => !t ? '' : isValue(t) ? fmtNum(t.value)
   : isBand(t) ? `${sourceWords(t.line, label)} ${bandWords(t.band, t.sd, gapBars(t.bars))}` : sourceWords(t, label);

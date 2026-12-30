@@ -8,10 +8,12 @@ FROM node:22-slim
 ENV NODE_ENV=production
 # glibc keeps what the calculation's threads freed unless its arenas are few (apps/broker-pnl-worker/README.md "Measured")
 ENV MALLOC_ARENA_MAX=2
+# an array of 32 KB or more goes back to the system the moment it is let go: else that limit grows with use, and nine lists of net buying left 110 MB of empty room (measured 2026-12-30)
+ENV MALLOC_MMAP_THRESHOLD_=32768 MALLOC_TRIM_THRESHOLD_=65536
 WORKDIR /app
 COPY apps/screener-table/package.json apps/screener-table/package-lock.json ./apps/screener-table/
 RUN cd apps/screener-table && npm ci --omit=dev --no-audit --no-fund
-COPY apps/screener-table/catalog.json apps/screener-table/topics.json ./apps/screener-table/
+COPY apps/screener-table/catalog.json apps/screener-table/topics.json apps/screener-table/terms.json ./apps/screener-table/
 COPY apps/screener-table/src ./apps/screener-table/src
 COPY apps/screener-worker/src ./apps/screener-worker/src
 COPY apps/broker-pnl-worker/src/api.ts ./apps/broker-pnl-worker/src/api.ts
@@ -29,7 +31,7 @@ COPY apps/asset-indicator-worker/src/contract.ts apps/asset-indicator-worker/src
 COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
 COPY apps/edge-bff/screener2/src/keys.ts apps/edge-bff/screener2/src/line.ts apps/edge-bff/screener2/src/tf.ts ./apps/edge-bff/screener2/src/
 COPY apps/edge-bff/ai_screener/src/names.ts apps/edge-bff/ai_screener/src/table-words.ts apps/edge-bff/ai_screener/src/without.ts ./apps/edge-bff/ai_screener/src/
-COPY apps/edge-bff/shared/after-rule.ts apps/edge-bff/shared/alike.ts apps/edge-bff/shared/broker-entries.ts apps/edge-bff/shared/every-bar.ts ./apps/edge-bff/shared/
+COPY apps/edge-bff/shared/after-rule.ts apps/edge-bff/shared/alike.ts apps/edge-bff/shared/broker-entries.ts apps/edge-bff/shared/every-bar.ts apps/edge-bff/shared/state-names.ts apps/edge-bff/shared/states.ts ./apps/edge-bff/shared/
 COPY apps/edge-bff/broker_pnl/src/model.ts apps/edge-bff/broker_pnl/src/types.ts ./apps/edge-bff/broker_pnl/src/
 COPY apps/edge-bff/leaderboard/src/model.ts apps/edge-bff/leaderboard/src/types.ts apps/edge-bff/leaderboard/src/fmt.ts ./apps/edge-bff/leaderboard/src/
 COPY apps/edge-bff/sector/src/model.ts apps/edge-bff/sector/src/types.ts ./apps/edge-bff/sector/src/

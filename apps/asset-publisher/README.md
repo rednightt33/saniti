@@ -24,6 +24,9 @@ in the form of the stock files. Every key this job names is made in one place, w
   page reads its live candles by the same rules (`positions` and `trapped` in `apps/edge-bff/terminal/src/data/derivatives.ts`). A new form writes every coin's files again, once.
   A sum with a part missing is empty (ERRORS M1521): after the last of Binance's files read, a 5 minutes that is not there is a hole when the coin traded in 99.8 % of those of the week before
   (`wants_all`), else a moment nobody traded in; `every` in the file says which to the page. `paid.h` is how many hours a settled rate covers.
+- **The short file of such a coin** (EXEC-INDICATOR-BOARD, 2026-12-29; `board.py`): one file, `deriv/{CLASS}/{CODE}/board-all`, with the newest candles and contract rows of 5m, 15m, 1h, 4h and 1D (400 of each and a
+  day more; of 5 minutes 3 days and 2 candles), about 0.26 MB, for the table of the Strategy Monitor's Indicators tab. Its rows are those of the files beside it, taken as they are written, so it costs the database
+  the coin's own newest candles alone. Written with the contract's files, and again when only the coin's candles changed; `verify` compares it. A new `board.FORMAT` writes every coin's again, once.
 - **What a page reads of the market** is in every manifest's `instrument`, from data (EXEC-CRYPTO-PAGES D7): `market`
   (`name`, the class as `asset_class.class_name` writes it; `timezone`, `utc_offset_seconds`, `days_per_year` and
   `days_per_week`, the calendar's own facts, `CALENDARS`), `quote`, `symbol` (the unit of the volume) and `benchmark`
@@ -44,7 +47,8 @@ in the form of the stock files. Every key this job names is made in one place, w
 | `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | the display bucket `terminal-display` (references to its variables) |
 | `ASSET_PUBLISH_MODE` | `daily` (default), `backfill`, `logos`, `verify`, `cleanup`, `neighbours` (lists the bucket, read-only: what is beside `assets/`); several in order with commas |
 | `ASSET_PUBLISH_ONLY` | optional, a comma list of asset codes: a trial with those assets only |
-| `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4) |
+| `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4), of the candles and, since 2026-12-30, of a coin's contract (manifest `derivatives.older`) |
+| `ASSET_CONTRACT_OLDER_TIMEFRAMES` | those published so beside them for a coin with a perpetual contract alone, candles and contract (default none). No chart asks for them: a test on the past does (`/bundle` `since`, EXEC-AI-TRADER) |
 | `ASSET_BUCKET_THREADS` (16), `ASSET_DELETE_AFTER_SECONDS` (600) | only to change the default |
 
 What a run reads stays in Postgres-Assets' memory as file cache, which Railway bills (the night's run of 1.9 million rows left 1.8 GB for an hour and more on 2026-12-28: the loader's own

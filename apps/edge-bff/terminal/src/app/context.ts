@@ -175,6 +175,7 @@ export interface IndSurface {
   /** EXEC-TERMINAL-ALERTS A6: every output of every indicator on the chart, for the alert dialog (indicators.ts), and the
       dialog opened on an indicator's first output (alerts.ts; the legend row's alarm button) */
   alertSources?: () => { key: string; output: string; label: string; title: string; base: string; uid: number; pid: string | null; reg: any | null; flowId: string | null; params: Record<string, unknown>;
+    /** a coin's futures indicator: its output's unit with these settings (derivHooks.alerts) */ unit?: string;
     /** EXEC-ALERT-LAYOUTS L1: the indicator's id on the chart (kept with its settings) and its title under other settings */
     iid: string; titleOf: (params: Record<string, unknown>) => string;
     /** ERRORS M1026: the settings that move with the chart's view alone (a start date on "view"): an alert keeps its own */
@@ -290,6 +291,7 @@ export interface Ctx {
   /* EXEC-TERMINAL-PANELS: drag a period on the main chart (rangeSelect.ts) */
   /** the days picked, and the first and the last candle themselves (their keys: an intraday period begins at an hour) */
   selectRangeOnChart: (done: (from: string, to: string, candles: [string, string]) => void, cancelled?: () => void) => void;
+  tipAt: (i: number | null) => void;                 // flow.ts: the figures of candle i, under a line another chart of the layout has put there
   crosshairAt: (i: number | null) => void;           // flow.ts: both charts' crosshair on session i
   /* flow.ts: the session under the crosshair, whichever chart or panel leads it (null: none). A crosshair put on a chart
      from code fires no crosshair event (lightweight-charts 5.2.1), so a panel that follows the crosshair listens here, not

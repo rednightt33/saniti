@@ -28,7 +28,8 @@ is a stream at all, and the status the page shows; a ticker of the other source 
 has the timeframe, and has no bars otherwise. An asset is served only to a principal holding terminal.dataset:assets.
 
 `&for=tabs` (UD715, the user 2026-12-26): the daily bars of the tickers in EDGE's tabs that are not the one shown, one stream a
-window (shared/strip-live.ts); counted apart from the charts' streams, by the same number.
+window (shared/strip-live.ts); counted apart from the charts' streams, by the same number. `&for=board`: the 5-minute bars of every ticker of the
+Strategy Monitor's Indicators tab, one stream (BOARD).
 
 A bar is {tf, t, b, o, h, l, c, v, st, seq, p, e} as the worker publishes it (v null for an index without volume; st live
 or closed; p the bar's link and e its end on the exchange's clock, each null when not known). The page keeps each bar's highest seq and takes from Redis only the bars newer than the newest stored bar of the
@@ -81,6 +82,10 @@ STREAMS_CEILING = 1000
 # tabs holds one of its own for the prices of the tabs behind the one shown (shared/strip-live.ts, daily bars only); counted apart,
 # so it never takes the place of a chart of the multi-chart, by the same number (one a window)
 CHART, TABS = 'chart', 'tabs'
+# EXEC-INDICATOR-BOARD (the user 2026-12-29, "Mulai tahap 0 dan 1", to two small changes of the live routes): the table of the Strategy Monitor's
+# Indicators tab reads all of its tickers by one stream of their 5-minute bars, from which the page makes the longer ones, and by one request of
+# their contracts. As many tickers as a list has at most (app/watchlist.py PER_LIST); its streams are counted apart, by the same number
+BOARD, BOARD_TF = 'board', '5m'
 
 
 def streams_allowed(p):
@@ -111,7 +116,7 @@ ASSET_CHANNEL, ASSET_HEARTBEAT, ASSET_DELAY = 'asset:live', 'asset:worker:heartb
 # derivatives.py) but their last, the top traders', which Binance gives a day later, so the page lays them over the file. The page asks again every DERIVATIVES_POLL_SECONDS while an
 # indicator that reads them is on its chart and seen; `since` keeps an answer to the last few candles. A holder of one of the
 # indicators is served (lab: the beta's owner; nobody on the live site)
-DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 18))        # app/lab/deriv/registry.json; not listed: lab
+DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 20))        # every id of app/lab/deriv/registry.json (tests/test_live_assets.py); not listed: lab
 DERIVATIVES_COLUMNS = ('t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'fv', 'sv')    # tp: never live
 DERIVATIVES_POLL_SECONDS = 10
 DERIVATIVES_DAY, DERIVATIVES_STEP, DERIVATIVES_DAYS = 86400, 300, 6      # the length of a candle; the most days the service keeps, today included
@@ -619,23 +624,28 @@ class AssetHub(LiveHub):
                 'live': self.connected, 'generation': generation}
 
 
-    async def derivatives(self, ticker, since, now):
-        """The contract's 5-minute candles from `since` on, one round trip."""
+    async def derivatives(self, tickers, since, now):
+        """Each contract's 5-minute candles from `since` on, one round trip for all -> ({ticker: its rows and settled funding}, when the feed last heard)."""
         start = max(since, (now // DERIVATIVES_DAY - DERIVATIVES_DAYS + 1) * DERIVATIVES_DAY)
         opens = [str(t) for t in range(start - start % DERIVATIVES_STEP, now + 1, DERIVATIVES_STEP)]
         async with self._client().pipeline(transaction=False) as pipe:
-            pipe.hgetall(f'asset:funding:{ticker}')
             pipe.hgetall(DERIVATIVES_HEARTBEAT)
-            for market in ('derivatives', 'spot_taker') if opens else ():
-                pipe.hmget(f'asset:{market}:5m:{ticker}', opens)
-            paid, beat, *found = await pipe.execute()
-        futures, spot = found or ((), ())
-        rows = [derivatives_row(int(t), f, s) for t, f, s in zip(opens, futures, spot) if f or s]
-        paid = sorted((int(t), float(rate)) for t, rate in paid.items())
-        # `paid` is the settled funding, as the published files name it; written as a keyword, for no plan key stands in this app as text
-        # (tests/test_plan_catalog.py)
-        return dict(ticker=ticker, columns=DERIVATIVES_COLUMNS, rows=[x for x in rows if x], poll_s=DERIVATIVES_POLL_SECONDS,
-                    paid={'t': [t for t, _ in paid], 'rate': [rate for _, rate in paid]}, at=_int_or_none(beat.get('at')))
+            for ticker in tickers:
+                pipe.hgetall(f'asset:funding:{ticker}')
+                for market in ('derivatives', 'spot_taker') if opens else ():
+                    pipe.hmget(f'asset:{market}:5m:{ticker}', opens)
+            beat, *found = await pipe.execute()
+        each, out = 3 if opens else 1, {}
+        for i, ticker in enumerate(tickers):
+            settled, futures, spot = (*found[i * each:(i + 1) * each], (), ())[:3]
+            rows = [derivatives_row(int(t), f, s) for t, f, s in zip(opens, futures, spot) if f or s]
+            settled = sorted((int(t), float(rate)) for t, rate in settled.items())
+            # `paid` is the settled funding, as the published files name it; written as a keyword, for no plan key stands in this app as text
+            # (tests/test_plan_catalog.py)
+            out[ticker] = dict(rows=[x for x in rows if x], paid={'t': [t for t, _ in settled], 'rate': [rate for _, rate in settled]})
+            if len(tickers) > 1:
+                await asyncio.sleep(0)                   # days of rows of many coins: the other requests go on between two of them
+        return out, _int_or_none(beat.get('at'))
 
 
 def derivatives_row(t, futures, spot):
@@ -802,12 +812,14 @@ def routes(app, auth, hub, asset_hub=None):
                             headers={'Cache-Control': f'private, max-age={QUOTE_SECONDS}'})
 
     @app.get('/api/v1/live/derivatives')
-    async def live_derivatives(ticker: str = '', since: int = 0, p: Principal = Depends(gate)):
-        """EXEC-ASSET-DERIVATIVES: one coin's perpetual contract, live (AssetHub.derivatives)."""
+    async def live_derivatives(ticker: str = '', tickers: str = '', since: int = 0, p: Principal = Depends(gate)):
+        """EXEC-ASSET-DERIVATIVES: one coin's perpetual contract, live (AssetHub.derivatives). `tickers` (EXEC-INDICATOR-BOARD): several coins in
+        one answer, {columns, poll_s, at, coins: {ticker: {rows, paid}}}, in place of `ticker`."""
         if not any(p.can(item) for item in DERIVATIVES_ITEMS):
             raise p.refusal(DERIVATIVES_ITEMS[0])
-        if not is_asset(ticker):
-            raise terminal_access.invalid('ticker')
+        names = tickers_of(tickers, quote_tickers, assets=True) if tickers else [ticker]
+        if tickers and ticker or not all(is_asset(name) for name in names):
+            raise terminal_access.invalid('tickers' if tickers else 'ticker')
         if not 0 <= since <= MAX_SINCE:
             raise terminal_access.invalid('since')
         if not p.can(ASSETS_CAPABILITY):
@@ -815,27 +827,29 @@ def routes(app, auth, hub, asset_hub=None):
         if not terminal_access.admin(p):
             caps = terminal_access.capabilities(p)
             terminal_access._dataset(p, caps, DATASET_OF['5m'])
-            terminal_access._ticker(p, caps, ticker)
+            for name in names:
+                terminal_access._ticker(p, caps, name)
         if asset_hub is None:
             raise Refusal(503, 'LIVE_UNAVAILABLE')
         try:
-            body = await asset_hub.derivatives(ticker, since, int(wall_clock()))
+            coins, at = await asset_hub.derivatives(names, since, int(wall_clock()))
         except Exception as e:                           # noqa: BLE001 - Redis away: the page keeps what it has
             log.warning(json.dumps({'event': 'live_derivatives_read_failed', 'error': type(e).__name__}))
             raise Refusal(503, 'LIVE_UNAVAILABLE') from None
-        return JSONResponse(body, headers={'Cache-Control': 'no-store'})
+        body = dict(columns=DERIVATIVES_COLUMNS, poll_s=DERIVATIVES_POLL_SECONDS, at=at)
+        return JSONResponse({**body, 'coins': coins} if tickers else {'ticker': ticker, **body, **coins[ticker]}, headers={'Cache-Control': 'no-store'})
 
     @app.get('/api/v1/live/bars')
     async def live_bars(tf: str = '', tickers: str = '', since: int = 0, use: str = Query(CHART, alias='for'), p: Principal = Depends(gate)):
         if hub is None:
             raise Refusal(404, 'NOT_FOUND')
-        if use not in (CHART, TABS) or use == TABS and tf != 'D':
+        if use not in (CHART, TABS, BOARD) or use == TABS and tf != 'D' or use == BOARD and tf != BOARD_TF:
             raise terminal_access.invalid('for')
         if tf not in ASSET_TIMEFRAMES:
             raise terminal_access.invalid('tf')
         if not 0 <= since <= MAX_SINCE:
             raise terminal_access.invalid('since')
-        names = tickers_of(tickers, assets=True)
+        names = tickers_of(tickers, quote_tickers if use == BOARD else MAX_TICKERS, assets=True)
         assets = [name for name in names if is_asset(name)]
         if assets and not p.can(ASSETS_CAPABILITY):      # before the timeframe: what is not held is not described
             raise p.refusal(ASSETS_CAPABILITY)

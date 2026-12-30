@@ -1542,6 +1542,20 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1702 | Five tests red on `main` for a day: lists not told of new files, test files sharing one database (the agent in CI, 2026-12-29) | KS-24, KS-29 |
 | M1703 | A live price made every indicator draw its whole history again: the pointer stood still up to 0.75 s (the user, 2026-12-29) | KS-13 |
 | M1715 | A server that stays up reads 18 MB of JSON itself and keeps what the reading took: 200 MB a scan (the user, 2026-12-30) | KS-12, KS-39 |
+| M1717 | The futures' Reference line without the contrast colour of the stocks', and nobody told (the user, 2026-12-30) | KS-24, KS-44 |
+| M1721 | A figure told as the chart's own, worked out anew from a shorter list of settings than the chart's (its length alone) | KS-23, KS-44 |
+| M1722 | An indicator left out of a comparison without a word, and a past day answered with today | KS-44 |
+| M1726 | Several charts with Crosshair sync: the line stood on one day in the other chart and its figures were of another (audit of three, 2026-12-30) | KS-23, KS-14 |
+| M1727 | A reading that had stopped coming stood as the current one on 4h, D, W and M (audit of three, 2026-12-30) | KS-14, KS-24 |
+| M1728 | A candle that was never measured was called "wajar", and an orange bar "luar biasa" without saying to which side (audit of three, 2026-12-30) | KS-21, KS-15 |
+| M1729 | Late live figures were told only when something else had the page written again (audit of three, 2026-12-30) | KS-14, KS-24 |
+| M1730 | The funding rate of a year was half or twice as high around a change of the payment interval (audit of three, 2026-12-30) | KS-16, KS-23 |
+| M1731 | One file Binance left out held back a coin's official figures for four days, and nobody was told (audit of three, 2026-12-30) | KS-24, KS-14 |
+| M1732 | The day FTX fell read as one of the calmest days for liquidations (audit of three, 2026-12-30) | KS-14, KS-21 |
+| M1733 | The button that folds a pane stood over its newest figure and hid the unit (audit of three, 2026-12-30) | KS-08 |
+| M1734 | Names, titles and explanations of the futures indicators that said less, or another thing, than the figure (audit of three, 2026-12-30) | KS-21, KS-24 |
+| M1736 | A day of the month, or a count of days back, taken for the length of an indicator | KS-44 |
+| M1737 | A list fast on a warm disk that blocked the server for 18 seconds on its cold one | KS-39 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1577,4 +1591,4 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-29**: `live-site/wf_b98c2b6c-166/data:D1`, `live-site/wf_b98c2b6c-166/switchon:S1`, `3f/SERVE-5`, `3f/SERVE-6`, `3f/L4`, `3f/L11`, `3f/B2`, `3f/B6`, `3f/B8`, `3f/TR-3`, `3f/TR-4`, `3f/TR-5`, `3f/TR-6`, `3f/TR-7`, `3f/TR-8`, `3f/TR-12`, `3f/BUN2-1`, `3f/BUN2-2`, `3f/BUN2-3`, `3f/BUN2-5`, `3f/CS-2`, `3f/TRC2-2`, `3f/TRC2-3`, `3f/TRC2-6`, `3f/TRC2-7`, `3f/TRC2-10`, `3f/CRIT-2`, `example-mode/wf_33a88511-3e1/tests-ci-4`, `example-mode/wf_33a88511-3e1/tests-ci-5`, `example-mode/wf_33a88511-3e1/records-promotion-2`, `example-mode/wf_ce647f0d-9a8/guest-exposure-5`, `example-mode/wf_ce647f0d-9a8/tests-records-4`, `example-mode/wf_ce647f0d-9a8/tests-records-7`, `phase4/wf_9a01b336-48e/actions-5`, `phase4/wf_9a01b336-48e/deploy-1`, `phase4/wf_9a01b336-48e/page-tests-records-1`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/view-layer-shell-storage-order-test-misses-reexport`, `agents_20261215-beta/B1-02`, `agents_20261215-beta/B3-04`
 - **KS-30**: `live-site/wf_b98c2b6c-166/switchon:S2`, `live-site/wf_b98c2b6c-166/switchon:S5`, `live-site/wf_0799ce99-16e/ops:F1`, `live-site/wf_0799ce99-16e/ops:F5`, `3f/TR-11`, `3f/W3`, `3f/BUN2-6`, `3f/TRC2-8`, `3f/CRIT-3`, `phase4/wf_9a01b336-48e/page-tests-records-5`, `wf_c72ae04c-a73/3f:TRC2-8`, `check/C1207/C1207-A02`, `check/C1207/C1207-B03`, `check/C1207/C1207-C05`, `check/C1207/C1207-F08`, `agents_20261215-beta/B5-08`
 - **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`
-- **KS-44**: `agents_20261228-screener-r1/dialogue-9`
+- **KS-44**: `agents_20261228-screener-r1/dialogue-9`, `agents_20261230-futures-audit/A3-1-F9`
