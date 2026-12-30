@@ -4,6 +4,7 @@ import { DEFAULTS, F } from '../../src/calc/indicators';
 import { measure } from '../../src/app/lab/deriv/formulas';
 import { COLUMNS, Contract, DAY, Rows, positions, sumRows, startOf, trapped } from '../../src/data/derivatives';
 import REG from '../../src/app/lab/deriv/registry.json';
+import TRAP from '../../../../asset-publisher/trap_rule.json';
 
 const N = 400, rnd = (() => { let s = 7; return () => (s = s * 16807 % 2147483647) / 2147483647 })();
 const line = (f: (i: number) => number | null) => Array.from({ length:N }, (_, i) => f(i));
@@ -109,11 +110,11 @@ describe('the indicators', () => {
     expect(Object.is(liq.long[1], 0)).toBe(true); expect(liq.long[4]).toBe(-D.lo[4]); expect(liq.short[3]).toBe(D.sh[3]);
     expect(ls.ls[0] + 100 * D.ls[0] / (1 + D.ls[0])).toBeCloseTo(100, 9); expect(pay.paid[0]).toBeCloseTo(.01, 9);
     expect((F.dv_open_interest(B, { unit:'USDT' }) as any).oi[0]).toBe(D.oi[0] * D.c[0]);
-    const flow: any = F.dv_oi_flow(B, { by:'Aggressive side' }), value: any = F.dv_oi_flow(B, { by:'Aggressive side', unit:'USDT' }), k = 20, began = D.oi[k] - D.xl[k] - D.xs[k] + D.yl[k] + D.ys[k];         // each part in percent of what was open when the candle began, or its value
+    const flow: any = F.dv_oi_flow(B, { by:'Aggressive side' }), value: any = F.dv_oi_flow(B, { by:'Aggressive side', unit:'USDT' }), k = 20, began = D.oi[k - 1];         // each part in percent of what was open when the candle began, or its value
     expect([flow.xl[k], flow.xs[k], flow.yl[k], flow.ys[k]].map(v => +v.toFixed(9))).toEqual([D.xl[k], D.xs[k], -D.yl[k], -D.ys[k]].map(v => +(100 * v / began).toFixed(9)));
     expect(flow.open_l[k]).toBeCloseTo(flow.xl[k] + flow.xs[k], 9); expect(flow.close_l[k]).toBeCloseTo(flow.yl[k] + flow.ys[k], 9); expect([flow.open_s, flow.close_s]).toEqual([flow.xs, flow.ys]);
     expect(value.ys[k]).toBeCloseTo(-D.ys[k] * D.c[k], 9); expect([flow.xl[9], flow.open_l[9], value.ys[9], flow.xl[3]]).toEqual([null, null, null, null]); expect(value.xl[3]).not.toBeNull();   // no reading at the candle's end: no percent, still a value
-    expect(Object.is(value.ys[7], 0)).toBe(true);
+    expect(Object.is(value.ys[7], 0)).toBe(true); expect(flow.xl[4]).toBeCloseTo(100 * D.xl[4] / (D.oi[4] - D.xl[4] - D.xs[4] + D.yl[4] + D.ys[4]), 9);       // the candle before has no reading: counted back from the parts
     /* UD1051 (the user 2026-12-30: "maybe diganti namanya dengan istilah umum"): the four usual names by their own definition, one for a candle, in percent of what was open before it */
     const by: any = F.dv_oi_flow(B, { by:'Price direction' }), usd: any = F.dv_oi_flow(B, { by:'Price direction', unit:'USDT' }), four: any = F.dv_oi_flow(B, { by:'Price direction', roll:4 }), seen = new Set<string>();
     const name = (i: number): string | null => { const [a, b, c, d] = [D.oi[i - 1], D.oi[i], D.c[i - 1], D.c[i]]; if ([a, b, c, d].some(x => x === null || x === undefined)) return null; return b === a || d === c ? 'none' : b > a ? d > c ? 'xl' : 'xs' : d < c ? 'yl' : 'ys' };
@@ -217,6 +218,46 @@ describe('the contract on the chart\'s candles', () => {
   it('what is trapped is counted alone where it is asked for, and is the same there (ERRORS M1703)', () => {
     const n = 1000, rows = Array.from({ length:n }, (_, i) => ({ t:T0 + i * 300, c:50 + 5 * Math.sin(i / 30), moved:i ? 9 * Math.sin(i * 1.3) : null, before:1000 + 9 * Math.cos(i), net:Math.sin(i * 1.7) })), all = trapped(rows), part = trapped(rows, T0 + 990 * 300);
     expect(part.slice(990)).toEqual(all.slice(990)); expect(all.slice(990).every(x => x)).toBe(true); expect(part.slice(0, 990).every(x => x === null)).toBe(true); });
+  /* audit of 2026-12-30 (agents_20261230-futures-audit) */
+  const day = (more: (i: number) => any, n = 288) => Array.from({ length:n }, (_, i) => [T0 + i * 300, ...row(1, { oi:1000 + i, ls:1 + i / 1000, ...more(i) }).slice(0, 13)]);
+  it('open interest that stopped coming is not the current one of a longer candle, and nothing is said of who opened (B3-1)', () => {
+    const at = (step: number, more: (i: number) => any, n = 200) => { const r = new Rows(step); r.addFile({ ...doc([T0 - step], () => row(9, { oi:990 })), every:{ futures:true, spot:true } }); r.addLive(day(more, n), null); return r.on([T0 - T0 % step + (step === DAY ? 0 : Math.floor((n - 1) * 300 / step) * step)], false) };
+    const gone = (from: number) => (i: number) => i >= from ? { oi:null, ls:null } : {};
+    expect([at(DAY, gone(999)).oi, at(DAY, gone(999)).xl]).toEqual([[1199], [209]]);
+    expect([at(DAY, gone(198)).oi, at(DAY, gone(197)).oi, at(DAY, gone(197)).ls]).toEqual([[1197], [1196], [expect.closeTo(1.196)]]);        // a reading follows its candle by up to a minute, and the source now and then by some more
+    for (const step of [DAY, 14400]) { const r = at(step, gone(192)); for (const k of ['oi', 'ls', 'xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es'] as const) expect([k, r[k]]).toEqual([k, [null]]); expect(r.f[0]).toBeGreaterThan(0) }       // what was traded is known
+    expect([at(DAY, i => i >= 100 ? { ls:null } : {}).oi, at(DAY, i => i >= 100 ? { ls:null } : {}).ls]).toEqual([[1199], [null]]);      // each reading by itself
+    const back = at(DAY, i => i >= 100 && i < 190 ? { oi:null } : {}); expect(back.oi).toEqual([1199]);                                  // it came back
+    const r = new Rows(DAY); r.addLive(day(gone(150)), null); expect(r.quietSince()).toEqual({ oi:T0 + 150 * 300, ls:T0 + 150 * 300 }); const w = new Rows(DAY); w.addLive(day(gone(286)), null); expect(w.quietSince()).toEqual({ oi:null, ls:null });
+  });
+  it('what open interest moved over a hole is unknown to the trap, as in the published files (B3-4)', () => {
+    const n = 1000, oi = (i: number, hole: number[]) => i >= hole[0] && i < hole[1] ? null : 5000 + 300 * Math.sin(i / 40), rows = (hole: number[]) => Array.from({ length:n }, (_, i) => { const now = oi(i, hole), was = i ? oi(i - 1, hole) : null; let k = i - 1; while (k >= 0 && oi(k, hole) === null) k--;
+      return { t:T0 + i * 300, c:50 + 3 * Math.sin(i / 25), moved:now === null || was === null ? null : now - was, over:now === null || was !== null || k < 0 ? null : now - oi(k, hole)!, before:was, net:Math.sin(i * 1.7) } });
+    for (const { hole, at, expected } of TRAP.cases as any[]) { const got = trapped(rows(hole)); expect(at.map((i: number) => got[i]), String(hole)).toEqual(expected.map((e: any) => e && e.map((x: number) => expect.closeTo(x, 3)))) }       // the publisher's own answers (its test reads the same file)
+    const r = new Rows(300); r.addLive(rows([900, 940]).map((x, i) => [x.t, ...row(1, { c:x.c, f:x.net, oi:oi(i, [900, 940]) }).slice(0, 13)]), null); expect(r.on([T0 + 999 * 300], false).tl).toEqual([null]);
+  });
+  it('the running rate is for the hours until the next settlement, the paid one for those before its own (B3-3)', () => {
+    const r = new Rows(3600), t = Array.from({ length:12 }, (_, i) => T0 + (i - 4) * 3600), d: any = doc(t, () => row(1), [[T0 - 28800, 1e-4], [T0, 1e-4], [T0 + 14400, 5e-5]]); d.paid.h = [8, 8, 4]; r.addFile(d); const on = r.on(t, false);
+    expect([on.gap[3], on.gap[4], on.gap[8]]).toEqual([8, 8, 4]); expect([on.due[3], on.due[4], on.due[7], on.due[8]]).toEqual([8, 4, 4, 4]);           // after the last one known: as it was
+    const live = new Rows(3600); live.addFile({ ...doc(t, () => row(1)), paid:null }); live.addLive([], { t:[T0 - 28800, T0, T0 + 14400], rate:[1e-4, 1e-4, 5e-5] }); expect([live.on(t, false).due[4], live.on(t, false).gap[4]]).toEqual([4, 8]);
+    const f = (F.dv_funding as any)({ C:t.map(() => 1), D:{ ...on, fr:t.map((_, i) => i < 4 ? 1e-4 : 5e-5) } }, {}); expect([f.rate[3], f.rate[4], f.rate[8]]).toEqual([10.95, 10.95, 10.95].map(x => expect.closeTo(x, 9)));
+  });
+  it('says how many minutes without a price candle are counted with a candle (A3-1-F7)', () => {
+    const t = Array.from({ length:8 }, (_, i) => T0 + i * 300), r = new Rows(300); r.addFile(doc(t, () => row(1))); expect(r.on([0, 1, 4, 5].map(i => t[i]), false).with).toEqual([0, 0, 2, 0]);
+  });
+  it('the files are read again while yesterday\'s top traders are not in them, once an hour at most (B3-6)', async () => {
+    const now = (T0 + DAY + 9 * 3600) * 1000, tp = COLUMNS.indexOf('tp'); vi.useFakeTimers(); vi.setSystemTime(now); let read = 0, there = false;
+    try { const c = new Contract('CRYPTO:X', '1h', async () => { read++; const d: any = doc([T0 - 3600, T0 + 23 * 3600], () => row(9)); d.tp = [9, there ? 9 : null]; return { contract:'X', docs:[d] } }, async () => ({ rows:[[T0 + DAY, ...row(1)]], paid:null, at:null }) as any); await c.first; const end = c.listen(() => {});
+      const later = async (minutes: number) => { vi.setSystemTime(Date.now() + minutes * 60_000); await (c as any).poll(); await Promise.resolve() }; await later(11); expect(read).toBe(1); await later(50); expect(read).toBe(2); there = true; await later(61); expect(read).toBe(3); await later(61); await later(61); expect(read).toBe(3);
+      expect(c.on(['2026-12-27 23:00']).tp).toEqual([9]); end(); expect(tp).toBeGreaterThan(0) } finally { vi.useRealTimers() }
+  });
+  it('a service that falls silent is told once, and once that it is back; files that cannot be read are asked for as long as the page is there (A3-2, A3-10, A3-11)', async () => {
+    const now = (T0 + 9 * 3600) * 1000; vi.useFakeTimers(); vi.setSystemTime(now); let at = now / 1000, broken = true, read = 0, told = 0;
+    try { const c = new Contract('CRYPTO:X', '1h', async () => { read++; if (broken) throw new Error('away'); return { contract:'X', docs:[] } }, async () => ({ rows:[[T0, ...row(1)]], paid:null, at }) as any), end = c.listen(() => { told++ }); await c.first;
+      const go = async (s: number, heard: boolean) => { await vi.advanceTimersByTimeAsync(s * 1000); if (heard) at = Date.now() / 1000; await (c as any).poll() };
+      await go(5, true); await go(16, true); await go(61, true); expect(read).toBe(4); await go(50, true); expect(read).toBe(4); await go(61, true); expect(read).toBe(5); broken = false; await go(61, true); expect([read, c.state]).toEqual([6, 'ready']);
+      told = 0; await go(60, false); expect([told, c.late]).toEqual([0, false]); await go(150, false); expect([told, c.late]).toEqual([1, true]); await go(20, false); expect(told).toBe(1); await go(20, true); expect([told, c.late]).toEqual([2, false]); end(); } finally { vi.useRealTimers() }
+  });
   it('keeps the last reading of a candle and never a gap as a zero', () => {
     expect(sumRows([row(2), row(3, { oi:null, s:null })])).toEqual(row(5, { c:3, oi:2, ls:3, fr:3, tp:3, s:2, tl:3, ts:3, el:3, es:3 }));
     expect(sumRows([row(1, { s:null }), row(1, { s:null })])[COLUMNS.indexOf('s')]).toBeNull();
