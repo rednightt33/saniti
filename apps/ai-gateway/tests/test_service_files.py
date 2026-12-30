@@ -76,6 +76,7 @@ def test_the_five_texts_speak_of_tools_that_exist():
     tools = set(build(None, None, 1, lambda: '', None)._tool_manager._tools)
     given = {p for t in build(None, None, 1, lambda: '', None)._tool_manager._tools.values() for p in (*t.parameters['properties'], *(q for d in t.parameters.get('$defs', {}).values() for q in d.get('properties', {})))}
     texts = [text(n) for n in range(1, 11)]
+    assert ['BRIEFING PEMILIK' in t for t in texts] == [n == 7 for n in range(1, 11)] and texts[6].index('CARA BERPIKIR') < texts[6].index('# Trapped Extremes') < texts[6].index('KENAPA ANDA DIPANGGIL')
     # the indicators and outputs the texts name, as EDGE's own lists of indicators have them
     src = here.parent / 'edge-bff' / 'terminal' / 'src'
     listed = {x for f in ('data/indRegistry.json', 'app/lab/deriv/registry.json') for x in re.findall(r'"([a-z0-9_]+)"', (src / f).read_text())}

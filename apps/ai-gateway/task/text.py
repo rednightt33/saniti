@@ -11,7 +11,9 @@ ALONE = 5                                                  # 1 to 5 work alone; 
 
 def text(n):
     part = lambda name: (HERE / f'{name}.md').read_text().strip()  # noqa: E731
-    return (part('common').replace('{thinking}', '' if n == 1 else f'\n{part("thinking")}\n').replace('{who}', 'siapa yang terpaksa bergerak' if n == 1 else 'dugaan Anda tentang siapa yang bergerak dan kenapa').replace('{n}', str(n)).replace('{connector}', '' if n == 1 else f' {n}')
+    # briefing_7.md: the owner's own text on how to read the figures of its theme (the user 2026-12-31: "Oke, pasang ke Claude 7."); another AI's is a file of its number beside it
+    briefing = f'BRIEFING PEMILIK UNTUK TEMA ANDA\nBerikan briefing ini ke setiap sub-agent.\n\n{part(f"briefing_{n}")}\n\n' if (HERE / f'briefing_{n}.md').exists() else ''
+    return (part('common').replace('\nKENAPA ANDA DIPANGGIL\n', f'\n{briefing}KENAPA ANDA DIPANGGIL\n').replace('{thinking}', '' if n == 1 else f'\n{part("thinking")}\n').replace('{who}', 'siapa yang terpaksa bergerak' if n == 1 else 'dugaan Anda tentang siapa yang bergerak dan kenapa').replace('{n}', str(n)).replace('{connector}', '' if n == 1 else f' {n}')
             .replace('{helpers}', 'Sub-agent wajib dipakai untuk riset (lihat RISET DENGAN SUB-AGENT), dan Statistician wajib sebelum meluncurkan dan sebelum masuk sendiri (lihat TITIK MASUK DAN STATISTIKNYA); untuk yang lain boleh.' if n > ALONE
                      else 'Sub-agent boleh dipakai bila memang perlu. Tidak wajib.' if n == 1 else 'Statistician wajib sebelum meluncurkan dan sebelum masuk sendiri (lihat TITIK MASUK DAN STATISTIKNYA). Sub-agent lain boleh dipakai bila memang perlu.')
             # the user 2026-12-31: "Oke, wajib lah untuk statistician", of 2 to 10; Claude 1 weighs by itself
