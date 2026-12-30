@@ -26,6 +26,7 @@ import hmac
 import html
 import json
 import logging
+import math
 import re
 import secrets
 import time
@@ -101,14 +102,20 @@ def verify(headers, raw, secret):
 
 # ---- the words ---------------------------------------------------------------------------------------------------------
 
+def price_places(a):
+    """How many decimals a price of this size reads with, on every message: 97,123.45 · 187.3421 · 0.00000712 (six digits that count below 1:
+    a coin at 0.0000071 read "Close 0", ERRORS M1752). Zeros at the end are left out by who writes it."""
+    return 2 if a >= 1000 else 4 if a >= 1 or not a else min(15, 5 - math.floor(math.log10(a)))
+
+
 def number(x, price=False):
-    """A figure in a short message: 4,310 · 28.6 · 0.2543 · 116.6B (the design system's rupiah suffixes)."""
+    """A figure in a short message: 28.6 · 0.2543 · 116.6B (the design system's rupiah suffixes); a price as price_places says."""
     a = abs(x)
     if not price:
         for size, suffix in ((1e12, 'T'), (1e9, 'B'), (1e6, 'M')):
             if a >= size:
                 return f'{x / size:,.2f}'.rstrip('0').rstrip('.').replace('-', '−') + suffix
-    places = 0 if a >= 1000 else 1 if a >= 10 else 2 if a >= 1 or price else 4
+    places = price_places(a) if price else 0 if a >= 1000 else 1 if a >= 10 else 2 if a >= 1 else 4 if a >= 0.001 or not a else min(15, 3 - math.floor(math.log10(a)))
     text = f'{x:,.{places}f}'
     return (text.rstrip('0').rstrip('.') if '.' in text else text).replace('-', '−')
 
@@ -147,12 +154,14 @@ def compose(items, origin):
         i = items[0]
         text = '\n'.join(x for x in (f'<b>{_code(i)} · {html.escape(i["name"], False)}</b>', _said(i),
                                      _foot(reading(i), i.get('data'), delayed(i))) if x)
-        return (text, *there(i)) if i.get('open') else (text, 'Open chart', f'{origin}/terminal?s={quote(i["ticker"])}')
+        return (text, *there(i)) if i.get('open') else (text, 'Open chart', origin + (i.get('path') or f'/terminal?s={quote(i["ticker"])}'))
     same = len({i.get('data') for i in items}) == 1
     strategies = all(i.get('open') for i in items)
     lines, used = [f'<b>{len(items)} {"messages" if strategies else "alerts"}</b>'], 0
     foot = _foot(items[0].get('data') if same else '', DELAYED if any(i.get('delayed') for i in items) else '')
-    told = lambda i, whole: f'\n<b>{_code(i)}</b> {html.escape(i["name"], False)}\n{_said(i, whole) if i.get("open") else _foot(reading(i), "" if same else i.get("data"))}'.rstrip()
+    # the words the person wrote into an alert stand in the bundle too while all of it fits (they said what to do; ERRORS M1753)
+    told_by = lambda i, whole: _said(i, whole) if i.get('open') else '\n'.join(x for x in (_said(i) if whole and i.get('own') else '', _foot(reading(i), '' if same else i.get('data'))) if x)
+    told = lambda i, whole: f'\n<b>{_code(i)}</b> {html.escape(i["name"], False)}\n{told_by(i, whole)}'.rstrip()
     whole = sum(len(told(i, True)) + 1 for i in items[:LISTED]) + len(lines[0]) + len(foot) <= TEXT_MAX       # what happened is never left out for the reasons of another
     for i in items[:LISTED]:
         line = told(i, whole)
@@ -207,12 +216,18 @@ def purge_telegram(c, limit=None):
     return n
 
 
+ON_UNSENT = []                             # what an alert does whose message ended unsent (alerts.py rearm_once): f(c, owner, alert_id, sent)
+
+
 def unsent(c, rows, status):
     """The Log rows of firings whose message ended unsent: "sent" (queued) becomes what happened (as alerts.alert_email_unsent)."""
     for r in rows:
         if r['firing_id']:
-            c.execute('''UPDATE edge_bff.alert_events SET sent = jsonb_set(sent, '{telegram}', to_jsonb(%s::text))
-                WHERE owner_key=%s AND firing_id=%s AND sent->>'telegram' = 'sent' ''', ('telegram_' + status, r['owner_key'], r['firing_id']))
+            for e in c.execute('''UPDATE edge_bff.alert_events SET sent = jsonb_set(sent, '{telegram}', to_jsonb(%s::text))
+                WHERE owner_key=%s AND firing_id=%s AND sent->>'telegram' = 'sent' RETURNING alert_id, sent''',
+                               ('telegram_' + status, r['owner_key'], r['firing_id'])).fetchall():
+                for f in ON_UNSENT:
+                    f(c, r['owner_key'], e['alert_id'], e['sent'])
 
 
 class TelegramStore:

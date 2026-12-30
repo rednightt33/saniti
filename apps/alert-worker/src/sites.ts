@@ -92,9 +92,10 @@ export class Sites {
     if (!why) delete h.blind; else if (h.blind?.why !== why) h.blind = { why, since: h.blind?.since ?? now, ...(message ? { message: message.slice(0, 200) } : {}) };
   }
   /** the alerts of both sites that are not read as they should be, for /health: how many, since when, and the reasons */
-  blind(): { alerts: number; since: number | null; why: Record<string, number> } {
-    const all = SITES.flatMap(s => this.alerts(s)).filter(a => a.blind), why: Record<string, number> = {}; for (const a of all) why[a.blind!.why] = (why[a.blind!.why] ?? 0) + 1;
-    return { alerts: all.length, since: all.length ? Math.min(...all.map(a => a.blind!.since)) : null, why };
+  blind(): Record<string, { alerts: number; since: number }> {
+    const out: Record<string, { alerts: number; since: number }> = {};
+    for (const { blind: b } of SITES.flatMap(s => this.alerts(s))) if (b) { const o = out[b.why] ??= { alerts: 0, since: b.since }; o.alerts++; o.since = Math.min(o.since, b.since) }
+    return out;
   }
   alerts(site: Site): HeldAlert[] { return [...(this.held.get(site)?.alerts.values() ?? [])] }
   version(site: Site): string | null { return this.held.get(site)?.version ?? null }

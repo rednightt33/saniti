@@ -269,7 +269,7 @@ test('the audit of 2026-12-30: a stock whose live prices have stopped, or cannot
     const why = () => sites.exchange('beta', 'v1', null, []).blind; live.bars = [liveBar(today, last, 5)]; heard = t - 200_000;
     sites.exchange('beta', 'v1', [priceAlert(1, 1), { ...priceAlert(2, 1), conditions: [{ kind: 'test', test: { kind: 'state' } }] }, { ...priceAlert(3, 1), ticker: 'NONE' }], []); await ev.cycle();
     const b = why()!; assert.deepEqual([b[ID(1)].why, b[ID(2)].why, b[ID(3)].why], ['live_stopped', 'unreadable', 'no_data']); assert.equal(sites.exchange('beta', 'v1', null, []).firings.length, 0);
-    assert.deepEqual([sites.blind().alerts, sites.blind().why], [3, { live_stopped: 1, unreadable: 1, no_data: 1 }]);
+    assert.deepEqual(Object.entries(sites.blind()).map(([k, x]) => [k, x.alerts]).sort(), [['live_stopped', 1], ['no_data', 1], ['unreadable', 1]]);
     heard = null; at(t + 15_000); await ev.cycle(); assert.equal(why()![ID(1)].since, b[ID(1)].since);                                          // its writer is gone: the same trouble, since the same moment
     heard = t + 30_000; at(t + 30_000); await ev.cycle(); const x = sites.exchange('beta', 'v1', null, []); assert.equal(x.blind![ID(1)], undefined); assert.deepEqual(x.firings.map(f => f.bar_time), [today]);
   } finally { Date.now = real }

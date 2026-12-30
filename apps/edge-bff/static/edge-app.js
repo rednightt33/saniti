@@ -3756,7 +3756,10 @@ function App() {
 // account's firings as edge-bff wrote them); what each firing may send was decided there (the alert's choices, the
 // schedule: a muted one is logged and shown nowhere). The Alerts tab carries a red dot while a firing is unread.
 const alertNotices = (() => {
-    let source = null, unread = 0, ctx = null, shown = [], retryMs = 3000, retryT = 0, lastId = "", voice = typeof navigator.locks === "undefined", soundAt = 0, noticeAt = 0;
+    let source = null, unread = 0, ctx = null, shown = [], retryMs = 3000, retryT = 0, lastId = "", voice = typeof navigator.locks === "undefined", soundAt = 0, noticeAt = 0, waiting = [], waitT = 0, told = false;
+    // the link of an email or a Telegram message names its alert (alerts.py chart_path): its chart opens on its timeframe and layout
+    let asked = (/^a_[0-9a-f]{20}$/.exec(new URLSearchParams(location.search).get("alert") || "") || [null])[0];
+    const mayNotify = () => typeof Notification !== "undefined" && Notification.permission === "granted";
     /* ERRORS D-07: one open EDGE tab speaks (the sound, the browser notification): the one holding the Web Lock, the next
        one when it closes; every tab still toasts. A browser without Web Locks lets every tab speak, as before. */
     if (!voice) navigator.locks.request("edge-alert-voice", () => new Promise(() => { voice = true; })).catch(() => { voice = true; });
@@ -3797,7 +3800,8 @@ const alertNotices = (() => {
     document.querySelectorAll("iframe.terminal-frame").forEach(f => hook(f.contentWindow));
     const TOAST_ALARM = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
     // the date of the data it read (edge-bff's words); a price alert reads the live prices, about 10 minutes behind
-    const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date ? "" : "~10 min delayed"].filter(Boolean).join(" · ");
+    // (a coin's are live)
+    const dataLine = e => [e.data_words || `Fired ${WIB.format(new Date(e.fired_at))} WIB`, e.data_date || e.ticker.includes(":") ? "" : "~10 min delayed"].filter(Boolean).join(" · ");
     /* D17: a firing carries no conditions, so its alert is read for the layout it is in (a moment at most: an alert deleted
        since, or no answer, opens the ticker and timeframe) */
     async function openChart(e) {
@@ -3820,6 +3824,22 @@ const alertNotices = (() => {
         else if (t.dataset.open) { const e = shown.find(x => String(x.event_id) === t.dataset.open); if (e) { shown = shown.filter(x => x !== e); paint(); openChart(e); } }
         else if (t.hasAttribute("data-log")) { shown = []; paint(); if (shellGo) shellGo("alerts"); }
     });
+    /* The waiting browser notifications: one says what it is of; several are one, with the name of each. ERRORS M847: a notice says
+       the date of the data it read (the server's words, as the toast and the Log) */
+    const called = e => `${e.values?.pair ?? e.ticker.slice(e.ticker.indexOf(":") + 1)}, ${e.timeframe} · ${e.alert_name}`;
+    function notify() {
+        const all = waiting; waiting = []; if (!all.length) return; noticeAt = Date.now();
+        const one = all.length === 1 ? all[0] : null, rest = all.length - 6;
+        try {
+            const n = new Notification(one ? called(one) : `${all.length} alerts`, { body:one ? `${one.message} · ${dataLine(one)}` : all.slice(0, 6).map(called).join("\n") + (rest > 0 ? `\n+${rest} more` : ""), tag:`edge-alert-${all[all.length - 1].event_id}` });
+            n.onclick = () => { window.focus(); if (one) openChart(one); else if (shellGo) shellGo("alerts"); n.close(); };
+        } catch { /* a phone's browser takes none from a page */ }
+    }
+    /* The tab that speaks may be one the person never pressed: a browser gives it no sound. It asks the other tabs then, and one
+       that may play does (ERRORS M1754) */
+    const others = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("edge-alert-sound");
+    if (others) others.onmessage = m => { if (ctx?.state === "running" && navigator.locks) navigator.locks.request(`edge-alert-sound-${m.data?.id}`, { ifAvailable:true }, async l => { if (l) { play(m.data.sound); await new Promise(r => setTimeout(r, 2000)); } }).catch(() => {}); };
+    const speak = (sound, id) => { if (ctx?.state === "running" || !others || !navigator.locks) play(sound); else others.postMessage({ sound, id }); };
     function fired(e) {
         // ERRORS D2-08: a firing past its delivery window (a tab back after a sleep or a long disconnect) only counts in the
         // dot; the Log shows it, no toast, sound or notification. Check round r2 D-01: the window is the server's (`show`,
@@ -3836,15 +3856,12 @@ const alertNotices = (() => {
         const looked = !document.hidden && document.hasFocus();
         if (toast || (browser && looked)) { shown.push(e); paint(); }
         /* ERRORS D-08: the firings a tab gets after a long disconnect come at once: they toast (three shown, "+N more"), but
-           the sound plays at most once in three seconds and a browser notification at most once in five */
-        const t = Date.now(), notice = voice && t - noticeAt > 5000, sound = voice && t - soundAt > 3000;
+           the sound plays at most once in three seconds and a browser notification at most once in five; those that come
+           meanwhile wait and are told together (ERRORS M1754: they were told nowhere, and a "once only" alert was spent) */
+        const t = Date.now(), sound = voice && t - soundAt > 3000;
         // UD468 B: the browser notification shows on a tab being looked at too (it was only for a tab not looked at, UD332 5A)
-        if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted") {
-            noticeAt = t;
-            // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
-            try { const n = new Notification(`${e.values?.pair ?? e.ticker.slice(e.ticker.indexOf(':') + 1)}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
-        }
-        if (sound && (toast || browser) && e.sound) { soundAt = t; play(e.sound); }
+        if (voice && browser && mayNotify()) { waiting.push(e); clearTimeout(waitT); waitT = setTimeout(notify, Math.max(0, noticeAt + 5000 - t)); }
+        if (sound && (toast || browser) && e.sound) { soundAt = t; speak(e.sound, e.event_id); }
     }
     function start() {
         const on = !!Edge.auth && Edge.can("terminal.alerts");
@@ -3853,7 +3870,11 @@ const alertNotices = (() => {
         if (source) return;
         clearTimeout(retryT);
         // a stream opened again goes on from the newest firing this tab knows (?last=, the id the stream gave it)
-        source = new EventSource("/api/v1/alerts/stream" + (lastId ? `?last=${encodeURIComponent(lastId)}` : ""), { withCredentials:true });
+        // ?n=1: this browser lets EDGE show notifications, so the server knows whether one can reach the person (ERRORS M1754)
+        told = mayNotify();
+        const q = new URLSearchParams({ ...(lastId ? { last:lastId } : {}), ...(told ? { n:"1" } : {}) }).toString();
+        source = new EventSource("/api/v1/alerts/stream" + (q ? `?${q}` : ""), { withCredentials:true });
+        if (asked) { const id = asked; asked = null; Edge.api("/alerts/" + id).then(a => openAlertChart(a)).catch(() => { /* gone: the ticker's chart is open */ }); }
         const keep = m => { if (m.lastEventId) lastId = m.lastEventId; };
         source.addEventListener("fired", m => { keep(m); try { fired(JSON.parse(m.data)); } catch { /* a broken line is skipped */ } });
         source.addEventListener("ping", keep);
@@ -3869,13 +3890,16 @@ const alertNotices = (() => {
         readUnread();
     }
     addEventListener("edge-auth", start);
+    // allowed, or refused, since the stream was opened: it is opened again and says so
+    const again = () => { if (source && told !== mayNotify()) { source.close(); source = null; start(); } };
+    try { navigator.permissions?.query({ name:"notifications" }).then(p => { p.onchange = again; }).catch(() => {}); } catch { /* not said here */ }
     // UD343 (ALERTS_MOCKUP box 8): the alert dialog's ▶ plays the chosen sound (a page's frame of this origin only)
     addEventListener("message", e => {
         if (e.origin !== location.origin || e.data?.type !== "edge-alert-sound" || !["chime", "bell", "pop"].includes(e.data.sound)) return;
         if (![...document.querySelectorAll("iframe.terminal-frame")].some(f => f.contentWindow === e.source)) return;
         play(e.data.sound);
     });
-    addEventListener("focus", () => { if (source) readUnread(); });
+    addEventListener("focus", () => { again(); if (source) readUnread(); });
     setInterval(() => { if (source && document.visibilityState === "visible") readUnread(); }, 300000);
     // the Alerts page marked the log read: the dot follows on the next route change
     addEventListener("popstate", () => { if (source) readUnread(); });

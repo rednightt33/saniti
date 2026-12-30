@@ -409,6 +409,8 @@ def test_telegram_monitor_accepts_every_message_the_watch_sends():
             [H.reading_of(health(live_source={'ok_at': None, 'failed_at': None, 'failing': False,
                                                'newest_bar_at': datetime.fromtimestamp(T0 - 3000, timezone.utc).isoformat()}))],
             [H.reading_of(health(files_source={'ok_at': None, 'failed_at': None, 'failing': True}))] * 6,
+            [H.reading_of(health(blind={'no_data': {'alerts': 3, 'since': datetime.fromtimestamp(T0 - 700, timezone.utc).isoformat()}}))],      # M1747
+            [H.reading_of(health(started_at=datetime.fromtimestamp(T0 + k, timezone.utc).isoformat())) for k in range(5)],
         ]
         for steps in cases:
             w = H.Watch(settings_of(site=site))
@@ -428,3 +430,24 @@ def test_telegram_monitor_accepts_every_message_the_watch_sends():
     opens = monitor.secret_opens(SECRET, 'n' * 40, SECRET)
     assert opens(monitor.ALERT_HEALTH_SOURCE) and monitor.ALERT_HEALTH_SOURCE in monitor.SUPPORTED_SOURCES
     assert not monitor.secret_opens('n' * 40, 'n' * 40, SECRET)(monitor.ALERT_HEALTH_SOURCE)
+
+
+def test_m1747_alerts_nobody_reads_and_a_worker_that_falls_again_and_again_are_told():
+    worker, telegram = Worker(), Telegram()
+    w, clock = watch_of(worker, telegram)
+    iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat().replace('+00:00', 'Z')           # noqa: E731
+    dark = lambda why, n=7: health(blind={why: {'alerts': n, 'since': iso(T0 - 60)}})                    # noqa: E731
+    drive(w, clock, worker, [dark('unreadable')] * 12)
+    assert telegram.events() == []                                                                       # the alert's own trouble stands on its page
+    w, clock = watch_of(worker, telegram)
+    drive(w, clock, worker, [dark('live_stopped')] * 12 + [health()])
+    assert telegram.events() == ['blind', 'normal']
+    assert (telegram.seen[0]['body']['details']['alerts'], telegram.seen[0]['body']['details']['minutes']) == (7, 10)
+    worker, telegram = Worker(), Telegram()
+    w, clock = watch_of(worker, telegram)
+    drive(w, clock, worker, [health(started_at=iso(T0 + 300 * (k // 5))) for k in range(20)])            # a new process every five minutes, each answers
+    assert telegram.events() == ['restarts'] and telegram.seen[0]['body']['details']['alerts'] == 3
+    worker, telegram = Worker(), Telegram()
+    w, clock = watch_of(worker, telegram)
+    drive(w, clock, worker, [health(started_at=iso(T0 if k < 5 else T0 + 300)) for k in range(20)])      # one deploy is no fall
+    assert telegram.events() == []

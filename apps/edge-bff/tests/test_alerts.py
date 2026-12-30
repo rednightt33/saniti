@@ -14,6 +14,7 @@ from app.main import create_app
 from conftest import FakeOrc
 
 ORIGIN = {'Origin': 'http://testserver'}
+MAY = A.may_notify
 LINE = {'id': 'd1', 'type': 'trend-line', 'points': [{'time': '2026-10-01', 'price': 58.6}, {'time': '2026-11-03', 'price': 61.2}]}
 RSI_CROSS = {'kind': 'test', 'test': {'kind': 'event', 'within': 1, 'signal': {'lhs': {'kind': 'indicator', 'indicator': 'I13', 'output': 'rsi'},
                                                                               'op': 'crosses', 'rhs': {'value': 70}}}}
@@ -30,6 +31,7 @@ def alert(**o):
 def app(settings, store, monkeypatch):
     monkeypatch.setattr(A.WorkerClient, 'ready', property(lambda self: True))
     monkeypatch.setattr(A, 'page_open', lambda owner, now=None: True)      # an EDGE page of the owner is open (D2-04)
+    monkeypatch.setattr(A, 'may_notify', lambda owner: True)               # ... in a browser that may show notifications (M1754)
     calls = []
 
     def validate(self, a):
@@ -40,7 +42,7 @@ def app(settings, store, monkeypatch):
         # UD465: the worker's reading names a line alert (Above By / Below By: the transform gap; bars and Flow in one alert)
         text = repr(a['conditions'])
         return {'ok': True, 'reads_flow': "'flow'" in text, 'reads_bars': "'price'" in text or "'indicator'" in text,
-                'line_gap': "'gap'" in text, 'conditions': a['conditions']}
+                'reads_contract': "'contract'" in text, 'line_gap': "'gap'" in text, 'conditions': a['conditions']}
     monkeypatch.setattr(A.WorkerClient, 'validate', validate)
     with TestClient(create_app(settings, store, FakeOrc())) as c:
         r = c.post('/api/v1/auth/sign-in', headers=ORIGIN, json={'login': 'owner', 'password': 'local-test-password'})
@@ -490,7 +492,7 @@ def test_a_plain_edit_keeps_the_state_and_a_stopped_alert_stays_stopped(app, sto
     again = app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'trigger': 'bar', 'revision': moved['revision']}).json()
     assert again['status'] == 'active'                                   # a real change runs it again, afresh
     with store.connect() as c:
-        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {}
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'].keys() == {'v', 'arm'}      # afresh, under an arm of its own (M1743)
 
 
 def test_a_firing_is_dated_when_read_and_one_that_waited_is_late_or_logged_only(app, store):
@@ -659,7 +661,7 @@ def test_r2_e04_a_state_from_before_an_edit_is_not_saved_onto_the_edited_alert(a
     s.apply({'firing_id': 'e4', 'alert_id': a['alert_id'], 'values': {}, 'detected_at': now.timestamp() * 1000,
              'state': {'v': 1, 'seen': '2026-12-17', 'fired': '2026-12-17'}}, _star, now=now, since=started)
     with store.connect() as c:
-        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'] == {}
+        assert c.execute('SELECT state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['state'].keys() == {'v', 'arm'}      # afresh, under an arm of its own (M1743)
     # an exchange that began after the edit saves as before
     assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}, since=s.db_now()) == 1
     assert s.save_states({a['alert_id']: {'v': 1, 'seen': '2026-12-18'}}) == 1
@@ -923,3 +925,112 @@ def test_an_alert_of_a_coin(app, store, monkeypatch):
 def test_the_timeframes_of_a_coin_are_the_workers():
     src = (Path(__file__).resolve().parents[2] / 'alert-worker/src/coins.ts').read_text()
     assert re.findall(r"'(\w+)'", re.search(r'ASSET_TIMEFRAMES = \[([^\]]+)\]', src).group(1)) == list(A.ASSET_TIMEFRAMES)
+
+
+# ---- the audit of 2026-12-30 (run agents_20261230-coin-alerts-audit) -------------------------------------------------------
+
+def _address(store):
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.users SET email='owner@example.com' WHERE owner_key=(SELECT owner_key FROM edge_bff.users ORDER BY user_id LIMIT 1)")
+
+
+def _state(store, alert_id):
+    with store.connect() as c:
+        return c.execute('SELECT state, status, trigger FROM edge_bff.alerts WHERE alert_id=%s', (alert_id,)).fetchone()
+
+
+def test_m1743_an_edited_or_resumed_alert_takes_a_new_firing_of_the_same_candle_and_none_from_before(app, store):
+    s, a = app.app.state.alerts.store, app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
+    first = {'alert_id': a['alert_id'], 'bar_time': '2026-12-17', 'values': {'close': 1}}
+    assert s.apply({**first, 'firing_id': f'{a["alert_id"]}:2026-12-17', 'arm': None}, _star)
+    app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'timeframe': '1h', 'revision': a['revision']})
+    arm = _state(store, a['alert_id'])['state']['arm']
+    assert s.apply({**first, 'firing_id': f'{a["alert_id"]}:2026-12-16', 'arm': None}, _star) is None                    # read under the old conditions (A5-3-F5)
+    assert s.apply({**first, 'firing_id': f'{a["alert_id"]}:{arm}:2026-12-17', 'arm': arm}, _star)                       # the same candle, told again (A5-1-F3, A5-3-F1)
+    assert s.apply({**first, 'firing_id': f'{a["alert_id"]}:{arm}:2026-12-17', 'arm': arm}, _star) is None               # and once
+    assert s.apply({**first, 'firing_id': f'{a["alert_id"]}:2026-12-18'}, _star)                                         # an engine that knows no arms is taken as before
+    app.post('/api/v1/alerts/bulk', headers=app.h, json={'action': 'pause', 'ids': [a['alert_id']]})
+    app.post('/api/v1/alerts/bulk', headers=app.h, json={'action': 'resume', 'ids': [a['alert_id']]})
+    assert _state(store, a['alert_id'])['state']['arm'] not in (arm, None)
+
+
+def test_m1754_a_page_that_may_not_notify_is_told_apart_and_a_once_alert_is_not_spent_on_it(app, store, monkeypatch):
+    monkeypatch.setattr(A, 'may_notify', MAY)
+    s = app.app.state.alerts.store
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify={**NOTIFY, 'toast': False, 'email': False})).json()
+    s.apply({'firing_id': 'n1', 'alert_id': a['alert_id'], 'bar_time': '2026-12-17', 'values': {'close': 1}}, _star)
+    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'browser': 'no_permission'} and _state(store, a['alert_id'])['status'] == 'active'
+    A.seen_page(owner(store), True)
+    s.apply({'firing_id': 'n2', 'alert_id': a['alert_id'], 'bar_time': '2026-12-18', 'values': {'close': 1}}, _star)
+    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'browser': 'sent'} and _state(store, a['alert_id'])['status'] == 'triggered'
+
+
+def test_m1754_a_once_alert_whose_only_message_failed_reads_again(app, store):
+    s, only = app.app.state.alerts.store, {**NOTIFY, 'toast': False, 'browser': False}
+    _address(store)
+    for status, after in (('failed', 'active'), ('suppressed', 'triggered')):
+        a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='once', notify=only)).json()
+        s.apply({'firing_id': 'e' + status, 'alert_id': a['alert_id'], 'bar_time': '2026-12-17', 'values': {'close': 1}}, _star)
+        assert _state(store, a['alert_id'])['status'] == 'triggered'
+        with store.connect() as c:
+            fired = c.execute('SELECT fired_at FROM edge_bff.alert_events WHERE alert_id=%s', (a['alert_id'],)).fetchone()['fired_at']
+            A.alert_email_unsent(c, f'alert:{a["alert_id"]}:x:{fired.isoformat()}', status)
+        got = _state(store, a['alert_id'])
+        assert got['status'] == after and (after != 'active' or got['state']['arm'])
+
+
+def test_two_candles_read_in_one_go_are_two_emails(app, store):
+    s, a = app.app.state.alerts.store, app.post('/api/v1/alerts', headers=app.h, json=alert(message='Look', notify={**NOTIFY, 'toast': False, 'browser': False})).json()
+    now = datetime.now(timezone.utc)
+    _address(store)
+    for d in ('2026-12-17', '2026-12-18'):
+        s.apply({'firing_id': d, 'alert_id': a['alert_id'], 'bar_time': d, 'detected_at': now.timestamp() * 1000, 'values': {'close': 1}}, _star, now=now)
+    with store.connect() as c:
+        assert c.execute("SELECT count(*) AS n FROM edge_bff.email_outbox WHERE purpose='alert' AND created_at >= %s", (now - timedelta(seconds=5),)).fetchone()['n'] == 2
+
+
+def test_m1752_a_price_is_written_with_the_digits_that_count():
+    assert [A.figure(x) for x in (0.0000071, 0.0000068, 0.12345678, 1.23456, 4310, 97123.456, 0, -0.0000071, 125e9, 1e-9)] == \
+        ['0.0000071', '0.0000068', '0.123457', '1.2346', '4,310', '97,123.46', '0', '-0.0000071', '125,000,000,000', '0.000000001']
+    at = {'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'name': 'x', 'message': 'at {{time}}'}
+    assert A.message_of(at, {'time': '2026-12-30T10:00'}) == 'at Wed 30 Dec, 10:00 UTC' and A.message_of({**at, 'ticker': 'BBRI'}, {'time': '2026-12-30'}) == 'at Wed 30 Dec'
+    assert A.message_of({**at, 'ticker': 'BBRI'}, {'time': '2026-12-30T10:00'}) == 'at Wed 30 Dec, 10:00 WIB'
+
+
+def test_the_email_opens_the_alert_itself(app):
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
+    mail = repr(A.alert_email(a, 'x', datetime.now(timezone.utc), '2026-12-17', None, False, {}, 'https://e/'))
+    assert f'https://e/terminal?s=BBRI&amp;alert={a["alert_id"]}' in mail
+
+
+def test_m1747_an_alert_that_is_not_checked_says_so_and_since_when(app, settings):
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert()).json()
+    al = app.app.state.alerts
+    loop = al.loop = A.AlertLoop(settings, al.store, al.client, _star)
+    shown = lambda: app.get(f'/api/v1/alerts/{a["alert_id"]}').json().get('not_checked')              # noqa: E731
+    try:
+        assert shown() is None
+        loop.heard_at, ago = time.monotonic(), lambda s: (time.time() - s) * 1000                       # noqa: E731
+        loop.blind = {a['alert_id']: {'why': 'live_stopped', 'since': ago(60)}}
+        assert shown() is None                                                                          # a moment's trouble is no news
+        loop.blind = {a['alert_id']: {'why': 'live_stopped', 'since': ago(600)}}
+        assert shown()['why'] == 'live_stopped' and app.get('/api/v1/alerts').json()['alerts'][0]['not_checked']['why'] == 'live_stopped'
+        loop.blind = {a['alert_id']: {'why': 'unreadable', 'since': ago(1), 'message': 'The drawing is gone.'}}
+        assert shown()['message'] == 'The drawing is gone.'
+        loop.blind, loop.heard_at = {}, time.monotonic() - 400
+        assert shown()['why'] == 'engine'
+        app.patch(f'/api/v1/alerts/{a["alert_id"]}', headers=app.h, json={'status': 'paused', 'revision': a['revision']})
+        assert shown() is None                                                                          # one that is paused is not meant to be read
+    finally:
+        al.loop = None
+
+
+def test_a_futures_alert_cannot_be_once_per_minute(app, monkeypatch):
+    client = A.WorkerClient.__new__(A.WorkerClient)
+    monkeypatch.undo()
+    monkeypatch.setattr(A.WorkerClient, 'ready', property(lambda self: True))
+    monkeypatch.setattr(A.WorkerClient, 'post', lambda *a, **k: {'ok': True, 'reads_contract': True, 'conditions': []})
+    with pytest.raises(A.LayoutError) as e:
+        client.validate({'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'trigger': 'minute', 'conditions': []})
+    assert 'read when their candle has closed' in str(e.value.detail if hasattr(e.value, 'detail') else vars(e.value))
+    assert client.validate({'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'trigger': 'bar', 'conditions': []})['ok']

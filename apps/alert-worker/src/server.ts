@@ -6,7 +6,7 @@
                            last_cycle_at, cycle_budget_ms, slow_cycles, slow_since} (CycleBudget: the readings in a row over
                            ALERT_CYCLE_BUDGET_MS; edge-bff app/alert_health.py reads it every minute and tells Telegram)
    POST /v1/validate {ticker, timeframe, conditions}
-                           200 {ok: true, reads_flow, reads_bars, line_gap, conditions} (normalized: parameters complete, no geometry), or
+                           200 {ok: true, reads_flow, reads_bars, reads_contract, line_gap, conditions} (normalized: parameters complete, no geometry), or
                            200 {ok: false, error: {code, field, message, details?}}: edge-bff answers the refusal to
                            the page as 422 naming the field (a 4xx here would read as the worker being down)
    POST /v1/exchange {site, version, alerts | null, acks}
@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
+import { contractNeed } from './contract.ts';
 import { checkConditions } from './conditions.ts';
 import type { AlertCondition, DrawingCondition } from './conditions.ts';
 import { describeConfig, loadConfig } from './config.ts';
@@ -80,7 +81,7 @@ export function validateBody(b: unknown): unknown {
   if (!frames.includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'timeframe', message: `timeframe is one of ${frames.join(', ')}.` } };
   try {
     const c = checkConditions(b.conditions, undefined, isAsset(b.ticker), rolls(b.ticker, b.timeframe as string));
-    return { ok: true, reads_flow: c.reads_flow, reads_bars: c.reads_bars, line_gap: c.line_gap, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
+    return { ok: true, reads_flow: c.reads_flow, reads_bars: c.reads_bars, reads_contract: contractNeed(c.conditions) !== null, line_gap: c.line_gap, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string; details?: unknown };
     if (!x.code) throw e;
@@ -145,7 +146,7 @@ export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, s
           // EXEC-COIN-ALERTS: the coins' two sources, and the coins whose live candles do not lead back to the published ones
           ...(sources.coins ? { coins: Object.fromEntries([...[['files', sources.coins.filesGate], ['live', sources.coins.liveGate]].map(([k, g]) => [k, { ok_at: iso((g as SourceGate).ok_at), failed_at: iso((g as SourceGate).failed_at), failing: (g as SourceGate).failing }]), ['gaps', [...sources.coins.gaps]]]) } : {}),
           // ERRORS M1747: the alerts that are not read as they should be, whatever the reason, and when this process began (one that begins again and again is no engine)
-          blind: (({ since, ...x }) => ({ ...x, since: iso(since) }))(sites.blind()), started_at: iso(STARTED),
+          blind: Object.fromEntries(Object.entries(sites.blind()).map(([k, x]) => [k, { alerts: x.alerts, since: iso(x.since) }])), started_at: iso(STARTED),
           sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: iso(ev?.lastAt ?? null),
           // r2 L-02: a reading still running and for how long (a hang is seen while it lasts, not only when it ends)
           cycle_running_ms: ev?.startedAt != null ? t - ev.startedAt : null,

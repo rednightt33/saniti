@@ -5,6 +5,8 @@
    Terminal this request on its frame (HAND, a property of the iframe element: it survives the frame's own reload and no
    other tab reads it); the Terminal opens the layout as its Layout menu does (terminal/src/app/layouts.ts takeAlert). */
 
+import { isInstrumentCode } from './instrument-code.ts';
+
 export interface AlertChart { alert: string; ticker: string; tf: string | null; layout: string | null }
 
 /** the number of charts of a layout's grid (data/layoutsApi.ts LayoutGrid): the first character of its arrangement's id (1 without
@@ -23,7 +25,7 @@ export function tabTicker(ask: AlertChart, get: (key: string) => string | null):
   try {
     if (!ask.layout || JSON.parse(get('ml.layout.active') || 'null')?.id !== ask.layout) return ask.ticker;
     const grid = JSON.parse(get('ml.layout.gridbase') || 'null'), own = grid?.cells?.[0]?.s;
-    return chartWith(grid, ask.ticker) && typeof own === 'string' && TICKER.test(own) ? own : ask.ticker;
+    return chartWith(grid, ask.ticker) && isInstrumentCode(own) ? own : ask.ticker;
   } catch { return ask.ticker }
 }
 
@@ -32,7 +34,7 @@ export const HAND = 'edgeAlert';
 export const HAND_MESSAGE = 'alert-chart';
 /** the session key naming the alert whose line the Terminal shows once its chart is there (terminal/src/app/alerts.ts) */
 export const FOCUS_KEY = 'edge-alert-focus';
-const TICKER = /^[A-Z0-9]{1,12}$/, LAYOUT = /^lay_[0-9a-f]{32}$/, TF = /^(?:\d{1,2}[mh]|[DWM])$/;
+const LAYOUT = /^lay_[0-9a-f]{32}$/, TF = /^(?:\d{1,2}[mh]|[DWM])$/;
 
 /** an alert's timeframe as the Terminal names it (1D, 1W, 1M are its D, W, M) */
 export const terminalTf = (tf: string) => ({ '1D':'D', '1W':'W', '1M':'M' } as Record<string, string>)[tf] || tf;
@@ -48,7 +50,7 @@ export function layoutOf(conditions: unknown): string | null {
 /** the request of an alert ({alert_id, ticker, timeframe, conditions}, as /api/v1/alerts gives it); null when it names no
     ticker. A firing whose alert is gone has no conditions: no layout */
 export function alertChart(a: unknown): AlertChart | null {
-  if (!isRec(a) || typeof a.ticker !== 'string' || !TICKER.test(a.ticker)) return null;
+  if (!isRec(a) || !isInstrumentCode(a.ticker)) return null;
   const tf = typeof a.timeframe === 'string' ? terminalTf(a.timeframe) : '';
   return { alert:typeof a.alert_id === 'string' ? a.alert_id : '', ticker:a.ticker, tf:TF.test(tf) ? tf : null, layout:layoutOf(a.conditions) };
 }
