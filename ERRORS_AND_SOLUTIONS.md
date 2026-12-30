@@ -27741,11 +27741,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Also (my mistake, the same hour):** the fix was first uploaded from a branch 38 commits behind `main`, over another session's upload of a minute before (`6a0bdb0b`, 12:38 UTC). It stood for four minutes, until `main` was merged and the service uploaded again (`886f85f6`). The check for new commits had printed them, and the upload ran in the same command: a check whose answer decides the next step belongs in a command of its own, or must stop it.
 - **Lesson (for `NEW_STOCK_ONBOARDING.md`):** after a new stock's first publication, read the log of every service that reads the published files.
 
-<<<<<<< HEAD
-### M1715 — edge-bff's memory grows by about 200 MB at every scheduled pattern scan it runs and is not given back: the live site 150 → 870 MB in two days (asked by the user 2026-12-30: "nyala terus dan gede memorynya sampai 800MB.. penyebabnya apa ya. kalau nyala boleh, tapi jangan gede2"; fixed in `be973e6ec`, on the beta since 2026-12-30 (`main` `44d3e9935`), the live version waits for its own go; tested by its author only)
-=======
 ### M1715 — edge-bff's memory grows by about 200 MB at every scheduled pattern scan it runs and is not given back: the live site 150 → 870 MB in two days (asked by the user 2026-12-30: "nyala terus dan gede memorynya sampai 800MB.. penyebabnya apa ya. kalau nyala boleh, tapi jangan gede2"; fixed in `be973e6ec`, on the beta since 2026-12-30 (`44d3e9935`); tested by its author only)
->>>>>>> origin/main
 
 - **Symptom:** `edge-bff-live` stands at 150 to 165 MB after its start (27 December 17:22 UTC) and climbs in steps: 28 December 04:01 UTC (11:01 WIB) 167 → 356 MB, 13:31 (20:31 WIB) 439 → 659, 29 December 13:31 620 → 872; flat between, processor 0.00 to 0.01. The beta does the same at 13:31 (315 → 567) and starts anew at its many deploys.
 - **Verified root cause (Railway's metrics by the minute, the service's log, the scan repeated here with the page's own code, `verification/edge_memory/scan_memory.py`):** the steps stand in the minutes of the scheduled scans (`app/pattern_scan.py` SCHEDULE_WIB; the log's four `downstream_wake` of pattern-worker at 04:00:21 and 13:30:29). For each of eight
@@ -27760,11 +27756,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
-<<<<<<< HEAD
-### M1716 — After a move of `live` the Screener's engine made its table without the figures of three pages: it asked while the older terminal-api still answered (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the engine's log, two minutes after the move; the live site put right by a second start; fixed in `2c441ecbb`, in `main` since 2026-12-30 (`44d3e9935`), the engine takes it with its next deployment; tested by its author only)
-=======
 ### M1716 — After a move of `live` the Screener's engine made its table without the figures of three pages: it asked while the older terminal-api still answered (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the engine's log, two minutes after the move; the live site put right by a second start; fixed in `2c441ecbb`, on `main` since 2026-12-30 (`44d3e9935`): the engine takes it with an upload made after that; tested by its author only)
->>>>>>> origin/main
 
 - **Symptom:** `screener-table` on `4355db7fa`, 17:22:41 UTC: "The Broker P&L file index: terminal-api answered 403 (gateway_only)", the same for Sector Analysis and the Leaderboard; the table in use at 17:23:31 has 17,730 series, as before, and none of the 18 new indicators has a figure. Ten and twelve minutes later nothing more was asked.
 - **Verified root cause:** the six services of `live` deploy at the same moment. The engine was up at 17:22:39, `terminal-api-live` at 17:22:48, and the older one does not let the engine read those pages' files. A 403 of terminal-api was read as "not this service's to read" for good (`src/publication.ts` `maybe`), so it was not among the files asked again after ten minutes; the next try
