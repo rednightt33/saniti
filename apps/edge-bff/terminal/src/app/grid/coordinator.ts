@@ -329,7 +329,7 @@ export function startGrid() {
   /* ---- the selected chart: the toolbar shows it and acts on it ---- */
   function mirror() {
     if (!S.active) return;
-    const t = symOf(S.active), tf = tfOf(S.active), d = win(S.active)?.document as Document | undefined;
+    const t = labelOf(symOf(S.active) || ''), tf = tfOf(S.active), d = win(S.active)?.document as Document | undefined;
     const st = $('#symText'), pill = $('#symbolPill .tk-pill');
     if (t && st && st.textContent !== t) st.textContent = t; if (t && pill && pill.textContent !== t.slice(0, 2)) pill.textContent = t.slice(0, 2);
     document.querySelectorAll<HTMLElement>('#timeframeGroup button').forEach(b => { const onIt = b.dataset.timeframe === tf; if (b.classList.contains('active') !== onIt) { b.classList.toggle('active', onIt); b.setAttribute('aria-pressed', String(onIt)) } });
@@ -337,7 +337,7 @@ export function startGrid() {
       mine.forEach((b, i) => { const onIt = theirs[i] ? theirs[i].classList.contains('active') : b.classList.contains('active'); if (b.classList.contains('active') !== onIt) b.classList.toggle('active', onIt) }) }
   }
   /** the main chart's toolbar as its own build drew it (a new build of the page draws it again) */
-  const unmirror = () => { const t = S.main?.SYMBOL; if (!t) return; const st = $('#symText'), pill = $('#symbolPill .tk-pill');
+  const unmirror = () => { const t = labelOf(S.main?.SYMBOL || ''); if (!t) return; const st = $('#symText'), pill = $('#symbolPill .tk-pill');
     if (st) st.textContent = t; if (pill) pill.textContent = t.slice(0, 2);
     const tf = tfOf(0); document.querySelectorAll<HTMLElement>('#timeframeGroup button').forEach(b => { const onIt = b.dataset.timeframe === tf; b.classList.toggle('active', onIt); b.setAttribute('aria-pressed', String(onIt)) });
     for (const g of ['styleGroup', 'modeGroup']) document.querySelectorAll<HTMLElement>(`#${g} button`).forEach(b => b.classList.toggle('active', g === 'styleGroup' ? b.dataset.style === (store.get('ml.chart.style') || 'candle') : b.dataset.mode === (store.get('ml.chart.mode') || 'price'))) };
