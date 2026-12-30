@@ -76841,6 +76841,65 @@
     "41294d37c"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/indicator-board",
+   "finding_id": "Indicators tab",
+   "title": "A table of indicator values: a row per coin, a column per indicator and timeframe, a chart, the latest signals and a map of 24 hours",
+   "errors": [],
+   "finding": "To check: that every figure, colour and Y or N of the table is what the Terminal's own chart shows for the same coin, timeframe and settings, on all 11 coins, live and at the last close, also as far back as a cell is set to look; that a setting of one cell stays with that cell; that a condition beside a column (\"Only if also\") is read on its own candles; that Latest and the 24h map name the same candles as the chart; that the table comes back on another device and two devices do not undo each other; that a visitor, a paid account and the live site never get the tab, its script or its worker, nor the name of a lab indicator; that nothing is asked while the tab is hidden; the menus on an iPhone; a day whose files are late.",
+   "fix_note": "apps/edge-bff/strategy_monitor/src/board/; apps/edge-bff/terminal/src/app/lab/board/, lab/deriv/look.ts; apps/asset-publisher/board.py; apps/terminal-api/app/main.py (derivatives \"board\"); apps/edge-bff/shared/edge-session.ts (edge.board)",
+   "author_test": "107 tests of the page, 50 of the table's figures, 2,788 of the Terminal; its look check (seven parts, phone to desktop); the real shell with two devices of one account; HYPE's published files beside its chart's: 69,436 figures of 23 indicators, no colour differs, 2026-12-30. Not opened on the beta by its author.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-INDICATOR-BOARD",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "e1e6a0e07",
+    "4da2fceca",
+    "3b3a69567",
+    "b4e96f9a7",
+    "7f8d32551",
+    "4b2655d89",
+    "d45346003",
+    "1b609c315"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1724",
+   "finding_id": "M1724",
+   "title": "A cell of the Indicators tab could miss a signal of some candles ago",
+   "errors": [
+    "M1724"
+   ],
+   "finding": "HAKA/HAKI on 4 hours, 8, 18 and 23 candles ago: the files of the chart give an extreme, the short file none (13 of 50 candles; 2 of 50 on 1 hour).",
+   "fix_note": "ERRORS M1724, Fixed",
+   "author_test": "By its author only: HYPE's published files side by side, and tests of what each column needs (terminal/tests/lab/board/coin.test.ts, feed.test.ts; strategy_monitor/tests/board.test.ts).",
+   "recheck_action": "Hold the short file of other coins against the files of their charts, with long settings and a large N.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1724",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "2e799b904"
+   ],
+   "from": "fix"
   }
  ]
 }

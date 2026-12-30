@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-INDICATOR-BOARD: the Indicators tab of the Strategy Monitor; `asset-publisher` `224449cf` and `terminal-api` `9cb2c09c` on `1b609c315`, `edge-bff` `8c87ee54` on `99bacb777`
+
+- **The user's go:** 2026-12-29 "Ok", to "Boleh saya pasang tab Indicators ke beta (`asset-publisher`, `terminal-api`, lalu `edge-bff`) setelah pemeriksaan GitHub lulus semua?", and "Ok" to a session of its own in the environment "Default" for the two uploads, each of which the user allowed there too; 2026-12-30 "Oke, gabungkan.", to "Boleh saya pasang `edge-bff` ke beta sekarang, tanpa menunggu putaran GitHub berikutnya?". The live site is not in it.
+- **1. `asset-publisher` `224449cf`** (it was `c349eb25`) SUCCESS 04:45 UTC; its run of 05:35 wrote the short file of 11 coins, 2,769,598 bytes, 464,930 rows read, 91 s. **2. `terminal-api` `9cb2c09c`** (it was `501317b7`) SUCCESS 05:51. Both were installed again the same day by EXEC-AI-TRADER from a join that holds this work (`2b98dbaf`, `c2a7a5e2`: the entries below); the code of both on `main` is what runs.
+- **3. `main` `c1ee5f8c2` to `99bacb777`** (fast-forward) 08:44 UTC: **`edge-bff` `8c87ee54`** (it was `a881a36c`) SUCCESS 08:45 UTC, `startup_done` names the commit, no error in its log; every other service SKIPPED. The tab is the owner's alone (a lab tab's lab build).
+- **Checks:** GitHub's five workflows green on `66977ce00`; `main`'s 34 commits after it were merged and tested in the agent's container (EXEC.md, stage 5). Not opened on the beta by the agent: its network does not reach it.
+- **Migration, variable, new service, schedule:** none. **What the live site sees:** nothing (`/version` `4355db7fa`). **Rollback:** `edge-bff` `a881a36c` alone; the other two carry the AI traders' older past too and stay.
+
 ## 2026-12-30 — UD1052 steps 2 and 3: lists of stocks with the charts' own settings, prices and net buying; `edge-bff` `1e2fb649` on `8d59c6dba`, `screener-table-beta` `42c0ec83`
 
 - **The user's go (2026-12-30):** "ok", to "Boleh saya mulai langkah 1 sekarang, lalu memasang tiap langkah ke beta setelah tesnya lolos?". The live site is not in it.

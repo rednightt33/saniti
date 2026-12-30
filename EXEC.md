@@ -32499,7 +32499,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.
 
-## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", untuk tahap 3: "Lanjut ke tahap 3", untuk tahap 4: "boleh", dan untuk tahap 5: "Ok"; tahap 0 diukur, tahap 1 sampai 4 di branch `claude/indicator-board`, belum dipasang di mana pun)
+## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", untuk tahap 3: "Lanjut ke tahap 3", untuk tahap 4: "boleh", dan untuk tahap 5: "Ok"; tahap 1 sampai 5 selesai: di beta sejak 2026-12-30, `99bacb777`; tahap 6, saham, belum dimulai)
 
 ### Kata-kata user (2026-12-29)
 
@@ -32642,7 +32642,7 @@ kolom paling sempit 76 px, tanda terlambat 7 dan 3 menit.
 3. `main` (fast-forward branch ini): hanya `edge-bff` yang berganti karenanya; `edge-bff-live` dan `terminal-api-live` mengikuti branch `live`.
 4. Sesudahnya: tab dibuka di beta, angka beberapa koin dicocokkan dengan chart Terminal, log dibaca, `RAILWAY_CHANGELOG.md` dan `verification/records/deployed_commits.json` ditulis.
 
-Mundur: `asset-publisher` `c349eb25`, `terminal-api` `501317b7`, `edge-bff` `b848aab9` (commit `0040f0a4a`), kebalikan urutannya. Berkas ringkas yang tertinggal tidak dibaca siapa pun.
+Mundur (sejak 2026-12-30): `edge-bff` ke `a881a36c` (`c1ee5f8c2`) sudah cukup: tabnya hilang dan berkas ringkas tidak dibaca siapa pun. `asset-publisher` dan `terminal-api` dibiarkan, karena keduanya juga membawa data masa lalu AI Trader.
 
 Sesi ini berjalan di lingkungan "AI Trader", yang sengaja tanpa kunci Railway, jadi langkah 1 dan 2 tidak bisa dijalankan darinya. User 2026-12-29: "Ok", menjawab "Boleh saya buka satu sesi baru di lingkungan "Default" untuk memasang `asset-publisher` dan `terminal-api`
 setelah pemeriksaan GitHub lulus?" (pilihan lain: kunci Railway di lingkungan ini, yang juga dipakai jadwal AI Trader). Sesi baru itu hanya mengerjakan langkah 1 dan 2.
@@ -32650,6 +32650,13 @@ setelah pemeriksaan GitHub lulus?" (pilihan lain: kunci Railway di lingkungan in
 - **2026-12-29 20:27 UTC:** kelima pemeriksaan GitHub untuk `1b609c315` lulus (satu tes `asset-price-loader`, yang tidak disentuh branch ini, lulus pada putaran kedua). Sesi baru: `session_015yBxacZnofFMThfBEtjGwE`.
 - **20:29 UTC:** pengaman otomatis di sesi itu menahan unggahan `asset-publisher` sampai user sendiri mengizinkannya di sana. Belum ada yang terpasang.
 - **Gabungan dengan `main` (`27ebcdc71`)** gagal di 10 tes Screener baru, sama seperti `main` sendiri: ERRORS M1710, dibetulkan di `main` (`3fb5688b0`).
+- **2026-12-30, langkah 1 dan 2:** user mengizinkan kedua unggahan di sesi baru itu. `asset-publisher` `224449cf` 04:45 UTC; putaran 05:35 menulis 11 berkas ringkas (188 sampai 292 KB) dalam 91 detik, tanpa kesalahan; `terminal-api` `9cb2c09c` 05:51. Sesudahnya
+  sesi AI Trader memasang keduanya lagi dengan gabungan pekerjaan ini dan data masa lalunya (`2b98dbaf`, `c2a7a5e2`); 11 berkas itu tetap ada.
+- **Data asli HYPE, berkas ringkas di samping berkas chart-nya:** 69.436 angka dari 23 indikator, tidak ada warna yang berbeda, sesudah satu kekurangan dibetulkan (ERRORS M1724: candle lama dari kolom yang jendelanya bertumpuk).
+- **Pemeriksaan GitHub:** kelimanya lulus untuk `66977ce00`. Selama itu `main` maju 34 commit dan menyentuh `lab/deriv/index.ts` (alert koin). User 2026-12-30: "Oke, gabungkan.", menjawab "Boleh saya pasang `edge-bff` ke beta sekarang, tanpa menunggu putaran
+  GitHub berikutnya?".
+- **Langkah 3:** `main` `c1ee5f8c2` ke `99bacb777` (fast-forward) 08:44 UTC; hanya `edge-bff` yang berganti: `8c87ee54`, SUCCESS 08:45 UTC, `startup_done` menyebut commit itu, tidak ada kesalahan di log.
+- **Yang belum:** tab ini belum dibuka di beta oleh agen (alamat beta tidak diizinkan jaringan lingkungan sesi ini); menunggu user melihatnya. Dari Terminal yang baru: Open Interest Flow dibaca dari arah harga (ikut otomatis); warna kontras UD1050 tidak ada di tab ini.
 
 ### Menunggu user
 
