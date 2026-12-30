@@ -121,6 +121,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 - [ ] **[KS-14]** Each new figure with a missing field, an empty window, a view past the last data date and a refused or
   locked file: "no value" (or its reason), never 0, `NaN` or a stopped run.
+- [ ] **[KS-14]** The source stopped, and one of its readings alone, with nobody touching the page: every pane, box and
+  window that shows a figure of it says since when by itself, and no longer candle keeps the old reading as its own (M1727, M1729).
 - [ ] **[KS-15]** A flat price and a price with decimals give no signal from rounding; each printed figure read back gives
   its unit; ties and zeros ranked as the rule says.
 - [ ] **[KS-16]** A window's series has the length and first date of its own date list; a ratio's two sides come from one
@@ -133,13 +135,15 @@ probe's output, the command and its result, file:line). A fail found here and fi
   other instruments handled at the loader.
 - [ ] **[KS-20]** Each input of a cache key, a stamp or a change detector changed alone changes the key.
 - [ ] **[KS-21]** For each choice of each control: the title, legend, unit, date and empty state say what the figure is.
+- [ ] **[KS-21]** A figure with too little history to be judged (the first candles, a weekly and a monthly chart, a new
+  coin) says so, never "usual"; a mark beyond a band says to which side (M1728).
 - [ ] **[KS-22]** Each input checked where it enters (a comma, a nesting, a wrong type, out of range) and refused with
   words.
 
 ## 4. One rule in many places
 
 - [ ] **[KS-23]** The rule or figure has one home; a search for a second implementation finds none; both paths given the
-  same input agree. On a chart: the hover and the click at one pixel
+  same input agree. Several charts under one synced line: each one's figures are of the candle under it (M1726). On a chart: the hover and the click at one pixel
   name the same item, also where two marks stand closer than a pointer target (M1460).
 - [ ] **[KS-24]** Every sibling path of the change is listed and tested (bundles and Web Workers, workers, routes, draw
   kinds, every place of a definition): done means every part (AGENTS.md "Findings and fixes", rule 1).

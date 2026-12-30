@@ -75864,6 +75864,866 @@
    "fix_note": "ERRORS M1722, Solution",
    "author_test": "By its author only: tests/listed.test.ts, INDY's real rows (5 January, the net flow read off the chart).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1722"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F1",
+   "finding_id": "A3-1-F1",
+   "title": "Candles that were never measured are called \"wajar\" (normal): on every weekly and monthly chart, and in the first 300 days of a daily one",
+   "errors": [
+    "M1728"
+   ],
+   "finding": "agent 1, A3-1-F1, high: shown: DV05 Liquidations and DV11 Long/Short Trap at their opening settings (Percentile, 300 candles), legend \"Long ditutup paksa, luar biasa\" / \"Long, wajar\". HYPE 1D 10 Oct 2025 (32M USDT liquidated: the largest day of its life) is pale = \"wajar\". BTC 1D 23 Feb 2021 (527M, the second largest of its life) pale = \"wajar\". All candles of: HYPE W 82/82, HYPE M 18/18, BTC M 73/73, RAY W 106/106, RAY M 23/23; BTC W 299 of 333. DV11 the same (BTC M 76/76, HYPE W 83/83). With the new contrast switch on, the grey legend says \"Wajar\" on every indicator with a band or percentile (BTC M: CVD 85/85, Funding 82/82, Taker 85/85). · should be: A candle without a reference line is not measured: no \"wajar\" and no pale colour for it; the legend or note says \"Belum cukup riwayat untuk garis acuan (perlu 300 candle, baru 82)\".",
+   "fix_note": "ERRORS M1728, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1728 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1728",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F2",
+   "finding_id": "A3-1-F2",
+   "title": "Contrast colour on Funding Rate: an unusually LOW positive rate is orange and the legend reads it as longs paying unusually much",
+   "errors": [
+    "M1728"
+   ],
+   "finding": "agent 1, A3-1-F2, medium: shown: BTC 1h 15 Nov 2026 21:00 UTC: rate +0.26 % a year, band 0.53 to 10.95: orange, legend \"Luar biasa (atas long bayar short, bawah sebaliknya)\". XMR 1h 27 Dec 2026 22:00: +1.6 %, band 5.14 to 10.95: orange the same way. Orange candles that lie on the opposite side of zero from the edge they passed: BTC 1h 137 of 938, BTC 4h 131 of 649, CVX 1h 71 of 506, XMR 1h 68 of 615, HYPE 1h 38 of 513, RAY 1h 39 of 523, PEPE 4h 17 of 566. (CVD: 0; Taker Buyers %: 5 in all.) · should be: The legend must say that orange is outside the band on either side: high or low. In the ordinary colours (barTone) such a bar is pale, by the fix of F4.",
+   "fix_note": "ERRORS M1728, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1728 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1728",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F3",
+   "finding_id": "A3-1-F3",
+   "title": "Open Interest Flow says \"price up\" on a red candle (and the reverse): it reads the futures price from close to close, the chart draws another market, and nothing says so",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 1, A3-1-F3, medium: shown: XMR 5m 4 Dec 2026 18:25 UTC: the candle drawn (Kraken) falls 0.317 %, the legend says \"price up, open interest down\" (Short covering 1.9 %, contract +0.348 %). RAY 1h 3 Sep 2026 20:00: candle +0.059 %, contract -0.095 %, open interest +4.07 % = \"Short buildup\". Share of candles named against the colour of the candle drawn: XMR 5m 19.0 %, 15m 13.3 %, 1h 7.3 %; RAY 5m 11.2 %; PEPE 5m 7.9 %; CVX 5m 5.6 %; BTC 5m 1.9 %, 1h 0.9 %; daily 0 to 1.7 %. The info says \"memakai arah harga candle itu\". · should be: Same figure, right words: the price of the contract, from the close of the candle before to this close.",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F4",
+   "finding_id": "A3-1-F4",
+   "title": "Absorption gives a false reason, and a false count of candles, where the chart is older than the contract",
+   "errors": [
+    "M1728"
+   ],
+   "finding": "agent 1, A3-1-F4, medium: shown: BTC W, DV16: from 29 May 2023 to September 2025 every candle says \"Price did not follow the flow in the candles before: no usual move to compare with\". BTC D 3 Feb and 15 Jun 2020 the same. BTC W 2 Mar 2020: \"Needs 302 candles of history (134 so far)\" while the contract had 10 weeks. · should be: \"Needs 302 candles of futures data (10 so far)\" until the contract has them; the sentence about the flow only when the 300 pairs are there and their slope is not above zero.",
+   "fix_note": "ERRORS M1728, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1728 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1728",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F5",
+   "finding_id": "A3-1-F5",
+   "title": "Two days on which the source hardly recorded liquidations read as days with almost none, one of them the day of the FTX fall",
+   "errors": [
+    "M1732"
+   ],
+   "finding": "agent 1, A3-1-F5, medium: shown: BTC 1D 8 Nov 2022: longs 5.3 BTC + shorts 17.5 BTC = 0.42M USDT, on 39.3 billion of volume and -9.9 %; the day before 7.2M on 11.5 billion, the day after 32.6M. XMR the same day 0.001M (0.092M before, 0.473M after), so it is the source and not the coin. BTC 1D 1 Nov 2021: 0.024M where 14.8M is its usual part of the volume (the day after the hole of 25 to 31 October 2021 of M1525; XMR 0.000M). · should be: Not known (a dash and \"No data on this candle\"), as the hole beside it",
+   "fix_note": "ERRORS M1732, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1732 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1732",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F6",
+   "finding_id": "A3-1-F6",
+   "title": "Long/Short Trap, Long ÷ short: orange and grey bars of the same height, both ending at the line",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 1, A3-1-F6, low: shown: Bars and line both stop at 10×. BTC 1D Percentile: 184 of 184 orange bars only touch the line, 347 grey bars stand at the same height; XMR 1D 147 of 147 (249 grey); HYPE 1h 189 of 246 (259 grey). With Standard deviation on 1D no bar can ever be orange (the line lies beyond 100 %, drawn at 10×). · should be: A bar is orange where it stands beyond the line as drawn",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F7",
+   "finding_id": "A3-1-F7",
+   "title": "A candle that carries the figures of the 5 minutes before it says \"per candle\" and nothing else",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 1, A3-1-F7, low: shown: XMR 5m 27 Dec 2026 23:00: CVD 117.5 XMR, of which its own 5 minutes 19.4 (three rows). 1,209 rows of XMR (Nov-Dec, up to 12 in one candle) and 1,180 of CVX (Dec, up to 10) are counted with the candle after them. At midnight they go to the next day: summed by hand XMR 5m equals Binance on 38 of 56 days, worst 9 Nov 2026 -624,386 for -562,286 USDT (0.14 % of the volume), 15m worst 0.30 %. · should be: The figure is right in total (sum over all candles equal to the cent); the candle should say it holds more",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F8",
+   "finding_id": "A3-1-F8",
+   "title": "Aggressive side, % of OI: after a hole in the readings the percentage is of a number that was never open",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 1, A3-1-F8, low: shown: The base is end minus the known parts. BTC 1D 4 Dec 2021 28.7 % (of what was open the day before: 26.3 %); RAY 1D 8 Jan 2025 28.7 % (26.9 %), 15 Apr 2025 31.0 % (32.7 %); CVX 1D 30 Nov 2022 14.4 % (13.4 %). 28 daily candles of six coins are off by more than 2 %, one on 4h, none on 1h (most of BTC's 19 are of May 2021, Binance's own broken readings). · should be: Percent of the open interest at the end of the candle before",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1-F9",
+   "finding_id": "A3-1-F9",
+   "title": "The AI chat and the AI traders name the side by aggression, the chart by price: on 33 to 45 % of the candles they differ",
+   "errors": [],
+   "finding": "agent 1, A3-1-F9, low: shown: BTC 1D 29 Dec 2026: the chart says Short buildup 1.2 % and no long at all; the AI's \"Longs opened\" is 4.0 % of open interest, \"Shorts opened\" 3.3 %. The name by price is not the larger aggressive part on BTC 38 % (1D) / 33 % (1h), PEPE 36/38, HYPE 40/35, XMR 43/39, CVX 45/40, RAY 39/37. · should be: The words of the AI are true for its own figure (contract.ts, means.ts: \"with aggressive buying\"), checked. What is missing is one sentence that the chart beside it reads it another way.",
+   "fix_note": "Not changed: the chat and the AI traders keep the reading by the aggressive side, whose words are true for it (UD1051)",
+   "author_test": "none",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1051",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "UD1051",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/B3-1",
+   "finding_id": "B3-1",
+   "title": "When open interest stops coming, today's 4h, daily, weekly and monthly candle keeps an hours-old open interest as the current one, and Open Interest Flow can say the opposite",
+   "errors": [
+    "M1727"
+   ],
+   "finding": "agent 2, B3-1, medium: shown: HYPE, D chart, candle of 29 December at 21:00 UTC, open interest silent since 10:00: open interest 4,857,159; Open Interest Flow (default, Price direction): Long unwinding 1.23 %. No word that it is old. BTC: 119,002 for 120,194. · should be: 5,344,951 and Short buildup 8.69 % (real figures of that moment). With the reading missing: nothing on that candle, or 'Open interest terakhir pukul 10:00'.",
+   "fix_note": "ERRORS M1727, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1727 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1727",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/B3-2",
+   "finding_id": "B3-2",
+   "title": "XMR 28 December: Binance's price file is missing, so its readings file, out since 29 December 07:46 UTC, is not read either; nobody is told",
+   "errors": [
+    "M1731"
+   ],
+   "finding": "agent 2, B3-2, medium: shown: XMR, 28 December: no top traders, the text says 'Top traders follow a day later'; longs/shorts by the aggressive side: opened 3,086 / 5,654, closed 3,478 / 4,388 XMR. · should be: Top traders 0.5046; opened 2,905 / 6,149, closed 3,576 / 4,577 (Binance's readings file). 3 of 24 hours have another largest part, 19 of 288 five-minutes another side.",
+   "fix_note": "ERRORS M1731, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1731 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1731",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/B3-3",
+   "finding_id": "B3-3",
+   "title": "Funding Rate per year is wrong around a change of the funding interval",
+   "errors": [
+    "M1730"
+   ],
+   "finding": "agent 2, B3-3, medium: shown: RAY, 12 December 2024 (every 8 h until 00:00, every 4 h after). Default view (Running rate, A year), candles 00:00-03:00: 5.475 %. If our live service records such a change: Paid rate 21.9 %. · should be: 10.95 % in both: 0.01 % per 8 h and 0.005 % per 4 h are the same yearly rate.",
+   "fix_note": "ERRORS M1730, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1730 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1730",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/B3-4",
+   "finding_id": "B3-4",
+   "title": "Trap: over a hole in open interest the page shows a figure where the published file says 'not known'",
+   "errors": [
+    "M1727"
+   ],
+   "finding": "agent 2, B3-4, medium: shown: HYPE 29 December 23:55 with open interest missing 17:00-20:00: shorts at a loss 3.88 M USDT, their entry 67.58, no note. · should be: Nothing (the file's rule: more than 2 % of what moved is unknown); the real figure was 14.55 M USDT at 66.50. One hour missing: 11.72 M.",
+   "fix_note": "ERRORS M1727, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1727 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1727",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/B3-5",
+   "finding_id": "B3-5",
+   "title": "Open Interest Flow by Aggressive side adds up only the 5 minutes that have open interest and does not say so",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 2, B3-5, low: shown: ETH, D, 16 February 2024: opened 33,411 + 20,368, closed 25,637 + 15,642: net +12,500 ETH. BTC, D, 10 July 2024: net -1,413 BTC. · should be: Open interest changed by -16,213 ETH and +494 BTC. Binance has readings for 163 of 288 five-minutes (ETH) and zeros in 40 of 288 (BTC). A note as Inventory has it.",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/B3-6",
+   "finding_id": "B3-6",
+   "title": "A page that stays open gets yesterday's top traders up to 12 hours late",
+   "errors": [
+    "M1729"
+   ],
+   "finding": "agent 2, B3-6, low: shown: Page opened before 09:38 UTC (16:38 WIB): yesterday has no top traders and says 'Top traders follow a day later', until 12 hours after it was opened. · should be: There since the 09:38 publication; a page opened then shows it.",
+   "fix_note": "ERRORS M1729, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1729 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1729",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-1",
+   "finding_id": "A3-1",
+   "title": "The Collapse button of a pane stands over the newest figure on the axis and hides its unit",
+   "errors": [
+    "M1733"
+   ],
+   "finding": "agent 3, A3-1, high: shown: CVD Futures badge reads \"−56.5\" with the rest under the button; Open Interest badge \"5.32\" with half the M; Absorption \"1.62\"; after a few settings changes Trap \"14.55\" · should be: −56.52K, 5.32M, 1.62M, 14.55M",
+   "fix_note": "ERRORS M1733, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1733 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1733",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-2",
+   "finding_id": "A3-2",
+   "title": "Loaders and Inventory never say that the live figures are late (audit2/3 F7 is only half fixed)",
+   "errors": [
+    "M1729"
+   ],
+   "finding": "agent 3, A3-2, high: shown: Futures service silent for 20 minutes, price going on to 90,410: Loaders' box says \"Latest futures price: 88,010.00\", Longs −2.7%, Shorts +2.9%; the Inventory box and pane show Net and 24h without a word. CVD and Open Interest beside them do say \"live figures are late\". · should be: \"Live figures are late\" in both boxes and in the Inventory pane, as in the other panes",
+   "fix_note": "ERRORS M1729, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1729 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1729",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-3",
+   "finding_id": "A3-3",
+   "title": "Several charts with Crosshair sync: the line stands on 19 Dec, the figures are those of 24 Dec",
+   "errors": [
+    "M1726"
+   ],
+   "finding": "agent 3, A3-3, high: shown: Chart 2 (D): line and date chip on 19 Dec '26; its legends give 24 Dec: CVD −2.02, Trap 70.25M / 7.69M. In 25 places 118 (1H) and 111 (D) of the 200 legends compared were of another candle. · should be: The figures of the candle under the line, or no line without figures",
+   "fix_note": "ERRORS M1726, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1726 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1726",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-4",
+   "finding_id": "A3-4",
+   "title": "Contrast colour: weak buying is painted orange as \"Luar biasa (atas beli, ...)\" (audit/5 F4 came back in the new switch)",
+   "errors": [
+    "M1728"
+   ],
+   "finding": "agent 3, A3-4, medium: shown: HYPE 1H, Rolling 24, contrast on: CVD Spot 25 Dec +24.23K \"Buyers 52% of volume\" is orange; Taker Buy/Sell Spot 24 Dec 53.5% \"Buyers ahead\" is orange. Legend words say nothing. 7 of 56 orange candles of CVD Spot, 10 of 90 of Taker Spot, 22 of 72 of CVD Futures at Rolling 72. With Average: 98 of 226 orange Taker Futures candles are sellers ahead (47.9%). · should be: Grey, or words that say which way: here buying is unusually WEAK",
+   "fix_note": "ERRORS M1728, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1728 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1728",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-5",
+   "finding_id": "A3-5",
+   "title": "Too little history: false reasons, on real HYPE (audit/5 F11 fixed only where the chart begins with the contract)",
+   "errors": [
+    "M1728"
+   ],
+   "finding": "agent 3, A3-5, medium: shown: W, newest candle: HAKA/HAKI Strength \"Read when the candle closes\"; the weeks before \"No data on this candle\"; \"Needs 302 candles of history (109 so far)\". D: Absorption 4 Oct 2025 to 26 Mar 2026 (174 candles) \"Price did not follow the flow in the candles before\"; 30 May 2025 \"Needs 302 candles (175 so far)\"; Strength 100 days \"No data on this candle\". D today: \"Spot –\" though spot data of 96 days exist. 1H: Z-Score \"No data on this candle\" in its first 30 days. · should be: W: \"Needs 101 candles of futures data (83 so far)\"; D: \"Needs 302 candles (128 so far)\"; Spot: \"Needs 101 candles (96 so far)\"",
+   "fix_note": "ERRORS M1728, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1728 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1728",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-6",
+   "finding_id": "A3-6",
+   "title": "Accounts long / short: \"As usual\" and \"More long than usual\" do not follow the chosen Reference line",
+   "errors": [
+    "M1728"
+   ],
+   "finding": "agent 3, A3-6, medium: shown: HYPE 1H, Standard deviation, bars: 16 Dec 66.6% \"More long than usual\" on a grey bar whose colour legend says \"Wajar\" (19 of 400 candles), and 66.5% \"As usual\" on an orange bar \"Luar biasa\". Average 20: 205 of 232 orange bars say \"As usual\". · should be: The words of the line that is drawn",
+   "fix_note": "ERRORS M1728, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1728 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1728",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-7",
+   "finding_id": "A3-7",
+   "title": "Open Interest Flow does not say which reading is on",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 3, A3-7, medium: shown: Two panes with the same title \"Open Interest Flow (total of 12 candles, Binance)\": Long buildup 3.2%, Short 5.9%, unwinding 0.0%, covering 1.5% beside 5.1%, 8.2%, 3.2%, 2.5% · should be: The reading in the title",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-8",
+   "finding_id": "A3-8",
+   "title": "The info of Long/Short Trap is false since 30 Dec: \"Siapa yang masuk dibaca seperti Open Interest Flow\"",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 3, A3-8, medium: shown: Trap reads who was aggressive; Open Interest Flow opens with Price direction · should be: \"Siapa yang masuk dibaca dari siapa yang agresif, seperti Open Interest Flow dengan Read by Aggressive side; bukan dari arah harga.\"",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-9",
+   "finding_id": "A3-9",
+   "title": "Long/Short: All vs Top Traders with the contrast on All accounts has two oranges with two meanings",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 3, A3-9, medium: shown: Orange bars or line pieces = \"Semua akun, luar biasa\" (#ffa500); orange line = \"Top trader\" (#f5a623), in one pane · should be: One orange, one meaning",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-10",
+   "finding_id": "A3-10",
+   "title": "Connection lost: nothing says the figures are old until the pointer goes over the chart",
+   "errors": [
+    "M1729"
+   ],
+   "finding": "agent 3, A3-10, medium: shown: Price and futures stopped for 10 minutes: 0 of 19 futures legends said \"late\" and the Live badge was gone; after the pointer moved, 15 panes said it · should be: Said by itself",
+   "fix_note": "ERRORS M1729, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1729 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1729",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-11",
+   "finding_id": "A3-11",
+   "title": "\"Could not be loaded: trying again\" stays after it stopped trying",
+   "errors": [
+    "M1729"
+   ],
+   "finding": "agent 3, A3-11, low: shown: 83 s after the first failure it had asked 4 times and asked no more; the server working again changed nothing for 6 minutes, until the pointer moved · should be: Try on, or say \"reload the page\"",
+   "fix_note": "ERRORS M1729, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1729 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1729",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-12",
+   "finding_id": "A3-12",
+   "title": "Contrast legends of Open Interest Flow and HAKA/HAKI Strength leave out what is above and below zero",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 3, A3-12, low: shown: \"Long, luar biasa / Short, luar biasa / Long, wajar / Short, wajar\"; \"Futures / Spot\" · should be: Add \"(atas buildup, bawah closing)\" and \"(atas HAKA, bawah HAKI)\", as the seven others have",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-13",
+   "finding_id": "A3-13",
+   "title": "Tips and infos that do not hold for what opens or for the switch",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 3, A3-13, low: shown: DV01 and DV02 tip \"dijumlahkan terus\" though they open Per candle; DV03, DV06, DV07 \"Batang hijau berarti di atas garis\"; DV05 \"hijau selalu long dan merah selalu short\"; \"Warna penuh ...\" in the others: with the contrast on there is no green, red or full colour · should be: DV01: \"Beli agresif (HAKA) dikurangi jual agresif (HAKI) di futures, per candle atau dijumlahkan terus.\" Infos: \"Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya.\"",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-14",
+   "finding_id": "A3-14",
+   "title": "\"price up\" on a red candle: the name reads the contract's price, the chart shows spot",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 3, A3-14, low: shown: HYPE 1H 15 Jun 2026 15:00: chart 68.203 to 68.055 (red), futures 67.985 to 68.006: \"Long buildup, price up\" · should be: Say whose price",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-15",
+   "finding_id": "A3-15",
+   "title": "Absorption writes the move it compares with as \"0.0%\" or \"−0.0%\"",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 3, A3-15, low: shown: \"price 0.0%, usually −0.0%\"; HYPE 5M: 435 of 1,501 candles have a usual move written ±0.0%, 82 both; 1H 133 and 9 · should be: Two decimals under 1%; no sign on zero",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-16",
+   "finding_id": "A3-16",
+   "title": "Negative Offset: the newest candles say \"Read when the candle closes\"",
+   "errors": [
+    "M1728"
+   ],
+   "finding": "agent 3, A3-16, low: shown: Offset −3: all 15 panes, at rest · should be: \"Moved by Offset\"",
+   "fix_note": "ERRORS M1728, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1728 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1728",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-futures-audit/A3-17",
+   "finding_id": "A3-17",
+   "title": "999,999 is written \"1000.00K\", 999,999,999 \"1000.00M\"",
+   "errors": [
+    "M1734"
+   ],
+   "finding": "agent 3, A3-17, low: shown: 1000.00K · should be: 1.00M",
+   "fix_note": "ERRORS M1734, Solution",
+   "author_test": "By its author only: the unit tests and browser paths ERRORS M1734 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1734",
+   "run": "agents_20261230-futures-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Futures indicators: audit 30 Desember",
+   "fix_commits": [
+    "f8003f2de"
+   ],
+   "from": "fix"
   }
  ]
 }
