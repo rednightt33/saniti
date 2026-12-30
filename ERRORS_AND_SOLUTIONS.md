@@ -26301,6 +26301,36 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1817 — "Healthcare: saham dengan Momentum tertinggi" listed ten of 38 stocks that all have the same figure (found 2026-12-30 by the agent in the user's picture; fixed the same day in `SHA`, on the branch; tested by its author only)
+
+- **Symptom:** a row of a table by sector was pressed; the page asked for the ten stocks of Healthcare with the highest Momentum. All read 102.4, and the ten shown were the first by the alphabet, under "Ini 10 saham teratas".
+- **Verified root cause:** `screenOf` (`apps/edge-bff/ai_screener/src/tables.ts`) ranks a row's stocks by the table's own figure, whatever it is. "Sector rotation: Momentum" is a figure of the sector, the same for each stock of it.
+- **General class:** a ranking by a figure that belongs to the group: every figure of the part "Sector strength", by sector and by industry.
+- **Solution (permanent):** the engine tells of a figure whether every stock of a row has one and the same (`same`, read from the figures, no list of names); such a row opens with all its stocks and no ranking. A ranking asked in words whose stocks all have one figure says so: "All 38 stocks have the same figure, so none comes first".
+
+### M1816 — Asked for the three brokers that bought each stock most, the AI Screener showed one sum without a name (found 2026-12-30 by the user, picture with an X: "harusnya ada nama broker X Y Z"; open: a mockup is with the user, UD1089)
+
+- **Symptom:** "Coba sekarang keluarin Top 3 broker loadersnya untuk setiap ticker, investor type domestic" added a column "Top buyers − sellers, Rp".
+- **Verified root cause:** no answer has a place for it. The brokers are told by name of one stock (its card), or of several stocks added together (`by-broker.ts`). The figures are there: every broker's net buying of every stock, by its clients, is on the engine's disk (`flows.ts`).
+- **Plan:** a table with a row for each stock and its three brokers by name and amount; the AI Screener and the Terminal's chat only, never the connector (the user's rule).
+
+### M1815 — An average price could not be added to a list, nor a table put in the order of its own column: twice "EDGE tidak dapat menjawab" (found 2026-12-30 by the user, picture with two X; fixed the same day in `SHA`, on the branch; tested by its author only)
+
+- **Symptom:** (1) "tammbah average price pricenya, broker domestic" under a list: cannot. The same asked anew ("keluarkan average price broker domestic") was answered. (2) "yang harga latestnya terjauh dari avg buynya?" under that table: cannot, though its column "Last vs buy" says it.
+- **Verified root cause:** the beta's log of 17:41 and 17:42 UTC. (1) `refused_at=["columns[0].i"]`: the model wrote the average price as a column, rightly, and the program refused it, for it is told in a table of figures alone; after the refusal the model gave up. (2) Nothing refused: the form had no place for "in the order of this column", so the model said cannot.
+- **General class:** a thing one kind of answer can show, asked for beside another kind; and an answer that cannot be asked on by what stands in it.
+- **Solution (permanent):** (1) an average price asked as a column makes the table of the very stocks above, with their figures beside it (`besideAverage`, `src/chat.ts`): of a ranking, of a list by conditions, of one stock, and of a table that gets one more column. (2) `table.sort` names the column the rows go by: the last price against the average buy, the farthest on either side, average buy or sell, net, or the first figure. The sentence says the first three.
+- **Not covered:** a condition by an average price over the whole market ("semua saham yang harganya 10% di bawah rata-rata beli asing"): it needs the file of every stock (stage 2).
+
+### M1814 — The average price somebody paid mixed the shares of before and after a stock split: PRDA "876" beside a price of 535 (found 2026-12-30 by the agent in the user's picture; fixed the same day in `SHA`, on the branch; tested by its author only)
+
+- **Symptom:** in "average price broker domestic" of Healthcare PRDA stood at an average buy of 876 and "−39.0%".
+- **Verified root cause:** PRDA split 1 for 5 on 18 December, inside the 10 days. The publisher marks in its files whether the broker lots stand on the prices' shares (`basis`; read from the published `actions` file of 27 December: PRDA `pending` until its window of 21 days ends). `onPriceBasis` brings the lots over only where it is decided (`terms`); `average.ts` added up lots of two kinds of shares and did not look at the status.
+- **General class:** any price worked out of rupiah over lots across a corporate action whose footing is not decided. On 30 December also GIAA (`pending`), PPGL and VKTR (`unresolved`), and PKPK, which split 1 for 10 on 29 December, after the newest broker day.
+- **Solution (permanent, by the publisher's own status, no name of a stock):** `One.brokers` hands over the undecided actions; where one lies between the first day and the newest price, no average price is told, the rupiah stay, and the note names the stock, the action and its day. The same in the table of one stock's brokers.
+- **The same mechanism elsewhere:** the Backtest leaves such a value empty already (`backtest-worker/src/basis.ts`). **Not here:** net buying in rupiah, which no split changes.
+- **Not covered:** until the status is decided (PRDA: 8 January 2027) its average price is not told at all.
+
 ### M1813 — "Remove filter big brokers" took off another filter and left the one of that name, and one sentence was half English and half Indonesian (found 2026-12-30 by the user on the beta, two pictures; fixed the same day in `98ee6191b`, on the branch; tested by its author only)
 
 - **Symptom:** a screen held RSI, "Net buying by type (Institutions, Foreign clients ...)" and "Topic: Big brokers: accumulation". Asked "remove filter big brokers", the answer took off the net buying and kept the topic. Its sentence: "Filter net buying by broker type (institutions, foreign clients) was removed; the bandar accumulation topic stays. Ada 17 saham yang broker besarnya akumulasi ...".

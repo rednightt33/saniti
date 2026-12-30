@@ -1630,6 +1630,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1811 | The side a question asks for read as the other side it names | KS-44 |
 | M1812 | An answer that was cut off taken before a whole one still being written, because it came first: the question then told as one that cannot be answered | KS-24 |
 | M1813 | A thing to take off called by its name on the page, and another taken off: the reader knew it by the name of its form | KS-44, KS-21 |
+| M1814 | An average price over shares of before and after a split, the status that said so not read | KS-21, KS-24 |
+| M1815 | What one answer can show refused beside another; a table that cannot be put in the order of its own column | KS-24, KS-44 |
+| M1816 | Three brokers asked for by name, a sum without a name shown | KS-44 |
+| M1817 | A ranking by a figure every stock of the list has the same of | KS-21 |
 
 ### Checker findings with no ERRORS entry
 
