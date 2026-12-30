@@ -1,0 +1,38 @@
+Starting Container
+NODE v22.24.0
+JOB_DECLARED db_long_job
+OUT {"mark_b, HYPE 1h":"ok"}
+OUT {"mark_s, HYPE 1h":"ok"}
+OUT {"is_buy, HYPE 1h":"ok"}
+OUT {"is_sell, HYPE 1h":"ok"}
+OUT {"signs above 1, BTC 5m":"ok"}
+OUT {"a sign off, BTC 1D":"ok"}
+OUT {"refused: a switch that is a number":"INVALID_CONDITION: conditions[0].test.lhs.params.on_liq is true or false."}
+OUT {"refused: nine signs":"INVALID_CONDITION: conditions[0].test.lhs.params.mark is a whole number from 1 to 5."}
+OUT {"refused: a share":"INVALID_CONDITION: conditions[0]: a futures indicator belongs to a coin; a stock has none (right on a stock: {\"kind\": \"indicator\", \"indicator\": \"I13\", \"output\": \"rsi\"})."}
+OUT {"BTC 5m":{"candles":17219,"newest":"2026-12-30T18:50","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":151,"last_marks":["B 2026-12-30T11:00","B 2026-12-30T15:05","S 2026-12-30T17:50"]}}
+OUT {"BTC 1h":{"candles":17490,"newest":"2026-12-30T17:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":90,"last_marks":["S 2026-12-04T23:00","S 2026-12-05T12:00","S 2026-12-28T02:00"]}}
+OUT {"ETH 5m":{"candles":17219,"newest":"2026-12-30T18:50","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":168,"last_marks":["B 2026-12-30T03:10","B 2026-12-30T14:30","S 2026-12-30T18:25"]}}
+OUT {"ETH 1h":{"candles":17490,"newest":"2026-12-30T17:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":80,"last_marks":["B 2026-12-17T19:00","B 2026-12-22T23:00","S 2026-12-28T07:00"]}}
+OUT {"HYPE 5m":{"candles":17219,"newest":"2026-12-30T18:50","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":178,"last_marks":["B 2026-12-29T16:15","S 2026-12-29T18:05","B 2026-12-30T05:35"]}}
+OUT {"HYPE 1h":{"candles":17490,"newest":"2026-12-30T17:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":95,"last_marks":["B 2026-12-23T02:00","S 2026-12-28T10:00","S 2026-12-29T18:00"]}}
+OUT {"PEPE 5m":{"candles":17219,"newest":"2026-12-30T18:50","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":188,"last_marks":["B 2026-12-29T22:40","B 2026-12-30T05:20","B 2026-12-30T14:00"]}}
+OUT {"PEPE 1h":{"candles":17490,"newest":"2026-12-30T17:00","buy":2,"sell":0,"cannot be told, of the last 300":0,"marks":111,"last_marks":["B 2026-12-19T01:00","B 2026-12-22T21:00","S 2026-12-27T02:00"]}}
+OUT {"RAY 5m":{"candles":17124,"newest":"2026-12-30T18:50","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":184,"last_marks":["S 2026-12-30T03:50","S 2026-12-30T15:15","S 2026-12-30T16:50"]}}
+OUT {"RAY 1h":{"candles":17491,"newest":"2026-12-30T18:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":161,"last_marks":["B 2026-12-09T17:00","S 2026-12-14T19:00","B 2026-12-25T06:00"]}}
+OUT {"LIT 5m":{"candles":17206,"newest":"2026-12-30T18:50","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":164,"last_marks":["S 2026-12-29T17:30","S 2026-12-30T03:15","B 2026-12-30T16:45"]}}
+OUT {"LIT 1h":{"candles":8769,"newest":"2026-12-30T17:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":97,"last_marks":["S 2026-12-22T20:00","S 2026-12-28T07:00","S 2026-12-29T18:00"]}}
+OUT {"PUMP 5m":{"candles":17220,"newest":"2026-12-30T18:55","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":173,"last_marks":["S 2026-12-29T19:45","B 2026-12-30T05:50","S 2026-12-30T15:55"]}}
+OUT {"PUMP 1h":{"candles":12819,"newest":"2026-12-30T18:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":99,"last_marks":["S 2026-12-15T07:00","B 2026-12-18T18:00","B 2026-12-25T03:00"]}}
+OUT {"CVX 5m":{"candles":15880,"newest":"2026-12-30T18:50","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":107,"last_marks":["S 2026-12-29T08:05","B 2026-12-30T14:30","S 2026-12-30T17:20"]}}
+OUT {"CVX 1h":{"candles":17490,"newest":"2026-12-30T17:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":106,"last_marks":["S 2026-12-21T17:00","B 2026-12-22T23:00","S 2026-12-28T07:00"]}}
+OUT {"DATA 5m":{"candles":17001,"newest":"2026-12-30T18:45","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":82,"last_marks":["S 2026-12-28T07:10","S 2026-12-29T15:35","S 2026-12-30T17:05"]}}
+OUT {"DATA 1h":{"candles":15301,"newest":"2026-12-30T17:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":41,"last_marks":["S 2026-12-05T01:00","B 2026-12-11T16:00","B 2026-12-13T05:00"]}}
+OUT {"GRAM 1h":{"candles":17466,"newest":"2026-12-30T18:00","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":50,"last_marks":["S 2026-12-08T16:00","B 2026-12-17T02:00","S 2026-12-29T18:00"]}}
+OUT {"GRAM 5m":{"candles":17220,"newest":"2026-12-30T18:55","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":162,"last_marks":["S 2026-12-30T03:50","B 2026-12-30T08:20","S 2026-12-30T12:35"]}}
+OUT {"XMR 5m":{"candles":15998,"newest":"2026-12-30T18:55","buy":0,"sell":0,"cannot be told, of the last 300":0,"marks":130,"last_marks":["B 2026-12-29T13:55","B 2026-12-30T06:05","S 2026-12-30T15:15"]}}
+OUT {"XMR 1h":{"candles":17473,"newest":"2026-12-30T18:00","buy":0,"sell":1,"cannot be told, of the last 300":0,"marks":143,"last_marks":["B 2026-12-14T21:00","B 2026-12-23T00:00","B 2026-12-24T17:00"]}}
+OUT {"ms, the slowest reading":1391}
+VERDICT ALL
+JOB_DONE 0
+JOB_EXIT 0

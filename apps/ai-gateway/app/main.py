@@ -28,7 +28,7 @@ from .door import Door, trader_of_request
 from .links import FREE, Links
 from .replayed import begins
 from .store import Store
-from .tools import FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, WAIT_PATH, WAIT_S, build, report_csv
+from .tools import FIGURES_PATH, FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, WAIT_PATH, WAIT_S, build, report_csv
 from .worker import Unavailable, Worker
 
 here: ContextVar[str] = ContextVar('here', default='')
@@ -137,6 +137,24 @@ def create_app(settings=None, store=None, worker=None):
         body = await asyncio.to_thread(gzip.compress, body, 6) if packed else body
         return Response(body, media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), len(body)
 
+    async def sent(request):
+        body = bytearray()
+        async for part in request.stream():
+            body += part
+            if len(body) > MOST_FILE:
+                raise Refused(f'It is larger than {MOST_FILE // 1024 // 1024} MB, the most one file may be.')
+        if not body:
+            raise Refused('The file is empty.')
+        return body
+
+    async def figures(trader, request, q):
+        """the end of an experiment, as the session's code wrote it down"""
+        if 'sig' not in q:
+            raise Refused('register_experiment gives the address to send the figures of a test to, and finish_experiment without results.')
+        body = await sent(request)
+        said = await server.by_figures(trader, int(q['call']), int(q['experiment']), bytes(body))
+        return Response(said + '\n', media_type='text/plain', headers={'cache-control': 'no-store'}), len(body)
+
     async def file(trader, request, q):
         if 'sig' not in q:                                  # its name and what it is were checked when the address was made
             raise Refused('keep_file gives the address to send a file to, read_journal the one to fetch it from.')
@@ -145,13 +163,7 @@ def create_app(settings=None, store=None, worker=None):
             if f is None:
                 raise Refused('It is not kept any more: the oldest files make room.')
             return Response(f['body'], media_type='application/octet-stream', headers={'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-disposition': f'attachment; filename="{f["name"]}"'}), len(f['body'])
-        body = bytearray()
-        async for part in request.stream():
-            body += part
-            if len(body) > MOST_FILE:
-                raise Refused(f'It is larger than {MOST_FILE // 1024 // 1024} MB, the most one file may be.')
-        if not body:
-            raise Refused('The file is empty.')
+        body = await sent(request)
         if await store.files_of_call(trader) >= MOST_FILES:
             raise Refused(f'You kept {MOST_FILES} files since you were called, the most allowed.')
         await store.add_file(trader, q['name'], q['about'], bytes(body))
@@ -176,5 +188,5 @@ def create_app(settings=None, store=None, worker=None):
         await worker.close()
 
     logging.basicConfig(stream=sys.stdout, level=logging.WARNING)
-    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(WAIT_PATH, data('wait', wait)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Mount('/', mcp)], lifespan=lifespan)
+    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(WAIT_PATH, data('wait', wait)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Route(FIGURES_PATH, data('figures.json', figures), methods=['PUT']), Mount('/', mcp)], lifespan=lifespan)
     return Door(Here(app), s.traders, links=links)

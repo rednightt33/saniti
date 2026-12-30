@@ -14,11 +14,11 @@ import psycopg.errors
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import alarms, cases, checks, replayed
 from .cases import THREE, WANTED
-from .checks import BY_EDGE, FEE_PCT, HANDED, HELD_MINUTES, LEAST_REWARD, PLAN_ATR, PRICE, PROOF_CASES, WAIT_MINUTES, WHY_NOT, Refused, known, laid, proven, reward, session, trade, waits
+from .checks import BY_EDGE, FEE_PCT, HANDED, HELD_MINUTES, LEAST_REWARD, PLAN_ATR, PRICE, WAIT_MINUTES, WHY_NOT, Refused, known, laid, proven, reward, session, trade, waits
 from .door import trader_of_request
 from .engine.rules import moved_too_far, open_value, past, risk_at
 from .reading import plain, seconds_of, stands_at, value_of
@@ -27,7 +27,7 @@ from .worker import Unavailable
 # an answer longer than this does not fit what a Claude session takes from one tool (25,000 tokens; figures are 2 to 3 characters a token)
 MOST_CHARACTERS, MOST_FRAMES, MOST_RECENT = 50_000, 3, 200
 FILE_NAME = r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$'
-REPORT_PATH, FILE_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', 6, 5, 2 * 1024 * 1024
+REPORT_PATH, FILE_PATH, FIGURES_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', '/data/figures.json', 6, 5, 2 * 1024 * 1024
 WAIT_PATH, WAIT_S = '/data/wait', 45                       # where a session waits for its owner's next word, and how long one question there is held
 COUNT_S = 45                                               # so long count_entry waits for EDGE's count before it says to ask again
 READS = dict(readOnlyHint=True, openWorldHint=False)
@@ -44,8 +44,8 @@ Your owner may talk with you on EDGE's page: YOUR OWNER SAYS in your call, or as
 The entry rule of a strategy (save_strategy, entry) is judged by EDGE at every close. Which strategy is launched is yours to decide (launch), once EDGE has counted its rule: once you agree to one, EDGE goes in by itself when all of it comes true, on each coin it comes true for, within 5 minutes of the close or not at all, and then calls you: look at the trade with all you have. Move its stop or its target, close it, note what you think, watch it,
 or go on with your research. While you doubt a strategy leave it unlaunched: its signals are written down and followed to their end, and nothing is traded. Stop, target and the longest time a trade is held work without you. A chance you saw yourself and left is worth a line of pass_signals; EDGE follows it to its end.
 You may go in yourself too, now or by an order that waits for its price. First have EDGE count that very way of going in (count_entry): what the market looks like, how it goes in, stop, target and time. Then open it with submit_decision by the number of that point, with a technical indicator that confirms it. This holds too when your owner asks for the trade. There is no most number of positions, not on one coin either: each trade has a number, and closing or adjusting names it.
-For anything else save_alarm names conditions on any indicator, for one coin or every coin, also of a longer timeframe or another coin, and calls you when they become true: an anomaly that appears, or one that is over. An alarm stays until you change or remove it. next_check_minutes of your handoff calls you at the latest.
-You are also called when several indicators of a coin you hold become very unusual at once (UNUSUAL CHANGE), when the price comes as near to the stop or the target of a trade as you asked for (near_stop_pct, near_target_pct), when a trade ends, and when your owner asks. At every call look at each open trade again, from the reason you were called for. A day holds only so many calls (read_account).
+For anything else save_alarm names conditions on any indicator, for one coin or every coin, also of a longer timeframe or another coin, and calls you when they become true: an anomaly that appears, or one that is over. When you are called is yours to decide: one condition is enough. An alarm stays until you change or remove it. next_check_minutes of your handoff calls you at the latest.
+You are also called when the price comes as near to the stop or the target of a trade as you asked for (near_stop_pct, near_target_pct), when a trade ends, and when your owner asks. At every call look at each open trade again, from the reason you were called for. A day holds only so many calls (read_account).
 
 A trade goes in at the open of the next 5-minute candle. It has a stop and a target, the target at least {LEAST_REWARD:g} times as far away as the stop. Given in ATR they are laid from the price it goes in at; in an entry rule they may stand at a line instead (stop_at, target_at: a swing, a VWAP, an average, of the timeframe you name) where that is nearer. Its size follows from its risk and the distance of the stop: the risk is yours to choose, up to the most in read_account, and a position is worth at
 least 1x the balance unless its stop is so far that this would risk more. Where stop and target stand is yours to choose when you test a strategy: any form, and what was tested is what it trades with. Those of an open trade are moved only where the past proves that it helps (submit_decision, proof), and the trade then still loses no more than that most at its stop.
@@ -69,7 +69,7 @@ Timeframe = Annotated[str, Field(description='For example 5m, 15m, 1h or 4h')]
 class Proof(BaseModel):
     """What moving a stop or a target made in cases like this one of the past: the same kind of trade, as far on its way, with the same time left."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
-    cases: int = Field(ge=1, description=f'How many; {PROOF_CASES} at least')
+    cases: int = Field(ge=1, description='How many. What is enough is yours to judge: say why in reasons')
     left_r: float = Field(description='The average in R from that moment on with the stop and the target left as they are, after costs')
     changed_r: float = Field(description='The same with the move you ask for')
     low_r: float = Field(description='The lower end of the 90% confidence interval of the difference, case by case (changed minus left)')
@@ -88,6 +88,17 @@ class Weighed(BaseModel):
 def judge(terms, weighed):
     if terms and terms['must_statistician'] and weighed.by != 'statistician':
         raise Refused('Your owner asks that your Statistician, a sub-agent, weighs what you launch and every entry of your own: give it the answer of count_entry, and write down in weighed what it said.')
+
+
+Results = Annotated[list[cases.RuleResult], Field(min_length=1, max_length=60)]
+Seen = Annotated[str, Field(min_length=20, max_length=4000)]
+
+
+class Figures(BaseModel):
+    """The figures of an experiment as a file: what finish_experiment takes."""
+    model_config = ConfigDict(extra='forbid')
+    results: Results
+    note: Seen
 
 
 class Passed(BaseModel):
@@ -543,6 +554,8 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         writes = not annotations['readOnlyHint']
 
         def wrap(fn):
+            takes = inspect.signature(fn).parameters
+
             @functools.wraps(fn)
             async def run(**asked):
                 trader, began, refused, text = trader_of_request.get(), time.monotonic(), None, ''
@@ -554,7 +567,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                         raise Refused(f'Not yet: see to this first, or say in saw why you leave it. Then hand over again.{new}')
                     if now and now['waits_at'] and not now['over'] and fn.__name__ != 'answer_owner':
                         await store.waits(now['run_id'], False)                      # it does not wait, it works
-                    text = await fn(trader, **{k: v for k, v in asked.items() if k != 'call' or not writes})
+                    text = await fn(trader, **{k: v for k, v in asked.items() if k in takes})
                     if len(text) > MOST_CHARACTERS:
                         raise Refused(f'The answer is {len(text):,} characters and {MOST_CHARACTERS:,} fit. Ask for less: fewer timeframes, candles or rows.')
                     if fn.__name__ == 'answer_owner':
@@ -572,8 +585,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                     await store.note_call(trader, fn.__name__, {k: v.model_dump() if hasattr(v, 'model_dump') else [x.model_dump() if hasattr(x, 'model_dump') else x for x in v] if isinstance(v, list) else v
                                                                for k, v in asked.items() if v is not None}, refused is None, refused, ms, len(text))
             # the trader is not a parameter an AI can see or give
-            sig = inspect.signature(fn)
-            run.__signature__ = sig.replace(parameters=[*([inspect.Parameter('call', inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=CALL)] if writes else []), *(p for n, p in sig.parameters.items() if n != 'trader')])
+            run.__signature__ = inspect.signature(fn).replace(parameters=[*([inspect.Parameter('call', inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=CALL)] if writes else []), *(p for n, p in takes.items() if n != 'trader' and not (writes and n == 'call'))])
             run.__annotations__ = {**({'call': CALL} if writes else {}), **{k: v for k, v in fn.__annotations__.items() if k != 'trader'}}
             server.add_tool(run, name=fn.__name__, title=title, description=inspect.getdoc(fn), annotations=ToolAnnotations(title=title, **annotations), structured_output=False)
             strict(server._tool_manager.get_tool(fn.__name__))
@@ -764,8 +776,13 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             raise Refused(f'replaces names an avoid of read_journal. There is no {replaces}.' if shared else 'replaces belongs to an avoid.')
         return f'Note {await store.add_note(trader, kind, ticker, text, trade, cause, replaces)} is kept{", and every AI trader reads it" if shared else ""}.'
 
+    def by_file(trader, call, experiment_id):
+        """how the figures of a test go in without being typed again (what the AIs asked for 2026-12-30: up to 132 rows of a test had to be written out by hand)"""
+        return (f'write {{"results": [{{"rule": "A", "coins": [{{"ticker": ..., "trades": ..., ...}}]}}], "note": "what was seen, and what speaks against it"}}, the arguments of finish_experiment, to a JSON file and send it, which finishes the test: '
+                f"curl -sS -T FILE '{links.make(public_url(), trader, 'PUT', FIGURES_PATH, 60 * FILE_HOURS, experiment=experiment_id, call=call)}'. The answer says what EDGE makes of it, or what is wrong; then nothing is written down and the same address takes it again.")
+
     @tool('Register an experiment', WRITES)
-    async def register_experiment(trader, hypothesis: Annotated[str, Field(min_length=20, max_length=2000, description='What you expect and why it should be so')],
+    async def register_experiment(trader, call, hypothesis: Annotated[str, Field(min_length=20, max_length=2000, description='What you expect and why it should be so')],
                                   rules: Annotated[str, Field(min_length=20, max_length=4000, description='When it goes in, when it goes out, how it is judged: exact enough for another to repeat it. Several rules in one test: give each a name')],
                                   tickers: Annotated[list[str], Field(min_length=1, max_length=50)], timeframe: Timeframe,
                                   indicators: Annotated[list[str], Field(description='The keys the rules read, any number of them; ["all"]: every indicator, to see which matter most')] = []) -> str:
@@ -780,12 +797,32 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         longer = ('Price, futures and spot data further back: put &from=2022-01-01 behind an address, or &from=2022-01-01&to=2023-12-31, inside the quotes. ' if '; from ' in files else '')
         return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n{longer}'
                 f'A row is named by the time its candle OPENED, and what stands in it is known only when that candle has closed, {timeframe} later: go in at the next open, and beside a longer timeframe take only candles that had closed by then. Live EDGE goes in one 5-minute candle after the close. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
-                'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out.')
+                f'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out, or from your code: {by_file(trader, call, n)}')
 
     @tool('Finish an experiment', WRITES)
-    async def finish_experiment(trader, experiment_id: int, results: Annotated[list[cases.RuleResult], Field(min_length=1, max_length=60, description='Each rule of the test, with its figures on every coin')],
-                                note: Annotated[str, Field(min_length=20, max_length=4000, description='What was seen, and what speaks against it')]) -> str:
-        """Write down the figures of an experiment, rule by rule and coin by coin, once. EDGE counts which meet the owner's three figures; what is launched is yours to decide. An idea that does not hold may be changed and tested again as a new experiment, as often as it is worth it."""
+    async def finish_experiment(trader, call, experiment_id: int, results: Annotated[Results | None, Field(description='Each rule of the test, with its figures on every coin. None, and no note: the address to send both to as a file your code writes')] = None,
+                                note: Annotated[Seen | None, Field(description='What was seen, and what speaks against it')] = None) -> str:
+        """Write down the figures of an experiment, rule by rule and coin by coin, once. With many of them let your code write them: register_experiment gives an address for that file, and so does this without results. EDGE counts which meet the owner's three figures; what is launched is yours to decide. An idea that does not hold may be changed and tested again as a new experiment, as often as it is worth it."""
+        if results is None and note is None:
+            if (e := await store.experiment(trader, experiment_id)) is None or e['verdict'] is not None:
+                raise Refused(f'Experiment {experiment_id} has a result already. A new test is a new experiment.' if e else f'You have no experiment {experiment_id}.')
+            return 'From your code: ' + by_file(trader, call, experiment_id)
+        if results is None or note is None:
+            raise Refused('Give results and note together, or neither: then this gives the address to send both to as a file.')
+        return await finished(trader, experiment_id, results, note)
+
+    async def by_figures(trader, call, experiment_id, body):
+        """the same from a file the session's code wrote: what may write, what is checked and what is answered are those of finish_experiment"""
+        session(await store.call_now(trader), call)
+        try:
+            f = Figures.model_validate_json(body)
+        except ValidationError as e:
+            wrong = e.errors()
+            raise Refused(f'Nothing is written down. {len(wrong)} {"thing is" if len(wrong) == 1 else "things are"} wrong: ' + '; '.join(f'{".".join(str(x) for x in w["loc"]) or "the file"}: {w["msg"]}' for w in wrong[:8])) from e
+        return await finished(trader, experiment_id, f.results, f.note)
+    server.by_figures = by_figures
+
+    async def finished(trader, experiment_id, results, note):
         e = await store.experiment(trader, experiment_id)
         if e is None:
             raise Refused(f'You have no experiment {experiment_id}.')
@@ -1035,7 +1072,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                     now = await store.call_now(trader)
                     asked = await store.owner_asked(trader, now and not now['over'] and now['run_id'])
                     if proof is None and not asked:
-                        raise Refused(f'To move the stop or the target of an open trade also give proof: what it made in at least {PROOF_CASES} cases like it of the past, left as they are and changed, and the lower end of the 90% interval of the difference, which is above 0. Without it leave them.')
+                        raise Refused(f'To move the stop or the target of an open trade also give proof: what it made in cases like it of the past, left as they are and changed, and the lower end of the 90% interval of the difference, which is above 0. Without it leave them.')
                     evidence = proven(proof, asked) if proof else ''
         if evidence:
             reasons = f'{reasons[:3990 - len(evidence)].rstrip()}\n{evidence}'
@@ -1112,7 +1149,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             w['v'], w['pct'] = r or (None, None)
         await store.add_handoff(trader, {'saw': saw, 'positions': positions, 'waiting_for': waiting_for, 'ruled_out': ruled_out, 'watch': named, 'next_check_minutes': next_check_minutes})
         wait, held = next_check_minutes or (mine['account'] or {'rest_minutes': 120})['rest_minutes'], any(t['status'] == 'open' for t in mine['open'])
-        return f'Handed over. You are called again by {len(mine["alarms"])} alarms, when a trade ends{", when a coin you hold changes unusually" * held}, and in {min(wait, HELD_MINUTES) if held else wait} minutes at the latest{", for you hold a position" * (held and wait > HELD_MINUTES)}.'
+        return f'Handed over. You are called again by {len(mine["alarms"])} alarms, when a trade ends, and in {min(wait, HELD_MINUTES) if held else wait} minutes at the latest{", for you hold a position" * (held and wait > HELD_MINUTES)}.'
 
     @tool('Answer your owner', WRITES)
     async def answer_owner(trader, text: Annotated[str, Field(min_length=1, max_length=8000, description='What you say to your owner, in the language they write in: short, the answer first. Paragraphs, lines that begin with "- " and **bold** are shown as such')],

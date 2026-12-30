@@ -2434,7 +2434,20 @@ def changes(stand, new, ticker=A, **more):
     return stand.look()
 
 
-def test_its_ai_is_called_when_a_coin_it_holds_changes_and_told_what_changed(stand):
+def test_no_change_of_a_coin_calls_an_ai_that_set_no_alarm_for_it(stand):
+    """the user 2026-12-31: "Panggilan otomatis Edge. Dinonaktifkan dulu saja" """
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    assert changes(stand, [*THREE, *(far(f'dv_{i}') for i in range(9))]) is None and not stand.e.desk.shifted
+
+
+@pytest.fixture
+def shifts_on(monkeypatch):
+    """the automatic call as it is when it is turned on again"""
+    monkeypatch.setattr('app.engine.desk.SHIFT_ON', True)
+
+
+def test_its_ai_is_called_when_a_coin_it_holds_changes_and_told_what_changed(stand, shifts_on):
     """the user 2026-12-30: "harus ensure setiap pemeriksaan itu triggernya jelas. Boleh masukkan kriteria tidak biasa sebagai trigger" """
     assert changes(stand, THREE) is None, 'nothing is held'
     stand.decide('open', side='long', stop=95., check=10_000)
@@ -2456,7 +2469,7 @@ def test_its_ai_is_called_when_a_coin_it_holds_changes_and_told_what_changed(sta
     assert changes(stand, THREE), 'two hours after'
 
 
-def test_a_change_is_told_once_for_all_trades_on_a_coin_and_none_that_came_later(stand):
+def test_a_change_is_told_once_for_all_trades_on_a_coin_and_none_that_came_later(stand, shifts_on):
     for _ in range(2):
         stand.decide('open', side='long', stop=95., check=10_000)
         stand.taken()
@@ -2468,7 +2481,7 @@ def test_a_change_is_told_once_for_all_trades_on_a_coin_and_none_that_came_later
     assert [bool(r['shift_at']) for r in stand.rows('SELECT shift_at FROM ai_trader.trade WHERE trader = %s ORDER BY trade_id', stand.trader)] == [True, False]
 
 
-def test_what_cannot_be_read_of_a_change_holds_up_no_trade(stand):
+def test_what_cannot_be_read_of_a_change_holds_up_no_trade(stand, shifts_on):
     stand.decide('open', side='long', stop=95., check=10_000)
     stand.taken()
     stand.m.down = True

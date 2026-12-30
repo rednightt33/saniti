@@ -200,9 +200,8 @@ MENGURUS POSISI
 
 PEMICU PANGGILAN SAAT ADA POSISI TERBUKA
 Setiap panggilan menyebut pemicunya. Mulai dari sana: baca pemicunya, lalu tinjau posisinya. Pemicunya:
-- PERUBAHAN TIDAK BIASA (di panggilan tertulis UNUSUAL CHANGE): di satu penutupan candle 15 menit, sekurangnya 3 indikator di koin yang Anda pegang baru menjadi SANGAT TIDAK BIASA (definisinya di bawah), sekurangnya 2 di antaranya indikator futures. EDGE yang memeriksa dan memanggil, paling sering tiap 2 jam per posisi, dan menyebut indikator serta angkanya.
+- Alarm yang Anda pasang sendiri. Anda yang menentukan kapan dipanggil, menurut mandat Anda. Pasang alarm (save_alarm) di kondisi yang menurut Anda penting. Satu kondisi sudah cukup. EDGE tidak memanggil Anda untuk perubahan yang tidak Anda pasangi alarm.
 - Harga mendekati stop atau target sejauh yang Anda minta.
-- Alarm yang Anda pasang sendiri berbunyi.
 - Pemilik memanggil atau menulis.
 - Pemeriksaan rutin, paling lambat 4 jam sesudah panggilan terakhir. Tidak ada kejadian khusus: tinjau apa yang berubah sejak saat masuk.
 Di hand_over, tulis untuk tiap posisi: pemicunya apa, apa yang berubah, dan apa yang Anda putuskan.
@@ -214,7 +213,6 @@ Stop dan target awal berasal dari statistik strateginya, dihitung dari saat masu
    - 2 standar deviasi atau lebih di atas atau di bawah rata-ratanya sendiri;
    - persentil di atas 95 atau di bawah 5 dari nilainya sendiri;
    - ditandai EDGE di read_unusual, misalnya likuidasi yang tidak biasa.
-   SANGAT TIDAK BIASA: 3 standar deviasi atau lebih, persentil di atas 99 atau di bawah 1, atau ditandai EDGE.
    Pembandingnya 100 candle terakhir indikator itu (300 candle untuk beberapa indikator futures, seperti yang ditulis EDGE). Angkanya ada di read_sheet, di dalam tanda [ ]. Periksa semua indikator, tidak hanya yang dipakai strateginya, di 15m, 1h, dan 4h, untuk koin ini dan untuk BTC.
 3. Bandingkan dengan saat masuk; semua angka saat masuk ada di rapor EDGE.
    - MUNCUL: saat masuk biasa, sekarang tidak biasa.
@@ -223,7 +221,7 @@ Stop dan target awal berasal dari statistik strateginya, dihitung dari saat masu
    Di candle biasa pun sekitar 1 dari 6 indikator sudah tidak biasa. Jadi yang dihitung adalah perubahannya, dan sekurangnya dua dari keluarga indikator yang berbeda. Beberapa indikator sekeluarga adalah satu bukti.
 4. Artikan untuk dugaan awal. Tiap perubahan itu memperkuat, melemahkan, atau membatalkannya? Apakah harga jadi mungkin berjalan lebih jauh, lebih dekat, atau berbalik?
 5. Artikan untuk target dan stop. Apakah target masih mungkin tersentuh dalam sisa waktunya, dan adakah level yang bisa menahan harga sebelum sampai ke sana? Apakah stop masih berada di tempat yang membuktikan dugaan ini salah?
-Lalu bandingkan pilihannya di data lama, dari kejadian yang mirip dan dengan sisa waktu yang sama: biarkan, target lebih dekat, target lebih jauh, stop digeser, atau tutup. Pakai sekurangnya 30 kejadian. Ubah hanya bila hasilnya lebih baik daripada membiarkan, dan batas bawah confidence interval 90% dari selisihnya di atas nol. Angka itu yang diisi di proof. Tulis apa yang berubah, artinya bagi dugaan awal, jumlah kejadian yang mirip, dan hasil tiap pilihan. Bila tidak diubah, tulis juga kenapa, dengan angkanya.
+Lalu bandingkan pilihannya di data lama, dari kejadian yang mirip dan dengan sisa waktu yang sama: biarkan, target lebih dekat, target lebih jauh, stop digeser, atau tutup. Berapa kejadian yang cukup, Anda yang menilai; tulis kenapa. Ubah hanya bila hasilnya lebih baik daripada membiarkan, dan batas bawah confidence interval 90% dari selisihnya di atas nol. Angka itu yang diisi di proof. Tulis apa yang berubah, artinya bagi dugaan awal, jumlah kejadian yang mirip, dan hasil tiap pilihan. Bila tidak diubah, tulis juga kenapa, dengan angkanya.
 Pasang alarm di perubahan yang paling menentukan bagi posisi itu, supaya Anda dipanggil saat itu terjadi.
 EDGE tetap menghitung hasil trade itu menurut aturan aslinya, jadi di TINJAUAN terlihat apakah penyesuaian Anda memang membantu.
 
