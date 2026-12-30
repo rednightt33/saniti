@@ -15,6 +15,8 @@ MEANS = {k: {'what': f'What {v} is.', 'high': 'much', 'low': 'little', 'data': d
 CATALOG = {'timeframes': ['5m', '15m', '1h', '4h', '1D'],
            'indicators': [{'id': k, 'key': k, 'name': NAMES.get(k, k.upper()), 'group': 'Contract' if k in NAMES else 'Momentum', 'about': f'What {k} measures.', 'params': {'length': 14}, 'outs': v, 'window': {'avg': 20, 'len': 300 if k == 'dv_liquidations' else 100},
                            'line': {'k': 'delta', 'by': 'sd', 'at': 2} if k == 'dv_cvd_futures' else None, 'means': MEANS.get(k)} for k, v in OUTS.items()]}
+CATALOG['marks'] = [{'indicator': 'dv_liquidations', 'output': 'bar_l', 'compare': 'value', 'op': 'above', 'level': .5}, {'indicator': 'dv_cvd_futures', 'output': 'delta', 'compare': 'sd', 'op': 'above', 'level': 2},
+                    {'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'above', 'level': 70}]
 PAST = {'days': 93, 'calls': 130, 'per_day': 1.4, 'coins': [{'ticker': 'CRYPTO:HYPE', 'rings': 90}, {'ticker': 'CRYPTO:BTC', 'rings': 45}], 'without': [], 'now': ['CRYPTO:HYPE']}
 
 
@@ -26,7 +28,7 @@ async def parts(body):
 class FakeWorker:
     def __init__(self):
         self.fresh, self.down, self.long, self.price, self.asked = True, False, False, 100.0, []
-        self.past, self.busy, self.lines = PAST, False, {}
+        self.past, self.busy, self.lines, self.now = PAST, False, {}, (True, 1)
         self.transport, self.reach = httpx.MockTransport(self.answer), None
 
     def answer(self, r):
@@ -42,6 +44,8 @@ class FakeWorker:
         if path == '/v1/rehearse' and r.method == 'POST':
             self.rehearsed = json.loads(r.content)
             return httpx.Response(200, json=self.past)
+        if path == '/v1/check':                             # what is read now, and whether it is so (self.now)
+            return httpx.Response(200, json={'alarms': [{'id': a['id'], 'coins': [{'ticker': t, 'waits': False, 'closes': [{'at': T, 'met': self.now[0], 'was': False, 'each': [self.now[0]], 'now': [self.now[1]]}]} for t in a['tickers']]} for a in json.loads(r.content)['alarms']]})
         if path == '/v1/unusual':
             return httpx.Response(200, json={'timeframe': q['tf'], 'days': self.past['days'], 'marks': [{'indicator': 'dv_liquidations', 'output': 'bar_l', 'compare': 'value', 'op': 'crosses_above', 'level': .5, 'per_day': 15.4, 'now': ['CRYPTO:HYPE']},
                                                                                                        {'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'crosses_below', 'level': 30, 'per_day': None, 'now': []}]})

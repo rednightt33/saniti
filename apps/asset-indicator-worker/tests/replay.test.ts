@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type http from 'node:http';
 import type net from 'node:net';
 import { empty, TF_S } from '../src/bars.ts';
-import { askOf, ruleOf, trades } from '../src/replay.ts';
+import { askOf, ruleOf, trades, walked } from '../src/replay.ts';
 import type { Rule } from '../src/replay.ts';
 import { askPast, askReplay, KEY_HEADER, makeServer, queue } from '../src/server.ts';
 import { KEY, START } from './fakes.ts';
@@ -54,20 +54,29 @@ test('where its 5-minute candles are there a trade is followed as the engine fol
   near(by(five({}, 48, [...Array(12).keys()].map(k => k + 12))), [[2, net(1, 100, 98)]]); near(by(five({}, 6)), [[2, net(1, 100, 98)]]); near(by(five({ 13: [101, 104, 101, 104] }, 48, [], 13)), [[2, net(1, 100, 98)]]);          // not for the whole hour, or not there yet: by the hours
   const one = rule({ one_at_a_time: 'strategy' }, 1.5), b = five({ 23: [103, 103.5, 103, 103] }, 60); assert.deepEqual(by(b, one, [2, 3]).map(x => x[0] / 3600), [2, 3], 'over at the very close: the next may go in'); assert.deepEqual(by(five({ 24: [103, 103.5, 103, 103] }, 60), one, [2, 3]).map(x => x[0] / 3600), [2]);
 });
+test('beside each trade: what other stops and targets would have made of the same entry, in R after costs', () => {
+  const r = rule(), rows = [flat, flat, flat, [100, 104, 98.5, 103], [103, 112, 97.4, 100], ...new Array(60).fill(flat)], got = walked(r, bars(rows), [3600, 2 * 3600], ones, () => null, TERMS, null, { stops: [1, 2], times: [1.5, 5] });
+  const R = (p: number, x: number, stop: number) => net(1, p, x) / (100 * stop / p + .2), round = (v: number) => Math.round(1000 * v) / 1000;
+  // stop 1 ATR is reached at 99 by both; 2 ATR: its target 3 ATR first, or, the target 10 ATR away, the candle that came as low as 97.4: the stop counts
+  assert.deepEqual(got.grid, [1, 2].map(() => [R(100, 99, 1), R(100, 99, 1), R(100, 103, 2), R(100, 98, 2), R(100, 103, 2)].map(round))); assert.deepEqual(got.trades, trades(r, bars(rows), [3600, 2 * 3600], ones, () => null, TERMS));
+  const early = walked(r, bars(rows.slice(0, 4)), [3600], ones, () => null, TERMS, null, { stops: [2], times: [1.5, 5] }); assert.deepEqual(early.grid, [[round(R(100, 103, 2)), null, round(R(100, 103, 2))]], 'one of them is not over yet');
+});
 test('a rule or a question that cannot be read says why', () => {
   assert.match(ruleOf({ id: 'r', entry: entry({ conditions: [rsi('above', 1, { indicator: 'nope' })] }), hours: 48 }) as string, /nope/); assert.match(ruleOf({ id: 'r', entry: entry({ side: 'up' }), hours: 48 }) as string, /long or short/); assert.match(ruleOf({ id: 'r', entry: entry({ stop_atr: 0 }), hours: 48 }) as string, /above 0/);
-  assert.match(ruleOf({ id: 'r', entry: entry({ stop_at: { indicator: 'ema', output: 'nope' } }), hours: 48 }) as string, /line of the stop/); const ok = { ticker: A, timeframe: '1h', rules: [{ id: '1', entry: entry(), hours: 48 }], ...TERMS }; assert.equal(typeof askOf(ok), 'object');
-  for (const bad of [{ ticker: 1 }, { timeframe: '2h' }, { rules: [] }, { cost_pct: null }, { rules: [{ id: '1', entry: entry({ timeframe: '4h' }), hours: 48 }] }]) assert.equal(typeof askOf({ ...ok, ...bad }), 'string', JSON.stringify(bad));
+  assert.match(ruleOf({ id: 'r', entry: entry({ stop_at: { indicator: 'ema', output: 'nope' } }), hours: 48 }) as string, /line of the stop/); const ok = { ticker: A, timeframe: '1h', rules: [{ id: '1', entry: entry(), hours: 48 }], ...TERMS }; assert.equal(typeof askOf(ok), 'object'); assert.deepEqual((askOf({ ...ok, grid: { stops: [1], times: [2], more: 1 } }) as any).grid, { stops: [1], times: [2] });
+  for (const bad of [{ grid: { stops: [1] } }, { grid: { stops: [0], times: [2] } }, { grid: { stops: new Array(9).fill(1), times: [2] } }, { ticker: 1 }, { timeframe: '2h' }, { rules: [] }, { cost_pct: null }, { rules: [{ id: '1', entry: entry({ timeframe: '4h' }), hours: 48 }] }]) assert.equal(typeof askOf({ ...ok, ...bad }), 'string', JSON.stringify(bad));
 });
 
 test('through the door: the trades an AI counts by itself on the past it is given, on 5-minute candles where they are there', async () => {
-  const rows = await table('1h', 'rsi,atr'), fine = await table('5m', ''), [status, j] = await ask({ rules: [{ id: '1', entry: entry(), hours: 48 }, { id: '2', entry: entry({ one_at_a_time: 'strategy' }), hours: 48 }] }); assert.equal(status, 200); const [all, alone] = j.rules, want: [number, number][] = []; let followed = 0;
+  const rows = await table('1h', 'rsi,atr'), fine = await table('5m', ''), [status, j] = await ask({ rules: [{ id: '1', entry: entry(), hours: 48 }, { id: '2', entry: entry({ one_at_a_time: 'strategy' }), hours: 48 }], grid: { stops: [1, 2], times: [1.5, 4] } }); assert.equal(status, 200); const [all, alone] = j.rules, want: [number, number][] = []; let followed = 0;
   for (let i = 1; i + 1 < rows.length; i++) {
     if (!(rows[i]['rsi.rsi'] > 40 && rows[i - 1]['rsi.rsi'] <= 40 && rows[i]['atr.atr'] > 0)) continue; const close = rows[i].time + 3600, a = rows[i]['atr.atr'], five = close >= all.fine, way = five ? fine.filter(k => k.time >= close + 300) : rows.slice(i + 1, i + 49), p = way[0]?.open, stop = p - 2 * a, goal = p + 3 * a; let x = NaN; if (p === undefined) continue;
     for (const k of way) { if (five && k.time >= way[0].time + 48 * 3600) { x = k.open; break } x = k !== way[0] && (k.open <= stop || k.open >= goal) ? k.open : k.low <= stop ? stop : k.high >= goal ? goal : !five && k === way[47] ? k.close : NaN; if (!Number.isNaN(x)) break }
     if (!Number.isNaN(x)) { want.push([close, net(1, p, x)]); followed += +five }
   }
   assert.ok(want.length > 15, `${want.length}`); assert.ok(followed > 2, `${followed} on 5-minute candles`); assert.equal(typeof all.fine, 'number'); assert.deepEqual(all.trades.map((t: number[]) => t[0]), want.map(t => t[0])); all.trades.forEach((t: number[], i: number) => assert.ok(Math.abs(t[1] - want[i][1]) < .02, `${t} and not ${want[i]}`));
+  // the rule's own stop and target are among those of the grid: the same trade, and in R what its percent is of the risk
+  assert.equal(all.grid.length, all.trades.length); all.grid.forEach((g: number[], i: number) => { assert.equal(g.length, 5); assert.equal(g[2], g[4]); assert.equal(Math.sign(g[4]), Math.sign(all.trades[i][1])) });
   assert.ok(alone.trades.length < all.trades.length && alone.trades.length > 5); assert.equal(all.until, end); assert.ok(all.since >= START && all.since < START + 5 * DAY);
 });
 test('a rule that asks for more before it, of another coin, of a longer timeframe and of the contract goes in where the live judge rings', async () => {

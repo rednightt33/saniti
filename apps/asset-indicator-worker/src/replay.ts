@@ -26,10 +26,12 @@ export interface Rule { id: string; alarm: Alarm; up: 1 | -1; far: Record<Kind, 
 /** what the engine counts with: the cost of one side in percent, and the least Risk Reward a target at a line may leave */
 export interface Terms { cost_pct: number; least_reward: number }
 /** `from`: where the past of a coin and timeframe begins with its older files, "CRYPTO:BTC|1h": seconds */
-export interface Ask extends Terms { ticker: string; timeframe: string; rules: { id: string; entry: any; hours: number }[]; from: Record<string, number> }
+/** the same entries with other stops (in ATR) and targets (in times the stop), to see which ways out would have paid (the user 2026-12-30: a table EDGE counts, so that an AI need not guess) */
+export interface Grid { stops: number[]; times: number[] }
+export interface Ask extends Terms { grid?: Grid; ticker: string; timeframe: string; rules: { id: string; entry: any; hours: number }[]; from: Record<string, number> }
 /** trades: when each went in (seconds) and what it made after costs, in percent of the entry; since: the first close the rule could be judged at, null: never */
 /** fine: from when on they are followed on 5-minute candles, null: none is */
-export type Told = { id: string; error: string } | { id: string; since: number | null; until: number; fine: number | null; trades: [number, number][] };
+export type Told = { id: string; error: string } | { id: string; since: number | null; until: number; fine: number | null; trades: [number, number][]; /** of each trade: what it made in R, after costs, with every stop of the grid and every target of it, and last as the rule has it; null: not over yet */ grid?: (number | null)[][] };
 
 /** an entry rule as the engine keeps it, or the words of what is wrong with it */
 export function ruleOf(x: Ask['rules'][number]): Rule | string {
@@ -61,22 +63,29 @@ function followed(f: Bars, up: 1 | -1, close: number, s: number, hours: number, 
 }
 /** the trades of a rule that became true at the closes `at`: in at the next open, out at the stop, the target or when its time is over; the stop first where one candle reached both. One the candles do not follow to its end is
     left out. `line`: where a line of its stop or target stands at the close of candle i; `fine`: the 5-minute candles of the coin, by which those they hold are followed */
-export function trades(r: Rule, b: Bars, at: readonly number[], atr: ArrayLike<number | null>, line: (k: Kind, i: number) => number | null, t: Terms, fine: Bars | null = null): [number, number][] {
-  const s = TF_S[r.alarm.timeframe], opens = new Map(b.t.map((x, i) => [x, i])), hold = Math.max(1, Math.round(r.hours * 3600 / s)), out: [number, number][] = [], up = r.up; let free = -Infinity;         // free: when the trade before is over
+export const trades = (...x: Parameters<typeof walked>): [number, number][] => walked(...x).trades;
+/** the same, and beside each what it would have made with the stops and targets of `grid` */
+export function walked(r: Rule, b: Bars, at: readonly number[], atr: ArrayLike<number | null>, line: (k: Kind, i: number) => number | null, t: Terms, fine: Bars | null = null, grid: Grid | null = null): { trades: [number, number][]; grid: (number | null)[][] } {
+  const s = TF_S[r.alarm.timeframe], opens = new Map(b.t.map((x, i) => [x, i])), hold = Math.max(1, Math.round(r.hours * 3600 / s)), out: [number, number][] = [], beside: (number | null)[][] = [], up = r.up; let free = -Infinity;         // free: when the trade before is over
+  /** the trade that goes in for the close `close`, the open of candle i -> [what it made in percent, when it was over, the same in R]; null: its stop or its target is passed already */
+  const end = (i: number, close: number, now: number, far: Record<Kind, [number, boolean]>): [number | null, number, number | null] | null => {
+    let risk = 0; const place = (p: number): [number, number] => { const stop = (far.stop[1] ? now : p) - up * far.stop[0]; risk = 100 * Math.abs(p - stop) / p + 2 * t.cost_pct; return [stop, (far.target[1] ? now : p) + up * far.target[0]] }, told = (made: number | null, over: number): [number | null, number, number | null] => [made, over, made === null ? null : made / risk];
+    const got = fine && followed(fine, up, close, s, r.hours, t.cost_pct, place); if (got) return told(...got);
+    const p = b.o[i], [stop, goal] = place(p); if (up * (p - stop) <= 0 || up * (goal - p) <= 0) return null;
+    let x: number | null = null, j = i;
+    for (const last = i + hold; j < Math.min(last, b.t.length) && x === null; j++) {
+      const o = b.o[j], worst = up > 0 ? b.l[j] : b.h[j], best = up > 0 ? b.h[j] : b.l[j];
+      x = j > i && (up * (o - stop) <= 0 || up * (o - goal) >= 0) ? o : up * (worst - stop) <= 0 ? stop : up * (best - goal) >= 0 ? goal : j === last - 1 ? b.c[j] : null;
+    }
+    return x === null ? told(null, Infinity) : told(100 * (up * (x - p) - t.cost_pct / 100 * (x + p)) / p, b.t[j - 1] + s);
+  };
   for (const close of at) {
     const i = opens.get(close), a = i === undefined ? null : atr[i - 1]; if (i === undefined || !a || r.alone && close < free) continue;
     const now = b.c[i - 1], far = laid(r, now, a, { stop: r.lines.stop && line('stop', i - 1), target: r.lines.target && line('target', i - 1) }, t); if (!far) continue;
-    const place = (p: number): [number, number] => [(far.stop[1] ? now : p) - up * far.stop[0], (far.target[1] ? now : p) + up * far.target[0]], got = fine && followed(fine, up, close, s, r.hours, t.cost_pct, place);
-    if (got) { free = Math.max(free, got[1]); if (got[0] !== null) out.push([close, got[0]]); continue }
-    const p = b.o[i], [stop, goal] = place(p); if (up * (p - stop) <= 0 || up * (goal - p) <= 0) continue;
-    let x: number | null = null, j = i;
-    for (const end = i + hold; j < Math.min(end, b.t.length) && x === null; j++) {
-      const o = b.o[j], worst = up > 0 ? b.l[j] : b.h[j], best = up > 0 ? b.h[j] : b.l[j];
-      x = j > i && (up * (o - stop) <= 0 || up * (o - goal) >= 0) ? o : up * (worst - stop) <= 0 ? stop : up * (best - goal) >= 0 ? goal : j === end - 1 ? b.c[j] : null;
-    }
-    free = x === null ? Infinity : b.t[j - 1] + s; if (x === null) continue; out.push([close, 100 * (up * (x - p) - t.cost_pct / 100 * (x + p)) / p]);
+    const got = end(i, close, now, far); if (!got) continue; free = Math.max(free, got[1]); if (got[0] === null) continue; out.push([close, got[0]]); if (!grid) continue;
+    beside.push([...grid.stops.flatMap(stop => grid.times.map(n => end(i, close, now, laid({ ...r, far: { stop, target: stop * n }, lines: {} }, now, a, {}, t)!)?.[2] ?? null)), got[2]].map(v => v === null ? null : Math.round(1000 * v) / 1000));
   }
-  return out;
+  return { trades: out, grid: beside };
 }
 /** `read(ticker, timeframes, from)`: the publication of a coin, with its older files where `from` is a time */
 export async function replay(q: Ask, read: (ticker: string, frames: readonly string[], from: number | null) => Promise<Published | null>): Promise<Told[]> {
@@ -98,7 +107,7 @@ export async function replay(q: Ask, read: (ticker: string, frames: readonly str
     if (typeof r === 'string') return { id, error: r };
     const lost = [...need.keys()].find(k => wrong.has(k) && (k === five || all(r.alarm).some(c => { const p = placeOf(r.alarm, c, q.ticker); return k === `${p.ticker}|${p.tf}` || k === `${c.than?.ticker}|${p.tf}` }) || Object.values(r.lines).some(l => k === `${q.ticker}|${l.timeframe}`))); if (lost) return { id, error: wrong.get(lost)! };
     const of = all(r.alarm).map(c => { const p = placeOf(r.alarm, c, q.ticker), past = held.get(`${p.ticker}|${p.tf}`)!; return c.than?.ticker ? { ...past, than: held.get(`${c.than.ticker}|${p.tf}`)! } : past }), got = rings(r.alarm, own.bars, of, own.from, 0);
-    return { id, since: got.since, until, fine: fine?.t[0] ?? null, trades: trades(r, own.bars, got.at, atr, (k, i) => lineAt(r.lines[k]!, held.get(`${q.ticker}|${r.lines[k]!.timeframe}`)!, own.bars.t[i] + TF_S[q.timeframe]), q, fine) };
+    const done = walked(r, own.bars, got.at, atr, (k, i) => lineAt(r.lines[k]!, held.get(`${q.ticker}|${r.lines[k]!.timeframe}`)!, own.bars.t[i] + TF_S[q.timeframe]), q, fine, q.grid ?? null); return { id, since: got.since, until, fine: fine?.t[0] ?? null, trades: done.trades, ...(q.grid ? { grid: done.grid } : {}) };
   });
 }
 /** a line at a close, from the candle of its timeframe that had closed last */
@@ -108,8 +117,9 @@ function lineAt(l: Line, p: Past, close: number): number | null { const s = TF_S
 export function askOf(x: any): Omit<Ask, 'from'> | string {
   if (typeof x?.ticker !== 'string' || !TIMEFRAMES.includes(x.timeframe)) return `ticker is a coin and timeframe one of ${TIMEFRAMES.join(', ')}.`;
   if (![x.cost_pct, x.least_reward].every(v => Number.isFinite(v) && v >= 0)) return 'cost_pct and least_reward are numbers from 0.';
+  const list = (v: unknown) => Array.isArray(v) && v.length > 0 && v.length <= 8 && v.every(n => Number.isFinite(n) && n > 0); if (x.grid !== undefined && !(list(x.grid?.stops) && list(x.grid.times))) return 'grid has stops and times, lists of up to 8 numbers above 0.';
   if (!Array.isArray(x.rules) || !x.rules.length || x.rules.length > MOST_RULES || x.rules.some((r: any) => typeof r?.id !== 'string' || r?.entry?.timeframe !== x.timeframe)) return `rules is a list of 1 to ${MOST_RULES}, each with an id and an entry rule of this timeframe.`;
-  return { ticker: x.ticker, timeframe: x.timeframe, rules: x.rules, cost_pct: x.cost_pct, least_reward: x.least_reward };
+  return { ticker: x.ticker, timeframe: x.timeframe, rules: x.rules, cost_pct: x.cost_pct, least_reward: x.least_reward, ...(x.grid ? { grid: { stops: x.grid.stops, times: x.grid.times } } : {}) };
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   try {
