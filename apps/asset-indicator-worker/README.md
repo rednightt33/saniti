@@ -26,7 +26,7 @@ candles and set beside the coin's own last 30 days. It is what an AI trader read
 - **What stands out** (`src/sheet.ts`): the figures in the outer 2 % of their window, and of each indicator the most telling flag that began in the last 2 candles, or ended. Only an indicator's own figure stands there (`src/catalog.ts` `aside`, from the registry's order and its word for an output): bands and slow averages drawn beside it were "unusual" on up to 60 % of all
   candles. Now an indicator is named on 6 % of them (it was 9 %; BTC, ETH and PUMP, 2026-12-28), and one family stands there together: the text says so. An amount written below zero is ranked by its size.
 
-Two indicators are not read per candle: DV12 (Futures & Spot Loaders) counts a period and stands above the sheet for 7 and 30 days, DV17 draws the large ones of DV16. Average Daily Range (I34) stands in the daily frame alone.
+Two indicators are not read per candle: DV12 (Futures & Spot Loaders) counts a period and stands above the sheet for 7 and 30 days, DV17 draws the large ones of DV16. DV20 (Exhaustion) counts signs of figures that stand in the sheet by themselves and is not told a second time. Average Daily Range (I34) stands in the daily frame alone.
 
 ## Routes
 

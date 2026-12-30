@@ -57,7 +57,7 @@ export const MEASURED: Readonly<Record<string, string | null>> = { dv_cvd_future
 const windowFor = (key: string, p: any): Window => p.ref === undefined ? USUAL : { avg: +p.ref_avg || USUAL.avg, len: +p.ref_len || USUAL.len };
 function lineOf(key: string, p: any): Line | null { const k = MEASURED[key]; return !k ? null : p.ref === 'Standard deviation' ? { k, by: 'sd', at: +p.ref_sd } : p.ref === 'Percentile' ? { k, by: 'percentile', at: +p.ref_pct } : null }
 const PERIOD_DAYS: Record<string, number> = { Session: 1, Week: 7, Month: 30.4, Quarter: 91.3, Year: 365.25, Decade: 3652.5, Century: 36525 };
-const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles', 'dv_inventory', 'dv_inventory_price']);
+const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion']);
 
 /** the output that is the indicator's own figure: the first that is no band, signal or middle line by the registry's own word for it, else the middle line */
 const BESIDE = new Set(['boundary_line', 'signal_line', 'center_line']);
