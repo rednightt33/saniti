@@ -25855,7 +25855,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-### M1781 — A price that touched its level between two readings, and came back, was never alerted (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F2, A5-1-F11, A5-4-F12, A5-5-F3; fixed the same day in `e8d5a67fa` on the branch, not deployed; tested by its author only)
+### M1781 — A price that touched its level between two readings, and came back, was never alerted (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F2, A5-1-F11, A5-4-F12, A5-5-F3; fixed the same day in `c3bcbef49`, on the beta; tested by its author only)
 
 - **Symptom:** a level of 105, the price at 101, 108 and 101 again within 15 seconds: nothing, on Once only and Once per bar alike, though the chart shows the wick. An alert "Crossing Up 100" made at 99 after a candle that closed at 101 said nothing at 102. A hit of the forming candle that had not been handed over when the engine began anew was lost.
 - **Verified root cause:** the forming candle was judged at its last price alone, at the moment of each reading; a crossing was judged against the close of the candle before only.

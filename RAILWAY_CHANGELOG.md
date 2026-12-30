@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-COIN-ALERTS UD1071, a touch counts: `edge-bff` `3a19f294` and `alert-worker` `42b87037`, both on `c3bcbef49`
+
+- **The user's go (2026-12-30):** "Boleh", to "Boleh saya pasang aturan sentuh sekarang ke beta dan ke mesin alert yang dipakai situs live juga?".
+- **Sync:** `origin/main` `f8b7b4d7e` merged before the push; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `main` `f8b7b4d7e` to `c3bcbef49`: `edge-bff` `3a19f294`** (it was `ef01a019`) SUCCESS 12:09 UTC, `/version` `c3bcbef49`, `/ready` 200: the window's hints, "Reached" in a message. `telegram-monitor` SKIPPED.
+- **2. `alert-worker` `42b87037`** (it was `52834a76`, `112ca0c62`) SUCCESS 12:17 UTC, pinned to `c3bcbef49` and running it (read back: `engine_lock.py`). Its health check failed once while the process started, as at every start, and passed.
+- **The live site** (`4355db7fa`) shares the engine; it holds no alert.
+- **Rollback:** `alert-worker`: its source to `112ca0c62`; `edge-bff` `ef01a019`; in any order: the server drops nothing the older engine sends, and the older engine reads a state with `began` as one without.
+
 ## 2026-12-30 — EXEC UD1061 on the beta: the fixes of the third audit of the AI Screener and the Terminal's AI chat; `edge-bff` `ef01a019` on `2d4e3c4ed`, `screener-table-beta` `f11546bb` on `bcda7ddfe`, then `7cdcd8dc` on `d44346b5b`
 
 - **The user's go (2026-12-30):** "Setiap temuan kamu verifikasi kembali, dan apabila ada yang perlu dikonfirmasi, konfirmasi ke saya. Otherwise, feel free to deploy." The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine `screener-table` locked to `live`.

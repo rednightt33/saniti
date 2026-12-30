@@ -341,7 +341,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 
 | Area | Eksekusi | Item | live | beta | branch | bukan kode | tanpa commit |
 |---|---|---|---|---|---|---|---|
-| Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 51 | 4 | 0 | 0 |
+| Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -717,7 +717,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agents_20261230-coin-alerts-audit/A5-1-F1` | A new, edited or resumed alert fires on an old candle when the live candles are away | `01ed39a0c` | beta | M1762 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F2` | A price touch that comes back before the next reading, or a re-cross inside one candle, is never alerted | `e8d5a67fa` | branch | M1781 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F2` | A price touch that comes back before the next reading, or a re-cross inside one candle, is never alerted | `c3bcbef49` | beta | M1781 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F3` | An edited or re-armed alert is deaf for the rest of its candle: its hit is dropped as a repeat | `01ed39a0c` | beta | M1763 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F4` | A candle closed by the clock during a feed outage is judged with a partial price, and never again | `01ed39a0c` | beta | M1771 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F5` | A frozen forming candle is read as the price now for hours | `01ed39a0c` | beta | M1762 | 0 |
@@ -725,7 +725,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-coin-alerts-audit/A5-1-F7` | A drawing anchored before the history the engine loads is silent for ever, with no error | `01ed39a0c` | beta | M1768 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F8` | 'Once per minute' on a futures figure fires once per candle | `01ed39a0c` | beta | M1777 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F10` | A CVD 'Cumulative' alert level depends on how much history the engine happens to load | `01ed39a0c` | beta | M1769 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F11` | A hit on the forming candle is lost if the engine restarts before edge-bff fetches it | `e8d5a67fa` | branch | M1781 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F11` | A hit on the forming candle is lost if the engine restarts before edge-bff fetches it | `c3bcbef49` | beta | M1781 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F12` | Liquidations, funding and spot figures are not waited for before a candle is judged | `01ed39a0c` | beta | M1765 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F13` | A candle in the middle of the list still marked running is skipped silently | `01ed39a0c` | beta | M1765 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-2-F1` | Weekly and monthly futures alerts add the running week/month to the last closed candle | `01ed39a0c` | beta | M1766 | 0 |
@@ -758,12 +758,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-coin-alerts-audit/A5-4-F8` | The Alerts page does not say which futures figure an alert reads, and writes a signal as "Crossing Up 0.5" | `01ed39a0c` | beta | M1775 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-4-F10` | The {{time}} placeholder says "Bar time (WIB)" but sends the raw bar key, which is UTC for a coin | `01ed39a0c` | beta | M1772 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-4-F11` | With a futures figure in the alert, "Once per minute" and "Once per bar" act only at the candle close, against their own hints | `01ed39a0c` | beta | M1777 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F12` | The window does not say how a price level is judged: the last price seen about every 15 s, never the high or low; a stock is about 10 minutes late | `e8d5a67fa` | branch | M1781 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F12` | The window does not say how a price level is judged: the last price seen about every 15 s, never the high or low; a stock is about 10 minutes late | `c3bcbef49` | beta | M1781 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-4-F13` | A price of 0 or a negative price is accepted and can never fire | `01ed39a0c` | beta | M1777 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-4-F14` | The same alert can be made twice with no word, giving two notices for one event | `01ed39a0c` | beta | M1777 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-5-F1` | One alert on a coin with no published files silences the other coins' alerts | `01ed39a0c` | beta | M1764 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-5-F2` | The engine runs out of memory at about 250-300 distinct coin+timeframe pairs | `01ed39a0c` | beta | M1764 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F3` | A price that touches the level with a wick, or between two 15 s readings, never rings | `e8d5a67fa` | branch | M1781 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F3` | A price that touches the level with a wick, or between two 15 s readings, never rings | `c3bcbef49` | beta | M1781 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-5-F4` | The engine never checks how old the price is: stale candles ring as if now | `01ed39a0c` | beta | M1762 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-5-F5` | When alerts cannot work, the watcher is silent and the person is never told | `01ed39a0c` | beta | M1767 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-5-F6` | One coin's feed going quiet, or the price worker dying, is told to nobody | `01ed39a0c` | beta | M1767 | 0 |
