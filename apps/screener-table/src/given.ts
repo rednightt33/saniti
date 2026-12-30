@@ -7,6 +7,9 @@
 
    They hold for the answer as a whole (M1671): two stretches of one broker that differ by one day tell that day, so in many stocks no two of their ends stand nearer than LEAST_DAYS; and a table of groups names no stocks by a broker's few days.
 
+   - the brokers that bought or sold stocks most, by name (EXEC UD1089; the user 2026-12-30 of that table: "Konektor oke juga sih"): at most BROKERS of each stock, over LEAST_DAYS trading days or more, of one stock too. The rest of its list and its single
+     days stay in EDGE.
+
    They are kept where the connector's form is read (said.ts readForm) and where its list is made (server.ts POST /v1/said/screen), not in what it is told to do. The AI Screener, which is EDGE's own page, is not under them. */
 import { Refused, type Cond, type Screener } from './screen.ts';
 import { LEAST_DAYS, codesOf, lengthOf, settingsIn } from './sums.ts';
@@ -18,6 +21,11 @@ type Asked = { conds: Cond[]; rank?: { c: Cond }; like?: { of: Cond[] }; uni: { 
 export function daysTold(S: Screener, c: Cond): number {
   const one = (x: { i: string; f: string; p: Record<string, number>; x?: Record<string, number>; br: string; dates?: { sessions: number } }): number => { if (!x.br) return Infinity; if (x.dates) return x.dates.sessions; const i = S.ind(x.i), s = settingsIn(i, x), n = lengthOf(s) || Number(s.anchor_sessions ?? 0); return n || ('period' in s || i.p.some(q => q.k === 'period') || unitOf(i, i.f.find(f => f.k === x.f)!, x.p) === 'days' ? Infinity : 1) };
   return Math.min(one(c), c.with ? one({ ...c.with.c, br: c.with.c.br ?? '' }) : Infinity);
+}
+/** the brokers of each stock by name, as they are asked for here */
+export function mayName(n: number, sessions: number): void {
+  if (n > BROKERS) throw new Refused('count', `The ${BROKERS} brokers that bought or sold a stock most are told here, and ${n} are asked for. Take count ${BROKERS}.`);
+  if (sessions < LEAST_DAYS) throw new Refused('days', `The brokers of a stock are told here over ${LEAST_DAYS} trading days or more, and ${sessions} ${sessions === 1 ? 'is' : 'are'} asked for: single days stay in EDGE. Take days ${LEAST_DAYS} or more.`);
 }
 const short = (S: Screener, c: Cond): boolean => daysTold(S, c) < LEAST_DAYS;
 const REST = `Take a window of ${LEAST_DAYS} days or more, or ask of one stock alone.`;
