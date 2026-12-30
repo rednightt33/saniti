@@ -1605,11 +1605,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1781 | A price that touched its level between two readings, and came back, was never alerted | KS-45, KS-19 |
 | M1782 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
 | M1783 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
-<<<<<<< HEAD
 | M1785 | "Which broker bought most of a sector's stocks" answered with "cannot", the figures being there | KS-44 |
 | M1786 | "Paling banyak dibeli" without "asing" as soon as the days stood before it | KS-21 |
 | M1787 | The model was told how to fill the form and nowhere what the data is; two rules contradicted each other | KS-44, KS-23 |
-=======
 | M1790 | Positions counted from hours where the rule stands on 5 minutes: another figure in every timeframe (audit of five, 2026-12-30) | KS-17 |
 | M1791 | A bar drawn under zero read as a small figure: the largest came last (audit of five, 2026-12-30) | KS-21 |
 | M1792 | A condition on longer candles read the whole candle while it was still open (audit of five, 2026-12-30) | KS-18 |
@@ -1622,7 +1620,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1799 | A press lost because the figure under it was written anew while it lasted | KS-10 |
 | M1800 | The crosshair gone after a tap that also chose something: the browser's own mousemove after a touch taken for a mouse | KS-10 |
 | M1801 | A window opened from the phone's panel lay under that panel, unseen | KS-08 |
->>>>>>> origin/main
 
 ### Checker findings with no ERRORS entry
 
